@@ -96,6 +96,10 @@ test("the pool runs no more browsers than the CPUs this process may use", () => 
   expect(configuration.workers).toBeLessThanOrEqual(availableParallelism());
 });
 
+test("a case runs under the suite's own cap, clear of Playwright's default", () => {
+  expect(configuration.timeout).toBeGreaterThan(30_000);
+});
+
 test("a document is served with the policy nginx.conf states", async ({
   request,
 }) => {
