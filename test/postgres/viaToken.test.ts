@@ -13,7 +13,7 @@ import { after, before, test } from "node:test";
 import type pg from "pg";
 
 import { postgresOperationInbox } from "../../src/adapters/postgres/operationInbox.ts";
-import { accessTokenNameCharsMaxAt212 } from "../../src/adapters/postgres/schema/migrations/212-operation-via-token.ts";
+import { accessTokenNameCharsMaxAt212 } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { apiRole } from "../../src/adapters/postgres/schema/shared.ts";
 import { accessTokenNameCharsMax } from "../../src/contract/accessToken.ts";
 import type { Partition } from "../../src/interpreter/projectStore.ts";

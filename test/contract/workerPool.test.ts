@@ -45,8 +45,10 @@ import {
   runUsageInstantSecsMax,
   workerRunCredentialDefaults,
 } from "../../src/contract/workerPlane.ts";
-import { agentAccountCredentialsKeptMaxAt163 } from "../../src/adapters/postgres/schema/migrations/163-agent-account-credential.ts";
-import { agentAccountCredentialsOffMaxAt191 } from "../../src/adapters/postgres/schema/migrations/191-agent-account-credential-off.ts";
+import {
+  agentAccountCredentialsKeptMaxAt163,
+  agentAccountCredentialsOffMaxAt191,
+} from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { workerContractRelease } from "../../src/contract/workerContract.ts";
 import {
   contractVersionAccepted,

@@ -23,7 +23,7 @@ import {
   poolPlaneRole,
   workerPlaneRole,
 } from "../../src/adapters/postgres/schema.ts";
-import { attemptInvocationBytesMax } from "../../src/adapters/postgres/schema/migrations/018-attempt-invocation.ts";
+import { attemptInvocationBytesMax } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { postgresPersonalRunnerRegistry } from "../../src/adapters/postgres/personalRunner.ts";
 import {
   postgresWorkerPlaneAuthority,

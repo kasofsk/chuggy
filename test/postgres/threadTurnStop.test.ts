@@ -1,8 +1,8 @@
 /**
- * What migration 035 adds, driven against a real PostgreSQL by the role each
- * boundary is granted to: the door a member stops a turn through, what the
- * turn then is to every reader of an ending, the end its stream is given, and
- * what the runner that held it is told and answered.
+ * A member stopping a turn of their own thread, driven against a real
+ * PostgreSQL by the role each boundary is granted to: the door a member stops
+ * a turn through, what the turn then is to every reader of an ending, the end
+ * its stream is given, and what the runner that held it is told and answered.
  *
  * A STOP IS AN ENDING NO POD MADE. So each case that follows a stop asks what
  * the attempt, the scheduler and the mailbox make of a turn that ended under

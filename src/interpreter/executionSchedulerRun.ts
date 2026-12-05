@@ -127,8 +127,8 @@
  * every task the escalation waits on was lost on the runner that claimed it,
  * and while each was lost there fewer times than `attemptRetriesMax` lets an
  * attempt in the cluster be, so a job lost every time still reaches a person.
- * What counts as lost, and where in a ticket the count is kept, are
- * `src/adapters/postgres/schema/migrations/061-runner-loss.ts`'s.
+ * What counts as lost, and where in a ticket the count is kept, are the
+ * database's `ticket_runner_loss`'s.
  *
  * A JOB A USAGE LIMIT STOPPED ON ITS RUNNER IS RESUMED THERE TOO, once the
  * account it spent is no longer paused. Its run spent no retry, but the
@@ -137,9 +137,8 @@
  * runner, at least one stopped so, while each was stopped so at its place
  * fewer times than `attemptRateLimitsMax`, so a job stopped every time still
  * reaches a person; until then the escalated ticket holds no slot. The rule is
- * `src/adapters/postgres/schema/migrations/111-rate-limit-resume.ts`'s, and it
- * runs after the runner losses' because an escalation of losses alone is
- * theirs.
+ * the database's `ticket_rate_limit_resumable`'s, and it runs after the runner
+ * losses' because an escalation of losses alone is theirs.
  *
  * A WORKLOAD THAT MET A FAULT ITS WORKER CANNOT REPORT IS ENDED ON IT. A job
  * whose image could not be pulled, started or passed through the runtime's

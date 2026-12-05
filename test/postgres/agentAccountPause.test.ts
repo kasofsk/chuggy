@@ -20,8 +20,10 @@ import {
   metricsPlaneRole,
   poolPlaneRole,
 } from "../../src/adapters/postgres/schema.ts";
-import { agentAccountRunnerPolledSecsMaxAt170 } from "../../src/adapters/postgres/schema/migrations/170-agent-account-pause-live-credentials.ts";
-import { agentAccountCredentialOffSecsAt191 } from "../../src/adapters/postgres/schema/migrations/191-agent-account-credential-off.ts";
+import {
+  agentAccountRunnerPolledSecsMaxAt170,
+  agentAccountCredentialOffSecsAt191,
+} from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { asPrincipal } from "../../src/interpreter/principal.ts";
 import { sessionRunnerPolledSecsMax } from "../../src/interpreter/sessionPlacement.ts";
 import {

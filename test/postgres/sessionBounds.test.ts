@@ -1,7 +1,9 @@
 /** The bounds an installed session holds, against the runtime that writes them. */
 
-import { leadObservationTokensPerDecisionAt009 } from "../../src/adapters/postgres/schema/migrations/009-work-fanout.ts";
-import { leadObservationTokensPerDecisionAt011 } from "../../src/adapters/postgres/schema/migrations/011-evaluator-keys.ts";
+import {
+  leadObservationTokensPerDecisionAt009,
+  leadObservationTokensPerDecisionAt011,
+} from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -115,8 +117,8 @@ test("the installed session constraints match the runtime", async () => {
 });
 
 /**
- * The mailbox bound moves as it did at 011: a stage weighs its roster, so the
- * widest observation is wider.
+ * The mailbox bound is the one version 11 widened version 9's to: a stage
+ * weighs its roster, so the widest observation is wider.
  */
 test("the roster arriving widens the mailbox bound", async () => {
   await migratedDatabase("evaluatorkeys_mailbox", async (subject) => {

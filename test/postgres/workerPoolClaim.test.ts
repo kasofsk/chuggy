@@ -60,7 +60,7 @@ import {
   apiRole,
   poolPlaneRole,
 } from "../../src/adapters/postgres/schema.ts";
-import { agentAccountCredentialOffSecsAt191 } from "../../src/adapters/postgres/schema/migrations/191-agent-account-credential-off.ts";
+import { agentAccountCredentialOffSecsAt191 } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import {
   postgresWorkerPoolAssignments,
   postgresWorkerPoolRunners,

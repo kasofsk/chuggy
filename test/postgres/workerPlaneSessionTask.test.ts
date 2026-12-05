@@ -22,7 +22,7 @@ import {
   sessionTaskReadFunction,
   workerPlaneRole,
 } from "../../src/adapters/postgres/schema.ts";
-import { sessionAttemptInvocationBytesMax } from "../../src/adapters/postgres/schema/migrations/019-session-invocation.ts";
+import { sessionAttemptInvocationBytesMax } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { postgresWorkerTasks } from "../../src/adapters/postgres/workerPlane.ts";
 import { sessionTaskVariable } from "../../src/contract/workerEnvironment.ts";
 import {

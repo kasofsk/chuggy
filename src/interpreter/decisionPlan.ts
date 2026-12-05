@@ -507,7 +507,7 @@ export function inputBundleReferencesOf(
  * task, one open row per ticket, which a ticket leaving the phase must take with
  * it or the next cannot open, and `Finalization`, where none stands but a stored
  * journal derives the withdrawal it always did. An evaluation approval stands in
- * `Evaluation` and migration 148's
+ * `Evaluation` and the trigger
  * `ticket_leaving_evaluation_closes_its_approvals` withdraws it in the database.
  */
 const materializationActionablePhases: readonly Phase[] = [
@@ -565,7 +565,7 @@ const finalizationAnsweredEvents: readonly Entry["event"]["type"][] = [
 /**
  * Derives the durable consequences of one decision from the event it
  * journals, the obligations it owes and the two replayed states, graphs and
- * ledgers, it stands between. The database derives one more: migration 148
+ * ledgers, it stands between. The database derives one more: a trigger
  * withdraws a ticket's evaluation approvals when it leaves `Evaluation`.
  */
 export function materializationOf(
