@@ -29,8 +29,6 @@ function unrunDeletionHoldingCopy(holding: UnrunDeletionHolding): Copy {
       return { id: "settings-delete-held-execution" };
     case "Session":
       return { id: "settings-delete-held-session" };
-    case "WorkerPool":
-      return { id: "settings-delete-held-worker-pool" };
     case "ActionObservation":
       return { id: "settings-delete-held-action-observation" };
     case "Project":

@@ -11,11 +11,16 @@ import {
   configurationMemoryMibMax,
   configurationMemoryMibMin,
 } from "../../src/contract/configurationDocument.ts";
+import { builtInThemeIds } from "../../src/contract/appearance.ts";
 import {
   configurationCanonicalCharsMax,
   nativeHttpPathSegmentCharsMax,
+  projectImageRoles,
 } from "../../src/contract/http.ts";
-import { workerHeldCredentialAbsences } from "../../src/contract/rosters.ts";
+import {
+  personalRunnerPriorities,
+  workerHeldCredentialAbsences,
+} from "../../src/contract/rosters.ts";
 import { workerImageFaults } from "../../src/contract/workerEnvironment.ts";
 import { workerImageCharsMax } from "../../src/contract/workerPool.ts";
 import type pg from "pg";
@@ -27,82 +32,6 @@ import {
   migratedDatabase,
   releasedSeeded,
 } from "./migrationHarness.ts";
-
-test("a pool names the one class a registered pool has, and no default names it", async () => {
-  await migratedDatabase("pool_class", async (subject) => {
-    await subject.query(deletionPartition);
-    const registered = (pool: string, named: string) =>
-      subject.query(
-        `INSERT INTO worker_pool(tenant,project,pool,class,principal,client_id)
-         VALUES('tenant-5','project-5',$1,$2,$1,$1)`,
-        [pool, named],
-      );
-    for (const refused of ["Personal", "Shared"])
-      await assert.rejects(
-        registered(refused, refused),
-        /worker_pool_class_is_known/u,
-        refused,
-      );
-    assert.equal((await registered("dedicated", "Dedicated")).rowCount, 1);
-    await assert.rejects(
-      subject.query(
-        `INSERT INTO worker_pool(tenant,project,pool,principal,client_id)
-         VALUES('tenant-5','project-5','defaulted','defaulted','defaulted')`,
-      ),
-      /null value in column "class"/u,
-    );
-  });
-});
-
-test("a pool's row keeps a runner only whole, and only in the header's grammar", async () => {
-  await migratedDatabase("pool_runner_grammar", async (subject) => {
-    await subject.query(deletionPartition);
-    await subject.query(
-      `INSERT INTO worker_pool(tenant,project,pool,class,principal,client_id)
-       VALUES('tenant-5','project-5','pool-5','Dedicated','pool-5','pool-5')`,
-    );
-    for (const [runnerPackage, version, refusal] of [
-      ["Chuggy-linux", "0.14.0", /worker_pool_runner_package_is_a_package/u],
-      ["chuggy-linux", "0.14", /worker_pool_runner_version_is_a_release/u],
-      ["chuggy-linux", "01.14.0", /worker_pool_runner_version_is_a_release/u],
-      ["chuggy-linux", null, /worker_pool_runner_is_named_whole/u],
-      [null, "0.14.0", /worker_pool_runner_is_named_whole/u],
-    ] as const)
-      await assert.rejects(
-        subject.query(
-          `UPDATE worker_pool SET runner_package=$1,runner_version=$2`,
-          [runnerPackage, version],
-        ),
-        refusal,
-        `${String(runnerPackage)}/${String(version)}`,
-      );
-    assert.equal(
-      (
-        await subject.query(
-          `UPDATE worker_pool
-              SET runner_package='chuggy-linux',runner_version='0.14.0'`,
-        )
-      ).rowCount,
-      1,
-    );
-  });
-});
-
-test("a pool's row keeps credentials only as an object", async () => {
-  await migratedDatabase("pool_credentials_named", async (subject) => {
-    await subject.query(deletionPartition);
-    await subject.query(
-      `INSERT INTO worker_pool(tenant,project,pool,class,principal,client_id)
-       VALUES('tenant-5','project-5','pool-5','Dedicated','pool-5','pool-5')`,
-    );
-    await assert.rejects(
-      subject.query(
-        `UPDATE worker_pool SET credentials_named='["work"]'::jsonb`,
-      ),
-      /worker_pool_credentials_named_is_an_object/u,
-    );
-  });
-});
 
 test("an attempt names the principal of the pool holding it, and none while no pool does", async () => {
   await migratedDatabase("pool_principal", async (subject) => {
@@ -586,6 +515,133 @@ test("a ticket's revision and a finalization's work cycle and generation are alw
     await assert.rejects(
       requested(3, 1, null),
       /null value in column "finalization_generation"/u,
+    );
+  });
+});
+
+test("a member's runner allows a project at a priority on its roster and at no other", async () => {
+  await migratedDatabase("personal_runner_priority", async (subject) => {
+    await subject.query(`${deletionPartition}
+      INSERT INTO personal_runner(tenant,owner,capabilities,principal,client_id)
+      VALUES('tenant-5','owner-5','{}','principal-5','client-5');
+      INSERT INTO personal_runner_project(tenant,owner,project)
+      VALUES('tenant-5','owner-5','project-5')`);
+    const prioritized = (priority: string) =>
+      subject.query("UPDATE personal_runner_project SET priority=$1", [
+        priority,
+      ]);
+    for (const priority of personalRunnerPriorities)
+      assert.equal((await prioritized(priority)).rowCount, 1, priority);
+    await assert.rejects(
+      prioritized("Urgent"),
+      /personal_runner_project_priority_is_known/u,
+    );
+  });
+});
+
+test("a project's image names a role the contract lists, and an artifact of one character or more and bounded", async () => {
+  await migratedDatabase("project_image_rows", async (subject) => {
+    await subject.query(deletionPartition);
+    for (const role of projectImageRoles)
+      await subject.query(
+        `INSERT INTO project_image(tenant,project,role,artifact,set_by_kind,set_by_subject,set_at)
+         VALUES('tenant-5','project-5',$1,NULL,'Member','alice',now())`,
+        [role],
+      );
+    for (const [role, artifact, constraint] of [
+      ["favicon", "image/png:t", "project_image_role_is_known"],
+      ["icon", "", "project_image_artifact_is_bounded"],
+      ["icon", "a".repeat(257), "project_image_artifact_is_bounded"],
+    ] as const)
+      await assert.rejects(
+        subject.query(
+          `UPDATE project_image SET role=$1,artifact=$2 WHERE role='icon'`,
+          [role, artifact],
+        ),
+        new RegExp(constraint, "u"),
+        `${role} ${String(artifact.length)}`,
+      );
+  });
+});
+
+/** A theme `principal` owns, by the number the relation gave it. */
+async function rowConstraintsOwnedTheme(
+  subject: pg.Pool,
+  principal: string,
+): Promise<string> {
+  const found = await subject.query<{ theme: string }>(
+    `INSERT INTO owned_theme(principal,document) VALUES($1,'{}')
+     RETURNING theme::text AS theme`,
+    [principal],
+  );
+  return found.rows[0]?.theme ?? "";
+}
+
+test("a person's theme choice names one theme, a built-in the contract lists or a theme of their own, and an owned theme is an object", async () => {
+  await migratedDatabase("theme_choice_rows", async (subject) => {
+    const mine = await rowConstraintsOwnedTheme(subject, "person-a");
+    const theirs = await rowConstraintsOwnedTheme(subject, "person-b");
+    for (const [values, constraint] of [
+      [["ember", mine], "theme_choice_names_one_theme"],
+      [[null, null], "theme_choice_names_one_theme"],
+      [["neon", null], "theme_choice_built_in_is_known"],
+      [[null, theirs], "theme_choice_owned_is_its_principals"],
+    ] as const)
+      await assert.rejects(
+        subject.query(
+          `INSERT INTO theme_choice(principal,built_in,owned) VALUES('person-a',$1,$2)`,
+          [...values],
+        ),
+        new RegExp(constraint, "u"),
+        JSON.stringify(values),
+      );
+    await assert.rejects(
+      subject.query(
+        `INSERT INTO owned_theme(principal,document) VALUES('person-a','[]')`,
+      ),
+      /owned_theme_document_is_a_bounded_object/u,
+    );
+  });
+});
+
+test("a person's override of a project's theme names one theme, any built-in the contract lists or a theme of their own, and a project's theme is an object", async () => {
+  await migratedDatabase("project_theme_rows", async (subject) => {
+    await subject.query(deletionPartition);
+    const overridden = (
+      principal: string,
+      builtIn: string | null,
+      owned: string | null,
+    ) =>
+      subject.query(
+        `INSERT INTO project_theme_override(tenant,project,principal,built_in,owned)
+         VALUES('tenant-5','project-5',$1,$2,$3)`,
+        [principal, builtIn, owned],
+      );
+    for (const builtIn of builtInThemeIds)
+      assert.equal(
+        (await overridden(`person-${builtIn}`, builtIn, null)).rowCount,
+        1,
+        builtIn,
+      );
+    const mine = await rowConstraintsOwnedTheme(subject, "person-a");
+    const theirs = await rowConstraintsOwnedTheme(subject, "person-b");
+    for (const [builtIn, owned, constraint] of [
+      ["ember", mine, "project_theme_override_names_one_theme"],
+      [null, null, "project_theme_override_names_one_theme"],
+      ["neon", null, "project_theme_override_built_in_is_known"],
+      [null, theirs, "project_theme_override_owned_is_its_principals"],
+    ] as const)
+      await assert.rejects(
+        overridden("person-a", builtIn, owned),
+        new RegExp(constraint, "u"),
+        JSON.stringify([builtIn, owned]),
+      );
+    await assert.rejects(
+      subject.query(
+        `INSERT INTO project_theme(tenant,project,document,set_by_kind,set_by_subject,set_at)
+         VALUES('tenant-5','project-5','[]','Member','alice',now())`,
+      ),
+      /project_theme_document_is_a_bounded_object/u,
     );
   });
 });

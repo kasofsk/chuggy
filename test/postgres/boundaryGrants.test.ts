@@ -1025,11 +1025,6 @@ const boundaryGrantsColumns: readonly ColumnGrant[] = [
   ["execution_attempt", "agent", "SELECT", apiRole, true],
   ["agent_account_usage", null, "SELECT", workerPlaneRole, false],
   ["agent_account_limit", null, "SELECT", workerPlaneRole, false],
-  ["worker_pool", "registered_by", "SELECT", poolPlaneRole, true],
-  ["worker_pool", "credentials_named", "SELECT", boundaryOwnerRole, true],
-  ["worker_pool", "credentials_named", "UPDATE", boundaryOwnerRole, false],
-  ["worker_pool", "executions_polled_at", "SELECT", boundaryOwnerRole, true],
-  ["worker_pool", "executions_polled_at", "UPDATE", boundaryOwnerRole, false],
   ["personal_runner", "credentials_named", "SELECT", boundaryOwnerRole, true],
   ["personal_runner", "credentials_named", "UPDATE", boundaryOwnerRole, false],
   ["chat_host", "credentials_named", "SELECT", boundaryOwnerRole, true],
@@ -1149,16 +1144,6 @@ const boundaryGrantsHeld: readonly (readonly [
       `${apiRole} INSERT maker,secret_digest`,
       `${apiRole} SELECT maker,secret_digest`,
       `${boundaryOwnerRole} SELECT maker,secret_digest`,
-    ],
-  ],
-  [
-    "worker_pool",
-    ["class"],
-    [
-      `${apiRole} INSERT class`,
-      `${apiRole} SELECT class`,
-      `${poolPlaneRole} SELECT class`,
-      `${schedulerRole} SELECT class`,
     ],
   ],
   [

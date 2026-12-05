@@ -482,7 +482,6 @@ settings-delete-held = It cannot be deleted: { $held }.
 settings-delete-held-released-ticket = { -ticket(form: "a") } was { -release(form: "ed") }
 settings-delete-held-execution = it has { -run(form: "plural") }
 settings-delete-held-session = it has { -thread(form: "plural") }
-settings-delete-held-worker-pool = { -runner(form: "a") } is registered for it
 settings-delete-held-action-observation = an action reported what it did
 settings-delete-held-project = it holds { -project(form: "a") }
 settings-delete-held-personal-runner = { -personal-runner(form: "a") } is registered in it

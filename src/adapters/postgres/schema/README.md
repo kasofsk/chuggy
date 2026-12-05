@@ -46,7 +46,7 @@ and absent where no creation named it, which reads as its
 identity. It is deleted by
 `delete_unrun_project` alone, with every relation keyed by it, under its row
 lock and after moving it to `Deleting`, and only while it holds no journal
-entry and no execution, session, pool or action observation.
+entry and no execution, session or action observation.
 
 `project_vacancy` — one row per name a deleted project vacated, so a project
 later made under it is not granted on before the authority's tuples left on the
@@ -443,13 +443,6 @@ a single row, keyed `singleton` and held to it by a CHECK, owned by the
 scheduler, which writes it at boot, and read by the API, which answers a
 project's placement from it. It has no unfinished work: the scheduler decides
 from its own routing, so a row older than the process only misreports.
-
-`project_owner_fallback` — the owner fallback one project's administrators
-named, `Strict` or `Preferred`, and who set it. Owned by the boundary owner;
-the API role is granted SELECT on it. Its key and identity are
-`(tenant, project)` and it points at `project`; a row naming no fallback is a
-project that took it out. Nothing writes or reads it but a project's deletion,
-which empties it, and it has no unfinished work.
 
 `member_thread_limit` — how many threads one member may hold open in one
 project, and who set it. Owned by the boundary owner, which is what

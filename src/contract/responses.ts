@@ -2403,7 +2403,6 @@ export const projectDeletionHoldings = [
   "ReleasedTicket",
   "Execution",
   "Session",
-  "WorkerPool",
   "ActionObservation",
 ] as const;
 

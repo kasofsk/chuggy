@@ -483,7 +483,6 @@ export interface SettingsCopy {
   readonly "settings-delete-held-released-ticket": Record<never, never>;
   readonly "settings-delete-held-execution": Record<never, never>;
   readonly "settings-delete-held-session": Record<never, never>;
-  readonly "settings-delete-held-worker-pool": Record<never, never>;
   readonly "settings-delete-held-action-observation": Record<never, never>;
   readonly "settings-delete-held-project": Record<never, never>;
   readonly "settings-delete-held-personal-runner": Record<never, never>;
