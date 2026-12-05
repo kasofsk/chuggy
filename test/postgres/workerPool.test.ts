@@ -606,13 +606,6 @@ test("a runner holding one attempt may pull both its image and its runtime, a ca
   ]);
 });
 
-test("the plane serving harnesses cannot read worker_pool", async () => {
-  await assert.rejects(
-    harnessPlanePool.query("SELECT pool FROM worker_pool"),
-    /permission denied/u,
-  );
-});
-
 test("the plane serving pools cannot write an attempt's outcome", async () => {
   await assert.rejects(
     planePool.query("UPDATE execution_attempt SET state='Reported'"),
@@ -646,7 +639,7 @@ const poolPlaneColumns = [
   [
     "execution",
     "SELECT",
-    "cpu_millis,execution,memory_mib,owner,owner_fallback,placement,project,registered_at,requirement_value,status,tenant,ticket",
+    "cpu_millis,execution,memory_mib,owner,placement,project,registered_at,requirement_value,status,tenant,ticket",
   ],
   ["execution", "UPDATE", "placement_backoff_from"],
   [
@@ -682,16 +675,6 @@ const poolPlaneColumns = [
     "session_launch",
     "SELECT",
     "authority,backoff_secs,bounds,deadline_secs,image,mirrors,model,published_at,singleton",
-  ],
-  [
-    "worker_pool",
-    "SELECT",
-    "capabilities,class,credentials_named,memory_ceiling_mib,memory_room_mib,pool,principal,project,registered_by,runner_package,runner_version,tenant",
-  ],
-  [
-    "worker_pool",
-    "UPDATE",
-    "capabilities,credentials_named,executions_polled_at,last_polled_at,memory_ceiling_mib,memory_room_mib,runner_package,runner_version",
   ],
 ];
 

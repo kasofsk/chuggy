@@ -256,10 +256,6 @@ test("the access plane's role reaches its invite links and tenants' display name
     ["SELECT * FROM project", "project"],
     ["UPDATE tenant SET tenant=tenant", "tenant"],
     ["DELETE FROM tenant", "tenant"],
-    [
-      "SELECT * FROM worker_pool_registration_token",
-      "worker_pool_registration_token",
-    ],
     ["SELECT * FROM access_token", "access_token"],
     ["UPDATE invite_link SET role=role", "invite_link"],
     ["UPDATE invite_link SET token_digest=token_digest", "invite_link"],
@@ -1242,7 +1238,7 @@ const schedulerWritePrivileges = [
     table_name: "execution",
     privilege_type: "INSERT",
     columns:
-      "account,cluster,configuration_digest,configuration_revision,cpu_millis,execution,memory_mib,owner,owner_fallback,placement,platform_default_version,project,requirement_digest,requirement_identity,requirement_source,requirement_value,source_request,task,tenant,ticket,workload_digest",
+      "account,cluster,configuration_digest,configuration_revision,cpu_millis,execution,memory_mib,owner,placement,platform_default_version,project,requirement_digest,requirement_identity,requirement_source,requirement_value,source_request,task,tenant,ticket,workload_digest",
   },
   {
     table_name: "execution",
@@ -1366,7 +1362,6 @@ const schedulerReadRelations: readonly string[] = [
   "personal_runner_project",
   "project",
   "project_execution_placement",
-  "project_owner_fallback",
   "recovery_epoch",
   "scheduler_incident",
   "schema_migration",
@@ -1378,10 +1373,9 @@ const schedulerReadRelations: readonly string[] = [
   "ticket_projection",
   "ticket_source",
   "ticket_take",
-  "worker_pool",
 ];
 
-test("the scheduler reads execution and capacity, of the project only its lifecycle, of a pool or a member's runner what it declared, who first drafted a ticket and who took it, which tickets a project holds, where each project runs, why a finalization attempt failed, a project's thread standing rules, and how far the thread wake pass has read", async () => {
+test("the scheduler reads execution and capacity, of the project only its lifecycle, of a member's runner what it declared, who first drafted a ticket and who took it, which tickets a project holds, where each project runs, why a finalization attempt failed, a project's thread standing rules, and how far the thread wake pass has read", async () => {
   const read = (await harness.query(
     `SELECT table_name AS relation,
             string_agg(column_name, ',' ORDER BY column_name) AS columns
@@ -1405,10 +1399,6 @@ test("the scheduler reads execution and capacity, of the project only its lifecy
   assert.equal(
     read.find((row) => row.relation === "project")?.columns,
     "lifecycle,lifecycle_generation,manifest_next,project,tenant",
-  );
-  assert.equal(
-    read.find((row) => row.relation === "worker_pool")?.columns,
-    "capabilities,class,memory_ceiling_mib,memory_room_mib,pool,principal,project,tenant",
   );
   assert.equal(
     read.find((row) => row.relation === "personal_runner")?.columns,
@@ -1565,18 +1555,14 @@ test("the API reads which execution a carried one carried from and writes no car
     );
 });
 
-test("the API reads an execution's route, owner and fallback and writes none of them", async () => {
+test("the API reads an execution's route and owner and writes neither", async () => {
   assert.equal(
-    await harness.attemptAs(
-      apiRole,
-      "SELECT placement,owner,owner_fallback FROM execution",
-    ),
+    await harness.attemptAs(apiRole, "SELECT placement,owner FROM execution"),
     undefined,
   );
   for (const write of [
     "UPDATE execution SET placement='Pool'",
     "UPDATE execution SET owner=NULL",
-    "UPDATE execution SET owner_fallback=NULL",
   ])
     assert.match(
       (await harness.attemptAs(apiRole, write)) ?? "",

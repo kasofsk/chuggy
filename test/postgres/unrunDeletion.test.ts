@@ -26,8 +26,10 @@ import {
   tenantDeleteFunction,
   ticketServiceRole,
 } from "../../src/adapters/postgres/schema.ts";
-import { projectDeletionHoldingsAt174 } from "../../src/adapters/postgres/schema/migrations/174-unrun-deletion.ts";
-import { projectDeletionRelationsAt215 } from "../../src/adapters/postgres/schema/migrations/215-project-connectors.ts";
+import {
+  projectDeletionHoldingsAt222,
+  projectDeletionRelationsAt222,
+} from "../../src/adapters/postgres/schema/migrations/222-pools-dropped.ts";
 import {
   asForgeAccount,
   asForgeApp,
@@ -111,7 +113,6 @@ const unrunDeletionBeneath: Readonly<Record<string, string>> = {
   session_store_batch: "Session",
   session_turn: "Session",
   session_turn_context: "Session",
-  worker_pool: "WorkerPool",
   action_observation: "ActionObservation",
   project: "the project row, deleted last",
   project_vacancy: "the name a deletion vacates, which outlives the project",
@@ -232,9 +233,9 @@ async function tenantRows(tenant: TenantId): Promise<number> {
 
 test("every relation keyed by a project is emptied by its deletion or reached only beneath what holds it", async () => {
   const keyed = await projectKeyedRelations();
-  const deleted: readonly string[] = projectDeletionRelationsAt215;
+  const deleted: readonly string[] = projectDeletionRelationsAt222;
   const holdings: readonly string[] = Object.values(
-    projectDeletionHoldingsAt174,
+    projectDeletionHoldingsAt222,
   );
   const unaccounted = keyed.filter(
     (relation) =>
@@ -271,11 +272,6 @@ test("a project that released nothing is deleted with its drafts, bindings, conf
   );
   await fixtureBoundRepository(harness, apiPool, partition, "unrun");
   await harness.query(
-    `INSERT INTO project_owner_fallback(tenant,project,fallback,set_by_kind,set_by_subject,set_at)
-     VALUES($1,$2,'Strict','Member','alice',now())`,
-    [partition.tenant, partition.project],
-  );
-  await harness.query(
     `SELECT set_project_theme($1,$2,'{}','Member','alice'),
             write_project_theme_override($1,$2,'alice','ember',NULL),
             set_project_image($1,$2,'icon','image/png:t','Member','alice')`,
@@ -302,7 +298,6 @@ test("a project that released nothing is deleted with its drafts, bindings, conf
     "project_repository",
     "project_repository_bind_operation",
     "operation",
-    "project_owner_fallback",
     "project_theme",
     "project_theme_override",
     "project_image",
@@ -382,27 +377,6 @@ test("a project that released a ticket is refused and named as holding one, and 
     [partition.tenant, partition.project],
   );
   assert.equal(lifecycle[0]?.["lifecycle"], "Active");
-});
-
-test("a project a pool is registered for is refused and named as holding it", async () => {
-  const partition = await postgresHarnessProject(
-    harness.store,
-    `pooled-${randomUUID()}`,
-  );
-  await harness.query(
-    `INSERT INTO worker_pool(tenant,project,pool,principal,client_id,class)
-     VALUES($1,$2,'pool',$3,$4,'Dedicated')`,
-    [
-      partition.tenant,
-      partition.project,
-      `principal-${randomUUID()}`,
-      `client-${randomUUID()}`,
-    ],
-  );
-  assert.deepEqual(await postgresProjectDeletion(apiPool).delete(partition), {
-    outcome: "Held",
-    held: ["WorkerPool"],
-  });
 });
 
 test("what a binding and a creation are held to still holds of a project not being deleted, even for the owner", async () => {

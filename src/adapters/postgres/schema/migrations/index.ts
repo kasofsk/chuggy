@@ -219,6 +219,7 @@ import { migration218 } from "./218-project-images.ts";
 import { migration219 } from "./219-queue-checks-recheck.ts";
 import { migration220 } from "./220-queue-failed-checks.ts";
 import { migration221 } from "./221-policy-agreements.ts";
+import { migration222 } from "./222-pools-dropped.ts";
 import type { Migration } from "../shared.ts";
 
 export const migrations: readonly Migration[] = [
@@ -443,4 +444,5 @@ export const migrations: readonly Migration[] = [
   migration219,
   migration220,
   migration221,
+  migration222,
 ];
