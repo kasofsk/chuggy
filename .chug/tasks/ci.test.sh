@@ -2451,9 +2451,11 @@ STUB
 	for helper in _postgres.sh _keto.sh _test-timeout.sh; do
 		printf '# helper\n' > "$R/.chug/tasks/$helper"
 	done
-	mkdir -p "$R/.chug/tasks/keto" "$R/deploy/rig" "$R/test/fixtures/fluxDeliveries" "$R/ui/chuggy-ui/app"
+	mkdir -p "$R/.chug/tasks/keto" "$R/deploy/rig/postgres" "$R/test/fixtures/fluxDeliveries" \
+		"$R/ui/chuggy-ui/app"
 	printf 'version: v0\n' > "$R/.chug/tasks/keto/keto.yml"
 	printf -- '-- wipe\n' > "$R/deploy/rig/wipe-tickets.sql"
+	printf -- '-- roles\n' > "$R/deploy/rig/postgres/postgres-roles.sql"
 	printf 'HTTP/1.1 200 OK\n' > "$R/test/fixtures/fluxDeliveries/push.http"
 	mkdir -p "$R/src/roots"
 	printf '[]\n' > "$R/src/roots/runnerReleases.json"
@@ -2583,7 +2585,8 @@ graph_change "a declaration file under the console" check-postgres check-queries
 # and scripts read by a path, and the processes they run by one.
 graph_repo
 for case in \
-	"deploy/rig/wipe-tickets.sql|check-postgres" "test/fixtures/fluxDeliveries/push.http|check-postgres" \
+	"deploy/rig/wipe-tickets.sql|check-postgres" "deploy/rig/postgres/postgres-roles.sql|check-postgres" \
+	"test/fixtures/fluxDeliveries/push.http|check-postgres" \
 	"src/roots/runnerReleases.json|check-postgres" ".chug/tasks/keto/keto.yml|check-keto" \
 	".chug/tasks/_postgres.sh|check-postgres|check-queries|check-keto" ".chug/tasks/_keto.sh|check-keto" \
 	".chug/tasks/_test-timeout.sh|check-postgres|check-keto" \
@@ -2659,6 +2662,8 @@ check "the database's key holds a module its suites import a type from" 0 0 "|--
 check "the database's key holds a file under the tests that is no module" 0 0 \
 	"|--inputs|test/interpreter.json|"
 check "the database's key holds what its scripts read by a path" 0 0 "|--inputs|deploy/rig/wipe-tickets.sql|"
+check "the database's key holds what its suites read by a path" 0 0 \
+	"|--inputs|deploy/rig/postgres/postgres-roles.sql|"
 refute "the database's key leaves out a test its suites do not import" 0 0 \
 	"test/interpreter/taskBriefing.test.ts"
 refute "the database's key leaves out the sources its suites do not import" 0 0 "src/domain/deciders.ts"
@@ -2683,19 +2688,19 @@ check "a graph that cannot be computed keys the database on the whole tree" 0 0 
 	"run|--name|check-postgres|--tool|$record_tool_node|--tool|$record_tool_install|--tool|$record_tool_ignored|--salt|$salt|"
 
 # What no reader of the graph reads leaves it out: the model, which only the
-# random replay's own gate reads, an action's document and the roles file.
+# random replay's own gate reads, and an action's document; of the readers,
+# the roles file is the database's suites' alone.
 graph_repo
-mkdir -p "$R/model" "$R/.chug/actions" "$R/deploy/rig/postgres"
+mkdir -p "$R/model" "$R/.chug/actions"
 printf 'module m {}\n' > "$R/model/domain.qnt"
 printf '{"before": 1}\n' > "$R/.chug/actions/build.json"
-printf -- '-- roles\n' > "$R/deploy/rig/postgres/postgres-roles.sql"
 commit_all unread-baseline
 printf 'module m { val changed = 1 }\n' > "$R/model/domain.qnt"
 graph_change "a model change" check-random.test.sh
 printf '{"after": 1}\n' > "$R/.chug/actions/build.json"
 graph_change "an action's document"
 printf -- '-- roles, changed\n' > "$R/deploy/rig/postgres/postgres-roles.sql"
-graph_change "the roles file"
+graph_change "the roles file" check-postgres
 
 # Each key holds exactly what the graph and the declaration name: what it holds
 # of the install, its inputs as the scope of its ignored files with the
@@ -2730,9 +2735,9 @@ graph_pin check-postgres "$record_tool_install" "$graph_own .chug/tasks/postgres
 	src/roots/controlPlane.ts src/roots/migrate.ts src/roots/nativeHttp.ts \
 	src/roots/provisionAgentSession.ts src/roots/provisionProjectAccess.ts $graph_unheld \
 	test/postgres/harness.ts test/postgres/schedulerRootPorts.ts test/postgres/store.test.ts \
-	deploy/rig/wipe-tickets.sql src/roots/runnerReleases.json test/fixtures/fluxDeliveries package.json \
-	tsconfig.json eslint.config.js .chug/tasks/_postgres.sh .chug/tasks/postgres-databases.ts \
-	.chug/tasks/check-postgres.sh .chug/tasks/_test-timeout.sh" "src test" \
+	deploy/rig/wipe-tickets.sql deploy/rig/postgres/postgres-roles.sql src/roots/runnerReleases.json \
+	test/fixtures/fluxDeliveries package.json tsconfig.json eslint.config.js .chug/tasks/_postgres.sh \
+	.chug/tasks/postgres-databases.ts .chug/tasks/check-postgres.sh .chug/tasks/_test-timeout.sh" "src test" \
 	":(glob)eslint.config.* .eslintignore .eslintcache eslint-suppressions.json $graph_server_looks"
 graph_pin check-queries "$record_tool_install" "$graph_own .chug/tasks/postgres-databases.ts \
 	src/adapters/postgres/pool.ts src/contract/configurationDocument.ts src/roots/migrate.ts \

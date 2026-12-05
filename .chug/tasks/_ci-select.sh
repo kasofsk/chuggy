@@ -471,7 +471,8 @@ ci_declare() { # <gate id or suite path>
 			src/roots/nativeHttp.ts src/roots/controlPlane.ts src/adapters/postgres/pool.ts \
 			test/postgres/schedulerRootPorts.ts
 		ci_ambient
-		ci_code deploy/rig/wipe-tickets.sql src/roots/runnerReleases.json test/fixtures/fluxDeliveries \
+		ci_code deploy/rig/wipe-tickets.sql deploy/rig/postgres/postgres-roles.sql \
+			src/roots/runnerReleases.json test/fixtures/fluxDeliveries \
 			package.json tsconfig.json eslint.config.js .chug/tasks/_postgres.sh \
 			.chug/tasks/postgres-databases.ts .chug/tasks/check-postgres.sh .chug/tasks/_test-timeout.sh
 		ci_probes ':(glob)eslint.config.*' .eslintignore .eslintcache eslint-suppressions.json

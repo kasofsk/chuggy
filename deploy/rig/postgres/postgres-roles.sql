@@ -1,11 +1,19 @@
 -- The identities a chuggy deployment owns, and the privileges no migration can
 -- grant itself.
 --
--- RUN AS A SUPERUSER, AGAINST THE TARGET DATABASE, ON POSTGRESQL 16 OR NEWER,
--- BEFORE ANYTHING MIGRATES. A role is cluster-wide and a schema grant is not,
--- so both halves below land only when the connection is to the database the
--- relations will live in. The version floor is not this file's syntax; it is
--- what makes the CREATEROLE argument below true, and it is argued there.
+-- RUN AS A SUPERUSER OR AS AN ADMIN, AGAINST THE TARGET DATABASE, ON
+-- POSTGRESQL 16 OR NEWER, BEFORE ANYTHING MIGRATES. A role is cluster-wide and
+-- a schema grant is not, so both halves below land only when the connection is
+-- to the database the relations will live in. The version floor is not this
+-- file's syntax; it is what makes the CREATEROLE argument below true, and it is
+-- argued there.
+--
+-- AN ADMIN IS THE MOST A MANAGED SERVER GIVES IN PLACE OF A SUPERUSER: a role
+-- that holds CREATEROLE and CREATEDB, owns the target database, and itself made
+-- every role this file names, which running it before anything migrates gives.
+-- CREATEROLE alters and grants only the roles its holder made, CREATEDB is what
+-- lets a role state NOCREATEDB of another, and the database's owner is the one
+-- that grants on it and on its public schema.
 --
 -- WHY THE MIGRATING IDENTITY IS NOT THE SUPERUSER, AND WHY THE REASON IS NOT
 -- THE SECURITY DEFINER FUNCTIONS. Such a body runs with the privileges of the
@@ -93,7 +101,13 @@
 -- IDEMPOTENT, AND AUTHORITATIVE ABOUT ATTRIBUTES. Creation is conditional, the
 -- ALTER statements restate every attribute ALTER ROLE can set rather than the
 -- ones being changed, and a repeated grant is a no-op. Re-running it rotates
--- the passwords and takes back an attribute someone granted by hand.
+-- the passwords and takes back an attribute someone granted by hand; an
+-- admin's run over one only a superuser can take back fails instead, and being
+-- one transaction, changes nothing.
+--
+-- SUPERUSER, REPLICATION AND BYPASSRLS ARE RESTATED ONLY FOR A ROLE HOLDING
+-- ONE, because PostgreSQL refuses each word to a runner that does not hold
+-- that attribute, even where the word changes nothing.
 --
 -- That has to include the two that do not read as security attributes, because
 -- they are the two that lock a role OUT rather than widen it: a CONNECTION
@@ -153,9 +167,12 @@
 \getenv agreement_plane_password CHUG_PG_AGREEMENT_PLANE_PASSWORD
 BEGIN;
 
--- A login whose process is retired. DROP OWNED takes back the CONNECT an
--- earlier run gave it, which DROP ROLE would otherwise refuse over.
-SELECT format('DROP OWNED BY %1$I; DROP ROLE %1$I', role_name)
+-- A login whose process is retired. The REVOKE takes back the CONNECT an
+-- earlier run gave it, which DROP ROLE would otherwise refuse over. DROP OWNED
+-- would too, and needs the privileges of the role, which an admin holds over
+-- no role it made.
+SELECT format('REVOKE CONNECT ON DATABASE %I FROM %I; DROP ROLE %2$I',
+              current_database(), role_name)
   FROM unnest(ARRAY['chuggy_selector_service_login']) AS role_name
  WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = role_name)
 \gexec
@@ -187,56 +204,78 @@ SELECT format('CREATE ROLE %I LOGIN', role_name)
 
 -- A group role gets PASSWORD NULL here and a login role gets its password
 -- below, which is the only attribute split between the two blocks.
-ALTER ROLE chuggy_boundary_owner WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_boundary_owner WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_ticket_service WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_ticket_service WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_api WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_api WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_selector_service WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_selector_service WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_selector_control WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_selector_control WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_selector_review WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_selector_review WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_scheduler WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_scheduler WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_finalizer WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_finalizer WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_worker_plane WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_worker_plane WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_pool_plane WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_pool_plane WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_access_plane WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_access_plane WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_configuration_importer WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_configuration_importer WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_metrics_plane WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_metrics_plane WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_agreement_plane WITH NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_agreement_plane WITH NOLOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 PASSWORD NULL VALID UNTIL 'infinity';
-ALTER ROLE chuggy_owner WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB CREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_owner WITH LOGIN INHERIT NOCREATEDB CREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_ticket_service_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_ticket_service_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_api_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_api_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_scheduler_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_scheduler_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_finalizer_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_finalizer_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_worker_plane_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_worker_plane_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_pool_plane_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_pool_plane_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_access_plane_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_access_plane_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_configuration_importer_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_configuration_importer_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_metrics_plane_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_metrics_plane_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
-ALTER ROLE chuggy_agreement_plane_login WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+ALTER ROLE chuggy_agreement_plane_login WITH LOGIN INHERIT NOCREATEDB NOCREATEROLE
   CONNECTION LIMIT -1 VALID UNTIL 'infinity';
+
+-- The three attributes the statements above leave out, for a role holding one.
+SELECT format('ALTER ROLE %I WITH%s%s%s', rolname,
+              CASE WHEN rolsuper THEN ' NOSUPERUSER' END,
+              CASE WHEN rolreplication THEN ' NOREPLICATION' END,
+              CASE WHEN rolbypassrls THEN ' NOBYPASSRLS' END)
+  FROM pg_roles
+ WHERE rolname = ANY (ARRAY['chuggy_boundary_owner', 'chuggy_ticket_service', 'chuggy_api',
+                            'chuggy_selector_service', 'chuggy_selector_control',
+                            'chuggy_selector_review', 'chuggy_scheduler',
+                            'chuggy_finalizer', 'chuggy_worker_plane', 'chuggy_pool_plane',
+                            'chuggy_access_plane', 'chuggy_configuration_importer',
+                            'chuggy_metrics_plane', 'chuggy_agreement_plane',
+                            'chuggy_owner', 'chuggy_ticket_service_login', 'chuggy_api_login',
+                            'chuggy_scheduler_login', 'chuggy_finalizer_login',
+                            'chuggy_worker_plane_login', 'chuggy_pool_plane_login',
+                            'chuggy_access_plane_login',
+                            'chuggy_configuration_importer_login',
+                            'chuggy_metrics_plane_login',
+                            'chuggy_agreement_plane_login'])
+   AND (rolsuper OR rolreplication OR rolbypassrls)
+\gexec
 
 ALTER ROLE chuggy_owner PASSWORD :'owner_password';
 ALTER ROLE chuggy_ticket_service_login PASSWORD :'ticket_service_password';
