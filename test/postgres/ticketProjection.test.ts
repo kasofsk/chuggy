@@ -413,7 +413,7 @@ test("a row that names no escalation serves none", async () => {
 });
 
 /**
- * The two escalation constraints migration 008 added, against rows carrying
+ * The projection's two escalation constraints, against rows carrying
  * the defects they name and against every escalation the machine stamps — a
  * claim about a constraint is worth what the constraint is worth.
  */

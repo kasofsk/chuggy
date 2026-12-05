@@ -29,7 +29,7 @@ import {
 import {
   projectDeletionHoldingsAt222,
   projectDeletionRelationsAt222,
-} from "../../src/adapters/postgres/schema/migrations/222-pools-dropped.ts";
+} from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import {
   asForgeAccount,
   asForgeApp,

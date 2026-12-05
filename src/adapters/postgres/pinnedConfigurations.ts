@@ -1,7 +1,7 @@
 /**
  * Reads immutable authored task configurations with the scheduler's read-only
- * authority. Migrations 012 and 019 grant that role `SELECT` on
- * `configuration_revision` after revoking its broad table privileges because
+ * authority. The schema grants that role `SELECT` on `configuration_revision`
+ * and none of its broad table privileges because
  * registration already resolves execution requirements from the same
  * immutable document. This adapter uses that existing boundary and selects
  * only the canonical content and digest needed by `PinnedConfigurationPort`,

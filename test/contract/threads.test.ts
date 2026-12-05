@@ -37,7 +37,7 @@ import {
   threadTurnsAnsweredMax,
   threadsAnsweredMax,
 } from "../../src/contract/http.ts";
-import { leadObservationTokensPerDecisionAt011 } from "../../src/adapters/postgres/schema/migrations/011-evaluator-keys.ts";
+import { leadObservationTokensPerDecisionAt011 } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import {
   threadHideRequestSchema,
   threadMessageSchema,
@@ -149,7 +149,7 @@ test("the recorded ceiling admits both doors", () => {
 });
 
 /**
- * The mailbox column's check still renders the bound migration 011 installed,
+ * The mailbox column's check still holds the bound version 11 installed,
  * until the lead's history is gone and the check can narrow. This is what stops
  * a later thread bound growing past a column nobody re-rendered.
  */

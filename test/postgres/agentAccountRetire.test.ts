@@ -12,7 +12,7 @@ import { after, test } from "node:test";
 
 import { postgresAgentAccounts } from "../../src/adapters/postgres/agentAccount.ts";
 import { apiRole } from "../../src/adapters/postgres/schema.ts";
-import { agentAccountRunnerPolledSecsMaxAt171 } from "../../src/adapters/postgres/schema/migrations/171-agent-account-credential-retire.ts";
+import { agentAccountRunnerPolledSecsMaxAt171 } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import type { AgentAccountView } from "../../src/interpreter/agentAccount.ts";
 import type { Principal } from "../../src/interpreter/principal.ts";
 import {

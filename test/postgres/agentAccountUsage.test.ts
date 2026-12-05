@@ -13,7 +13,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 
 import { postgresPool } from "../../src/adapters/postgres/pool.ts";
-import { agentAccountCredentialsKeptMaxAt163 } from "../../src/adapters/postgres/schema/migrations/163-agent-account-credential.ts";
+import { agentAccountCredentialsKeptMaxAt163 } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { workerPlaneRole } from "../../src/adapters/postgres/schema.ts";
 import {
   postgresWorkerRunEnded,

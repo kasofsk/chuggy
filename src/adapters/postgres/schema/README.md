@@ -1,8 +1,11 @@
 # PostgreSQL schema invariants
 
 The relations the PostgreSQL foundation owns, as the migrations that create
-them. The baseline installs the current schema directly into a fresh database;
-historical migration ledgers are incompatible. Future migrations follow the
+them. Version 1, the baseline, installs the current schema directly into an
+empty database. Each version after it that the baseline replaced changes
+nothing: it refuses a database whose ledger stopped before the last of them,
+and a database whose ledger holds them all is already current. Ledgers from
+before the first baseline are incompatible. Future migrations follow the
 baseline in version order.
 
 issue #180 requires 5 things of every
@@ -857,3 +860,37 @@ identity is the execution it settled, and it points at that execution and at
 the one it carried from. Whether a stack beneath that verdict landed is
 read through `ticket_cycle_beneath_landed`, which calls the same
 `evaluation_stack_landings` the finalizer does. It has no unfinished work.
+
+## The baseline
+
+`migrations/001-baseline.ts` is the schema as `pg_dump -s` states it, not the
+statements of the chain it replaced. It is made from an empty database built
+the way a deployment builds one — `deploy/rig/postgres/postgres-roles.sql` as a
+superuser, then migrate as `chuggy_owner` — dumped, restored and dumped again.
+Version 1 is that second dump's statements, less the dump's session `SET`
+lines, the ledger table the runner makes itself, and `OWNER TO` the migrating
+identity; ownership the chain assigned by name stays. Around them come the
+group roles first, the seed rows the chain inserted, and last the
+transaction-local setting the replaced versions read. The chain itself is at
+the commit `001-baseline.ts` names.
+
+A baseline is proved against that chain, outside the suites, with the
+`pg_dump` of the server's own major version:
+
+- a database migrated by the new list and one migrated by the chain, both the
+  deployment's way and the suites' way, dump byte-equal after one round trip,
+  and their catalogs agree read directly. Before the round trip they differ only
+  in the parentheses of some CHECK constraints, which a restore flattens;
+- roles, memberships, database settings, sequences, the ledger and every row
+  are equal, but for the installation's random identity and the timestamps;
+- a database at the last replaced version is reported current, with its schema,
+  rows and ledger as they were;
+- a ledger stopped at the first replaced version, at the last but one or
+  between is refused with nothing changed, and the remedy its message names
+  then works;
+- each comparison is first shown failing on an altered copy.
+
+What the suites hold of it afterwards: `test/postgres/migration.test.ts` the
+refusal and the current ledger, and `test/postgres/baselineFigures.test.ts`
+each bound and roster `migrations/figures.ts` names that the literal text still
+states.

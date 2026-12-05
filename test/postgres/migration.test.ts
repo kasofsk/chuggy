@@ -1,14 +1,17 @@
 /**
  * The migrate entry points: a fresh installation applies the declared chain
  * once and then nothing, concurrent callers install it once, a ledger the chain
- * does not extend is refused untouched by both runners, and a failed or
- * incompatible run leaves the database as it found it.
+ * does not extend is refused untouched by both runners, as is one stopped
+ * among the versions the baseline replaced, a ledger at the last version has
+ * nothing run against it, and a failed or incompatible run leaves the database
+ * as it found it.
  */
 
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { test } from "node:test";
 import { promisify } from "node:util";
+import type pg from "pg";
 import {
   migrations,
   migrationLedger,
@@ -22,6 +25,7 @@ import {
   postgresRuntimeSchema,
 } from "../../src/adapters/postgres/runtimeSchema.ts";
 import { schemaCompatibilityPrecondition } from "../../src/interpreter/serviceRuntime.ts";
+import { baselineReplaced } from "../../src/adapters/postgres/schema/migrations/001-baseline.ts";
 import { migrationDatabase } from "./migrationHarness.ts";
 
 async function migrationCommandRun(
@@ -146,6 +150,75 @@ test("historical, divergent and future ledgers are refused untouched by both run
       );
     });
   }
+});
+
+/** The relations a database holds, which for a ledger alone is the ledger's own table. */
+async function migrationRelations(subject: pg.Pool): Promise<string[]> {
+  return (
+    await subject.query<{ relation: string }>(
+      `SELECT c.relname AS relation FROM pg_class c
+        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind <> 'i'
+        ORDER BY c.relname`,
+    )
+  ).rows.map(({ relation }) => relation);
+}
+
+/** A database holding nothing but a ledger of the first `count` declared pairs. */
+async function migrationLedgerWritten(
+  subject: pg.Pool,
+  count: number,
+): Promise<readonly { readonly version: number; readonly name: string }[]> {
+  const written = migrations
+    .slice(0, count)
+    .map(({ version, name }) => ({ version, name }));
+  await subject.query(migrationLedger);
+  for (const row of written)
+    await subject.query(
+      "INSERT INTO schema_migration(version,name) VALUES($1,$2)",
+      [row.version, row.name],
+    );
+  return written;
+}
+
+test("a ledger stopped before the last declared version is refused untouched by both runners, naming the remedy", async () => {
+  const raised = /RAISE EXCEPTION '([^']+)'/u.exec(baselineReplaced)?.[1];
+  assert.ok(raised !== undefined, "the replaced versions raise a message");
+  for (const count of [1, 2, migrations.length - 1]) {
+    await migrationDatabase("stopped", async (subject, url) => {
+      const written = await migrationLedgerWritten(subject, count);
+      const message = raised.replace("%", String(written.at(-1)?.version ?? 0));
+      assert.deepEqual(await migrationCommandRun(url), {
+        code: 1,
+        report: `migrate: ${message}`,
+      });
+      await assert.rejects(postgresMigrate(subject), { message });
+      assert.deepEqual(
+        await postgresRuntimeSchema(subject).applied(
+          new AbortController().signal,
+        ),
+        written,
+      );
+      assert.deepEqual(await migrationRelations(subject), ["schema_migration"]);
+    });
+  }
+});
+
+test("a ledger holding every declared version is current, and nothing is run against its database", async () => {
+  await migrationDatabase("current", async (subject, url) => {
+    const written = await migrationLedgerWritten(subject, migrations.length);
+    assert.deepEqual(await migrationCommandRun(url), {
+      code: 0,
+      report: "migrate: the schema was already current",
+    });
+    assert.deepEqual(await postgresMigrate(subject), []);
+    assert.deepEqual(
+      await postgresRuntimeSchema(subject).applied(
+        new AbortController().signal,
+      ),
+      written,
+    );
+    assert.deepEqual(await migrationRelations(subject), ["schema_migration"]);
+  });
 });
 
 test("an incompatible rollout leaves an empty database untouched", async () => {

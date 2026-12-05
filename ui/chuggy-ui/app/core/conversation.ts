@@ -672,8 +672,7 @@ function conversationTextIsJsonObject(text: string): boolean {
 /**
  * Where one seeded input divides, as every reader of one divides it: after the
  * boundary heading, or after the inherited block's last line for a turn
- * recorded before that heading existed. Both markers are the contract's, which
- * is what lets migration 077 cut a title at the same place.
+ * recorded before that heading existed. Both markers are the contract's.
  */
 function conversationSeedingSplit(
   text: string,

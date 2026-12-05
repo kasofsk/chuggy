@@ -10,7 +10,7 @@ import { after, before, test } from "node:test";
 import type pg from "pg";
 
 import { projectDisplayNameCharsMax } from "../../src/contract/requests.ts";
-import { tenantDisplayNameCharsMaxAt186 } from "../../src/adapters/postgres/schema/migrations/186-tenant-display-name.ts";
+import { tenantDisplayNameCharsMaxAt186 } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { accessPlaneRole } from "../../src/adapters/postgres/schema/shared.ts";
 import { postgresTenantNames } from "../../src/adapters/postgres/tenantNames.ts";
 import type { AccessTenantNameStore } from "../../src/interpreter/accessTenantNames.ts";

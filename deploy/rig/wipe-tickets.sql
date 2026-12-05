@@ -2,8 +2,8 @@
 -- empty journal.
 --
 -- WHAT THIS IS FOR. A migration that changes what a journal row means (the
--- first was `src/adapters/postgres/schema/migrations/008-escalation-sum.ts`)
--- refuses to apply while any `journal_entry` row exists, because the image
+-- first was version 8, "a parked ticket carries one escalation and the
+-- evidence for it") refuses to apply while any `journal_entry` row exists, because the image
 -- that carries it replays no journal written before it: a row left behind
 -- would come up with a ticket the actor cannot replay, under a schema that
 -- looks migrated. This file is what makes that refusal answerable, and each

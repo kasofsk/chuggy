@@ -143,14 +143,23 @@ CHUG_MIGRATE_DATABASE_URL="$owner_url" npm run migrate
 It prints the versions it applied, or says the schema was already current, and
 running it twice is how you see the difference.
 
-The baseline requires a fresh database. A database carrying the historical
-migration ledger is refused without changes; recreating it discards its data
-and requires explicit operator approval. Each fresh database receives a new
-installation identity. Future migrations extend the baseline normally.
+Version 1 is the baseline: it installs the whole schema into an empty
+database, which receives a new installation identity. The versions after it
+that the baseline replaced change nothing, so a database whose ledger already
+holds every version this checkout declares is reported current and has nothing
+run against it. Future migrations extend the baseline normally.
 
-A ledger this checkout does not declare — a version it has never heard of, or
-one under another name — is a **could-not-run** that applies nothing and exits
-2. Both migration runners check the ledger before applying statements.
+Both migration runners check the ledger before applying statements, and each
+refusal leaves the database as it was:
+
+- A ledger this checkout does not declare — a version it has never heard of,
+  one under another name, or a ledger from before the first baseline — is a
+  **could-not-run** that applies nothing and exits 2. Recreating that database
+  discards its data and requires explicit operator approval.
+- A ledger that stops partway through the versions the baseline replaced is
+  refused and exits 1. Its message names the remedy: migrate the database
+  first with a build that still carries the migration chain, at the commit the
+  message names, then run this step again.
 
 ## Grant a project access
 

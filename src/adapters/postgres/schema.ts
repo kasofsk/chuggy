@@ -1,8 +1,8 @@
 /**
  * The PostgreSQL schema, expressed as the ordered migrations that create it.
  *
- * Each migration lives in its own module under `./schema/migrations`; this
- * facade preserves the adapter's existing public API.
+ * `./schema/migrations/index.ts` declares them; this facade preserves the
+ * adapter's existing public API.
  */
 export { migrations } from "./schema/migrations/index.ts";
 

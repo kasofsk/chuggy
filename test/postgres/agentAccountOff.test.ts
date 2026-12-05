@@ -12,8 +12,10 @@ import { after, test } from "node:test";
 
 import { postgresAgentAccounts } from "../../src/adapters/postgres/agentAccount.ts";
 import { apiRole } from "../../src/adapters/postgres/schema.ts";
-import { agentAccountCredentialsKeptMaxAt163 } from "../../src/adapters/postgres/schema/migrations/163-agent-account-credential.ts";
-import { agentAccountCredentialsOffMaxAt191 } from "../../src/adapters/postgres/schema/migrations/191-agent-account-credential-off.ts";
+import {
+  agentAccountCredentialsKeptMaxAt163,
+  agentAccountCredentialsOffMaxAt191,
+} from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { workerRunnerCredentialsPerAgentMax } from "../../src/contract/workerPool.ts";
 import type { Principal } from "../../src/interpreter/principal.ts";
 import {

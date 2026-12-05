@@ -22,7 +22,7 @@ import type pg from "pg";
 
 import { postgresNativeReads } from "../../src/adapters/postgres/nativeReads.ts";
 import { postgresPool } from "../../src/adapters/postgres/pool.ts";
-import { ticketReadFunctionsAt103 } from "../../src/adapters/postgres/schema/migrations/103-ticket-reads-estimate-one-row.ts";
+import { ticketReadFunctionsAt103 } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { asTicketId } from "../../src/domain/ids.ts";
 import type { NativeReadStore } from "../../src/interpreter/nativeWeb.ts";
 import type { Partition } from "../../src/interpreter/projectStore.ts";
