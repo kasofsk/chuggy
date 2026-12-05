@@ -40,6 +40,8 @@ import {
   runnerLossResumeFunction,
   runnerLostTicketsFunction,
   schedulerRole,
+  selectorControlRole,
+  selectorReviewRole,
   selectorServiceRole,
   ticketUpdatedDependenciesFunction,
   ticketRateLimitResumableFunction,
@@ -120,6 +122,26 @@ test("every runtime role may read only the migration ledger contract", async () 
       undefined,
     );
   }
+});
+
+test("the retired selector's roles hold no grant on a table, a column, a routine or any other object", async () => {
+  assert.deepEqual(
+    await harness.query(
+      `SELECT grantee, 'table' AS kind, table_name AS object
+         FROM information_schema.role_table_grants WHERE grantee = ANY($1::text[])
+       UNION ALL
+       SELECT grantee, 'column', table_name || '.' || column_name
+         FROM information_schema.role_column_grants WHERE grantee = ANY($1::text[])
+       UNION ALL
+       SELECT grantee, 'routine', specific_name
+         FROM information_schema.role_routine_grants WHERE grantee = ANY($1::text[])
+       UNION ALL
+       SELECT grantee, 'usage', object_name
+         FROM information_schema.role_usage_grants WHERE grantee = ANY($1::text[])`,
+      [[selectorServiceRole, selectorControlRole, selectorReviewRole]],
+    ),
+    [],
+  );
 });
 
 test("no runtime role but the API and the scheduler reads a project's bindings through the door", async () => {

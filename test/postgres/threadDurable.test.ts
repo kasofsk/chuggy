@@ -1169,6 +1169,32 @@ test("the same turn twice is the same ordinal, and one past the backlog is refus
   assert.equal(standing?.thread.turns, threadBacklogMax);
 });
 
+test("the same offer reply twice is the turn the first one enqueued", async () => {
+  const partition = await project("reply");
+  const member = threadRigMember(rig, partition, "reply");
+  const thread = await threadRigThread(rig, partition, member);
+  const turn = asSessionTurnId(threadRigTurnId("reply"));
+
+  const reply = () =>
+    rig.threads.enqueueOfferReply({
+      partition,
+      principal: member.principal,
+      session: thread.session,
+      turn,
+      input: "declined",
+      route: "InCluster",
+    });
+  assert.deepEqual(await reply(), { enqueued: "Enqueued", ordinal: 1 });
+  assert.deepEqual(await reply(), { enqueued: "AlreadyEnqueued", ordinal: 1 });
+
+  const standing = await rig.threads.standing({
+    partition,
+    session: thread.session,
+    query: { limit: threadTurnsAnsweredMax },
+  });
+  assert.equal(standing?.turns.length, 1);
+});
+
 /**
  * The durable half of "a thread is its owner's alone to write": the door takes
  * the session the caller named and refuses it where it is another member's, so
