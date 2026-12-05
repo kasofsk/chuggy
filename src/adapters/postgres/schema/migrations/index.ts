@@ -1,448 +1,440 @@
-import { migration001 } from "./001-baseline.ts";
-import { migration002 } from "./002-worker-pool.ts";
-import { migration003 } from "./003-no-handoff.ts";
-import { migration004 } from "./004-no-accounts.ts";
-import { migration005 } from "./005-three-deletions.ts";
-import { migration006 } from "./006-rename.ts";
-import { migration007 } from "./007-finalization-unavailable.ts";
-import { migration008 } from "./008-escalation-sum.ts";
-import { migration009 } from "./009-work-fanout.ts";
-import { migration010 } from "./010-task-identity.ts";
-import { migration011 } from "./011-evaluator-keys.ts";
-import { migration012 } from "./012-task-report.ts";
-import { migration013 } from "./013-released-ticket.ts";
-import { migration014 } from "./014-ticket-events.ts";
-import { migration015 } from "./015-ticket-commands.ts";
-import { migration016 } from "./016-ticket-update.ts";
-import { migration017 } from "./017-ticket-repin.ts";
-import { migration018 } from "./018-attempt-invocation.ts";
-import { migration019 } from "./019-session-invocation.ts";
-import { migration020 } from "./020-worker-pool-class.ts";
-import { migration021 } from "./021-scheduler-reads-pools.ts";
-import { migration022 } from "./022-worker-pool-fencing.ts";
-import { migration023 } from "./023-worker-pool-release-ends.ts";
-import { migration024 } from "./024-scheduler-writes-placement.ts";
-import { migration025 } from "./025-pool-harness-heartbeat.ts";
-import { migration026 } from "./026-project-creation.ts";
-import { migration027 } from "./027-forge-claim-per-tenant.ts";
-import { migration028 } from "./028-binding-lands-by-pull-request.ts";
-import { migration029 } from "./029-project-execution-placement.ts";
-import { migration030 } from "./030-api-reads-worker-error.ts";
-import { migration031 } from "./031-session-bearer-turn-failure.ts";
-import { migration032 } from "./032-session-placement.ts";
-import { migration033 } from "./033-pool-sessions.ts";
-import { migration034 } from "./034-held-proposal-currency.ts";
-import { migration035 } from "./035-thread-turn-stop.ts";
-import { migration036 } from "./036-repository-actions.ts";
-import { migration037 } from "./037-action-observations.ts";
-import { migration038 } from "./038-action-reach.ts";
-import { migration039 } from "./039-brief-images.ts";
-import { migration040 } from "./040-configuration-overrides.ts";
-import { migration041 } from "./041-session-closed-evidence.ts";
-import { migration042 } from "./042-lead-succession.ts";
-import { migration043 } from "./043-parked-overrides.ts";
-import { migration044 } from "./044-ticket-landings.ts";
-import { migration045 } from "./045-selector-attempt-revision.ts";
-import { migration046 } from "./046-invite-links.ts";
-import { migration047 } from "./047-workspace-links.ts";
-import { migration048 } from "./048-personal-runner.ts";
-import { migration049 } from "./049-personal-sessions.ts";
-import { migration050 } from "./050-personal-executions.ts";
-import { migration051 } from "./051-execution-owner-read.ts";
-import { migration052 } from "./052-retirement-releases-repository.ts";
-import { migration053 } from "./053-release-pairing-refusals.ts";
-import { migration054 } from "./054-change-base-reference.ts";
-import { migration055 } from "./055-lead-refusal.ts";
-import { migration056 } from "./056-pool-refusal-fault.ts";
-import { migration057 } from "./057-attempt-runtime.ts";
-import { migration058 } from "./058-project-reads.ts";
-import { migration059 } from "./059-execution-resources.ts";
-import { migration060 } from "./060-merge-waits.ts";
-import { migration061 } from "./061-runner-loss.ts";
-import { migration062 } from "./062-dependency-deliveries.ts";
-import { migration063 } from "./063-catalog-selection-refusals.ts";
-import { migration064 } from "./064-draft-selection.ts";
-import { migration065 } from "./065-capability-mode.ts";
-import { migration066 } from "./066-lead-lists-repositories.ts";
-import { migration067 } from "./067-configuration-import-attempts.ts";
-import { migration068 } from "./068-lead-fetches-images.ts";
-import { migration069 } from "./069-runner-versions.ts";
-import { migration070 } from "./070-many-personal-runners.ts";
-import { migration071 } from "./071-run-step-failure.ts";
-import { migration072 } from "./072-lead-reads-run-errors.ts";
-import { migration073 } from "./073-workload-paths.ts";
-import { migration074 } from "./074-override-refusals.ts";
-import { migration075 } from "./075-run-disk-low.ts";
-import { migration076 } from "./076-pipelines-writable.ts";
-import { migration077 } from "./077-tokens-carry-no-capabilities.ts";
-import { migration078 } from "./078-polls-name-capabilities.ts";
-import { migration079 } from "./079-lead-reads-ticket-landings.ts";
-import { migration080 } from "./080-program-skips-brief-checks.ts";
-import { migration081 } from "./081-promotion-declined.ts";
-import { migration082 } from "./082-decline-kept-unread.ts";
-import { migration083 } from "./083-attempt-base-ref.ts";
-import { migration084 } from "./084-thread-dispatch.ts";
-import { migration085 } from "./085-dependencies-change.ts";
-import { migration086 } from "./086-several-threads.ts";
-import { migration087 } from "./087-memory-ceiling.ts";
-import { migration088 } from "./088-lead-reads-docs.ts";
-import { migration089 } from "./089-lead-reads-abilities.ts";
-import { migration090 } from "./090-chat-host.ts";
-import { migration091 } from "./091-metrics-plane.ts";
-import { migration092 } from "./092-proposal-updates.ts";
-import { migration093 } from "./093-adopted-proposals.ts";
-import { migration094 } from "./094-unscoped-chat.ts";
-import { migration095 } from "./095-pool-execution-polls.ts";
-import { migration096 } from "./096-metrics-plane-session-scope.ts";
-import { migration097 } from "./097-personal-runners-take-no-sessions.ts";
-import { migration098 } from "./098-personal-runners-hold-no-sessions.ts";
-import { migration099 } from "./099-attempt-claimed-at.ts";
-import { migration100 } from "./100-configuration-import-refusals.ts";
-import { migration101 } from "./101-longer-configurations.ts";
-import { migration102 } from "./102-configuration-following.ts";
-import { migration103 } from "./103-ticket-reads-estimate-one-row.ts";
-import { migration104 } from "./104-binding-agentic-refusals.ts";
-import { migration105 } from "./105-thread-agentic-refusals.ts";
-import { migration106 } from "./106-merge-queue.ts";
-import { migration107 } from "./107-queue-checks-failed.ts";
-import { migration108 } from "./108-metrics-plane-ticket-history.ts";
-import { migration109 } from "./109-agent-account-usage.ts";
-import { migration110 } from "./110-agent-account-pause.ts";
-import { migration111 } from "./111-rate-limit-resume.ts";
-import { migration112 } from "./112-agent-account-reads.ts";
-import { migration113 } from "./113-lead-compact-window.ts";
-import { migration114 } from "./114-evaluation-not-current.ts";
-import { migration115 } from "./115-ticket-landing.ts";
-import { migration116 } from "./116-recheck-required.ts";
-import { migration117 } from "./117-serialized-holder.ts";
-import { migration118 } from "./118-expected-tree.ts";
-import { migration119 } from "./119-recheck-reworked.ts";
-import { migration120 } from "./120-thread-offers.ts";
-import { migration121 } from "./121-thread-offer-replies.ts";
-import { migration122 } from "./122-epics.ts";
-import { migration123 } from "./123-epic-save.ts";
-import { migration124 } from "./124-draft-in-epic.ts";
-import { migration125 } from "./125-lead-reads-epics.ts";
-import { migration126 } from "./126-turn-measure-tools.ts";
-import { migration127 } from "./127-draft-member.ts";
-import { migration128 } from "./128-epic-notifications.ts";
-import { migration129 } from "./129-finalization-kinds.ts";
-import { migration130 } from "./130-lead-pauses-with-its-account.ts";
-import { migration131 } from "./131-run-context-readings.ts";
-import { migration132 } from "./132-session-context-readings.ts";
-import { migration133 } from "./133-session-model-effort.ts";
-import { migration134 } from "./134-attempt-credential-outcome.ts";
-import { migration135 } from "./135-runner-agents-advertised.ts";
-import { migration136 } from "./136-finalization-rank.ts";
-import { migration137 } from "./137-stacked-policy.ts";
-import { migration138 } from "./138-evaluation-stack.ts";
-import { migration139 } from "./139-ticket-service-stacks.ts";
-import { migration140 } from "./140-stack-invalidation.ts";
-import { migration141 } from "./141-active-work-started-runs.ts";
-import { migration142 } from "./142-lead-prompt-default.ts";
-import { migration143 } from "./143-lead-credential-slot.ts";
-import { migration144 } from "./144-project-landing-queues.ts";
-import { migration145 } from "./145-subsidized-lead.ts";
-import { migration146 } from "./146-approval-refusals.ts";
-import { migration147 } from "./147-runner-priority.ts";
-import { migration148 } from "./148-evaluation-approval.ts";
-import { migration149 } from "./149-change-identity.ts";
-import { migration150 } from "./150-session-lead-profile.ts";
-import { migration151 } from "./151-subsidized-inquiry.ts";
-import { migration152 } from "./152-requirementless-terminal.ts";
-import { migration153 } from "./153-subsidy-monthly-caps.ts";
-import { migration154 } from "./154-session-system-prompt-own.ts";
-import { migration155 } from "./155-approval-answered.ts";
-import { migration156 } from "./156-personal-runner-contention.ts";
-import { migration157 } from "./157-carried-verdict.ts";
-import { migration158 } from "./158-carried-verdict-read.ts";
-import { migration159 } from "./159-lead-reads-landing-queues.ts";
-import { migration160 } from "./160-recheck-reason.ts";
-import { migration161 } from "./161-ticket-evaluation-stacks.ts";
-import { migration162 } from "./162-chat-host-idle-unbounded.ts";
-import { migration163 } from "./163-agent-account-credential.ts";
-import { migration164 } from "./164-personal-runner-credentials-named.ts";
-import { migration165 } from "./165-worker-pool-credentials-named.ts";
-import { migration166 } from "./166-rate-limit-resume-named-credentials.ts";
-import { migration167 } from "./167-session-pause-named-credentials.ts";
-import { migration168 } from "./168-agent-account-credential-standing.ts";
-import { migration169 } from "./169-native-action-history.ts";
-import { migration170 } from "./170-agent-account-pause-live-credentials.ts";
-import { migration171 } from "./171-agent-account-credential-retire.ts";
-import { migration172 } from "./172-agent-account-pause-holding-credentials.ts";
-import { migration173 } from "./173-program-stage-out-of-position.ts";
-import { migration174 } from "./174-unrun-deletion.ts";
-import { migration175 } from "./175-restack.ts";
-import { migration176 } from "./176-thread-standing.ts";
-import { migration177 } from "./177-run-credential-absent.ts";
-import { migration178 } from "./178-session-bearer-capabilities.ts";
-import { migration179 } from "./179-thread-job-wake.ts";
-import { migration180 } from "./180-chat-host-session-capabilities.ts";
-import { migration181 } from "./181-finalizer-approval-retired.ts";
-import { migration182 } from "./182-session-shell-credential.ts";
-import { migration183 } from "./183-project-display-name.ts";
-import { migration184 } from "./184-ticket-take.ts";
-import { migration185 } from "./185-metrics-plane-ticket-repository.ts";
-import { migration186 } from "./186-tenant-display-name.ts";
-import { migration187 } from "./187-pipelines-runnable.ts";
-import { migration188 } from "./188-target-commit-ref.ts";
-import { migration189 } from "./189-worker-task-inputs.ts";
-import { migration190 } from "./190-run-total-credential.ts";
-import { migration191 } from "./191-agent-account-credential-off.ts";
-import { migration192 } from "./192-target-paths-refused.ts";
-import { migration193 } from "./193-scheduler-wakes-threads.ts";
-import { migration194 } from "./194-selector-review-ledger.ts";
-import { migration195 } from "./195-scheduler-reads-north-star.ts";
-import { migration196 } from "./196-runner-memory-room.ts";
-import { migration197 } from "./197-ticket-proposed-landing.ts";
-import { migration198 } from "./198-agentic-refusal-change-retired.ts";
-import { migration199 } from "./199-thread-ticket-wakes.ts";
-import { migration200 } from "./200-project-thread-settings.ts";
-import { migration201 } from "./201-queued-landings.ts";
-import { migration202 } from "./202-chat-host-unlisted-attempts.ts";
-import { migration203 } from "./203-landing-queue-holder-since.ts";
-import { migration204 } from "./204-pool-memory-room.ts";
-import { migration205 } from "./205-selector-retired.ts";
-import { migration206 } from "./206-forge-answers.ts";
-import { migration207 } from "./207-lead-retired.ts";
-import { migration208 } from "./208-session-history-retired.ts";
-import { migration209 } from "./209-started-first.ts";
-import { migration210 } from "./210-stage-awaited.ts";
-import { migration211 } from "./211-access-tokens.ts";
-import { migration212 } from "./212-operation-via-token.ts";
-import { migration213 } from "./213-pools-read-by-nothing.ts";
-import { migration214 } from "./214-worker-task-workload.ts";
-import { migration215 } from "./215-project-connectors.ts";
-import { migration216 } from "./216-owned-themes.ts";
-import { migration217 } from "./217-project-themes.ts";
-import { migration218 } from "./218-project-images.ts";
-import { migration219 } from "./219-queue-checks-recheck.ts";
-import { migration220 } from "./220-queue-failed-checks.ts";
-import { migration221 } from "./221-policy-agreements.ts";
-import { migration222 } from "./222-pools-dropped.ts";
+/**
+ * Every migration the schema declares, in version order. Version 1 installs
+ * the whole schema; each version after it that the baseline replaced keeps the
+ * name its ledger row carries and runs only `baselineReplaced`.
+ */
+
+import { baselineReplaced, migration001 } from "./001-baseline.ts";
 import type { Migration } from "../shared.ts";
+
+/** The versions the baseline replaced, each under the name its ledger row carries. */
+const replaced: readonly (readonly [number, string])[] = [
+  [2, "worker-pool"],
+  [3, "the handoff phases leave the schema"],
+  [4, "the accounts leave the schema"],
+  [5, "the finalizer choice, the revoke cascade and the combinator leave"],
+  [6, "the phases, reasons and resume points take the package's names"],
+  [7, "a finalization nothing can carry out escalates, and says what held it"],
+  [8, "a parked ticket carries one escalation and the evidence for it"],
+  [9, "a work set is one task, so a ticket authors no fan-out"],
+  [
+    10,
+    "a task is named by its cycle, its stage, its generation and its evaluator",
+  ],
+  [11, "a stage names the evaluators it runs, and its key is its place"],
+  [12, "a completion carries the report its task terminated under"],
+  [
+    13,
+    "a ticket is released as a definition, and runs at the source it was dispatched from",
+  ],
+  [14, "the journal records ticket events, and a pass waits for no reduce"],
+  [15, "the inbox holds ticket commands, and a refusal keeps what was refused"],
+  [16, "a pending ticket takes an update, and its draft reopens for one"],
+  [17, "an update re-pins its ticket's configuration"],
+  [18, "an attempt records its invocation"],
+  [19, "a session attempt records its invocation"],
+  [20, "a worker pool registers its class"],
+  [21, "the scheduler reads the registered pools"],
+  [22, "a pool's attempt records the registration that claimed it"],
+  [23, "a pool's release ends the attempt it claimed"],
+  [24, "the scheduler writes the route it registers"],
+  [25, "a pool's harness heartbeats without renewing the pool's lease"],
+  [26, "a principal creates a project, and a tenant is a row"],
+  [27, "a forge account's claim is each tenant's own"],
+  [28, "a repository bound from here on lands by pull request"],
+  [29, "where a project's work runs is the project's own row"],
+  [30, "the API reads the artifacts an attempt's worker uploaded"],
+  [31, "the worker plane reads a live session bearer's last turn failure"],
+  [32, "where a project's sessions run is the project's own row"],
+  [33, "a pool's claim opens a session attempt"],
+  [34, "a held proposal ends when its ticket moves"],
+  [35, "a member stops a turn of their own thread"],
+  [36, "a repository's declared actions are stored"],
+  [37, "what a declared action was reported to have done is recorded"],
+  [
+    38,
+    "where a ticket landed and what was reported of its actions are read by the API",
+  ],
+  [
+    39,
+    "a brief carries project-owned images, which a dispatch's bundle pins as its own reference kind",
+  ],
+  [
+    40,
+    "a draft names overrides to its configuration, and a released ticket keeps the ones it was released under",
+  ],
+  [41, "a closed session's stopped pod ends its attempt as closed"],
+  [42, "the selector reads its lead's spend and objectives, and may close it"],
+  [43, "an escalated ticket's overrides change where its definition does not"],
+  [44, "a ticket's landings are read by the API"],
+  [
+    45,
+    "a selector attempt keeps the project revision its decision is fenced on",
+  ],
+  [46, "a tenant keeps its invite links"],
+  [47, "the site keeps its workspace links"],
+  [48, "a member registers a personal runner in a tenant"],
+  [49, "a member's personal runner claims their own threads"],
+  [50, "a member's personal runner claims their own executions"],
+  [51, "the API reads an execution's route, owner and fallback"],
+  [52, "a retired binding releases its repository"],
+  [
+    53,
+    "a release whose brief and configuration do not pair is refused under the fault's own code",
+  ],
+  [54, "a spawn's bundle names the commit its ticket's change started from"],
+  [55, "the selector keeps why a project's lead was refused admission"],
+  [56, "a pool's refusal keeps the image fault it named"],
+  [57, "an attempt keeps the runtime it was opened under"],
+  [58, "a job reads every repository its project binds"],
+  [59, "an execution keeps the size its task was released with"],
+  [60, "a merge waiting on the forge is aged and read"],
+  [61, "a job lost on its runner is resumed by the scheduler"],
+  [62, "a dispatch pins what its ticket's dependencies delivered"],
+  [
+    63,
+    "a release asking a configuration for what it does not hold is refused under the fault's own code",
+  ],
+  [
+    64,
+    "a draft names the catalog entries its ticket runs, and a released ticket keeps the ones it was released under",
+  ],
+  [
+    65,
+    "a requirement stated as capabilities matches its pools under either name its mode has had",
+  ],
+  [66, "a lead lists its project's repositories"],
+  [67, "the last configuration import attempted of each binding is kept"],
+  [68, "a lead reads its project's images"],
+  [69, "a pool and a member's runner keep the runner their poll names"],
+  [70, "a member holds many personal runners in a tenant"],
+  [71, "an escalated ticket's failed run step is read"],
+  [72, "a lead reads a run's error text"],
+  [
+    73,
+    "an imported catalog keeps the file each workload it named by path was read from",
+  ],
+  [
+    74,
+    "a release whose overrides do not fit its configuration is refused under the fault's own code",
+  ],
+  [75, "a run its runner stopped for low disk is read as a failed step"],
+  [
+    76,
+    "a binding says whether its jobs may write the forge's pipeline definitions",
+  ],
+  [77, "a registration token carries no capabilities"],
+  [78, "a poll names the capabilities its runner has"],
+  [79, "a lead reads a ticket's landings"],
+  [
+    80,
+    "a release whose program leaves out its brief's checks is refused under the fault's own code",
+  ],
+  [81, "a push the repository declined is held under its own kind"],
+  [
+    82,
+    "a declined push is kept on an unread reading and concludes over an absent ref",
+  ],
+  [83, "an attempt keeps the base its unheld target was read from"],
+  [84, "a thread may dispatch a ticket"],
+  [
+    85,
+    "a pending ticket's dependencies may change, and what an update adds is refused if revoked or cyclic",
+  ],
+  [
+    86,
+    "a member holds several open threads, and a ticket wakes the one it was filed from",
+  ],
+  [87, "a runner names the most memory it takes one job of"],
+  [88, "a lead reads chuggy's docs"],
+  [89, "a lead reads its own abilities"],
+  [90, "a member's chat host claims their threads and inquiries"],
+  [91, "a metrics plane reads what every run cost"],
+  [92, "a proposal behind its base is brought up to date"],
+  [
+    93,
+    "a rework adopts its ticket's pull request, and a held candidate lands nothing",
+  ],
+  [94, "a member's unscoped thread is a session of their own"],
+  [95, "a pool records its newest poll that could take an execution"],
+  [96, "the metrics plane reads a session's scope"],
+  [97, "a member's sessions are their chat host's alone"],
+  [98, "a personal runner holds no session"],
+  [99, "an attempt records when a runner claimed it"],
+  [100, "a refused configuration import keeps its first refusals"],
+  [101, "a configuration revision holds a longer canonical"],
+  [
+    102,
+    "the importer moves a ticket following its newest configuration revision",
+  ],
+  [
+    103,
+    "the functions a ticket read joins per ticket are estimated at one row",
+  ],
+  [104, "the API reads the refusals that still bind"],
+  [105, "the API reads the refusals that bind on the tickets a thread names"],
+  [106, "a pull request is landed through its base's merge queue"],
+  [107, "a merge queue's failed checks send a pull request back to work"],
+  [108, "the metrics plane reads each ticket's history"],
+  [
+    109,
+    "an attempt names the agent it spends, and a run keeps its account's usage and limit",
+  ],
+  [
+    110,
+    "an account's agent is paused, and its runners claim nothing that spends it",
+  ],
+  [
+    111,
+    "a job a usage limit stopped on its runner is resumed by the scheduler",
+  ],
+  [
+    112,
+    "a person reads and sets their own agent accounts' pauses, and the metrics plane reads every pause",
+  ],
+  [
+    113,
+    "a project sets the window its lead compacts at, and the lead holds it",
+  ],
+  [
+    114,
+    "an abandoned evaluation that is not the current one is refused EvaluationNotCurrent",
+  ],
+  [
+    115,
+    "a brief names how its landing is ordered against the others on its reference",
+  ],
+  [
+    116,
+    "a target that moved past what a serialized landing evaluated sends it back to re-check",
+  ],
+  [117, "the finalizer reads the phase a ticket is in"],
+  [118, "an evaluation is held to the tree it was spawned to evaluate"],
+  [119, "the finalizer asks whether an evaluation sent a ticket back to work"],
+  [120, "a thread offers its member a page or an action"],
+  [121, "a member replies to an offer"],
+  [122, "a project keeps epics, the groups of tickets it documents"],
+  [123, "an epic is saved through one door, and the API reads the relations"],
+  [124, "a draft is created into an epic in the one transaction"],
+  [125, "a lead reads a project's epics"],
+  [126, "a turn's measurement may name more tools"],
+  [127, "a draft is an epic member, and deleting one leaves its epics"],
+  [128, "a save publishes each ticket whose epics it changed"],
+  [
+    129,
+    "a brief and a repository's landing default store a finalization by its kind",
+  ],
+  [
+    130,
+    "a project's lead pauses with its runner owner's account, and is refused a turn while it does",
+  ],
+  [131, "a turn names its subagent call, and a run keeps its context readings"],
+  [132, "a session's turn keeps the readings of its context window"],
+  [133, "a project chooses the model and effort its lead and threads run on"],
+  [
+    134,
+    "an attempt keeps the limit its run ended at, and a runner benching its credential pauses no account",
+  ],
+  [
+    135,
+    "a personal runner advertising its agents is offered a job only of an agent it names",
+  ],
+  [136, "the finalizer asks a ticket's rank on its reference"],
+  [137, "a finalization policy may be Stacked"],
+  [138, "an evaluation over a stack keeps the stack it ran over"],
+  [139, "the finalizer prepares the stack an evaluation runs over"],
+  [140, "the finalizer abandons an evaluation whose stack no longer stands"],
+  [141, "a project's active work counts a started run as running"],
+  [142, "a lead's default prompt is written for today's lead"],
+  [143, "the selector reads the credential slot its lead was opened on"],
+  [144, "the API reads one project's landing queues"],
+  [
+    145,
+    "a deployment may offer a subsidized lead, and a project may choose it",
+  ],
+  [
+    146,
+    "a release drawing an approval it may not is refused under the fault's own code",
+  ],
+  [
+    147,
+    "a member's runners take a higher project first, and a started ticket before a new one",
+  ],
+  [
+    148,
+    "an approval evaluator's execution awaits a person, with an action open for it",
+  ],
+  [
+    149,
+    "an evaluation's bundle pins the identity of the change it was spawned for",
+  ],
+  [
+    150,
+    "one project's settings read carries the subsidized lead its lead runs as",
+  ],
+  [
+    151,
+    "an inquiry admitted on the lead's subsidy forks only a lead on the profile's slot, model and effort",
+  ],
+  [152, "an execution naming no requirement may go from Queued to Terminal"],
+  [
+    153,
+    "a subsidized lead stops at its tenant's monthly cap, and at the deployment's",
+  ],
+  [154, "a session holds whether it runs on its own system prompt alone"],
+  [
+    155,
+    "a person's answer to an evaluation approval is its evaluator's verdict",
+  ],
+  [156, "the API reads what a member's runners hold and what waits for them"],
+  [
+    157,
+    "an OnChange evaluator's passing verdict is carried to a later work cycle",
+  ],
+  [158, "the API reads which execution a carried one carried from"],
+  [159, "a lead reads a project's landing queues"],
+  [160, "a landing sent back to re-check records why"],
+  [161, "the API reads what each work cycle's evaluation was stacked over"],
+  [162, "a chat host's session has no idle bound unless its host names one"],
+  [
+    163,
+    "an account's usage and its limit are kept per credential, and its agent pauses while any credential does",
+  ],
+  [
+    164,
+    "a personal runner keeps the credentials its poll named, and its claim waits only while every one is paused",
+  ],
+  [
+    165,
+    "a pool keeps the credentials its poll named, and its claim waits only while every one is paused",
+  ],
+  [
+    166,
+    "a ticket a usage limit stopped resumes once a credential its runner named is free",
+  ],
+  [
+    167,
+    "a session waits on its account only while every credential its runner named is paused",
+  ],
+  [
+    168,
+    "a person reads each credential of their agent accounts, its readings and its own pause",
+  ],
+  [
+    169,
+    "the API reads a native action's resolution and the attempt it asked about",
+  ],
+  [
+    170,
+    "an account's agent pauses only while every credential its live runners name is paused",
+  ],
+  [
+    171,
+    "a person retires a credential of their agent account, its readings and its limit dropped",
+  ],
+  [172, "a person reads which credentials hold their agent's pause"],
+  [
+    173,
+    "a release whose program keys a stage other than by its place is refused under the fault's own code",
+  ],
+  [
+    174,
+    "a project that never ran work is deleted, and then a tenant that holds no project",
+  ],
+  [
+    175,
+    "a Stacked ticket pending unstacked is sent back to re-stack over the queue ahead of it",
+  ],
+  [
+    176,
+    "a chat host's thread with restartable jobs is standing, and kept placed",
+  ],
+  [
+    177,
+    "a run ended for a credential not delivered keeps the credential and why, and is read as a failed step",
+  ],
+  [178, "a session bearer is answered with its session's capabilities"],
+  [
+    179,
+    "a thread's attempt on a chat host wakes its own thread through the wake door",
+  ],
+  [180, "a chat host names the capabilities its threads may hold"],
+  [181, "a finalization asks no person's approval"],
+  [182, "a thread's pod is told whether its shell is handed its credential"],
+  [183, "a project is called something beside the name that addresses it"],
+  [
+    184,
+    "a member takes a released ticket and returns it, through one door, under a history no one changes",
+  ],
+  [185, "the metrics plane reads the repository each ticket's brief names"],
+  [186, "a tenant has a display name its administrators change"],
+  [
+    187,
+    "a binding says whether its jobs may start and read the forge's pipeline runs",
+  ],
+  [188, "an evaluation's bundle names the ref its target commit is on"],
+  [189, "a job attempt's task read answers its input references"],
+  [190, "a run's totals keep the credential it ran on"],
+  [
+    191,
+    "a person turns a credential of their agent account off by name, and every runner of theirs is held off it",
+  ],
+  [192, "a landing whose target changed paths no job may push names them"],
+  [193, "the scheduler wakes member threads"],
+  [194, "the selector review group stops reading the ledger"],
+  [195, "the scheduler reads a project's north star"],
+  [196, "a personal runner keeps the memory room its poll named"],
+  [197, "the API reads the pull request a ticket's newest success opened"],
+  [198, "a refusal of the lead's appends no change"],
+  [
+    199,
+    "a thread is woken for its tickets only where it or its chat host opts in",
+  ],
+  [200, "a project's settings are written as its thread settings"],
+  [
+    201,
+    "a stack's landings follow a proposal merged through the forge's merge queue",
+  ],
+  [202, "a chat host's poll ends the attempts it no longer lists"],
+  [203, "a landing queue says since when its holder has held it"],
+  [204, "a pool keeps the memory room its poll named"],
+  [
+    205,
+    "the selector's persistence, refusal ledger and decision log are dropped",
+  ],
+  [
+    206,
+    "a proposal row keeps what the forge answered its newest merge and update",
+  ],
+  [207, "the lead, its inquiries and the subsidy are closed and dropped"],
+  [208, "every lead and inquiry is deleted, and a session is a thread"],
+  [209, "admission and launch take a started ticket first"],
+  [210, "a freed slot waits for its started ticket's next stage"],
+  [211, "a project's access tokens"],
+  [212, "the access token an operation came through"],
+  [213, "no function reads a pool or an execution's owner fallback"],
+  [214, "a job attempt's bearer reads what its workload is derived from"],
+  [215, "a project's connectors and the history of their changes"],
+  [216, "a person keeps themes of their own and one global choice of theme"],
+  [
+    217,
+    "a project keeps a default theme, and a person a theme of their own for one project",
+  ],
+  [218, "a project names an artifact of its own as its icon and its banner"],
+  [
+    219,
+    "a merge queue's failed checks may name the head they send back to be re-checked",
+  ],
+  [220, "a merge queue's failed checks are named on the attempt and the hold"],
+  [221, "an agreement plane records who agreed to which policies"],
+  [222, "a project's pools and its owner fallback are dropped"],
+];
 
 export const migrations: readonly Migration[] = [
   migration001,
-  migration002,
-  migration003,
-  migration004,
-  migration005,
-  migration006,
-  migration007,
-  migration008,
-  migration009,
-  migration010,
-  migration011,
-  migration012,
-  migration013,
-  migration014,
-  migration015,
-  migration016,
-  migration017,
-  migration018,
-  migration019,
-  migration020,
-  migration021,
-  migration022,
-  migration023,
-  migration024,
-  migration025,
-  migration026,
-  migration027,
-  migration028,
-  migration029,
-  migration030,
-  migration031,
-  migration032,
-  migration033,
-  migration034,
-  migration035,
-  migration036,
-  migration037,
-  migration038,
-  migration039,
-  migration040,
-  migration041,
-  migration042,
-  migration043,
-  migration044,
-  migration045,
-  migration046,
-  migration047,
-  migration048,
-  migration049,
-  migration050,
-  migration051,
-  migration052,
-  migration053,
-  migration054,
-  migration055,
-  migration056,
-  migration057,
-  migration058,
-  migration059,
-  migration060,
-  migration061,
-  migration062,
-  migration063,
-  migration064,
-  migration065,
-  migration066,
-  migration067,
-  migration068,
-  migration069,
-  migration070,
-  migration071,
-  migration072,
-  migration073,
-  migration074,
-  migration075,
-  migration076,
-  migration077,
-  migration078,
-  migration079,
-  migration080,
-  migration081,
-  migration082,
-  migration083,
-  migration084,
-  migration085,
-  migration086,
-  migration087,
-  migration088,
-  migration089,
-  migration090,
-  migration091,
-  migration092,
-  migration093,
-  migration094,
-  migration095,
-  migration096,
-  migration097,
-  migration098,
-  migration099,
-  migration100,
-  migration101,
-  migration102,
-  migration103,
-  migration104,
-  migration105,
-  migration106,
-  migration107,
-  migration108,
-  migration109,
-  migration110,
-  migration111,
-  migration112,
-  migration113,
-  migration114,
-  migration115,
-  migration116,
-  migration117,
-  migration118,
-  migration119,
-  migration120,
-  migration121,
-  migration122,
-  migration123,
-  migration124,
-  migration125,
-  migration126,
-  migration127,
-  migration128,
-  migration129,
-  migration130,
-  migration131,
-  migration132,
-  migration133,
-  migration134,
-  migration135,
-  migration136,
-  migration137,
-  migration138,
-  migration139,
-  migration140,
-  migration141,
-  migration142,
-  migration143,
-  migration144,
-  migration145,
-  migration146,
-  migration147,
-  migration148,
-  migration149,
-  migration150,
-  migration151,
-  migration152,
-  migration153,
-  migration154,
-  migration155,
-  migration156,
-  migration157,
-  migration158,
-  migration159,
-  migration160,
-  migration161,
-  migration162,
-  migration163,
-  migration164,
-  migration165,
-  migration166,
-  migration167,
-  migration168,
-  migration169,
-  migration170,
-  migration171,
-  migration172,
-  migration173,
-  migration174,
-  migration175,
-  migration176,
-  migration177,
-  migration178,
-  migration179,
-  migration180,
-  migration181,
-  migration182,
-  migration183,
-  migration184,
-  migration185,
-  migration186,
-  migration187,
-  migration188,
-  migration189,
-  migration190,
-  migration191,
-  migration192,
-  migration193,
-  migration194,
-  migration195,
-  migration196,
-  migration197,
-  migration198,
-  migration199,
-  migration200,
-  migration201,
-  migration202,
-  migration203,
-  migration204,
-  migration205,
-  migration206,
-  migration207,
-  migration208,
-  migration209,
-  migration210,
-  migration211,
-  migration212,
-  migration213,
-  migration214,
-  migration215,
-  migration216,
-  migration217,
-  migration218,
-  migration219,
-  migration220,
-  migration221,
-  migration222,
+  ...replaced.map(([version, name]) => ({
+    version,
+    name,
+    statements: [baselineReplaced],
+  })),
 ];
