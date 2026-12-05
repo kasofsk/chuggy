@@ -56,7 +56,6 @@ const wipeKept = [
   "project_creation_operation",
   "project_execution_placement",
   "project_image",
-  "project_owner_fallback",
   "project_repository",
   "project_repository_bind_operation",
   "project_session_placement",
@@ -77,8 +76,6 @@ const wipeKept = [
   "tenant",
   "theme_choice",
   "thread_wake_cursor",
-  "worker_pool",
-  "worker_pool_registration_token",
 ];
 
 /** The history the wipe is run against: a released draft, a journalled decision and the ticket it projected. */
