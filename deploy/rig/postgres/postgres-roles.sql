@@ -100,21 +100,22 @@
 --
 -- IDEMPOTENT, AND AUTHORITATIVE ABOUT ATTRIBUTES. Creation is conditional, the
 -- ALTER statements restate every attribute ALTER ROLE can set rather than the
--- ones being changed, and a repeated grant is a no-op. Re-running it rotates
--- the passwords and takes back an attribute someone granted by hand; an
--- admin's run over one only a superuser can take back fails instead, and being
--- one transaction, changes nothing.
+-- ones being changed, save three restated only where held, and a repeated
+-- grant is a no-op. Re-running it rotates the passwords and
+-- takes back an attribute someone granted by hand.
+--
+-- The restated set has to include the two that do not read as security
+-- attributes, because they are the two that lock a role OUT rather than widen
+-- it: a CONNECTION LIMIT of zero refuses every connection, and a VALID UNTIL in
+-- the past refuses every password. Neither is touched by setting a password,
+-- so a file that rotated credentials without restating them would report
+-- success over a role that still cannot authenticate.
 --
 -- SUPERUSER, REPLICATION AND BYPASSRLS ARE RESTATED ONLY FOR A ROLE HOLDING
 -- ONE, because PostgreSQL refuses each word to a runner that does not hold
--- that attribute, even where the word changes nothing.
---
--- That has to include the two that do not read as security attributes, because
--- they are the two that lock a role OUT rather than widen it: a CONNECTION
--- LIMIT of zero refuses every connection, and a VALID UNTIL in the past
--- refuses every password. Neither is touched by setting a password, so a file
--- that rotated credentials without restating them would report success over a
--- role that still cannot authenticate.
+-- that attribute, even where the word changes nothing. An admin's run over one
+-- it cannot take back fails instead, and being one transaction, changes
+-- nothing.
 --
 -- AN ATTRIBUTE IS NOT EVERYTHING A ROLE CARRIES, and the word is PostgreSQL's
 -- rather than a loose one. A per-role configuration set by ALTER ROLE ... SET
