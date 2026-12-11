@@ -1,3 +1,17 @@
+/**
+ * The ticket service as a process.
+ *
+ * TWO COPIES SHARE THE WORK, AND NOTHING NEW HOLDS THEM APART. A project's
+ * turn is taken under its own lease, and every decision commits in one
+ * transaction that holds the project row and refuses a lease that is not the
+ * row's, whose fencing epoch has moved, or whose head is not the journal's.
+ * What a turn does outside that transaction only reads, so a copy fenced
+ * mid-turn has done nothing another must undo, and each input is decided
+ * once. Copies sharing one configured `owner` are one holder to that lease, so
+ * each may take a project from the other mid-turn rather than wait, and the
+ * turn it was taken from commits nothing.
+ */
+
 import { pathToFileURL } from "node:url";
 
 import { z } from "zod";

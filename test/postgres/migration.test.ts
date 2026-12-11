@@ -180,10 +180,18 @@ async function migrationLedgerWritten(
   return written;
 }
 
-test("a ledger stopped before the last declared version is refused untouched by both runners, naming the remedy", async () => {
+/** The baseline and every version it replaced, which is where a database the replaced chain migrated stands. */
+const migrationsThroughReplaced = migrations.slice(
+  0,
+  1 +
+    migrations.filter(({ statements }) => statements[0] === baselineReplaced)
+      .length,
+);
+
+test("a ledger stopped before the last version the baseline replaced is refused untouched by both runners, naming the remedy", async () => {
   const raised = /RAISE EXCEPTION '([^']+)'/u.exec(baselineReplaced)?.[1];
   assert.ok(raised !== undefined, "the replaced versions raise a message");
-  for (const count of [1, 2, migrations.length - 1]) {
+  for (const count of [1, 2, migrationsThroughReplaced.length - 1]) {
     await migrationDatabase("stopped", async (subject, url) => {
       const written = await migrationLedgerWritten(subject, count);
       const message = raised.replace("%", String(written.at(-1)?.version ?? 0));
@@ -201,6 +209,36 @@ test("a ledger stopped before the last declared version is refused untouched by 
       assert.deepEqual(await migrationRelations(subject), ["schema_migration"]);
     });
   }
+});
+
+test("a database standing at the last version the baseline replaced takes every version after it, and only those", async () => {
+  await migrationDatabase("replaced", async (subject) => {
+    const through = migrationsThroughReplaced.map(({ version, name }) => ({
+      version,
+      name,
+    }));
+    const contract = { required: through, compatible: through };
+    assert.deepEqual(
+      await postgresMigrateCompatible(subject, {
+        current: contract,
+        retainedPrevious: contract,
+      }),
+      {
+        migrated: "Applied",
+        versions: through.map(({ version }) => version),
+      },
+    );
+    assert.deepEqual(
+      await postgresMigrate(subject),
+      migrations.slice(through.length).map(({ version }) => version),
+    );
+    assert.deepEqual(
+      await postgresRuntimeSchema(subject).applied(
+        new AbortController().signal,
+      ),
+      currentRuntimeSchemaContract.required,
+    );
+  });
 });
 
 test("a ledger holding every declared version is current, and nothing is run against its database", async () => {

@@ -116,6 +116,16 @@ export function programUntil(reached: string, failure: string): string {
     }`;
 }
 
+/**
+ * The source of a service lease this copy always holds, for a program driving a
+ * leased process alone, where a lease it could lose would be a second subject.
+ */
+export const programHeldLease = `{
+      port: { hold: async () => true, release: async () => undefined },
+      holder: 'holder',
+      lost: (why) => { throw new Error(why); },
+    }`;
+
 /** How a run to its end exited, and what it wrote. */
 export interface PlaneRootRun {
   readonly code: number;

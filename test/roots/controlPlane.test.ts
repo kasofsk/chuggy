@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { test } from "node:test";
 
-import { programUntil } from "./harness.ts";
+import { programHeldLease, programUntil } from "./harness.ts";
 
 const execute = promisify(execFile);
 
@@ -55,14 +55,14 @@ test("every control-plane root reports an absent schema as could-not-run", async
       wakesPerPassMax: 1,
     };
     const runtimes = [
-      roots.schedulerProcess({}, {}, wakes, identity, requirements, config),
+      roots.schedulerProcess({}, {}, wakes, identity, requirements, config, ${programHeldLease}),
       roots.ticketServiceProcess(
         {},
         { projectsPerPassMax: 1, projectLeaseSeconds: 1 },
         requirements,
         config,
       ),
-      roots.finalizerProcess({}, identity, requirements, config),
+      roots.finalizerProcess({}, identity, requirements, config, ${programHeldLease}),
     ];
     const outcomes = [];
     for (const runtime of runtimes) {
@@ -188,14 +188,14 @@ const successfulProcessProgram = `
       metrics: finalizerTelemetry.silentFinalizerTelemetry,
     };
     const runtimes = [
-      roots.schedulerProcess(schedulerService, sessionService, schedulerWakes, identity, requirements, config),
+      roots.schedulerProcess(schedulerService, sessionService, schedulerWakes, identity, requirements, config, ${programHeldLease}),
       roots.ticketServiceProcess(
         ticketService,
         { projectsPerPassMax: 1, projectLeaseSeconds: 1 },
         requirements,
         config,
       ),
-      roots.finalizerProcess(finalizerService, identity, requirements, config),
+      roots.finalizerProcess(finalizerService, identity, requirements, config, ${programHeldLease}),
     ];
     const outcomes = [];
     for (const runtime of runtimes) outcomes.push(await runtime.start());
@@ -443,6 +443,7 @@ const truncatedWakeProgram = `
       { owner: 'owner', recoveryEpoch: 'epoch', cluster: 'cluster' },
       requirements,
       config,
+      ${programHeldLease},
     );
     await runtime.start();
     /** Moving past the change is the tick's last call, and what follows it settles before a timer fires. */

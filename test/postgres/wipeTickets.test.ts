@@ -71,6 +71,7 @@ const wipeKept = [
   "schema_migration",
   "selector_project_settings",
   "selector_project_settings_history",
+  "service_lease",
   "session_launch",
   "session_routing",
   "tenant",

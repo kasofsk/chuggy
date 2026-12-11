@@ -49,7 +49,7 @@ import {
   workerImageCharsMax,
   workerVersionCharsMax,
 } from "../../src/interpreter/workerCatalog.ts";
-import { programUntil } from "./harness.ts";
+import { programHeldLease, programUntil } from "./harness.ts";
 
 const execute = promisify(execFile);
 
@@ -1378,6 +1378,7 @@ function processProgram(
       { owner: 'scheduler-one', recoveryEpoch: 'epoch-one', cluster: 'cluster' },
       { pool, additional: [launch.kubernetesNamespacePrecondition(cluster, fetcher)] },
       { idleIntervalMilliseconds: 1000, shutdownDrainMilliseconds: 1000 },
+      ${programHeldLease},
     );
     const started = await runtime.start();
     ${programUntil("started.started !== 'Started' || sessionPlaced.length > 0", "the first tick never placed its session")}
