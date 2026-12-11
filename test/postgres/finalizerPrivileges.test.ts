@@ -400,6 +400,16 @@ const writeSurface = [
     columns:
       "bundle,ordinal,project,reference_digest,reference_id,reference_kind,tenant",
   },
+  {
+    table_name: "service_lease",
+    privilege_type: "INSERT",
+    columns: "expires_at,holder,service",
+  },
+  {
+    table_name: "service_lease",
+    privilege_type: "UPDATE",
+    columns: "expires_at,holder",
+  },
 ];
 
 test("the finalizer's write surface is exactly the columns its moves need", async () => {
@@ -457,6 +467,7 @@ test("the finalizer's read surface is exactly the relations its view is gathered
       "project_repository",
       "recovery_epoch",
       "schema_migration",
+      "service_lease",
       "ticket_definition",
       "ticket_projection",
     ],

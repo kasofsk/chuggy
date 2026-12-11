@@ -1325,6 +1325,16 @@ const schedulerWritePrivileges = [
       "attempt,evidence,execution,incident,kind,observed_at,project,tenant",
   },
   {
+    table_name: "service_lease",
+    privilege_type: "INSERT",
+    columns: "expires_at,holder,service",
+  },
+  {
+    table_name: "service_lease",
+    privilege_type: "UPDATE",
+    columns: "expires_at,holder",
+  },
+  {
     table_name: "session_launch",
     privilege_type: "INSERT",
     columns: sessionLaunchColumns,
@@ -1388,6 +1398,7 @@ const schedulerReadRelations: readonly string[] = [
   "scheduler_incident",
   "schema_migration",
   "selector_project_settings",
+  "service_lease",
   "session_launch",
   "session_routing",
   "thread_wake_cursor",

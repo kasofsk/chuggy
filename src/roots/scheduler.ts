@@ -1,3 +1,21 @@
+/**
+ * The scheduler as a process.
+ *
+ * TWO COPIES TAKE TURNS RATHER THAN SHARE A PASS. Most of a pass would be safe
+ * run twice at once: a request is claimed, an admission locks its cluster, a
+ * launch, a resume and a wake are each locked and fenced on a generation or a
+ * key, and a cleanup repeated is a deletion answered as done. Three steps are
+ * not. Two copies placing different sessions of one account or one cluster
+ * each count the attempts against its ceiling under only their own session's
+ * lock, so both pass it. A copy whose preparation outlasts an attempt's lease
+ * has the attempt reaped and reopened by the other, so two pods run for one
+ * task until the first is cancelled. And a copy left on an earlier recovery
+ * epoch fences every live attempt of the current one, since the execution
+ * fence never asks which epoch is current. So each tick is taken only by the
+ * copy holding the scheduler's service lease, and any other copy is a standby
+ * that takes the lease once it is given back or lapses.
+ */
+
 import { pathToFileURL } from "node:url";
 
 import { sessionAttemptMint } from "../adapters/crypto/sessionAttemptMint.ts";

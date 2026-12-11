@@ -1,10 +1,12 @@
 /**
  * Every migration the schema declares, in version order. Version 1 installs
  * the whole schema; each version after it that the baseline replaced keeps the
- * name its ledger row carries and runs only `baselineReplaced`.
+ * name its ledger row carries and runs only `baselineReplaced`, and each after
+ * those is a file of its own.
  */
 
 import { baselineReplaced, migration001 } from "./001-baseline.ts";
+import { migration223 } from "./223-service-lease.ts";
 import type { Migration } from "../shared.ts";
 
 /** The versions the baseline replaced, each under the name its ledger row carries. */
@@ -437,4 +439,5 @@ export const migrations: readonly Migration[] = [
     name,
     statements: [baselineReplaced],
   })),
+  migration223,
 ];

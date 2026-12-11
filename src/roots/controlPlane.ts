@@ -30,6 +30,16 @@ import type {
 } from "../interpreter/serviceRuntime.ts";
 import { serviceRuntime } from "../interpreter/serviceRuntime.ts";
 import {
+  asServiceLeaseHolder,
+  serviceLeaseActingMillisecondsDefault,
+  serviceLeaseQuantum,
+  serviceLeaseReleased,
+  type ServiceLeaseHolder,
+  type ServiceLeasePort,
+  type ServiceLeaseService,
+} from "../interpreter/serviceLease.ts";
+import { postgresServiceLease } from "../adapters/postgres/serviceLease.ts";
+import {
   ticketServiceRunOnce,
   type TicketServiceRuntimeConfig,
   type TicketServiceRuntimeService,
@@ -49,7 +59,9 @@ import type { ForgeAppKey } from "../interpreter/forgeInstallation.ts";
 import { ketoProjectAccess } from "../adapters/keto/projectAccess.ts";
 import { systemPacing } from "../adapters/runtime/systemPacing.ts";
 import type pg from "pg";
+import { randomUUID } from "node:crypto";
 import {
+  postgresLimitsDefault,
   postgresPool,
   type PostgresLimits,
 } from "../adapters/postgres/pool.ts";
@@ -206,6 +218,77 @@ function processPreconditions(
   ];
 }
 
+/**
+ * The lease a process's copies take turns under: where it is held, who this
+ * copy is, the statement cap of the pool it acts through, and what ends the
+ * copy when it cannot keep it.
+ */
+export interface ControlPlaneLease {
+  readonly port: ServiceLeasePort;
+  readonly holder: ServiceLeaseHolder;
+  readonly statementMillisecondsMax: number;
+  readonly lost: (why: string) => void;
+}
+
+/**
+ * Ends the process at once. A pass in flight cannot be recalled, and a copy
+ * that has lost its lease must not act past the moment another may take it.
+ */
+function controlPlaneLeaseLost(
+  service: ServiceLeaseService,
+): (why: string) => void {
+  return (why) => {
+    process.stderr.write(
+      `${service.toLowerCase()}: this copy stops, since it cannot keep the service lease: ${why}\n`,
+    );
+    process.exit(1);
+  };
+}
+
+/** The lease `service` is held under over the pool `database` opens, by a holder drawn for this process alone. */
+function controlPlaneLease(
+  pool: pg.Pool,
+  database: ProcessDatabaseConfig,
+  service: ServiceLeaseService,
+): ControlPlaneLease {
+  return {
+    port: postgresServiceLease(pool, service),
+    holder: asServiceLeaseHolder(randomUUID()),
+    statementMillisecondsMax: (database.limits ?? postgresLimitsDefault)
+      .statementTimeoutMs,
+    lost: controlPlaneLeaseLost(service),
+  };
+}
+
+/** One pass of `run`, taken only by the copy holding `lease`, and the runtime around it giving the lease back on a drained stop. */
+function controlPlaneLeased(
+  run: (signal: AbortSignal) => Promise<void>,
+  lease: ControlPlaneLease,
+  requirements: ControlPlaneRequirements,
+  config: ServiceRuntimeConfig,
+): ServiceRuntime {
+  return serviceLeaseReleased(
+    serviceRuntime(
+      serviceLeaseQuantum(
+        { run },
+        lease.port,
+        {
+          holder: lease.holder,
+          actingMilliseconds: serviceLeaseActingMillisecondsDefault,
+          statementMillisecondsMax: lease.statementMillisecondsMax,
+        },
+        { monotonicNow: () => performance.now(), pacing: systemPacing },
+        lease.lost,
+      ),
+      systemPacing,
+      processPreconditions(requirements),
+      config,
+    ),
+    lease.port,
+    lease.holder,
+  );
+}
+
 /** The line an operator reads for one thing a scheduler pass could not mend, naming the attempt it was about. */
 function schedulerProcessNoticeLine(notice: SchedulerPassNotice): string {
   const { partition, attempt } = notice.attempt;
@@ -241,28 +324,27 @@ export function schedulerProcess(
   },
   requirements: ControlPlaneRequirements,
   config: ServiceRuntimeConfig,
+  lease: ControlPlaneLease,
 ): ServiceRuntime {
-  return serviceRuntime(
-    {
-      run: async () => {
-        const report = await executionSchedulerPass(
-          service,
-          identity.owner,
-          identity.recoveryEpoch,
-          identity.cluster,
+  return controlPlaneLeased(
+    async () => {
+      const report = await executionSchedulerPass(
+        service,
+        identity.owner,
+        identity.recoveryEpoch,
+        identity.cluster,
+      );
+      for (const notice of report.notices)
+        process.stderr.write(schedulerProcessNoticeLine(notice));
+      const woken = await threadWakePass(wakes);
+      if (woken.truncatedAt !== undefined)
+        process.stderr.write(
+          `thread wakes: change ${String(woken.truncatedAt)} wakes more threads than one pass reads, and the pass moved past it\n`,
         );
-        for (const notice of report.notices)
-          process.stderr.write(schedulerProcessNoticeLine(notice));
-        const woken = await threadWakePass(wakes);
-        if (woken.truncatedAt !== undefined)
-          process.stderr.write(
-            `thread wakes: change ${String(woken.truncatedAt)} wakes more threads than one pass reads, and the pass moved past it\n`,
-          );
-        await sessionSchedulerPass(sessions, identity.recoveryEpoch);
-      },
+      await sessionSchedulerPass(sessions, identity.recoveryEpoch);
     },
-    systemPacing,
-    processPreconditions(requirements),
+    lease,
+    requirements,
     config,
   );
 }
@@ -309,18 +391,17 @@ export function finalizerProcess(
   },
   requirements: ControlPlaneRequirements,
   config: ServiceRuntimeConfig,
+  lease: ControlPlaneLease,
 ): ServiceRuntime {
-  return serviceRuntime(
-    {
-      run: async () =>
-        void (await finalizerPass(
-          service,
-          identity.owner,
-          identity.recoveryEpoch,
-        )),
-    },
-    systemPacing,
-    processPreconditions(requirements),
+  return controlPlaneLeased(
+    async () =>
+      void (await finalizerPass(
+        service,
+        identity.owner,
+        identity.recoveryEpoch,
+      )),
+    lease,
+    requirements,
     config,
   );
 }
@@ -558,6 +639,7 @@ export function schedulerProcessRoot(
         ],
       },
       config.runtime,
+      controlPlaneLease(pool, config.database, "Scheduler"),
     ),
   );
 }
@@ -619,6 +701,7 @@ export function finalizerProcessRoot(
         ],
       },
       config.runtime,
+      controlPlaneLease(pool, config.database, "Finalizer"),
     ),
   );
 }

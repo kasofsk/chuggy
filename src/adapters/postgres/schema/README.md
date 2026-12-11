@@ -476,6 +476,16 @@ published. It has no unfinished work: the resolution is read when a turn is
 admitted and stamped on it, so a newer publish moves what is admitted after
 it.
 
+`service_lease` — which copy of the scheduler, and which of the finalizer, may
+act, and until when in database time. The scheduler and the finalizer each
+read and insert it and update its holder and expiry, and a row-level policy
+holds each to the row its service names. Its key and identity are `service`,
+and it points at no row. It is changed by `postgresServiceLease` alone: a
+holder takes a free or lapsed row or extends its own, and gives it back by
+ending its expiry now. It has no unfinished work: a lease nobody renews
+lapses, and the next copy to ask takes it. It is no ticket's, and the wipe
+keeps it.
+
 `personal_runner` — one of a member's own runners in one tenant: its principal,
 the issuer client it is removed by, what it declares it can run, when it
 registered, last polled and last polled as one that could take an execution,

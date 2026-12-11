@@ -16,6 +16,19 @@
  * NO CREDENTIAL PASSES THROUGH HERE. A deployment names the file each
  * repository's credential stands in and the source reads it per act, so nothing
  * this process holds, prints or hands a child carries a secret.
+ *
+ * TWO COPIES TAKE TURNS RATHER THAN SHARE A PASS. A request is claimed, and
+ * each write a claim makes, a landing's permit, a merge and the completion are
+ * fenced on its generation, so no change lands, merges or completes twice. But
+ * a claim is renewed only between steps and a pass claims a batch, so a claim
+ * the other copy finds lapsed is reopened and worked by both: the push in
+ * flight is read back by the second as not promoted, and its restart is spent;
+ * a pull request is kept single only by the forge refusing a second for one
+ * head. Preparing a stack takes no claim at all, so two copies may each
+ * publish one cycle's stack to its ref, and the one whose record loses takes
+ * the ref down from under the record that stands. So each pass is taken only
+ * by the copy holding the finalizer's service lease, and any other copy is a
+ * standby that takes the lease once it is given back or lapses.
  */
 
 import { pathToFileURL } from "node:url";
