@@ -20,7 +20,7 @@ import {
 import type { RuntimePacing } from "../../src/interpreter/serviceRuntime.ts";
 
 /** A lease longer than any case runs, so only a case's own write ends one. */
-const serviceLeaseHarnessMilliseconds = 600_000;
+const serviceLeaseHarnessActingMilliseconds = 600_000;
 
 /** A pacing that wakes only when its wait is abandoned. */
 const serviceLeaseHarnessStill: RuntimePacing = {
@@ -64,7 +64,8 @@ export function serviceLeaseHarnessCopy(
     postgresServiceLease(pool, service),
     {
       holder: asServiceLeaseHolder(`holder-${label}`),
-      leaseMilliseconds: serviceLeaseHarnessMilliseconds,
+      actingMilliseconds: serviceLeaseHarnessActingMilliseconds,
+      statementMillisecondsMax: 1,
     },
     { monotonicNow: () => 0, pacing: serviceLeaseHarnessStill },
     (why) => losses.push(why),

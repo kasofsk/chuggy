@@ -123,6 +123,7 @@ export function programUntil(reached: string, failure: string): string {
 export const programHeldLease = `{
       port: { hold: async () => true, release: async () => undefined },
       holder: 'holder',
+      statementMillisecondsMax: 1000,
       lost: (why) => { throw new Error(why); },
     }`;
 

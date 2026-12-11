@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   asServiceLeaseHolder,
+  serviceLeaseMilliseconds,
   serviceLeaseQuantum,
   serviceLeaseReleased,
   type ServiceLeaseHolder,
@@ -14,7 +15,13 @@ import type {
   ServiceStopResult,
 } from "../../src/interpreter/serviceRuntime.ts";
 
-const leaseMilliseconds = 1_000;
+const actingMilliseconds = 1_000;
+const statementMillisecondsMax = 2_000;
+const leaseMilliseconds = serviceLeaseMilliseconds({
+  holder: asServiceLeaseHolder("any"),
+  actingMilliseconds,
+  statementMillisecondsMax,
+});
 
 /** A clock that moves only when a case moves it, and the pacing that waits on it. */
 interface ManualClock {
@@ -76,6 +83,8 @@ interface MemoryLease extends ServiceLeasePort {
   expiresAt: number;
   /** While set, every ask raises, as an unreachable database does. */
   unreachable: boolean;
+  /** While set, every ask is granted and never answered, as an overloaded database's may be. */
+  unanswered: boolean;
 }
 
 function memoryLease(clock: ManualClock): MemoryLease {
@@ -83,6 +92,7 @@ function memoryLease(clock: ManualClock): MemoryLease {
     holder: undefined,
     expiresAt: 0,
     unreachable: false,
+    unanswered: false,
     hold: (holder, leaseSecs) => {
       if (row.unreachable)
         return Promise.reject(new Error("the database is unreachable"));
@@ -95,6 +105,7 @@ function memoryLease(clock: ManualClock): MemoryLease {
         return Promise.resolve(false);
       row.holder = holder;
       row.expiresAt = now + leaseSecs * 1000;
+      if (row.unanswered) return new Promise<boolean>(() => undefined);
       return Promise.resolve(true);
     },
     release: (holder) => {
@@ -150,7 +161,7 @@ function copy(
     quantum: serviceLeaseQuantum(
       pass,
       lease,
-      { holder, leaseMilliseconds },
+      { holder, actingMilliseconds, statementMillisecondsMax },
       clock,
       (why) => {
         lost.push(why);
@@ -323,10 +334,64 @@ test("a lease too short to span its renewals is refused before any pass", () => 
       serviceLeaseQuantum(
         heldPass(),
         memoryLease(clock),
-        { holder: asServiceLeaseHolder("first"), leaseMilliseconds: 1 },
+        {
+          holder: asServiceLeaseHolder("first"),
+          actingMilliseconds: 1,
+          statementMillisecondsMax,
+        },
         clock,
         () => undefined,
       ),
     /spans its renewals/u,
   );
+});
+
+test("a lease whose statements have no cap is refused before any pass", () => {
+  const clock = manualClock();
+  assert.throws(
+    () =>
+      serviceLeaseQuantum(
+        heldPass(),
+        memoryLease(clock),
+        {
+          holder: asServiceLeaseHolder("first"),
+          actingMilliseconds,
+          statementMillisecondsMax: 0,
+        },
+        clock,
+        () => undefined,
+      ),
+    /statementMillisecondsMax/u,
+  );
+});
+
+test("a statement the holder sent before it stopped has ended before its lease could lapse, whatever the statement cap", async () => {
+  for (const cap of [1, statementMillisecondsMax, actingMilliseconds * 10]) {
+    const clock = manualClock();
+    const lease = memoryLease(clock);
+    const holder = asServiceLeaseHolder("first");
+    const pass = heldPass();
+    const lost: number[] = [];
+    const running = serviceLeaseQuantum(
+      pass,
+      lease,
+      { holder, actingMilliseconds, statementMillisecondsMax: cap },
+      clock,
+      () => {
+        lost.push(clock.monotonicNow());
+      },
+    ).run(signal);
+    await settled();
+    lease.unanswered = true;
+    while (lost.length === 0 && clock.monotonicNow() < actingMilliseconds * 2)
+      await clock.advance(1);
+    const [lostAt] = lost;
+    assert.ok(lostAt !== undefined, "the holder was never stopped");
+    assert.ok(
+      lostAt + cap < lease.expiresAt,
+      `with a cap of ${String(cap)}, a statement sent at ${String(lostAt)} may run past the lease granted unanswered until ${String(lease.expiresAt)}`,
+    );
+    pass.end();
+    void running;
+  }
 });

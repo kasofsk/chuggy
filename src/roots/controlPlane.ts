@@ -31,7 +31,7 @@ import type {
 import { serviceRuntime } from "../interpreter/serviceRuntime.ts";
 import {
   asServiceLeaseHolder,
-  serviceLeaseMillisecondsDefault,
+  serviceLeaseActingMillisecondsDefault,
   serviceLeaseQuantum,
   serviceLeaseReleased,
   type ServiceLeaseHolder,
@@ -61,6 +61,7 @@ import { systemPacing } from "../adapters/runtime/systemPacing.ts";
 import type pg from "pg";
 import { randomUUID } from "node:crypto";
 import {
+  postgresLimitsDefault,
   postgresPool,
   type PostgresLimits,
 } from "../adapters/postgres/pool.ts";
@@ -219,11 +220,13 @@ function processPreconditions(
 
 /**
  * The lease a process's copies take turns under: where it is held, who this
- * copy is, and what ends the copy when it cannot keep it.
+ * copy is, the statement cap of the pool it acts through, and what ends the
+ * copy when it cannot keep it.
  */
 export interface ControlPlaneLease {
   readonly port: ServiceLeasePort;
   readonly holder: ServiceLeaseHolder;
+  readonly statementMillisecondsMax: number;
   readonly lost: (why: string) => void;
 }
 
@@ -242,14 +245,17 @@ function controlPlaneLeaseLost(
   };
 }
 
-/** The lease `service` is held under over `pool`, by a holder drawn for this process alone. */
+/** The lease `service` is held under over the pool `database` opens, by a holder drawn for this process alone. */
 function controlPlaneLease(
   pool: pg.Pool,
+  database: ProcessDatabaseConfig,
   service: ServiceLeaseService,
 ): ControlPlaneLease {
   return {
     port: postgresServiceLease(pool, service),
     holder: asServiceLeaseHolder(randomUUID()),
+    statementMillisecondsMax: (database.limits ?? postgresLimitsDefault)
+      .statementTimeoutMs,
     lost: controlPlaneLeaseLost(service),
   };
 }
@@ -268,7 +274,8 @@ function controlPlaneLeased(
         lease.port,
         {
           holder: lease.holder,
-          leaseMilliseconds: serviceLeaseMillisecondsDefault,
+          actingMilliseconds: serviceLeaseActingMillisecondsDefault,
+          statementMillisecondsMax: lease.statementMillisecondsMax,
         },
         { monotonicNow: () => performance.now(), pacing: systemPacing },
         lease.lost,
@@ -632,7 +639,7 @@ export function schedulerProcessRoot(
         ],
       },
       config.runtime,
-      controlPlaneLease(pool, "Scheduler"),
+      controlPlaneLease(pool, config.database, "Scheduler"),
     ),
   );
 }
@@ -694,7 +701,7 @@ export function finalizerProcessRoot(
         ],
       },
       config.runtime,
-      controlPlaneLease(pool, "Finalizer"),
+      controlPlaneLease(pool, config.database, "Finalizer"),
     ),
   );
 }

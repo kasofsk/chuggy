@@ -12,12 +12,20 @@
  * what keeps a standby out, and the holder keeps it for as long as a pass is
  * running by renewing it on `pacing`. Every renewal is timed from the moment
  * it was asked for, which is no later than the database's own `now()` at the
- * grant, so the instant this process must have stopped by falls before the
- * expiry a standby waits out, a renewal interval before it. A renewal that
- * answers the lease is another's, or a deadline reached with none answering,
- * is `lost`: a pass in flight cannot be recalled from inside this process, so
- * a root's `lost` ends the process, as a Kubernetes controller does on losing
- * its election.
+ * grant, so the instant this process must have stopped by is that moment
+ * plus `actingMilliseconds`. A renewal that answers the lease is another's,
+ * or a deadline reached with none answering, is `lost`: a pass in flight
+ * cannot be recalled from inside this process, so a root's `lost` ends the
+ * process, as a Kubernetes controller does on losing its election.
+ *
+ * WHAT THE HOLDER SENT OUTLIVES IT, so the expiry a standby waits out lies
+ * past that instant by more than any statement can run. The server does not
+ * cancel a statement, or a `COMMIT`, whose client has gone, but it does
+ * cancel one past `statementMillisecondsMax`; so each renewal asks for
+ * `actingMilliseconds`, then a renewal interval, which covers a watchdog
+ * that fires late and a statement still on its way, then
+ * `statementMillisecondsMax`. A statement sent before the holder stopped has
+ * committed or been cancelled before a standby can act.
  *
  * BETWEEN PASSES NOTHING IS ACTING, so the lease is left to lapse rather than
  * renewed, and the next pass asks for it again. A stop that drained gives the
@@ -70,7 +78,10 @@ export interface ServiceLeasePort {
 
 export interface ServiceLeaseSettings {
   readonly holder: ServiceLeaseHolder;
-  readonly leaseMilliseconds: number;
+  /** How long a renewal lets its holder act, from the moment it was asked for. */
+  readonly actingMilliseconds: number;
+  /** The longest the server lets any one statement of this copy run before cancelling it. */
+  readonly statementMillisecondsMax: number;
 }
 
 /** What the lease reads time from: a monotonic clock in milliseconds, and the pacing it waits on. */
@@ -79,30 +90,50 @@ export interface ServiceLeaseClock {
   readonly pacing: RuntimePacing;
 }
 
-/** What a copy holds the lease for when its deployment names nothing else. */
-export const serviceLeaseMillisecondsDefault = 15_000;
+/** How long a renewal lets a copy act when its deployment names nothing else. */
+export const serviceLeaseActingMillisecondsDefault = 12_000;
 
-/** How many renewals a lease's length spans, so a renewal or two may fail before the holder must stop. */
-const serviceLeaseRenewalsPerLease = 5;
+/** How many renewals one renewal's acting time spans, so a renewal or two may fail before the holder must stop. */
+const serviceLeaseRenewalsPerActing = 4;
 
 function serviceLeaseChecked(
   settings: ServiceLeaseSettings,
 ): ServiceLeaseSettings {
   if (
-    !Number.isSafeInteger(settings.leaseMilliseconds) ||
-    settings.leaseMilliseconds < serviceLeaseRenewalsPerLease
+    !Number.isSafeInteger(settings.actingMilliseconds) ||
+    settings.actingMilliseconds < serviceLeaseRenewalsPerActing
   )
     throw new RangeError(
-      "service lease: leaseMilliseconds must be an integer that spans its renewals",
+      "service lease: actingMilliseconds must be an integer that spans its renewals",
+    );
+  if (
+    !Number.isSafeInteger(settings.statementMillisecondsMax) ||
+    settings.statementMillisecondsMax < 1
+  )
+    throw new RangeError(
+      "service lease: statementMillisecondsMax must be a positive integer",
     );
   return settings;
 }
 
-/** The interval between renewals, which is also how long before the expiry the holder must have stopped. */
+/** The interval between renewals, which is also the slack between the holder's stop and its statements' cap. */
 function serviceLeaseRenewalMilliseconds(
   settings: ServiceLeaseSettings,
 ): number {
-  return Math.floor(settings.leaseMilliseconds / serviceLeaseRenewalsPerLease);
+  return Math.floor(
+    settings.actingMilliseconds / serviceLeaseRenewalsPerActing,
+  );
+}
+
+/** How long each ask holds the lease for, in database time: past the holder's stop by the renewal slack and the statement cap. */
+export function serviceLeaseMilliseconds(
+  settings: ServiceLeaseSettings,
+): number {
+  return (
+    settings.actingMilliseconds +
+    serviceLeaseRenewalMilliseconds(settings) +
+    settings.statementMillisecondsMax
+  );
 }
 
 /** The instant a holder whose last renewal was asked for at `askedAt` must have stopped by. */
@@ -110,11 +141,7 @@ function serviceLeaseStopBy(
   settings: ServiceLeaseSettings,
   askedAt: number,
 ): number {
-  return (
-    askedAt +
-    settings.leaseMilliseconds -
-    serviceLeaseRenewalMilliseconds(settings)
-  );
+  return askedAt + settings.actingMilliseconds;
 }
 
 interface ServiceLeaseWatchdog {
@@ -173,7 +200,7 @@ async function serviceLeaseRenewing(
   ended: AbortSignal,
 ): Promise<void> {
   const renewalMilliseconds = serviceLeaseRenewalMilliseconds(settings);
-  const leaseSecs = settings.leaseMilliseconds / 1000;
+  const leaseSecs = serviceLeaseMilliseconds(settings) / 1000;
   while (!ended.aborted && !watchdog.lost()) {
     await clock.pacing.wait(renewalMilliseconds, ended);
     if (ended.aborted || watchdog.lost()) return;
@@ -208,7 +235,7 @@ export function serviceLeaseQuantum(
       const askedAt = clock.monotonicNow();
       const held = await lease.hold(
         checked.holder,
-        checked.leaseMilliseconds / 1000,
+        serviceLeaseMilliseconds(checked) / 1000,
       );
       if (!held) return;
       const watchdog = serviceLeaseWatchdog(clock, lost);
