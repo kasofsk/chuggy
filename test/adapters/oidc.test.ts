@@ -5,6 +5,8 @@ import { CompactSign, SignJWT, exportJWK, generateKeyPair } from "jose";
 
 import {
   oidcAuthentication,
+  oidcConfigurationChecked,
+  oidcFormerAudiencesRead,
   oidcInvalidTokenCodes,
   oidcVerifiableAlgorithms,
 } from "../../src/adapters/http/oidc.ts";
@@ -652,4 +654,94 @@ test("a failure this server does not recognise is its own, not the token's", asy
     token,
   );
   assert.equal(found.authenticated, "AuthorityUnavailable");
+});
+
+const formerAudience = "https://old.example/api";
+
+/** What a token for `audience` resolves to under `formerAudiences`. */
+async function decidedFor(
+  audience: string,
+  formerAudiences: readonly string[] | undefined,
+) {
+  const keys = await generateKeyPair("RS256", { extractable: true });
+  const jwk = {
+    ...(await exportJWK(keys.publicKey)),
+    alg: "RS256",
+    kid: "one",
+  };
+  const token = await new SignJWT({ sub: "subject-one" })
+    .setProtectedHeader({ alg: "RS256", kid: "one" })
+    .setIssuer(config.issuer)
+    .setAudience(audience)
+    .sign(keys.privateKey);
+  const served = globalThis.fetch;
+  globalThis.fetch = () => Promise.resolve(Response.json({ keys: [jwk] }));
+  try {
+    const authentication = await oidcAuthentication(
+      formerAudiences === undefined ? config : { ...config, formerAudiences },
+      () =>
+        Promise.resolve(
+          Response.json({
+            issuer: config.issuer,
+            jwks_uri: "https://accounts.example.test/jwks",
+          }),
+        ),
+    );
+    return await authentication.authenticateBearer(token);
+  } finally {
+    globalThis.fetch = served;
+  }
+}
+
+test("a token for a former audience names the principal a current one does", async () => {
+  const current = await decidedFor(config.audience, [formerAudience]);
+  const former = await decidedFor(formerAudience, [formerAudience]);
+  assert.equal(current.authenticated, "Bearer");
+  assert.equal(former.authenticated, "Bearer");
+  assert.equal(
+    former.authenticated === "Bearer" ? former.bearer.principal : undefined,
+    `${String(config.issuer.length)}:${config.issuer}subject-one`,
+  );
+  assert.equal(
+    current.authenticated === "Bearer" ? current.bearer.principal : undefined,
+    former.authenticated === "Bearer" ? former.bearer.principal : undefined,
+  );
+  const third = await decidedFor("https://third.example/api", [formerAudience]);
+  assert.equal(third.authenticated, "InvalidToken");
+});
+
+test("a former audience is accepted only where it is configured", async () => {
+  for (const formerAudiences of [undefined, []]) {
+    const found = await decidedFor(formerAudience, formerAudiences);
+    assert.equal(found.authenticated, "InvalidToken");
+  }
+});
+
+test("a former audience that is empty or the audience itself is refused", () => {
+  assert.throws(
+    () => oidcConfigurationChecked({ ...config, formerAudiences: [""] }),
+    /former audience is empty/u,
+  );
+  assert.throws(
+    () =>
+      oidcConfigurationChecked({
+        ...config,
+        formerAudiences: [formerAudience, config.audience],
+      }),
+    /former audience is the audience itself/u,
+  );
+});
+
+test("former audiences are read as a trimmed list, and an empty entry refuses", () => {
+  for (const unset of [undefined, "", "  "])
+    assert.deepEqual(oidcFormerAudiencesRead(unset), {
+      read: "Audiences",
+      audiences: [],
+    });
+  assert.deepEqual(oidcFormerAudiencesRead("a, b"), {
+    read: "Audiences",
+    audiences: ["a", "b"],
+  });
+  for (const refused of ["a,,b", "a,", ",a", "a, ,b"])
+    assert.equal(oidcFormerAudiencesRead(refused).read, "Refused", refused);
 });

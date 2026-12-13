@@ -41,6 +41,8 @@ import type { PrincipalAuthentication } from "./server.ts";
 export interface OidcAuthenticationConfig {
   readonly issuer: string;
   readonly audience: string;
+  /** Audiences a token may also name, for clients registered before `audience` changed. */
+  readonly formerAudiences?: readonly string[];
   readonly algorithms: readonly string[];
   readonly discoveryTimeoutMs: number;
   readonly jwksTimeoutMs: number;
@@ -113,6 +115,28 @@ function secureUrl(value: string, what: string): URL {
   return url;
 }
 
+/** What reading a list of former audiences came to. */
+export type OidcFormerAudiencesRead =
+  | { readonly read: "Audiences"; readonly audiences: readonly string[] }
+  | { readonly read: "Refused"; readonly why: string };
+
+/** A comma-separated list of former audiences, each trimmed; unset or blank, none. */
+export function oidcFormerAudiencesRead(
+  text: string | undefined,
+): OidcFormerAudiencesRead {
+  if (text === undefined || text.trim().length === 0)
+    return { read: "Audiences", audiences: [] };
+  const audiences = text.split(",").map((audience) => audience.trim());
+  if (audiences.includes(""))
+    return { read: "Refused", why: "names an empty audience" };
+  return { read: "Audiences", audiences };
+}
+
+function oidcAudiences(config: OidcAuthenticationConfig): string | string[] {
+  const former = config.formerAudiences ?? [];
+  return former.length === 0 ? config.audience : [config.audience, ...former];
+}
+
 /** `config` as given, or the refusal naming what in it cannot verify a bearer. */
 export function oidcConfigurationChecked(
   config: OidcAuthenticationConfig,
@@ -122,6 +146,12 @@ export function oidcConfigurationChecked(
     throw new RangeError("OIDC issuer must not contain a query or fragment");
   if (config.audience.length === 0)
     throw new RangeError("OIDC audience is empty");
+  for (const former of config.formerAudiences ?? []) {
+    if (former.length === 0)
+      throw new RangeError("OIDC former audience is empty");
+    if (former === config.audience)
+      throw new RangeError("OIDC former audience is the audience itself");
+  }
   if (config.algorithms.length === 0)
     throw new RangeError("OIDC algorithms are empty");
   const refused = config.algorithms.filter(
@@ -173,7 +203,7 @@ export async function oidcAuthentication(
       try {
         verified = await jwtVerify(token, jwks, {
           issuer: config.issuer,
-          audience: config.audience,
+          audience: oidcAudiences(config),
           algorithms: [...config.algorithms],
           requiredClaims: ["sub"],
         });
