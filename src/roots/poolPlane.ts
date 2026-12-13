@@ -27,7 +27,10 @@ import {
   poolPlaneMetricsListening,
 } from "../adapters/http/poolPlaneMetrics.ts";
 import { createPoolPlaneApp } from "../adapters/http/poolPlaneServer.ts";
-import { oidcAuthentication } from "../adapters/http/oidc.ts";
+import {
+  oidcAuthentication,
+  oidcFormerAudiencesRead,
+} from "../adapters/http/oidc.ts";
 import { ketoProjectAccess } from "../adapters/keto/projectAccess.ts";
 import { postgresChatHostPlaneRegistry } from "../adapters/postgres/chatHost.ts";
 import { postgresPersonalRunnerPlaneRegistry } from "../adapters/postgres/personalRunner.ts";
@@ -118,11 +121,22 @@ function poolPlaneMetricsAddress() {
   return read;
 }
 
-/** The issuer a pool's token is verified against, read the way every other bound is. */
+const formerAudiencesVariable = "CHUG_POOL_PLANE_OIDC_FORMER_AUDIENCES";
+
+/**
+ * The issuer a pool's token is verified against, read the way every other bound
+ * is. A runner or chat host keeps the audience its registration answered, so
+ * after the audience changes its token names a former one until its owner
+ * registers it again; once all have, the former audiences are unset.
+ */
 function poolPlaneIssuer() {
+  const former = oidcFormerAudiencesRead(process.env[formerAudiencesVariable]);
+  if (former.read === "Refused")
+    throw new Error(`${formerAudiencesVariable} ${former.why}`);
   return {
     issuer: planeEnvironmentRequired("CHUG_POOL_PLANE_OIDC_ISSUER"),
     audience: planeEnvironmentRequired("CHUG_POOL_PLANE_OIDC_AUDIENCE"),
+    formerAudiences: former.audiences,
     algorithms: planeEnvironmentRequired("CHUG_POOL_PLANE_OIDC_ALGORITHMS")
       .split(",")
       .map((algorithm) => algorithm.trim()),
