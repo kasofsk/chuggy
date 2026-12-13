@@ -1997,6 +1997,137 @@ test("a chat host's poll names the session image on its public host, and a perso
   }
 });
 
+/** A runner's and a chat host's tokens accepted only through a former audience, each naming the principal its current token does. */
+const formerRunnerToken = "former-runner-token";
+const formerHostToken = "former-host-token";
+
+/** `issuing`, and also the two former tokens, each said to be accepted only through a former audience. */
+const formerIssuing = {
+  authenticateBearer: (token: string) =>
+    token === formerRunnerToken || token === formerHostToken
+      ? Promise.resolve({
+          authenticated: "Bearer",
+          bearer: {
+            principal:
+              token === formerRunnerToken ? runner.principal : host.principal,
+            viaFormerAudience: true,
+          },
+        } as const)
+      : issuing.authenticateBearer(token),
+};
+
+/** The name each image here is handed by to a former caller. */
+const formerPublished = `registry.former.invalid/worker@sha256:${"a".repeat(64)}`;
+const formerRuntimePublished = `registry.former.invalid/worker-runtime@sha256:${"e".repeat(64)}`;
+const formerSessionPublished = `registry.former.invalid/session@sha256:${"c".repeat(64)}`;
+
+/** `plane` under `formerIssuing`, publishing the internal registry under a former host to a former caller. */
+function formerPlane(
+  ports: WorkerPoolAssignments,
+  sessions?: WorkerPoolSessions,
+): PoolPlaneService {
+  return {
+    ...plane(ports, authority("Allow"), sessions),
+    authentication: formerIssuing,
+    formerImageHosts: new Map([
+      ["registry.invalid", "registry.former.invalid"],
+    ]),
+  };
+}
+
+/** The headers of a poll under `token`, speaking this plane's release. */
+function speakingAs(token: string): Record<string, string> {
+  return {
+    authorization: `Bearer ${token}`,
+    [workerContractHeader]: workerContractRelease,
+  };
+}
+
+test("a runner accepted only through a former audience is handed its claim's image and runtime on the former host, and one accepted through the current audience on the current host", async () => {
+  const recorded = calls();
+  const app = createPoolPlaneApp(
+    formerPlane({
+      ...recorded.ports,
+      claimPersonal: () => Promise.resolve(claims.personal),
+    }),
+  );
+  for (const [token, image, runtimeNamed] of [
+    [formerRunnerToken, formerPublished, formerRuntimePublished],
+    [runnerToken, published, runtimePublished],
+  ] as const) {
+    const answered = await app.inject({
+      method: "GET",
+      url: polling([]),
+      headers: speakingAs(token),
+    });
+    assert.equal(answered.statusCode, 200, token);
+    const [assignment] = workerPoolReconciliationSchema.parse(
+      answered.json(),
+    ).assignments;
+    assert.equal(assignment?.image, image, token);
+    assert.equal(assignment?.runtime, runtimeNamed, token);
+  }
+});
+
+test("a chat host accepted only through a former audience is named its chat image and its sessions' image on the former host, and one accepted through the current audience on the current host", async () => {
+  const app = createPoolPlaneApp(
+    formerPlane(calls().ports, openingsRecorded(["one", "two"]).store),
+  );
+  for (const [token, named] of [
+    [formerHostToken, formerSessionPublished],
+    [hostToken, sessionPublished],
+  ] as const) {
+    const answered = await app.inject({
+      method: "GET",
+      url: polling([], 0, 1),
+      headers: speakingAs(token),
+    });
+    assert.equal(answered.statusCode, 200, token);
+    const body = workerPoolReconciliationSchema.parse(answered.json());
+    assert.equal(body.chatImage, named, token);
+    assert.equal(body.sessions.length, 1, token);
+    assert.equal(body.sessions[0]?.image, named, token);
+  }
+});
+
+test("a runner accepted only through a former audience is allowed the pull of an image it holds and refused one it does not, as a current runner is", async () => {
+  const app = createPoolPlaneApp(formerPlane(calls([pinned]).ports));
+  for (const token of [formerRunnerToken, runnerToken])
+    for (const [address, status] of [
+      [`/v2/worker/manifests/${heldDigest}`, 200],
+      [`/v2/worker/blobs/sha256:${"b".repeat(64)}`, 200],
+      [`/v2/api/manifests/${heldDigest}`, 403],
+    ] as const) {
+      const answered = await app.inject({
+        method: "GET",
+        url: authorizing,
+        headers: forwarded("GET", address, basic(token)),
+      });
+      assert.equal(answered.statusCode, status, `${token} ${address}`);
+    }
+});
+
+test("a plane naming no former hosts hands a runner accepted only through a former audience its images on the current host", async () => {
+  const app = createPoolPlaneApp({
+    ...plane({
+      ...calls().ports,
+      claimPersonal: () => Promise.resolve(claims.personal),
+    }),
+    authentication: formerIssuing,
+  });
+  const answered = await app.inject({
+    method: "GET",
+    url: polling([]),
+    headers: speakingAs(formerRunnerToken),
+  });
+  assert.equal(answered.statusCode, 200);
+  const [assignment] = workerPoolReconciliationSchema.parse(
+    answered.json(),
+  ).assignments;
+  assert.equal(assignment?.image, published);
+  assert.equal(assignment?.runtime, runtimePublished);
+});
+
 test("a caller that is no admitted runner is 403, and an outage of the issuer, the authority or the store is 503", async () => {
   const ports = calls([pinned]).ports;
   const served = plane(ports);

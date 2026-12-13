@@ -137,6 +137,19 @@ function oidcAudiences(config: OidcAuthenticationConfig): string | string[] {
   return former.length === 0 ? config.audience : [config.audience, ...former];
 }
 
+/** Whether a verified `aud` names a former audience and not the current one, so the token was accepted only through a former audience. */
+function oidcAcceptedFormerOnly(
+  config: OidcAuthenticationConfig,
+  aud: string | string[] | undefined,
+): boolean {
+  const former = config.formerAudiences ?? [];
+  const named = aud === undefined ? [] : typeof aud === "string" ? [aud] : aud;
+  return (
+    named.some((audience) => former.includes(audience)) &&
+    !named.includes(config.audience)
+  );
+}
+
 /** `config` as given, or the refusal naming what in it cannot verify a bearer. */
 export function oidcConfigurationChecked(
   config: OidcAuthenticationConfig,
@@ -221,6 +234,9 @@ export async function oidcAuthentication(
         authenticated: "Bearer",
         bearer: {
           principal: oidcPrincipal(config.issuer, subject),
+          ...(oidcAcceptedFormerOnly(config, verified.payload.aud)
+            ? { viaFormerAudience: true as const }
+            : {}),
           ...(expiry === undefined
             ? {}
             : { expiresAtMs: expiry * millisecondsPerSecond }),

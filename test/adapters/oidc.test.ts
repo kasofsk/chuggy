@@ -660,7 +660,7 @@ const formerAudience = "https://old.example/api";
 
 /** What a token for `audience` resolves to under `formerAudiences`. */
 async function decidedFor(
-  audience: string,
+  audience: string | string[],
   formerAudiences: readonly string[] | undefined,
 ) {
   const keys = await generateKeyPair("RS256", { extractable: true });
@@ -708,6 +708,35 @@ test("a token for a former audience names the principal a current one does", asy
   );
   const third = await decidedFor("https://third.example/api", [formerAudience]);
   assert.equal(third.authenticated, "InvalidToken");
+});
+
+test("only a token naming a former audience and not the current one says it was accepted through a former audience", async () => {
+  for (const [audience, viaFormer] of [
+    [formerAudience, true],
+    [[formerAudience, "https://third.example/api"], true],
+    [config.audience, undefined],
+    [[config.audience, formerAudience], undefined],
+  ] as const) {
+    const found = await decidedFor(
+      typeof audience === "string" ? audience : [...audience],
+      [formerAudience],
+    );
+    assert.equal(found.authenticated, "Bearer", String(audience));
+    assert.equal(
+      found.authenticated === "Bearer"
+        ? found.bearer.viaFormerAudience
+        : "unauthenticated",
+      viaFormer,
+      String(audience),
+    );
+  }
+  const unconfigured = await decidedFor(config.audience, undefined);
+  assert.equal(
+    unconfigured.authenticated === "Bearer"
+      ? unconfigured.bearer.viaFormerAudience
+      : "unauthenticated",
+    undefined,
+  );
 });
 
 test("a former audience is accepted only where it is configured", async () => {
