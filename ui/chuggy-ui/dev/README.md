@@ -51,7 +51,7 @@ asked on, so the redirect the console registers is the port it was reached on.
 ## Somewhere else
 
 ```sh
-CHUG_UI_UPSTREAM=https://chuggy.vteng.io \
+CHUG_UI_UPSTREAM=https://app.chug.gy \
 CHUG_UI_CLIENT_ID=<a client that installation registered for this port> \
   just ui-local
 ```

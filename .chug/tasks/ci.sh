@@ -94,7 +94,7 @@
 #                                 a Track Record token, or the file holding
 #                                 one; either turns reuse on, and a file that
 #                                 is missing or holds none does not
-#   TRACK_RECORD_URL              the store, default https://track-record.vteng.io
+#   TRACK_RECORD_URL              the store, default https://track-record.chug.gy
 #   TRACK_RECORD_NAMESPACE        the store's namespace, default chuggy
 #   TRACK_RECORD_FRESH=1          look nothing up, and still record each pass
 #   TRACK_RECORD_OFF=1            wrap nothing, though a token is set
@@ -275,7 +275,7 @@ if [ -n "$record_off" ]; then
 	echo "ci: every gate runs fresh, and no pass on record is reused: $record_off"
 else
 	record=1
-	TRACK_RECORD_URL="${TRACK_RECORD_URL:-https://track-record.vteng.io}"
+	TRACK_RECORD_URL="${TRACK_RECORD_URL:-https://track-record.chug.gy}"
 	TRACK_RECORD_NAMESPACE="${TRACK_RECORD_NAMESPACE:-chuggy}"
 	export TRACK_RECORD_URL TRACK_RECORD_NAMESPACE
 	if [ "${CHUG_CI_FULL:-0}" = "1" ]; then
