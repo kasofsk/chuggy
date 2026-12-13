@@ -224,6 +224,7 @@ under `CHUG_POOL_PLANE_OIDC_ISSUER`, and `personal_runner`, its client id;
 | Variable | | |
 |---|---|---|
 | `CHUG_POOL_PLANE_OIDC_FORMER_AUDIENCES` | | comma-separated audiences a token is accepted for beside `CHUG_POOL_PLANE_OIDC_AUDIENCE`, because a runner or chat host registered before the audience changed still asks for the old one; unset once every such client has registered again, and unset, only the current audience is accepted |
+| `CHUG_POOL_PLANE_FORMER_IMAGE_HOSTS` | | `CHUG_POOL_PLANE_IMAGE_HOSTS`'s form, naming the images a caller whose token names only a former audience is answered with, because such a client sends its registry credential only to the host its registration answered; set exactly when `CHUG_POOL_PLANE_OIDC_FORMER_AUDIENCES` is, or the plane does not start, and unset with it |
 | `CHUG_POOL_PLANE_METRICS_PORT` | | the port the reports are served on, apart from the plane's own so a NetworkPolicy may admit a scraper to it alone; unset, no listener is opened and everything else is served as before |
 | `CHUG_POOL_PLANE_METRICS_HOST` | | the default is loopback |
 | `CHUG_POOL_PLANE_METRICS_RUNNERS_MAX` | 1000 | the most runners whose reports and polls are held; past it the one heard from least recently is dropped |

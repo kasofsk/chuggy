@@ -343,6 +343,8 @@ export interface AuthenticatedBearer {
   >;
   /** The access token the bearer was, whose maker `principal` is. */
   readonly viaToken?: AuthenticatedViaToken;
+  /** Present where the bearer was accepted only through an audience its issuer's configuration names as former. */
+  readonly viaFormerAudience?: true;
 }
 
 /**

@@ -151,6 +151,36 @@ function poolPlaneIssuer() {
   };
 }
 
+const formerImageHostsVariable = "CHUG_POOL_PLANE_FORMER_IMAGE_HOSTS";
+
+/**
+ * The public host each internal registry host is published as to a caller
+ * whose token names only a former audience, read as the current hosts are. Such
+ * a client sends its registry credential only to the host its registration
+ * answered, so the former audiences and these hosts are one bridge: either
+ * named without the other refuses the start, and both are unset together.
+ */
+function poolPlaneFormerImageHosts(formerAudiences: readonly string[]): {
+  formerImageHosts?: WorkerPoolImageHosts;
+} {
+  const text = process.env[formerImageHostsVariable];
+  if (text === undefined) {
+    if (formerAudiences.length > 0)
+      throw new Error(
+        `${formerAudiencesVariable} is set without ${formerImageHostsVariable}`,
+      );
+    return {};
+  }
+  if (formerAudiences.length === 0)
+    throw new Error(
+      `${formerImageHostsVariable} is set without ${formerAudiencesVariable}`,
+    );
+  const read = workerPoolImageHostsRead(text);
+  if (read.read === "Refused")
+    throw new Error(`${formerImageHostsVariable} ${read.why}`);
+  return { formerImageHosts: read.hosts };
+}
+
 /** The bounds a poll is answered within, each read the way every other bound is. */
 function poolPlaneSettings(
   imageHosts: WorkerPoolImageHosts,
@@ -197,6 +227,7 @@ async function main(): Promise<void> {
   const chatImage = poolPlaneChatImage();
   const metricsAddress = poolPlaneMetricsAddress();
   const issuer = poolPlaneIssuer();
+  const formerImageHosts = poolPlaneFormerImageHosts(issuer.formerAudiences);
   const reports = workerPoolReports({
     issuer: issuer.issuer,
     runnersMax: planeEnvironmentPositive(
@@ -241,6 +272,7 @@ async function main(): Promise<void> {
     reports,
     mint: poolBearerMint,
     settings: poolPlaneSettings(imageHosts, chatImage),
+    ...formerImageHosts,
     ready: async () => {
       try {
         const found = await pool.query<{ current_role: string }>(

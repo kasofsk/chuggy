@@ -93,6 +93,7 @@ import type { ProjectAccess } from "../../interpreter/projectAccess.ts";
 import {
   workerPoolImagePullAllowed,
   workerPoolImagePullRequested,
+  type WorkerPoolImageHosts,
 } from "../../interpreter/workerPoolImagePull.ts";
 import {
   workerPoolAdmitted,
@@ -128,7 +129,7 @@ import {
   planeRouteServed,
   type PlaneRoute,
 } from "./planeRoutes.ts";
-import type { PrincipalAuthentication } from "./server.ts";
+import type { AuthenticatedBearer, PrincipalAuthentication } from "./server.ts";
 import {
   workerContractChecked,
   workerContractNamed,
@@ -158,6 +159,8 @@ export interface PoolPlaneService {
   /** Where each runner's latest report and poll facts are held. */
   readonly reports: WorkerPoolReports;
   readonly settings: WorkerPoolPollSettings;
+  /** The public host each internal registry host is published as to a caller accepted only through a former audience, in place of `settings.imageHosts`. */
+  readonly formerImageHosts?: WorkerPoolImageHosts;
   readonly mint: WorkerPoolMint;
   readonly ready: () => Promise<boolean>;
 }
@@ -225,13 +228,30 @@ function poolCountsNamed(request: FastifyRequest):
     : counts;
 }
 
+/** A caller the plane serves, and the settings it is answered under. */
+interface PoolAdmitted {
+  readonly identity: PoolPlaneIdentity;
+  readonly settings: WorkerPoolPollSettings;
+}
+
+/** The plane's settings, naming images under the former hosts to a bearer accepted only through a former audience where the plane names any. */
+function poolCallerSettings(
+  service: PoolPlaneService,
+  bearer: AuthenticatedBearer,
+): WorkerPoolPollSettings {
+  return bearer.viaFormerAudience === true &&
+    service.formerImageHosts !== undefined
+    ? { ...service.settings, imageHosts: service.formerImageHosts }
+    : service.settings;
+}
+
 /**
  * What resolving a caller came to. `Unknown` and `Unavailable` are kept apart
  * for the reason the authority keeps a refusal and an outage apart: one is a
  * pool that should stop, and the other is a pool that should ask again.
  */
 type PoolCaller =
-  | { readonly caller: "Pool"; readonly identity: PoolPlaneIdentity }
+  | ({ readonly caller: "Pool" } & PoolAdmitted)
   | { readonly caller: "InvalidToken" }
   | { readonly caller: "Unknown" }
   | { readonly caller: "Unavailable" };
@@ -271,7 +291,11 @@ async function poolCaller(
   }
   return identity === undefined
     ? { caller: "Unknown" }
-    : { caller: "Pool", identity };
+    : {
+        caller: "Pool",
+        identity,
+        settings: poolCallerSettings(service, authenticated.bearer),
+      };
 }
 
 /**
@@ -300,7 +324,7 @@ function poolPlaneRoute(
   handler: (
     request: FastifyRequest,
     reply: FastifyReply,
-    identity: PoolPlaneIdentity,
+    admitted: PoolAdmitted,
   ) => Promise<unknown>,
 ): void {
   planeRouteServed(
@@ -319,7 +343,7 @@ function poolPlaneRoute(
         void reply.code(contractVersionRefusalStatus).send(chatHostRefusal);
         return undefined;
       }
-      return caller.identity;
+      return { identity: caller.identity, settings: caller.settings };
     },
     handler,
   );
@@ -366,9 +390,9 @@ function poolAssignmentsRoute(
       url: workerPoolPollRoute,
       bodyBytesMax: planeJsonObjectBytesMax(),
     },
-    async (request, reply, identity) => {
+    async (request, reply, { identity, settings }) => {
       const query = workerPoolPollQuerySchema(
-        workerPoolHeldNamedMax(service.settings),
+        workerPoolHeldNamedMax(settings),
       ).safeParse(request.query);
       if (!query.success) return reply.code(400).send();
       const capabilities = poolCapabilitiesNamed(request);
@@ -398,7 +422,7 @@ function poolAssignmentsRoute(
             ...(wait.named === "Count" ? { pollWaitSecs: wait.count } : {}),
             contract,
           },
-          service.settings,
+          settings,
         );
       } catch (failure) {
         if (failure instanceof ProjectAccessUnavailable)
@@ -458,7 +482,7 @@ function poolReportRoute(
       url: workerRunnerReportRoute,
       bodyBytesMax: workerRunnerReportBytesMax,
     },
-    (request, reply, identity) => {
+    (request, reply, { identity }) => {
       const reporter = poolReporter(identity);
       if (reporter === undefined)
         return Promise.resolve(reply.code(404).send());
@@ -488,7 +512,7 @@ function poolOutcomeRoutes(
         url: workerPoolSettlementRoutes[outcome],
         bodyBytesMax: poolPlaneSettlementBytesMax,
       },
-      async (request, reply, identity) =>
+      async (request, reply, { identity }) =>
         poolOutcomeAnswered(service, request, reply, identity, outcome),
     );
 }
@@ -573,9 +597,9 @@ async function poolPullAnswered(
   const held = await workerPoolHeldImages(
     poolPorts(service),
     caller.identity,
-    service.settings,
+    caller.settings,
   );
-  return workerPoolImagePullAllowed(pull, held, service.settings.imageHosts)
+  return workerPoolImagePullAllowed(pull, held, caller.settings.imageHosts)
     ? 200
     : 403;
 }
