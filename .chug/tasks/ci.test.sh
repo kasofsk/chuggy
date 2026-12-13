@@ -1399,7 +1399,7 @@ done
 # platform. Those three run as they do unwrapped.
 printf 'trk_stub\n' > "$WORK/token"
 run_recorded TRACK_RECORD_TOKEN_FILE="$WORK/token"
-check "a token file wraps the run" 0 "$RC" "a pass on record at https://track-record.vteng.io (chuggy) is reused"
+check "a token file wraps the run" 0 "$RC" "a pass on record at https://track-record.chug.gy (chuggy) is reused"
 refute "a run that reuses says nothing of running fresh" 0 "$RC" "$fresh_line"
 check "a wrapped clean run counts what it reused" 0 "$RC" "ci: all gates clean (0 reused)"
 check "check-roster still runs" 0 "$RC" "stub check-roster"
@@ -1411,7 +1411,7 @@ refute "no gate is keyed on the platform" 0 "$RC" "|--platform|"
 refute "check-roster is not wrapped" 0 "$RC" "run|--name|check-roster|"
 refute "doc-lint is not wrapped" 0 "$RC" "run|--name|doc-lint|"
 refute "check-agent-lag is not wrapped" 0 "$RC" "run|--name|check-agent-lag|"
-check "the store defaults to the shared one" 0 "$RC" "env|FRESH=unset|URL=https://track-record.vteng.io|NAMESPACE=chuggy|"
+check "the store defaults to the shared one" 0 "$RC" "env|FRESH=unset|URL=https://track-record.chug.gy|NAMESPACE=chuggy|"
 # A gate keyed on the whole tree holds the whole install record and every
 # ignored file, and passes no inputs. The server gates are among them here,
 # since this fixture holds no depcruise to build their import graph with.

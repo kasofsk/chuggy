@@ -202,11 +202,11 @@ longer knows a selector principal, but what was written for one stays until it
 is revoked: `developers` on each project created while the API named it, and
 `hosted_execution` on each tenant an operator granted it. With the write URL
 exported as above, each is revoked under [Reversing it](#reversing-it), naming
-issuer `https://auth.vteng.io` and subject `chuggy-selector`; for tenant
+issuer `https://auth.chug.gy` and subject `chuggy-selector`; for tenant
 `vteng` and one of its projects:
 
 ```sh
-export CHUG_API_OIDC_ISSUER=https://auth.vteng.io CHUG_PROVISION_SUBJECT=chuggy-selector
+export CHUG_API_OIDC_ISSUER=https://auth.chug.gy CHUG_PROVISION_SUBJECT=chuggy-selector
 CHUG_PROVISION_TENANT=vteng CHUG_PROVISION_PROJECT= \
   CHUG_PROVISION_RELATION=hosted_execution CHUG_PROVISION_ACTION=revoke \
   npm run provision:project-access
