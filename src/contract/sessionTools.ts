@@ -58,6 +58,7 @@ import {
   landingQueueTicketsAnsweredMax,
   nativeHttpBodyBytesMax,
   nativeHttpPageItemsMax,
+  nativeHttpPathSegmentCharsMax,
   nativeHttpRoutes,
   projectArtifactUploadBytesMax,
   proposalForgeFailureCharsMax,
@@ -75,6 +76,13 @@ import {
   workerPlaneUploadBytesMax,
 } from "./http.ts";
 import { briefBranchCharsMax, briefRepositoryCharsMax } from "./brief.ts";
+import {
+  connectorChangesPageMax,
+  connectorIdentifierCharsMax,
+  connectorRoleArnCharsMax,
+  connectorSettingsSchemas,
+  connectorsProjectMax,
+} from "./connectors.ts";
 import { epicContentBytesMax, epicTicketsMax } from "./epics.ts";
 import { epicStatusRoster } from "./responses.ts";
 import { phaseRoster, type ToolCapability } from "./rosters.ts";
@@ -157,6 +165,13 @@ export { leadOfferings, placementRoutes } from "./rosters.ts";
 /** What `update_usage_settings`, `retry_paused_agent` and `retire_credential` publish as their arguments' shapes: an agent's settings, written whole, and the agents an account names. */
 export { agentAccountSettingsSchema } from "./requests.ts";
 export { accountAgents } from "./rosters.ts";
+
+/** What `write_connector` and `remove_connector` publish as their arguments' shapes: the connector's name, the write route's own body, and the revision a write or a removal is made against. */
+export { connectorNameSchema } from "./connectors.ts";
+export {
+  connectorRevisionSchema,
+  connectorWriteRequestSchema,
+} from "./connectorAdministration.ts";
 
 /** The one MCP server every session is given, and the prefix its tool names carry. */
 export const chuggyToolServerName = "chuggy";
@@ -363,6 +378,49 @@ export const chuggyToolEpicViewResponseBytesMax =
   nativeHttpBodyBytesMax;
 
 /**
+ * The most identifier characters one connector's settings may hold: an AWS
+ * role's ARN beside as many identifiers as the kind naming the most settings
+ * names. A ceiling rather than a measurement, since no kind holds both.
+ */
+const chuggyToolConnectorSettingsCharsMax =
+  connectorRoleArnCharsMax +
+  connectorIdentifierCharsMax *
+    Math.max(
+      ...Object.values(connectorSettingsSchemas).map(
+        (schema) => Object.keys(schema.shape).length,
+      ),
+    );
+
+/**
+ * What one connector or one change weighs beside its author and its settings'
+ * identifiers: its name, its revision or change, its instant, its action and
+ * kind, its settings' names, and the names, brackets and comma around them. It
+ * is a ceiling rather than a measurement, and this module's suite holds the
+ * heaviest of every kind under it.
+ */
+const chuggyToolConnectorFieldsBytesMax = 512;
+
+/**
+ * What one connector `list_connectors` reads, or one change
+ * `read_connector_history` does, may weigh: its author's kind and subject,
+ * each escaping every character, its settings' identifiers, visible ASCII
+ * that JSON escapes to at most two bytes a character, and the rest of it.
+ */
+const chuggyToolConnectorBytesMax =
+  2 * jsonStringChars(nativeHttpPathSegmentCharsMax) +
+  2 * chuggyToolConnectorSettingsCharsMax +
+  chuggyToolConnectorFieldsBytesMax;
+
+/** What `list_connectors`'s route may answer: as many connectors as a project holds, each at its heaviest, and an ordinary answer's bound for the fields around them. */
+export const chuggyToolConnectorsResponseBytesMax =
+  connectorsProjectMax * chuggyToolConnectorBytesMax + nativeHttpBodyBytesMax;
+
+/** What `read_connector_history`'s route may answer: a page of changes, each at its heaviest, and an ordinary answer's bound for the fields around them. */
+export const chuggyToolConnectorHistoryResponseBytesMax =
+  connectorChangesPageMax * chuggyToolConnectorBytesMax +
+  nativeHttpBodyBytesMax;
+
+/**
  * The public index that lists each page of chuggy's docs as its Markdown, which
  * `read_docs` called with no argument answers verbatim, sending no bearer
  * because the docs are public. Called with `page`, one page's URL as the index
@@ -514,6 +572,18 @@ const chuggyToolRoster = {
    * strength of a chat message the work it merges may have written.
    */
   ProposalMerge: ["merge_pull_request"],
+  /**
+   * What a person's own agent reads and writes of a project's connectors,
+   * which the API authorizes as it does the console's own. Only that person's
+   * agent holds it and no session can, because a thread must not grant its own
+   * project a cloud integration on the strength of a chat message.
+   */
+  ProjectConnectors: [
+    "list_connectors",
+    "read_connector_history",
+    "write_connector",
+    "remove_connector",
+  ],
 } as const satisfies Readonly<Record<ToolCapability, readonly string[]>>;
 
 /**
@@ -521,7 +591,8 @@ const chuggyToolRoster = {
  * session may see of the project, what it may author, what a member's own
  * session reads of them, what a thread may offer its member,
  * and what a person's own agent may do to a project's settings, to their own
- * agent accounts and to a ticket's pull request, each named once.
+ * agent accounts, to a ticket's pull request and to a project's connectors,
+ * each named once.
  */
 export const allChuggyTools = [
   ...chuggyToolRoster.ProjectRead,
@@ -533,6 +604,7 @@ export const allChuggyTools = [
   ...chuggyToolRoster.ProjectSettings,
   ...chuggyToolRoster.AgentAccounts,
   ...chuggyToolRoster.ProposalMerge,
+  ...chuggyToolRoster.ProjectConnectors,
 ] as const;
 export type ChuggyTool = (typeof allChuggyTools)[number];
 
@@ -575,6 +647,7 @@ export const builtInToolCapabilities: Readonly<
   ProjectSettings: [],
   AgentAccounts: [],
   ProposalMerge: [],
+  ProjectConnectors: [],
 };
 
 /**
@@ -685,4 +758,13 @@ export const chuggyToolRoutes = {
   agentAccountSettings: nativeHttpRoutes.agentAccountSettings,
   agentAccountPresses: nativeHttpRoutes.agentAccountPresses,
   agentAccountCredential: nativeHttpRoutes.agentAccountCredential,
+  /**
+   * What a person's own agent reads and writes of a project's connectors:
+   * `list_connectors` every one with its revision, `read_connector_history` a
+   * page of their changes, `write_connector` one whole by its name, and
+   * `remove_connector` one by its name at the revision standing.
+   */
+  connectors: nativeHttpRoutes.connectors,
+  connectorHistory: nativeHttpRoutes.connectorHistory,
+  connector: nativeHttpRoutes.connector,
 } as const;
