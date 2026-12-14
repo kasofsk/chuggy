@@ -9,7 +9,12 @@
 
 import { z } from "zod";
 
-import { artifactDigestChars, resultReportCharsMax } from "./http.ts";
+import {
+  artifactDigestChars,
+  resultReportCharsMax,
+  textCodePointsCount,
+  textWellFormed,
+} from "./http.ts";
 import { resultVerdicts } from "./rosters.ts";
 
 /** The bound a worker writes these documents against. */
@@ -84,6 +89,41 @@ export const artifactPathCharsMax = 256;
 export const artifactBytesMax = 1_073_741_824;
 export const manifestHandoffsMax = 64;
 export const manifestDiagnosticsMax = 192;
+export const artifactPathSegmentCharsMax = 64;
+export const artifactPathSegmentsMax = 16;
+
+/** Whether a code point is one the reader refuses in retained text: C0, delete or C1. */
+function artifactPathControlCharacter(value: string): boolean {
+  return [...value].some((character) => {
+    const code = character.codePointAt(0) ?? 0;
+    return code < 0x20 || (code >= 0x7f && code <= 0x9f);
+  });
+}
+
+/**
+ * Whether the plane takes `value` as an artifact's path, restating the
+ * reader's `artifactPathRejection`, to which
+ * `test/contract/workerDocuments.test.ts` holds it.
+ */
+export function artifactPathAdmitted(value: string): boolean {
+  if (!textWellFormed(value) || value.length === 0) return false;
+  if (textCodePointsCount(value) > artifactPathCharsMax) return false;
+  if (value.normalize("NFC") !== value) return false;
+  if (artifactPathControlCharacter(value) || value.includes("\\")) return false;
+  if (value.startsWith("/")) return false;
+  const segments = value.split("/");
+  return (
+    segments.length <= artifactPathSegmentsMax &&
+    segments.every(
+      (segment) =>
+        segment.length > 0 &&
+        segment !== "." &&
+        segment !== ".." &&
+        textCodePointsCount(segment) <= artifactPathSegmentCharsMax &&
+        !/^\s|\s$/u.test(segment),
+    )
+  );
+}
 
 const resultManifestArtifactSchema = z.strictObject({
   path: z.string().min(1).max(artifactPathCharsMax),

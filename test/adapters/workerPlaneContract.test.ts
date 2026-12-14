@@ -578,6 +578,20 @@ const workTaskRosterCases: readonly WorkerPlaneCase[] = [
     }),
   },
   {
+    name: "a task naming the files it hands back, to a pod that lists reading them",
+    call: {
+      headers: {
+        [workerContractFeaturesHeader]: workerContractFeaturesText([
+          "HandoffPaths",
+        ]),
+      },
+    },
+    service: workerPlaneTask({
+      ...liveTask,
+      invocation: { ...liveInvocation, handoffPaths: ["plan.txt"] },
+    }),
+  },
+  {
     name: "a work task listing a credential its grant does not carry",
     service: workerPlaneTask({
       ...liveTask,

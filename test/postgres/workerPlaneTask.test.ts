@@ -727,6 +727,39 @@ test("an invocation naming the paths its push may not change is recorded with th
   assert.deepEqual(named, [[".forgejo/workflows/"], undefined, undefined]);
 });
 
+test("an invocation naming the files its task hands back is recorded with them, and fetched with them only by a pod that lists reading them", async () => {
+  const attempt = await openedAttempt("task-handoff-paths");
+  const invocation: WorkTaskInvocation = {
+    ...schedulerInvocation,
+    handoffPaths: ["out/plan.txt"],
+  };
+  assert.equal(await rig.store.attemptInvoked(attempt, invocation), true);
+  assert.deepEqual(await storedInvocation(attempt), invocation);
+  const named = [];
+  for (const features of [
+    workerContractClientFeatures,
+    workerContractFeaturesText(
+      (Object.keys(workerContractFeatures) as WorkerContractFeature[]).filter(
+        (feature) => feature !== "HandoffPaths",
+      ),
+    ),
+    undefined,
+  ]) {
+    const fetched = await taskFetched(
+      plane,
+      attempt.capability.secret,
+      workerContractRelease,
+      features,
+    );
+    assert.equal(fetched.status, 200);
+    named.push(
+      (fetched.body as { readonly handoffPaths?: readonly string[] })
+        .handoffPaths,
+    );
+  }
+  assert.deepEqual(named, [["out/plan.txt"], undefined, undefined]);
+});
+
 test("an invocation's listed credentials are recorded with it and fetched by every release, and one recorded without them lists its granted ones", async () => {
   const granted: WorkTaskInvocation = {
     ...schedulerInvocation,

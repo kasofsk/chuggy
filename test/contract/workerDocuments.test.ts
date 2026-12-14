@@ -360,13 +360,79 @@ test("every bound the manifest schema copies is the reader's own", () => {
       artifactBytesMax: contract.artifactBytesMax,
       manifestHandoffsMax: contract.manifestHandoffsMax,
       manifestDiagnosticsMax: contract.manifestDiagnosticsMax,
+      artifactPathSegmentCharsMax: contract.artifactPathSegmentCharsMax,
+      artifactPathSegmentsMax: contract.artifactPathSegmentsMax,
     },
     {
       artifactPathCharsMax: reader.artifactPathCharsMax,
       artifactBytesMax: reader.artifactBytesMax,
       manifestHandoffsMax: reader.manifestHandoffsMax,
       manifestDiagnosticsMax: reader.manifestDiagnosticsMax,
+      artifactPathSegmentCharsMax: reader.artifactPathSegmentCharsMax,
+      artifactPathSegmentsMax: reader.artifactPathSegmentsMax,
     },
+  );
+});
+
+/** Paths at and one past each rule an artifact path is held to, and at each edge of the characters it admits. */
+const artifactPathCases: readonly string[] = [
+  "plan.txt",
+  "out/plan.txt",
+  "",
+  "p\ud800",
+  "\udc00p",
+  "p".repeat(256),
+  "p".repeat(257),
+  "\u{1F600}".repeat(64),
+  "\u{1F600}".repeat(65),
+  `${"\u{1F600}".repeat(64)}/${"\u{1F600}".repeat(64)}`,
+  "e\u0301",
+  "\u00e9",
+  "a\u001f",
+  "a\u0020b",
+  "a\u007e",
+  "a\u007f",
+  "a\u009f",
+  "a\u00a0b",
+  "a\\b",
+  "/a",
+  "a/",
+  "a//b",
+  ".",
+  "a/./b",
+  "..",
+  "a/../b",
+  "...",
+  ".a",
+  Array.from({ length: 16 }, () => "s").join("/"),
+  Array.from({ length: 17 }, () => "s").join("/"),
+  `${"s".repeat(64)}/p`,
+  `${"s".repeat(65)}/p`,
+  " a",
+  "a ",
+  "a\tb",
+  "a/ b",
+  "a\u00a0",
+  "a\u3000",
+  "a b",
+];
+
+test("the contract admits an artifact path exactly where the reader does", () => {
+  const disagreements = artifactPathCases.filter(
+    (path) =>
+      contract.artifactPathAdmitted(path) !==
+      (reader.artifactPathRejection(path) === undefined),
+  );
+  assert.deepEqual(disagreements, []);
+  assert.ok(artifactPathCases.some(contract.artifactPathAdmitted));
+  assert.deepEqual(
+    new Set(artifactPathCases.map(reader.artifactPathRejection)),
+    new Set([
+      undefined,
+      ...contract.resultManifestRejections.filter((rejection) =>
+        rejection.startsWith("Path"),
+      ),
+    ]),
   );
 });
 

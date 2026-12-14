@@ -16,6 +16,7 @@ import {
 import { sessionBearerPattern } from "../../src/contract/sessionPlane.ts";
 import {
   filesystemAccesses,
+  handoffPathsMax,
   poolEnvelopeSchema,
   pushPathsRefusedMax,
   sessionTaskDocumentSchema,
@@ -224,6 +225,23 @@ test("a task names the paths its push may not change, or none, and never an empt
     ])
       assert.ok(
         !workTaskDocumentSchema.safeParse({ ...document, pushPathsRefused })
+          .success,
+      );
+  }
+});
+
+test("a task names the files it hands back, or none, and never an empty list, an empty path or more than its bound", () => {
+  for (const pod of workPods()) {
+    const document = carried(pod, workerTaskVariable);
+    const named = { ...document, handoffPaths: ["out/plan.txt"] };
+    assert.deepEqual(workTaskDocumentSchema.strict().parse(named), named);
+    for (const handoffPaths of [
+      [],
+      [""],
+      Array.from({ length: handoffPathsMax + 1 }, (_, at) => `${String(at)}`),
+    ])
+      assert.ok(
+        !workTaskDocumentSchema.safeParse({ ...document, handoffPaths })
           .success,
       );
   }

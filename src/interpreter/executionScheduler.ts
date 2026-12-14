@@ -1172,6 +1172,7 @@ export type WorkTaskInvocation = Pick<
   | "targetRef"
   | "targetMerge"
   | "pushPathsRefused"
+  | "handoffPaths"
 >;
 
 /**
@@ -1202,6 +1203,8 @@ export interface AttemptPlacement extends FencedAttempt {
   readonly targetMerge?: WorkTaskTargetMerge;
   /** The paths a work task's push may not change, where its binding withholds pipelines and its forge names some. */
   readonly pushPathsRefused?: readonly string[];
+  /** The files an evaluation task hands back, where its commands workload names any. */
+  readonly handoffPaths?: readonly string[];
   readonly capability: AttemptCapability;
 }
 

@@ -852,12 +852,13 @@ test("every worker configuration reaches a document the contract names in full",
     { mode: { type: "Commands", commands: ["just check"] }, ...preparation },
   ];
   for (const worker of workers)
-    for (const [stage, targetMerge, pushPathsRefused] of [
-      [undefined, undefined, undefined],
+    for (const [stage, targetMerge, pushPathsRefused, handoffPaths] of [
+      [undefined, undefined, undefined, undefined],
       [
         1,
         { ref: "refs/heads/main", pipelinesWritable: false },
         [".forgejo/workflows/"],
+        ["out/plan.txt"],
       ],
     ] as const) {
       const document = JSON.parse(
@@ -867,6 +868,7 @@ test("every worker configuration reaches a document the contract names in full",
             ...(stage === undefined ? {} : { stage }),
             ...(targetMerge === undefined ? {} : { targetMerge }),
             ...(pushPathsRefused === undefined ? {} : { pushPathsRefused }),
+            ...(handoffPaths === undefined ? {} : { handoffPaths }),
             invocation: {
               ...placement.invocation,
               ...(worker === undefined ? {} : { worker }),
@@ -881,14 +883,10 @@ test("every worker configuration reaches a document the contract names in full",
       assert.equal(Object.hasOwn(document, "worker"), worker !== undefined);
       assert.equal(Object.hasOwn(document, "stage"), stage !== undefined);
       assert.equal(Object.hasOwn(document, "targetRef"), false);
+      const carried = document as Partial<WorkTaskDocument>;
       assert.deepEqual(
-        (document as { readonly targetMerge?: object }).targetMerge,
-        targetMerge,
-      );
-      assert.deepEqual(
-        (document as { readonly pushPathsRefused?: readonly string[] })
-          .pushPathsRefused,
-        pushPathsRefused,
+        [carried.targetMerge, carried.pushPathsRefused, carried.handoffPaths],
+        [targetMerge, pushPathsRefused, handoffPaths],
       );
     }
 });

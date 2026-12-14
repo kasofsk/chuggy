@@ -52,6 +52,7 @@ export function workTaskInvocation(launch: {
   readonly invocation: TaskInvocation;
   readonly targetMerge?: WorkTaskTargetMerge;
   readonly pushPathsRefused?: readonly string[];
+  readonly handoffPaths?: readonly string[];
 }): WorkTaskInvocation {
   const { briefing, authority, credentialsListed, worker } = launch.invocation;
   return {
@@ -73,6 +74,9 @@ export function workTaskInvocation(launch: {
     ...(launch.pushPathsRefused === undefined
       ? {}
       : { pushPathsRefused: [...launch.pushPathsRefused] }),
+    ...(launch.handoffPaths === undefined
+      ? {}
+      : { handoffPaths: [...launch.handoffPaths] }),
   };
 }
 
@@ -114,6 +118,9 @@ export function workTask(
     ...(invocation.pushPathsRefused === undefined
       ? {}
       : { pushPathsRefused: invocation.pushPathsRefused }),
+    ...(invocation.handoffPaths === undefined
+      ? {}
+      : { handoffPaths: invocation.handoffPaths }),
   };
 }
 

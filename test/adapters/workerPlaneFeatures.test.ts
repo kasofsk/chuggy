@@ -448,6 +448,10 @@ const workerPlaneFeatureListedGates: readonly WorkerPlaneFeatureListedGate[] = [
     feature: "PushPathsRefused",
     given: (headers) => workerPlaneFeaturePushPathsGiven(headers),
   },
+  {
+    feature: "HandoffPaths",
+    given: (headers) => workerPlaneFeatureHandoffPathsGiven(headers),
+  },
 ];
 
 const workerPlaneFeaturesAll = Object.keys(
@@ -552,6 +556,28 @@ async function workerPlaneFeaturePushPathsGiven(
   const task = await workerPlaneFeaturePushPathsTask(headers);
   if (!Object.hasOwn(task, "pushPathsRefused")) return false;
   assert.deepEqual(task["pushPathsRefused"], [".forgejo/workflows/"]);
+  return true;
+}
+
+/** Whether a task recorded with the files it hands back names them to a request sending `headers`, which it does only as they were recorded. */
+async function workerPlaneFeatureHandoffPathsGiven(
+  headers: WorkerPlaneFeatureHeaders,
+): Promise<boolean> {
+  const named: WorkerTaskRead = {
+    ...workTaskFound,
+    invocation: { ...workInvocation, handoffPaths: ["plan.txt"] },
+  };
+  const answered = await workerPlaneFeatureAsked(
+    workerPlaneFeatureAttempt({ tasks: attemptTasks(named) }),
+    {
+      method: "GET",
+      url: "/v1/task",
+      headers: { ...attemptHeld, ...headers },
+    },
+  );
+  const task = answered.json<Record<string, unknown>>();
+  if (!Object.hasOwn(task, "handoffPaths")) return false;
+  assert.deepEqual(task["handoffPaths"], ["plan.txt"]);
   return true;
 }
 
