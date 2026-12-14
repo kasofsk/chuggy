@@ -18,6 +18,7 @@ import {
   dispatchViewSchemaVersion,
   nativeHttpBodyBytesMax,
   nativeHttpPageItemsMax,
+  nativeHttpPathSegmentCharsMax,
   nativeHttpRoutes,
   selectorSettingsTextCharsMax,
   sessionStoreBatchBytesMax,
@@ -48,6 +49,23 @@ import {
   selectorProjectOverridesSchema,
 } from "../../src/contract/requests.ts";
 import { sessionFactsAnswerSchema } from "../../src/contract/sessionPlane.ts";
+import {
+  connectorChangesPageMax,
+  connectorIdentifierCharsMax,
+  connectorKinds,
+  connectorNameCharsMax,
+  connectorRoleArnCharsMax,
+  connectorNameSchema,
+  connectorSettingsSchemas,
+  connectorsProjectMax,
+  type ConnectorKind,
+} from "../../src/contract/connectors.ts";
+import {
+  connectorHistoryResponseSchema,
+  connectorRevisionSchema,
+  connectorsResponseSchema,
+  connectorWriteRequestSchema,
+} from "../../src/contract/connectorAdministration.ts";
 import * as epicDomain from "../../src/domain/epics.ts";
 import {
   allChuggyTools,
@@ -55,6 +73,8 @@ import {
   builtInToolCapabilities,
   chuggyToolCapabilities,
   chuggyDocsIndex,
+  chuggyToolConnectorHistoryResponseBytesMax,
+  chuggyToolConnectorsResponseBytesMax,
   chuggyToolDispatchViewResponseBytesMax,
   chuggyToolDocsResponseBytesMax,
   chuggyToolEpicViewResponseBytesMax,
@@ -133,6 +153,10 @@ test("the roster names every tool the plan gives it, in roster order", () => {
     "retry_paused_agent",
     "retire_credential",
     "merge_pull_request",
+    "list_connectors",
+    "read_connector_history",
+    "write_connector",
+    "remove_connector",
   ]);
 });
 
@@ -261,6 +285,32 @@ test("no session can hold the capability that admits the account tools", () => {
     assert.ok(!sessionTools.has(tool), tool);
 });
 
+/** A thread must not grant its own project a cloud integration on the strength of a chat message, so the connector tools are a person's own agent's alone. */
+test("no session can hold the capability that admits the connector tools, and no other capability admits them", () => {
+  assert.deepEqual(chuggyToolCapabilities.ProjectConnectors, [
+    "list_connectors",
+    "read_connector_history",
+    "write_connector",
+    "remove_connector",
+  ]);
+  assert.ok(
+    !(sessionCapabilities as readonly string[]).includes("ProjectConnectors"),
+  );
+  assert.ok(
+    !sessionFactsAnswerSchema.shape.capabilities.safeParse([
+      "ProjectConnectors",
+    ]).success,
+  );
+  for (const tool of chuggyToolCapabilities.ProjectConnectors)
+    assert.deepEqual(
+      Object.entries(chuggyToolCapabilities)
+        .filter(([, tools]) => tools.includes(tool))
+        .map(([capability]) => capability),
+      ["ProjectConnectors"],
+      tool,
+    );
+});
+
 test("each capability admits the runtime's own tools the roster gives it and no other", () => {
   assert.deepEqual(builtInToolCapabilities, {
     RepositoryRead: ["Glob", "Grep", "Read"],
@@ -275,6 +325,7 @@ test("each capability admits the runtime's own tools the roster gives it and no 
     ProjectSettings: [],
     AgentAccounts: [],
     ProposalMerge: [],
+    ProjectConnectors: [],
   });
 });
 
@@ -324,6 +375,15 @@ test("the qualified names are the roster's own, prefixed, and never repeated", (
       "update_usage_settings",
       "retry_paused_agent",
       "retire_credential",
+    ].map((tool) => `${chuggyToolPrefix}${tool}`),
+  );
+  assert.deepEqual(
+    chuggyToolNames(["ProjectConnectors"]),
+    [
+      "list_connectors",
+      "read_connector_history",
+      "write_connector",
+      "remove_connector",
     ].map((tool) => `${chuggyToolPrefix}${tool}`),
   );
   const every = chuggyToolNames([
@@ -553,6 +613,145 @@ test("the account tools reach the route table's own agent-account routes", () =>
   );
 });
 
+test("the connector tools reach the route table's own connector routes", () => {
+  assert.equal(chuggyToolRoutes.connectors, nativeHttpRoutes.connectors);
+  assert.equal(
+    chuggyToolRoutes.connectorHistory,
+    nativeHttpRoutes.connectorHistory,
+  );
+  assert.equal(chuggyToolRoutes.connector, nativeHttpRoutes.connector);
+});
+
+/**
+ * `write_connector` names the connector, its kind and that kind's settings, and
+ * the revision it replaces, which a create leaves absent; `remove_connector`
+ * names the connector and the revision standing.
+ */
+test("the connector tools' argument shapes are the routes' own name, body and revision", () => {
+  const settings = {
+    organizationId: "org",
+    federationRuleId: "rule",
+  };
+  assert.ok(connectorNameSchema.safeParse("ci-deploy").success);
+  assert.ok(!connectorNameSchema.safeParse("CI").success);
+  assert.ok(
+    connectorWriteRequestSchema.safeParse({ kind: "Anthropic", settings })
+      .success,
+  );
+  assert.ok(
+    connectorWriteRequestSchema.safeParse({
+      kind: "Anthropic",
+      settings,
+      expectedRevision: 3,
+    }).success,
+  );
+  assert.ok(
+    !connectorWriteRequestSchema.safeParse({ kind: "Aws", settings }).success,
+  );
+  assert.ok(
+    !connectorWriteRequestSchema.safeParse({
+      name: "ci-deploy",
+      kind: "Anthropic",
+      settings,
+    }).success,
+  );
+  assert.ok(connectorRevisionSchema.safeParse(1).success);
+  assert.ok(!connectorRevisionSchema.safeParse(0).success);
+});
+
+/** The longest instant the server writes, as `toISOString` writes the last instant a date holds. */
+const connectorInstantLongest = new Date(8.64e15).toISOString();
+
+/** An identity at its longest, of a character JSON escapes heaviest. */
+const connectorIdentityHeaviest = "\u0001".repeat(
+  nativeHttpPathSegmentCharsMax,
+);
+
+/** An identifier of `chars` quotes, each of which JSON escapes. */
+function connectorIdentifierHeaviest(chars: number, prefix = ""): string {
+  return prefix + '"'.repeat(chars - prefix.length);
+}
+
+/** Each kind's heaviest settings: every identifier at its longest, escaped wherever its pattern admits a quote, and every option present. */
+const heaviestConnectorSettings = {
+  Aws: {
+    roleArn: connectorIdentifierHeaviest(connectorRoleArnCharsMax, "arn:"),
+    sessionTags: false,
+  },
+  Gcp: {
+    projectNumber: "9".repeat(connectorIdentifierCharsMax),
+    pool: connectorIdentifierHeaviest(connectorIdentifierCharsMax),
+    provider: connectorIdentifierHeaviest(connectorIdentifierCharsMax),
+    serviceAccount: `${"a".repeat(connectorIdentifierCharsMax - "@x.io".length)}@x.io`,
+  },
+  Azure: {
+    tenantId: connectorIdentifierHeaviest(connectorIdentifierCharsMax),
+    clientId: connectorIdentifierHeaviest(connectorIdentifierCharsMax),
+  },
+  Anthropic: {
+    organizationId: connectorIdentifierHeaviest(connectorIdentifierCharsMax),
+    federationRuleId: connectorIdentifierHeaviest(connectorIdentifierCharsMax),
+    serviceAccountId: connectorIdentifierHeaviest(connectorIdentifierCharsMax),
+    workspaceId: connectorIdentifierHeaviest(connectorIdentifierCharsMax),
+  },
+} as const satisfies Record<ConnectorKind, unknown>;
+
+/** What `body` weighs as the route writes it. */
+function connectorResponseBytes(body: unknown): number {
+  return Buffer.byteLength(JSON.stringify(body), "utf8");
+}
+
+/**
+ * A project's connectors at their heaviest, every one of `kind`, are past an
+ * ordinary answer's bound for the heaviest kind, so `list_connectors` and
+ * `read_connector_history` reading under that bound would refuse what the
+ * server answers; each kind's heaviest fits the bound they read with.
+ */
+test("the heaviest connectors and history page of every kind are under the bounds the connector tools read them with", () => {
+  const listed: number[] = [];
+  for (const kind of connectorKinds) {
+    const settings = connectorSettingsSchemas[kind].parse(
+      heaviestConnectorSettings[kind],
+    );
+    const name = "a".repeat(connectorNameCharsMax);
+    const connectors = connectorsResponseSchema.parse({
+      connectors: Array.from({ length: connectorsProjectMax }, () => ({
+        name,
+        revision: Number.MAX_SAFE_INTEGER,
+        kind,
+        settings,
+      })),
+    });
+    const history = connectorHistoryResponseSchema.parse({
+      changes: Array.from({ length: connectorChangesPageMax }, () => ({
+        change: Number.MAX_SAFE_INTEGER,
+        changedAt: connectorInstantLongest,
+        author: {
+          kind: connectorIdentityHeaviest,
+          subject: connectorIdentityHeaviest,
+        },
+        name,
+        action: "Created",
+        kind,
+        settings,
+      })),
+      next: Number.MAX_SAFE_INTEGER,
+    });
+    const listedBytes = connectorResponseBytes(connectors);
+    listed.push(listedBytes);
+    assert.ok(
+      listedBytes <= chuggyToolConnectorsResponseBytesMax,
+      `${kind} ${String(listedBytes)}`,
+    );
+    const historyBytes = connectorResponseBytes(history);
+    assert.ok(
+      historyBytes <= chuggyToolConnectorHistoryResponseBytesMax,
+      `${kind} ${String(historyBytes)}`,
+    );
+  }
+  assert.ok(Math.max(...listed) > chuggyToolResponseBytesMax);
+});
+
 /**
  * What one instant writes inside its quotes, escaping included: the server
  * writes each as `toISOString` renders one, which JSON never escapes. The
@@ -688,6 +887,9 @@ test("the request shapes a drafting tool publishes, and their bounds, are the pa
     leadOfferings,
     agentAccountSettingsSchema,
     accountAgents,
+    connectorNameSchema,
+    connectorWriteRequestSchema,
+    connectorRevisionSchema,
   };
   for (const [name, value] of Object.entries(published))
     assert.equal(entry[name], value, name);

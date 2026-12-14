@@ -352,6 +352,10 @@ const chuggyToolCalls = {
   retry_paused_agent: [["agentAccountPresses", "POST"]],
   retire_credential: [["agentAccountCredential", "DELETE"]],
   merge_pull_request: [["ticketProposalMerge", "POST"]],
+  list_connectors: [["connectors", "GET"]],
+  read_connector_history: [["connectorHistory", "GET"]],
+  write_connector: [["connector", "PUT"]],
+  remove_connector: [["connector", "DELETE"]],
 } as const satisfies Readonly<Record<ChuggyTool, readonly ChuggyToolCall[]>>;
 
 /** The routes the account tools call, each the caller's own at no tenant and no project, which no session bearer reaches. */
@@ -571,6 +575,39 @@ test("a project's connector routes are refused every session bearer, of every ki
     `PUT ${nativeHttpRoutes.connector}`,
     `DELETE ${nativeHttpRoutes.connector}`,
   ]);
+});
+
+test("every call the connector tools make is to a project's connector route, which a project's and a member's session bearer are both refused, holding every capability its scope may", () => {
+  const called = chuggyToolCapabilities.ProjectConnectors.flatMap(
+    (tool): readonly ChuggyToolCall[] => chuggyToolCalls[tool],
+  ).map(([route, method]) => `${method} ${chuggyToolRoutes[route]}`);
+  assert.deepEqual(called, [
+    `GET ${nativeHttpRoutes.connectors}`,
+    `GET ${nativeHttpRoutes.connectorHistory}`,
+    `PUT ${nativeHttpRoutes.connector}`,
+    `DELETE ${nativeHttpRoutes.connector}`,
+  ]);
+  for (const route of called) {
+    const [method = "", pattern = ""] = route.split(" ");
+    for (const [scope, capabilities] of [
+      ["Project", projectCapabilities],
+      ["Member", memberCapabilities],
+    ] as const)
+      assert.equal(
+        sessionBearerAdmission(
+          sessionHolding(capabilities, scope),
+          method,
+          pattern,
+          { tenant: own.tenant, project: own.project },
+        ),
+        "Refused",
+        `${scope} is admitted to ${route}`,
+      );
+    assert.ok(
+      !sessionToolCalls.some(([, sessionRoute]) => sessionRoute === route),
+      `a session's tool calls ${route}`,
+    );
+  }
 });
 
 test("no session capability admits a tool the person's own agent alone may call", () => {

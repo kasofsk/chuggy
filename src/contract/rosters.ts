@@ -832,6 +832,7 @@ export const personalAgentCapabilities = [
   "ProjectSettings",
   "AgentAccounts",
   "ProposalMerge",
+  "ProjectConnectors",
 ] as const;
 export type PersonalAgentCapability =
   (typeof personalAgentCapabilities)[number];
