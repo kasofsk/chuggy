@@ -244,6 +244,20 @@ test("a workload override naming a field no workload has is refused by the schem
   );
 });
 
+test("a workload override naming the files a commands workload hands back is refused, whatever the runner it names", () => {
+  for (const override of [
+    { handoffs: ["plan.txt"] },
+    { runner: "Commands", commands: ["./plan.sh"], handoffs: ["plan.txt"] },
+  ])
+    assert.equal(
+      configurationOverridesSchema.safeParse({
+        workloads: { build: override },
+      }).success,
+      false,
+      JSON.stringify(override),
+    );
+});
+
 /**
  * A prompt override is text a ticket carries rather than a file an import
  * read, so no file's cap reaches it, and a configuration may now be longer

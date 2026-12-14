@@ -186,6 +186,7 @@ import {
   type PhysicalAttempt,
   type SchedulerOwnerId,
   type SchedulerTelemetry,
+  type AttemptPlacement,
   type AttemptPlacementPort,
   type ClusterId,
   type Terminalized,
@@ -836,6 +837,7 @@ interface TaskLaunch {
   readonly invocation: TaskInvocation;
   readonly targetMerge?: WorkTaskTargetMerge;
   readonly pushPathsRefused?: readonly string[];
+  readonly handoffPaths?: readonly string[];
 }
 
 /**
@@ -892,6 +894,22 @@ function schedulerTaskPurpose(
 }
 
 /**
+ * The files an evaluation task hands back: those its commands workload names.
+ * A work task hands back none, because a passing work result reports its
+ * source, and a result holding both is refused.
+ */
+function schedulerHandoffPaths(
+  execution: LogicalExecution,
+  configuration: PinnedConfiguration,
+): readonly string[] | undefined {
+  if (execution.taskKind !== "Evaluation") return undefined;
+  if (!pinnedWorkloadTaskOf(configuration)) return undefined;
+  return configuration.workload.runner === "Commands"
+    ? configuration.workload.handoffs
+    : undefined;
+}
+
+/**
  * Resolves policy, gathers the pinned briefing inputs and composes one
  * invocation, or answers the refusal that stopped it. It moves nothing, so an
  * attempt just opened and one already waiting each take the refusal their own
@@ -938,6 +956,7 @@ async function schedulerPrepared(
     ...(brief === undefined ? {} : { brief }),
     grant: policy.grant,
   });
+  const handoffPaths = schedulerHandoffPaths(execution, configuration);
   switch (composed.composed) {
     case "Composed":
       return {
@@ -948,6 +967,7 @@ async function schedulerPrepared(
         ...(project.pushPathsRefused === undefined
           ? {}
           : { pushPathsRefused: project.pushPathsRefused }),
+        ...(handoffPaths === undefined ? {} : { handoffPaths }),
       };
     case "Blocked":
       recordScheduler(service.metrics, (metrics) => {
@@ -973,19 +993,13 @@ async function schedulerPrepare(
   return undefined;
 }
 
-/** Places one opened attempt, or records the durable evidence of why it was not placed. */
-async function schedulerPlace(
-  service: ExecutionSchedulerService,
+/** The placement one opened attempt is asked for, from its execution and what preparing it gathered. */
+function schedulerPlacement(
   execution: LogicalExecution,
   attempt: PhysicalAttempt,
-): Promise<boolean> {
-  const launch = await schedulerPrepare(service, execution, attempt);
-  if (launch === undefined) return false;
-  if (
-    !(await service.store.attemptInvoked(attempt, workTaskInvocation(launch)))
-  )
-    return false;
-  const placed = await service.placement.place({
+  launch: TaskLaunch,
+): AttemptPlacement {
+  return {
     partition: execution.partition,
     execution: execution.execution,
     attempt: attempt.attempt,
@@ -1014,8 +1028,28 @@ async function schedulerPlace(
     ...(launch.pushPathsRefused === undefined
       ? {}
       : { pushPathsRefused: launch.pushPathsRefused }),
+    ...(launch.handoffPaths === undefined
+      ? {}
+      : { handoffPaths: launch.handoffPaths }),
     capability: attempt.capability,
-  });
+  };
+}
+
+/** Places one opened attempt, or records the durable evidence of why it was not placed. */
+async function schedulerPlace(
+  service: ExecutionSchedulerService,
+  execution: LogicalExecution,
+  attempt: PhysicalAttempt,
+): Promise<boolean> {
+  const launch = await schedulerPrepare(service, execution, attempt);
+  if (launch === undefined) return false;
+  if (
+    !(await service.store.attemptInvoked(attempt, workTaskInvocation(launch)))
+  )
+    return false;
+  const placed = await service.placement.place(
+    schedulerPlacement(execution, attempt, launch),
+  );
   recordScheduler(service.metrics, (metrics) => {
     metrics.placement(placed.placed);
   });

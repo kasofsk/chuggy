@@ -232,6 +232,24 @@ function reevaluateCatalog(reevaluate: unknown): object {
   };
 }
 
+/** A catalog whose commands workload names the files its evaluation job hands back. */
+function handoffsCatalog(handoffs: unknown): object {
+  return {
+    version: 2,
+    image: "worker:v1",
+    workloads: {
+      build: {
+        runner: "Agent",
+        prompt: { text: "Build." },
+        worker: { mode: claude, setup: [], files: [] },
+      },
+      plan: { runner: "Commands", commands: ["./plan.sh"], handoffs },
+    },
+    plans: { standard: [{ name: "plan", evaluators: ["plan"] }] },
+    defaults: { work: "build", evaluation: "standard" },
+  };
+}
+
 /** One file declaring a configuration under a name. */
 function declared(declaredConfiguration: unknown, name = "declared"): unknown {
   return { version: 1, name, configuration: declaredConfiguration };
@@ -359,6 +377,17 @@ const shapes: readonly unknown[] = [
   approvalCatalog({ approvers: ["5:issuersubject", "5:issuerother"] }),
   reevaluateCatalog("Always"),
   reevaluateCatalog("OnChange"),
+  handoffsCatalog(["plan.txt"]),
+  handoffsCatalog([
+    "out/plan.txt",
+    "out/plan.json",
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "chuggy/f",
+  ]),
 ];
 
 const defaultBranch = asGitRefName("refs/heads/main");
@@ -694,6 +723,20 @@ const refusedShapes: readonly (readonly [unknown, string])[] = [
         "ConfigurationInvalid:ReleaseShapeInvalid",
       ] as const,
   ),
+  ...[
+    [],
+    Array.from({ length: 9 }, (_, at) => `plan-${String(at)}.txt`),
+    "plan.txt",
+    [""],
+    [1],
+    ["p".repeat(257)],
+  ].map(
+    (handoffs) =>
+      [
+        declared(handoffsCatalog(handoffs)),
+        "ConfigurationInvalid:ReleaseShapeInvalid",
+      ] as const,
+  ),
 ];
 
 test("a file whose shape the import refuses the schema refuses", () => {
@@ -808,6 +851,31 @@ const heldRules: readonly (readonly [unknown, string])[] = [
     JSON.parse(catalogStageNamed(2, "\u{1F600}".repeat(33))),
     "ConfigurationInvalid:StageNameTooLong",
   ],
+  ...[
+    ["/plan.txt"],
+    ["../plan.txt"],
+    ["out/./plan.txt"],
+    ["out//plan.txt"],
+    ["out\\plan.txt"],
+    ["out/plan.txt "],
+    ["plan\u0001.txt"],
+    ["e\u0301.txt"],
+    ["p\ud800.txt"],
+    [`${"s/".repeat(16)}plan.txt`],
+    [`${"s".repeat(65)}/plan.txt`],
+    [".chuggy/plan.txt"],
+    [".Chuggy"],
+    ["plan#1.txt"],
+    ["plan?.txt"],
+    ["plan%20.txt"],
+    ["Plan.txt", "plan.txt"],
+  ].map(
+    (handoffs) =>
+      [
+        declared(handoffsCatalog(handoffs)),
+        "ConfigurationInvalid:ReleaseShapeInvalid",
+      ] as const,
+  ),
   [
     declared({ ...configuration, finalizationApprovalRequired: false }),
     "ApprovalOutsidePlan",

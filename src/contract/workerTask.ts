@@ -16,6 +16,9 @@ export const briefingLineCharsMax = 512;
 /** The most paths one work task's push may be refused a change to. */
 export const pushPathsRefusedMax = 8;
 
+/** The most files one evaluation task may hand back by name. */
+export const handoffPathsMax = 8;
+
 /** The most command lines one stage may name, whichever stage it is. */
 export const commandLinesMax = 8;
 
@@ -123,6 +126,17 @@ export const workTaskDocumentSchema = z.object({
     .array(z.string().min(1))
     .min(1)
     .max(pushPathsRefusedMax)
+    .exactOptional(),
+  /**
+   * The files a passing evaluation task hands back, relative to the repository
+   * root, absent on every other task. On a passing task the core fails it with
+   * a report naming the path where a named file is missing, is not a regular
+   * file inside the checkout, or is larger than `workerPlaneUploadBytesMax`.
+   */
+  handoffPaths: z
+    .array(z.string().min(1))
+    .min(1)
+    .max(handoffPathsMax)
     .exactOptional(),
   workerPlane: z.object({
     url: z.string(),

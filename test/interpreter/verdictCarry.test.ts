@@ -270,3 +270,15 @@ test("a workload's digest leaves out whether it may be carried, and nothing else
   );
   assert.equal(verdictCarryWorkloadDigest(undefined), undefined);
 });
+
+test("a commands workload naming no handoffs keeps the digest it had before a workload could name them, and one naming them has another", () => {
+  const plain = verdictCarryWorkloadDigest(commands());
+  assert.equal(
+    plain,
+    "19dedc2542d22eaf99888a65b66ff9f8c6e48130100fdce37a37e66087ca188b",
+  );
+  assert.notEqual(
+    verdictCarryWorkloadDigest(commands({ handoffs: ["out/plan.txt"] })),
+    plain,
+  );
+});

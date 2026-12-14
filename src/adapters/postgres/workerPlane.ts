@@ -216,6 +216,7 @@ const workerTaskInvocationSchema = workTaskDocumentSchema
     targetRef: true,
     targetMerge: true,
     pushPathsRefused: true,
+    handoffPaths: true,
   })
   .strict();
 

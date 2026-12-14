@@ -1700,6 +1700,69 @@ test("a work task whose binding allows pipelines, is not bound live, or whose fo
   }
 });
 
+/** What one task of `taskKind` running a commands workload naming `handoffs` is placed with. */
+async function handoffPathsPlaced(
+  taskKind: "Work" | "Evaluation",
+  handoffs: readonly string[] | undefined,
+): Promise<AttemptPlacement> {
+  const placements: AttemptPlacement[] = [];
+  const service = placingService([], placements, {
+    read: "Configuration",
+    configuration: {
+      configurationRevision: "revision",
+      configurationDigest: "digest",
+      version: 2,
+      workload: {
+        runner: "Commands",
+        commands: ["./plan.sh"],
+        ...(handoffs === undefined ? {} : { handoffs }),
+      },
+      ticketChecks: false,
+    },
+  });
+  const store: ExecutionSchedulerStore = {
+    ...service.store,
+    unlaunched: () =>
+      Promise.resolve([
+        {
+          ...execution,
+          taskKind,
+          ...(taskKind === "Evaluation" ? { stage: 0 } : {}),
+        },
+      ]),
+  };
+  await executionSchedulerLaunch({ ...service, store }, epoch);
+  assert.equal(placements.length, 1);
+  const [placed] = placements;
+  assert.ok(placed !== undefined);
+  return placed;
+}
+
+test("an evaluation task of a commands workload naming handoffs names them in its placement and its recorded invocation", async () => {
+  const handoffs = ["out/plan.txt", "out/plan.json"];
+  const placed = await handoffPathsPlaced("Evaluation", handoffs);
+  assert.deepEqual(placed.handoffPaths, handoffs);
+  assert.deepEqual(workTaskInvocation(placed).handoffPaths, handoffs);
+});
+
+test("a work task names no handoff paths whatever its workload declares", async () => {
+  const placed = await handoffPathsPlaced("Work", ["out/plan.txt"]);
+  assert.ok(!Object.hasOwn(placed, "handoffPaths"));
+  assert.ok(!Object.hasOwn(workTaskInvocation(placed), "handoffPaths"));
+});
+
+test("a commands workload naming no handoffs hands its worker the same bytes as one naming them, less the field", async () => {
+  const documentOf = (placed: AttemptPlacement) =>
+    JSON.stringify(workTask(placed, workTaskInvocation(placed)));
+  const bare = await handoffPathsPlaced("Evaluation", undefined);
+  assert.ok(!Object.hasOwn(bare, "handoffPaths"));
+  const named = await handoffPathsPlaced("Evaluation", ["out/plan.txt"]);
+  const { handoffPaths, ...rest } = workTask(named, workTaskInvocation(named));
+  assert.deepEqual(handoffPaths, ["out/plan.txt"]);
+  assert.equal(documentOf(bare), JSON.stringify(rest));
+  assert.ok(!documentOf(bare).includes("handoff"));
+});
+
 test("what the dependencies delivered, when it cannot be read, holds the attempt instead", async () => {
   const calls: string[] = [];
   const service = serviceWith(calls, runnable, placedOk);

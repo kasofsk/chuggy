@@ -42,7 +42,10 @@ import {
 } from "./http.ts";
 import { contractJsonSchemaInput } from "./jsonSchema.ts";
 import { approvalRoles, outputRenderers, workloadRunners } from "./rosters.ts";
-import { artifactPathCharsMax } from "./workerDocuments.ts";
+import {
+  artifactPathAdmitted,
+  artifactPathCharsMax,
+} from "./workerDocuments.ts";
 import {
   workerRepositoryDirectory,
   workerRuntimeDirectory,
@@ -58,6 +61,7 @@ import {
   codexReasoningEfforts,
   commandLinesMax,
   filesystemAccesses,
+  handoffPathsMax,
 } from "./workerTask.ts";
 
 /** The most a requirement names beside its platform, which its assignment carries within a pool's bound. */
@@ -712,10 +716,42 @@ export const agentWorkloadSchema = z.strictObject({
   ...workloadPlacementShape,
 });
 
+/** Whether a handoff path is one the core may upload: outside its own diagnostics, and joinable to an upload's address as written. */
+function commandsWorkloadHandoffPathUploadable(path: string): boolean {
+  return (
+    artifactPathAdmitted(path) &&
+    path.split("/")[0]?.toLowerCase() !== ".chuggy" &&
+    !/[#?%]/u.test(path)
+  );
+}
+
+/** Whether no two handoff paths name one file, case-folded as a result's artifacts are. */
+function commandsWorkloadHandoffsDistinct(paths: readonly string[]): boolean {
+  return new Set(paths.map((path) => path.toLowerCase())).size === paths.length;
+}
+
+/** The files a commands workload's evaluation job hands back. */
+const commandsWorkloadHandoffsSchema = z
+  .array(
+    z
+      .string()
+      .min(1)
+      .max(artifactPathCharsMax)
+      .refine(commandsWorkloadHandoffPathUploadable),
+  )
+  .min(1)
+  .max(handoffPathsMax)
+  .refine(commandsWorkloadHandoffsDistinct)
+  .optional()
+  .describe(
+    "Files the job's commands write, relative to the repository root. A passing evaluation job hands each of them back, a job that fails hands back none, and a result that hands files back is never carried to a later cycle, so the job runs again each cycle. The reader also holds each to the rules of an artifact path, holds them distinct in any letter case, and refuses one whose first segment is .chuggy in any letter case or that holds #, ? or %.",
+  );
+
 /** A workload the worker runs itself: command lines at the repository root, and no agent to brief. */
 export const commandsWorkloadSchema = z.strictObject({
   runner: z.literal("Commands"),
   commands: configurationCommandLinesSchema,
+  handoffs: commandsWorkloadHandoffsSchema,
   worker: configurationPreparationSchema.optional(),
   authority: configurationAuthoritySchema.optional(),
   reevaluate: workloadReevaluateSchema,
