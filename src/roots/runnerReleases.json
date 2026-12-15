@@ -1,12 +1,12 @@
 {
   "chuggy-darwin": {
-    "version": "0.32.0",
-    "url": "https://github.com/kasofsk/chuggy-darwin/releases/download/v0.32.0/chuggy-darwin-0.32.0.tgz",
-    "integrity": "sha512-OPzdDT5aJoGhoM5YpEalsHFyvgP39Z15XuPm2xltjFPeP6qooMLCiRtToiKrllOX+Bei5H8Lssc9t4CRMW28Sw=="
+    "version": "0.33.0",
+    "url": "https://github.com/kasofsk/chuggy-darwin/releases/download/v0.33.0/chuggy-darwin-0.33.0.tgz",
+    "integrity": "sha512-wnwjhVtNw3EcNlxwVWQBRyhTZmq6MotW0y4R0QI8ckgFJ7An9qSumkf4bDHUgrcAsGzUJ+XDAoOLXGvGWjoCAw=="
   },
   "chuggy-linux": {
-    "version": "0.62.0",
-    "url": "https://github.com/kasofsk/chuggy-linux/releases/download/v0.62.0/chuggy-linux-0.62.0.tgz",
-    "integrity": "sha512-T0DonfyM8n4pjiwwulSBh8LLbMhb2qIhzudMHFcEOMdu28/GdY+XRnu8pXgHbybwvh9sUrqrazKoOujOCSwLuw=="
+    "version": "0.63.0",
+    "url": "https://github.com/kasofsk/chuggy-linux/releases/download/v0.63.0/chuggy-linux-0.63.0.tgz",
+    "integrity": "sha512-6nLQeBDbHwTtTDoAOT6tIXCcq5xeegy71Sud83aC2KsYPgCc28yPFspSlUFII7nkrADOsgxuwpwAUt2Gsk76bQ=="
   }
 }
