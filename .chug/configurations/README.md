@@ -29,6 +29,13 @@ and the workloads they share in `.chug/workloads/`, and its reviewer's prompt is
 `OnChange`, so a pass is carried across work cycles that leave the ticket's own
 diff unchanged, and its checks always rerun.
 
+`chuggy-development` also holds a rehearsal plan: `standard`, then a stage
+whose commands write `rehearsal/plan.md`, a file that plans nothing, and hand
+it back as the catalog's `Plan` output. It proves the path a plan takes to its
+reader before a real one exists. A ticket runs it by selecting the evaluation
+`rehearsal`, and its job runs every cycle, since a result that hands files back
+is never carried.
+
 The `version` above is the envelope's schema version, not the configuration's.
 A configuration's own version is a number the server assigns on import: one per
 name, one per distinct declaration digest, in the order the imports arrived, so

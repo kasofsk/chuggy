@@ -273,6 +273,7 @@
       },
       "ci": ".chug/workloads/ci.json",
       "review": ".chug/workloads/review.json",
+      "rehearsal-plan": ".chug/workloads/rehearsal-plan.json",
       "approval": {
         "runner": "Approval",
         "instructions": "Read the ticket's brief and its change, and approve only what you would merge yourself."
@@ -312,8 +313,36 @@
             "approval"
           ]
         }
+      ],
+      "rehearsal": [
+        {
+          "name": "checks",
+          "evaluators": [
+            "ci"
+          ]
+        },
+        {
+          "name": "review",
+          "evaluators": [
+            "review"
+          ]
+        },
+        {
+          "name": "plan",
+          "evaluators": [
+            "rehearsal-plan"
+          ]
+        }
       ]
     },
+    "outputs": [
+      {
+        "name": "Plan",
+        "path": "rehearsal/plan.md",
+        "mediaType": "text/markdown",
+        "renderer": "Markdown"
+      }
+    ],
     "finalizers": {
       "stacked": {
         "finalization": {
