@@ -74,6 +74,8 @@ sentences-refusal-finalization-request-closed = { -finalization(case: "upper") }
 sentences-refusal-overrides-move-definition = Only start settings can change while { -escalation }
 sentences-refusal-approval-as-work = { -approval(case: "upper", form: "a") } cannot be the { -work-stage } · Select another { -workload }
 sentences-refusal-overrides-change-approval = { -override(case: "upper", form: "plural") } cannot make or unmake { -approval(form: "a") }
+sentences-refusal-overrides-reach-connector = { -override(case: "upper", form: "plural") } cannot change a { -connector } { -workload } · Drop the { -override(form: "plural") }
+sentences-refusal-brief-checks-reach-connector = { -brief-check(case: "upper", form: "plural") } cannot join a { -connector } { -workload } · Drop the { -brief }'s { -brief-check(form: "plural") }
 sentences-refusal-approval-not-runnable = { -approval(case: "upper") } { -stage(form: "plural") } are not supported yet · Leave that { -stage } out
 sentences-refusal-approval-not-answerable = { -evaluation(case: "upper") } { -approval(form: "plural") } cannot be answered yet
 

@@ -263,11 +263,19 @@ export interface SessionTaskRead {
   readonly launch?: SessionTaskLaunch;
 }
 
-/** Which task of its ticket an attempt runs, and the name of the workload it runs, present only where that is one workload of a catalog. */
+/**
+ * Which task of its ticket an attempt runs, the name of the workload it runs,
+ * present only where that is one workload of a catalog, whether a member's
+ * personal runner claimed it, and whether its ticket holds overrides.
+ */
 export type WorkerTaskWorkload = (
   | { readonly taskKind: "Work" }
   | { readonly taskKind: "Evaluation"; readonly evaluator: number }
-) & { readonly workload?: string };
+) & {
+  readonly workload?: string;
+  readonly personal: boolean;
+  readonly overridden: boolean;
+};
 
 /** The task either kind of bearer fetches, each read through its own bearer's digest. */
 export interface WorkerTaskPort {

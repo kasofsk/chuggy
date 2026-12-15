@@ -18,7 +18,10 @@ import {
 import { createNativeHttpApp } from "../../src/adapters/http/server.ts";
 import { postgresPinnedConfigurations } from "../../src/adapters/postgres/pinnedConfigurations.ts";
 import { postgresPool } from "../../src/adapters/postgres/pool.ts";
-import type { ProjectAccess } from "../../src/interpreter/projectAccess.ts";
+import type {
+  ProjectAccess,
+  ProjectAccessKind,
+} from "../../src/interpreter/projectAccess.ts";
 import { postgresExecutionBacklogGuard } from "../../src/adapters/postgres/schedulerContext.ts";
 import { apiRole } from "../../src/adapters/postgres/schema.ts";
 import { postgresTicketBrief } from "../../src/adapters/postgres/ticketBrief.ts";
@@ -26,6 +29,7 @@ import { composeNativeWeb } from "../../src/compose.ts";
 import {
   asConfigurationRevisionId,
   canonicalConfigurationOf,
+  type CanonicalConfiguration,
 } from "../../src/interpreter/authoring.ts";
 import { asPrincipal } from "../../src/interpreter/nativeWeb.ts";
 import { postgresInstallationAuthority } from "../../src/adapters/postgres/installationAuthority.ts";
@@ -790,64 +794,147 @@ test("real HTTP ingress refuses a short program without SkipPlannedEvaluations, 
   }
 });
 
-test("real HTTP ingress settles a release whose program keeps a later stage and leaves out an earlier one under ProgramStageOutOfPosition", async () => {
+/** A catalog whose one plan's one stage runs a Commands workload listing a connector's credential. */
+const ingressConnectorCatalog = canonicalConfigurationOf({
+  version: 2,
+  image: "worker:v2",
+  workloads: {
+    build: {
+      runner: "Agent",
+      prompt: { text: "Build it." },
+      worker: {
+        mode: { type: "SingleAgent", agent: "Claude", arguments: [] },
+        setup: [],
+        files: [],
+      },
+    },
+    deploy: {
+      runner: "Commands",
+      commands: ["./deploy.sh"],
+      authority: { credentials: ["chuggy.connector.deploy"] },
+    },
+  },
+  plans: { shipping: [{ name: "ship", evaluators: ["deploy"] }] },
+  defaults: { work: "build", evaluation: "shipping" },
+});
+
+/**
+ * A project configured with `canonical` behind a listening ingress, a member
+ * holding `access`, and each release it is handed settled through the real
+ * decision.
+ */
+async function ingressSettling(
+  label: string,
+  access: ReadonlySet<ProjectAccessKind>,
+  canonical: CanonicalConfiguration,
+) {
   const harness = await postgresHarnessOpen();
-  const partition = await postgresHarnessProject(harness.store, "http-place");
-  harness.access.grant({
-    partition,
-    principal,
-    access: new Set(["Read", "Mutate", "SkipPlannedEvaluations"] as const),
-  });
+  const partition = await postgresHarnessProject(harness.store, label);
+  harness.access.grant({ partition, principal, access });
   const repository = await postgresHarnessBinding(harness, partition);
   const revision = asConfigurationRevisionId(`config-${randomUUID()}`);
   const configured = await harness.authoring.createConfiguration({
     partition,
-    authority: postgresHarnessSubmission(partition, "http-place").authority,
+    authority: postgresHarnessSubmission(partition, label).authority,
     revision,
-    canonical: canonicalConfigurationOf({
+    canonical,
+  });
+  assert.equal(configured.created, "Created");
+  const { pool, app } = composedIngress(harness.access);
+  const address = await app.listen({ host: "127.0.0.1", port: 0 });
+  const root = `${address}/api/v1/tenants/${partition.tenant}/projects/${partition.project}`;
+  const writer = postgresHarnessWriter(harness);
+  const memory = await projectWriterLoad(
+    writer,
+    await postgresHarnessHeld(harness.store, partition, label),
+  );
+  return {
+    root,
+    repository,
+    revision,
+    /** The code `draft`'s release settled under, or its state where it was not refused. */
+    settled: async (draft: DraftResponse, operation: string) => {
+      assert.equal(
+        (await ingressReleasing(root, draft, operation)).status,
+        202,
+      );
+      const input = await harness.discovery.next(partition, 300);
+      assert.ok(input !== undefined);
+      await projectWriterDecide(writer, memory, input);
+      const read = await fetch(`${root}/operations/${operation}`, {
+        headers: ingressHeaders,
+      });
+      const answered = operationResponseSchema.parse(await read.json());
+      return answered.state === "Refused" ? answered.code : answered.state;
+    },
+    close: async () => {
+      await app.close();
+      await pool.end();
+      await harness.close();
+    },
+  };
+}
+
+test("real HTTP ingress settles a release reaching a connector workload with overrides under OverridesReachConnectorWorkload, and with a brief's checks under BriefChecksReachConnectorWorkload", async () => {
+  const rig = await ingressSettling(
+    "http-connector",
+    new Set(["Read", "Mutate", "OverrideTicketConfig"] as const),
+    ingressConnectorCatalog,
+  );
+  try {
+    const overridden = await ingressDraft(
+      rig.root,
+      rig.revision,
+      rig.repository,
+      "Do it.",
+      { workloads: { build: { prompt: { text: "Build it well." } } } },
+    );
+    assert.equal(
+      await rig.settled(overridden, "connector-overridden"),
+      "OverridesReachConnectorWorkload",
+    );
+    const checked = await ingressProgrammed(
+      rig.root,
+      rig.revision,
+      rig.repository,
+      1,
+      ["npm test"],
+    );
+    assert.equal(
+      await rig.settled(checked, "connector-checked"),
+      "BriefChecksReachConnectorWorkload",
+    );
+  } finally {
+    await rig.close();
+  }
+});
+
+test("real HTTP ingress settles a release whose program keeps a later stage and leaves out an earlier one under ProgramStageOutOfPosition", async () => {
+  const rig = await ingressSettling(
+    "http-place",
+    new Set(["Read", "Mutate", "SkipPlannedEvaluations"] as const),
+    canonicalConfigurationOf({
       ...(JSON.parse(postgresHarnessConfiguration) as Record<string, unknown>),
       evaluations: [
         { purpose: "Review", instructions: ["Review it."], practices: [] },
         { purpose: "Check", checks: [".chug/tasks/ci.sh"] },
       ],
     }),
-  });
-  assert.equal(configured.created, "Created");
-  const { pool, app } = composedIngress(harness.access);
-  const address = await app.listen({ host: "127.0.0.1", port: 0 });
-  const root = `${address}/api/v1/tenants/${partition.tenant}/projects/${partition.project}`;
+  );
   try {
-    const writer = postgresHarnessWriter(harness);
-    const memory = await projectWriterLoad(
-      writer,
-      await postgresHarnessHeld(harness.store, partition, "http-place"),
-    );
     const later = await ingressProgrammed(
-      root,
-      revision,
-      repository,
+      rig.root,
+      rig.revision,
+      rig.repository,
       1,
       [],
       [{ key: 2, evaluators: [{ key: 1 }] }],
     );
     assert.equal(
-      (await ingressReleasing(root, later, "later-only")).status,
-      202,
-    );
-    const input = await harness.discovery.next(partition, 300);
-    assert.ok(input !== undefined);
-    await projectWriterDecide(writer, memory, input);
-    const read = await fetch(`${root}/operations/later-only`, {
-      headers: ingressHeaders,
-    });
-    const settled = operationResponseSchema.parse(await read.json());
-    assert.equal(
-      settled.state === "Refused" ? settled.code : settled.state,
+      await rig.settled(later, "later-only"),
       "ProgramStageOutOfPosition",
     );
   } finally {
-    await app.close();
-    await pool.end();
-    await harness.close();
+    await rig.close();
   }
 });

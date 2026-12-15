@@ -59,15 +59,19 @@ import type {
   ReleaseBrief,
 } from "./ticketBrief.ts";
 import { firstCommandedCheckStage } from "../contract/taskConfiguration.ts";
+import { connectorCredentialPrefix } from "../contract/workerEnvironment.ts";
 import {
   catalogPlansCommanded,
   declaredConfigurationIsCatalog,
   selectedCatalogEntries,
+  selectedEvaluatorWorkload,
   selectedFirstCommandsEvaluator,
   workloadConfigurationReadiness,
   type CatalogSelection,
+  type SelectedWorkload,
   type WorkloadConfiguration,
 } from "../contract/workloadConfiguration.ts";
+import { overridesNamed } from "./overridesAccess.ts";
 export {
   declaredConfigurationIsCatalog,
   declaredConfigurationVersion,
@@ -383,12 +387,48 @@ function workloadTicketOverridesChangeApproval(
   });
 }
 
+/** Whether a selected workload lists a connector's credential in its authority. */
+function workloadListsConnector(selected: SelectedWorkload): boolean {
+  return (
+    selected.workload.runner !== "Approval" &&
+    (selected.workload.authority?.credentials ?? []).some((credential) =>
+      credential.startsWith(connectorCredentialPrefix),
+    )
+  );
+}
+
+/** Whether a ticket's work or any evaluator of its plan lists a connector's credential. */
+function workloadTicketReachesConnector(selection: CatalogSelection): boolean {
+  return [
+    selection.work,
+    ...selection.plan.stages.flatMap((stage) => stage.evaluators),
+  ].some(workloadListsConnector);
+}
+
+/** Whether the evaluator a brief's check lines join lists a connector's credential. */
+function workloadTicketChecksReachConnector(
+  selection: CatalogSelection,
+): boolean {
+  const commanded = selectedFirstCommandsEvaluator(selection);
+  if (commanded === undefined) return false;
+  const joined = selectedEvaluatorWorkload(
+    selection,
+    commanded.stage,
+    commanded.evaluator,
+  );
+  if (joined === undefined)
+    throw new RangeError("catalog: a commanded evaluator names no workload");
+  return workloadListsConnector(joined);
+}
+
 /**
  * A version 2 ticket: the catalog with the ticket's workload and plan
  * overrides applied, and the entries the ticket selected from it, its work
  * from the catalog's own workloads, so a workload the ticket adds is only ever
  * an evaluator. A catalog ticket overrides workloads and plans alone, since
- * every other field it could name is one a catalog does not have.
+ * every other field it could name is one a catalog does not have, and neither
+ * its overrides nor its brief's checks may reach a workload listing a
+ * connector's credential.
  */
 function workloadTicketReadiness(
   value: unknown,
@@ -433,11 +473,22 @@ function workloadTicketReadiness(
   if (selected.selected === "ApprovalAsWork")
     return { readiness: "Incomplete", fault: "ApprovalAsWork" };
   if (
-    brief !== undefined &&
-    brief.checks.length > 0 &&
-    selectedFirstCommandsEvaluator(selected.value) === undefined
+    overridesNamed(overrides) &&
+    workloadTicketReachesConnector(selected.value)
   )
-    return { readiness: "Incomplete", fault: "BriefChecksUncommanded" };
+    return {
+      readiness: "Incomplete",
+      fault: "OverridesReachConnectorWorkload",
+    };
+  if (brief !== undefined && brief.checks.length > 0) {
+    if (selectedFirstCommandsEvaluator(selected.value) === undefined)
+      return { readiness: "Incomplete", fault: "BriefChecksUncommanded" };
+    if (workloadTicketChecksReachConnector(selected.value))
+      return {
+        readiness: "Incomplete",
+        fault: "BriefChecksReachConnectorWorkload",
+      };
+  }
   return {
     readiness: "Ready",
     ticket: {
@@ -1071,7 +1122,8 @@ const ticketCommandedCheckStageNoteNone =
 /**
  * Where a ticket's own check lines join, said in words: the stage counted from
  * one, and for a catalog the selected plan and that stage by name, or where no
- * stage takes them, that a brief carrying them is refused and which plans would.
+ * stage takes them or the one that would lists a connector's credential, that a
+ * brief carrying them is refused and which plans would take them.
  */
 export function ticketCommandedCheckStageNote(
   ticket: TicketConfiguration,
@@ -1084,16 +1136,34 @@ export function ticketCommandedCheckStageNote(
   const plan = ticket.selection.plan;
   if (stage === undefined) {
     const commanded = catalogPlansCommanded(ticket.configuration);
-    return commanded.length === 0
-      ? ticketCommandedCheckStageNoteNone
-      : `Plan "${plan.name}" commands no check stage, so a brief carrying checks is refused at release as BriefChecksUncommanded unless the ticket selects a plan that does: ${commanded.map((name) => `"${name}"`).join(", ")}.`;
+    if (commanded.length === 0) return ticketCommandedCheckStageNoteNone;
+    const joinable = commanded.filter((name) =>
+      ticketCommandedCheckStageNoteJoinable(ticket.configuration, name),
+    );
+    const refused = `Plan "${plan.name}" commands no check stage, so a brief carrying checks is refused at release as BriefChecksUncommanded`;
+    return joinable.length === 0
+      ? `${refused}.`
+      : `${refused} unless the ticket selects a plan that does: ${joinable.map((name) => `"${name}"`).join(", ")}.`;
   }
   const named = plan.stages[stage - 1]?.name;
   if (named === undefined)
     throw new RangeError(
       `catalog: plan ${plan.name} has no stage ${String(stage)}`,
     );
-  return `Under plan "${plan.name}", a brief's checks run in evaluation stage ${String(stage)}, counted from one, named ${JSON.stringify(named)}, after the commands the plan runs there.`;
+  return workloadTicketChecksReachConnector(ticket.selection)
+    ? `Under plan "${plan.name}", a brief's checks would run in evaluation stage ${String(stage)}, counted from one, named ${JSON.stringify(named)}, whose workload lists a connector's credential, so a brief carrying checks is refused at release as BriefChecksReachConnectorWorkload.`
+    : `Under plan "${plan.name}", a brief's checks run in evaluation stage ${String(stage)}, counted from one, named ${JSON.stringify(named)}, after the commands the plan runs there.`;
+}
+
+/** Whether a brief's checks may join the plan `name` of a ready catalog, its first commanded evaluator listing no connector's credential. */
+function ticketCommandedCheckStageNoteJoinable(
+  configuration: WorkloadConfiguration,
+  name: string,
+): boolean {
+  const selected = selectedCatalogEntries(configuration, { evaluation: name });
+  if (selected.selected !== "Selected")
+    throw new RangeError(`catalog: plan ${name} does not resolve`);
+  return !workloadTicketChecksReachConnector(selected.value);
 }
 
 /**

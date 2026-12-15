@@ -7,6 +7,8 @@
 
 import { baselineReplaced, migration001 } from "./001-baseline.ts";
 import { migration223 } from "./223-service-lease.ts";
+import { migration224 } from "./224-worker-task-workload-personal.ts";
+import { migration225 } from "./225-connector-workload-refusals.ts";
 import type { Migration } from "../shared.ts";
 
 /** The versions the baseline replaced, each under the name its ledger row carries. */
@@ -440,4 +442,6 @@ export const migrations: readonly Migration[] = [
     statements: [baselineReplaced],
   })),
   migration223,
+  migration224,
+  migration225,
 ];

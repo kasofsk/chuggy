@@ -142,7 +142,7 @@ async function openedSecret(
 test("a work attempt on a catalog reads the selected work workload and no evaluator", async () => {
   assert.deepEqual(
     await tasks.workload(await openedSecret("workload-work", "Work", catalog)),
-    { taskKind: "Work", workload: "build" },
+    { taskKind: "Work", workload: "build", personal: false, overridden: false },
   );
 });
 
@@ -157,11 +157,15 @@ test("an evaluation attempt reads its evaluator's key and that evaluator's workl
     taskKind: "Evaluation",
     evaluator: 1,
     workload: "tests",
+    personal: false,
+    overridden: false,
   });
   assert.deepEqual(await tasks.workload(second), {
     taskKind: "Evaluation",
     evaluator: 2,
     workload: "lint",
+    personal: false,
+    overridden: false,
   });
 });
 
@@ -189,29 +193,63 @@ test("a ticket's selection and overrides choose the workload its attempt reads",
   assert.deepEqual(await tasks.workload(work), {
     taskKind: "Work",
     workload: "rebuild",
+    personal: false,
+    overridden: false,
   });
   assert.deepEqual(await tasks.workload(plan), {
     taskKind: "Evaluation",
     evaluator: 1,
     workload: "lint",
+    personal: false,
+    overridden: false,
   });
   assert.deepEqual(await tasks.workload(added), {
     taskKind: "Evaluation",
     evaluator: 2,
     workload: "audit",
+    personal: false,
+    overridden: true,
   });
+});
+
+test("an in-cluster attempt reads that no member's runner claimed it, and whether its ticket holds overrides", async () => {
+  const plain = await openedSecret("workload-not-overridden", "Work", catalog);
+  const overridden = await openedSecret(
+    "workload-overridden-work",
+    "Work",
+    catalog,
+    {
+      overrides: {
+        workloads: { build: { prompt: { text: "Build it well." } } },
+      },
+    },
+  );
+  assert.deepEqual(
+    [await tasks.workload(plain), await tasks.workload(overridden)].map(
+      (read) => ({ personal: read?.personal, overridden: read?.overridden }),
+    ),
+    [
+      { personal: false, overridden: false },
+      { personal: false, overridden: true },
+    ],
+  );
 });
 
 test("an attempt on a configuration that is not a catalog reads its task and no workload name", async () => {
   assert.deepEqual(
     await tasks.workload(await openedSecret("workload-plain-work", "Work")),
-    { taskKind: "Work" },
+    { taskKind: "Work", personal: false, overridden: false },
   );
   assert.deepEqual(
     await tasks.workload(
       await openedSecret("workload-plain-evaluation", { evaluator: 1 }),
     ),
-    { taskKind: "Evaluation", evaluator: 1 },
+    {
+      taskKind: "Evaluation",
+      evaluator: 1,
+      personal: false,
+      overridden: false,
+    },
   );
 });
 

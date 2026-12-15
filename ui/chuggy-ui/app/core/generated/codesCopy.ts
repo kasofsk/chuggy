@@ -230,6 +230,8 @@ export interface CodesCopy {
   readonly "codes-refusal-overrides-move-definition": Record<never, never>;
   readonly "codes-refusal-approval-as-work": Record<never, never>;
   readonly "codes-refusal-overrides-change-approval": Record<never, never>;
+  readonly "codes-refusal-overrides-reach-connector": Record<never, never>;
+  readonly "codes-refusal-brief-checks-reach-connector": Record<never, never>;
   readonly "codes-refusal-approval-not-runnable": Record<never, never>;
   readonly "codes-refusal-approval-not-answerable": Record<never, never>;
   readonly "codes-mutation-key-used": Record<never, never>;

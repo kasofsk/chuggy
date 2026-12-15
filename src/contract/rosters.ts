@@ -478,6 +478,8 @@ export const operationBoundaryRefusalCodes = [
   "OverridesMoveDefinition",
   "ApprovalAsWork",
   "OverridesChangeApprovalRunner",
+  "OverridesReachConnectorWorkload",
+  "BriefChecksReachConnectorWorkload",
   "ApprovalNotRunnable",
   "ApprovalNotAnswerable",
 ] as const;
@@ -492,8 +494,10 @@ export type OperationBoundaryRefusalCode =
  * repository contradicts a brief working in a different one, a program
  * stage keyed other than by its place has no place in a released plan, a
  * program leaving out the task a brief's check lines join would never run them, an
- * approval selected as the work has no change to make, and an override may not
- * make a workload an approval or one no longer. A revision of the draft mends
+ * approval selected as the work has no change to make, an override may not
+ * make a workload an approval or one no longer, and neither an override nor a
+ * brief's check lines may change what a workload listing a connector's
+ * credential runs. A revision of the draft mends
  * each, so each is refused under its own code rather than as the
  * configuration's.
  */
@@ -510,6 +514,8 @@ export const releasePairingFaults = [
   "OverridesUnknown",
   "ApprovalAsWork",
   "OverridesChangeApprovalRunner",
+  "OverridesReachConnectorWorkload",
+  "BriefChecksReachConnectorWorkload",
 ] as const satisfies readonly OperationBoundaryRefusalCode[];
 export type ReleasePairingFault = (typeof releasePairingFaults)[number];
 

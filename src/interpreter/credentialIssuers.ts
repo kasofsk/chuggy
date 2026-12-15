@@ -11,9 +11,11 @@
  * list is left out, as it was never the job's to ask for; a listed name the
  * grant does not carry is absent as `NotGranted` before any issuer is asked;
  * and a name no issuer serves is absent as `NotHeld`. A connector's name is
- * chosen by its project, so no grant can carry one: it is weighed against the
- * requester's project's connectors instead, and absent as `NotEnabled` where
- * that project holds none of the name. An outage anywhere, the connector read's
+ * chosen by its project, so no grant can carry one. It is absent as `NotHeld`
+ * to a requester a member's personal runner did not claim, or whose ticket
+ * holds overrides, before anything is read; otherwise it is weighed against the
+ * requester's project's connectors, and absent as `NotEnabled` where that
+ * project holds none of the name. An outage anywhere, the connector read's
  * included, is an outage of the whole answer, because a job answered nothing
  * for a credential could not tell that from one never held.
  */
@@ -100,8 +102,9 @@ async function credentialResolverIssued(
 }
 
 /**
- * Whether `credential` may go on to the issuers: `Within` where the grant or
- * the requester's project's connectors allow it, else the absence or outage.
+ * Whether `credential` may go on to the issuers: `Within` where the grant or,
+ * for a personal requester without overrides, the requester's project's
+ * connectors allow it, else the absence or outage.
  */
 async function credentialResolverCeiling(
   connectors: ProjectConnectorRead | undefined,
@@ -110,13 +113,18 @@ async function credentialResolverCeiling(
   credential: string,
 ): Promise<
   | { readonly ceiling: "Within" }
-  | { readonly ceiling: "Absent"; readonly reason: "NotGranted" | "NotEnabled" }
+  | {
+      readonly ceiling: "Absent";
+      readonly reason: "NotGranted" | "NotEnabled" | "NotHeld";
+    }
   | { readonly ceiling: "Unavailable" }
 > {
   if (!credential.startsWith(connectorCredentialPrefix))
     return granted.has(credential)
       ? { ceiling: "Within" }
       : { ceiling: "Absent", reason: "NotGranted" };
+  if (!ask.requester.personal || ask.requester.overridden)
+    return { ceiling: "Absent", reason: "NotHeld" };
   const name = connectorNameOf(credential);
   if (name === undefined || connectors === undefined)
     return { ceiling: "Absent", reason: "NotEnabled" };

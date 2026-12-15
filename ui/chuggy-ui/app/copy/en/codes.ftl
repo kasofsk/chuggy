@@ -263,6 +263,8 @@ codes-refusal-finalization-request-closed = { -finalization(case: "upper") } req
 codes-refusal-overrides-move-definition = { -override(case: "upper", form: "plural") } would change the definition
 codes-refusal-approval-as-work = { -approval(case: "upper") } selected as the { -work-stage }
 codes-refusal-overrides-change-approval = { -override(case: "upper", form: "plural") } make or unmake { -approval(form: "a") }
+codes-refusal-overrides-reach-connector = { -override(case: "upper", form: "plural") } on a { -connector } { -workload }
+codes-refusal-brief-checks-reach-connector = { -brief-check(case: "upper", form: "plural") } join a { -connector } { -workload }
 codes-refusal-approval-not-runnable = { -approval(case: "upper") } { -stage(form: "plural") } not supported yet
 codes-refusal-approval-not-answerable = { -approval(case: "upper") } answers not accepted yet
 

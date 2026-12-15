@@ -450,6 +450,18 @@ test("a claim binds the attempt to the bearer its harness answers under", async 
   assert.equal(authenticated?.attempt, attempt.attempt);
 });
 
+test("the bearer a claim binds reads that a member's personal runner claimed its attempt", async () => {
+  const project = await ownedProject("pool-personal");
+  const runner = await runnerOf(project, "personal", [platform]);
+  await poolAttempt(project, "personal");
+  const drawn = handles("personal");
+  assert.notEqual(await runnerClaim(runner, drawn), undefined);
+  const read = await postgresWorkerTasks(harnessPlanePool).workload(
+    asAttemptCapabilitySecret(drawn.bearer),
+  );
+  assert.equal(read?.personal, true);
+});
+
 test("an assignment is renewed, refused and released by the runner holding it", async () => {
   const project = await ownedProject("pool-settles", 3);
   const mine = await runnerOf(project, "mine", [platform]);

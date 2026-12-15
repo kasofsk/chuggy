@@ -2396,6 +2396,8 @@ test("the resolver is handed the attempt's identity, the one repository its inpu
     task: granted.identity.task,
     repository: asRepositoryId("source"),
     taskKind: "Work",
+    personal: true,
+    overridden: false,
   };
   const asked = ["track-record", "other"];
   assert.deepEqual(asks, [
@@ -2644,7 +2646,7 @@ function heldRequesterPlane(
   });
 }
 
-test("the issuer's requester carries the task's kind, an evaluation's evaluator key and the workload's name where the read names one", async () => {
+test("the issuer's requester carries the task's kind, an evaluation's evaluator key, the workload's name where the read names one, whether a member's runner claimed it and whether its ticket holds overrides", async () => {
   const identity = heldTask().identity;
   const who = {
     partition: authority.partition,
@@ -2653,9 +2655,21 @@ test("the issuer's requester carries the task's kind, an evaluation's evaluator 
     repository: asRepositoryId("source"),
   };
   for (const workload of [
-    { taskKind: "Work", workload: "implement" },
-    { taskKind: "Evaluation", evaluator: 2, workload: "review" },
-    { taskKind: "Work" },
+    {
+      taskKind: "Work",
+      workload: "implement",
+      personal: true,
+      overridden: false,
+    },
+    {
+      taskKind: "Evaluation",
+      evaluator: 2,
+      workload: "review",
+      personal: false,
+      overridden: true,
+    },
+    { taskKind: "Work", personal: false, overridden: false },
+    { taskKind: "Work", personal: true, overridden: true },
   ] as const) {
     const requesters: CredentialRequester[] = [];
     const app = heldRequesterPlane(workload, requesters);
@@ -2680,7 +2694,10 @@ test("the issuer's requester carries the task's kind, an evaluation's evaluator 
 
 test("an ask naming a workload, a task kind or an evaluator key is refused, and no issuer is asked", async () => {
   const requesters: CredentialRequester[] = [];
-  const app = heldRequesterPlane({ taskKind: "Work" }, requesters);
+  const app = heldRequesterPlane(
+    { taskKind: "Work", personal: true, overridden: false },
+    requesters,
+  );
   for (const extra of [
     { workload: "review" },
     { taskKind: "Evaluation" },
@@ -3014,7 +3031,12 @@ function connectorPlane(
     tasks: {
       ...attemptTasks(found),
       workload: () =>
-        Promise.resolve({ taskKind: "Work", workload: "implement" }),
+        Promise.resolve({
+          taskKind: "Work",
+          workload: "implement",
+          personal: true,
+          overridden: false,
+        }),
     },
     heldCredentials: credentialResolver(
       connectorCredentialIssuers(identity, {

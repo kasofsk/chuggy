@@ -47,6 +47,8 @@ const requester: CredentialRequester = {
   task: asTaskId(1),
   repository,
   taskKind: "Work",
+  personal: true,
+  overridden: false,
 };
 
 /** The project's binding of the requester's repository, live with its workflow runs on unless a case says otherwise. */
@@ -203,6 +205,8 @@ test("a requester pinning no one repository is refused, and reads and mints noth
     ticket: requester.ticket,
     task: requester.task,
     taskKind: "Work",
+    personal: true,
+    overridden: false,
   };
   assert.deepEqual(await issued.issue(unpinned, workflowRunsCredential), {
     issued: "Absent",

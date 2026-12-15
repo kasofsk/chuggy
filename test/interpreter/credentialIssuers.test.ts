@@ -30,6 +30,8 @@ const requester: CredentialRequester = {
   ticket: asTicketId(7),
   task: asTaskId(11),
   taskKind: "Work",
+  personal: true,
+  overridden: false,
 };
 
 function bundle(credential: string): WorkerHeldCredentialBundle {
@@ -289,4 +291,69 @@ test("a connector's name is looked up again on each ask, never kept", async () =
   await resolver.resolve(ask);
   await resolver.resolve(ask);
   assert.deepEqual(lookups, ["deploy", "deploy"]);
+});
+
+test("a connector's name is not held by a requester a member's runner did not claim, or whose ticket holds overrides, and neither the connector read nor any issuer is asked", async () => {
+  for (const [why, who] of [
+    ["not personal", { ...requester, personal: false }],
+    ["overridden", { ...requester, overridden: true }],
+    ["neither", { ...requester, personal: false, overridden: true }],
+  ] as const) {
+    const lookups: string[] = [];
+    const asked: string[] = [];
+    const resolver = credentialResolver(
+      [
+        {
+          issue: (_, credential) => {
+            asked.push(credential);
+            return Promise.resolve({
+              issued: "Bundle",
+              bundle: bundle(credential),
+            });
+          },
+        },
+      ],
+      connectorRead(lookups),
+    );
+    assert.deepEqual(
+      await resolver.resolve({
+        requester: who,
+        listed: [deploy, "a"],
+        granted: ["a"],
+        asked: [deploy, "a"],
+      }),
+      {
+        resolved: "Credentials",
+        credentials: [bundle("a")],
+        absent: [{ credential: deploy, reason: "NotHeld" }],
+      },
+      why,
+    );
+    assert.deepEqual([lookups, asked], [[], ["a"]], why);
+  }
+});
+
+test("a connector's name its project holds is issued to a personal requester whose ticket holds no overrides, beside a granted name", async () => {
+  const resolver = credentialResolver(
+    [
+      issuer({
+        a: { issued: "Bundle", bundle: bundle("a") },
+        [deploy]: { issued: "Bundle", bundle: bundle(deploy) },
+      }),
+    ],
+    connectorRead(),
+  );
+  assert.deepEqual(
+    await resolver.resolve({
+      requester,
+      listed: [deploy, "a"],
+      granted: ["a"],
+      asked: [deploy, "a"],
+    }),
+    {
+      resolved: "Credentials",
+      credentials: [bundle(deploy), bundle("a")],
+      absent: [],
+    },
+  );
 });

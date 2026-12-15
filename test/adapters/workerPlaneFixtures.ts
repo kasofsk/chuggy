@@ -111,7 +111,7 @@ export const inertTasks: WorkerTaskPort = {
   session: () => Promise.resolve(undefined),
 };
 
-/** A task port whose attempt reads find `found`, as a work task naming no workload. */
+/** A task port whose attempt reads find `found`, as a work task naming no workload that a member's runner claimed, of a ticket holding no overrides. */
 export function attemptTasks(
   found: WorkerTaskRead | undefined,
 ): WorkerTaskPort {
@@ -119,7 +119,11 @@ export function attemptTasks(
     ...inertTasks,
     work: () => Promise.resolve(found),
     workload: () =>
-      Promise.resolve(found === undefined ? undefined : { taskKind: "Work" }),
+      Promise.resolve(
+        found === undefined
+          ? undefined
+          : { taskKind: "Work", personal: true, overridden: false },
+      ),
   };
 }
 

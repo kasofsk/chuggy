@@ -462,6 +462,41 @@ test("an override of a workload a parked catalog ticket runs moves its definitio
   }
 });
 
+test("a parked catalog ticket whose plan runs a workload listing a connector's credential is refused any overrides, even the ones it holds", () => {
+  const ticket = {
+    ...parkedCatalogTicket,
+    configuration: canonicalConfigurationOf({
+      ...(JSON.parse(parkedCatalogTicket.configuration) as Record<
+        string,
+        unknown
+      >),
+      workloads: {
+        build: {
+          runner: "Agent",
+          prompt: { text: "Do the work." },
+          worker: { mode: document.worker.mode, setup: [], files: [] },
+        },
+        tests: {
+          runner: "Commands",
+          commands: ["npm test"],
+          authority: { credentials: ["chuggy.connector.deploy"] },
+        },
+      },
+    }),
+  };
+  assert.deepEqual(parkedOverridesVerdict(ticket, undefined, {}), {
+    verdict: "Admitted",
+  });
+  const offered: ConfigurationOverrides = {
+    workloads: { build: { prompt: { text: "Do the other work." } } },
+  };
+  for (const held of [undefined, offered])
+    assert.deepEqual(parkedOverridesVerdict(ticket, held, offered), {
+      verdict: "Refused",
+      code: "OverridesReachConnectorWorkload",
+    });
+});
+
 test("a parked override that moves a brief's checks onto an evaluator the program leaves out is refused ProgramSkipsBriefChecks", () => {
   const agent = (text: string) => ({
     runner: "Agent",

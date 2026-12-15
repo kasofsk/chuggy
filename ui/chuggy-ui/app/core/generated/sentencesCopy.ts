@@ -112,6 +112,11 @@ export interface SentencesCopy {
   readonly "sentences-refusal-overrides-move-definition": Record<never, never>;
   readonly "sentences-refusal-approval-as-work": Record<never, never>;
   readonly "sentences-refusal-overrides-change-approval": Record<never, never>;
+  readonly "sentences-refusal-overrides-reach-connector": Record<never, never>;
+  readonly "sentences-refusal-brief-checks-reach-connector": Record<
+    never,
+    never
+  >;
   readonly "sentences-refusal-approval-not-runnable": Record<never, never>;
   readonly "sentences-refusal-approval-not-answerable": Record<never, never>;
   readonly "sentences-following-held": {
