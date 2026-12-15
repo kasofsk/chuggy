@@ -90,6 +90,7 @@
  * the scheduler decide a ticket-wide fact it is not the authority for.
  */
 
+import type { Workload } from "../contract/workloadConfiguration.ts";
 import type {
   WorkTaskDocument,
   WorkTaskTargetMerge,
@@ -393,7 +394,7 @@ export function executionCapacitySafe(
 export const allExecutionRoutes = placementRoutes;
 export type ExecutionRoute = (typeof allExecutionRoutes)[number];
 
-/** The route each task kind registers with. */
+/** The route each task kind registers with where its workload names none. */
 export type ExecutionRoutes = Readonly<
   Record<ExecutionTaskKind, ExecutionRoute>
 >;
@@ -453,9 +454,10 @@ export function executionRoutesResolved(
 }
 
 /**
- * The routes one project's executions register with. The route is written with
- * the execution, so a policy or a placement that moves later moves only the
- * executions registered after it.
+ * The routes one project's tasks register with by kind, each in place of
+ * which a workload may name its own. The route is written with the execution,
+ * so a policy or a placement that moves later moves only the executions
+ * registered after it.
  */
 export function executionRoutes(
   routing: ExecutionRouting,
@@ -468,6 +470,17 @@ export function executionRoutes(
     placement,
   );
   return { Work: resolved.Work.route, Evaluation: resolved.Evaluation.route };
+}
+
+/** The route one task registers with: its workload's where it names one, else its kind's. */
+export function executionTaskRoute(
+  routes: ExecutionRoutes,
+  kind: ExecutionTaskKind,
+  workload: Workload | undefined,
+): ExecutionRoute {
+  if (workload === undefined || workload.runner === "Approval")
+    return routes[kind];
+  return workload.route ?? routes[kind];
 }
 
 /** One durable logical execution as the scheduler holds it, provenance included. */
@@ -932,7 +945,7 @@ export interface ExecutionSchedulerStore {
   /** The routes a project chose for its own executions, absent where it chose none. */
   projectPlacement(partition: Partition): Promise<ExecutionRoutes | undefined>;
 
-  /** Creates or finds the exact logical executions one spawn request authorized, each created on its kind's route. */
+  /** Creates or finds the exact logical executions one spawn request authorized, each created on the route `executionTaskRoute` gives it. */
   registerSpawn(
     claim: RequestClaim,
     tasksMax: DomainConfig["nTasks"],

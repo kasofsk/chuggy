@@ -29,6 +29,7 @@ import {
   executionReservationDeficit,
   executionRoutesResolved,
   executionSchedulerDefaults,
+  executionTaskRoute,
   schedulerEvidenceCharsMax,
   type AttemptEvidenceRecord,
   type CapacityExecution,
@@ -38,6 +39,7 @@ import {
 import { finalizerDefaults } from "../../src/interpreter/finalizer.ts";
 import { allBriefingFaults } from "../../src/interpreter/taskBriefing.ts";
 import { allTaskConfigurationReadFaults } from "../../src/contract/taskConfiguration.ts";
+import type { Workload } from "../../src/contract/workloadConfiguration.ts";
 import {
   mailboxCompletionRoom,
   ticketServiceDefaults,
@@ -265,5 +267,34 @@ test("each kind's route is the deployment's override, else the project's placeme
       Work: { route: "InCluster", source: "Override" },
       Evaluation: { route: "Pool", source: "Default" },
     },
+  );
+});
+
+test("a workload naming the Pool route registers there whatever its kind's route, and every other task registers on its kind's", () => {
+  const routes = { Work: "InCluster", Evaluation: "InCluster" } as const;
+  const commands: Workload = { runner: "Commands", commands: ["npm test"] };
+  const pooled: Workload = { ...commands, route: "Pool" };
+  const approval: Workload = { runner: "Approval" };
+  for (const kind of ["Work", "Evaluation"] as const) {
+    assert.equal(executionTaskRoute(routes, kind, pooled), "Pool", kind);
+    assert.equal(executionTaskRoute(routes, kind, undefined), "InCluster");
+    assert.equal(executionTaskRoute(routes, kind, commands), "InCluster");
+    assert.equal(executionTaskRoute(routes, kind, approval), "InCluster");
+  }
+  assert.equal(
+    executionTaskRoute(
+      { Work: "InCluster", Evaluation: "Pool" },
+      "Work",
+      commands,
+    ),
+    "InCluster",
+  );
+  assert.equal(
+    executionTaskRoute(
+      { Work: "InCluster", Evaluation: "Pool" },
+      "Evaluation",
+      commands,
+    ),
+    "Pool",
   );
 });
