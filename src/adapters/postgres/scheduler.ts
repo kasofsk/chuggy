@@ -133,6 +133,7 @@ import {
   asAttemptId,
   asExecutionId,
   executionOwnsSlot,
+  executionTaskRoute,
   type Admitted,
   type AttemptEvidence,
   type AttemptEvidenceRecord,
@@ -563,21 +564,21 @@ async function schedulerCreateExecutions(
         : projectRowCounter(input.evaluator, "task evaluator"),
     );
     const execution = `${executionStem}-${input.task}`;
+    const workloadTask = schedulerRowWorkloadTask(input, kind);
+    const route = executionTaskRoute(routes, kind, workloadTask?.workload);
     created += ticketTaskAwaitsPerson(definition, key)
       ? await schedulerCreateAwaiting(client, claim, input, {
           execution,
           task,
-          route: routes[kind],
+          route,
         })
       : await schedulerCreatePlaced(client, claim, input, {
           execution,
           task,
           definition,
           key,
-          route: routes[kind],
-          workloadDigest: verdictCarryWorkloadDigest(
-            schedulerRowWorkloadTask(input, kind),
-          ),
+          route,
+          workloadDigest: verdictCarryWorkloadDigest(workloadTask),
         });
   }
   return created;

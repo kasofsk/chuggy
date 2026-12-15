@@ -258,6 +258,39 @@ test("a workload override naming the files a commands workload hands back is ref
     );
 });
 
+test("a workload override naming the route its jobs take is refused, whatever the runner it names", () => {
+  for (const override of [
+    { route: "Pool" },
+    { runner: "Agent", route: "Pool" },
+    { runner: "Commands", commands: ["./plan.sh"], route: "Pool" },
+  ])
+    assert.equal(
+      configurationOverridesSchema.safeParse({
+        workloads: { build: override },
+      }).success,
+      false,
+      JSON.stringify(override),
+    );
+});
+
+test("an override naming an image keeps the catalog workload's route, and one naming another runner drops it", () => {
+  const routed = {
+    version: 2,
+    workloads: { review: { ...catalog.workloads.review, route: "Pool" } },
+  };
+  const imaged = configurationWithOverrides(routed, {
+    workloads: { review: { image: "worker:v2" } },
+  }) as { workloads: Record<string, Record<string, unknown>> };
+  assert.equal(imaged.workloads["review"]?.["route"], "Pool");
+  const moved = configurationWithOverrides(routed, {
+    workloads: { review: { runner: "Commands", commands: ["npm test"] } },
+  }) as { workloads: Record<string, Record<string, unknown>> };
+  assert.deepEqual(moved.workloads["review"], {
+    runner: "Commands",
+    commands: ["npm test"],
+  });
+});
+
 /**
  * A prompt override is text a ticket carries rather than a file an import
  * read, so no file's cap reaches it, and a configuration may now be longer

@@ -234,6 +234,25 @@ function reevaluateCatalog(reevaluate: unknown): object {
   };
 }
 
+/** A catalog whose agent and commands evaluators each name the route their jobs take. */
+function routeCatalog(route: unknown): object {
+  const catalog = reevaluateCatalog("Always") as {
+    readonly workloads: {
+      readonly build: object;
+      readonly review: object;
+      readonly tests: object;
+    };
+  };
+  return {
+    ...catalog,
+    workloads: {
+      build: catalog.workloads.build,
+      review: { ...catalog.workloads.review, route },
+      tests: { ...catalog.workloads.tests, route },
+    },
+  };
+}
+
 /** A catalog whose commands workload names the files its evaluation job hands back. */
 function handoffsCatalog(handoffs: unknown): object {
   return {
@@ -439,6 +458,7 @@ const shapes: readonly unknown[] = [
   approvalCatalog({ approvers: ["5:issuersubject", "5:issuerother"] }),
   reevaluateCatalog("Always"),
   reevaluateCatalog("OnChange"),
+  routeCatalog("Pool"),
   handoffsCatalog(["plan.txt"]),
   handoffsCatalog([
     "out/plan.txt",
@@ -804,6 +824,17 @@ const refusedShapes: readonly (readonly [unknown, string])[] = [
         "ConfigurationInvalid:ReleaseShapeInvalid",
       ] as const,
   ),
+  ...["InCluster", "pool", "", null, true].map(
+    (route) =>
+      [
+        declared(routeCatalog(route)),
+        "ConfigurationInvalid:ReleaseShapeInvalid",
+      ] as const,
+  ),
+  [
+    declared(approvalCatalog({ route: "Pool" })),
+    "ConfigurationInvalid:ReleaseShapeInvalid",
+  ],
   ...[
     [],
     Array.from({ length: 9 }, (_, at) => `plan-${String(at)}.txt`),
