@@ -282,3 +282,15 @@ test("a commands workload naming no handoffs keeps the digest it had before a wo
     plain,
   );
 });
+
+test("a workload naming no route keeps the digest it had before a workload could name one, and one naming it has another", () => {
+  const plain = verdictCarryWorkloadDigest(commands());
+  assert.equal(
+    plain,
+    "19dedc2542d22eaf99888a65b66ff9f8c6e48130100fdce37a37e66087ca188b",
+  );
+  assert.notEqual(
+    verdictCarryWorkloadDigest(commands({ route: "Pool" })),
+    plain,
+  );
+});

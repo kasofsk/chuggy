@@ -30,6 +30,8 @@ import { postgresWorkerPoolAssignments } from "../../src/adapters/postgres/worke
 import { postgresExecutionPlacement } from "../../src/adapters/postgres/executionPlacement.ts";
 import { workerPlaneUploadBytesMax } from "../../src/contract/http.ts";
 import { workTaskAnswerSchema } from "../../src/contract/workerTask.ts";
+import type { ConfigurationSelection } from "../../src/contract/configurationSelection.ts";
+import { canonicalConfigurationOf } from "../../src/interpreter/authoring.ts";
 import {
   asAttemptId,
   asExecutionId,
@@ -58,6 +60,7 @@ import {
   inertWorkerPlane,
   taskFetched,
 } from "../adapters/workerPlaneFixtures.ts";
+import { approvalMixedRelease } from "./approvalCatalog.ts";
 import {
   postgresHarnessPartition,
   postgresHarnessRolePool,
@@ -68,10 +71,13 @@ import {
   schedulerDeclaredSource,
   schedulerDigest,
   schedulerEvaluationRequest,
+  schedulerInCluster,
+  schedulerInvocation,
   schedulerOwner,
   schedulerProject,
   schedulerRigOpen,
   schedulerRouting,
+  schedulerRuntime,
   type SchedulerProject,
 } from "./schedulerHarness.ts";
 import { poolRoutedService } from "./schedulerPoolsHarness.ts";
@@ -543,5 +549,144 @@ test("each task kind registers on its own kind's route, whichever way the policy
       { kind: "Evaluation", placement: "Pool" },
       { kind: "Work", placement: "InCluster" },
     ],
+  );
+});
+
+const agentWorkload = (text: string) => ({
+  runner: "Agent",
+  prompt: { text },
+  worker: {
+    mode: { type: "SingleAgent", agent: "Claude", arguments: [] },
+    setup: [],
+    files: [],
+  },
+});
+
+/** A catalog whose first evaluator and second work workload name the Pool route, and whose others name none. */
+const routedCatalog = canonicalConfigurationOf({
+  version: 2,
+  image: "worker:v2",
+  workloads: {
+    build: agentWorkload("Build it."),
+    pooled: { ...agentWorkload("Build it on a runner."), route: "Pool" },
+    tests: { runner: "Commands", commands: ["npm test"], route: "Pool" },
+    lint: { runner: "Commands", commands: ["npm run lint"] },
+  },
+  plans: { checks: [{ name: "checks", evaluators: ["tests", "lint"] }] },
+  defaults: { work: "build", evaluation: "checks" },
+});
+
+/** Which task of `routedCatalog` a case registers: the work, or the evaluator of the first stage keyed `evaluator`. */
+type RoutedTask = "Work" | { readonly evaluator: number };
+
+/** A fresh project of one `routedCatalog` ticket, released under `selection` where one is named. */
+async function routedProject(
+  label: string,
+  selection?: ConfigurationSelection,
+): Promise<SchedulerProject> {
+  return schedulerProject(
+    rig,
+    label,
+    { tasks: 1 },
+    routedCatalog,
+    undefined,
+    undefined,
+    {
+      ...approvalMixedRelease,
+      ...(selection === undefined ? {} : { selection }),
+    },
+  );
+}
+
+/** Registers the project's one `task` as the scheduler does under an in-cluster routing, and answers the route its execution was written with. */
+async function routedRegistered(
+  project: SchedulerProject,
+  label: string,
+  task: RoutedTask,
+): Promise<unknown> {
+  const request =
+    task === "Work"
+      ? project.request
+      : await schedulerEvaluationRequest(rig, project, label, {
+          cycle: 1,
+          stage: 1,
+          generation: 1,
+          evaluator: task.evaluator,
+        });
+  assert.deepEqual(
+    await rig.store.registerSpawn(
+      await schedulerClaimFor(
+        rig,
+        project.partition,
+        request,
+        schedulerOwner(label),
+      ),
+      executionSchedulerDefaults.nTasks,
+      schedulerInCluster,
+    ),
+    { registered: "Registered", created: 1 },
+  );
+  const rows = await rig.harness.query(
+    `SELECT placement FROM execution WHERE tenant=$1 AND project=$2`,
+    [project.partition.tenant, project.partition.project],
+  );
+  assert.equal(rows.length, 1);
+  return rows[0]?.["placement"];
+}
+
+test("an evaluator whose workload names Pool registers there under an in-cluster routing, and its stage's sibling and the work keep their kind's route", async () => {
+  const registered = [];
+  for (const [label, task] of [
+    ["route-workload-pooled", { evaluator: 1 }],
+    ["route-workload-sibling", { evaluator: 2 }],
+    ["route-workload-work", "Work"],
+  ] as const)
+    registered.push(
+      await routedRegistered(await routedProject(label), label, task),
+    );
+  assert.deepEqual(registered, ["Pool", "InCluster", "InCluster"]);
+});
+
+test("a work workload naming Pool registers there under an in-cluster routing", async () => {
+  const label = "route-workload-pooled-work";
+  assert.equal(
+    await routedRegistered(
+      await routedProject(label, { work: "pooled" }),
+      label,
+      "Work",
+    ),
+    "Pool",
+  );
+});
+
+test("the ticket owner's personal runner claims the task of an evaluator whose workload names Pool", async () => {
+  const label = "route-workload-claimed";
+  const project = await routedProject(label);
+  const identity = await runnerOwning(project);
+  assert.equal(
+    await routedRegistered(project, label, { evaluator: 1 }),
+    "Pool",
+  );
+  const admitted = await rig.store.admit(project.cluster);
+  assert.equal(admitted.admitted, "Admitted");
+  if (admitted.admitted !== "Admitted") return;
+  const attempt = await rig.store.openAttempt({
+    partition: project.partition,
+    execution: admitted.execution,
+    epoch: project.epoch,
+    leaseSecs: claimLeaseSecs,
+    retriesMax: 3,
+    placementBackoffSecs: 1,
+    runtime: schedulerRuntime,
+  });
+  assert.equal(attempt.opened, "Opened");
+  if (attempt.opened !== "Opened") return;
+  assert.equal(
+    await rig.store.attemptInvoked(attempt.attempt, schedulerInvocation),
+    true,
+  );
+  assert.ok(
+    (await claimed(identity)) !== undefined,
+    "the owner's runner could not claim the offered attempt",
   );
 });

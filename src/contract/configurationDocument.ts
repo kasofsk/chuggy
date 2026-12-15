@@ -41,7 +41,12 @@ import {
   repositoryConfigurationNameCharsMax,
 } from "./http.ts";
 import { contractJsonSchemaInput } from "./jsonSchema.ts";
-import { approvalRoles, outputRenderers, workloadRunners } from "./rosters.ts";
+import {
+  approvalRoles,
+  outputRenderers,
+  placementRoutes,
+  workloadRunners,
+} from "./rosters.ts";
 import {
   artifactPathAdmitted,
   artifactPathCharsMax,
@@ -692,6 +697,15 @@ const workloadReevaluateSchema = z
     "Whether the workload, run as an evaluator, must run again where the ticket's own diff has not changed since it last passed: Always says it must, OnChange that it need not; absent is Always.",
   );
 
+/** The route a workload's jobs take in place of their kind's; absent takes their kind's. */
+const workloadRouteSchema = z
+  .enum(placementRoutes)
+  .extract(["Pool"])
+  .optional()
+  .describe(
+    "Pool runs the workload's jobs, as the work or as an evaluator, only on a runner of the ticket's owner, whatever the deployment's or the project's placement says; absent runs them where their kind is placed. A ticket's overrides cannot name it, and one naming another runner drops it.",
+  );
+
 /** A workload an agent carries out: its own prompt, worker and authority, with every framing opt-in. */
 export const agentWorkloadSchema = z.strictObject({
   runner: z.literal("Agent"),
@@ -713,6 +727,7 @@ export const agentWorkloadSchema = z.strictObject({
   practices: configurationPracticesSchema.optional(),
   brief: configurationBriefSchema.optional(),
   reevaluate: workloadReevaluateSchema,
+  route: workloadRouteSchema,
   ...workloadPlacementShape,
 });
 
@@ -755,6 +770,7 @@ export const commandsWorkloadSchema = z.strictObject({
   worker: configurationPreparationSchema.optional(),
   authority: configurationAuthoritySchema.optional(),
   reevaluate: workloadReevaluateSchema,
+  route: workloadRouteSchema,
   ...workloadPlacementShape,
 });
 
