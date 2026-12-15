@@ -13,6 +13,7 @@
     "@chuggy/worker-contract-1.143.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.143.0/chuggy-worker-contract-1.143.0.tgz",
     "@chuggy/worker-contract-1.15.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.15.0/chuggy-worker-contract-1.15.0.tgz",
     "@chuggy/worker-contract-1.16.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.16.0/chuggy-worker-contract-1.16.0.tgz",
+    "@chuggy/worker-contract-1.160.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.160.0/chuggy-worker-contract-1.160.0.tgz",
     "@chuggy/worker-contract-1.17.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.17.0/chuggy-worker-contract-1.17.0.tgz",
     "@chuggy/worker-contract-1.19.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.19.0/chuggy-worker-contract-1.19.0.tgz",
     "@chuggy/worker-contract-1.2.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.2.0/chuggy-worker-contract-1.2.0.tgz",
@@ -89,7 +90,7 @@
     "start:tool-server": "node --experimental-strip-types src/roots/toolServer.ts"
   },
   "dependencies": {
-    "@chuggy/worker-core": "https://github.com/kasofsk/chuggy-common/archive/675d4414102635c352986d53180483ab19ec0101.tar.gz",
+    "@chuggy/worker-core": "https://github.com/kasofsk/chuggy-common/archive/8df7b9a41a94541342bec5e81089ff323c55e856.tar.gz",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@ts-safeql/sql-tag": "^0.2.2",
     "fastify": "^5.12.1",
