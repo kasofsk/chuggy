@@ -85,9 +85,21 @@ import {
   type ConfigurationFollowingTicket,
 } from "../../interpreter/configurationFollowing.ts";
 import { asRepositoryId } from "../../interpreter/finalizer.ts";
-import { approvalWorkloadApprovers } from "../../contract/workloadConfiguration.ts";
+import {
+  approvalWorkloadApprovers,
+  selectedEvaluatorPositionsBefore,
+} from "../../contract/workloadConfiguration.ts";
 import type { NativeActionAsked } from "../../interpreter/nativeActionAnswer.ts";
-import { catalogNamedWorkloadTask } from "../../interpreter/workloadTask.ts";
+import {
+  catalogNamedWorkloadTask,
+  catalogSelected,
+} from "../../interpreter/workloadTask.ts";
+import {
+  evaluationApprovalShown,
+  type EvaluationApprovalShownRun,
+  type EvaluationApprovalShows,
+} from "../../interpreter/evaluationApprovalShown.ts";
+import { configuredOutputs } from "../../interpreter/operationsView.ts";
 import {
   configurationVersionOf,
   type ConfigurationVersionRow,
@@ -231,6 +243,7 @@ interface NativeActionHistoryRow {
 interface EvaluationApprovalRow {
   readonly action: string;
   readonly execution: string;
+  readonly ticket: string;
   readonly cycle: string;
   readonly stage: string | null;
   readonly generation: string | null;
@@ -700,15 +713,45 @@ function nativeActionAdmits(
   return admits;
 }
 
+/** One run of the evaluator an approval shows, at one of the positions its plan runs it, as the read finds it. */
+interface EvaluationApprovalShownRow {
+  readonly action: string | null;
+  readonly execution: string;
+  readonly cycle: string;
+  readonly stage: string;
+  readonly generation: string | null;
+  readonly evaluator: string;
+  readonly passed: boolean;
+  readonly ordinal: number | null;
+  readonly bytes: string | null;
+  readonly canonical: string;
+}
+
+/** Where an approval whose workload shows a document looks for it: its ticket, the document's path, and where it stands. */
+interface EvaluationApprovalShowing {
+  readonly action: string;
+  readonly ticket: number;
+  readonly document: string;
+  readonly shows: EvaluationApprovalShows;
+}
+
+/** What an evaluation approval asks, less the document it shows, and where it looks for that document where its workload shows one. */
+interface EvaluationApprovalPending {
+  readonly action: string;
+  readonly asked: EvaluationApprovalAsked;
+  readonly showing?: EvaluationApprovalShowing;
+}
+
 /**
  * What an evaluation approval asks, its instructions and approvers read out of
  * the configuration its execution was registered under, with the overrides
  * and selection its ticket was released with, which is where the release read
- * them.
+ * them; and, where that workload shows a document, where the plan so read
+ * runs the evaluator it names.
  */
-function evaluationApprovalAsked(
+function evaluationApprovalPending(
   row: EvaluationApprovalRow,
-): EvaluationApprovalAsked {
+): EvaluationApprovalPending {
   if (row.stage === null || row.generation === null || row.evaluator === null)
     throw new Error("native read: an evaluation approval names no evaluator");
   const stage = projectRowCounter(row.stage, "evaluation approval stage");
@@ -716,19 +759,22 @@ function evaluationApprovalAsked(
     row.evaluator,
     "evaluation approval evaluator",
   );
-  const task = catalogNamedWorkloadTask(
-    JSON.parse(row.canonical) as unknown,
-    storedOverridesOf(row.overrides),
-    storedSelectionOf(row.selection),
-    { taskKind: "Evaluation", stage: stage - 1, evaluator },
-  );
+  const value = JSON.parse(row.canonical) as unknown;
+  const overrides = storedOverridesOf(row.overrides);
+  const selection = storedSelectionOf(row.selection);
+  const task = catalogNamedWorkloadTask(value, overrides, selection, {
+    taskKind: "Evaluation",
+    stage: stage - 1,
+    evaluator,
+  });
   if (task?.workload.runner !== "Approval")
     throw new Error(
       "native read: an evaluation approval's configuration names no approval",
     );
-  return {
+  const workCycle = projectRowCounter(row.cycle, "evaluation approval cycle");
+  const asked = {
     execution: asExecutionId(row.execution),
-    workCycle: projectRowCounter(row.cycle, "evaluation approval cycle"),
+    workCycle,
     stage,
     generation: projectRowCounter(
       row.generation,
@@ -740,6 +786,122 @@ function evaluationApprovalAsked(
       : { instructions: task.workload.instructions }),
     approvers: approvalWorkloadApprovers(task.workload),
   };
+  const shows = task.workload.shows;
+  if (shows === undefined) return { action: row.action, asked };
+  const selected = catalogSelected(value, overrides, selection);
+  if (selected === undefined)
+    throw new Error("native read: an evaluation approval's plan is unread");
+  return {
+    action: row.action,
+    asked,
+    showing: {
+      action: row.action,
+      ticket: projectRowCounter(row.ticket, "evaluation approval ticket"),
+      document: shows.document,
+      shows: {
+        workCycle,
+        stage,
+        positions: selectedEvaluatorPositionsBefore(
+          selected,
+          shows.evaluator,
+          stage,
+        ),
+      },
+    },
+  };
+}
+
+/** One run the read found as the approval judges it: the artifact at the document's path named by the output its configuration declares there. */
+function evaluationApprovalShownRun(
+  row: EvaluationApprovalShownRow,
+  document: string,
+): EvaluationApprovalShownRun {
+  if (row.generation === null)
+    throw new Error("native read: a shown run has no generation");
+  const output = configuredOutputs(
+    asCanonicalConfiguration(row.canonical),
+  ).find((candidate) => candidate.path === document);
+  return {
+    execution: asExecutionId(row.execution),
+    workCycle: projectRowCounter(row.cycle, "shown run cycle"),
+    stage: projectRowCounter(row.stage, "shown run stage"),
+    generation: projectRowCounter(row.generation, "shown run generation"),
+    evaluator: projectRowCounter(row.evaluator, "shown run evaluator"),
+    passed: row.passed,
+    ...(row.ordinal === null || row.bytes === null
+      ? {}
+      : {
+          document: {
+            ordinal: row.ordinal,
+            bytes: projectRowCounter(row.bytes, "shown artifact bytes"),
+            ...(output === undefined ? {} : { output: output.name }),
+          },
+        }),
+  };
+}
+
+/**
+ * The runs each of `showing` may show, by its action: at each position its
+ * plan runs the evaluator in an earlier stage, that position's run of the
+ * newest generation in the approval's own work cycle.
+ */
+async function evaluationApprovalShownRuns(
+  client: pg.Pool | pg.PoolClient,
+  partition: Partition,
+  showing: readonly EvaluationApprovalShowing[],
+): Promise<ReadonlyMap<string, readonly EvaluationApprovalShownRun[]>> {
+  const at = showing.flatMap((each) =>
+    each.shows.positions.map((position) => ({ ...each, ...position })),
+  );
+  if (at.length === 0) return new Map();
+  const found = await client.query<EvaluationApprovalShownRow>(
+    sql`SELECT q.action,x.execution,x.cycle::text AS cycle,x.stage::text AS stage,
+               x.generation::text AS generation,x.evaluator::text AS evaluator,
+               x.passed,x.ordinal,x.bytes::text AS bytes,x.canonical
+          FROM unnest(${at.map((each) => each.action)}::text[],
+                      ${at.map((each) => each.ticket)}::bigint[],
+                      ${at.map((each) => each.shows.workCycle)}::bigint[],
+                      ${at.map((each) => each.stage)}::bigint[],
+                      ${at.map((each) => each.evaluator)}::bigint[],
+                      ${at.map((each) => each.document)}::text[])
+            AS q(action,ticket,cycle,stage,evaluator,document)
+          CROSS JOIN LATERAL (
+            SELECT e.execution,k.cycle,k.stage,k.generation,k.evaluator,
+                   (e.status='Terminal' AND e.outcome IS NOT DISTINCT FROM 'Passed'
+                     AND r.attempt IS NOT NULL) AS passed,
+                   t.ordinal,t.bytes,c.canonical
+              FROM execution e
+              JOIN execution_request_task k
+                ON k.tenant=e.tenant AND k.project=e.project
+               AND k.request=e.source_request AND k.task=e.task
+              JOIN configuration_revision c
+                ON c.tenant=e.tenant AND c.project=e.project
+               AND c.revision=e.configuration_revision
+              LEFT JOIN execution_result r
+                ON r.tenant=e.tenant AND r.project=e.project
+               AND r.manifest=e.result_manifest
+              LEFT JOIN execution_result_artifact t
+                ON t.tenant=r.tenant AND t.project=r.project
+               AND t.manifest=r.manifest AND t.path=q.document
+             WHERE e.tenant=${partition.tenant} AND e.project=${partition.project}
+               AND e.ticket=q.ticket AND k.kind='Evaluation' AND k.cycle=q.cycle
+               AND k.stage=q.stage AND k.evaluator=q.evaluator
+             ORDER BY k.generation DESC,e.task DESC LIMIT 1) x`,
+  );
+  const documents = new Map(
+    showing.map((each) => [each.action, each.document]),
+  );
+  const runs = new Map<string, EvaluationApprovalShownRun[]>();
+  for (const row of found.rows) {
+    const document =
+      row.action === null ? undefined : documents.get(row.action);
+    if (row.action === null || document === undefined)
+      throw new Error("native read: a shown run answers no approval");
+    const listed = runs.get(row.action) ?? [];
+    listed.push(evaluationApprovalShownRun(row, document));
+    runs.set(row.action, listed);
+  }
+  return runs;
 }
 
 /** What each of `actions` that is an evaluation approval asks, by its action. */
@@ -753,7 +915,7 @@ async function evaluationApprovalsAsked(
     .map((action) => action.action);
   if (asked.length === 0) return new Map();
   const found = await client.query<EvaluationApprovalRow>(
-    sql`SELECT a.action,e.execution,k.cycle::text AS cycle,k.stage::text AS stage,
+    sql`SELECT a.action,e.execution,e.ticket::text AS ticket,k.cycle::text AS cycle,k.stage::text AS stage,
                k.generation::text AS generation,k.evaluator::text AS evaluator,
                c.canonical,d.overrides::text AS overrides,
                d.selection::text AS selection
@@ -771,8 +933,27 @@ async function evaluationApprovalsAsked(
          WHERE a.tenant=${partition.tenant} AND a.project=${partition.project}
            AND a.action = ANY(${[...asked]}::text[])`,
   );
+  const pending = found.rows.map(evaluationApprovalPending);
+  const runs = await evaluationApprovalShownRuns(
+    client,
+    partition,
+    pending.flatMap((each) =>
+      each.showing === undefined ? [] : [each.showing],
+    ),
+  );
   return new Map(
-    found.rows.map((row) => [row.action, evaluationApprovalAsked(row)]),
+    pending.map(({ action, asked, showing }) => [
+      action,
+      showing === undefined
+        ? asked
+        : {
+            ...asked,
+            shown: evaluationApprovalShown(
+              showing.shows,
+              runs.get(action) ?? [],
+            ),
+          },
+    ]),
   );
 }
 
@@ -1415,7 +1596,11 @@ async function nativeReadsActionAsked(
   );
   if (approval === undefined)
     throw new Error("native read: an evaluation approval stands for nothing");
-  return { kind, approvers: approval.approvers };
+  return {
+    kind,
+    approvers: approval.approvers,
+    ...(approval.shown === undefined ? {} : { shown: approval.shown }),
+  };
 }
 
 /**

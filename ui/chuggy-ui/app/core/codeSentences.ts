@@ -373,6 +373,8 @@ export function mutationRefusalSentence(code: MutationRefusalCode): Copy {
       return { id: "sentences-mutation-approver-not-a-person" };
     case "NotAnApprover":
       return { id: "sentences-mutation-not-an-approver" };
+    case "ShownDocumentUnavailable":
+      return { id: "sentences-mutation-shown-document-unavailable" };
     case "FeedbackNotAsked":
       return { id: "sentences-mutation-feedback-not-asked" };
     case "RejectionWithoutFeedback":
