@@ -1,0 +1,19 @@
+{
+  "runner": "Commands",
+  "commands": [
+    "mkdir -p rehearsal",
+    "commit=$(git rev-parse HEAD); printf '# Rehearsal plan\\n\\nThis file is a rehearsal: it plans nothing, and is handed back to prove the path a plan takes to its reader.\\n\\nCommit: `%s`\\n' \"$commit\" > rehearsal/plan.md"
+  ],
+  "handoffs": ["rehearsal/plan.md"],
+  "worker": { "setup": [], "files": [] },
+  "authority": {
+    "tools": ["shell"],
+    "credentials": [],
+    "network": true,
+    "filesystem": "WriteWorkspace",
+    "mayCompleteTask": false
+  },
+  "resources": {
+    "memoryMib": 4096
+  }
+}
