@@ -1000,6 +1000,8 @@ export function mutationRefusalLabel(code: MutationRefusalCode): Copy {
       return { id: "codes-mutation-approver-not-a-person" };
     case "NotAnApprover":
       return { id: "codes-mutation-not-an-approver" };
+    case "ShownDocumentUnavailable":
+      return { id: "codes-mutation-shown-document-unavailable" };
     case "FeedbackNotAsked":
       return { id: "codes-mutation-feedback-not-asked" };
     case "RejectionWithoutFeedback":

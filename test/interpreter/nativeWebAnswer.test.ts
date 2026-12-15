@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { SessionId } from "../../src/interpreter/agentSession.ts";
+import type { EvaluationApprovalShown } from "../../src/interpreter/evaluationApprovalShown.ts";
 import type { NativeActionAsked } from "../../src/interpreter/nativeActionAnswer.ts";
 import {
   nativeWeb,
@@ -22,6 +23,8 @@ import {
 import { asPrincipal } from "../../src/interpreter/principal.ts";
 import type { NativeActionResolution } from "../../src/interpreter/projectCommand.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
+import { outputPreviewBytesMax } from "../../src/interpreter/operationsView.ts";
+import { asExecutionId } from "../../src/interpreter/schedulerIdentity.ts";
 import { memoryProjectAccess } from "../postgres/projectAccessMemory.ts";
 import { unaskedNativeWebPorts } from "./nativeWebFixtures.ts";
 
@@ -87,10 +90,10 @@ function resolution(
   };
 }
 
-const listed: NativeActionAsked = {
+const listed = {
   kind: "EvaluationApproval",
   approvers: [reader],
-};
+} as const satisfies NativeActionAsked;
 
 test("an approver's Approve, and their Reject with feedback, reach the mailbox under their own authority", async () => {
   const { web, accepted } = desk(listed);
@@ -152,4 +155,61 @@ test("a caller who may not read the project is told the action is not found", as
     result: "NotFound",
   });
   assert.deepEqual(accepted, []);
+});
+
+/** `listed` showing `shown`. */
+function showing(shown: EvaluationApprovalShown): NativeActionAsked {
+  return { ...listed, shown };
+}
+
+test("an approver's Approve of an approval whose document is absent or over the bound is refused ShownDocumentUnavailable, and their Reject is offered", async () => {
+  for (const shown of [
+    { shown: "Absent", absence: "EvaluatorNotPassed" },
+    {
+      shown: "Document",
+      execution: asExecutionId("execution-plan"),
+      ordinal: 1,
+      bytes: outputPreviewBytesMax + 1,
+      output: "terraform-plan",
+    },
+  ] as const) {
+    const { web, accepted } = desk(showing(shown));
+    assert.deepEqual(await web.submit(reader, resolution("Approve")), {
+      result: "AnswerRefused",
+      code: "ShownDocumentUnavailable",
+    });
+    assert.notEqual(
+      (await web.submit(reader, resolution("Reject", "the plan is wrong")))
+        .result,
+      "AnswerRefused",
+    );
+    assert.deepEqual(accepted, [reader]);
+  }
+});
+
+test("an approver's Approve of an approval whose document is shown within the bound is offered", async () => {
+  const { web, accepted } = desk(
+    showing({
+      shown: "Document",
+      execution: asExecutionId("execution-plan"),
+      ordinal: 1,
+      bytes: outputPreviewBytesMax,
+      output: "terraform-plan",
+    }),
+  );
+  assert.notEqual(
+    (await web.submit(reader, resolution("Approve"))).result,
+    "AnswerRefused",
+  );
+  assert.deepEqual(accepted, [reader]);
+});
+
+test("whom an approval's approvers do not name is refused NotAnApprover before what it shows is asked", async () => {
+  const { web } = desk(
+    showing({ shown: "Absent", absence: "EvaluatorNotRun" }),
+  );
+  assert.deepEqual(await web.submit(developer, resolution("Approve")), {
+    result: "AnswerRefused",
+    code: "NotAnApprover",
+  });
 });

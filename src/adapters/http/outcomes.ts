@@ -549,6 +549,14 @@ function nativeActionAnswerRefusalResponse(
           "The approval's approvers, as the ticket was released with them, do not name you.",
         ),
       );
+    case "ShownDocumentUnavailable":
+      return response(
+        409,
+        nativeHttpError(
+          code,
+          "The approval's document is absent or too large to show, so it may be rejected and not approved.",
+        ),
+      );
     case "FeedbackNotAsked":
       return response(
         422,

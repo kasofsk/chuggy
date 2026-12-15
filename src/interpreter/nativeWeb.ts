@@ -48,9 +48,11 @@ import {
   nativeActionAnswerer,
   nativeActionCallerOf,
   nativeActionFeedbackRefusal,
+  nativeActionShownRefusal,
   nativeActionsAnswerable,
   type NativeActionAsked,
 } from "./nativeActionAnswer.ts";
+import type { EvaluationApprovalShown } from "./evaluationApprovalShown.ts";
 import { assertNever } from "../domain/assertNever.ts";
 import type { ApprovalApprovers } from "../contract/workloadConfiguration.ts";
 import { phaseTags, type Phase } from "../domain/phase.ts";
@@ -489,8 +491,9 @@ export interface TicketNativeAction extends TicketNativeActionAsked {
 /**
  * What an evaluation approval asks a person, and what an answer to it is
  * authorized against: the execution it stands for, where that execution
- * stands in the ticket's evaluation, and its workload's instructions and
- * approvers as the ticket was released with them.
+ * stands in the ticket's evaluation, its workload's instructions and
+ * approvers as the ticket was released with them, and the document it shows
+ * where that workload shows one.
  */
 export interface EvaluationApprovalAsked {
   readonly execution: ExecutionId;
@@ -501,6 +504,7 @@ export interface EvaluationApprovalAsked {
   readonly evaluator: number;
   readonly instructions?: string;
   readonly approvers: ApprovalApprovers;
+  readonly shown?: EvaluationApprovalShown;
 }
 
 /** The same action listed across a project, where the ticket is not the path. */
@@ -1598,6 +1602,8 @@ async function nativeSubmitAuthority(
   if (answerer.answerer === "NotFound") return { result: "NotFound" };
   if (answerer.answerer === "Refused")
     return { result: "AnswerRefused", code: answerer.code };
+  const shown = nativeActionShownRefusal(asked, command.resolution);
+  if (shown !== undefined) return { result: "AnswerRefused", code: shown };
   const feedback = nativeActionFeedbackRefusal(
     asked.kind,
     command.resolution,

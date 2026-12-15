@@ -125,6 +125,10 @@ export interface SentencesCopy {
   readonly "sentences-mutation-skips-evaluations": Record<never, never>;
   readonly "sentences-mutation-approver-not-a-person": Record<never, never>;
   readonly "sentences-mutation-not-an-approver": Record<never, never>;
+  readonly "sentences-mutation-shown-document-unavailable": Record<
+    never,
+    never
+  >;
   readonly "sentences-mutation-feedback-not-asked": Record<never, never>;
   readonly "sentences-mutation-feedback-missing": Record<never, never>;
   readonly "sentences-draft-changed": Record<never, never>;

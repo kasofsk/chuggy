@@ -28,10 +28,7 @@ import {
 } from "../../src/contract/responses.ts";
 import type { Config } from "../../src/domain/config.ts";
 import { asTicketId } from "../../src/domain/ids.ts";
-import {
-  executionSchedulerDefaults,
-  type ExecutionId,
-} from "../../src/interpreter/executionScheduler.ts";
+import type { ExecutionId } from "../../src/interpreter/executionScheduler.ts";
 import { asAuthoritySubject } from "../../src/interpreter/operationInbox.ts";
 import { asPrincipal } from "../../src/interpreter/principal.ts";
 import type { EvaluationApprovalResolution } from "../../src/interpreter/projectCommand.ts";
@@ -48,15 +45,13 @@ import {
   postgresHarnessWriter,
 } from "./harness.ts";
 import {
-  schedulerClaimFor,
-  schedulerInCluster,
   schedulerIngressPool,
-  schedulerOwner,
   schedulerPlacedAttempt,
   schedulerProject,
   schedulerReport,
   schedulerRevoke,
   schedulerRigOpen,
+  schedulerSpawnRegistered,
   type SchedulerProject,
   type SchedulerRig,
 } from "./schedulerHarness.ts";
@@ -94,29 +89,12 @@ async function drained(at: Answering): Promise<Answering> {
 }
 
 /** The ticket's newest spawn request of `kind`, registered through the real store. */
-async function spawnRegistered(
-  at: Answering,
+function spawnRegistered(
+  at: { readonly project: SchedulerProject },
   kind: "SpawnWork" | "SpawnEvaluation",
   label: string,
 ): Promise<void> {
-  const [spawn] = (await rig.harness.query(
-    `SELECT request FROM execution_request
-      WHERE tenant=$1 AND project=$2 AND kind=$3 AND state='Open'
-      ORDER BY effect_position DESC, authorizing_seq DESC LIMIT 1`,
-    [at.project.partition.tenant, at.project.partition.project, kind],
-  )) as readonly { request: string }[];
-  assert.ok(spawn !== undefined, `no ${kind} is open to register`);
-  const registered = await rig.store.registerSpawn(
-    await schedulerClaimFor(
-      rig,
-      at.project.partition,
-      spawn.request,
-      schedulerOwner(label),
-    ),
-    executionSchedulerDefaults.nTasks,
-    schedulerInCluster,
-  );
-  assert.equal(registered.registered, "Registered");
+  return schedulerSpawnRegistered(rig, at.project.partition, kind, label);
 }
 
 /** The next admitted execution run by a worker reporting `verdict`, and every input that leaves decided. */
