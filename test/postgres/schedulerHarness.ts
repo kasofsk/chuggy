@@ -62,6 +62,7 @@ import {
   asClusterId,
   asPlacementId,
   asSchedulerOwnerId,
+  executionSchedulerDefaults,
   type ClusterId,
   type AttemptReport,
   type ExecutionRoutes,
@@ -661,6 +662,35 @@ export const schedulerInCluster: ExecutionRoutes = {
   Work: "InCluster",
   Evaluation: "InCluster",
 };
+
+/** The partition's newest open spawn request of `kind`, registered in cluster through the real store. */
+export async function schedulerSpawnRegistered(
+  rig: SchedulerRig,
+  partition: Partition,
+  kind: "SpawnWork" | "SpawnEvaluation",
+  label: string,
+): Promise<void> {
+  const [spawn] = (await rig.harness.query(
+    `SELECT request FROM execution_request
+      WHERE tenant=$1 AND project=$2 AND kind=$3 AND state='Open'
+      ORDER BY effect_position DESC, authorizing_seq DESC LIMIT 1`,
+    [partition.tenant, partition.project, kind],
+  )) as readonly { request: string }[];
+  if (spawn === undefined)
+    throw new Error(`scheduler harness: no ${kind} is open to register`);
+  const registered = await rig.store.registerSpawn(
+    await schedulerClaimFor(
+      rig,
+      partition,
+      spawn.request,
+      schedulerOwner(label),
+    ),
+    executionSchedulerDefaults.nTasks,
+    schedulerInCluster,
+  );
+  if (registered.registered !== "Registered")
+    throw new Error(`scheduler harness: ${kind} was ${registered.registered}`);
+}
 
 /** A policy's routing that sends every project's work one way. */
 export function schedulerRouting(

@@ -38,6 +38,7 @@ import {
   type approvalWorkloadSchema,
   type commandsWorkloadSchema,
   type ConfigurationFollowing,
+  configurationOutputSchema,
   type EvaluationPlanStageNameFault,
   evaluationPlanStageNameFaults,
   type evaluationPlanStageSchema,
@@ -142,12 +143,13 @@ export type WorkloadConfiguration = Readonly<Record<string, unknown>> & {
   readonly outputs?: unknown;
 };
 
-/** Why a catalog is not ready: its shape or a stage's name, an entry still named by path, a name it lacks, an approval as its default work, or a workload's placement. */
+/** Why a catalog is not ready: its shape or a stage's name, an entry still named by path, a name it lacks, an approval showing what it cannot, an approval as its default work, or a workload's placement. */
 export type WorkloadConfigurationFault =
   | "ReleaseShapeInvalid"
   | EvaluationPlanStageNameFault
   | "WorkloadUnresolved"
   | "CatalogNameUnknown"
+  | "ApprovalShowsUnhanded"
   | "ApprovalAsWork"
   | "WorkloadPlacementInvalid";
 
@@ -234,6 +236,53 @@ function workloadConfigurationNamesKnown(
   );
 }
 
+/** Whether the catalog's outputs, read as their reader reads them, declare one at `path`. */
+function workloadConfigurationOutputDeclared(
+  outputs: unknown,
+  path: string,
+): boolean {
+  return (
+    Array.isArray(outputs) &&
+    outputs.some((candidate) => {
+      const declared = configurationOutputSchema.safeParse(candidate);
+      return declared.success && declared.data.path === path;
+    })
+  );
+}
+
+/**
+ * Whether every approval a plan runs that shows a document shows one it can:
+ * handed back by a commands evaluator of an earlier stage of that plan, and at
+ * a path the catalog's outputs declare, since the route serving an execution's
+ * artifact serves only a declared output.
+ */
+function workloadConfigurationShowsHanded(
+  configuration: ParsedCatalog,
+): boolean {
+  const { workloads, plans, outputs } = configuration;
+  return Object.values(plans).every((stages) =>
+    stages.every((stage, index) =>
+      stage.evaluators.every((name) => {
+        const approval = workloads[name];
+        if (typeof approval === "string" || approval?.runner !== "Approval")
+          return true;
+        const shows = approval.shows;
+        if (shows === undefined) return true;
+        const shown = workloads[shows.evaluator];
+        return (
+          stages
+            .slice(0, index)
+            .some((earlier) => earlier.evaluators.includes(shows.evaluator)) &&
+          typeof shown !== "string" &&
+          shown?.runner === "Commands" &&
+          (shown.handoffs ?? []).includes(shows.document) &&
+          workloadConfigurationOutputDeclared(outputs, shows.document)
+        );
+      }),
+    ),
+  );
+}
+
 /** The fault a catalog's shape earns: its first issue's, which is a stage name's own where it names one. */
 function workloadConfigurationShapeFault(
   issues: readonly z.core.$ZodIssue[],
@@ -256,8 +305,8 @@ function workloadPlacementSingular(workload: Workload): boolean {
 /**
  * Whether one parsed document is a ready catalog, and the first fault where it
  * is not. The order is the order a reader fixes them in: the shape, then what
- * an import still has to read, then the names, then the default work, then
- * each workload's placement.
+ * an import still has to read, then the names, then what each approval shows,
+ * then the default work, then each workload's placement.
  */
 export function workloadConfigurationReadiness(
   value: unknown,
@@ -279,6 +328,8 @@ export function workloadConfigurationReadiness(
     return { readiness: "Incomplete", fault: "WorkloadUnresolved" };
   if (!workloadConfigurationNamesKnown(parsed.data))
     return { readiness: "Incomplete", fault: "CatalogNameUnknown" };
+  if (!workloadConfigurationShowsHanded(parsed.data))
+    return { readiness: "Incomplete", fault: "ApprovalShowsUnhanded" };
   const work = parsed.data.workloads[parsed.data.defaults.work];
   if (typeof work !== "string" && work?.runner === "Approval")
     return { readiness: "Incomplete", fault: "ApprovalAsWork" };
@@ -404,6 +455,23 @@ export function selectedFirstCommandsEvaluator(
       return { stage: stageIndex + 1, evaluator: evaluatorIndex + 1 };
   }
   return undefined;
+}
+
+/** Where a selected plan runs the workload held under `name` in a stage before `stage`, by stage and evaluator keys, each counting from one. */
+export function selectedEvaluatorPositionsBefore(
+  selection: CatalogSelection,
+  name: string,
+  stage: number,
+): readonly { readonly stage: number; readonly evaluator: number }[] {
+  return selection.plan.stages
+    .slice(0, Math.max(0, stage - 1))
+    .flatMap((each, stageIndex) =>
+      each.evaluators.flatMap((entry, evaluatorIndex) =>
+        entry.name === name
+          ? [{ stage: stageIndex + 1, evaluator: evaluatorIndex + 1 }]
+          : [],
+      ),
+    );
 }
 
 /** The plans of a ready catalog a ticket's own check lines can join, by name: each runs commands in some stage. */

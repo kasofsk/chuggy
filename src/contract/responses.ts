@@ -143,6 +143,7 @@ import {
   nativeActionKindResolutions,
   nativeActionKinds,
   nativeActionResolutions,
+  evaluationApprovalShownAbsences,
   nativeActionStates,
   notificationKinds,
   type NativeActionKind,
@@ -710,6 +711,25 @@ export const ticketResponseSchema = z.object({
 });
 export type TicketResponse = z.infer<typeof ticketResponseSchema>;
 
+/** The document an approval shows: the artifact to fetch from the execution's artifact route, or why there is none. */
+const evaluationApprovalShownSchema = z
+  .discriminatedUnion("shown", [
+    z.strictObject({
+      shown: z.literal("Document"),
+      execution: identitySchema,
+      ordinal: countSchema,
+      bytes: countSchema,
+      output: z.string().min(1),
+    }),
+    z.strictObject({
+      shown: z.literal("Absent"),
+      absence: z.enum(evaluationApprovalShownAbsences),
+    }),
+  ])
+  .describe(
+    "The document the approval's workload shows, present where it shows one and derived at each read: the execution of the evaluator it names in the same work cycle, from the latest earlier stage that ran it, of the newest generation it ran in there, where that run Passed with a result an attempt reported; with the artifact's ordinal on that execution's artifact route, its size in bytes, and the name of the declared output it matches. Otherwise why it is absent: EvaluatorNotRun, EvaluatorNotPassed, or DocumentNotHandedBack. An Approve of an approval whose document is absent, or too large for the artifact route to answer its content, is refused ShownDocumentUnavailable, and a Reject is not.",
+  );
+
 /**
  * One open native action: the fence a `ResolveNativeAction` must name, and the
  * answers this action admits. Those are a subset of what its kind may ask for —
@@ -734,10 +754,11 @@ const nativeActionFields = {
       evaluator: ticketNumberSchema,
       instructions: approvalWorkloadSchema.shape.instructions,
       approvers: approvalApproversSchema,
+      shown: evaluationApprovalShownSchema.optional(),
     })
     .optional()
     .describe(
-      "What an EvaluationApproval asks, present on that kind alone: the execution it stands for, which reads Awaiting until it is answered or no longer owed, where that execution stands in the ticket's evaluation, and its workload's instructions and approvers as the ticket was released with them.",
+      "What an EvaluationApproval asks, present on that kind alone: the execution it stands for, which reads Awaiting until it is answered or no longer owed, where that execution stands in the ticket's evaluation, its workload's instructions and approvers as the ticket was released with them, and the document it shows where that workload shows one.",
     ),
   answerable: z
     .boolean()

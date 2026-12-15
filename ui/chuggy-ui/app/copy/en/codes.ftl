@@ -275,6 +275,7 @@ codes-mutation-decided = Already decided
 codes-mutation-skips-evaluations = Program skips planned { -evaluation(form: "plural") }
 codes-mutation-approver-not-a-person = Approver not a person
 codes-mutation-not-an-approver = Not an approver
+codes-mutation-shown-document-unavailable = Document unavailable
 codes-mutation-feedback-not-asked = Feedback not asked
 codes-mutation-rejection-without-feedback = Rejection without feedback
 codes-deferral-dispatch-backlog = { -dispatch(case: "upper") } backlog

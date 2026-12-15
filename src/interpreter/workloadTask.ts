@@ -29,6 +29,7 @@ import {
   selectedEvaluatorWorkload,
   selectedFirstCommandsEvaluator,
   workloadConfigurationReadiness,
+  type CatalogSelection,
   type PlacedWorkload,
   type Workload,
 } from "../contract/workloadConfiguration.ts";
@@ -90,13 +91,12 @@ export function catalogWorkloadTask(
     : { workload: task.workload, ticketChecks: task.ticketChecks };
 }
 
-/** The workload one task of a catalog runs, as `catalogWorkloadTask` reads it, with the names it was resolved by. */
-export function catalogNamedWorkloadTask(
+/** What a ticket runs on of a catalog with its workload and plan overrides applied, or none where the catalog or the selection does not resolve. */
+export function catalogSelected(
   value: unknown,
   overrides: ConfigurationOverrides | undefined,
   selection: ConfigurationSelection | undefined,
-  position: WorkloadTaskPosition,
-): NamedWorkloadTask | undefined {
+): CatalogSelection | undefined {
   const ready = workloadConfigurationReadiness(
     configurationWithOverrides(value, {
       workloads: overrides?.workloads,
@@ -105,18 +105,29 @@ export function catalogNamedWorkloadTask(
   );
   if (ready.readiness !== "Ready") return undefined;
   const selected = selectedCatalogEntries(ready.configuration, selection);
-  if (selected.selected !== "Selected") return undefined;
+  return selected.selected === "Selected" ? selected.value : undefined;
+}
+
+/** The workload one task of a catalog runs, as `catalogWorkloadTask` reads it, with the names it was resolved by. */
+export function catalogNamedWorkloadTask(
+  value: unknown,
+  overrides: ConfigurationOverrides | undefined,
+  selection: ConfigurationSelection | undefined,
+  position: WorkloadTaskPosition,
+): NamedWorkloadTask | undefined {
+  const selected = catalogSelected(value, overrides, selection);
+  if (selected === undefined) return undefined;
   if (position.taskKind === "Work")
-    return { ...selected.value.work, ticketChecks: false };
+    return { ...selected.work, ticketChecks: false };
   const stage = position.stage + 1;
   const evaluator = selectedEvaluatorWorkload(
-    selected.value,
+    selected,
     stage,
     position.evaluator,
   );
-  const named = selected.value.plan.stages[position.stage]?.name;
+  const named = selected.plan.stages[position.stage]?.name;
   if (evaluator === undefined || named === undefined) return undefined;
-  const commanded = selectedFirstCommandsEvaluator(selected.value);
+  const commanded = selectedFirstCommandsEvaluator(selected);
   return {
     ...evaluator,
     stage: named,

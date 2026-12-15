@@ -126,6 +126,7 @@ const heldFaults = [
   "ConfigurationInvalid:CatalogNameUnknown",
   "ConfigurationInvalid:StageNameTooLong",
   "ConfigurationInvalid:ApprovalAsWork",
+  "ConfigurationInvalid:ApprovalShowsUnhanded",
   "ApprovalOutsidePlan",
 ];
 
@@ -250,6 +251,34 @@ function handoffsCatalog(handoffs: unknown): object {
   };
 }
 
+/** A catalog whose approval, a stage after the commands workload handing back plan.txt, shows `shows`. */
+function showsCatalog(shows: unknown): object {
+  const handing = handoffsCatalog(["plan.txt"]) as {
+    readonly workloads: object;
+  };
+  return {
+    ...handing,
+    workloads: {
+      ...handing.workloads,
+      approval: { runner: "Approval", shows },
+    },
+    plans: {
+      standard: [
+        { name: "plan", evaluators: ["plan"] },
+        { name: "sign-off", evaluators: ["approval"] },
+      ],
+    },
+    outputs: [
+      {
+        name: "plan",
+        path: "plan.txt",
+        mediaType: "text/plain",
+        renderer: "Text",
+      },
+    ],
+  };
+}
+
 /** One file declaring a configuration under a name. */
 function declared(declaredConfiguration: unknown, name = "declared"): unknown {
   return { version: 1, name, configuration: declaredConfiguration };
@@ -258,6 +287,7 @@ function declared(declaredConfiguration: unknown, name = "declared"): unknown {
 /** A configuration of each shape the format admits beyond the least one. */
 const shapes: readonly unknown[] = [
   configuration,
+  showsCatalog({ evaluator: "plan", document: "plan.txt" }),
   {
     ...configuration,
     practices: ["RegressionCoverage", "AcceptanceCriteria"],
@@ -716,6 +746,22 @@ const refusedShapes: readonly (readonly [unknown, string])[] = [
         "ConfigurationInvalid:ReleaseShapeInvalid",
       ] as const,
   ),
+  ...[
+    {},
+    { evaluator: "plan" },
+    { document: "plan.txt" },
+    { evaluator: "plan", document: "" },
+    { evaluator: "-plan", document: "plan.txt" },
+    { evaluator: "plan", document: "p".repeat(257) },
+    { evaluator: "plan", document: "plan.txt", extra: true },
+    "plan.txt",
+  ].map(
+    (shows) =>
+      [
+        declared(showsCatalog(shows)),
+        "ConfigurationInvalid:ReleaseShapeInvalid",
+      ] as const,
+  ),
   ...["Never", "onChange", "", true].map(
     (reevaluate) =>
       [
@@ -749,6 +795,10 @@ test("a file whose shape the import refuses the schema refuses", () => {
 
 /** A file the import refuses for a rule the schema says it cannot state, and the fault it refuses it for. */
 const heldRules: readonly (readonly [unknown, string])[] = [
+  [
+    declared(showsCatalog({ evaluator: "plan", document: "other.txt" })),
+    "ConfigurationInvalid:ApprovalShowsUnhanded",
+  ],
   [
     declared({
       version: 2,

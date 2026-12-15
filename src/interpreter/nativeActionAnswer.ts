@@ -31,6 +31,10 @@ import type { ProjectAccess } from "./projectAccess.ts";
 import type { NativeActionResolution } from "./projectCommand.ts";
 import type { Partition } from "./projectStore.ts";
 import type { ApprovalApprovers } from "../contract/workloadConfiguration.ts";
+import {
+  evaluationApprovalShownApprovable,
+  type EvaluationApprovalShown,
+} from "./evaluationApprovalShown.ts";
 
 /** Who is asking: the principal a request authenticated as, and the session or access token that carried it where one did. */
 export interface NativeActionCaller {
@@ -39,12 +43,13 @@ export interface NativeActionCaller {
   readonly viaToken?: AccessTokenVia;
 }
 
-/** What one action asks, as far as who may answer it: its kind, and an evaluation approval's approvers. */
+/** What one action asks, as far as who may answer it and how: its kind, and an evaluation approval's approvers and the document it shows where its workload shows one. */
 export type NativeActionAsked =
   | { readonly kind: "TicketEscalation" }
   | {
       readonly kind: "EvaluationApproval";
       readonly approvers: ApprovalApprovers;
+      readonly shown?: EvaluationApprovalShown;
     };
 
 /** Whether a caller may answer an action: under the authority it acts as, not at all, or not as far as it is told. */
@@ -110,6 +115,18 @@ export async function nativeActionAnswerer(
   return authority === undefined
     ? { answerer: "Refused", code: "NotAnApprover" }
     : { answerer: "Answerer", authority };
+}
+
+/** Why an answer is refused for what its approval shows: an approval showing no document it can is not approved. */
+export function nativeActionShownRefusal(
+  asked: NativeActionAsked,
+  resolution: NativeActionResolution,
+): "ShownDocumentUnavailable" | undefined {
+  if (asked.kind !== "EvaluationApproval" || resolution !== "Approve")
+    return undefined;
+  return evaluationApprovalShownApprovable(asked.shown)
+    ? undefined
+    : "ShownDocumentUnavailable";
 }
 
 /** Why an answer's feedback is refused for the action it answers, or nothing where it is what that action asks for. */
