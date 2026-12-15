@@ -318,6 +318,13 @@ const approval: EvaluationApprovalAsked = {
   shown: shownDocument,
 };
 
+/** The rule an approval with no destructive rule is read under, whatever its summary says. */
+const ownRule = {
+  inForce: "Workload",
+  because: "NoDestructiveRule",
+  approvers: [approver],
+} as const;
+
 /** One open approval as the store reads it, locating its summary at `changesAt` where given. */
 function action(
   changesAt?: EvaluationApprovalChangesAt,
@@ -395,7 +402,11 @@ test("a store outage answers the summary Unavailable and leaves the rest of a ti
   assert.deepEqual(ticket, [
     {
       ...action(),
-      approval: { ...approval, changes: { read: "Unavailable" } },
+      approval: {
+        ...approval,
+        changes: { read: "Unavailable" },
+        rule: ownRule,
+      },
       answerable: true,
     },
   ]);
@@ -407,22 +418,32 @@ test("a store outage answers the summary Unavailable and leaves the rest of a ti
   assert.deepEqual(project.value.actions[0]?.approval, {
     ...approval,
     changes: { read: "Unavailable" },
+    rule: ownRule,
   });
 });
 
-test("an approval naming no summary reads exactly as before and draws no artifact", async () => {
+test("an approval naming no summary reads as before under its own approvers and draws no artifact", async () => {
   const { port, asked } = holding(document);
   const { served } = web([action()], port);
   assert.deepEqual(
     await served.ticketNativeActions(approver, partition, 7 as never),
-    [{ ...action(), answerable: true }],
+    [
+      {
+        ...action(),
+        approval: { ...approval, rule: ownRule },
+        answerable: true,
+      },
+    ],
   );
   const project = await served.nativeActions(approver, partition, {
     limit: 10,
   });
   assert.equal(project.result, "Authorized");
   if (project.result !== "Authorized") return;
-  assert.deepEqual(project.value.actions[0]?.approval, approval);
+  assert.deepEqual(project.value.actions[0]?.approval, {
+    ...approval,
+    rule: ownRule,
+  });
   assert.deepEqual(asked, []);
 });
 
@@ -485,6 +506,6 @@ test("the inbox answers each approval's summary, and a store outage leaves the r
   assert.equal(read.length, 1);
   assert.equal(read[0]?.changes?.read, "Read");
   assert.deepEqual(await inboxApprovals(unavailable().port), [
-    { ...approval, changes: { read: "Unavailable" } },
+    { ...approval, changes: { read: "Unavailable" }, rule: ownRule },
   ]);
 });

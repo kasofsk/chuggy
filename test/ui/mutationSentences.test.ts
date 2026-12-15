@@ -80,6 +80,7 @@ const submitted = {
   Backlogged: { result: "Backlogged", scope: "Project", retryAfterSeconds: 3 },
   ProgramSkipsPlannedEvaluations: { result: "ProgramSkipsPlannedEvaluations" },
   AnswerRefused: { result: "AnswerRefused", code: "NotAnApprover" },
+  ApprovalRuleUnavailable: { result: "ApprovalRuleUnavailable" },
   Authorized: { result: "Authorized", acceptance: acceptances.Accepted },
 } as const satisfies Record<
   NativeSubmissionResult["result"],

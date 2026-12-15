@@ -147,6 +147,8 @@ import {
   evaluationApprovalShownAbsences,
   changeSummaryEffects,
   evaluationApprovalChangesUnreadables,
+  evaluationApprovalDestructiveRuleReasons,
+  evaluationApprovalWorkloadRuleReasons,
   type ChangeSummaryEffect,
   nativeActionStates,
   notificationKinds,
@@ -764,6 +766,28 @@ const evaluationApprovalChangesSchema = z
     "What the change summary the approval's workload names says, present where it names one and read at each read: Read with its Delete and Replace changes first and then the rest, each in document order, and how many of each effect it holds; Absent where the run the approval shows did not run, did not pass, or handed back no file at the summary's path; Unreadable with the rule the file failed, ContentUnverified where its stored bytes are not the ones the run recorded; or Unavailable where the artifact store could not be asked, which leaves the rest of the read as it is.",
   );
 
+/** Which approvers an approval is answered under, and why, or that it is not known. */
+const evaluationApprovalRuleSchema = z
+  .discriminatedUnion("inForce", [
+    z.strictObject({
+      inForce: z.literal("Workload"),
+      because: z.enum(evaluationApprovalWorkloadRuleReasons),
+      approvers: approvalApproversSchema,
+    }),
+    z.strictObject({
+      inForce: z.literal("Destructive"),
+      because: z.enum(evaluationApprovalDestructiveRuleReasons),
+      approvers: approvalApproversSchema,
+    }),
+    z.strictObject({
+      inForce: z.literal("Unknown"),
+      because: z.literal("SummaryUnavailable"),
+    }),
+  ])
+  .describe(
+    "The rule the approval is answered under, derived at each read from its approvers, its destructive rule and what its change summary says: Workload, its own approvers, because it has no destructive rule or because its summary reads no Delete and no Replace; Destructive, its destructive rule's approvers, because its summary reads a Delete or a Replace, or is absent or unreadable, in which case an Approve is refused ChangesUnclassified whoever gives it and a Reject is not; or Unknown, because the summary its destructive rule turns on could not be asked of the artifact store, in which case an answer is told 503 ApprovalRuleUnavailable and may be given again.",
+  );
+
 /**
  * One open native action: the fence a `ResolveNativeAction` must name, and the
  * answers this action admits. Those are a subset of what its kind may ask for —
@@ -788,17 +812,21 @@ const nativeActionFields = {
       evaluator: ticketNumberSchema,
       instructions: approvalWorkloadSchema.shape.instructions,
       approvers: approvalApproversSchema,
+      destructive: z
+        .strictObject({ approvers: approvalApproversSchema })
+        .optional(),
       shown: evaluationApprovalShownSchema.optional(),
       changes: evaluationApprovalChangesSchema.optional(),
+      rule: evaluationApprovalRuleSchema,
     })
     .optional()
     .describe(
-      "What an EvaluationApproval asks, present on that kind alone: the execution it stands for, which reads Awaiting until it is answered or no longer owed, where that execution stands in the ticket's evaluation, its workload's instructions and approvers as the ticket was released with them, the document it shows where that workload shows one, and what the change summary it names says where it names one.",
+      "What an EvaluationApproval asks, present on that kind alone: the execution it stands for, which reads Awaiting until it is answered or no longer owed, where that execution stands in the ticket's evaluation, its workload's instructions, approvers and destructive rule, where it has one, as the ticket was released with them, the document it shows where that workload shows one, what the change summary it names says where it names one, and the rule it is answered under.",
     ),
   answerable: z
     .boolean()
     .describe(
-      "Whether the caller of this read may answer this action: for an EvaluationApproval, whether its approvers name them and they are a person rather than an agent or a session.",
+      "Whether the caller of this read may answer this action: for an EvaluationApproval, whether the approvers of its rule in force name them and they are a person rather than an agent or a session; never where that rule is Unknown.",
     ),
 };
 

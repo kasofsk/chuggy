@@ -43,6 +43,11 @@ function approvalOn(ticket: number): ProjectNativeActionResponse {
       generation: 1,
       evaluator: 1,
       approvers: "Developer",
+      rule: {
+        inForce: "Workload",
+        because: "NoDestructiveRule",
+        approvers: "Developer",
+      },
     },
   };
 }

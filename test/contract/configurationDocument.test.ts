@@ -127,6 +127,7 @@ const heldFaults = [
   "ConfigurationInvalid:StageNameTooLong",
   "ConfigurationInvalid:ApprovalAsWork",
   "ConfigurationInvalid:ApprovalShowsUnhanded",
+  "ConfigurationInvalid:ApprovalDestructiveUnsummarized",
   "ApprovalOutsidePlan",
 ];
 
@@ -282,6 +283,26 @@ function showsCatalog(
   };
 }
 
+/** `showsCatalog` over `shows`, its approval holding a destructive rule naming admins. */
+function destructiveCatalog(
+  shows: unknown,
+  handoffs: readonly string[] = ["plan.txt"],
+): object {
+  const showing = showsCatalog(shows, handoffs) as {
+    readonly workloads: { readonly approval: object };
+  };
+  return {
+    ...showing,
+    workloads: {
+      ...showing.workloads,
+      approval: {
+        ...showing.workloads.approval,
+        destructive: { approvers: "Admin" },
+      },
+    },
+  };
+}
+
 /** One file declaring a configuration under a name. */
 function declared(declaredConfiguration: unknown, name = "declared"): unknown {
   return { version: 1, name, configuration: declaredConfiguration };
@@ -292,6 +313,10 @@ const shapes: readonly unknown[] = [
   configuration,
   showsCatalog({ evaluator: "plan", document: "plan.txt" }),
   showsCatalog(
+    { evaluator: "plan", document: "plan.txt", changes: "changes.json" },
+    ["plan.txt", "changes.json"],
+  ),
+  destructiveCatalog(
     { evaluator: "plan", document: "plan.txt", changes: "changes.json" },
     ["plan.txt", "changes.json"],
   ),
@@ -805,6 +830,10 @@ test("a file whose shape the import refuses the schema refuses", () => {
 
 /** A file the import refuses for a rule the schema says it cannot state, and the fault it refuses it for. */
 const heldRules: readonly (readonly [unknown, string])[] = [
+  [
+    declared(destructiveCatalog({ evaluator: "plan", document: "plan.txt" })),
+    "ConfigurationInvalid:ApprovalDestructiveUnsummarized",
+  ],
   [
     declared(showsCatalog({ evaluator: "plan", document: "other.txt" })),
     "ConfigurationInvalid:ApprovalShowsUnhanded",

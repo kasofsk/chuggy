@@ -100,6 +100,15 @@ const changesCatalog = (() => {
   return canonicalConfigurationOf(parsed);
 })();
 
+/** `changesCatalog` with its approval holding a destructive rule naming admins. */
+const destructiveCatalog = (() => {
+  const parsed = JSON.parse(changesCatalog) as {
+    workloads: { approval: { destructive?: { approvers: string } } };
+  };
+  parsed.workloads.approval.destructive = { approvers: "Admin" };
+  return canonicalConfigurationOf(parsed);
+})();
+
 const release = {
   authoring: {
     ...plainAuthoring,
@@ -268,4 +277,21 @@ test("an approval naming no change summary locates none", async () => {
     schedulerArtifact(changesPath, 40),
   ]);
   assert.deepEqual(await changesAtEverywhere(at), Array(4).fill(undefined));
+});
+
+test("an approval's destructive rule is read out of its ticket's pinned configuration through every read, and is absent where it has none", async () => {
+  const handoffs = [
+    schedulerArtifact("plan.txt", 5),
+    schedulerArtifact(changesPath, 40),
+  ];
+  const { at } = await asking("destructive-read", handoffs, destructiveCatalog);
+  assert.deepEqual(
+    (await askedEverywhere(at)).map((each) => each?.destructive),
+    Array(4).fill({ approvers: "Admin" }),
+  );
+  const unruled = await asking("destructive-none", handoffs, changesCatalog);
+  assert.deepEqual(
+    (await askedEverywhere(unruled.at)).map((each) => each?.destructive),
+    Array(4).fill(undefined),
+  );
 });

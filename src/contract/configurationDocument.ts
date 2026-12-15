@@ -798,6 +798,12 @@ export const approvalWorkloadSchema = z.strictObject({
     .optional()
     .describe("What the approver is shown to look at."),
   shows: approvalShowsSchema,
+  destructive: z
+    .strictObject({ approvers: approvalApproversSchema })
+    .optional()
+    .describe(
+      "Who may answer the approval where the change it approves is destructive: where the change summary its shows names reads a Delete or a Replace, or is absent or unreadable, these approvers answer it in place of the workload's own, and an Approve of one whose summary is absent or unreadable is refused whoever gives it. A ticket's override of approvers leaves these as the catalog holds them. The importer also holds that shows names changes.",
+    ),
 });
 
 /** One workload, which is one of the three runners. */

@@ -97,6 +97,11 @@ function asking(answerable: boolean): ProjectNativeActionResponse {
       evaluator: 1,
       instructions,
       approvers: "Developer",
+      rule: {
+        inForce: "Workload",
+        because: "NoDestructiveRule",
+        approvers: "Developer",
+      },
     },
   };
 }

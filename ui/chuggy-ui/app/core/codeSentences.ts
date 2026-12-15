@@ -375,6 +375,8 @@ export function mutationRefusalSentence(code: MutationRefusalCode): Copy {
       return { id: "sentences-mutation-not-an-approver" };
     case "ShownDocumentUnavailable":
       return { id: "sentences-mutation-shown-document-unavailable" };
+    case "ChangesUnclassified":
+      return { id: "sentences-mutation-changes-unclassified" };
     case "FeedbackNotAsked":
       return { id: "sentences-mutation-feedback-not-asked" };
     case "RejectionWithoutFeedback":
@@ -439,6 +441,7 @@ export const mutationDeferralCodes = [
   "DispatchBacklog",
   "MailboxBackpressure",
   "MailboxUnavailable",
+  "ApprovalRuleUnavailable",
 ] as const;
 export type MutationDeferralCode = (typeof mutationDeferralCodes)[number];
 
@@ -450,6 +453,8 @@ export function mutationDeferralSentence(code: string): Copy {
       return { id: "sentences-deferral-mailbox-full" };
     case "MailboxUnavailable":
       return { id: "sentences-deferral-mailbox-unavailable" };
+    case "ApprovalRuleUnavailable":
+      return { id: "sentences-deferral-approval-rule-unavailable" };
     case undefined:
       return { id: "sentences-deferral-unknown", args: { code } };
   }

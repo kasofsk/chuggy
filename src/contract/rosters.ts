@@ -227,6 +227,31 @@ export const evaluationApprovalChangesUnreadables = [
 export type EvaluationApprovalChangesUnreadable =
   (typeof evaluationApprovalChangesUnreadables)[number];
 
+/**
+ * Why an evaluation approval is answered under its workload's own approvers:
+ * the workload has no destructive rule, or the change summary reads neither a
+ * `Delete` nor a `Replace`.
+ */
+export const evaluationApprovalWorkloadRuleReasons = [
+  "NoDestructiveRule",
+  "SummaryNotDestructive",
+] as const;
+export type EvaluationApprovalWorkloadRuleReason =
+  (typeof evaluationApprovalWorkloadRuleReasons)[number];
+
+/**
+ * Why an evaluation approval is answered under its destructive rule's
+ * approvers: the change summary reads a `Delete` or a `Replace`, or chuggy
+ * could not classify the change, its summary absent or unreadable.
+ */
+export const evaluationApprovalDestructiveRuleReasons = [
+  "SummaryDestructive",
+  "SummaryAbsent",
+  "SummaryUnreadable",
+] as const;
+export type EvaluationApprovalDestructiveRuleReason =
+  (typeof evaluationApprovalDestructiveRuleReasons)[number];
+
 /** What carries out a task: an agent the worker briefs, or the stage's own command lines. */
 export const briefingCarriers = ["Agent", "Commands"] as const;
 export type BriefingCarrier = (typeof briefingCarriers)[number];
@@ -1025,12 +1050,13 @@ export const agreementRequiredCode = "AgreementRequired";
 
 /**
  * What a resolution of a native action is answered with when nothing is accepted.
- * An agent or a session never answers an evaluation approval, a reader its approvers do not name may not, one whose document is absent or too large to show is not approved, only that kind takes feedback, and its `Reject` needs some.
+ * An agent or a session never answers an evaluation approval, a reader its approvers do not name may not, one whose document is absent or too large to show is not approved, nor is one whose change summary is absent or unreadable under a destructive rule, only that kind takes feedback, and its `Reject` needs some.
  */
 export const nativeActionAnswerRefusalCodes = [
   "ApproverNotAPerson",
   "NotAnApprover",
   "ShownDocumentUnavailable",
+  "ChangesUnclassified",
   "FeedbackNotAsked",
   "RejectionWithoutFeedback",
 ] as const;

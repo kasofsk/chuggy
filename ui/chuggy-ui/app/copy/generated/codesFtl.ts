@@ -279,11 +279,13 @@ codes-mutation-skips-evaluations = Program skips planned { -evaluation(form: "pl
 codes-mutation-approver-not-a-person = Approver not a person
 codes-mutation-not-an-approver = Not an approver
 codes-mutation-shown-document-unavailable = Document unavailable
+codes-mutation-changes-unclassified = Changes unclassified
 codes-mutation-feedback-not-asked = Feedback not asked
 codes-mutation-rejection-without-feedback = Rejection without feedback
 codes-deferral-dispatch-backlog = { -dispatch(case: "upper") } backlog
 codes-deferral-mailbox-full = Server busy
 codes-deferral-mailbox-unavailable = Server unreachable
+codes-deferral-approval-rule-unavailable = Approvers unknown
 codes-deferral-unknown = Deferred ({ $code })
 
 ## What went wrong with a submission, and how far one has got.
