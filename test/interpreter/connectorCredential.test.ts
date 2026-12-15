@@ -55,6 +55,8 @@ const requester: CredentialRequester = {
   repository: asRepositoryId("https://github.com/acme/widgets.git"),
   taskKind: "Work",
   workload: "build",
+  personal: true,
+  overridden: false,
 };
 
 const subject: JobIdentitySubject = {
@@ -344,6 +346,8 @@ const unnamed: CredentialRequester = {
   ticket: requester.ticket,
   task: requester.task,
   taskKind: "Work",
+  personal: true,
+  overridden: false,
 };
 
 test("each refusal and outage is answered as one, and no token is signed", async () => {

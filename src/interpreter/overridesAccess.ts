@@ -12,7 +12,6 @@
 import { isDeepStrictEqual } from "node:util";
 
 import type { ConfigurationOverrides } from "../contract/configurationOverrides.ts";
-import type { DraftResource } from "./authoring.ts";
 import type { ProjectAccessKind } from "./projectAccess.ts";
 
 /** Whether overrides name any field, an empty set naming none. */
@@ -34,7 +33,12 @@ export function overridesAccess(
 
 /** What a revision asks of its writer, against the draft as it stood when it was read. */
 export function overridesRevisionAccess(
-  stored: DraftResource | undefined,
+  stored:
+    | {
+        readonly authoringVersion: number;
+        readonly overrides?: ConfigurationOverrides;
+      }
+    | undefined,
   input: {
     readonly expectedVersion: number;
     readonly overrides?: ConfigurationOverrides | undefined;

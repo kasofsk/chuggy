@@ -310,6 +310,10 @@ export function operationRefusalSentence(refused: OperationRefusal): Copy {
       return { id: "sentences-refusal-approval-as-work" };
     case "OverridesChangeApprovalRunner":
       return { id: "sentences-refusal-overrides-change-approval" };
+    case "OverridesReachConnectorWorkload":
+      return { id: "sentences-refusal-overrides-reach-connector" };
+    case "BriefChecksReachConnectorWorkload":
+      return { id: "sentences-refusal-brief-checks-reach-connector" };
     case "ApprovalNotRunnable":
       return { id: "sentences-refusal-approval-not-runnable" };
     case "ApprovalNotAnswerable":

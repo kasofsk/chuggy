@@ -976,6 +976,10 @@ function operationRefusalBoundaryLabel(
       return { id: "codes-refusal-approval-as-work" };
     case "OverridesChangeApprovalRunner":
       return { id: "codes-refusal-overrides-change-approval" };
+    case "OverridesReachConnectorWorkload":
+      return { id: "codes-refusal-overrides-reach-connector" };
+    case "BriefChecksReachConnectorWorkload":
+      return { id: "codes-refusal-brief-checks-reach-connector" };
     case "ApprovalNotRunnable":
       return { id: "codes-refusal-approval-not-runnable" };
     case "ApprovalNotAnswerable":

@@ -39,6 +39,8 @@ export type BoundaryRefusalCode =
   | "OverridesMoveDefinition"
   | "ApprovalAsWork"
   | "OverridesChangeApprovalRunner"
+  | "OverridesReachConnectorWorkload"
+  | "BriefChecksReachConnectorWorkload"
   | "ApprovalNotRunnable"
   | "ApprovalNotAnswerable";
 
@@ -65,6 +67,8 @@ export const allBoundaryRefusalCodes: readonly BoundaryRefusalCode[] = [
   "OverridesMoveDefinition",
   "ApprovalAsWork",
   "OverridesChangeApprovalRunner",
+  "OverridesReachConnectorWorkload",
+  "BriefChecksReachConnectorWorkload",
   "ApprovalNotRunnable",
   "ApprovalNotAnswerable",
 ];

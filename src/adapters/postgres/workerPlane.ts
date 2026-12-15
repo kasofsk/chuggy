@@ -58,6 +58,7 @@ import {
   type WorkloadTaskPosition,
 } from "../../interpreter/workloadTask.ts";
 import { declaredConfigurationIsCatalog } from "../../interpreter/authoring.ts";
+import { overridesNamed } from "../../interpreter/overridesAccess.ts";
 import { projectRowCounter } from "./rows.ts";
 import {
   executionRowTaskKind,
@@ -289,6 +290,7 @@ interface WorkerTaskWorkloadRow {
   readonly canonical: string | null;
   readonly overrides: string | null;
   readonly selection: string | null;
+  readonly personal: boolean | null;
 }
 
 /** The name of the one workload of a catalog a task runs, or none where the revision is no catalog or names none there. */
@@ -313,12 +315,12 @@ async function workerTaskWorkload(
 ): Promise<WorkerTaskWorkload | undefined> {
   const found = await pool.query<WorkerTaskWorkloadRow>(
     sql`SELECT task_kind,stage::text AS stage,evaluator::text AS evaluator,
-               canonical,overrides,selection
+               canonical,overrides,selection,personal
           FROM read_worker_task_workload(${workerSecretDigest(secret)})`,
   );
   const row = found.rows[0];
   if (row === undefined) return undefined;
-  if (row.task_kind === null || row.canonical === null)
+  if (row.task_kind === null || row.canonical === null || row.personal === null)
     throw new Error(
       "postgres worker plane: task workload has an invalid shape",
     );
@@ -335,6 +337,8 @@ async function workerTaskWorkload(
       ? { taskKind: "Work" as const }
       : { taskKind: "Evaluation" as const, evaluator: position.evaluator }),
     ...(workload === undefined ? {} : { workload }),
+    personal: row.personal,
+    overridden: overridesNamed(storedOverridesOf(row.overrides)),
   };
 }
 

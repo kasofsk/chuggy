@@ -843,7 +843,7 @@ export const workloadOverrideSchema = z
     ...workloadPlacementShape,
   })
   .describe(
-    "An image or an execution requirement replaces where the workload runs, so naming either drops the other. The workload it makes is held to the workload schema, and a release refuses one changing a runner to or from Approval.",
+    "An image or an execution requirement replaces where the workload runs, so naming either drops the other. The workload it makes is held to the workload schema. A release refuses one changing a runner to or from Approval, and refuses any override on a ticket whose work or plan runs a workload listing a connector's credential.",
   );
 
 /** Whether a map holds no more entries than a catalog map may. */

@@ -763,3 +763,67 @@ test("a release judges the configuration its overrides make, and refuses one the
     { readiness: "Incomplete", fault: "EmptyBrief" },
   );
 });
+
+/** A catalog whose one plan runs `stages`, each an evaluator's workload name, beside a work that lists no credential. */
+function connectorCatalog(stages: readonly string[]): string {
+  return canonicalConfigurationOf({
+    version: 2,
+    image: "worker:v2",
+    workloads: {
+      build: {
+        runner: "Agent",
+        prompt: { text: "Build it." },
+        worker: {
+          mode: { type: "SingleAgent", agent: "Claude", arguments: [] },
+          setup: [],
+          files: [],
+        },
+      },
+      tests: { runner: "Commands", commands: ["npm test"] },
+      deploy: {
+        runner: "Commands",
+        commands: ["./deploy.sh"],
+        authority: { credentials: ["chuggy.connector.deploy"] },
+      },
+    },
+    plans: {
+      standard: stages.map((name) => ({ name, evaluators: [name] })),
+    },
+    defaults: { work: "build", evaluation: "standard" },
+  });
+}
+
+test("a brief's checks joining a first Commands evaluator that lists a connector's credential are refused, and any other pairing is ready", () => {
+  const checked = {
+    checks: [asBriefCheckLine("npm test", 0)],
+    repository: firstRepository,
+  };
+  const readiness = (stages: readonly string[], brief: typeof checked) =>
+    draftReleaseReadiness(
+      asCanonicalConfiguration(connectorCatalog(stages)),
+      brief,
+      undefined,
+      undefined,
+    ).readiness === "Ready"
+      ? "Ready"
+      : "Incomplete";
+  assert.deepEqual(
+    draftReleaseReadiness(
+      asCanonicalConfiguration(connectorCatalog(["deploy", "tests"])),
+      checked,
+      undefined,
+      undefined,
+    ),
+    { readiness: "Incomplete", fault: "BriefChecksReachConnectorWorkload" },
+  );
+  assert.equal(
+    readiness(["tests", "deploy"], checked),
+    "Ready",
+    "a first evaluator that is not a connector's, ahead of one that is",
+  );
+  assert.equal(
+    readiness(["deploy"], { ...checked, checks: [] }),
+    "Ready",
+    "no checks at all",
+  );
+});

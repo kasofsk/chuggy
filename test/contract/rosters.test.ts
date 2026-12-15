@@ -727,6 +727,8 @@ test("the refusal code roster is exhaustive over its union", () => {
     OverridesMoveDefinition: true,
     ApprovalAsWork: true,
     OverridesChangeApprovalRunner: true,
+    OverridesReachConnectorWorkload: true,
+    BriefChecksReachConnectorWorkload: true,
     ApprovalNotRunnable: true,
     ApprovalNotAnswerable: true,
   };

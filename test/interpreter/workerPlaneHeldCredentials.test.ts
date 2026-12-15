@@ -135,6 +135,8 @@ const requester: CredentialRequester = {
   ticket: asTicketId(1),
   task: asTaskId(2),
   taskKind: "Work",
+  personal: true,
+  overridden: false,
 };
 
 test("the file issuer serves a credential held for the requester's project as a bundle of its one file, read as it is asked", async () => {

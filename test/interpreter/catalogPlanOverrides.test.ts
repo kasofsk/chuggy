@@ -367,3 +367,77 @@ test("a selection naming a plan only its overrides define lands with the finaliz
     "without its overrides the plan is one the catalog does not hold",
   );
 });
+
+const deploying = {
+  runner: "Commands",
+  commands: ["./deploy.sh"],
+  authority: { credentials: ["chuggy.connector.deploy"] },
+} as const;
+
+const connectorCanonical = canonicalConfigurationOf({
+  ...catalog,
+  workloads: {
+    ...catalog.workloads,
+    deploy: deploying,
+    publish: {
+      ...agent("Publish it."),
+      authority: { credentials: ["chuggy.connector.deploy"] },
+    },
+  },
+  plans: {
+    ...catalog.plans,
+    shipping: [{ name: "deploy", evaluators: ["deploy"] }],
+  },
+});
+
+function connectorFaultOf(
+  overrides: ConfigurationOverrides | undefined,
+  selection?: ConfigurationSelection,
+): string {
+  const readiness = draftReleaseReadiness(
+    connectorCanonical,
+    brief,
+    undefined,
+    overrides,
+    selection,
+  );
+  return readiness.readiness === "Ready" ? "Ready" : readiness.fault;
+}
+
+test("overrides on a ticket whose work or plan runs a workload listing a connector's credential are refused", () => {
+  const reviewed: ConfigurationOverrides = {
+    workloads: { review: agent("Review it closely.") },
+  };
+  assert.equal(
+    connectorFaultOf(reviewed, { evaluation: "shipping" }),
+    "OverridesReachConnectorWorkload",
+    "an override of a workload the plan does not run",
+  );
+  assert.equal(
+    connectorFaultOf(
+      { plans: { extra: [{ name: "deploy", evaluators: ["deploy"] }] } },
+      { evaluation: "extra" },
+    ),
+    "OverridesReachConnectorWorkload",
+    "a plan an override adds running the connector workload",
+  );
+  assert.equal(
+    connectorFaultOf(reviewed, { work: "publish" }),
+    "OverridesReachConnectorWorkload",
+    "the connector workload selected as the work",
+  );
+});
+
+test("overrides are ready where the catalog runs no connector workload, or the ticket's work and plan run none, and a connector workload with no overrides stays the catalog's choice", () => {
+  const reviewed: ConfigurationOverrides = {
+    workloads: { review: agent("Review it closely.") },
+  };
+  assert.equal(faultOf(reviewed), "Ready", "a catalog with none");
+  assert.equal(
+    connectorFaultOf(reviewed),
+    "Ready",
+    "a selected work and plan running none",
+  );
+  assert.equal(connectorFaultOf(undefined, { work: "publish" }), "Ready");
+  assert.equal(connectorFaultOf({}, { evaluation: "shipping" }), "Ready");
+});

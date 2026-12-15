@@ -76,6 +76,12 @@ export function operationRefusalSamples(
     OverridesMoveDefinition: { type: "OverridesMoveDefinition" },
     ApprovalAsWork: { type: "ApprovalAsWork" },
     OverridesChangeApprovalRunner: { type: "OverridesChangeApprovalRunner" },
+    OverridesReachConnectorWorkload: {
+      type: "OverridesReachConnectorWorkload",
+    },
+    BriefChecksReachConnectorWorkload: {
+      type: "BriefChecksReachConnectorWorkload",
+    },
     ApprovalNotRunnable: { type: "ApprovalNotRunnable" },
     ApprovalNotAnswerable: { type: "ApprovalNotAnswerable" },
   };

@@ -1419,10 +1419,12 @@ function workerHeldCredentialsAnswer(
 /**
  * The credentials one attempt is served, resolved from the names it asks for
  * against the names its configuration listed, its grant and its project's
- * connectors. The grant, the listed names, the project, the repository its
- * input bundle pinned, its task's kind and its workload are what its own
- * bearer's reads found, so nothing the pod sends but the names it asks for is
- * weighed.
+ * connectors, a connector's name being held only from an attempt a member's
+ * personal runner claimed, of a ticket holding no overrides. The grant, the
+ * listed names, the project, the repository its input bundle pinned, its
+ * task's kind, its workload, its runner and its ticket's overrides are what its
+ * own bearer's reads found, so nothing the pod sends but the names it asks for
+ * is weighed.
  */
 function workerHeldCredentialsRoute(
   register: WorkerJobRegistrar,

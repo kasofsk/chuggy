@@ -2036,6 +2036,26 @@ function gatedNamed(name: string) {
   });
 }
 
+/** A catalog with the same entries and a Commands workload `deploy` listing a connector's credential, whose plans are `plans`, the default being `review`. */
+function connectorPlanned(plans: Readonly<Record<string, unknown>>) {
+  const catalog = JSON.parse(catalogPlanned(plans)) as {
+    readonly workloads: Readonly<Record<string, unknown>>;
+  };
+  return canonicalConfigurationOf({
+    ...catalog,
+    workloads: {
+      ...catalog.workloads,
+      deploy: {
+        runner: "Commands",
+        commands: ["./deploy.sh"],
+        authority: { credentials: ["chuggy.connector.deploy"] },
+      },
+    },
+  });
+}
+
+const shippingPlan = [...reviewPlan, { name: "ship", evaluators: ["deploy"] }];
+
 /** Each configuration and selection an initialization reads, the stage key it answers and the note beside it. */
 const checkStageNoteCases = [
   {
@@ -2070,6 +2090,26 @@ const checkStageNoteCases = [
     canonical: gatedCatalog,
     stage: undefined,
     note: 'Plan "review" commands no check stage, so a brief carrying checks is refused at release as BriefChecksUncommanded unless the ticket selects a plan that does: "gated".',
+  },
+  {
+    canonical: connectorPlanned({ review: reviewPlan, shipping: shippingPlan }),
+    selection: { evaluation: "shipping" },
+    stage: 2,
+    note: 'Under plan "shipping", a brief\'s checks would run in evaluation stage 2, counted from one, named "ship", whose workload lists a connector\'s credential, so a brief carrying checks is refused at release as BriefChecksReachConnectorWorkload.',
+  },
+  {
+    canonical: connectorPlanned({
+      review: reviewPlan,
+      shipping: shippingPlan,
+      gated: [...reviewPlan, { name: "tests", evaluators: ["tests"] }],
+    }),
+    stage: undefined,
+    note: 'Plan "review" commands no check stage, so a brief carrying checks is refused at release as BriefChecksUncommanded unless the ticket selects a plan that does: "gated".',
+  },
+  {
+    canonical: connectorPlanned({ review: reviewPlan, shipping: shippingPlan }),
+    stage: undefined,
+    note: 'Plan "review" commands no check stage, so a brief carrying checks is refused at release as BriefChecksUncommanded.',
   },
   {
     canonical: catalogPlanned({ review: reviewPlan }),
