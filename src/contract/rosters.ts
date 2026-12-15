@@ -174,6 +174,20 @@ export type WorkloadRunner = (typeof workloadRunners)[number];
 export const approvalRoles = ["Developer", "Admin"] as const;
 export type ApprovalRole = (typeof approvalRoles)[number];
 
+/**
+ * Why an approval whose workload shows a document has none to show: its
+ * evaluator never ran in an earlier stage of the work cycle, its latest run
+ * there did not pass with a result an attempt reported, or that run handed back
+ * no declared output at the document's path.
+ */
+export const evaluationApprovalShownAbsences = [
+  "EvaluatorNotRun",
+  "EvaluatorNotPassed",
+  "DocumentNotHandedBack",
+] as const;
+export type EvaluationApprovalShownAbsence =
+  (typeof evaluationApprovalShownAbsences)[number];
+
 /** What carries out a task: an agent the worker briefs, or the stage's own command lines. */
 export const briefingCarriers = ["Agent", "Commands"] as const;
 export type BriefingCarrier = (typeof briefingCarriers)[number];
@@ -972,11 +986,12 @@ export const agreementRequiredCode = "AgreementRequired";
 
 /**
  * What a resolution of a native action is answered with when nothing is accepted.
- * An agent or a session never answers an evaluation approval, a reader its approvers do not name may not, only that kind takes feedback, and its `Reject` needs some.
+ * An agent or a session never answers an evaluation approval, a reader its approvers do not name may not, one whose document is absent or too large to show is not approved, only that kind takes feedback, and its `Reject` needs some.
  */
 export const nativeActionAnswerRefusalCodes = [
   "ApproverNotAPerson",
   "NotAnApprover",
+  "ShownDocumentUnavailable",
   "FeedbackNotAsked",
   "RejectionWithoutFeedback",
 ] as const;

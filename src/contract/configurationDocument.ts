@@ -774,6 +774,17 @@ export const approvalApproversSchema = z
     "Developer is anyone holding the project's develop permit and Admin anyone holding its administer permit; a list names each principal who may answer, encoded as a ticket's creator is. Absent is Developer.",
   );
 
+/** The document an approval shows: one file an evaluator of an earlier stage hands back. */
+const approvalShowsSchema = z
+  .strictObject({
+    evaluator: configurationCatalogNameSchema,
+    document: z.string().min(1).max(artifactPathCharsMax),
+  })
+  .optional()
+  .describe(
+    "The document the approver is shown: the file named document that the workload named evaluator hands back, from its latest passing run in an earlier stage of the same work cycle. An approval whose document is absent or too large to show can be rejected and not approved. The importer also holds that evaluator runs in an earlier stage of every plan that runs the approval and is not OnChange, that document is among its handoffs, and that the catalog's outputs declare an output at document's path.",
+  );
+
 /** A workload a person answers: approve or reject a ticket's work, as one evaluator of a plan stage. */
 export const approvalWorkloadSchema = z.strictObject({
   runner: z.literal("Approval"),
@@ -785,6 +796,7 @@ export const approvalWorkloadSchema = z.strictObject({
     .regex(configurationPromptTextPattern)
     .optional()
     .describe("What the approver is shown to look at."),
+  shows: approvalShowsSchema,
 });
 
 /** One workload, which is one of the three runners. */

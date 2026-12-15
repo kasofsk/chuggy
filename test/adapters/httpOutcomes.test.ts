@@ -1238,3 +1238,22 @@ test("the heaviest landing queues a project's read answers are answered within w
   assert.ok(weighed <= chuggyToolLandingQueuesResponseBytesMax);
   assert.ok(weighed > chuggyToolResponseBytesMax);
 });
+
+test("an answer refused for what its approval shows is a conflict naming its code, beside a refused approver's forbidden", () => {
+  const shown = submissionResponse(partition, {
+    result: "AnswerRefused",
+    code: "ShownDocumentUnavailable",
+  });
+  assert.equal(shown.status, 409);
+  assert.equal(
+    (shown.body as { readonly error: { readonly code: string } }).error.code,
+    "ShownDocumentUnavailable",
+  );
+  assert.equal(
+    submissionResponse(partition, {
+      result: "AnswerRefused",
+      code: "NotAnApprover",
+    }).status,
+    403,
+  );
+});
