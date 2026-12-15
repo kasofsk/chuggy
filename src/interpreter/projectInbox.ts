@@ -24,6 +24,8 @@ import {
   nativeActionCallerOf,
   nativeActionsAnswerable,
 } from "./nativeActionAnswer.ts";
+import { evaluationApprovalsChangesRead } from "./evaluationApprovalChanges.ts";
+import type { HandoffContentPort } from "./finalizerPreparation.ts";
 import type { Principal } from "./principal.ts";
 import type { ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
@@ -80,6 +82,8 @@ export interface ProjectInboxPorts {
     OperationalReadStore,
     "ticketLatestExecutions"
   >;
+  /** Where an approval's change summary is drawn from. */
+  readonly handoffs?: HandoffContentPort;
 }
 
 function checkedProjectInboxQuery(query: ProjectInboxQuery): ProjectInboxQuery {
@@ -141,7 +145,11 @@ export function projectInbox(
         access,
         nativeActionCallerOf(principal, viaSession, viaToken),
         partition,
-        page.actions,
+        await evaluationApprovalsChangesRead(
+          ports.handoffs,
+          partition,
+          page.actions,
+        ),
       );
       return {
         result: "Authorized",

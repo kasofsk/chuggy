@@ -1,7 +1,8 @@
 /**
  * What an approval shows, read over a real server: the document the earlier
  * stage's command evaluator handed back, through every read that lists the
- * approval, or the reason it cannot be shown.
+ * approval, or the reason it cannot be shown; and where the change summary
+ * that same run handed back is, for an approval whose workload names one.
  */
 
 import assert from "node:assert/strict";
@@ -84,6 +85,21 @@ const catalog = canonicalConfigurationOf({
   ],
 });
 
+const changesPath = "changes.json";
+
+/** `catalog` with its approval naming a change summary its evaluator hands back beside the plan. */
+const changesCatalog = (() => {
+  const parsed = JSON.parse(catalog) as {
+    workloads: {
+      plan: { handoffs: string[] };
+      approval: { shows: { changes?: string } };
+    };
+  };
+  parsed.workloads.plan.handoffs.push(changesPath);
+  parsed.workloads.approval.shows.changes = changesPath;
+  return canonicalConfigurationOf(parsed);
+})();
+
 const release = {
   authoring: {
     ...plainAuthoring,
@@ -136,12 +152,13 @@ async function reported(
 async function asking(
   label: string,
   handoffs: readonly { path: string; digest: string; bytes: number }[],
+  configuration = catalog,
 ): Promise<{ readonly at: Showing; readonly plan: string }> {
   const project = await schedulerProject(
     rig,
     label,
     { tasks: 1 },
-    catalog,
+    configuration,
     undefined,
     undefined,
     release,
@@ -155,8 +172,8 @@ async function asking(
   return { at, plan };
 }
 
-/** What every read listing the ticket's open approval says it shows. */
-async function shownEverywhere(at: Showing) {
+/** Every read of the ticket's open approval: its ticket's, its project's and the inbox's lists, and what an answer to it is judged against. */
+async function askedEverywhere(at: Showing) {
   const native = postgresNativeReads(ingress);
   const partition = at.project.partition;
   const ticketActions =
@@ -174,11 +191,20 @@ async function shownEverywhere(at: Showing) {
     partition,
     only.action,
   );
-  const shown = [...ticketActions, ...listed, ...inbox].map(
-    (action) => action.approval?.shown,
-  );
-  shown.push(asked?.kind === "EvaluationApproval" ? asked.shown : undefined);
-  return shown;
+  return [
+    ...[...ticketActions, ...listed, ...inbox].map((action) => action.approval),
+    asked?.kind === "EvaluationApproval" ? asked : undefined,
+  ];
+}
+
+/** What every read of the ticket's open approval says it shows. */
+async function shownEverywhere(at: Showing) {
+  return (await askedEverywhere(at)).map((each) => each?.shown);
+}
+
+/** Where every read of the ticket's open approval says its change summary is. */
+async function changesAtEverywhere(at: Showing) {
+  return (await askedEverywhere(at)).map((each) => each?.changesAt);
 }
 
 test("an approval shows the document its earlier stage's evaluator handed back, through every read", async () => {
@@ -201,4 +227,45 @@ test("an approval whose evaluator handed nothing back names the document's absen
     await shownEverywhere(at),
     Array(4).fill({ shown: "Absent", absence: "DocumentNotHandedBack" }),
   );
+});
+
+test("an approval naming a change summary locates the handoff the run it shows holds there, through every read", async () => {
+  const summary = schedulerArtifact(changesPath, 40);
+  const { at, plan } = await asking(
+    "changes-located",
+    [schedulerArtifact("plan.txt", 5), summary],
+    changesCatalog,
+  );
+  const located = await changesAtEverywhere(at);
+  assert.equal(located.length, 4);
+  for (const each of located) {
+    assert.ok(each?.at === "Artifact", "the summary is located");
+    assert.equal(each.artifact.execution, plan);
+    assert.equal(each.artifact.path, changesPath);
+    assert.equal(each.artifact.digest, summary.digest);
+    assert.equal(each.artifact.bytes, 40);
+    assert.ok(each.artifact.attempt.length > 0, "the attempt is named");
+  }
+});
+
+test("an approval naming a change summary its run did not hand back locates it Absent, and its document is still shown", async () => {
+  const { at } = await asking(
+    "changes-absent",
+    [schedulerArtifact("plan.txt", 5)],
+    changesCatalog,
+  );
+  assert.deepEqual(
+    await changesAtEverywhere(at),
+    Array(4).fill({ at: "Absent" }),
+  );
+  for (const each of await shownEverywhere(at))
+    assert.equal(each?.shown, "Document");
+});
+
+test("an approval naming no change summary locates none", async () => {
+  const { at } = await asking("changes-unnamed", [
+    schedulerArtifact("plan.txt", 5),
+    schedulerArtifact(changesPath, 40),
+  ]);
+  assert.deepEqual(await changesAtEverywhere(at), Array(4).fill(undefined));
 });

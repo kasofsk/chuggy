@@ -252,8 +252,11 @@ function handoffsCatalog(handoffs: unknown): object {
 }
 
 /** A catalog whose approval, a stage after the commands workload handing back plan.txt, shows `shows`. */
-function showsCatalog(shows: unknown): object {
-  const handing = handoffsCatalog(["plan.txt"]) as {
+function showsCatalog(
+  shows: unknown,
+  handoffs: readonly string[] = ["plan.txt"],
+): object {
+  const handing = handoffsCatalog(handoffs) as {
     readonly workloads: object;
   };
   return {
@@ -288,6 +291,10 @@ function declared(declaredConfiguration: unknown, name = "declared"): unknown {
 const shapes: readonly unknown[] = [
   configuration,
   showsCatalog({ evaluator: "plan", document: "plan.txt" }),
+  showsCatalog(
+    { evaluator: "plan", document: "plan.txt", changes: "changes.json" },
+    ["plan.txt", "changes.json"],
+  ),
   {
     ...configuration,
     practices: ["RegressionCoverage", "AcceptanceCriteria"],
@@ -754,6 +761,9 @@ const refusedShapes: readonly (readonly [unknown, string])[] = [
     { evaluator: "-plan", document: "plan.txt" },
     { evaluator: "plan", document: "p".repeat(257) },
     { evaluator: "plan", document: "plan.txt", extra: true },
+    { evaluator: "plan", document: "plan.txt", changes: "" },
+    { evaluator: "plan", document: "plan.txt", changes: "c".repeat(257) },
+    { evaluator: "plan", document: "plan.txt", changes: 1 },
     "plan.txt",
   ].map(
     (shows) =>
@@ -797,6 +807,16 @@ test("a file whose shape the import refuses the schema refuses", () => {
 const heldRules: readonly (readonly [unknown, string])[] = [
   [
     declared(showsCatalog({ evaluator: "plan", document: "other.txt" })),
+    "ConfigurationInvalid:ApprovalShowsUnhanded",
+  ],
+  [
+    declared(
+      showsCatalog({
+        evaluator: "plan",
+        document: "plan.txt",
+        changes: "changes.json",
+      }),
+    ),
     "ConfigurationInvalid:ApprovalShowsUnhanded",
   ],
   [

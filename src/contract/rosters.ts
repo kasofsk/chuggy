@@ -188,6 +188,45 @@ export const evaluationApprovalShownAbsences = [
 export type EvaluationApprovalShownAbsence =
   (typeof evaluationApprovalShownAbsences)[number];
 
+/** What a change summary says a change does to one subject; `Delete` and `Replace` are what make it destructive. */
+export const changeSummaryEffects = [
+  "Create",
+  "Update",
+  "Delete",
+  "Replace",
+] as const;
+export type ChangeSummaryEffect = (typeof changeSummaryEffects)[number];
+
+/**
+ * Which rule a change summary that is not read failed: its size, its encoding
+ * and syntax, a key it has no place for, its version, its shape, how many
+ * changes it holds, a subject, an effect, or a pair it holds twice.
+ */
+export const changeSummaryRules = [
+  "BytesOverBound",
+  "NotJson",
+  "KeyUnknown",
+  "VersionUnknown",
+  "ShapeInvalid",
+  "ChangesOverBound",
+  "SubjectInvalid",
+  "EffectUnknown",
+  "ChangeRepeated",
+] as const;
+export type ChangeSummaryRule = (typeof changeSummaryRules)[number];
+
+/**
+ * Why an approval's change summary is unreadable: a rule the document failed,
+ * or `ContentUnverified`, where the stored bytes are not the ones its run
+ * recorded.
+ */
+export const evaluationApprovalChangesUnreadables = [
+  ...changeSummaryRules,
+  "ContentUnverified",
+] as const;
+export type EvaluationApprovalChangesUnreadable =
+  (typeof evaluationApprovalChangesUnreadables)[number];
+
 /** What carries out a task: an agent the worker briefs, or the stage's own command lines. */
 export const briefingCarriers = ["Agent", "Commands"] as const;
 export type BriefingCarrier = (typeof briefingCarriers)[number];

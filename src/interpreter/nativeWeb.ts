@@ -48,11 +48,19 @@ import {
   nativeActionAnswerer,
   nativeActionCallerOf,
   nativeActionFeedbackRefusal,
+  nativeActionJudged,
   nativeActionShownRefusal,
   nativeActionsAnswerable,
   type NativeActionAsked,
+  type NativeActionCaller,
 } from "./nativeActionAnswer.ts";
 import type { EvaluationApprovalShown } from "./evaluationApprovalShown.ts";
+import {
+  evaluationApprovalsChangesRead,
+  type EvaluationApprovalChangesAt,
+  type EvaluationApprovalChangesRead,
+} from "./evaluationApprovalChanges.ts";
+import type { HandoffContentPort } from "./finalizerPreparation.ts";
 import { assertNever } from "../domain/assertNever.ts";
 import type { ApprovalApprovers } from "../contract/workloadConfiguration.ts";
 import { phaseTags, type Phase } from "../domain/phase.ts";
@@ -484,7 +492,12 @@ export interface TicketNativeActionAsked {
 }
 
 /** One open action as a caller reads it: what it asks, and whether that caller may answer it. */
-export interface TicketNativeAction extends TicketNativeActionAsked {
+export interface TicketNativeAction extends Omit<
+  TicketNativeActionAsked,
+  "approval"
+> {
+  /** What an `EvaluationApproval` asks, with what its change summary says in place of where it is. */
+  readonly approval?: EvaluationApprovalChangesRead<EvaluationApprovalAsked>;
   readonly answerable: boolean;
 }
 
@@ -492,8 +505,9 @@ export interface TicketNativeAction extends TicketNativeActionAsked {
  * What an evaluation approval asks a person, and what an answer to it is
  * authorized against: the execution it stands for, where that execution
  * stands in the ticket's evaluation, its workload's instructions and
- * approvers as the ticket was released with them, and the document it shows
- * where that workload shows one.
+ * approvers as the ticket was released with them, the document it shows
+ * where that workload shows one, and where the change summary of the run it
+ * shows is where that workload names one, which a read answers what it says.
  */
 export interface EvaluationApprovalAsked {
   readonly execution: ExecutionId;
@@ -505,6 +519,7 @@ export interface EvaluationApprovalAsked {
   readonly instructions?: string;
   readonly approvers: ApprovalApprovers;
   readonly shown?: EvaluationApprovalShown;
+  readonly changesAt?: EvaluationApprovalChangesAt;
 }
 
 /** The same action listed across a project, where the ticket is not the path. */
@@ -1562,9 +1577,10 @@ async function nativeSubmitPlanRefusal(
     : undefined;
 }
 
-/** What a resolution's submission reads to decide who may give it: the action it names. */
+/** What a resolution's submission reads to decide who may give it: the action it names, and the store its change summary is drawn from. */
 interface NativeSubmitAnswers {
   readonly reads: Pick<NativeReadStore, "nativeActionAsked">;
+  readonly handoffs: HandoffContentPort | undefined;
 }
 
 /**
@@ -1602,10 +1618,15 @@ async function nativeSubmitAuthority(
   if (answerer.answerer === "NotFound") return { result: "NotFound" };
   if (answerer.answerer === "Refused")
     return { result: "AnswerRefused", code: answerer.code };
-  const shown = nativeActionShownRefusal(asked, command.resolution);
+  const judged = await nativeActionJudged(
+    answers.handoffs,
+    submission.partition,
+    asked,
+  );
+  const shown = nativeActionShownRefusal(judged, command.resolution);
   if (shown !== undefined) return { result: "AnswerRefused", code: shown };
   const feedback = nativeActionFeedbackRefusal(
-    asked.kind,
+    judged.kind,
     command.resolution,
     command.feedback,
   );
@@ -1918,10 +1939,29 @@ function nativeRunEvidenceMethods(
   };
 }
 
+/** How actions are read for a caller: each approval's change summary read, and whether the caller may answer each. */
+function nativeActionsReader(
+  access: ProjectAccess,
+  handoffs: HandoffContentPort | undefined,
+) {
+  return async <Action extends TicketNativeActionAsked>(
+    caller: NativeActionCaller,
+    partition: Partition,
+    actions: readonly Action[],
+  ) =>
+    nativeActionsAnswerable(
+      access,
+      caller,
+      partition,
+      await evaluationApprovalsChangesRead(handoffs, partition, actions),
+    );
+}
+
 /** The ticket reads, each reauthorizing before it reaches the projection, and each action read saying whether its caller may answer. */
 function nativeTicketMethods(
   access: ProjectAccess,
   reads: NativeReadStore,
+  handoffs: HandoffContentPort | undefined,
 ): Pick<
   NativeWeb,
   | "ticket"
@@ -1929,6 +1969,7 @@ function nativeTicketMethods(
   | "nativeActions"
   | "ticketNativeActionHistory"
 > {
+  const actionsRead = nativeActionsReader(access, handoffs);
   return {
     ticket: authorizedProjectRead(access, (partition, ticket) =>
       reads.ticket(partition, ticket),
@@ -1953,8 +1994,7 @@ function nativeTicketMethods(
       const actions = await reads.ticketNativeActions(partition, ticket);
       return actions === undefined
         ? undefined
-        : nativeActionsAnswerable(
-            access,
+        : actionsRead(
             nativeActionCallerOf(principal, viaSession, viaToken),
             partition,
             actions,
@@ -1977,8 +2017,7 @@ function nativeTicketMethods(
         result: "Authorized",
         value: {
           ...page,
-          actions: await nativeActionsAnswerable(
-            access,
+          actions: await actionsRead(
             nativeActionCallerOf(principal, viaSession, viaToken),
             partition,
             page.actions,
@@ -2730,6 +2769,7 @@ function nativeProjectionMethods(
   access: ProjectAccess,
   reads: NativeReadStore,
   operationalReads?: OperationalReadStore,
+  handoffs?: HandoffContentPort,
 ): Pick<
   NativeWeb,
   | "operation"
@@ -2765,7 +2805,7 @@ function nativeProjectionMethods(
           }
         : read;
     },
-    ...nativeTicketMethods(access, reads),
+    ...nativeTicketMethods(access, reads, handoffs),
   };
 }
 
@@ -2798,12 +2838,23 @@ function nativeDeskMethods(
   inbox: OperationInbox,
   backlog: ExecutionBacklogGuard,
   authoring: AuthoringStore,
-  desk: { readonly operationalReads: OperationalReadStore | undefined },
+  desk: {
+    readonly operationalReads: OperationalReadStore | undefined;
+    readonly handoffs: HandoffContentPort | undefined;
+  },
 ): Pick<NativeWeb, "submit" | "cancel"> &
   ReturnType<typeof nativeProjectionMethods> {
   return {
-    submit: nativeSubmitMethod(access, inbox, backlog, authoring, { reads }),
-    ...nativeProjectionMethods(access, reads, desk.operationalReads),
+    submit: nativeSubmitMethod(access, inbox, backlog, authoring, {
+      reads,
+      handoffs: desk.handoffs,
+    }),
+    ...nativeProjectionMethods(
+      access,
+      reads,
+      desk.operationalReads,
+      desk.handoffs,
+    ),
     cancel: nativeCancelMethod(access, reads, inbox),
   };
 }
@@ -2828,6 +2879,7 @@ export function nativeWeb(
   projectArtifacts?: ProjectArtifactPort,
   projectArtifactMinting?: ProjectArtifactMinting,
   epics?: EpicStore,
+  handoffs?: HandoffContentPort,
 ): NativeWeb {
   return {
     ...nativeEpicMethods(access, epics),
@@ -2855,6 +2907,7 @@ export function nativeWeb(
     ),
     ...nativeDeskMethods(access, reads, inbox, backlog, authoring, {
       operationalReads,
+      handoffs,
     }),
     notifications: authorizedProjectValue(access, (partition, cursor) =>
       notifications.read(partition, checkedNotificationCursor(cursor)),

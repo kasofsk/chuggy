@@ -205,7 +205,10 @@ import {
   ticketLandingReads,
   type TicketLandingReads,
 } from "../interpreter/ticketLandings.ts";
-import type { ProjectArtifactPort } from "../interpreter/finalizerPreparation.ts";
+import type {
+  HandoffContentPort,
+  ProjectArtifactPort,
+} from "../interpreter/finalizerPreparation.ts";
 import { gitCommitAncestry } from "../adapters/git/gitCommitAncestry.ts";
 import { systemPacing } from "../adapters/runtime/systemPacing.ts";
 import { actionReachAncestry } from "../interpreter/actionReachAncestry.ts";
@@ -440,8 +443,9 @@ function nativeProjectInbox(
   pools: NativePools,
   access: ProjectAccess,
   usageResume: TicketUsageResumeBounds | undefined,
+  handoffs: HandoffContentPort,
 ): ProjectInbox {
-  return composeProjectInbox(pools.pool, access, usageResume);
+  return composeProjectInbox(pools.pool, access, usageResume, handoffs);
 }
 
 /** The server's default limits, but for the largest project artifact upload, which `nativeArtifacts` reads. */
@@ -1558,7 +1562,7 @@ async function main(): Promise<void> {
     nativePersonalRunners(pool, access),
     composeThreadLimits(pool, access, authenticationConfig.issuer),
     composeMemberChat(pool, access, threads),
-    nativeProjectInbox(pools, access, usageResume),
+    nativeProjectInbox(pools, access, usageResume, artifacts),
     postgresAgentAccounts(pool),
     runnerReleasesPinned(),
     nativeLandingQueues(pools, access),
