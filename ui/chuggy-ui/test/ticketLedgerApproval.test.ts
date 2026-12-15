@@ -235,6 +235,11 @@ const asked: NativeActionResponse = {
     generation: 1,
     evaluator: 1,
     approvers: "Admin",
+    rule: {
+      inForce: "Workload",
+      because: "NoDestructiveRule",
+      approvers: "Admin",
+    },
   },
 };
 

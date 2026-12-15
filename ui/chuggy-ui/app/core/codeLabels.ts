@@ -1002,6 +1002,8 @@ export function mutationRefusalLabel(code: MutationRefusalCode): Copy {
       return { id: "codes-mutation-not-an-approver" };
     case "ShownDocumentUnavailable":
       return { id: "codes-mutation-shown-document-unavailable" };
+    case "ChangesUnclassified":
+      return { id: "codes-mutation-changes-unclassified" };
     case "FeedbackNotAsked":
       return { id: "codes-mutation-feedback-not-asked" };
     case "RejectionWithoutFeedback":
@@ -1024,6 +1026,8 @@ export function mutationDeferralLabel(code: string): Copy {
       return { id: "codes-deferral-mailbox-full" };
     case "MailboxUnavailable":
       return { id: "codes-deferral-mailbox-unavailable" };
+    case "ApprovalRuleUnavailable":
+      return { id: "codes-deferral-approval-rule-unavailable" };
     case undefined:
       return { id: "codes-deferral-unknown", args: { code } };
   }

@@ -240,11 +240,13 @@ export interface CodesCopy {
   readonly "codes-mutation-approver-not-a-person": Record<never, never>;
   readonly "codes-mutation-not-an-approver": Record<never, never>;
   readonly "codes-mutation-shown-document-unavailable": Record<never, never>;
+  readonly "codes-mutation-changes-unclassified": Record<never, never>;
   readonly "codes-mutation-feedback-not-asked": Record<never, never>;
   readonly "codes-mutation-rejection-without-feedback": Record<never, never>;
   readonly "codes-deferral-dispatch-backlog": Record<never, never>;
   readonly "codes-deferral-mailbox-full": Record<never, never>;
   readonly "codes-deferral-mailbox-unavailable": Record<never, never>;
+  readonly "codes-deferral-approval-rule-unavailable": Record<never, never>;
   readonly "codes-deferral-unknown": {
     readonly code: unknown;
   };

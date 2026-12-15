@@ -89,6 +89,7 @@ sentences-mutation-skips-evaluations = Partial plan needs { -role-admin(form: "a
 sentences-mutation-approver-not-a-person = { -approval(case: "upper") } answered by a person only
 sentences-mutation-not-an-approver = Not among this { -approval }'s approvers
 sentences-mutation-shown-document-unavailable = Its document cannot be shown · Reject it instead
+sentences-mutation-changes-unclassified = What it changes cannot be read · Reject it instead
 sentences-mutation-feedback-not-asked = Only { -evaluation(form: "a") } { -approval } takes feedback
 sentences-mutation-feedback-missing = Rejecting needs feedback · Say what to change
 sentences-draft-changed = { -draft(case: "upper") } changed · Submit again
@@ -98,6 +99,7 @@ sentences-draft-deletion-not-editable = { -draft(case: "upper") } closed
 sentences-deferral-dispatch-backlog = { -dispatch(case: "upper") } queue full
 sentences-deferral-mailbox-full = { -project(case: "upper") } queue full
 sentences-deferral-mailbox-unavailable = { -project(case: "upper") } unreachable
+sentences-deferral-approval-rule-unavailable = Who may answer cannot be read yet
 sentences-deferral-unknown = Unknown reason ({ $code })
 
 ## Why a submission did not get through.

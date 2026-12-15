@@ -521,6 +521,8 @@ export function submissionResponse(
       );
     case "AnswerRefused":
       return nativeActionAnswerRefusalResponse(result.code);
+    case "ApprovalRuleUnavailable":
+      return retry(503, authorityRetryAfterSeconds, "ApprovalRuleUnavailable");
     case "Authorized":
       return acceptedResponse(partition, result.acceptance);
     default:
@@ -546,7 +548,7 @@ function nativeActionAnswerRefusalResponse(
         403,
         nativeHttpError(
           code,
-          "The approval's approvers, as the ticket was released with them, do not name you.",
+          "The approvers of the approval's rule in force, as the ticket was released with them, do not name you.",
         ),
       );
     case "ShownDocumentUnavailable":
@@ -555,6 +557,14 @@ function nativeActionAnswerRefusalResponse(
         nativeHttpError(
           code,
           "The approval's document is absent or too large to show, so it may be rejected and not approved.",
+        ),
+      );
+    case "ChangesUnclassified":
+      return response(
+        409,
+        nativeHttpError(
+          code,
+          "The approval's destructive rule is in force and its change summary is absent or unreadable, so the change cannot be classified: it may be rejected and not approved.",
         ),
       );
     case "FeedbackNotAsked":

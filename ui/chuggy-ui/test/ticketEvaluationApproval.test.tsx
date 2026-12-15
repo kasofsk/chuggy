@@ -116,6 +116,11 @@ function asking(
       evaluator,
       instructions,
       approvers: "Developer",
+      rule: {
+        inForce: "Workload",
+        because: "NoDestructiveRule",
+        approvers: "Developer",
+      },
     },
     ...over,
   };

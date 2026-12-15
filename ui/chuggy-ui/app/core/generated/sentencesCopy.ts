@@ -129,6 +129,7 @@ export interface SentencesCopy {
     never,
     never
   >;
+  readonly "sentences-mutation-changes-unclassified": Record<never, never>;
   readonly "sentences-mutation-feedback-not-asked": Record<never, never>;
   readonly "sentences-mutation-feedback-missing": Record<never, never>;
   readonly "sentences-draft-changed": Record<never, never>;
@@ -138,6 +139,7 @@ export interface SentencesCopy {
   readonly "sentences-deferral-dispatch-backlog": Record<never, never>;
   readonly "sentences-deferral-mailbox-full": Record<never, never>;
   readonly "sentences-deferral-mailbox-unavailable": Record<never, never>;
+  readonly "sentences-deferral-approval-rule-unavailable": Record<never, never>;
   readonly "sentences-deferral-unknown": {
     readonly code: unknown;
   };

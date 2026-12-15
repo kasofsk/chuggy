@@ -753,10 +753,10 @@ interface EvaluationApprovalPending {
 }
 
 /**
- * What an evaluation approval asks, its instructions and approvers read out of
- * the configuration its execution was registered under, with the overrides
- * and selection its ticket was released with, which is where the release read
- * them; and, where that workload shows a document, where the plan so read
+ * What an evaluation approval asks, its instructions, approvers and
+ * destructive rule read out of the configuration its execution was registered
+ * under, with the overrides and selection its ticket was released with, which
+ * is where the release read them; and, where that workload shows a document, where the plan so read
  * runs the evaluator it names.
  */
 function evaluationApprovalPending(
@@ -795,6 +795,9 @@ function evaluationApprovalPending(
       ? {}
       : { instructions: task.workload.instructions }),
     approvers: approvalWorkloadApprovers(task.workload),
+    ...(task.workload.destructive === undefined
+      ? {}
+      : { destructive: { approvers: task.workload.destructive.approvers } }),
   };
   const shows = task.workload.shows;
   if (shows === undefined) return { action: row.action, asked };
@@ -1646,6 +1649,9 @@ async function nativeReadsActionAsked(
   return {
     kind,
     approvers: approval.approvers,
+    ...(approval.destructive === undefined
+      ? {}
+      : { destructive: approval.destructive }),
     ...(approval.shown === undefined ? {} : { shown: approval.shown }),
     ...(approval.changesAt === undefined
       ? {}

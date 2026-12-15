@@ -143,13 +143,14 @@ export type WorkloadConfiguration = Readonly<Record<string, unknown>> & {
   readonly outputs?: unknown;
 };
 
-/** Why a catalog is not ready: its shape or a stage's name, an entry still named by path, a name it lacks, an approval showing what it cannot, an approval as its default work, or a workload's placement. */
+/** Why a catalog is not ready: its shape or a stage's name, an entry still named by path, a name it lacks, an approval showing what it cannot, an approval with a destructive rule and no change summary to apply it to, an approval as its default work, or a workload's placement. */
 export type WorkloadConfigurationFault =
   | "ReleaseShapeInvalid"
   | EvaluationPlanStageNameFault
   | "WorkloadUnresolved"
   | "CatalogNameUnknown"
   | "ApprovalShowsUnhanded"
+  | "ApprovalDestructiveUnsummarized"
   | "ApprovalAsWork"
   | "WorkloadPlacementInvalid";
 
@@ -289,6 +290,19 @@ function workloadConfigurationShowsHanded(
   );
 }
 
+/** Whether every approval with a destructive rule names the change summary that rule is decided by. */
+function workloadConfigurationDestructiveSummarized(
+  configuration: ParsedCatalog,
+): boolean {
+  return Object.values(configuration.workloads).every(
+    (workload) =>
+      typeof workload === "string" ||
+      workload.runner !== "Approval" ||
+      workload.destructive === undefined ||
+      workload.shows?.changes !== undefined,
+  );
+}
+
 /** The fault a catalog's shape earns: its first issue's, which is a stage name's own where it names one. */
 function workloadConfigurationShapeFault(
   issues: readonly z.core.$ZodIssue[],
@@ -312,7 +326,8 @@ function workloadPlacementSingular(workload: Workload): boolean {
  * Whether one parsed document is a ready catalog, and the first fault where it
  * is not. The order is the order a reader fixes them in: the shape, then what
  * an import still has to read, then the names, then what each approval shows,
- * then the default work, then each workload's placement.
+ * then whether each destructive rule has a summary to decide it, then the
+ * default work, then each workload's placement.
  */
 export function workloadConfigurationReadiness(
   value: unknown,
@@ -336,6 +351,11 @@ export function workloadConfigurationReadiness(
     return { readiness: "Incomplete", fault: "CatalogNameUnknown" };
   if (!workloadConfigurationShowsHanded(parsed.data))
     return { readiness: "Incomplete", fault: "ApprovalShowsUnhanded" };
+  if (!workloadConfigurationDestructiveSummarized(parsed.data))
+    return {
+      readiness: "Incomplete",
+      fault: "ApprovalDestructiveUnsummarized",
+    };
   const work = parsed.data.workloads[parsed.data.defaults.work];
   if (typeof work !== "string" && work?.runner === "Approval")
     return { readiness: "Incomplete", fault: "ApprovalAsWork" };

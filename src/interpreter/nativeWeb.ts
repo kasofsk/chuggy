@@ -45,6 +45,7 @@ import type {
   ResumePoint,
 } from "../contract/rosters.ts";
 import {
+  nativeActionAccessOnce,
   nativeActionAnswerer,
   nativeActionCallerOf,
   nativeActionFeedbackRefusal,
@@ -61,6 +62,10 @@ import {
   type EvaluationApprovalChangesRead,
 } from "./evaluationApprovalChanges.ts";
 import type { HandoffContentPort } from "./finalizerPreparation.ts";
+import type {
+  EvaluationApprovalDestructive,
+  EvaluationApprovalRule,
+} from "./evaluationApprovalRule.ts";
 import { assertNever } from "../domain/assertNever.ts";
 import type { ApprovalApprovers } from "../contract/workloadConfiguration.ts";
 import { phaseTags, type Phase } from "../domain/phase.ts";
@@ -496,8 +501,10 @@ export interface TicketNativeAction extends Omit<
   TicketNativeActionAsked,
   "approval"
 > {
-  /** What an `EvaluationApproval` asks, with what its change summary says in place of where it is. */
-  readonly approval?: EvaluationApprovalChangesRead<EvaluationApprovalAsked>;
+  /** What an `EvaluationApproval` asks, with what its change summary says in place of where it is, and the rule it is answered under. */
+  readonly approval?: EvaluationApprovalChangesRead<EvaluationApprovalAsked> & {
+    readonly rule: EvaluationApprovalRule;
+  };
   readonly answerable: boolean;
 }
 
@@ -505,9 +512,10 @@ export interface TicketNativeAction extends Omit<
  * What an evaluation approval asks a person, and what an answer to it is
  * authorized against: the execution it stands for, where that execution
  * stands in the ticket's evaluation, its workload's instructions and
- * approvers as the ticket was released with them, the document it shows
- * where that workload shows one, and where the change summary of the run it
- * shows is where that workload names one, which a read answers what it says.
+ * approvers as the ticket was released with them, its destructive rule
+ * where that workload has one, the document it shows where that workload
+ * shows one, and where the change summary of the run it shows is where that
+ * workload names one, which a read answers what it says.
  */
 export interface EvaluationApprovalAsked {
   readonly execution: ExecutionId;
@@ -518,6 +526,7 @@ export interface EvaluationApprovalAsked {
   readonly evaluator: number;
   readonly instructions?: string;
   readonly approvers: ApprovalApprovers;
+  readonly destructive?: EvaluationApprovalDestructive;
   readonly shown?: EvaluationApprovalShown;
   readonly changesAt?: EvaluationApprovalChangesAt;
 }
@@ -816,6 +825,8 @@ export type NativeSubmissionResult =
       readonly result: "AnswerRefused";
       readonly code: NativeActionAnswerRefusalCode;
     }
+  /** A resolution of an approval whose rule in force turns on a change summary the artifact store could not be asked for: no refusal, so asking again may be accepted. */
+  | { readonly result: "ApprovalRuleUnavailable" }
   | { readonly result: "Authorized"; readonly acceptance: Accepted };
 
 export type NativeCancellation =
@@ -1585,7 +1596,7 @@ interface NativeSubmitAnswers {
 
 /**
  * The authority a submission is accepted under, or what it is answered instead.
- * A resolution of an action the project holds is held to who may answer that action and to the feedback it takes; any other submission asks the access its command names.
+ * A resolution of an action the project holds is held to who may answer that action under its rule in force and to the feedback it takes; any other submission asks the access its command names; an approval's change summary is drawn only for a caller who reads the project.
  */
 async function nativeSubmitAuthority(
   access: ProjectAccess,
@@ -1609,20 +1620,29 @@ async function nativeSubmitAuthority(
     );
     return authority === undefined ? { result: "NotFound" } : { authority };
   }
-  const answerer = await nativeActionAnswerer(
-    access,
-    nativeActionCallerOf(principal, submission.viaSession, submission.viaToken),
-    submission.partition,
-    asked,
-  );
-  if (answerer.answerer === "NotFound") return { result: "NotFound" };
-  if (answerer.answerer === "Refused")
-    return { result: "AnswerRefused", code: answerer.code };
+  const once = nativeActionAccessOnce(access);
+  if (
+    asked.kind === "EvaluationApproval" &&
+    (await once.authorize(principal, submission.partition, "Read")) ===
+      undefined
+  )
+    return { result: "NotFound" };
   const judged = await nativeActionJudged(
     answers.handoffs,
     submission.partition,
     asked,
   );
+  const answerer = await nativeActionAnswerer(
+    once,
+    nativeActionCallerOf(principal, submission.viaSession, submission.viaToken),
+    submission.partition,
+    judged,
+  );
+  if (answerer.answerer === "NotFound") return { result: "NotFound" };
+  if (answerer.answerer === "RuleUnknown")
+    return { result: "ApprovalRuleUnavailable" };
+  if (answerer.answerer === "Refused")
+    return { result: "AnswerRefused", code: answerer.code };
   const shown = nativeActionShownRefusal(judged, command.resolution);
   if (shown !== undefined) return { result: "AnswerRefused", code: shown };
   const feedback = nativeActionFeedbackRefusal(

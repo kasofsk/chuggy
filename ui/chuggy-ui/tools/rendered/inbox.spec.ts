@@ -76,6 +76,11 @@ const inboxEntries = [
           instructions:
             "Read every changed page of the release notes against the tickets it names before passing it",
           approvers: "Developer",
+          rule: {
+            inForce: "Workload",
+            because: "NoDestructiveRule",
+            approvers: "Developer",
+          },
         },
       },
     ],
