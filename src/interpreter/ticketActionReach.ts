@@ -44,7 +44,11 @@ import {
   type ActionReachMark,
   type ActionReachNewest,
 } from "./actionReach.ts";
-import type { ActionReachAncestry } from "./actionReachAncestry.ts";
+import {
+  actionReachAncestryAnswer,
+  type ActionReachAncestry,
+  type ActionReachAncestryReading,
+} from "./actionReachAncestry.ts";
 import { authorizedProjectRead } from "./authorizedProject.ts";
 import type { CommitAncestry } from "./commitAncestry.ts";
 import type {
@@ -157,34 +161,25 @@ export interface TicketActionReachPorts {
 }
 
 /** What one read holds while it gathers: where its ticket landed, the questions it may still put, and its time, `bound` resolving as it passes. */
-interface TicketActionReachReading {
+interface TicketActionReachReading extends ActionReachAncestryReading {
   readonly partition: Partition;
   readonly landed: TicketLandedAt;
-  readonly bound: Promise<"Unknown">;
-  asksLeft: number;
-  timePassed: boolean;
 }
 
 /** The most turns one action's reading takes: a question for each commit it may weigh, the read of its earlier successes, and the turn that marks. */
 const ticketActionReachTurnsMax = actionReachEarlierSuccessesMax + 4;
 
-/** One commit's answer for this read: what is kept, else what asking came to inside the read's bounds, else `Unknown`. */
-async function ticketActionReachAnswer(
+/** One commit's answer for this read. */
+function ticketActionReachAnswer(
   ports: TicketActionReachPorts,
   reading: TicketActionReachReading,
   tip: GitObjectId,
 ): Promise<CommitAncestry> {
-  const question = {
+  return actionReachAncestryAnswer(ports.ancestry, reading, {
     repository: reading.landed.repository,
     candidate: reading.landed.commit,
     tip,
-  };
-  const decided = ports.ancestry.decided(question);
-  if (decided !== undefined) return decided;
-  if (reading.timePassed || reading.asksLeft < 1) return "Unknown";
-  const asked = ports.ancestry.ask(question);
-  if (asked.put) reading.asksLeft -= 1;
-  return Promise.race([asked.answer, reading.bound]);
+  });
 }
 
 /** Reads one action's mark, gathering what the reading asks for until it has one. */

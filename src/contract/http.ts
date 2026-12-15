@@ -689,6 +689,7 @@ export const nativeHttpRoutes = {
   chatThreadHide: `${nativeHttpBasePath}/tenants/:tenant/chat/threads/:session/hide`,
   chatThreadLive: `${nativeHttpBasePath}/tenants/:tenant/chat/threads/:session/live`,
   chatThreadTurnStop: `${nativeHttpBasePath}/tenants/:tenant/chat/threads/:session/turns/:turn/stop`,
+  actionApprovals: `${nativeHttpBasePath}/tenants/:tenant/projects/:project/actions/:action/approvals/:commit`,
   actionReports: `${nativeHttpBasePath}/tenants/:tenant/projects/:project/actions/:action/reports`,
   drafts: `${nativeHttpBasePath}/tenants/:tenant/projects/:project/drafts`,
   draftInitialization: `${nativeHttpBasePath}/tenants/:tenant/projects/:project/draft-initializations/:revision`,

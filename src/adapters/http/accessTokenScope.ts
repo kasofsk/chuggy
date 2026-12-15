@@ -58,6 +58,7 @@ export const accessTokenRouteClasses = {
   installation: "Public",
   runnerReleases: "Public",
   personalRunnerRegistrations: "Public",
+  actionApprovals: "Public",
   actionReports: "Public",
   projects: refusedReadWrite,
   projectDeletion: refusedReadRemove,

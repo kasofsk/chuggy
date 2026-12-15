@@ -84,6 +84,27 @@ export interface ActionReachAncestry {
   ask(question: CommitAncestryQuestion): ActionReachAncestryAsked;
 }
 
+/** What one read may still spend: the questions it may put and its time, `bound` resolving as it passes. */
+export interface ActionReachAncestryReading {
+  readonly bound: Promise<"Unknown">;
+  asksLeft: number;
+  timePassed: boolean;
+}
+
+/** One question's answer for a read: what is kept, else what asking came to inside the read's bounds, else `Unknown`. */
+export async function actionReachAncestryAnswer(
+  ancestry: ActionReachAncestry,
+  reading: ActionReachAncestryReading,
+  question: CommitAncestryQuestion,
+): Promise<CommitAncestry> {
+  const decided = ancestry.decided(question);
+  if (decided !== undefined) return decided;
+  if (reading.timePassed || reading.asksLeft < 1) return "Unknown";
+  const asked = ancestry.ask(question);
+  if (asked.put) reading.asksLeft -= 1;
+  return Promise.race([asked.answer, reading.bound]);
+}
+
 /** One undecided question's wait: the repository it was asked of and the reading of the clock the wait ends at. */
 interface ActionReachAncestryWait {
   readonly repository: RepositoryId;

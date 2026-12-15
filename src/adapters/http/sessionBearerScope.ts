@@ -96,6 +96,7 @@ export const sessionBearerRouteClasses = {
   installation: "Public",
   runnerReleases: "Public",
   personalRunnerRegistrations: "Public",
+  actionApprovals: "Public",
   actionReports: "Public",
   projects: { GET: "Refused", POST: "Refused" },
   projectDeletion: { GET: "Refused", DELETE: "Refused" },

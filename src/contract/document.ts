@@ -62,6 +62,10 @@ import {
   registrationTokenRequestSchema,
 } from "./requests.ts";
 import { epicWriteRequestSchema } from "./epics.ts";
+import {
+  actionApprovalsItemsMax,
+  actionApprovalsTicketsMax,
+} from "./actionApprovals.ts";
 import { actionReportDocumentSchema } from "./actionReport.ts";
 import {
   changeSummaryBytesMax,
@@ -69,7 +73,7 @@ import {
   changeSummarySubjectCodePointsMax,
   changeSummaryVersion,
 } from "./changeSummary.ts";
-import { changeSummaryEffects } from "./rosters.ts";
+import { actionApprovalExclusions, changeSummaryEffects } from "./rosters.ts";
 import { contractJsonSchemaInput } from "./jsonSchema.ts";
 
 /** A request body as the JSON Schema of what its parser takes, which is the body a client sends. */
@@ -175,6 +179,13 @@ function nativeHttpContractDocumentSchemasMachine(): Record<string, unknown> {
     actionReport: nativeHttpContractDocumentInput(actionReportDocumentSchema),
   };
 }
+
+/** What the document says of what a declared action's own systems send and ask. */
+const actionNotes = {
+  actionApprovals: `the system that applies a declared action's commits asks, proving itself as that action's reporter proves a report and sending no body, what was approved for one commit of the repository that declares the action, a full lowercase hexadecimal object name, any other refused 400 InvalidRequest; it answers the commit, approved, excluded and complete: approved holds, of the project's tickets landed in that repository, the newest ${String(actionApprovalsTicketsMax)} by landing, those the commit brought in, being it or in its history, and the action's newest success has not reached, each Delete and Replace a change summary reads where an EvaluationApproval of the work cycle the ticket landed through, its newest at each position, was answered Approve under the destructive rule, at most ${String(actionApprovalsItemsMax)}, each with its ticket; a ticket is excluded whole, with why of ${actionApprovalExclusions.join(", ")}, where whether it is weighed could not be found out, its rule could not be decided, its summary under the destructive rule is absent or unreadable, or an approval under that rule was not answered Approve; complete is false where tickets past the count landed or one was left out for the items it would add; a reporter proving itself by a signature over a body reads nothing, a request that proves nothing, or names an action no live binding declares, is not found, and one the database could not answer 503 ApprovalsUnavailable; it is derived each time it is asked and does not see an approved address deleted again outside chuggy`,
+  actionReports:
+    "a reporter this deployment names reports what one declared action did at one commit, to the action's own address and proving itself by its own scheme rather than a bearer of this server's; a report repeating the commit and outcome of the action's newest is answered Repeated and records nothing, a verified request its scheme reads no outcome in is answered Ignored and records nothing, and a request that proves nothing is not found",
+};
 
 /** What the document says of the reads a ticket has beside its own, in the order it says them. */
 const ticketSubReadNotes = {
@@ -323,8 +334,7 @@ export function nativeHttpContractDocument(): unknown {
       "a newly bound repository is imported at its own default-branch head, and one declaring no configurations is authored a bootstrap; the step is reported beside the binding and never refuses it, and is asked for again through its own route, which runs it for a live binding the project holds no configuration from and no bootstrap of its own that still releases and otherwise answers what the project holds; a bootstrap is one revision per repository, named for it, and never rewritten, so two requests racing author it once and a repository meeting its own whose text differs, worded otherwise or outgrown by the release rule, defers as BootstrapDiffers until it declares its own; a ticket releases under a repository's bootstrap in that repository alone",
     ...runnerNotes,
     ...appearanceNotes,
-    actionReports:
-      "a reporter this deployment names reports what one declared action did at one commit, to the action's own address and proving itself by its own scheme rather than a bearer of this server's; a report repeating the commit and outcome of the action's newest is answered Repeated and records nothing, a verified request its scheme reads no outcome in is answered Ignored and records nothing, and a request that proves nothing is not found",
+    ...actionNotes,
     ...ticketSubReadNotes,
     routes: nativeHttpRoutes,
     schemas: nativeHttpContractDocumentSchemas(),

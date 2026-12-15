@@ -132,6 +132,7 @@ const routesInOrder = [
   "/api/v1/tenants/:tenant/chat/threads/:session/hide",
   "/api/v1/tenants/:tenant/chat/threads/:session/live",
   "/api/v1/tenants/:tenant/chat/threads/:session/turns/:turn/stop",
+  "/api/v1/tenants/:tenant/projects/:project/actions/:action/approvals/:commit",
   "/api/v1/tenants/:tenant/projects/:project/actions/:action/reports",
   "/api/v1/tenants/:tenant/projects/:project/drafts",
   "/api/v1/tenants/:tenant/projects/:project/draft-initializations/:revision",

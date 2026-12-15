@@ -29,6 +29,7 @@ import { threeBearerAuthentication } from "../../src/adapters/http/sessionBearer
 import {
   sessionBearerAdmission,
   sessionBearerMethodClasses,
+  sessionBearerRouteClasses,
   sessionBearerRouteScopes,
   type SessionBearerConfinement,
   type SessionBearerMethod,
@@ -830,6 +831,26 @@ function projectWeb(asked: string[]): ServedNativeWeb {
 function projectPath(partition: Partition): string {
   return `/api/v1/tenants/${partition.tenant}/projects/${partition.project}`;
 }
+
+test("the approvals route reads no session bearer, so its service is reached from any partition", async () => {
+  assert.equal(sessionBearerRouteClasses.actionApprovals, "Public");
+  for (const partition of [own, ...elsewhere]) {
+    const reached: string[] = [];
+    await using app = scopedApp(reached);
+    await app.inject(
+      routeRequest(
+        `GET ${nativeHttpRoutes.actionApprovals}`,
+        partition,
+        sessionToken,
+      ),
+    );
+    assert.deepEqual(
+      reached,
+      ["actionApprovals.read"],
+      `${partition.tenant}/${partition.project}`,
+    );
+  }
+});
 
 test("a session bearer reads its own project, and another of its principal's answers as one it cannot read", async () => {
   const asked: string[] = [];

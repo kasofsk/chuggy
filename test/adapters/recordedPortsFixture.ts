@@ -67,5 +67,6 @@ export function recordedPorts(
     port("appearance"),
     { themes: port("projectAppearance"), images: port("projectImages") },
     agreements as never,
+    port("actionApprovals"),
   ];
 }

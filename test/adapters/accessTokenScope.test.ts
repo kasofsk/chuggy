@@ -129,6 +129,18 @@ test("the writes kept for a person, the streams, the project's own tokens and ev
     if (!route.includes("/:project")) assert.equal(admitted, "Refused", route);
 });
 
+test("the approvals route reads no token, so its service is reached whatever project the token is for", async () => {
+  assert.equal(accessTokenRouteClasses.actionApprovals, "Public");
+  for (const partition of [own, { ...own, project: asProjectId("other") }]) {
+    const reached: string[] = [];
+    await using app = tokenApp(reached, "Read");
+    await app.inject(
+      routeRequest(`GET ${nativeHttpRoutes.actionApprovals}`, partition),
+    );
+    assert.deepEqual(reached, ["actionApprovals.read"], partition.project);
+  }
+});
+
 test("a path or method no entry names is refused", () => {
   const token = { partition: own, access: "Write" as const };
   const params = { tenant: own.tenant, project: own.project };

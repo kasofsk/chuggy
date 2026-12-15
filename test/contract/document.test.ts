@@ -35,6 +35,7 @@ const documentRouteNames = [
   "abilities",
   "accessToken",
   "accessTokens",
+  "actionApprovals",
   "actionReports",
   "agentAccountCredential",
   "agentAccountCredentialOff",

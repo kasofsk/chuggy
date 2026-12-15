@@ -473,6 +473,7 @@ test("each relation carries exactly the indexes its recovery, its identities and
       "commit_permit_one_live",
       "commit_permit_pkey",
       "commit_permit_unconcluded",
+      "finalization_attempt_by_repository",
       "finalization_attempt_by_request",
       "finalization_attempt_by_ticket",
       "finalization_attempt_identity_is_never_reused",

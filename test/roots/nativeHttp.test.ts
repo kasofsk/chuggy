@@ -1304,6 +1304,82 @@ test("a reporter proving itself by a signature is verified by its secret's file 
   );
 });
 
+/**
+ * The root's own approvals service over the reporters its variable names and
+ * the API pool, answering one read of an action of `vteng/chuggy` presenting
+ * `bearer`. The pool declares every action and lists no landed ticket.
+ */
+function actionApprovalsProgram(action: string, bearer: string): string {
+  return `
+    const root = await import('./src/roots/nativeHttp.ts');
+    const asked = [];
+    const pooled = (named) => ({
+      query: async (query) => {
+        const declared = String(query.text).includes('read_action_declaring_binding');
+        asked.push(named + (declared ? ' declared' : ' landed'));
+        return {
+          rows: declared
+            ? [{ repository: 'origin', recovery_epoch: 'epoch', success: null }]
+            : [],
+        };
+      },
+    });
+    const approvals = root.nativeActionApprovals(
+      { pool: pooled('pool') },
+      root.nativeActionReporters(),
+      { readHandoff: async () => { throw new Error('no summary is read'); } },
+      root.nativeKeptAncestry({
+        credential: async () => { throw new Error('no ancestry is asked'); },
+      }),
+    );
+    const read = await approvals.read({
+      tenant: 'vteng',
+      project: 'chuggy',
+      action: ${JSON.stringify(action)},
+      commit: 'a'.repeat(40),
+      headers: { authorization: ${JSON.stringify(`Bearer ${bearer}`)} },
+    });
+    process.stdout.write(JSON.stringify({ read, asked }));
+  `;
+}
+
+test("a read of what was approved is verified as its reporter's report is, and a reporter proving itself by a signature reads nothing", async (t) => {
+  const files = forgeSecretFiles(t);
+  const named = {
+    [actionReportersVariable]: actionReporterRoster(
+      files.present,
+      files.another,
+    ),
+  };
+  const approved = async (action: string, bearer: string) => {
+    const ran = await rootRead(named, actionApprovalsProgram(action, bearer));
+    assert.equal(ran.code, 0, ran.out);
+    return JSON.parse(ran.out) as unknown;
+  };
+  assert.deepEqual(await approved("publish", "a-client-secret"), {
+    read: {
+      result: "Answered",
+      answer: {
+        commit: "a".repeat(40),
+        approved: [],
+        excluded: [],
+        complete: true,
+      },
+    },
+    asked: ["pool declared", "pool landed"],
+  });
+  for (const [action, bearer] of [
+    ["publish", "another-secret"],
+    ["rig", "a-signing-key"],
+    ["build-api", "a-client-secret"],
+  ] as const)
+    assert.deepEqual(
+      await approved(action, bearer),
+      { read: { result: "NotFound" }, asked: [] },
+      `${action} ${bearer}`,
+    );
+});
+
 test("a roster that cannot be read refuses the start, naming the variable and the rule", async (t) => {
   const files = forgeSecretFiles(t);
   const [build, flux] = JSON.parse(
@@ -1464,12 +1540,12 @@ function actionReachProgram(from: ReachRepository): string {
           return { kind: 'User', subject: 'reader' };
         },
       },
-      {
+      root.nativeKeptAncestry({
         credential: async (binding) => {
           asked.push('credential ' + binding.repository);
           return { resolved: 'Credential', credential: 'fixture-secret' };
         },
-      },
+      }),
     );
     const read = async () => {
       const found = await reach.read(

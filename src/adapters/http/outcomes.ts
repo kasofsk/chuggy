@@ -275,6 +275,8 @@ import type { WorkerRunnerListed } from "../../interpreter/workerRunnerRelease.t
 
 import type { ActionReportResponse } from "../../contract/actionReport.ts";
 import type { ActionReported } from "../../interpreter/actionReport.ts";
+import type { ActionApprovalsResponse } from "../../contract/actionApprovals.ts";
+import type { ActionApprovalsRead } from "../../interpreter/actionApprovals.ts";
 import type { TicketActionReachResponse } from "../../contract/actionReach.ts";
 import type {
   ProjectAbilitiesResponse,
@@ -1909,6 +1911,34 @@ export function actionReportResponse(
       );
     case "Unavailable":
       return retry(503, authorityRetryAfterSeconds, "ReportUnavailable");
+    default:
+      return assertNever(result);
+  }
+}
+
+export function actionApprovalsResponse(
+  result: ActionApprovalsRead,
+): NativeHttpResponse {
+  switch (result.result) {
+    case "Answered": {
+      const { answer } = result;
+      const body: ActionApprovalsResponse = {
+        commit: answer.commit,
+        approved: [...answer.approved],
+        excluded: [...answer.excluded],
+        complete: answer.complete,
+      };
+      return response(200, body);
+    }
+    case "NotFound":
+      return notFound();
+    case "CommitInvalid":
+      return invalidRequest(
+        400,
+        "The commit is not a full lowercase hexadecimal object name.",
+      );
+    case "Unavailable":
+      return retry(503, authorityRetryAfterSeconds, "ApprovalsUnavailable");
     default:
       return assertNever(result);
   }
