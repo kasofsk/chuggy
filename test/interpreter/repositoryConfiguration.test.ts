@@ -40,7 +40,12 @@ import {
   asRecoveryEpoch,
   asTenantId,
 } from "../../src/interpreter/projectStore.ts";
-import { catalogSelectedFinalizer } from "../../src/contract/workloadConfiguration.ts";
+import {
+  catalogSelectedFinalizer,
+  type WorkloadConfiguration,
+} from "../../src/contract/workloadConfiguration.ts";
+import { asCanonicalConfiguration } from "../../src/interpreter/authoring.ts";
+import { configuredOutputs } from "../../src/interpreter/operationsView.ts";
 
 const repository = asRepositoryId("repository-one");
 const commit = asGitObjectId("a".repeat(40));
@@ -177,6 +182,7 @@ test("every declaration this tree makes reevaluates its reviewers on change and 
     "Approval",
     "Commands",
     "Commands",
+    "Commands",
   ]);
   for (const { at, runner, reevaluate } of evaluators)
     assert.equal(reevaluate, runner === "Agent" ? "OnChange" : undefined, at);
@@ -206,7 +212,11 @@ test("a ticket of every catalog this tree declares, naming no finalization, land
   }
 });
 
-test("the development catalog's approved plan is its standard plan, then one stage a Developer approves, and standard stays the default", () => {
+/** This tree's development catalog as an import of it reads it: its catalog and its canonical form. */
+function developmentCatalogImported(): {
+  readonly configuration: WorkloadConfiguration;
+  readonly canonical: string;
+} {
   const path = `${repositoryConfigurationRoot}chuggy-development.json`;
   const found = repositoryConfigurationImportReadiness({
     repository,
@@ -215,9 +225,17 @@ test("the development catalog's approved plan is its standard plan, then one sta
     referenced: treeReferenced(),
   });
   if (found.readiness !== "Ready") assert.fail(JSON.stringify(found));
-  const configuration = found.declarations[0]?.configuration;
-  if (configuration === undefined || configuration.version === 1)
+  const declared = found.declarations[0];
+  if (declared === undefined || declared.configuration.version === 1)
     assert.fail("the development catalog is a catalog");
+  return {
+    configuration: declared.configuration,
+    canonical: declared.canonical,
+  };
+}
+
+test("the development catalog's approved plan is its standard plan, then one stage a Developer approves, and standard stays the default", () => {
+  const { configuration } = developmentCatalogImported();
   const { standard, approved } = configuration.plans;
   assert.deepEqual(approved, [
     ...(standard ?? []),
@@ -227,6 +245,38 @@ test("the development catalog's approved plan is its standard plan, then one sta
   assert.equal(approval?.runner, "Approval");
   assert.ok(approval !== undefined && !("approvers" in approval));
   assert.equal(configuration.defaults?.evaluation, "standard");
+});
+
+test("the development catalog's rehearsal plan is its standard plan, then one stage whose commands hand a file back", () => {
+  const { configuration } = developmentCatalogImported();
+  const { standard, rehearsal } = configuration.plans;
+  assert.deepEqual(rehearsal, [
+    ...(standard ?? []),
+    { name: "plan", evaluators: ["rehearsal-plan"] },
+  ]);
+  const plan = configuration.workloads["rehearsal-plan"];
+  assert.equal(plan?.runner, "Commands");
+  assert.deepEqual(
+    plan !== undefined && "handoffs" in plan ? plan.handoffs : undefined,
+    ["rehearsal/plan.md"],
+  );
+});
+
+test("every file the development catalog's rehearsal hands back is an output its reader shows as Markdown", () => {
+  const { configuration, canonical } = developmentCatalogImported();
+  const plan = configuration.workloads["rehearsal-plan"];
+  if (plan?.runner !== "Commands") assert.fail("the rehearsal runs commands");
+  const outputs = configuredOutputs(asCanonicalConfiguration(canonical));
+  const handoffs = plan.handoffs ?? [];
+  assert.ok(handoffs.length > 0);
+  for (const handoff of handoffs)
+    assert.deepEqual(
+      outputs
+        .filter(({ path }) => path === handoff)
+        .map(({ mediaType, renderer }) => ({ mediaType, renderer })),
+      [{ mediaType: "text/markdown", renderer: "Markdown" }],
+      handoff,
+    );
 });
 
 /** A catalog of either version, its one finalizer landing by a pull request and carrying `extra`. */
