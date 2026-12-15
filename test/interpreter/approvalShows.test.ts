@@ -157,6 +157,36 @@ test("a catalog is not ready where an approval shows a document no output it dec
   );
 });
 
+test("a catalog is not ready where an approval shows an OnChange evaluator, whose carried verdict hands nothing back", () => {
+  assert.equal(
+    faultOf(
+      catalogWith((copy) => {
+        Object.assign(copy.workloads.terraform, { reevaluate: "OnChange" });
+      }),
+    ),
+    "ApprovalShowsUnhanded",
+  );
+  assert.equal(
+    faultOf(
+      catalogWith((copy) => {
+        Object.assign(copy.workloads.terraform, { reevaluate: "Always" });
+      }),
+    ),
+    "Ready",
+  );
+});
+
+test("a release judges the catalog with its ticket's overrides, so an override making the shown evaluator OnChange is not ready", () => {
+  const brief = { checks: [], repository: asRepositoryId("repository-one") };
+  const readiness = ticketConfigurationReadiness(
+    canonicalConfigurationOf(catalog),
+    brief,
+    { workloads: { terraform: { reevaluate: "OnChange" } } },
+    undefined,
+  );
+  assert.equal(readiness.readiness, "Incomplete");
+});
+
 test("an approval no plan runs is not judged for what it shows", () => {
   assert.equal(
     faultOf(

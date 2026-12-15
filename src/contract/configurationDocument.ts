@@ -782,7 +782,7 @@ const approvalShowsSchema = z
   })
   .optional()
   .describe(
-    "The document the approver is shown: the file named document that the workload named evaluator hands back, from its latest passing run in an earlier stage of the same work cycle. An approval whose document is absent or too large to show can be rejected and not approved. The importer also holds that evaluator runs in an earlier stage of every plan that runs the approval, that document is among its handoffs, and that the catalog's outputs declare an output at document's path.",
+    "The document the approver is shown: the file named document that the workload named evaluator hands back, from its latest passing run in an earlier stage of the same work cycle. An approval whose document is absent or too large to show can be rejected and not approved. The importer also holds that evaluator runs in an earlier stage of every plan that runs the approval and is not OnChange, that document is among its handoffs, and that the catalog's outputs declare an output at document's path.",
   );
 
 /** A workload a person answers: approve or reject a ticket's work, as one evaluator of a plan stage. */
@@ -832,12 +832,6 @@ export const workloadOverrideSchema = z
     commands: configurationCommandLinesSchema.optional(),
     approvers: approvalWorkloadSchema.shape.approvers,
     instructions: approvalWorkloadSchema.shape.instructions,
-    shows: z
-      .never()
-      .optional()
-      .describe(
-        "Refused: what an approval shows is its catalog's, and a ticket does not change it.",
-      ),
     reevaluate: workloadReevaluateSchema,
     ...workloadPlacementShape,
   })

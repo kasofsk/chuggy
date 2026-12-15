@@ -787,10 +787,6 @@
                         "maxLength": 4096,
                         "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\ud800-\\udfff]*$"
                       },
-                      "shows": {
-                        "description": "Refused: what an approval shows is its catalog's, and a ticket does not change it.",
-                        "not": {}
-                      },
                       "reevaluate": {
                         "description": "Whether the workload, run as an evaluator, must run again where the ticket's own diff has not changed since it last passed: Always says it must, OnChange that it need not; absent is Always.",
                         "type": "string",
@@ -1729,10 +1725,6 @@
                     "maxLength": 4096,
                     "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\ud800-\\udfff]*$"
                   },
-                  "shows": {
-                    "description": "Refused: what an approval shows is its catalog's, and a ticket does not change it.",
-                    "not": {}
-                  },
                   "reevaluate": {
                     "description": "Whether the workload, run as an evaluator, must run again where the ticket's own diff has not changed since it last passed: Always says it must, OnChange that it need not; absent is Always.",
                     "type": "string",
@@ -2628,10 +2620,6 @@
                     "minLength": 1,
                     "maxLength": 4096,
                     "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\ud800-\\udfff]*$"
-                  },
-                  "shows": {
-                    "description": "Refused: what an approval shows is its catalog's, and a ticket does not change it.",
-                    "not": {}
                   },
                   "reevaluate": {
                     "description": "Whether the workload, run as an evaluator, must run again where the ticket's own diff has not changed since it last passed: Always says it must, OnChange that it need not; absent is Always.",

@@ -252,8 +252,9 @@ function workloadConfigurationOutputDeclared(
 
 /**
  * Whether every approval a plan runs that shows a document shows one it can:
- * handed back by a commands evaluator of an earlier stage of that plan, and at
- * a path the catalog's outputs declare, since the route serving an execution's
+ * handed back by a commands evaluator of an earlier stage of that plan that is
+ * never `OnChange`, since a carried verdict hands nothing back, and at a path
+ * the catalog's outputs declare, since the route serving an execution's
  * artifact serves only a declared output.
  */
 function workloadConfigurationShowsHanded(
@@ -275,6 +276,7 @@ function workloadConfigurationShowsHanded(
             .some((earlier) => earlier.evaluators.includes(shows.evaluator)) &&
           typeof shown !== "string" &&
           shown?.runner === "Commands" &&
+          shown.reevaluate !== "OnChange" &&
           (shown.handoffs ?? []).includes(shows.document) &&
           workloadConfigurationOutputDeclared(outputs, shows.document)
         );
