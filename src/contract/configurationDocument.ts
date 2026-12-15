@@ -779,10 +779,11 @@ const approvalShowsSchema = z
   .strictObject({
     evaluator: configurationCatalogNameSchema,
     document: z.string().min(1).max(artifactPathCharsMax),
+    changes: z.string().min(1).max(artifactPathCharsMax).optional(),
   })
   .optional()
   .describe(
-    "The document the approver is shown: the file named document that the workload named evaluator hands back, from its latest passing run in an earlier stage of the same work cycle. An approval whose document is absent or too large to show can be rejected and not approved. The importer also holds that evaluator runs in an earlier stage of every plan that runs the approval and is not OnChange, that document is among its handoffs, and that the catalog's outputs declare an output at document's path.",
+    "The document the approver is shown: the file named document that the workload named evaluator hands back, from its latest passing run in an earlier stage of the same work cycle. An approval whose document is absent or too large to show can be rejected and not approved. changes, where named, is the file of that same run holding a change summary, which the approval's read answers what it says. The importer also holds that evaluator runs in an earlier stage of every plan that runs the approval and is not OnChange, that document is among its handoffs, that the catalog's outputs declare an output at document's path, and that changes is among its handoffs too.",
   );
 
 /** A workload a person answers: approve or reject a ticket's work, as one evaluator of a plan stage. */

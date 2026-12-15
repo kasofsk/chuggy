@@ -255,7 +255,9 @@ function workloadConfigurationOutputDeclared(
  * handed back by a commands evaluator of an earlier stage of that plan that is
  * never `OnChange`, since a carried verdict hands nothing back, and at a path
  * the catalog's outputs declare, since the route serving an execution's
- * artifact serves only a declared output.
+ * artifact serves only a declared output; and whose change summary, where it
+ * names one, that evaluator hands back too, which needs no output since the
+ * read draws it itself.
  */
 function workloadConfigurationShowsHanded(
   configuration: ParsedCatalog,
@@ -278,6 +280,8 @@ function workloadConfigurationShowsHanded(
           shown?.runner === "Commands" &&
           shown.reevaluate !== "OnChange" &&
           (shown.handoffs ?? []).includes(shows.document) &&
+          (shows.changes === undefined ||
+            (shown.handoffs ?? []).includes(shows.changes)) &&
           workloadConfigurationOutputDeclared(outputs, shows.document)
         );
       }),

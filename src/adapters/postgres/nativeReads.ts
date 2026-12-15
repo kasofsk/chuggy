@@ -95,11 +95,17 @@ import {
   catalogSelected,
 } from "../../interpreter/workloadTask.ts";
 import {
+  evaluationApprovalChangesAt,
   evaluationApprovalShown,
   type EvaluationApprovalShownRun,
   type EvaluationApprovalShows,
 } from "../../interpreter/evaluationApprovalShown.ts";
 import { configuredOutputs } from "../../interpreter/operationsView.ts";
+import type { HandoffArtifact } from "../../interpreter/finalizerPreparation.ts";
+import {
+  asArtifactDigest,
+  asArtifactPath,
+} from "../../interpreter/resultManifest.ts";
 import {
   configurationVersionOf,
   type ConfigurationVersionRow,
@@ -725,13 +731,17 @@ interface EvaluationApprovalShownRow {
   readonly ordinal: number | null;
   readonly bytes: string | null;
   readonly canonical: string;
+  readonly attempt: string | null;
+  readonly changes_digest: string | null;
+  readonly changes_bytes: string | null;
 }
 
-/** Where an approval whose workload shows a document looks for it: its ticket, the document's path, and where it stands. */
+/** Where an approval whose workload shows a document looks for it: its ticket, the document's path, its change summary's where it names one, and where it stands. */
 interface EvaluationApprovalShowing {
   readonly action: string;
   readonly ticket: number;
   readonly document: string;
+  readonly changes?: string;
   readonly shows: EvaluationApprovalShows;
 }
 
@@ -798,6 +808,7 @@ function evaluationApprovalPending(
       action: row.action,
       ticket: projectRowCounter(row.ticket, "evaluation approval ticket"),
       document: shows.document,
+      ...(shows.changes === undefined ? {} : { changes: shows.changes }),
       shows: {
         workCycle,
         stage,
@@ -811,11 +822,34 @@ function evaluationApprovalPending(
   };
 }
 
-/** One run the read found as the approval judges it: the artifact at the document's path named by the output its configuration declares there. */
+/** The handoff a shown run holds at its approval's change summary path, where the approval names one and the run's result holds it. */
+function evaluationApprovalShownChanges(
+  row: EvaluationApprovalShownRow,
+  changes: string | undefined,
+): HandoffArtifact | undefined {
+  if (
+    changes === undefined ||
+    row.attempt === null ||
+    row.changes_digest === null ||
+    row.changes_bytes === null
+  )
+    return undefined;
+  return {
+    execution: asExecutionId(row.execution),
+    attempt: asAttemptId(row.attempt),
+    path: asArtifactPath(changes),
+    digest: asArtifactDigest(row.changes_digest),
+    bytes: projectRowCounter(row.changes_bytes, "shown change summary bytes"),
+  };
+}
+
+/** One run the read found as the approval judges it: the artifact at the document's path named by the output its configuration declares there, and its change summary's handoff. */
 function evaluationApprovalShownRun(
   row: EvaluationApprovalShownRow,
-  document: string,
+  showing: EvaluationApprovalShowing,
 ): EvaluationApprovalShownRun {
+  const document = showing.document;
+  const changes = evaluationApprovalShownChanges(row, showing.changes);
   if (row.generation === null)
     throw new Error("native read: a shown run has no generation");
   const output = configuredOutputs(
@@ -837,6 +871,7 @@ function evaluationApprovalShownRun(
             ...(output === undefined ? {} : { output: output.name }),
           },
         }),
+    ...(changes === undefined ? {} : { changes }),
   };
 }
 
@@ -857,19 +892,22 @@ async function evaluationApprovalShownRuns(
   const found = await client.query<EvaluationApprovalShownRow>(
     sql`SELECT q.action,x.execution,x.cycle::text AS cycle,x.stage::text AS stage,
                x.generation::text AS generation,x.evaluator::text AS evaluator,
-               x.passed,x.ordinal,x.bytes::text AS bytes,x.canonical
+               x.passed,x.ordinal,x.bytes::text AS bytes,x.canonical,
+               x.attempt,x.changes_digest,x.changes_bytes::text AS changes_bytes
           FROM unnest(${at.map((each) => each.action)}::text[],
                       ${at.map((each) => each.ticket)}::bigint[],
                       ${at.map((each) => each.shows.workCycle)}::bigint[],
                       ${at.map((each) => each.stage)}::bigint[],
                       ${at.map((each) => each.evaluator)}::bigint[],
-                      ${at.map((each) => each.document)}::text[])
-            AS q(action,ticket,cycle,stage,evaluator,document)
+                      ${at.map((each) => each.document)}::text[],
+                      ${at.map((each) => each.changes ?? null)}::text[])
+            AS q(action,ticket,cycle,stage,evaluator,document,changes)
           CROSS JOIN LATERAL (
             SELECT e.execution,k.cycle,k.stage,k.generation,k.evaluator,
                    (e.status='Terminal' AND e.outcome IS NOT DISTINCT FROM 'Passed'
                      AND r.attempt IS NOT NULL) AS passed,
-                   t.ordinal,t.bytes,c.canonical
+                   t.ordinal,t.bytes,c.canonical,r.attempt,
+                   u.digest AS changes_digest,u.bytes AS changes_bytes
               FROM execution e
               JOIN execution_request_task k
                 ON k.tenant=e.tenant AND k.project=e.project
@@ -883,22 +921,23 @@ async function evaluationApprovalShownRuns(
               LEFT JOIN execution_result_artifact t
                 ON t.tenant=r.tenant AND t.project=r.project
                AND t.manifest=r.manifest AND t.path=q.document
+              LEFT JOIN execution_result_artifact u
+                ON u.tenant=r.tenant AND u.project=r.project
+               AND u.manifest=r.manifest AND u.path=q.changes
+               AND u.role='Handoff'
              WHERE e.tenant=${partition.tenant} AND e.project=${partition.project}
                AND e.ticket=q.ticket AND k.kind='Evaluation' AND k.cycle=q.cycle
                AND k.stage=q.stage AND k.evaluator=q.evaluator
              ORDER BY k.generation DESC,e.task DESC LIMIT 1) x`,
   );
-  const documents = new Map(
-    showing.map((each) => [each.action, each.document]),
-  );
+  const showings = new Map(showing.map((each) => [each.action, each]));
   const runs = new Map<string, EvaluationApprovalShownRun[]>();
   for (const row of found.rows) {
-    const document =
-      row.action === null ? undefined : documents.get(row.action);
-    if (row.action === null || document === undefined)
+    const shows = row.action === null ? undefined : showings.get(row.action);
+    if (row.action === null || shows === undefined)
       throw new Error("native read: a shown run answers no approval");
     const listed = runs.get(row.action) ?? [];
-    listed.push(evaluationApprovalShownRun(row, document));
+    listed.push(evaluationApprovalShownRun(row, shows));
     runs.set(row.action, listed);
   }
   return runs;
@@ -952,6 +991,14 @@ async function evaluationApprovalsAsked(
               showing.shows,
               runs.get(action) ?? [],
             ),
+            ...(showing.changes === undefined
+              ? {}
+              : {
+                  changesAt: evaluationApprovalChangesAt(
+                    showing.shows,
+                    runs.get(action) ?? [],
+                  ),
+                }),
           },
     ]),
   );
@@ -1600,6 +1647,9 @@ async function nativeReadsActionAsked(
     kind,
     approvers: approval.approvers,
     ...(approval.shown === undefined ? {} : { shown: approval.shown }),
+    ...(approval.changesAt === undefined
+      ? {}
+      : { changesAt: approval.changesAt }),
   };
 }
 

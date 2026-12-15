@@ -182,6 +182,7 @@ import {
   asProjectArtifactId,
   type CanonicalFinalization,
   type FinalizerIdentityFactory,
+  type HandoffContentPort,
   type ProjectArtifactPort,
 } from "./interpreter/finalizerPreparation.ts";
 import {
@@ -411,10 +412,12 @@ export function composeProjectInbox(
   apiPool: pg.Pool,
   access: ProjectAccess,
   usageResume?: TicketUsageResumeBounds,
+  handoffs?: HandoffContentPort,
 ): ProjectInbox {
   return projectInbox(access, {
     store: postgresInboxReads(apiPool, usageResume),
     operationalReads: postgresOperationalReads(apiPool),
+    ...(handoffs === undefined ? {} : { handoffs }),
   });
 }
 
@@ -944,7 +947,8 @@ export function composeNativeWeb(
   inventory?: ProjectInventory,
   outputContents?: OutputContentPort &
     RunEvidenceContentPort &
-    ProjectArtifactPort,
+    ProjectArtifactPort &
+    HandoffContentPort,
   repositories?: RepositoryConfigurationSnapshotPort &
     RepositoryDefaultBranchPort,
   threads?: NativeThreadPorts,
@@ -982,6 +986,7 @@ export function composeNativeWeb(
     outputContents,
     projectArtifactMinting(),
     postgresEpics(apiPool),
+    outputContents,
   );
 }
 

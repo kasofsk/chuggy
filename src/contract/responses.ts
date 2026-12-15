@@ -88,6 +88,7 @@ import {
   workerRunCredentialSchema,
 } from "./http.ts";
 import { actionReportDocumentSchema } from "./actionReport.ts";
+import { changeSummaryChangesMax } from "./changeSummary.ts";
 import { authoringResponseSchema, programStageSchema } from "./authoring.ts";
 import {
   briefBranchSchema,
@@ -144,6 +145,9 @@ import {
   nativeActionKinds,
   nativeActionResolutions,
   evaluationApprovalShownAbsences,
+  changeSummaryEffects,
+  evaluationApprovalChangesUnreadables,
+  type ChangeSummaryEffect,
   nativeActionStates,
   notificationKinds,
   type NativeActionKind,
@@ -730,6 +734,36 @@ const evaluationApprovalShownSchema = z
     "The document the approval's workload shows, present where it shows one and derived at each read: the execution of the evaluator it names in the same work cycle, from the latest earlier stage that ran it, of the newest generation it ran in there, where that run Passed with a result an attempt reported; with the artifact's ordinal on that execution's artifact route, its size in bytes, and the name of the declared output it matches. Otherwise why it is absent: EvaluatorNotRun, EvaluatorNotPassed, or DocumentNotHandedBack. An Approve of an approval whose document is absent, or too large for the artifact route to answer its content, is refused ShownDocumentUnavailable, and a Reject is not.",
   );
 
+/** What the change summary an approval's workload names says, or why it says nothing. */
+const evaluationApprovalChangesSchema = z
+  .discriminatedUnion("read", [
+    z.strictObject({
+      read: z.literal("Read"),
+      changes: z
+        .array(
+          z.strictObject({
+            subject: z.string().min(1),
+            effect: z.enum(changeSummaryEffects),
+          }),
+        )
+        .max(changeSummaryChangesMax),
+      counts: z.strictObject(
+        Object.fromEntries(
+          changeSummaryEffects.map((effect) => [effect, countSchema]),
+        ) as Record<ChangeSummaryEffect, typeof countSchema>,
+      ),
+    }),
+    z.strictObject({ read: z.literal("Absent") }),
+    z.strictObject({
+      read: z.literal("Unreadable"),
+      rule: z.enum(evaluationApprovalChangesUnreadables),
+    }),
+    z.strictObject({ read: z.literal("Unavailable") }),
+  ])
+  .describe(
+    "What the change summary the approval's workload names says, present where it names one and read at each read: Read with its Delete and Replace changes first and then the rest, each in document order, and how many of each effect it holds; Absent where the run the approval shows did not run, did not pass, or handed back no file at the summary's path; Unreadable with the rule the file failed, ContentUnverified where its stored bytes are not the ones the run recorded; or Unavailable where the artifact store could not be asked, which leaves the rest of the read as it is.",
+  );
+
 /**
  * One open native action: the fence a `ResolveNativeAction` must name, and the
  * answers this action admits. Those are a subset of what its kind may ask for —
@@ -755,10 +789,11 @@ const nativeActionFields = {
       instructions: approvalWorkloadSchema.shape.instructions,
       approvers: approvalApproversSchema,
       shown: evaluationApprovalShownSchema.optional(),
+      changes: evaluationApprovalChangesSchema.optional(),
     })
     .optional()
     .describe(
-      "What an EvaluationApproval asks, present on that kind alone: the execution it stands for, which reads Awaiting until it is answered or no longer owed, where that execution stands in the ticket's evaluation, its workload's instructions and approvers as the ticket was released with them, and the document it shows where that workload shows one.",
+      "What an EvaluationApproval asks, present on that kind alone: the execution it stands for, which reads Awaiting until it is answered or no longer owed, where that execution stands in the ticket's evaluation, its workload's instructions and approvers as the ticket was released with them, the document it shows where that workload shows one, and what the change summary it names says where it names one.",
     ),
   answerable: z
     .boolean()

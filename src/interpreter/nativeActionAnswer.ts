@@ -35,6 +35,12 @@ import {
   evaluationApprovalShownApprovable,
   type EvaluationApprovalShown,
 } from "./evaluationApprovalShown.ts";
+import {
+  evaluationApprovalChangesReadOf,
+  type EvaluationApprovalChangesAt,
+  type EvaluationApprovalChangesRead,
+} from "./evaluationApprovalChanges.ts";
+import type { HandoffContentPort } from "./finalizerPreparation.ts";
 
 /** Who is asking: the principal a request authenticated as, and the session or access token that carried it where one did. */
 export interface NativeActionCaller {
@@ -43,14 +49,22 @@ export interface NativeActionCaller {
   readonly viaToken?: AccessTokenVia;
 }
 
-/** What one action asks, as far as who may answer it and how: its kind, and an evaluation approval's approvers and the document it shows where its workload shows one. */
+/** What one action asks, as far as who may answer it and how: its kind, and an evaluation approval's approvers, the document it shows where its workload shows one, and where its change summary is where its workload names one. */
 export type NativeActionAsked =
   | { readonly kind: "TicketEscalation" }
   | {
       readonly kind: "EvaluationApproval";
       readonly approvers: ApprovalApprovers;
       readonly shown?: EvaluationApprovalShown;
+      readonly changesAt?: EvaluationApprovalChangesAt;
     };
+
+/** What one action asks as an answer to it is judged: what its change summary says in place of where it is. */
+export type NativeActionJudged =
+  | { readonly kind: "TicketEscalation" }
+  | EvaluationApprovalChangesRead<
+      Extract<NativeActionAsked, { readonly kind: "EvaluationApproval" }>
+    >;
 
 /** Whether a caller may answer an action: under the authority it acts as, not at all, or not as far as it is told. */
 export type NativeActionAnswerer =
@@ -117,9 +131,20 @@ export async function nativeActionAnswerer(
     : { answerer: "Answerer", authority };
 }
 
+/** What `asked` is judged as: an evaluation approval's change summary read where its workload names one. */
+export async function nativeActionJudged(
+  handoffs: HandoffContentPort | undefined,
+  partition: Partition,
+  asked: NativeActionAsked,
+): Promise<NativeActionJudged> {
+  return asked.kind === "EvaluationApproval"
+    ? evaluationApprovalChangesReadOf(handoffs, partition, asked)
+    : asked;
+}
+
 /** Why an answer is refused for what its approval shows: an approval showing no document it can is not approved. */
 export function nativeActionShownRefusal(
-  asked: NativeActionAsked,
+  asked: NativeActionJudged,
   resolution: NativeActionResolution,
 ): "ShownDocumentUnavailable" | undefined {
   if (asked.kind !== "EvaluationApproval" || resolution !== "Approve")

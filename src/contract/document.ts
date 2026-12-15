@@ -63,6 +63,13 @@ import {
 } from "./requests.ts";
 import { epicWriteRequestSchema } from "./epics.ts";
 import { actionReportDocumentSchema } from "./actionReport.ts";
+import {
+  changeSummaryBytesMax,
+  changeSummaryChangesMax,
+  changeSummarySubjectCodePointsMax,
+  changeSummaryVersion,
+} from "./changeSummary.ts";
+import { changeSummaryEffects } from "./rosters.ts";
 import { contractJsonSchemaInput } from "./jsonSchema.ts";
 
 /** A request body as the JSON Schema of what its parser takes, which is the body a client sends. */
@@ -244,11 +251,12 @@ const listingFilterNotes = {
   },
 };
 
-/** What the inbox holds, and what an approval that shows a document reads with and how that bounds its answer. */
+/** What the inbox holds, what an approval that shows a document reads with and how that bounds its answer, and the change summary it may read beside it. */
 const personNeededNotes = {
   inbox: `one entry for each ticket a person is needed for: one in ${inboxPhases.join(" or ")}, and one with an open native action; each entry is the row the tickets list answers, latestExecution included, with the ticket's open actions; last activity first as the tickets list orders it, resumed by the cursor a page answers, and count is every ticket the inbox holds, on every page`,
   evaluationApprovals:
     "an EvaluationApproval whose workload shows a document is read with what it shows by a ticket's and a project's lists of open actions and by the inbox, and again where an answer to it is decided, derived at each read and never stored: the run of the evaluator it names in the same ticket and work cycle, from the latest earlier stage that ran it, of the newest generation it ran in there, and the artifact that run handed back at the document's path, fetched on the execution's artifact route; or why there is none; an Approve of one whose document is absent, or too large for that route to answer its content, is refused 409 ShownDocumentUnavailable, a Reject is accepted as before, and an approval whose workload shows nothing reads and is answered as it always has",
+  changeSummary: `a change summary is a file the evaluator an approval shows hands back beside its document, at the path the approval's shows names as changes, saying what the change would do: {"version":${String(changeSummaryVersion)},"changes":[{"subject","effect"}]}, where effect is ${changeSummaryEffects.join(", ")}, changes holds at most ${String(changeSummaryChangesMax)} entries and may be empty, subject is 1 to ${String(changeSummarySubjectCodePointsMax)} code points, well formed, with no control character, a subject and effect pair appears once, and a key it has no place for anywhere is refused; a helper writes it as compact JSON, no whitespace between tokens and no character escaped that need not be, so the largest summary these bounds admit weighs ${String(changeSummaryBytesMax)} bytes, and a file heavier than that is not read; the approval's read answers what it says beside what it shows: Read, with its Delete and Replace changes first and then the rest, each in document order, and the count of each effect; Absent, Unreadable with the rule it failed, or Unavailable where the artifact store could not be asked, which leaves the rest of the read standing; it is read at each read and never stored, and an approval whose workload names no summary reads none`,
 };
 
 export function nativeHttpContractDocument(): unknown {

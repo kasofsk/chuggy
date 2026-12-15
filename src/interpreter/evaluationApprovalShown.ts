@@ -16,6 +16,8 @@
 import type { EvaluationApprovalShownAbsence } from "../contract/rosters.ts";
 import { outputPreviewBytesMax } from "./operationsView.ts";
 import type { ExecutionId } from "./schedulerIdentity.ts";
+import type { HandoffArtifact } from "./finalizerPreparation.ts";
+import type { EvaluationApprovalChangesAt } from "./evaluationApprovalChanges.ts";
 
 /** One stage and evaluator of a plan, by their keys, each counting from one. */
 export interface EvaluationApprovalShownPosition {
@@ -43,6 +45,8 @@ export interface EvaluationApprovalShownRun extends EvaluationApprovalShownPosit
     /** The name of the declared output at its path, absent where none is declared there. */
     readonly output?: string;
   };
+  /** The handoff its result holds at the change summary's path, where the approval names one and the result holds it. */
+  readonly changes?: HandoffArtifact;
 }
 
 /** The document an approval shows: the execution and the artifact to fetch, or why there is none. */
@@ -85,11 +89,11 @@ function evaluationApprovalShownLater(
   return run.evaluator > other.evaluator;
 }
 
-/** What an approval standing where `shows` says shows, of the evaluator's `runs`. */
-export function evaluationApprovalShown(
+/** The one run of the evaluator's `runs` an approval standing where `shows` says is shown, or none where none ran. */
+function evaluationApprovalShownChosen(
   shows: EvaluationApprovalShows,
   runs: readonly EvaluationApprovalShownRun[],
-): EvaluationApprovalShown {
+): EvaluationApprovalShownRun | undefined {
   if (!Number.isSafeInteger(shows.stage) || shows.stage < 1)
     throw new RangeError("approval shown: the approval's stage is not a key");
   let chosen: EvaluationApprovalShownRun | undefined;
@@ -99,6 +103,15 @@ export function evaluationApprovalShown(
       (chosen === undefined || evaluationApprovalShownLater(run, chosen))
     )
       chosen = run;
+  return chosen;
+}
+
+/** What an approval standing where `shows` says shows, of the evaluator's `runs`. */
+export function evaluationApprovalShown(
+  shows: EvaluationApprovalShows,
+  runs: readonly EvaluationApprovalShownRun[],
+): EvaluationApprovalShown {
+  const chosen = evaluationApprovalShownChosen(shows, runs);
   if (chosen === undefined)
     return { shown: "Absent", absence: "EvaluatorNotRun" };
   if (!chosen.passed) return { shown: "Absent", absence: "EvaluatorNotPassed" };
@@ -112,6 +125,22 @@ export function evaluationApprovalShown(
     bytes: document.bytes,
     output: document.output,
   };
+}
+
+/**
+ * Where the change summary of an approval standing where `shows` says is: the
+ * handoff the run it shows holds at the summary's path, or `Absent` where that
+ * run did not run, did not pass, or holds none there. It is the same run the
+ * document is shown from, so the two never describe different runs.
+ */
+export function evaluationApprovalChangesAt(
+  shows: EvaluationApprovalShows,
+  runs: readonly EvaluationApprovalShownRun[],
+): EvaluationApprovalChangesAt {
+  const chosen = evaluationApprovalShownChosen(shows, runs);
+  return chosen?.passed === true && chosen.changes !== undefined
+    ? { at: "Artifact", artifact: chosen.changes }
+    : { at: "Absent" };
 }
 
 /** Whether an approval showing `shown` may be approved: it shows nothing, or a document a preview holds. */
