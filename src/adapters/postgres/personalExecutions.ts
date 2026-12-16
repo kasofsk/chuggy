@@ -83,6 +83,21 @@ async function personalExecutionClaimLocked(
   );
 }
 
+async function personalExecutionHoldFree(
+  client: pg.Pool | pg.PoolClient,
+  identity: PersonalRunnerIdentity,
+  terms: WorkerPoolClaimTerms,
+): Promise<boolean> {
+  const found = await client.query<{ holding: string | null }>(
+    sql`SELECT personal_runner_holding_completions(r.tenant,r.owner,r.principal,
+          r.capabilities,r.memory_ceiling_mib,${terms.memoryMibDefault}::bigint)::text AS holding
+        FROM personal_runner r
+        WHERE r.tenant=${identity.tenant} AND r.owner=${identity.owner}
+          AND r.principal=${identity.principal}`,
+  );
+  return Number(found.rows[0]?.holding ?? 0) < terms.jobsLeft;
+}
+
 /** What a claim's statement returns of the attempt it took. */
 interface PersonalExecutionClaimedRow {
   readonly requirement: unknown;
@@ -101,6 +116,7 @@ export async function personalExecutionClaimed(
 ): Promise<WorkerPoolPersonalClaimed | undefined> {
   const room = terms.memoryRoomMib ?? null;
   await personalExecutionClaimLocked(client, identity);
+  const unstarted = await personalExecutionHoldFree(client, identity, terms);
   const found = await client.query<PersonalExecutionClaimedRow>(
     sql`WITH chosen AS (
         SELECT q.tenant,q.project,q.execution,q.attempt,q.agent,held.admitted_by_press
@@ -134,12 +150,8 @@ export async function personalExecutionClaimed(
           AND EXISTS(SELECT 1 FROM project p
             WHERE p.tenant=q.tenant AND p.project=q.project AND p.lifecycle='Active')
           AND (held.paused_until IS NULL OR held.admitted_by_press)
-          AND (execution_attempt_started(q.tenant,q.project,q.execution,q.attempt)
-               OR (SELECT personal_runner_holding_completions(o.tenant,o.owner,o.principal,
-                     o.capabilities,o.memory_ceiling_mib,${terms.memoryMibDefault}::bigint)
-                   FROM personal_runner o
-                   WHERE o.tenant=${identity.tenant} AND o.owner=${identity.owner}
-                     AND o.principal=${identity.principal}) < ${terms.jobsLeft}::bigint)
+          AND (${unstarted}::boolean
+               OR execution_attempt_started(q.tenant,q.project,q.execution,q.attempt))
         ORDER BY execution_attempt_started(q.tenant,q.project,q.execution,q.attempt) DESC,
           CASE l.priority WHEN 'High' THEN 0 WHEN 'Normal' THEN 1 ELSE 2 END,
           execution_ticket_registered(x.tenant,x.project,x.ticket),q.opened_at,q.attempt
@@ -181,6 +193,7 @@ export async function personalExecutionWaiting(
   projects: readonly ProjectId[],
 ): Promise<boolean> {
   const room = terms.memoryRoomMib ?? null;
+  const unstarted = await personalExecutionHoldFree(pool, identity, terms);
   const found = await pool.query<{ waiting: boolean }>(
     sql`SELECT EXISTS(
         SELECT 1
@@ -214,12 +227,8 @@ export async function personalExecutionWaiting(
           AND EXISTS(SELECT 1 FROM project p
             WHERE p.tenant=q.tenant AND p.project=q.project AND p.lifecycle='Active')
           AND (held.paused_until IS NULL OR held.admitted_by_press)
-          AND (execution_attempt_started(q.tenant,q.project,q.execution,q.attempt)
-               OR (SELECT personal_runner_holding_completions(o.tenant,o.owner,o.principal,
-                     o.capabilities,o.memory_ceiling_mib,${terms.memoryMibDefault}::bigint)
-                   FROM personal_runner o
-                   WHERE o.tenant=${identity.tenant} AND o.owner=${identity.owner}
-                     AND o.principal=${identity.principal}) < ${terms.jobsLeft}::bigint)
+          AND (${unstarted}::boolean
+               OR execution_attempt_started(q.tenant,q.project,q.execution,q.attempt))
       ) AS waiting`,
   );
   return found.rows[0]?.waiting === true;
