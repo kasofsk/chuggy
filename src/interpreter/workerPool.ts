@@ -313,6 +313,7 @@ export interface WorkerPoolClaimTerms {
   readonly heldMax: number;
   readonly memoryMibDefault: number;
   readonly memoryRoomMib?: number;
+  readonly jobsLeft: number;
 }
 
 /** The calls one kind of caller holds and settles what it claimed through, each scoped to its current registration and to what that registration claimed. */
@@ -538,6 +539,7 @@ interface WorkerPoolClaimer {
     assignment: string,
     bearer: string,
     memoryRoomMib: number | undefined,
+    jobsLeft: number,
   ): Promise<WorkerPoolPersonalClaimed | undefined>;
   waiting(memoryRoomMib: number | undefined): Promise<boolean>;
 }
@@ -554,11 +556,15 @@ async function workerPoolClaimMade(
   contract: WorkerContractPeer | undefined,
 ): Promise<WorkerPoolClaimer> {
   const { access, assignments } = ports;
-  const held = (memoryRoomMib: number | undefined): WorkerPoolClaimTerms => ({
+  const held = (
+    memoryRoomMib: number | undefined,
+    jobsLeft: number,
+  ): WorkerPoolClaimTerms => ({
     leaseSecs: settings.leaseSecs,
     heldMax: settings.heldMax,
     memoryMibDefault: settings.memoryMib,
     ...(memoryRoomMib === undefined ? {} : { memoryRoomMib }),
+    jobsLeft,
   });
   switch (identity.kind) {
     case "Personal": {
@@ -582,16 +588,16 @@ async function workerPoolClaimMade(
         contract,
       );
       return {
-        claim: (assignment, bearer, room) =>
+        claim: (assignment, bearer, room, jobsLeft) =>
           assignments.claimPersonal(
             identity,
-            { ...held(room), runnerBenchesCredential },
+            { ...held(room, jobsLeft), runnerBenchesCredential },
             assignment,
             bearer,
             projects,
           ),
         waiting: (room) =>
-          assignments.waitingPersonal(identity, held(room), projects),
+          assignments.waitingPersonal(identity, held(room, 1), projects),
       };
     }
     case "ChatHost":
@@ -675,7 +681,7 @@ async function workerPoolClaims(
   for (let taken = 0; taken < wanted; taken += 1) {
     const assignment = ports.mint();
     const bearer = ports.mint();
-    const row = await claimer.claim(assignment, bearer, room);
+    const row = await claimer.claim(assignment, bearer, room, wanted - taken);
     if (row === undefined) {
       exhausted = true;
       break;

@@ -89,6 +89,7 @@ const terms: WorkerPoolClaimTerms = {
   leaseSecs,
   heldMax: 4,
   memoryMibDefault: 4_096,
+  jobsLeft: 1,
 };
 
 /** The platform every configuration here requires, as a pool declares it. */

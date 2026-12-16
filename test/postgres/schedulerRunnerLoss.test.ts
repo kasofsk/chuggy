@@ -149,6 +149,7 @@ async function claimed(
     leaseSecs: service.config.attemptLeaseSecs,
     heldMax: 1,
     memoryMibDefault: service.poolMemoryMib,
+    jobsLeft: 1,
   };
   const assignment = `assignment-${randomUUID()}`;
   assert.notEqual(
