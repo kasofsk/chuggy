@@ -499,6 +499,10 @@ ci_declare() { # <gate id or suite path>
 		ci_node_looks .chug/tasks .chug
 		ci_install
 		;;
+	check-spicedb)
+		ci_code src/adapters/spicedb .chug/tasks/check-spicedb.sh .chug/tasks/check-spicedb.test.sh \
+			images/worker/Dockerfile
+		;;
 	check-model)
 		ci_code ':(glob)model/**/*.qnt' .chug/tasks/check-model.sh
 		ci_packages @informalsystems/quint @kasofsk/chug-ticket-domain

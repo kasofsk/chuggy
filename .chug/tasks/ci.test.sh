@@ -149,6 +149,7 @@ set -e
 check "a resolved base activates a changed run" 0 "$RC" "changed run"
 check "a docs-only change skips the model" 0 "$RC" "check-model: SKIPPED"
 check "a docs-only change skips the agents' lag behind npm" 0 "$RC" "check-agent-lag: SKIPPED"
+check "a docs-only change skips the SpiceDB schema" 0 "$RC" "check-spicedb: SKIPPED"
 check "a docs-only change still runs doc-lint" 0 "$RC" "stub doc-lint"
 
 stub_repo 0
@@ -167,6 +168,7 @@ RC=$?
 set -e
 check "a source-only change skips Quint" 0 "$RC" "check-model: SKIPPED"
 check "a source-only change skips the agents' lag behind npm" 0 "$RC" "check-agent-lag: SKIPPED"
+check "a source-only change skips the SpiceDB schema" 0 "$RC" "check-spicedb: SKIPPED"
 check "a source-only change selects static checks" 0 "$RC" "stub check-source"
 refute "a source-only change runs the suites" 0 "$RC" "check-source unit: SKIPPED"
 
@@ -542,7 +544,9 @@ for case in \
 	".chug/prompts/x.md|check-source unit" ".chug/tasks/review-change.md|check-source unit" \
 	".dependency-cruiser.cjs|check-source unit|check-boundaries" \
 	".chug/tasks/check-boundaries.sh|check-boundaries" ".chug/tasks/check-roster.sh|check-roster" \
-	".claude/settings.json|check-roster"; do
+	".claude/settings.json|check-roster" "src/adapters/spicedb/schema.zed|check-spicedb" \
+	"src/adapters/spicedb/refused/x.yaml|check-spicedb" ".chug/tasks/check-spicedb.sh|check-spicedb" \
+	".chug/tasks/check-spicedb.test.sh|check-spicedb" "images/worker/Dockerfile|check-spicedb"; do
 	path="${case%%|*}"
 	mkdir -p "$R/$(dirname "$path")"
 	printf '# changed\n' >> "$R/$path"
@@ -1444,6 +1448,7 @@ for gate in \
 	"check-model-api|packages|--|./.chug/tasks/check-model-api.sh|" \
 	"check-console-copy|packages|--|./.chug/tasks/check-console-copy.sh|" \
 	"check-console-colours|none|--|./.chug/tasks/check-console-colours.sh|" \
+	"check-spicedb|none|--|./.chug/tasks/check-spicedb.sh|" \
 	"check-conformance|packages|--env|CHUG_GOLDEN_DIR|--|./.chug/tasks/check-conformance.sh|" \
 	"check-random|packages|--env|CHUG_WALK_SAMPLES|--env|CHUG_WALK_SEED_BASE|--env|CHUG_WALK_SEED|--env|CHUG_WALK_INSTANCE|--|./.chug/tasks/check-random.sh|" \
 	"check-console|install|--|./.chug/tasks/check-console.sh|"; do
@@ -2974,7 +2979,7 @@ unit_stored() { # <label> <suite>...
 	check "which reuses every suite" 0 "$RC" "5 selected, 5 reused, 0 ran"
 	# Every wrapped stub gate and every unit suite, each open one counted
 	# though they are one entry.
-	check "and counts each reused suite in the run's total" 0 "$RC" "ci: all gates clean (24 reused)"
+	check "and counts each reused suite in the run's total" 0 "$RC" "ci: all gates clean (25 reused)"
 	printf 'export type Other = "b";\n' >> "$R/src/kinds.ts"
 	unit_stored "a module one closed suite reaches" test/unit/typed.test.ts $unit_open
 	check "which reuses the other closed suites" 0 "$RC" "5 selected, 2 reused, 3 ran"

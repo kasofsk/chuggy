@@ -1,0 +1,2 @@
+schemaFile: ../schema.zed
+relationships: tenant:t#admin_granters@tenant:t#members

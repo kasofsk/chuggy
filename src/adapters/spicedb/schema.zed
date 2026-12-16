@@ -1,0 +1,82 @@
+// The permission schema SpiceDB answers chuggy's access questions from, and
+// the one copy of it.
+//
+// IT REFUSES A RELATIONSHIP WHOSE SUBJECT TYPE A RELATION DOES NOT DECLARE, so
+// what may hold each relation is the types it lists.
+//
+// PAST THE SERVER'S DISPATCH DEPTH, A CHECK IS AN ERROR, NOT A DENIAL.
+
+definition user {}
+
+definition site {
+	relation admins: user
+	relation account_creators: user | site#admins | tenant#admins
+	relation tenant_creators: user | site#admins | tenant#admins
+	relation authority_managers: user
+	relation marketing_readers: user | site#admins
+
+	permission administer = admins
+	permission read_marketing = marketing_readers + administer
+	permission create_account = account_creators
+	permission create_tenant = tenant_creators
+	permission manage_authorities = authority_managers + administer
+}
+
+definition tenant {
+	relation site: site
+	relation admins: user
+	relation members: user
+	relation hosted_execution: user
+	relation personal_runners: user
+	relation unscoped_chat_revoked: user
+	relation admin_granters: user | tenant#admins | site#admins
+	relation member_granters: user | tenant#admins | tenant#members | site#admins
+	relation hosted_execution_granters: user | tenant#admins | site#admins
+	relation personal_runners_granters: user | tenant#admins | site#admins
+	relation unscoped_chat_granters: user | tenant#admins | site#admins
+	relation authority_managers: user | tenant#admins
+
+	permission administer = admins
+	permission invite = administer
+	permission execute_hosted = hosted_execution
+	permission register_personal_runner = personal_runners
+	permission open_unscoped_chat = (admins + members) - unscoped_chat_revoked
+	permission grant_admin = admin_granters
+	permission grant_member = member_granters
+	permission grant_hosted_execution = hosted_execution_granters
+	permission grant_personal_runners = personal_runners_granters
+	permission grant_unscoped_chat = unscoped_chat_granters
+	permission manage_site_held_authorities = site->manage_authorities
+	permission manage_authorities = authority_managers + site->manage_authorities
+}
+
+definition project {
+	relation tenant: tenant
+	relation admins: user
+	relation developers: user
+	relation dispatchers: user
+	relation viewers: user
+	relation agents: user
+	relation admin_granters: user | project#admins | tenant#admins | site#admins
+	relation developer_granters: user | project#admins | project#developers | tenant#admins | site#admins
+	relation dispatcher_granters: user | project#admins | tenant#admins | site#admins
+	relation viewer_granters: user | project#admins | project#developers | tenant#admins | site#admins
+	relation authority_managers: user | project#admins | tenant#admins
+
+	permission administer = admins + tenant->administer
+	permission develop = developers + administer
+	permission read = develop + agents + viewers
+	permission dispatch = dispatchers + administer
+	permission execute = develop
+	permission manage_selector = administer
+	permission override_ticket_config = administer
+	permission skip_planned_evaluations = administer
+	permission merge_proposals = administer
+	permission make_access_tokens = administer + (read & tenant->register_personal_runner)
+	permission chat_metadata = read
+	permission grant_admin = admin_granters
+	permission grant_developer = developer_granters
+	permission grant_dispatcher = dispatcher_granters
+	permission grant_viewer = viewer_granters
+	permission manage_authorities = authority_managers + tenant->manage_authorities
+}
