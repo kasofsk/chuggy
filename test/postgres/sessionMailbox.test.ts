@@ -13,6 +13,8 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
 import { createWorkerPlaneApp } from "../../src/adapters/http/workerPlaneServer.ts";
+import { apiRole } from "../../src/adapters/postgres/schema.ts";
+import { postgresSessionBearerAuthority } from "../../src/adapters/postgres/sessionPlane.ts";
 import { sessionTurnAttemptsMax } from "../../src/contract/http.ts";
 import { sessionPlaneRoutes } from "../../src/contract/sessionPlane.ts";
 import { asPlacementId } from "../../src/interpreter/schedulerIdentity.ts";
@@ -20,6 +22,7 @@ import {
   inertSessionPlane,
   inertWorkerPlane,
 } from "../adapters/workerPlaneFixtures.ts";
+import { postgresHarnessRolePool } from "./harness.ts";
 import {
   sessionRigAttempt,
   sessionRigAttemptState,
@@ -32,10 +35,12 @@ import {
 } from "./sessionHarness.ts";
 
 let rig: SessionRig;
+const apiPool = postgresHarnessRolePool(apiRole);
 before(async () => {
   rig = await sessionRigOpen();
 });
 after(async () => {
+  await apiPool.end();
   await rig.close();
 });
 
@@ -462,4 +467,23 @@ test("the bearer resolves to the partition, session and principal it was minted 
     await rig.plane.binding({ secret: held.secret, generation: 99 }),
     undefined,
   );
+});
+
+test("the API answers a session's bearer as its principal until the session closes or the attempt ends, and nothing after", async () => {
+  const authority = postgresSessionBearerAuthority(apiPool);
+  const closing = await mailbox("api-closed");
+  assert.deepEqual(await authority.authenticate(closing.held.secret), {
+    partition: closing.partition,
+    session: closing.session,
+    kind: "Thread",
+    principal: "principal-api-closed",
+    scope: "Project",
+    capabilities: ["RepositoryRead"],
+  });
+  await rig.sessions.close(closing.partition, closing.session);
+  assert.equal(await authority.authenticate(closing.held.secret), undefined);
+  const ending = await mailbox("api-ended");
+  assert.notEqual(await authority.authenticate(ending.held.secret), undefined);
+  await rig.scheduler.attemptEnded(ending.held.attempt, "Vanished");
+  assert.equal(await authority.authenticate(ending.held.secret), undefined);
 });

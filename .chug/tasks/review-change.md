@@ -27,8 +27,9 @@ its own commit, with the suites re-run.
 **Each gate states its own rule in its own header.** Cite the header: name the
 gate and the sentence in it that the change violates. Where no gate covers it,
 cite a house rule by its number, a standing rule by its number and the model
-header that states it, a commitment by its name, or a practice by its skill name
-and only if you invoked it. A rule you cannot point at in one of those places is
+header that states it, a commitment by its name, a line of **Secrets and
+authority** by the module it binds, or a practice by its skill name and only if
+you invoked it. A rule you cannot point at in one of those places is
 not a rule you can reject over — say it as an opinion instead, and let the author
 take it or leave it.
 
@@ -175,6 +176,22 @@ number. Cite one by name. A change that needs one of them to be false is an
   a framework and the packages it is used with are chosen together, and a
   per-package argument for each of them is the same argument repeated. What is
   not covered by that set is argued one at a time like any other.
+
+## Secrets and authority
+
+What no input can show a test, so a reviewer holds it. Cite a line by the module
+it binds.
+
+- A bearer is compared with the file's secret only as digests, in time that
+  depends on neither — `src/adapters/reporters/bearerSecret.ts`.
+- A PostgreSQL adapter takes its keying set as a constructor argument and never
+  reads one from its environment — `src/adapters/postgres/keying.ts`,
+  `src/adapters/postgres/operationInbox.ts`.
+- Nothing deletes or narrows an access token when its maker loses access; the
+  authority's refusal and the token's expiry bound it —
+  `src/interpreter/accessToken.ts`.
+- No briefing prose reaches the task authority; a request is structured data —
+  `src/interpreter/taskAuthority.ts`, `src/interpreter/taskBriefing.ts`.
 
 ## The discipline that makes this useful
 

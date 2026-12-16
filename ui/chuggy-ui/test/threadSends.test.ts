@@ -4,6 +4,7 @@
  * it.
  */
 
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { threadBacklogMax } from "../../../src/contract/http.ts";
@@ -15,6 +16,10 @@ import {
   threadStopPressed,
 } from "../app/browser/thread/threadSends.ts";
 import type { ConversationAttachment } from "../app/core/conversationAttachments.ts";
+import {
+  hostedRunsQuery,
+  sessionPlacementQuery,
+} from "../app/core/projectQueries.ts";
 import { threadHomeOf } from "../app/core/threadHome.ts";
 import {
   threadSendRecordEmpty,
@@ -22,6 +27,7 @@ import {
 } from "../app/core/threads.ts";
 import { consoleStoreBare } from "./consoleStoreBare.tsx";
 import { answer } from "./screenHarness.tsx";
+import { sessionPlacementBody } from "./sessionPlacementFixture.ts";
 import { threadEntry, threadPartition } from "./threadFixture.ts";
 
 afterEach(() => {
@@ -80,6 +86,33 @@ test("a press with no box opens a thread and sends to it", async () => {
   expect(record.openKey, "the key is spent").toBeUndefined();
   expect(record.kept).toBeUndefined();
 });
+
+test.each([
+  ["Pool", undefined],
+  ["InCluster", { granted: true }],
+] as const)(
+  "a first message opened on a thread read as %s is taken as the hosted grant only where the thread runs in cluster",
+  async (route, grant) => {
+    doorStubbed([]);
+    const client = new QueryClient();
+    client.setQueryData(
+      sessionPlacementQuery(threadPartition).queryKey,
+      sessionPlacementBody({ thread: route }),
+    );
+    const store = consoleStoreBare(client);
+    await store.dispatch(
+      threadSendPressed({
+        home,
+        session: undefined,
+        text: "hello",
+        attached: [],
+      }),
+    );
+    expect(
+      client.getQueryData(hostedRunsQuery(threadPartition).queryKey),
+    ).toStrictEqual(grant);
+  },
+);
 
 test("a refused press with no box leaves its message and its key in the record, and the next press sends to the thread it opened", async () => {
   const posted = doorStubbed([400]);

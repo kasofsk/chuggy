@@ -7,6 +7,7 @@
 import { fireEvent, within } from "@testing-library/react";
 
 import { turned } from "../screenHarness.tsx";
+import type { DrawnStrict } from "../screenHarness.tsx";
 
 /** The two words of the choice, `+` on the one chosen, and none where no choice is drawn. */
 export function inviteModesDrawn(dialog: HTMLElement): readonly string[] {
@@ -53,10 +54,10 @@ export function pressedOutside(): void {
   fireEvent.click(document.body);
 }
 
-/** What a made link's token must be absent from once its dialog is put away: the page, the browser's stores, and every request the page sent. */
+/** What a made link's token must be absent from once its dialog is put away: the page, the browser's stores, the cache's reads and writes, and every request the page sent. */
 export function tokenHeldOutside(
   token: string,
-  sent: readonly unknown[],
+  drawn: Pick<DrawnStrict, "sent" | "client">,
 ): readonly string[] {
   return [
     ...(document.body.textContent.includes(token) ? ["page"] : []),
@@ -66,7 +67,23 @@ export function tokenHeldOutside(
       ? ["storage"]
       : []),
     ...(document.cookie.includes(token) ? ["cookie"] : []),
-    ...(sent.some((request) => JSON.stringify(request).includes(token))
+    ...(JSON.stringify(
+      drawn.client
+        .getQueryCache()
+        .getAll()
+        .map((one) => one.state.data),
+    ).includes(token)
+      ? ["read"]
+      : []),
+    ...(JSON.stringify(
+      drawn.client
+        .getMutationCache()
+        .getAll()
+        .map((one) => one.state.data),
+    ).includes(token)
+      ? ["write"]
+      : []),
+    ...(drawn.sent.some((request) => JSON.stringify(request).includes(token))
       ? ["request"]
       : []),
   ];
