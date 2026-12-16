@@ -1,19 +1,3 @@
-/**
- * `AccessCopyAudit` over SpiceDB: whether the schema SpiceDB runs takes one
- * listed Keto tuple, read with one `ReflectSchema` call each time it is read.
- *
- * A TUPLE IS REFUSED UNDER THE FIRST REASON THAT HOLDS, in roster order: a
- * relation the definition does not declare as a relation, a permission's name
- * among them; a subject whose type that relation does not list; an ID that is
- * empty or that `spicedbId` refuses; a subject no port carries.
- *
- * A SUBJECT'S TYPE IS ITS DEFINITION AND ITS RELATION. A principal is a
- * `user` with none, a link names an object with none, and every other set
- * names its relation. A plain type is its arm of the reference, whatever
- * flag SpiceDB answers inside it. A type listed only under a caveat, or only
- * as a wildcard, allows no tuple the port writes.
- */
-
 import { v1 } from "@authzed/authzed-node";
 
 import {
@@ -35,13 +19,11 @@ import {
   type SpicedbClient,
 } from "./client.ts";
 
-/** Each definition's relations, by name, and the subject types each lists. */
 export type SpicedbAuditRelations = ReadonlyMap<
   string,
   ReadonlyMap<string, readonly v1.ReflectionTypeReference[]>
 >;
 
-/** The relations one reflected schema declares, its permissions left out. */
 export function spicedbAuditRelations(
   schema: v1.ReflectSchemaResponse,
 ): SpicedbAuditRelations {
@@ -64,7 +46,6 @@ function spicedbAuditType(namespace: string): string | undefined {
     : undefined;
 }
 
-/** Whether one listed subject type allows `subject`. */
 function spicedbAuditAllows(
   reference: v1.ReflectionTypeReference,
   subject: AccessTuple["subject"],
@@ -95,7 +76,6 @@ function spicedbAuditAllows(
   }
 }
 
-/** Whether every ID a tuple names is one SpiceDB holds. */
 function spicedbAuditIdsHeld(tuple: AccessTuple): boolean {
   const ids = [
     tuple.object,
@@ -113,7 +93,6 @@ function spicedbAuditIdsHeld(tuple: AccessTuple): boolean {
   });
 }
 
-/** Why `relations` refuses one tuple of one namespace, or nothing where it takes it. */
 export function spicedbAuditRefusal(
   relations: SpicedbAuditRelations,
   namespace: string,

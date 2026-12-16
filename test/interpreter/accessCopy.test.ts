@@ -19,7 +19,6 @@ import type {
 } from "../../src/interpreter/accessPlane.ts";
 import type { ProjectGrant } from "../../src/interpreter/projectGrant.ts";
 
-/** One tuple of one namespace, as a fake store holds it. */
 interface CopyRow {
   readonly namespace: string;
   readonly tuple: AccessTuple;
@@ -57,7 +56,6 @@ function copyRowOf(grant: ProjectGrant): CopyRow {
   };
 }
 
-/** The moment in a pass a case acts at. */
 type CopyMoment = "SpicedbListed" | "KetoListed";
 
 interface CopyFakeOptions {
@@ -66,12 +64,10 @@ interface CopyFakeOptions {
   readonly refused?: (row: CopyRow) => boolean;
   readonly ready?: boolean;
   readonly pageTuplesMax?: number;
-  /** Writes are recorded and never reach the fake SpiceDB. */
   readonly writesLost?: boolean;
   readonly at?: (moment: CopyMoment, pass: number, fake: CopyFake) => void;
 }
 
-/** Two stores in memory, and everything a run asked of them in order. */
 interface CopyFake {
   readonly ports: AccessCopyPorts;
   readonly keto: CopyRow[];

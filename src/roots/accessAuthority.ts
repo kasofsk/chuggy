@@ -333,7 +333,6 @@ function accessAuthorityKey(named: AccessAuthoritySpicedb): string {
   return key;
 }
 
-/** A client over the SpiceDB `named` names, its key read here. */
 export function accessAuthoritySpicedbClient(
   named: AccessAuthoritySpicedb,
 ): SpicedbClient {
@@ -344,7 +343,6 @@ export function accessAuthoritySpicedbClient(
   });
 }
 
-/** SpiceDB's endpoint and key file under `prefix`, both required and read as a selection of SpiceDB reads them, whatever selects the authority. */
 export function accessAuthoritySpicedbRequired(
   prefix: AccessAuthorityPrefix,
   environment: AccessAuthorityEnvironment,

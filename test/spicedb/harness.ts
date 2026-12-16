@@ -1,14 +1,3 @@
-/**
- * What every suite in this directory needs of the SpiceDB `check-spicedb`
- * starts: its endpoints, a token of the suite's own with a schema written
- * under it, each adapter over a client to it, and a case's grants with the
- * bound the gate's shared Keto is listed under.
- *
- * `serve-testing` KEEPS A DATASTORE PER TOKEN, so a suite that writes its
- * schema under a fresh token sees nothing another suite wrote, and a schema
- * that differs from `schema.zed` is written under a token of its own.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -63,10 +52,8 @@ export const spicedbHarnessEndpointVar = "CHUG_SPICEDB_ENDPOINT";
 export const spicedbHarnessReadonlyEndpointVar =
   "CHUG_SPICEDB_READONLY_ENDPOINT";
 
-/** The bound every call a suite makes runs under. */
 export const spicedbHarnessTimeoutMs = 2_000;
 
-/** One of the two endpoints, or a failure saying which gate supplies it. */
 export function spicedbHarnessEndpoint(
   variable: string = spicedbHarnessEndpointVar,
 ): string {
@@ -78,12 +65,10 @@ export function spicedbHarnessEndpoint(
   return endpoint;
 }
 
-/** A token no other suite or case writes under. */
 export function spicedbHarnessToken(): string {
   return `serve-testing-${randomUUID()}`;
 }
 
-/** The vendor's own client, for what no adapter asks: writing a schema. */
 export function spicedbHarnessVendorClient(
   token: string,
   variable: string = spicedbHarnessEndpointVar,
@@ -95,12 +80,10 @@ export function spicedbHarnessVendorClient(
   );
 }
 
-/** The adapter's own schema text, read where the adapter reads it. */
 export function spicedbHarnessSchema(): Promise<string> {
   return readFile(spicedbSchemaPath, "utf8");
 }
 
-/** Writes `schema` under `token`. */
 export async function spicedbHarnessSchemaWritten(
   token: string,
   schema: string,
@@ -113,7 +96,6 @@ export async function spicedbHarnessSchemaWritten(
   }
 }
 
-/** Every adapter, over one client. */
 export interface SpicedbHarnessAdapters {
   readonly client: SpicedbClient;
   readonly access: ProjectAccess;
@@ -144,7 +126,6 @@ export function spicedbHarnessAdaptersAt(
   };
 }
 
-/** Every adapter over the writing endpoint, under a fresh token holding `schema.zed` or the schema a case names. */
 export async function spicedbHarnessAdapters(
   schema?: string,
   variable: string = spicedbHarnessEndpointVar,
@@ -160,7 +141,6 @@ export async function spicedbHarnessAdapters(
   };
 }
 
-/** Runs a case over adapters it is handed, closing their client however it ends. */
 export async function spicedbHarnessWith(
   adapters: SpicedbHarnessAdapters | Promise<SpicedbHarnessAdapters>,
   run: (adapters: SpicedbHarnessAdapters) => Promise<void>,
@@ -173,7 +153,6 @@ export async function spicedbHarnessWith(
   }
 }
 
-/** Each namespace's object in one case. */
 export function spicedbHarnessObjects(
   partition: Partition,
 ): Readonly<Record<string, string>> {
@@ -184,18 +163,12 @@ export function spicedbHarnessObjects(
   };
 }
 
-/** The namespace a schema definition is of. */
 const spicedbHarnessNamespaces: Readonly<Record<string, string>> = {
   project: projectAccessNamespace,
   tenant: projectAccessTenantNamespace,
   site: projectAccessSiteNamespace,
 };
 
-/**
- * A grant of each group's holders to every relation `schema.zed` declares it
- * on, read from the schema itself so that a group declared somewhere new is
- * written there too.
- */
 async function spicedbHarnessGroupGrants(
   partition: Partition,
 ): Promise<readonly ProjectGrant[]> {
@@ -236,7 +209,6 @@ async function spicedbHarnessGroupGrants(
   return grants;
 }
 
-/** The people one case names, each by the role it is written into. */
 export interface SpicedbHarnessCase {
   readonly partition: Partition;
   readonly sibling: Partition;
@@ -259,7 +231,6 @@ const spicedbHarnessHolderGrant = (
   holder: { subject: "Principal", principal },
 });
 
-/** A case of its own: a tenant and two of its projects, a principal in every role, and a grant of every kind the schema declares. */
 export async function spicedbHarnessCase(
   label: string,
 ): Promise<SpicedbHarnessCase> {
@@ -321,7 +292,6 @@ export async function spicedbHarnessCase(
   };
 }
 
-/** Every principal one case names. */
 export const spicedbHarnessPrincipals = (
   named: SpicedbHarnessCase,
 ): readonly Principal[] => [
@@ -331,7 +301,6 @@ export const spicedbHarnessPrincipals = (
   named.stranger,
 ];
 
-/** Whether a tuple names this case's own objects or principals. */
 export function spicedbHarnessNamesCase(
   named: SpicedbHarnessCase,
   tuple: AccessTuple,
@@ -351,10 +320,8 @@ export function spicedbHarnessNamesCase(
   );
 }
 
-/** The most pages one listing reads before the case says it never ends. */
 export const spicedbHarnessListingPagesMax = 4_096;
 
-/** A tuple Keto takes and SpiceDB's schema refuses: the case's project named as a holder of its tenant's `admins`. */
 export function spicedbHarnessRefusedGrant(
   named: SpicedbHarnessCase,
 ): ProjectGrant {
@@ -370,7 +337,6 @@ export function spicedbHarnessRefusedGrant(
   };
 }
 
-/** One reader's listings, each page holding only what names the case. */
 export function spicedbHarnessCaseReader(
   reader: AccessTupleReader,
   named: SpicedbHarnessCase,
@@ -388,7 +354,6 @@ export function spicedbHarnessCaseReader(
   };
 }
 
-/** Every tuple naming the case in each namespace a copy lists, read to its end. */
 export async function spicedbHarnessCaseListed(
   reader: AccessTupleReader,
   named: SpicedbHarnessCase,
@@ -420,7 +385,6 @@ export async function spicedbHarnessCaseListed(
   return [...listed].sort();
 }
 
-/** How a grant is listed, in the form `spicedbHarnessCaseListed` answers. */
 export function spicedbHarnessListedAs(grant: ProjectGrant): string {
   const { holder } = grant;
   const tuple: AccessTuple = {
@@ -439,7 +403,6 @@ export function spicedbHarnessListedAs(grant: ProjectGrant): string {
   return JSON.stringify([grant.namespace, tuple]);
 }
 
-/** The case's grants on the shared site, which a case removes from Keto itself. */
 export function spicedbHarnessSiteGrants(
   named: SpicedbHarnessCase,
 ): readonly ProjectGrant[] {

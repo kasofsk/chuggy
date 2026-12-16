@@ -1,10 +1,3 @@
-/**
- * `provision:spicedb-copy` run as a process over the Keto `check-spicedb`
- * starts and a SpiceDB token of the case's own, its key in a file. Keto is
- * shared with every other suite, so a run is listed under the bound the parity
- * suite lists it with, and is asserted on only in what names the case.
- */
-
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,7 +35,6 @@ after(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-/** The command run with `token` in its key file, over `endpoint`, and `named` beside. */
 function copyRan(
   token: string,
   named: Readonly<Record<string, string>>,
