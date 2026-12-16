@@ -412,6 +412,9 @@ record_gate() { # <gate-id> <script> [args...]
 		set -- --env CHUG_KETO_READ_URL --env CHUG_KETO_WRITE_URL --env CHUG_KETO_IMAGE \
 			--env CHUG_PG_URL --env CHUG_PG_IMAGE -- "$@"
 		;;
+	check-spicedb)
+		set -- --env CHUG_KETO_READ_URL --env CHUG_KETO_WRITE_URL --env CHUG_KETO_IMAGE -- "$@"
+		;;
 	*) set -- -- "$@" ;;
 	esac
 	record_scoped="$(record_scope "$record_name")"
