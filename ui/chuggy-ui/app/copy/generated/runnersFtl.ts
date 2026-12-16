@@ -75,7 +75,6 @@ runners-steps-expires = Expires
 
 ## A register panel: the line pasted into the person's own coding agent, and registering by hand.
 
-# spells -agent: the person's own coding agent, not one of chuggy's
 runners-register-line-about = Paste this into your coding agent on the machine you want to use.
 runners-register-by-hand = Register by hand
 runners-register-project = { -project(case: "upper") }
@@ -88,17 +87,13 @@ runners-personal-count = { $count ->
     [one] { $count } { -personal-runner }
    *[other] { $count } { -personal-runner(form: "plural") }
 }
-# spells -run: to run is a verb here
-# spells -work-stage: the work in general
 runners-personal-about = Machines of yours that run the work you start here.
 runners-personal-limit = Limit reached
 runners-personal-remove-named = Remove { -runner } { $short }
 runners-personal-remove-question = Remove { -runner } { $short }?
 runners-personal-removal-last = { -runner(case: "upper") } { $short } is your last; your { -project } list goes too.
-# spells -work-stage: the work in general
 runners-personal-removal = { -runner(case: "upper") } { $short } stops taking your work in this { -workspace }.
 runners-personal-projects = { -project(case: "upper", form: "plural") }
-# spells -work-stage: the work in general
 runners-personal-projects-about = { -personal-runner(case: "upper", form: "plural") } take work in these, higher priority first.
 runners-personal-projects-none = No { -project } yet
 runners-personal-project-col = { -project(case: "upper") }
@@ -123,7 +118,6 @@ runners-personal-usage = Usage
 ## A member's chat host.
 
 runners-chat-host-title = { -chat-host(case: "upper") }
-# spells -run: to run is a verb here
 runners-chat-host-about = The machine of yours your { -thread(form: "plural") } run on.
 runners-chat-host-register = Register { -chat-host }
 runners-chat-host-empty = No { -chat-host } yet
@@ -139,7 +133,6 @@ runners-chat-host-threads-whole = { -thread(case: "upper", form: "plural") } her
 runners-member-label = { -personal-runner(case: "upper", form: "plural") }
 runners-member-question = Remove { $name }'s { -personal-runner(form: "plural") }?
 runners-member-confirm = Remove all
-# spells -work-stage: the work in general
 runners-member-line = Their { -personal-runner(form: "plural") } stop taking their work here.
 runners-member-remove = Remove { -personal-runner(form: "plural") }
 runners-member-removed = { -personal-runner(case: "upper", form: "plural") } removed
@@ -149,17 +142,14 @@ runners-member-none = No { -personal-runner } you may remove
 
 runners-wait-waiting = Waiting on your { -personal-runner(form: "plural") }
 runners-wait-offline = offline
-# spells -run: to run is a verb here
 runners-wait-unable = none can run it
 runners-wait-room = { $free } free, needs { $needed }
 
 ## The project's placement.
 
 runners-placement-title = { -placement(case: "upper") }
-# spells -run: to run is a verb here
 runners-placement-about = Where this { -project }'s { -agent(form: "plural") } run.
 runners-placement-col-kind = Kind
-# spells -run: to run is a verb here
 runners-placement-col-runs-on = Runs on
 runners-placement-col-set-by = Set by
 runners-placement-col-runner = { -runner(case: "upper") }

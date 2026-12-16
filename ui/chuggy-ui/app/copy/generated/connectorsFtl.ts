@@ -30,7 +30,6 @@ connectors-field-role-arn = Role ARN
 connectors-field-session-tags = Session tags
 connectors-session-tags-about = The { -run }'s token also carries its { -workspace }, { -project }, { -workload }, { -ticket } and { -repository } as AWS session tags, so a role's policy can require them.
 connectors-session-tags-cost = Every role this { -connector } assumes must allow sts:TagSession in its trust policy, or AWS refuses the { -run }.
-# spells -project: a Google Cloud project is Google's
 connectors-field-project-number = Project number
 connectors-field-pool = Identity pool
 connectors-field-provider = Identity pool provider
@@ -40,7 +39,6 @@ connectors-field-client-id = Client ID
 connectors-field-organization-id = Organization ID
 connectors-field-federation-rule-id = Federation rule ID
 connectors-field-service-account-id = Service account ID
-# spells -workspace: an Anthropic workspace is Anthropic's
 connectors-field-workspace-id = Workspace ID
 connectors-optional = { $label } (optional)
 
@@ -49,7 +47,6 @@ connectors-optional = { $label } (optional)
 connectors-fault-name = Lower-case letters, digits and hyphens, starting and ending with a letter or digit, at most { $chars } characters.
 connectors-fault-identifier = No spaces or braces.
 connectors-fault-role-arn = An IAM role ARN, starting arn: with no spaces or braces.
-# spells -project: a Google Cloud project is Google's
 connectors-fault-project-number = The Google Cloud project's number, digits only.
 connectors-fault-email = An email address with no spaces or braces.
 connectors-refused-limit = This { -project } already holds { $count } { -connector(form: "plural") }, as many as it may. Remove one to add another.
