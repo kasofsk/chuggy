@@ -84,6 +84,16 @@ export function spicedbHarnessSchema(): Promise<string> {
   return readFile(spicedbSchemaPath, "utf8");
 }
 
+export async function spicedbHarnessExtraSchema(): Promise<string> {
+  const schema = await spicedbHarnessSchema();
+  const extended = schema.replace(
+    "definition project {",
+    "definition project {\n\trelation extra: user\n",
+  );
+  assert.notEqual(extended, schema, "schema.zed declares no project");
+  return extended;
+}
+
 export async function spicedbHarnessSchemaWritten(
   token: string,
   schema: string,

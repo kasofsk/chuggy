@@ -2186,7 +2186,7 @@ STUB
 	graph_module src/adapters/postgres/pool.ts \
 		'import { document } from "../../contract/configurationDocument.ts";' 'export const pool = document;'
 	for root in migrate provisionAgentSession provisionProjectAccess nativeHttp controlPlane \
-		provisionAccessDefaults accessPlane provisionSpicedbCopy; do
+		provisionAccessDefaults accessPlane provisionSpicedbCopy provisionSpicedbSchema; do
 		graph_module "src/roots/$root.ts" \
 			'import { document } from "../contract/configurationDocument.ts";' "export const $root = document;"
 	done
@@ -2315,7 +2315,7 @@ for case in \
 	"src/roots/controlPlane.ts|check-postgres" "src/roots/provisionAgentSession.ts|check-postgres|check-keto" \
 	"src/roots/provisionProjectAccess.ts|check-postgres|check-keto|check-spicedb" \
 	"src/roots/provisionAccessDefaults.ts|check-keto|check-spicedb" "src/roots/accessPlane.ts|check-spicedb" \
-	"src/roots/provisionSpicedbCopy.ts|check-spicedb" \
+	"src/roots/provisionSpicedbCopy.ts|check-spicedb" "src/roots/provisionSpicedbSchema.ts|check-spicedb" \
 	"test/postgres/schedulerRootPorts.ts|check-postgres" \
 	".chug/tasks/check-postgres.sh|check-postgres" ".chug/tasks/check-queries.sh|check-queries" \
 	".chug/tasks/check-keto.sh|check-keto" ".chug/tasks/check-conformance.sh|check-random.test.sh"; do

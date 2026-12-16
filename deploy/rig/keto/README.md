@@ -137,6 +137,39 @@ A listing of a namespace, or of a tenant's projects, longer than its bound in
 pages fails the run before anything is written, and
 `CHUG_PROVISION_LISTING_PAGES_MAX` raises the bound.
 
+## Write the SpiceDB schema
+
+`src/roots/provisionSpicedbSchema.ts` writes `src/adapters/spicedb/schema.zed`
+into SpiceDB. Run it against the writing endpoint only, before the copy tool,
+and one run at a time: its comparison and its write are not one transaction.
+
+```sh
+export CHUG_PROVISION_SPICEDB_ENDPOINT="$spicedb_write_endpoint"
+export CHUG_PROVISION_SPICEDB_KEY_FILE="$spicedb_key_file"
+npm run provision:spicedb-schema
+CHUG_PROVISION_SCHEMA_FORCE=1 npm run provision:spicedb-schema
+```
+
+It compares the running schema with `schema.zed` first, and writes nothing
+where they match. Without `CHUG_PROVISION_SCHEMA_FORCE=1` it writes only a
+definition, relation, permission or caveat the running schema lacks, or a
+comment, since the release before's pods still run and turn unready when a
+member they ask about is removed or changed. Any other difference refuses the
+whole write, so a release that adds one member and drops another writes nothing
+until forced. `CHUG_PROVISION_SCHEMA_FORCE=1` admits changes as well as
+removals:
+
+- The release that drops a member needs it for that one run.
+- A change makes running pods unready even when forced, so ship one as expand
+  then contract: the new name first, the old one dropped a release later.
+- A rollback's run sees the newer release's additions as removals and is
+  refused; forcing it removes what the newer pods ask about.
+
+It prints a line per difference it attempted or refused, naming its kind,
+definition and member, then the outcome. It exits 0 when the schema was
+written and is ready or was unchanged, 1 when a difference was refused, the
+write failed, or readiness fails after it, and 2 when it could not run.
+
 ## Copy Keto's tuples into SpiceDB
 
 `src/roots/provisionSpicedbCopy.ts` reads every `Project`, `Tenant` and `Site`

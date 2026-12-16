@@ -163,92 +163,187 @@ const spicedbReadinessAsked: Readonly<Record<string, SpicedbAsked>> = {
   },
 };
 
-type SpicedbTouched =
-  | { readonly touched: "Nothing" }
-  | { readonly touched: "Unread" }
-  | { readonly touched: "Definition"; readonly definition: string }
-  | {
-      readonly touched: "Member";
-      readonly definition: string;
-      readonly member: keyof SpicedbAsked;
-      readonly name: string;
-    };
+export type SpicedbDifferenceDirection =
+  "Added" | "Removed" | "Changed" | "Comment" | "Unread";
 
-const spicedbUntouched: SpicedbTouched = { touched: "Nothing" };
+export interface SpicedbDifferenceMember {
+  readonly of: "relations" | "permissions" | "parameters";
+  readonly name: string;
+}
 
-function spicedbTouchedRelation(
+export interface SpicedbDifference {
+  readonly kind: string;
+  readonly direction: SpicedbDifferenceDirection;
+  readonly holder: "Definition" | "Caveat";
+  readonly definition: string;
+  readonly member: SpicedbDifferenceMember | undefined;
+}
+
+type SpicedbDifferenceKind = NonNullable<
+  v1.ReflectionSchemaDiff["diff"]["oneofKind"]
+>;
+
+type SpicedbDifferenceNamed = Pick<
+  SpicedbDifference,
+  "holder" | "definition" | "member"
+>;
+
+const spicedbDifferenceDirections: Readonly<
+  Record<SpicedbDifferenceKind, SpicedbDifferenceDirection>
+> = {
+  definitionAdded: "Added",
+  relationAdded: "Added",
+  permissionAdded: "Added",
+  caveatAdded: "Added",
+  definitionRemoved: "Removed",
+  relationRemoved: "Removed",
+  permissionRemoved: "Removed",
+  caveatRemoved: "Removed",
+  definitionDocCommentChanged: "Comment",
+  relationDocCommentChanged: "Comment",
+  permissionDocCommentChanged: "Comment",
+  caveatDocCommentChanged: "Comment",
+  relationSubjectTypeAdded: "Changed",
+  relationSubjectTypeRemoved: "Changed",
+  permissionExprChanged: "Changed",
+  caveatExprChanged: "Changed",
+  caveatParameterAdded: "Changed",
+  caveatParameterRemoved: "Changed",
+  caveatParameterTypeChanged: "Changed",
+};
+
+const spicedbDifferenceDefinition = (named: {
+  readonly name: string;
+}): SpicedbDifferenceNamed => ({
+  holder: "Definition",
+  definition: named.name,
+  member: undefined,
+});
+
+const spicedbDifferenceCaveat = (
+  named: { readonly name: string },
+  member?: SpicedbDifferenceMember,
+): SpicedbDifferenceNamed => ({
+  holder: "Caveat",
+  definition: named.name,
+  member,
+});
+
+const spicedbDifferenceRelation = (
   relation: v1.ReflectionRelation | undefined,
-): SpicedbTouched {
-  if (relation === undefined) return { touched: "Unread" };
-  return {
-    touched: "Member",
+): SpicedbDifferenceNamed | undefined =>
+  relation && {
+    holder: "Definition",
     definition: relation.parentDefinitionName,
-    member: "relations",
-    name: relation.name,
+    member: { of: "relations", name: relation.name },
   };
-}
 
-function spicedbTouchedPermission(
+const spicedbDifferencePermission = (
   permission: v1.ReflectionPermission,
-): SpicedbTouched {
-  return {
-    touched: "Member",
-    definition: permission.parentDefinitionName,
-    member: "permissions",
-    name: permission.name,
-  };
-}
+): SpicedbDifferenceNamed => ({
+  holder: "Definition",
+  definition: permission.parentDefinitionName,
+  member: { of: "permissions", name: permission.name },
+});
 
-function spicedbTouched(diff: v1.ReflectionSchemaDiff["diff"]): SpicedbTouched {
+const spicedbDifferenceParameter = (
+  parameter: v1.ReflectionCaveatParameter | undefined,
+): SpicedbDifferenceNamed =>
+  parameter === undefined
+    ? spicedbDifferenceCaveat({ name: "" })
+    : spicedbDifferenceCaveat(
+        { name: parameter.parentCaveatName },
+        { of: "parameters", name: parameter.name },
+      );
+
+function spicedbDifferenceNamed(
+  diff: v1.ReflectionSchemaDiff["diff"],
+): SpicedbDifferenceNamed | undefined {
   switch (diff.oneofKind) {
     case "definitionAdded":
-      return { touched: "Definition", definition: diff.definitionAdded.name };
-    case "relationAdded":
-      return spicedbTouchedRelation(diff.relationAdded);
-    case "relationSubjectTypeAdded":
-      return spicedbTouchedRelation(diff.relationSubjectTypeAdded.relation);
-    case "relationSubjectTypeRemoved":
-      return spicedbTouchedRelation(diff.relationSubjectTypeRemoved.relation);
-    case "permissionAdded":
-      return spicedbTouchedPermission(diff.permissionAdded);
-    case "permissionExprChanged":
-      return spicedbTouchedPermission(diff.permissionExprChanged);
+      return spicedbDifferenceDefinition(diff.definitionAdded);
     case "definitionRemoved":
+      return spicedbDifferenceDefinition(diff.definitionRemoved);
     case "definitionDocCommentChanged":
+      return spicedbDifferenceDefinition(diff.definitionDocCommentChanged);
+    case "relationAdded":
+      return spicedbDifferenceRelation(diff.relationAdded);
     case "relationRemoved":
+      return spicedbDifferenceRelation(diff.relationRemoved);
     case "relationDocCommentChanged":
+      return spicedbDifferenceRelation(diff.relationDocCommentChanged);
+    case "relationSubjectTypeAdded":
+      return spicedbDifferenceRelation(diff.relationSubjectTypeAdded.relation);
+    case "relationSubjectTypeRemoved":
+      return spicedbDifferenceRelation(
+        diff.relationSubjectTypeRemoved.relation,
+      );
+    case "permissionAdded":
+      return spicedbDifferencePermission(diff.permissionAdded);
     case "permissionRemoved":
+      return spicedbDifferencePermission(diff.permissionRemoved);
     case "permissionDocCommentChanged":
+      return spicedbDifferencePermission(diff.permissionDocCommentChanged);
+    case "permissionExprChanged":
+      return spicedbDifferencePermission(diff.permissionExprChanged);
     case "caveatAdded":
+      return spicedbDifferenceCaveat(diff.caveatAdded);
     case "caveatRemoved":
+      return spicedbDifferenceCaveat(diff.caveatRemoved);
     case "caveatDocCommentChanged":
+      return spicedbDifferenceCaveat(diff.caveatDocCommentChanged);
     case "caveatExprChanged":
+      return spicedbDifferenceCaveat(diff.caveatExprChanged);
     case "caveatParameterAdded":
+      return spicedbDifferenceParameter(diff.caveatParameterAdded);
     case "caveatParameterRemoved":
+      return spicedbDifferenceParameter(diff.caveatParameterRemoved);
     case "caveatParameterTypeChanged":
-      return spicedbUntouched;
+      return spicedbDifferenceParameter(
+        diff.caveatParameterTypeChanged.parameter,
+      );
     case undefined:
-      return { touched: "Unread" };
+      return undefined;
   }
+}
+
+export function spicedbDifference(
+  difference: v1.ReflectionSchemaDiff,
+): SpicedbDifference {
+  const kind = difference.diff.oneofKind;
+  const named = spicedbDifferenceNamed(difference.diff);
+  if (kind === undefined || named === undefined)
+    return {
+      kind: kind ?? "unset",
+      direction: "Unread",
+      holder: "Definition",
+      definition: "",
+      member: undefined,
+    };
+  return { kind, direction: spicedbDifferenceDirections[kind], ...named };
 }
 
 export function spicedbReadinessKeeps(
   difference: v1.ReflectionSchemaDiff,
 ): boolean {
-  const touched = spicedbTouched(difference.diff);
-  switch (touched.touched) {
-    case "Nothing":
-      return true;
+  const classified = spicedbDifference(difference);
+  switch (classified.direction) {
     case "Unread":
       return false;
-    case "Definition":
-      return !Object.hasOwn(spicedbReadinessAsked, touched.definition);
-    case "Member": {
-      const asked = Object.hasOwn(spicedbReadinessAsked, touched.definition)
-        ? spicedbReadinessAsked[touched.definition]
+    case "Removed":
+    case "Comment":
+      return true;
+    case "Added":
+    case "Changed": {
+      if (classified.holder === "Caveat") return true;
+      const asked = Object.hasOwn(spicedbReadinessAsked, classified.definition)
+        ? spicedbReadinessAsked[classified.definition]
         : undefined;
+      if (asked === undefined) return true;
+      const { member } = classified;
+      if (member === undefined) return false;
       return (
-        asked === undefined || !asked[touched.member].includes(touched.name)
+        member.of === "parameters" || !asked[member.of].includes(member.name)
       );
     }
   }
