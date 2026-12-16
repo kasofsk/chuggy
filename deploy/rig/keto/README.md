@@ -137,6 +137,44 @@ A listing of a namespace, or of a tenant's projects, longer than its bound in
 pages fails the run before anything is written, and
 `CHUG_PROVISION_LISTING_PAGES_MAX` raises the bound.
 
+## Copy Keto's tuples into SpiceDB
+
+`src/roots/provisionSpicedbCopy.ts` reads every `Project`, `Tenant` and `Site`
+tuple Keto holds and writes what SpiceDB lacks, removing what SpiceDB holds
+beyond them. It reads no `ACCESS_` selector and no Keto write variable, so it
+never writes Keto. Before it lists anything, SpiceDB's readiness must hold
+against `src/adapters/spicedb/schema.zed`. Run it only against the writing
+SpiceDB endpoint, and never after F3: SpiceDB is written first from then, so a
+copy would remove a grant Keto has not received yet.
+
+```sh
+export CHUG_PROVISION_KETO_READ_URL="$keto_read_url"
+export CHUG_PROVISION_SPICEDB_ENDPOINT="$spicedb_write_endpoint"
+export CHUG_PROVISION_SPICEDB_KEY_FILE="$spicedb_key_file"
+npm run provision:spicedb-copy
+CHUG_PROVISION_APPLY=1 npm run provision:spicedb-copy
+```
+
+In this order:
+
+1. Shadow mode on wherever chuggy writes, `<prefix>ACCESS_SHADOW=spicedb`
+   (`deploy/rig/images/README.md`), so every grant from then reaches both.
+2. A dry run, without `CHUG_PROVISION_APPLY`: one pass, writing nothing.
+3. An apply, with `CHUG_PROVISION_APPLY=1`: passes repeat until one finds no
+   difference, at most `accessCopyPassesMax`
+   (`src/interpreter/accessCopy.ts`).
+4. Before F3, dry runs until one exits 0.
+
+A pass reports one line for each tuple SpiceDB's schema refuses, naming its
+object, relation and subject's shape and never a person, then counts for each
+namespace: listed in each store, refused, missing and extra, and with
+`CHUG_PROVISION_APPLY=1`, written and removed. A refused tuple is never
+written; it is removed from Keto or kept there by the operator. The command
+exits 0 when the last pass found no difference and nothing was refused, 1 when
+a refusal or a difference remains, and 2 when it could not run. A listing
+longer than `CHUG_PROVISION_LISTING_PAGES_MAX` pages ends the run before
+anything is written.
+
 ## Grant a project access
 
 The API writes the tuples its own routes create — a new tenant's `admins` and

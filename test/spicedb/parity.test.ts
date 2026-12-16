@@ -1,9 +1,20 @@
+/**
+ * The SpiceDB adapters answer as the Keto adapters do: both are handed the
+ * same writes, every principal asks both every kind, and every listing and
+ * claim is compared, before and after a revocation, one project's erasure,
+ * and the erasure of the tenant still holding the other.
+ *
+ * KETO KEEPS ITS TUPLES across cases and, in a reused container, across runs,
+ * so a listing is compared only in what names this case's own objects and
+ * principals. SpiceDB's are under a token of this suite's own.
+ *
+ * A DISAGREEMENT IS A FAILURE, named by the question both were asked.
+ */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { accessGroupHolders } from "../../src/interpreter/accessAuthorities.ts";
 import type {
-  AccessTuple,
   AccessTupleQuery,
   AccessTupleReader,
 } from "../../src/interpreter/accessPlane.ts";
@@ -14,24 +25,11 @@ import {
   projectAccessNamespace,
   projectAccessObject,
   projectAccessSiteNamespace,
-  projectAccessSiteObject,
-  projectAccessTenantNamespace,
-  projectAccessTenantObject,
   type ProjectAccess,
 } from "../../src/interpreter/projectAccess.ts";
 import type { Principal } from "../../src/interpreter/principal.ts";
 import type { TenantClaims } from "../../src/interpreter/projectCreation.ts";
-import {
-  allProjectGrantRelations,
-  allSiteGrantRelations,
-  allTenantGrantRelations,
-  projectAuthorityDefaults,
-  projectTenantGrant,
-  siteAuthorityDefaults,
-  tenantMakerGrants,
-  type ProjectGrant,
-  type ProjectGrantWriter,
-} from "../../src/interpreter/projectGrant.ts";
+import type { ProjectGrantWriter } from "../../src/interpreter/projectGrant.ts";
 import type { Partition } from "../../src/interpreter/projectStore.ts";
 import type { AccessErasure } from "../../src/interpreter/unrunDeletion.ts";
 import {
@@ -39,16 +37,20 @@ import {
   ketoHarnessClaims,
   ketoHarnessErasure,
   ketoHarnessGrants,
-  ketoHarnessPartition,
-  ketoHarnessSomeone,
   ketoHarnessTuples,
 } from "../keto/harness.ts";
 import {
   spicedbHarnessAdapters,
-  spicedbHarnessSchema,
+  spicedbHarnessCase,
+  spicedbHarnessListingPagesMax,
+  spicedbHarnessNamesCase,
+  spicedbHarnessObjects,
+  spicedbHarnessPrincipals,
   type SpicedbHarnessAdapters,
+  type SpicedbHarnessCase,
 } from "./harness.ts";
 
+/** One authority's ports, as both adapters implement them. */
 interface ParitySide {
   readonly access: ProjectAccess;
   readonly claims: TenantClaims;
@@ -67,146 +69,7 @@ function paritySideKeto(): ParitySide {
   };
 }
 
-function parityObjects(partition: Partition): Readonly<Record<string, string>> {
-  return {
-    [projectAccessNamespace]: projectAccessObject(partition),
-    [projectAccessTenantNamespace]: projectAccessTenantObject(partition.tenant),
-    [projectAccessSiteNamespace]: projectAccessSiteObject,
-  };
-}
-
-const parityNamespaces: Readonly<Record<string, string>> = {
-  project: projectAccessNamespace,
-  tenant: projectAccessTenantNamespace,
-  site: projectAccessSiteNamespace,
-};
-
-async function parityGroupGrants(
-  partition: Partition,
-): Promise<readonly ProjectGrant[]> {
-  const objects = parityObjects(partition);
-  const grants: ProjectGrant[] = [];
-  let definition: string | undefined;
-  for (const line of (await spicedbHarnessSchema()).split("\n")) {
-    definition = /^definition (\w+) \{/u.exec(line)?.[1] ?? definition;
-    const declared = /^\s*relation (\w+): (.*)$/u.exec(line);
-    const namespace =
-      definition === undefined ? undefined : parityNamespaces[definition];
-    if (declared === null || namespace === undefined) continue;
-    const [, relation = "", types = ""] = declared;
-    const subjects = types.split("|").map((type) => type.trim());
-    for (const holders of Object.values(accessGroupHolders)) {
-      const type = Object.entries(parityNamespaces).find(
-        ([, known]) => known === holders.namespace,
-      )?.[0];
-      const object = objects[holders.namespace];
-      if (!subjects.includes(`${type ?? ""}#${holders.relation}`)) continue;
-      assert.ok(object !== undefined);
-      grants.push({
-        namespace,
-        object: objects[namespace] ?? "",
-        relation,
-        holder: {
-          subject: "Holders",
-          namespace: holders.namespace,
-          object,
-          relation: holders.relation,
-        },
-      });
-    }
-  }
-  assert.ok(grants.length > 0, "schema.zed declares no group anywhere");
-  return grants;
-}
-
-interface ParityCase {
-  readonly partition: Partition;
-  readonly sibling: Partition;
-  readonly maker: Principal;
-  readonly member: Principal;
-  readonly holders: ReadonlyMap<string, Principal>;
-  readonly stranger: Principal;
-  readonly grants: readonly ProjectGrant[];
-}
-
-const parityHolderGrant = (
-  namespace: string,
-  object: string,
-  relation: string,
-  principal: Principal,
-): ProjectGrant => ({
-  namespace,
-  object,
-  relation,
-  holder: { subject: "Principal", principal },
-});
-
-async function parityCase(): Promise<ParityCase> {
-  const partition = ketoHarnessPartition("parity");
-  const sibling = {
-    ...partition,
-    project: ketoHarnessPartition("sibling").project,
-  };
-  const objects = parityObjects(partition);
-  const maker = ketoHarnessSomeone("parity-maker");
-  const member = ketoHarnessSomeone("parity-member");
-  const holders = new Map<string, Principal>();
-  const grants: ProjectGrant[] = [
-    ...siteAuthorityDefaults(),
-    ...tenantMakerGrants(maker, partition.tenant),
-    ...projectAuthorityDefaults(partition),
-    projectTenantGrant(partition),
-    ...projectAuthorityDefaults(sibling),
-    projectTenantGrant(sibling),
-  ];
-  for (const [namespace, relations] of [
-    [projectAccessNamespace, allProjectGrantRelations],
-    [projectAccessTenantNamespace, allTenantGrantRelations],
-    [projectAccessSiteNamespace, allSiteGrantRelations],
-  ] as const)
-    for (const relation of relations) {
-      const holder =
-        namespace === projectAccessTenantNamespace && relation === "members"
-          ? member
-          : ketoHarnessSomeone(`parity-${namespace}-${relation}`);
-      holders.set(`${namespace}#${relation}`, holder);
-      grants.push(
-        parityHolderGrant(
-          namespace,
-          objects[namespace] ?? "",
-          relation,
-          holder,
-        ),
-      );
-    }
-  for (const revoked of [maker, member])
-    grants.push(
-      parityHolderGrant(
-        projectAccessTenantNamespace,
-        objects[projectAccessTenantNamespace] ?? "",
-        "unscoped_chat_revoked",
-        revoked,
-      ),
-    );
-  grants.push(...(await parityGroupGrants(partition)));
-  return {
-    partition,
-    sibling,
-    maker,
-    member,
-    holders,
-    stranger: ketoHarnessSomeone("parity-stranger"),
-    grants,
-  };
-}
-
-const parityPrincipals = (named: ParityCase): readonly Principal[] => [
-  named.maker,
-  named.member,
-  ...named.holders.values(),
-  named.stranger,
-];
-
+/** Every kind one principal is granted, at every level. */
 async function parityGranted(
   side: ParitySide,
   principal: Principal,
@@ -228,27 +91,10 @@ async function parityGranted(
   return granted;
 }
 
-function parityNamesCase(named: ParityCase, tuple: AccessTuple): boolean {
-  const objects = parityObjects(named.partition);
-  const own = new Set<string>([
-    objects[projectAccessNamespace] ?? "",
-    objects[projectAccessTenantNamespace] ?? "",
-    projectAccessObject(named.sibling),
-  ]);
-  const principals = new Set<string>(parityPrincipals(named));
-  return (
-    own.has(tuple.object) ||
-    (tuple.subject.subject === "Id"
-      ? principals.has(tuple.subject.id)
-      : own.has(tuple.subject.object))
-  );
-}
-
-const parityPagesMax = 4_096;
-
+/** One listing, read to its end, as the set of what names this case. */
 async function parityListed(
   side: ParitySide,
-  named: ParityCase,
+  named: SpicedbHarnessCase,
   query: AccessTupleQuery,
 ): Promise<readonly string[]> {
   const listed = new Set<string>();
@@ -256,17 +102,22 @@ async function parityListed(
   let pages = 0;
   do {
     pages += 1;
-    assert.ok(pages <= parityPagesMax, `${JSON.stringify(query)} never ended`);
+    assert.ok(
+      pages <= spicedbHarnessListingPagesMax,
+      `${JSON.stringify(query)} never ended`,
+    );
     const page = await side.tuples.page(query, token);
     for (const tuple of page.tuples)
-      if (parityNamesCase(named, tuple)) listed.add(JSON.stringify(tuple));
+      if (spicedbHarnessNamesCase(named, tuple))
+        listed.add(JSON.stringify(tuple));
     token = page.next === "" ? undefined : page.next;
   } while (token !== undefined);
   return [...listed].sort();
 }
 
-function parityQueries(named: ParityCase): readonly AccessTupleQuery[] {
-  const objects = parityObjects(named.partition);
+/** Every listing compared: each object whole and by relation, the tenant's projects, each namespace, and each principal's own. */
+function parityQueries(named: SpicedbHarnessCase): readonly AccessTupleQuery[] {
+  const objects = spicedbHarnessObjects(named.partition);
   const relations = new Map<string, Set<string>>();
   for (const grant of named.grants)
     relations.set(
@@ -288,16 +139,17 @@ function parityQueries(named: ParityCase): readonly AccessTupleQuery[] {
       queries.push({ query: "Object", namespace, object, relation });
       queries.push({ query: "NamespaceRelation", namespace, relation });
     }
-    for (const principal of parityPrincipals(named))
+    for (const principal of spicedbHarnessPrincipals(named))
       queries.push({ query: "NamespaceSubject", namespace, principal });
   }
   return queries;
 }
 
+/** Asks both sides every question and reports each one they answer differently. */
 async function parityCompared(
   keto: ParitySide,
   spicedb: ParitySide,
-  named: ParityCase,
+  named: SpicedbHarnessCase,
   stage: string,
 ): Promise<void> {
   const disagreements: string[] = [];
@@ -311,7 +163,7 @@ async function parityCompared(
         `${stage}: ${question}: Keto ${JSON.stringify(ketoAnswer)}, SpiceDB ${JSON.stringify(spicedbAnswer)}`,
       );
   };
-  for (const principal of parityPrincipals(named))
+  for (const principal of spicedbHarnessPrincipals(named))
     for (const partition of [named.partition, named.sibling])
       compare(
         `what ${principal} is granted in ${partition.project}`,
@@ -335,7 +187,7 @@ async function parityCompared(
 test("SpiceDB answers every check, listing and claim as Keto does, through a revocation and both erasures", async () => {
   const keto = paritySideKeto();
   const spicedb: SpicedbHarnessAdapters = await spicedbHarnessAdapters();
-  const named = await parityCase();
+  const named = await spicedbHarnessCase("parity");
   const siteAdministrator = named.grants.find(
     (grant) =>
       grant.namespace === projectAccessSiteNamespace &&

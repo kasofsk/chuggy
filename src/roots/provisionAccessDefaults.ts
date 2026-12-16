@@ -7,25 +7,21 @@ import {
 import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import { asTenantId } from "../interpreter/projectStore.ts";
 import { accessAuthority } from "./accessAuthority.ts";
-import { planeEnvironmentPositive } from "./planeEnvironment.ts";
+import {
+  planeEnvironmentPositive,
+  planeEnvironmentSwitch,
+} from "./planeEnvironment.ts";
 
 const tenantVariable = "CHUG_PROVISION_TENANT";
 const applyVariable = "CHUG_PROVISION_APPLY";
 const listingPagesVariable = "CHUG_PROVISION_LISTING_PAGES_MAX";
-
-function provisionDefaultsApply(): boolean {
-  const value = process.env[applyVariable];
-  if (value === undefined || value === "") return false;
-  if (value === "1") return true;
-  throw new Error(`${applyVariable} must be 1 or unset`);
-}
 
 function provisionDefaultsSettings(): AccessDefaultsSettings {
   const tenant = process.env[tenantVariable];
   return {
     tenant:
       tenant === undefined || tenant === "" ? undefined : asTenantId(tenant),
-    apply: provisionDefaultsApply(),
+    apply: planeEnvironmentSwitch(applyVariable),
     listingPagesMax: planeEnvironmentPositive(
       listingPagesVariable,
       accessDefaultsListingPagesMaxDefault,
