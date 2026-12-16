@@ -51,6 +51,14 @@ server.listen(0, "127.0.0.1", () => {
 });
 ' "$PORT_FILE" &
 SOCKET=$!
+
+keto_double_stop() {
+	[ -n "${KETO_DOUBLE:-}" ] || return 0
+	kill "$KETO_DOUBLE" 2>/dev/null || true
+	wait "$KETO_DOUBLE" 2>/dev/null || true
+	KETO_DOUBLE=""
+}
+
 # The harness removes $WORK on exit; this adds the socket and any Keto double
 # to what goes with it.
 trap 'kill "$SOCKET" 2>/dev/null || true; keto_double_stop; rm -rf "$WORK"' EXIT
@@ -58,7 +66,7 @@ trap 'kill "$SOCKET" 2>/dev/null || true; keto_double_stop; rm -rf "$WORK"' EXIT
 SOCKET_WAIT_SECS=10
 waited=0
 until [ -s "$PORT_FILE" ]; do
-	if [ "$waited" -ge "$SOCKET_WAIT_SECS" ]; then
+	if [ "$waited" -ge "$SOCKET_WAIT_SECS" ] || ! kill -0 "$SOCKET" 2>/dev/null; then
 		echo "${0##*/}: LINTER ERROR — the fixture socket never opened"
 		exit 2
 	fi
@@ -204,13 +212,6 @@ keto_double() { # <namespace>...
 	KETO_DOUBLE=$!
 	port_written authority
 	KETO_ANSWERS="http://127.0.0.1:$KETO_PORT/"
-}
-
-keto_double_stop() {
-	[ -n "${KETO_DOUBLE:-}" ] || return 0
-	kill "$KETO_DOUBLE" 2>/dev/null || true
-	wait "$KETO_DOUBLE" 2>/dev/null || true
-	KETO_DOUBLE=""
 }
 
 # A loopback port nothing holds.

@@ -319,4 +319,20 @@ RC=$?
 set -e
 check "outside a git checkout it could not run" 2 "$RC" "check-spicedb: LINTER ERROR — not a git checkout"
 
+# The shared fixture, sourced where its socket cannot start: the suite must
+# say so, exit 2 and still take its work directory with it.
+mkdir -p "$WORK/socketless/bin" "$WORK/socketless/tmp"
+printf '#!/bin/sh\nexit 0\n' >"$WORK/socketless/bin/node"
+chmod +x "$WORK/socketless/bin/node"
+printf 'set -eu\n. "$1/_suite.sh"\n. "$1/_gate-fixture.sh"\necho "the fixture went on"\n' >"$WORK/socketless/suite.sh"
+OUT="$WORK/.out"
+set +e
+env PATH="$WORK/socketless/bin:$PATH" TMPDIR="$WORK/socketless/tmp" \
+	sh "$WORK/socketless/suite.sh" "$HERE" >"$OUT" 2>&1
+RC=$?
+set -e
+check "a fixture socket that never opens could not run" 2 "$RC" "the fixture socket never opened"
+ls -A "$WORK/socketless/tmp" >"$OUT"
+refute "a fixture socket that never opens leaves no work directory" 0 0 "tmp"
+
 done_ check-spicedb.test.sh

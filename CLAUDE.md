@@ -73,7 +73,7 @@ With `track-record` on PATH (`go install github.com/kasofsk/track-record/cmd/tra
 | `CHUG_SPICEDB_PORT` | the loopback port of the SpiceDB `check-spicedb` starts, its writing endpoint | `25051` |
 | `CHUG_SPICEDB_READONLY_PORT` | the loopback port of its read-only endpoint | `25052` |
 | `CHUG_SPICEDB_READY_SECS` | how long to wait for both to answer, in seconds | `30` |
-| `CHUG_TEST_TIMEOUT_MS` | the cap on one test in `check-source`, `check-postgres` and `check-keto`, a whole number of milliseconds above zero | `60000` |
+| `CHUG_TEST_TIMEOUT_MS` | the cap on one test in `check-source`, `check-postgres`, `check-keto` and `check-spicedb`, a whole number of milliseconds above zero | `60000` |
 | `CHUG_UNIT_RESULTS` | where `check-source` keeps each unit suite's outcome and log, which `--unit-outcome` replays | unset |
 | `CHUG_SAFEQL_DATABASE_URL` | a migrated database `eslint.config.js` checks the adapter's queries against; `check-queries` sets it and `check-source` clears it | unset |
 | `CHUG_AGENT_LAG_RELEASES_MAX` | how many releases `check-agent-lag` lets a pin fall behind | `5` |
