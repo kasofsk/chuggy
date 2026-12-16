@@ -13,7 +13,7 @@
 FROM node:26.7.0-trixie-slim@sha256:4ebb5ace66f15a24c14c492e01a8beeed4fddf970a856109f5126e703e5fe503 AS build
 
 WORKDIR /workspace
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 COPY ui/chuggy-ui/package.json ui/chuggy-ui/package.json
 RUN npm ci --ignore-scripts
 
