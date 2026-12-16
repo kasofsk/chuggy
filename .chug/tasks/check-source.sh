@@ -328,7 +328,7 @@ if [ "$run_unit" -eq 1 ]; then
 	ran_count="$(printf '%s\n' "$unit_suites" | grep -c '')"
 	of_note=""
 	[ "$ran_count" -eq "$unit_count" ] || of_note=" of $unit_count"
-	echo "check-source: unit ran $ran_count$of_note suite(s)$linux_note; $owned_count left to check-conformance, check-random, check-postgres, check-keto and check-console"
+	echo "check-source: unit ran $ran_count$of_note suite(s)$linux_note; $owned_count left to check-conformance, check-random, check-postgres, check-keto, check-spicedb and check-console"
 fi
 
 echo "check-source: $failed stage(s) failed, $ran run"
