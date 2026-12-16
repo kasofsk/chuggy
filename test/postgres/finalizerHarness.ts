@@ -557,7 +557,7 @@ export async function finalizerReworked(
  * names it: the released brief names the project's binding, and a second one
  * bound afterwards would be the one nothing reads.
  */
-async function finalizerBindRepository(
+export async function finalizerBindRepository(
   rig: FinalizerRig,
   partition: Partition,
   label: string,

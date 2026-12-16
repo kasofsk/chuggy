@@ -35,9 +35,11 @@ import {
 } from "../../src/interpreter/projectStore.ts";
 import type { RepositoryActionId } from "../../src/interpreter/repositoryAction.ts";
 import {
+  finalizerBindRepository,
   finalizerBriefFinalizationTarget,
   finalizerCommit,
   finalizerDigest,
+  finalizerPrepare,
   finalizerProject,
   finalizerPromote,
   finalizerRigOpen,
@@ -204,7 +206,7 @@ test("a ticket whose landing merges is listed at the merge, read afterwards as m
   assert.equal(listed?.commit, merge);
 });
 
-test("a ticket is listed for its own project and repository alone", async () => {
+test("a ticket is listed for its own project alone", async () => {
   const { project } = await promoted("approvals-apart", "Push");
   const beside = await promoted("approvals-beside", "Push", {
     tenant: project.partition.tenant,
@@ -218,18 +220,29 @@ test("a ticket is listed for its own project and repository alone", async () => 
       8,
     ),
     [],
-    "another project",
-  );
-  assert.deepEqual(
-    await store.landed(
-      project.partition,
-      asRepositoryId(`repository-${randomUUID()}`),
-      8,
-    ),
-    [],
-    "another repository",
   );
   assert.equal((await landedIn(project)).length, 1);
+});
+
+test("a ticket with attempts in two repositories is listed in the one it landed in alone", async () => {
+  const { project, candidate } = await promoted("approvals-moved", "Push");
+  const other = {
+    ...project,
+    repository: await finalizerBindRepository(
+      rig,
+      project.partition,
+      "approvals-moved-other",
+    ),
+  };
+  await finalizerPrepare(rig, other, "approvals-moved-other", {
+    outcome: "Failed",
+    failureKind: "PreparationFailed",
+  });
+  assert.deepEqual(await landedIn(other), [], "attempted there, landed here");
+  assert.equal((await landedIn(project))[0]?.commit, candidate);
+  await finalizerPromote(rig, other, "approvals-moved-again");
+  assert.deepEqual(await landedIn(project), [], "landed there since");
+  assert.equal((await landedIn(other)).length, 1);
 });
 
 test("the binding declaring an action is read with the commit of its newest success, and an action no live binding of the project declares is read as nothing", async () => {
