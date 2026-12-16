@@ -1,6 +1,4 @@
-export const inboxFtl = `## The inbox.
-
-inbox-title = { -inbox(case: "upper") }
+export const inboxFtl = `inbox-title = { -inbox(case: "upper") }
 inbox-clear = { -inbox(case: "upper") } is clear
 inbox-no-action = no action can be sent from here yet
 inbox-more = more

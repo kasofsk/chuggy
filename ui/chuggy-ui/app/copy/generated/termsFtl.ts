@@ -1,43 +1,13 @@
-export const termsFtl = `## The product's own nouns, and the verbs done to a ticket. A message names
-## one as a term and never spells it, so a vernacular that renames it renames
-## it everywhere.
-##
-## Every term but a brand takes \`case\`: "upper" for the title-case form, the
-## lower-case one otherwise. A noun takes \`form\`: "plural", "a" for the form
-## with its article, the singular otherwise; a verb takes "s", "ed" or "ing",
-## its base otherwise, and \`-finalization\` takes both, "base" being to finalize. A plural is a variant of its term, never a term of its
-## own. Fluent hands a term literals only, so a message that counts one
-## selects on its own count:
-##
-##     { $count ->
-##         [one] { $count } { -ticket }
-##        *[other] { $count } { -ticket(form: "plural") }
-##     }
-##
-## The comment beside a term says what it covers.
-## The words each term replaces are in \`ui/chuggy-ui/app/copy/copySpellings.json\`.
+export const termsFtl = `-brand-name = chuggy
 
-## Brands, each in its one spelling.
-
-# The product itself.
--brand-name = chuggy
-
-# The forge.
 -github = GitHub
 
-# The agent a run drives.
 -claude-code = Claude Code
 
-# The maker's name for the agent and its models, as an account and a
-# credential are named.
 -claude = Claude
 
-# The other agent a run drives.
 -codex = Codex
 
-## What the work is organised into.
-
-# The unit the actor drives from authoring to completion.
 -ticket = { $case ->
     [upper] { $form ->
         [plural] Tickets
@@ -51,7 +21,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A group of tickets drawn as one graph.
 -epic = { $case ->
     [upper] { $form ->
         [plural] Epics
@@ -65,7 +34,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A ticket being written, not yet released.
 -draft = { $case ->
     [upper] { $form ->
         [plural] Drafts
@@ -79,7 +47,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# What tickets, repositories and runners belong to.
 -project = { $case ->
     [upper] { $form ->
         [plural] Projects
@@ -93,7 +60,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The tenant a project sits in, only; never a workload's working directory, which is "working directory".
 -workspace = { $case ->
     [upper] { $form ->
         [plural] Workspaces
@@ -107,7 +73,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A chuggy installation a machine signs in to.
 -site = { $case ->
     [upper] { $form ->
         [plural] Sites
@@ -121,9 +86,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## Who speaks, and what is said.
-
-# A member's conversation with an agent; the code says thread.
 -thread = { $case ->
     [upper] { $form ->
         [plural] Chats
@@ -137,7 +99,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The exchanges of a chat, as read back.
 -conversation = { $case ->
     [upper] { $form ->
         [plural] Conversations
@@ -151,7 +112,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A run's record.
 -transcript = { $case ->
     [upper] { $form ->
         [plural] Transcripts
@@ -165,7 +125,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# One exchange an agent answers.
 -turn = { $case ->
     [upper] { $form ->
         [plural] Turns
@@ -179,15 +138,11 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## What an agent's model holds.
-
-# Everything an agent's model is handed on one call: its prompt, its tools, its files and the conversation so far.
 -context = { $case ->
     [upper] Context
    *[lower] context
 }
 
-# The most tokens a context holds, the noun of a context's capacity only; an account's usage window is no term.
 -window = { $case ->
     [upper] { $form ->
         [plural] Windows
@@ -201,7 +156,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The runtime cutting a context down to a summary of itself so it fits its window; "base" is to compact.
 -compaction = { $case ->
     [upper] { $form ->
         [plural] Compactions
@@ -221,7 +175,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# An agent a run's own agent starts for one of its calls, whose calls are a series of their own.
 -subagent = { $case ->
     [upper] { $form ->
         [plural] Subagents
@@ -235,9 +188,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## What runs the work.
-
-# One execution of a stage's work or check, the noun only; to run is no term.
 -run = { $case ->
     [upper] { $form ->
         [plural] Runs
@@ -251,7 +201,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# One try at a run, which a lost or withdrawn try leaves for another.
 -attempt = { $case ->
     [upper] { $form ->
         [plural] Attempts
@@ -265,7 +214,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A machine that takes runs.
 -runner = { $case ->
     [upper] { $form ->
         [plural] Runners
@@ -279,7 +227,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The program a runner package installs, which a person runs at a command line.
 -cli = { $case ->
     [upper] { $form ->
         [plural] CLIs
@@ -293,7 +240,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A runner a member registers for their own runs.
 -personal-runner = { $case ->
     [upper] { $form ->
         [plural] Personal runners
@@ -307,7 +253,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The machine a member's chats run on.
 -chat-host = { $case ->
     [upper] { $form ->
         [plural] Chat hosts
@@ -321,13 +266,11 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# Runs chuggy hosts, with no runner of the project's.
 -hosted-runs = { $case ->
     [upper] Hosted runs
    *[lower] hosted runs
 }
 
-# What a run or a chat drives.
 -agent = { $case ->
     [upper] { $form ->
         [plural] Agents
@@ -341,7 +284,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The forge app runs act as.
 -worker-app = { $case ->
     [upper] { $form ->
         [plural] Worker apps
@@ -355,7 +297,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The forge app a person installs and signs in through.
 -portal-app = { $case ->
     [upper] { $form ->
         [plural] Portal apps
@@ -369,9 +310,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## How a ticket is worked and judged.
-
-# One step of a ticket's program.
 -stage = { $case ->
     [upper] { $form ->
         [plural] Stages
@@ -385,13 +323,11 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The first stage's name; the work in general is no term.
 -work-stage = { $case ->
     [upper] Work
    *[lower] work
 }
 
-# The stages after the work, which judge it.
 -evaluation = { $case ->
     [upper] { $form ->
         [plural] Evaluations
@@ -405,7 +341,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# What judges one evaluation stage.
 -evaluator = { $case ->
     [upper] { $form ->
         [plural] Evaluators
@@ -419,7 +354,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The evaluation stages a configuration sets.
 -evaluation-plan = { $case ->
     [upper] { $form ->
         [plural] Evaluation plans
@@ -433,7 +367,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A command a brief asks evaluation to run; a forge's checks are no term.
 -brief-check = { $case ->
     [upper] { $form ->
         [plural] Checks
@@ -447,7 +380,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# One pass of work and its evaluation.
 -cycle = { $case ->
     [upper] { $form ->
         [plural] Cycles
@@ -461,7 +393,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# Work again after a failed evaluation.
 -rework = { $case ->
     [upper] { $form ->
         [plural] Reworks
@@ -475,7 +406,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# How many reworks a ticket may take.
 -rework-budget = { $case ->
     [upper] { $form ->
         [plural] Rework budgets
@@ -489,9 +419,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## What a finished ticket becomes.
-
-# Putting the accepted work onto its target, and that act's record.
 -finalization = { $case ->
     [upper] { $form ->
         [plural] Finalizations
@@ -513,7 +440,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A catalog entry naming how a ticket it selects is finalized.
 -finalizer = { $case ->
     [upper] { $form ->
         [plural] Finalizers
@@ -527,7 +453,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The forge's request a finalization opens.
 -pull-request = { $case ->
     [upper] { $form ->
         [plural] Pull requests
@@ -541,7 +466,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# What a finalized ticket's repository does with it.
 -delivery = { $case ->
     [upper] { $form ->
         [plural] Deliveries
@@ -555,7 +479,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# What a run produces.
 -artifact = { $case ->
     [upper] { $form ->
         [plural] Artifacts
@@ -569,9 +492,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## What a project is set up with, and what waits on whom.
-
-# What shapes a ticket's program.
 -configuration = { $case ->
     [upper] { $form ->
         [plural] Configurations
@@ -585,7 +505,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# The entries a configuration is chosen from.
 -catalog = { $case ->
     [upper] { $form ->
         [plural] Catalogs
@@ -599,7 +518,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# What one stage runs.
 -workload = { $case ->
     [upper] { $form ->
         [plural] Workloads
@@ -613,7 +531,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A forge repository bound to a project.
 -repository = { $case ->
     [upper] { $form ->
         [plural] Repositories
@@ -627,8 +544,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A project's leave for its runs to be issued one cloud identity, with that
-# provider's settings and never a secret.
 -connector = { $case ->
     [upper] { $form ->
         [plural] Connectors
@@ -642,19 +557,16 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# Where what needs a person is listed.
 -inbox = { $case ->
     [upper] Inbox
    *[lower] inbox
 }
 
-# A ticket stopped until a person answers it.
 -escalation = { $case ->
     [upper] Escalated
    *[lower] escalated
 }
 
-# A ticket another waits on.
 -dependency = { $case ->
     [upper] { $form ->
         [plural] Dependencies
@@ -668,7 +580,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A ticket that waits on another.
 -dependent = { $case ->
     [upper] { $form ->
         [plural] Dependents
@@ -682,7 +593,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A person's leave for work to proceed: an approval evaluator's.
 -approval = { $case ->
     [upper] { $form ->
         [plural] Approvals
@@ -696,9 +606,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## What a ticket says of itself.
-
-# What a ticket asks for.
 -brief = { $case ->
     [upper] { $form ->
         [plural] Briefs
@@ -712,7 +619,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A ticket's own setting over its configuration's.
 -override = { $case ->
     [upper] { $form ->
         [plural] Overrides
@@ -726,7 +632,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# One version of a draft or a configuration.
 -revision = { $case ->
     [upper] { $form ->
         [plural] Revisions
@@ -740,7 +645,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# Where a stage's work is put to run: its image and what it requires.
 -placement = { $case ->
     [upper] { $form ->
         [plural] Placements
@@ -754,9 +658,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## The roles a member holds.
-
-# A member who manages the workspace.
 -role-admin = { $case ->
     [upper] { $form ->
         [plural] Admins
@@ -770,7 +671,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A person in the workspace.
 -role-member = { $case ->
     [upper] { $form ->
         [plural] Members
@@ -784,7 +684,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A member who writes tickets.
 -role-developer = { $case ->
     [upper] { $form ->
         [plural] Developers
@@ -798,7 +697,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A member who dispatches tickets.
 -role-dispatcher = { $case ->
     [upper] { $form ->
         [plural] Dispatchers
@@ -812,7 +710,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# A member who reads only.
 -role-viewer = { $case ->
     [upper] { $form ->
         [plural] Viewers
@@ -826,9 +723,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## How a person joins a workspace.
-
-# What asks a person into a workspace, as a person or as a link; to invite is no term.
 -invite = { $case ->
     [upper] { $form ->
         [plural] Invites
@@ -842,9 +736,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-## What is done to a ticket, which a vernacular may rename.
-
-# Making a draft a ticket.
 -release = { $case ->
     [upper] { $form ->
         [s] Releases
@@ -860,7 +751,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# Sending a ticket to be worked.
 -dispatch = { $case ->
     [upper] { $form ->
         [s] Dispatches
@@ -876,7 +766,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
     }
 }
 
-# Ending a ticket before it is done.
 -revoke = { $case ->
     [upper] { $form ->
         [s] Revokes

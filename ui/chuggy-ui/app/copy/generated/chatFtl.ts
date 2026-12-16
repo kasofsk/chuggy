@@ -1,6 +1,4 @@
-export const chatFtl = `## The chat pane.
-
-chat-region = { -thread(case: "upper") }
+export const chatFtl = `chat-region = { -thread(case: "upper") }
 chat-conversation = { -conversation(case: "upper") }
 chat-start = New
 chat-new = New { -thread }
@@ -13,8 +11,6 @@ chat-expand = Expand { -thread }
 chat-strip = { -thread(case: "upper") }
 chat-heading = { -thread(case: "upper") }
 
-## A chat's own label, and where it stands.
-
 chat-untitled = New { -thread }
 chat-title = { -thread(case: "upper") } title
 chat-standing-open = Open
@@ -23,8 +19,6 @@ chat-standing-orphaned = Orphaned
 chat-kept-running = Kept running
 chat-kept-running-detail = This { -thread } holds processes your { -chat-host } restarts each time it starts again, so it is kept up. Close it, or ask it to stop them, to end that.
 chat-host-capabilities = On your { -chat-host }
-
-## What a chat may do, as its roster and its chat host's setting name it.
 
 chat-capability-repository-read = Read the { -repository }
 chat-capability-repository-write = Change the { -repository }
@@ -36,8 +30,6 @@ chat-capability-ticket-dispatch = { -dispatch(case: "upper") } { -ticket(form: "
 chat-capability-member-read = Read what is yours
 chat-capability-thread-offer = Offer you a page or an action
 chat-capabilities-none = nothing
-
-## The history, and what is done to the chat the pane holds.
 
 chat-history = History
 chat-history-loading = Loading…
@@ -60,25 +52,17 @@ chat-close-not-mine = Not your { -thread } · Ends it for its owner too
 chat-close-kept = Stays in { chat-history } · Takes no more messages
 chat-close-final = Drops any reply in progress · Cannot be undone
 
-## What a chat's own page says over and under its conversation.
-
 chat-page-project = In { $project }
 chat-page-host = Your { -chat-host }
 chat-page-standing = { $standing } · Takes no more messages
 chat-page-not-mine = Not your { -thread } · { shell-view-only }
 chat-page-back = Back to { $project }
 
-## What a member's own chat outside a project says.
-
 chat-withheld = { -workspace(case: "upper", form: "a") } { -role-admin } has turned off your { -thread } outside { -project(form: "a") }
-
-## What one turn's kind is drawn as.
 
 chat-turn-message = Message
 chat-turn-wake = Wake
 chat-turn-offer-reply = Offer reply
-
-## What a wake turn is drawn as: why the chat was woken, and the ticket.
 
 chat-wake = { $reason } · { $resource }
 chat-wake-refused = Refused
@@ -91,8 +75,6 @@ chat-wake-job-exited = Process exited
 chat-wake-watch-matched = Watch matched
 chat-wake-timer-due = Timer due
 chat-wake-attempt-ended = { -attempt(case: "upper") } ended, processes restored
-
-## What a press of Send or Stop came to.
 
 chat-limit = { -thread(case: "upper") } limit reached
 chat-start-refused-limit = Refused · { chat-limit }
@@ -116,8 +98,6 @@ chat-image-sent = Image sent
 chat-unhosted = Needs { -hosted-runs }
 chat-unhosted-granted = Granted by the operator
 
-## What the composer's \`/\` commands say.
-
 chat-command-status = This { -thread }'s standing, where it runs, and its model
 chat-command-usage = Tokens, cost and time over this { -thread }'s { -turn(form: "plural") }
 chat-command-clear = Close this { -thread } and start a new one
@@ -138,8 +118,6 @@ chat-usage-turns-newest = Newest { chat-usage-turns }
 chat-clear-answering = { -thread(case: "upper") } is answering
 chat-clear-unopened = No { -thread } to clear
 chat-clear-busy = { -thread(case: "upper", form: "a") } is already starting
-
-## What an agent offers in a chat, and what became of it.
 
 chat-offer = Offer
 chat-offer-release = { -release(case: "upper") } { -draft } #{ $ticket } at version { $version }
@@ -172,8 +150,6 @@ chat-offer-depends-on = Depends on
 chat-offer-repository = { -repository(case: "upper") }
 chat-offer-branch = Branch
 chat-offer-checks = { -brief-check(case: "upper", form: "plural") }
-
-## The line pasted into Claude Code, and its card.
 
 chat-claude-code-about = Paste into { -claude-code } in your { -repository }
 chat-claude-code-copy = Copy prompt

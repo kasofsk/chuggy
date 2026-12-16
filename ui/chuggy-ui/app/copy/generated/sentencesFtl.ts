@@ -1,9 +1,4 @@
-export const sentencesFtl = `## The wire's codes in the console's older voice, as the sentences the pages
-## not yet moved to the ledger's labels read.
-
-## Which wall a ticket hit, and what an open native action asks.
-
-sentences-escalation-work-failure = { -work-stage(case: "upper") } failed or did not finish
+export const sentencesFtl = `sentences-escalation-work-failure = { -work-stage(case: "upper") } failed or did not finish
 sentences-escalation-evaluation-failure = Out of { -rework }
 sentences-escalation-work-unavailable = { -work-stage(case: "upper") } could not be run
 sentences-escalation-evaluation-blocked = { -evaluation(case: "upper") } could not run or finish
@@ -12,15 +7,11 @@ sentences-native-escalation = { -escalation }
 sentences-native-evaluation-approval = awaiting your { -evaluation } { -approval }
 sentences-native-evaluation-approval-awaited = awaiting { -evaluation } { -approval }
 
-## What the actor did with a submission.
-
 sentences-state-pending = Not decided yet
 sentences-state-succeeded = Accepted
 sentences-state-refused = Refused
 sentences-state-answered = Closed without a decision
 sentences-state-cancelled = Cancelled before a decision
-
-## Why the machine declined a command, naming what it declined over.
 
 sentences-tickets-none = no { -ticket }
 sentences-tickets-one = { $last }
@@ -42,8 +33,6 @@ sentences-refusal-not-resumable = { $ticket } has nothing to resume
 sentences-refusal-task-not-current = Report for { $task } of { $ticket } · Not current
 sentences-refusal-evaluation-not-current = { -evaluation(case: "upper") } of { -cycle } { $cycle } of { $ticket } · Not current
 sentences-refusal-finalization-not-current = { -finalization(case: "upper") } result for { -cycle } { $cycle } of { $ticket } · Not current
-
-## Why the actor declined a submitted mutation, and what to do about it.
 
 sentences-refusal-authoring-changed = { -draft(case: "upper") } changed since submit
 sentences-refusal-configuration-invalid = { -configuration(case: "upper") } or { -override(form: "plural") } cannot run
@@ -71,12 +60,8 @@ sentences-refusal-brief-checks-reach-connector = { -brief-check(case: "upper", f
 sentences-refusal-approval-not-runnable = { -approval(case: "upper") } { -stage(form: "plural") } are not supported yet · Leave that { -stage } out
 sentences-refusal-approval-not-answerable = { -evaluation(case: "upper") } { -approval(form: "plural") } cannot be answered yet
 
-## Why a ticket following its configuration stays on the revision it holds.
-
 sentences-following-held = Stays on this { -revision } · { $refusal }
 sentences-following-trimmed = Stays on this { -revision } · Program skips part of its plan
-
-## Why the boundary would not carry a request, or asked for it again.
 
 sentences-mutation-key-used = Clashes with an earlier submit
 sentences-mutation-invalid = Request not valid
@@ -99,12 +84,9 @@ sentences-deferral-mailbox-unavailable = { -project(case: "upper") } unreachable
 sentences-deferral-approval-rule-unavailable = Who may answer cannot be read yet
 sentences-deferral-unknown = Unknown reason ({ $code })
 
-## Why a submission did not get through.
-
 sentences-failure-signed-out = Signed out · Sign in again
 sentences-failure-absent = Not found, or not visible to you
 sentences-failure-retryable = Try later · { $deferral }
-# The word \`failureWords.ts\` gives a failed read, which it still spells.
 sentences-failure-words = { $word }
 sentences-failure-refused = Refused · Unknown reason ({ $code })
 `;

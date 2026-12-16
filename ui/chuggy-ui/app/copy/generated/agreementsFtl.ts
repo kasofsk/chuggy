@@ -1,7 +1,4 @@
-export const agreementsFtl = `## The page a signed-in person agrees to the deployment's policies on, and
-## the lines an invite card names them in.
-
-agreements-title = Agree to continue
+export const agreementsFtl = `agreements-title = Agree to continue
 agreements-needed = Using { -brand-name } needs your agreement to:
 agreements-agree = Agree and continue
 agreements-sign-out = Sign out

@@ -1,25 +1,14 @@
-export const setupRunnerFtl = `## Setting up a runner: what a run of the setup program's runner command
-## found, did and stopped on. A stop is what was found, what the person is
-## told, and the condition its rule names; each condition begins with once, if
-## or when and has no full stop, since the rule ends the sentence.
-
-## Shared words.
-
-setup-runner-unchanged = so nothing was changed on this machine
+export const setupRunnerFtl = `setup-runner-unchanged = so nothing was changed on this machine
 setup-runner-picked-up = What was done before it stays done, and running again picks up from there. Tell me if you want me to try again.
 setup-runner-unknown = so I cannot say the { -runner } is set up. What was done before stays done
 setup-runner-when-try-again = if the person asks to try again
 setup-runner-when-look-again = if the person asks to look again
 setup-runner-when-elsewhere = once the person says { -runner(form: "a") } is running on another machine
-# A program and the version it said; both are data.
 setup-runner-versioned = { $program } { $version }
-# The rule a stop ends on, naming the one command it may be run again as.
 setup-runner-rule = Run { $command } only { $when }.
 setup-runner-rule-credential = Run { $token } or { $apiKey }, followed by the path of that file, only { $when }. Never read, copy or move the file yourself, and never say what is in it.
 setup-runner-rule-elsewhere = Where the person wants them on another machine instead, run nothing here, and give them this line to paste into { -claude-code } on that machine: { $line }
 setup-runner-rule-chat-host = Run it with { $flag } { $no } in place of { $flag } { $yes } only where the person says they want no { -chat-host }. Before running it with { $flag } { $yes }, tell the person: Downloading the chat image. This takes a few minutes the first time.
-
-## Each kind of Claude credential: what it is called, and what makes one.
 
 setup-runner-claude-subscription = { -claude } login
 setup-runner-claude-subscription-made = the login the command claude setup-token makes, which needs a { -claude } plan that allows it
@@ -33,10 +22,7 @@ setup-runner-claude-foundry = Foundry API key
 setup-runner-claude-foundry-made = a key of the Microsoft Foundry resource
 setup-runner-claude-kept = readable only by you (mode 600)
 setup-runner-claude-saved = It is { $made }, saved alone in { $path } and { setup-runner-claude-kept }.
-# The key names are an AWS credentials file's own, which is code.
 setup-runner-claude-saved-profile = It is an AWS credentials file, saved in { $path } and { setup-runner-claude-kept }, whose [{ $profile }] profile holds aws_access_key_id and aws_secret_access_key.
-
-## What a run found and did.
 
 setup-runner-note-engine = { $engine } answers you without a password
 setup-runner-note-package = the { -runner } package is installed: { $versioned }, at { $command }
@@ -82,13 +68,10 @@ setup-runner-note-chat-host-live = the { -site } sees this machine live as your 
 setup-runner-note-chat-host-live-workspace = the { -site } sees this machine live as your { -chat-host }, so your { -thread(form: "plural") } in every { -project } of { $workspace } can run on it
 setup-runner-note-chat-host-elsewhere = the { -site } sees your { -chat-host } live on another machine, so your { -thread(form: "plural") } in { $project } run there
 
-## The container engines, and how one did not answer.
-
 setup-runner-engine-docker = Docker
 setup-runner-engine-podman = Podman
 setup-runner-engine-absent = { $engine } is not installed
 setup-runner-engine-silent = { $engine } did not answer you without a password
-# Two of the lines above, as one found line says them.
 setup-runner-engine-each = { $one }; { $other }
 setup-runner-engines-one = { $engine }, the engine the { -runner } is set to use, did not answer
 setup-runner-engines-nor = { $one } nor { $other }
@@ -98,8 +81,6 @@ setup-runner-engineless-tell = { -runner(case: "upper", form: "a") } does its wo
 setup-runner-engineless-colima-tell = { -runner(case: "upper", form: "a") } does its work in containers, and Docker did not answer on this machine, { setup-runner-unchanged }. On a Mac, Docker runs in Colima, which { $start } starts without a password. Tell me once Docker answers you.
 setup-runner-engineless-when = once the person says a container engine answers them on this machine
 
-## A user the runner package takes docker from no user but one.
-
 setup-runner-docker-why = Under docker { -runner(form: "a") }'s work runs as this machine's user { $job }, which could not read the file your { -claude } credential is in, so the { -runner } package takes docker only from that user, and you are { $who }.
 setup-runner-docker-who = user { $user }
 setup-runner-docker-who-unnumbered = not that user
@@ -107,7 +88,6 @@ setup-runner-docker-podman-instead = The package's own answer for any other user
 setup-runner-docker-only = the { -runner } package takes docker only from this machine's user { $job }
 setup-runner-docker-named-found = the { -runner } is set to use docker, in { $settings }, and { setup-runner-docker-only }
 setup-runner-docker-named-state = The { -runner }'s settings, { $settings }, set it to use docker
-# The key and its value are the settings file's own, which is code.
 setup-runner-docker-named-mend = { setup-runner-docker-podman-instead }: once podman answers you, set "engine" to "podman" in that file, and tell me once you have.
 setup-runner-docker-named-when = once the person says { $settings } names podman
 setup-runner-docker-podmanless-found = { $none }, and docker was not asked: { setup-runner-docker-only }
@@ -115,8 +95,6 @@ setup-runner-docker-podmanless-state = { setup-runner-docker-podman-instead }, a
 setup-runner-docker-podmanless-mend = { setup-runner-engine-needs-password } Tell me once podman answers you.
 setup-runner-docker-podmanless-when = once the person says podman answers them on this machine
 setup-runner-docker-tell = { $why } { $state }, { setup-runner-unchanged }. { $mend }
-
-## What the site was asked and did not give.
 
 setup-runner-read-work = where its work runs
 setup-runner-read-threads = where your { -thread(form: "plural") } in it run
@@ -127,11 +105,8 @@ setup-runner-unread-refused-found = the { -site } does not show you { $project }
 setup-runner-unread-refused-tell = The { -brand-name } { -site } does not show you what { -runner(form: "a") } for { $project } is set up from, { $left }. { -role-admin(case: "upper", form: "a") } of the { -workspace } can see it, or can give you the access to. Tell me if your access changes.
 setup-runner-unread-refused-workspace-tell = The { -brand-name } { -site } does not show you { $workspace } or { $what }, { $left }. { -role-admin(case: "upper", form: "a") } of the { -workspace } can see it, or can give you the access to. Tell me if your access changes.
 setup-runner-unread-refused-when = if the person says their access has changed
-# The outcome is the reading's own name for how it failed, which is code.
 setup-runner-unread-found = the { -site } did not say of { $project } { $what } ({ $outcome })
 setup-runner-unread-tell = The { -brand-name } { -site } did not answer everything I asked it, { setup-runner-unknown }. Tell me if you want me to try again.
-
-## What this machine lacks.
 
 setup-runner-serviceless-found = this machine's user services did not answer { $command }
 setup-runner-serviceless-tell = { setup-program } runs the { -runner } as a service of yours, and this machine's user services did not answer, { setup-runner-unchanged }. The { -runner }'s guide says how it is run by hand: { $guide }. Tell me if you want me to try again.
@@ -161,9 +136,6 @@ setup-runner-npmless-when = once the person says npm runs on this machine
 setup-runner-unwritten-found = { setup-program } could not make { $path }
 setup-runner-unwritten-tell = { setup-program } could not write the { -runner }'s settings to { $path } on this machine, so the { -runner } is not set up yet. { setup-runner-picked-up }
 setup-runner-unwritten-when = once { $path } can be made
-
-## The programs a run runs, as a sentence names each; \`case\` is "upper" where
-## one begins it.
 
 setup-runner-act-install = { $case ->
     [upper] Installing the { -runner } package
@@ -234,8 +206,6 @@ setup-runner-act-restart = { $case ->
    *[lower] restarting the { -runner }'s service
 }
 
-## How a program that was run did not do what it was run for.
-
 setup-runner-failed-unstarted = could not be started
 setup-runner-failed-unended = did not end within { $secs } s and was stopped
 setup-runner-failed-exit-silent = ended with exit { $exit } and said nothing
@@ -257,8 +227,6 @@ setup-runner-behind-found-unread = installing the { -runner } package left { $le
 setup-runner-behind-tell = Installing the { -runner } package left { $left }, and { setup-program } needs { $least } or later here, so the { -runner } is not set up yet. { setup-program } installs the package's latest release, so running again now would install the same one. Tell me once a newer { $program } is out.
 setup-runner-behind-when = once the person says a newer { $program } is out
 
-## The runner package's refusals to register, each in this program's words.
-
 setup-runner-refusal-node = the { -runner } package needs a newer Node than the node this machine's PATH finds first
 setup-runner-refusal-processor = the { -runner } package does not run on this machine's kind of processor
 setup-runner-refusal-hostname = this machine's name makes no name for { -runner(form: "a") }
@@ -273,9 +241,6 @@ setup-runner-lasting-processor-tell = The { -runner } package does not run on th
 setup-runner-lasting-hostname-tell = The { -runner } package names { -runner(form: "a") } after its machine, and this machine's name makes no name for one, so the { -runner } is not set up yet. Running again as the machine is named now would end the same way. Tell me once this machine's name starts with a letter from a to z or a digit.
 setup-runner-lasting-hostname-when = once the person says this machine's name starts with a letter from a to z or a digit
 
-## The site's registration token, not made.
-
-# The outcome is the request's own name for how it failed, which is code.
 setup-runner-mint-found = the { -site } made no registration token for your { -runner } ({ $outcome })
 setup-runner-mint-absent-tell = The { -brand-name } { -site } would not make a registration for { -runner(form: "a") } of yours: the { -workspace } lets only { -role-member(form: "plural") } it chooses register one. The { -runner } package is on this machine and nothing is registered. Tell me once { -workspace(form: "a") } { -role-admin } has let you.
 setup-runner-mint-absent-when = once the person says { -workspace(form: "a") } { -role-admin } has let them register { -runner(form: "a") }
@@ -288,8 +253,6 @@ setup-runner-chat-mint-absent-tell = The { -brand-name } { -site } would not mak
 setup-runner-chat-mint-absent-when = once the person says { -workspace(form: "a") } { -role-admin } has let them register { -chat-host(form: "a") }
 setup-runner-chat-mint-conflict-tell = { -brand-name } already holds as many unused registrations of yours as it keeps at once, so it made no more. Each lapses by itself within { $mins } minutes of being made. Tell me when you want me to try again.
 setup-runner-chat-mint-tell = The { -brand-name } { -site } did not make a registration for your { -chat-host }, so this machine is not your { -chat-host } yet. { setup-runner-picked-up }
-
-## The runner's own check, by what each check it names means.
 
 setup-runner-check-pool-file = this machine's registration could not be read
 setup-runner-check-configuration = the { -runner }'s settings are not as it needs them
@@ -312,8 +275,6 @@ setup-runner-check-failed-found = { $meant }; { $check } said: { $line }
 setup-runner-check-failed-tell = { $what }, and its own check did not pass: { $meant }. What it said is: { $line }. Tell me once that is mended, or if you want me to try again.
 setup-runner-check-failed-when = once the person says it is mended or asks to try again
 
-## The runner's service.
-
 setup-runner-linger-found = your services stop when you log out, and { setup-program } could not change that
 setup-runner-linger-found-said = your services stop when you log out, and { setup-program } could not change that: loginctl said { $excerpt }
 setup-runner-linger-tell = The { -runner } is installed and registered on this machine. For it to keep running after you log out, one command is yours to run, because it may ask for your password and { setup-program } never takes one. In a terminal of your own, run { $command } and tell me once you have.
@@ -322,10 +283,8 @@ setup-runner-inactive-started = was started and after { $secs } s
 setup-runner-inactive-waited = was running and after { $secs } s
 setup-runner-inactive-silent-found = { $unit } { $was } this machine's user services did not answer whether it is running
 setup-runner-inactive-silent-tell = This machine's user services did not answer when I asked whether the { -runner }'s service is running, so I cannot say the { -runner } is set up. { setup-runner-picked-up }
-# The state is the service manager's own word, which is data.
 setup-runner-inactive-found = { $unit } { $was } is { $state }
 setup-runner-inactive-not-running = not running
-# The state is the service manager's own word, which is data.
 setup-runner-inactive-tell = The { -runner }'s service was started and is { $state }, so the { -runner } is not set up yet. { $exited } { setup-runner-picked-up }
 setup-runner-inactive-unexited = Its service manager gives no status it last exited with.
 setup-runner-inactive-exit-unrestarted = It last exited with status { $status }, which it exits with where { -brand-name } denied its registration or its settings leave it no work, and it is not started again.
@@ -337,17 +296,12 @@ setup-runner-not-live-found = the { -runner }'s service { $running }, and after 
 setup-runner-not-live-unregistered-found = the { -runner }'s service { $running }, and after { $secs } s the { -site } lists no { -runner } of yours by its registration
 setup-runner-not-live-tell = The { -runner } is installed, registered and started on this machine, and the { -brand-name } { -site } does not see it live yet. It can take a little longer. Tell me when you want me to look again.
 
-## The person's chat host.
-
 setup-runner-permit-found = the { -workspace } does not let you register { -chat-host(form: "a") }
 setup-runner-permit-runner = The { -runner } for the work on { $project } is set up and live.
 setup-runner-permit-hosted = { -hosted-runs(case: "upper") } take the work on { $project }.
-# A page and a button are named as the console draws them.
 setup-runner-permit-tell = { $work } Your { -thread(form: "plural") } there run only on your { -chat-host }, and the { -workspace } does not let you register one yet. { -role-admin(case: "upper", form: "a") } of the { -workspace }, you if you are one, turns on { -personal-runner(case: "upper", form: "plural") } for you on its People page, { $people }, with Edit on your row. Tell me once it is on.
-# A page and a button are named as the console draws them.
 setup-runner-permit-workspace-tell = The { -workspace } does not let you register { -chat-host(form: "a") } yet. { -role-admin(case: "upper", form: "a") } of the { -workspace }, you if you are one, turns on { -personal-runner(case: "upper", form: "plural") } for you on its People page, { $people }, with Edit on your row. Tell me once it is on.
 setup-runner-withheld-found = the { -workspace } does not let you register { -runner(form: "a") } of your own
-# A page and a button are named as the console draws them.
 setup-runner-withheld-tell = Your work in { $project } runs on { -runner(form: "a") } of your own, and the { -workspace } does not let you register one yet. { -role-admin(case: "upper", form: "a") } of the { -workspace }, you if you are one, turns on { -personal-runner(case: "upper", form: "plural") } for you on its People page, { $people }, with Edit on your row. Tell me once it is on.
 setup-runner-permit-when = once the person says { -personal-runner(case: "upper", form: "plural") } is on for them in the { -workspace }
 setup-runner-offline-found = your { -chat-host } is another machine, registered and not running
@@ -363,7 +317,6 @@ setup-runner-mismatched-found = the { -chat-host } { $flag } names is not your {
 setup-runner-mismatched-tell = The { -chat-host } { $flag } names is not the one the { -site } holds for you, so nothing was replaced. Your { -chat-host } is another machine, { $short }, { $state }, and registering this machine ends its sessions. { $replacing } Tell me if you want this machine to be it.
 setup-runner-chat-login-linked-why = is handed the { -runner }'s { $credential } only as a file of its own, and { $path } is a symbolic link
 setup-runner-chat-login-shared-why = is handed the directory of the { -runner }'s { $credential } whole, and { $path } shares its directory with other files
-# The setting's name is the settings file's own, which is code.
 setup-runner-chat-login-token-copy = Copy the token itself alone to { $login }, { setup-runner-claude-kept }, and set claudeTokenFile in { $settings } to { $login }.
 setup-runner-chat-login-copy = Copy it alone into a directory of its own, such as { $directory }, readable only by you, and change where { $settings } names it to the copy.
 setup-runner-chat-login-linked-found = the { -runner }'s { $credential }, { $path }, is a symbolic link, which your { -chat-host } is not handed
@@ -372,8 +325,6 @@ setup-runner-chat-login-tell = Your { -chat-host } { $why }, so this machine is 
 setup-runner-chat-login-when = once the person says the { -runner }'s { $credential } is copied alone into a directory of its own and its services have restarted
 setup-runner-chat-not-live-found = your { -chat-host }'s service is running, and after { $secs } s the { -site } still does not see this machine live as your { -chat-host }
 setup-runner-chat-not-live-tell = Your { -chat-host } is installed, registered and started on this machine, and the { -brand-name } { -site } does not see it live yet. It can take a little longer. Tell me when you want me to look again.
-
-## Colima's VM on a Mac, given what { -run(form: "a") } naming no memory or platform needs.
 
 setup-runner-act-colima-stop = { $case ->
     [upper] Stopping Colima's VM

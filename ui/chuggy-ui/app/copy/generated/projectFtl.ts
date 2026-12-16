@@ -1,8 +1,4 @@
-export const projectFtl = `## A project's table of tickets.
-
-## Making a project.
-
-project-creation-new-title = New { -project }
+export const projectFtl = `project-creation-new-title = New { -project }
 project-creation-workspace-label = { -workspace(case: "upper") }
 project-creation-workspace-choose = Choose
 project-creation-project-label = { -project(case: "upper") }
@@ -36,13 +32,10 @@ project-creation-workspace-unheld-detail = A new { -workspace } needs { -invite(
 project-creation-workspace-unadmin-label = Not { -workspace(form: "a") } { -role-admin }
 project-creation-workspace-unadmin-detail = { -workspace(case: "upper", form: "a") } { -role-admin } adds { -project(form: "plural") }
 
-## The ticket table.
-
 project-table-title = { -ticket(case: "upper", form: "plural") }
 project-table-empty = No { -ticket(form: "plural") } yet. Ask in a { -thread } to make one.
 project-table-aria-tickets = { -ticket(case: "upper", form: "plural") }
 project-table-aria-by-state = { -ticket(case: "upper", form: "plural") } by state
-# A state's count above the list: the state's word, and how many tickets stand in it.
 project-table-state-count = { $state }, { $count ->
     [one] { $count } { -ticket }
    *[other] { $count } { -ticket(form: "plural") }
@@ -56,7 +49,6 @@ project-table-sort-label = Sort
 project-table-filter-label = Filter
 project-table-filter-all = All states
 project-table-state-label = State
-# The marks under the bar, one for each filter that is set.
 project-table-filters-set = Filters set
 project-table-search = Search { -ticket(form: "plural") }
 project-table-search-placeholder = Search titles or #number…

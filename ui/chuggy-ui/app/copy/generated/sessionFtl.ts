@@ -1,6 +1,4 @@
-export const sessionFtl = `## The page drawn before there is a console, and why a session is not held.
-
-session-opening = Opening { -brand-name }
+export const sessionFtl = `session-opening = Opening { -brand-name }
 session-loading = Loading…
 session-unconfigured = { -brand-name } is not configured
 session-unconfigured-unsaid = No reason given

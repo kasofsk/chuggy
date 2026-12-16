@@ -1,7 +1,4 @@
-export const pagesFtl = `## A console page as it is named where a message says it was sent from it:
-## \`app/core/consolePage.ts\`.
-
-pages-tickets = { -ticket(case: "upper", form: "plural") }
+export const pagesFtl = `pages-tickets = { -ticket(case: "upper", form: "plural") }
 pages-inbox = { -inbox(case: "upper") }
 pages-catalog = { -catalog(case: "upper") }
 pages-repositories = { -repository(case: "upper", form: "plural") }

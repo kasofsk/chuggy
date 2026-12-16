@@ -1,10 +1,4 @@
-export const repositoriesFtl = `## The repositories page, a repository's page, adding one, and connecting
-## GitHub: \`RepositoriesPage.tsx\`, \`repositories/\`, the two pages the forge
-## returns to, and the core modules they draw from.
-
-## The words a refusal that says nothing about the repository is drawn as.
-
-repositories-refused = Refused
+export const repositoriesFtl = `repositories-refused = Refused
 repositories-not-found = Not found
 repositories-conflict = Conflict
 repositories-signed-out = Not signed in
@@ -18,12 +12,9 @@ repositories-not-installed = Not installed
 repositories-github-unavailable = { -github } unavailable
 repositories-more = { $count } more
 
-## What a person brings back from the forge, and the two pages it returns to.
-
 repositories-return-declined = Declined
 repositories-return-partial = Partial
 repositories-return-requested = Requested
-# The forge spent the code before the api could read what it reaches.
 repositories-return-spent = Start again
 repositories-connecting-title = Connecting { -github }
 repositories-connecting = Finishing the connection…
@@ -36,16 +27,12 @@ repositories-setup-updated-home = Go home to carry on.
 repositories-home = Home
 repositories-continue = Continue
 
-## Connecting accounts and installing the apps.
-
 repositories-connect-github = Connect { -github }
 repositories-install-portal = Install portal
 repositories-install-worker = Install worker
 repositories-portal-app = { -portal-app(case: "upper") }
 repositories-worker-app = { -worker-app(case: "upper") }
 repositories-accounts-withheld = { -workspace(case: "upper", form: "a") } { -role-admin } connects { -github } accounts
-
-## The page, and the line under Add.
 
 repositories-title = { -repository(case: "upper", form: "plural") }
 repositories-about = What this { -project } is connected to. { -ticket(case: "upper", form: "a") } names one of these.
@@ -62,15 +49,11 @@ repositories-offers-connect = No { -github } account connected yet
 repositories-offers-portal-missing = No account has the { -portal-app }
 repositories-offers-worker-missing = { -worker-app(case: "upper") } missing · { $account }
 
-## The numbered steps to a first repository.
-
 repositories-steps = Connecting a { -repository }
 repositories-step-connect = Connect a { -github } account
 repositories-step-install-worker = Install the { -worker-app }
 repositories-step-add = Add a { -repository }
 repositories-step-done = Done
-
-## The worker app's reach on a connected row, and the picker's roster.
 
 repositories-worker-missing = { -worker-app(case: "upper") } missing
 repositories-reach-unselected = The { -worker-app }'s installation { $installation } does not select this { -repository }.
@@ -82,8 +65,6 @@ repositories-filter = Filter
 repositories-unlisted = Unlisted
 repositories-unbound = Disconnected
 repositories-truncated = More than shown
-
-## Connecting one repository: which it is, then both apps on it, then done.
 
 repositories-connect-which = Which { -repository } is this for?
 repositories-connect-name = { -repository(case: "upper") }
@@ -124,8 +105,6 @@ repositories-connect-done-app = { $app ->
 repositories-connect-back-setup = Go back to the chat: setup carries on there.
 repositories-connect-back-list = Show it in the list
 
-## What connecting, a configuration step and disconnecting came to.
-
 repositories-bound-named = { $repository } · { $status }
 repositories-bound-already = { $repository } · Already connected
 repositories-bound-elsewhere = Connected elsewhere
@@ -157,8 +136,6 @@ repositories-deferral-step-failed = Step failed
 repositories-unbind-question = Disconnect { $repository }?
 repositories-unbind-line = New { -ticket(form: "plural") } can't name { $repository }. Existing { -ticket(form: "plural") } and their history stay. It can be added again, here or to another { -project }.
 
-## A repository's page: its settings, what it declares, and its last import.
-
 repositories-not-bound = Not connected
 repositories-saved = { $setting } saved
 repositories-finalization-title = { -finalization(case: "upper") }
@@ -175,7 +152,6 @@ repositories-configurations-none = No { -configuration } declared
 repositories-configurations-caption = Declared { -configuration(form: "plural") }
 repositories-configurations-partial = Not every { -configuration } was read
 repositories-col-configuration = { -configuration(case: "upper") }
-# The worker a workload runs on, never the worker app.
 repositories-col-worker = { -workload(case: "upper") } worker
 repositories-col-stages = { -stage(case: "upper", form: "plural") }
 repositories-incomplete = Incomplete
@@ -197,8 +173,6 @@ repositories-import-refused-now = Not imported · { $word }
 repositories-import-refused-label = Import refused
 repositories-import-refused-file = { $path } · { $fault }
 repositories-import-refused-files = { $path } · { $fault } · { $more } more
-
-## Each fault a refused file is refused for.
 
 repositories-fault-too-many-declarations = Too many files
 repositories-fault-path-invalid = Path not allowed

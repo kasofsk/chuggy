@@ -1,7 +1,4 @@
-export const standingFtl = `## Where a ticket stands, in one word: its phase, a pending one as ready or
-## blocked, and a draft never released.
-
-standing-pending = Pending
+export const standingFtl = `standing-pending = Pending
 standing-work = Working
 standing-evaluation = Evaluating
 standing-finalization = { -finalization(case: "upper", form: "ing") }
