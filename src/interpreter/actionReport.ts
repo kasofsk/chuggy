@@ -25,6 +25,10 @@
  * whose claims come from what a request carries is held to the rule a
  * rostered one is.
  *
+ * A READ IS PROVED AS A REPORT IS, by the one reporter named for the action
+ * its address names and by that reporter's scheme and file, with no body. A
+ * scheme that proves itself by a signature over a body proves no read.
+ *
  * NOTHING IS SAID TO A REQUEST THAT DID NOT VERIFY. An action no reporter is
  * named for and a secret that does not verify are `NotFound`, and so is a
  * report of an action no repository declares. Only a verified reporter is told
@@ -242,10 +246,16 @@ export type ActionReporterSchemes = Readonly<
   Partial<Record<ActionReporterScheme, ActionReporterSchemePort>>
 >;
 
+/** The address a request was sent to, as written. */
+export type ActionAddress = Pick<
+  ActionReportRequest,
+  "tenant" | "project" | "action"
+>;
+
 /** The action a request names, where these claims cover the address it was sent to. */
-function actionReportClaimed(
+export function actionReportClaimed(
   claims: ActionReporterClaims,
-  request: ActionReportRequest,
+  request: ActionAddress,
 ): RepositoryActionId | undefined {
   if (
     claims.partition.tenant !== request.tenant ||
@@ -255,6 +265,16 @@ function actionReportClaimed(
   return claims.actions.find((action) => action === request.action);
 }
 
+/** The one reporter of a roster named for the action an address names, or nothing. */
+function actionReporterNamed(
+  reporters: readonly ActionReporter[],
+  address: ActionAddress,
+): ActionReporter | undefined {
+  return reporters.find(
+    ({ claims }) => actionReportClaimed(claims, address) !== undefined,
+  );
+}
+
 /** The reporters of a roster: the one named for the action a request addresses is the only one it is verified as. */
 export function rosterActionReporters(
   reporters: readonly ActionReporter[],
@@ -262,15 +282,54 @@ export function rosterActionReporters(
 ): ActionReporterPort {
   return {
     verified: async (request) => {
-      const reporter = reporters.find(
-        ({ claims }) => actionReportClaimed(claims, request) !== undefined,
-      );
+      const reporter = actionReporterNamed(reporters, request);
       if (reporter === undefined) return undefined;
       const said = await schemes[reporter.scheme]?.said(
         reporter.secretFile,
         request,
       );
       return said === undefined ? undefined : { claims: reporter.claims, said };
+    },
+  };
+}
+
+/** What one read presented: the address it was sent to, as written, and its headers. A read carries no body. */
+export type ActionReadRequest = Omit<ActionReportRequest, "body">;
+
+/** What one scheme makes of a read, under one reporter's secret: whether it verifies. */
+export interface ActionReaderSchemePort {
+  verifies(
+    secretFile: string,
+    headers: ActionReadRequest["headers"],
+  ): Promise<boolean>;
+}
+
+/** The schemes a deployment verifies a read by. One it holds no adapter for verifies no read. */
+export type ActionReaderSchemes = Readonly<
+  Partial<Record<ActionReporterScheme, ActionReaderSchemePort>>
+>;
+
+export interface ActionReaderPort {
+  /** Answers one read with the claims of the reporter it verifies as, or with nothing. */
+  verified(
+    request: ActionReadRequest,
+  ): Promise<ActionReporterClaims | undefined>;
+}
+
+/** The readers of a roster: a read is verified as the one reporter named for the action it addresses, as a report is. */
+export function rosterActionReaders(
+  reporters: readonly ActionReporter[],
+  schemes: ActionReaderSchemes,
+): ActionReaderPort {
+  return {
+    verified: async (request) => {
+      const reporter = actionReporterNamed(reporters, request);
+      if (reporter === undefined) return undefined;
+      const verifies = await schemes[reporter.scheme]?.verifies(
+        reporter.secretFile,
+        request.headers,
+      );
+      return verifies === true ? reporter.claims : undefined;
     },
   };
 }

@@ -14,10 +14,15 @@ import {
   postgresNativeReads,
 } from "../../src/adapters/postgres/nativeReads.ts";
 import type { NativeActionAsked } from "../../src/interpreter/nativeActionAnswer.ts";
-import { canonicalConfigurationOf } from "../../src/interpreter/authoring.ts";
 import type { ProjectMemory } from "../../src/interpreter/projectWriter.ts";
-import { plainAuthoring, refinementInstance } from "../actor/harness.ts";
 import { id } from "../domain/fixtures.ts";
+import {
+  approvalShowsCatalog,
+  approvalShowsChangesCatalog,
+  approvalShowsChangesPath,
+  approvalShowsRelease,
+  approvalShowsDestructiveCatalog,
+} from "./approvalShowsCatalog.ts";
 import { postgresHarnessDrain } from "./harness.ts";
 import {
   schedulerArtifact,
@@ -43,82 +48,6 @@ after(async () => {
   await ingress.end();
   await rig.close();
 });
-
-const catalog = canonicalConfigurationOf({
-  version: 2,
-  image: "worker:v2",
-  workloads: {
-    build: {
-      runner: "Agent",
-      prompt: { text: "Build it." },
-      worker: {
-        mode: { type: "SingleAgent", agent: "Claude", arguments: [] },
-        setup: [],
-        files: [],
-      },
-    },
-    plan: {
-      runner: "Commands",
-      commands: ["./plan.sh"],
-      handoffs: ["plan.txt"],
-    },
-    approval: {
-      runner: "Approval",
-      approvers: "Developer",
-      shows: { evaluator: "plan", document: "plan.txt" },
-    },
-  },
-  plans: {
-    gated: [
-      { name: "plan", evaluators: ["plan"] },
-      { name: "sign-off", evaluators: ["approval"] },
-    ],
-  },
-  defaults: { work: "build", evaluation: "gated" },
-  outputs: [
-    {
-      name: "plan",
-      path: "plan.txt",
-      mediaType: "text/plain",
-      renderer: "Text",
-    },
-  ],
-});
-
-const changesPath = "changes.json";
-
-/** `catalog` with its approval naming a change summary its evaluator hands back beside the plan. */
-const changesCatalog = (() => {
-  const parsed = JSON.parse(catalog) as {
-    workloads: {
-      plan: { handoffs: string[] };
-      approval: { shows: { changes?: string } };
-    };
-  };
-  parsed.workloads.plan.handoffs.push(changesPath);
-  parsed.workloads.approval.shows.changes = changesPath;
-  return canonicalConfigurationOf(parsed);
-})();
-
-/** `changesCatalog` with its approval holding a destructive rule naming admins. */
-const destructiveCatalog = (() => {
-  const parsed = JSON.parse(changesCatalog) as {
-    workloads: { approval: { destructive?: { approvers: string } } };
-  };
-  parsed.workloads.approval.destructive = { approvers: "Admin" };
-  return canonicalConfigurationOf(parsed);
-})();
-
-const release = {
-  authoring: {
-    ...plainAuthoring,
-    prog: [
-      { key: 1, evaluators: [{ key: 1 }] },
-      { key: 2, evaluators: [{ key: 1 }] },
-    ],
-  },
-  config: { ...refinementInstance, maxStages: 2 },
-};
 
 interface Showing {
   readonly project: SchedulerProject;
@@ -151,7 +80,7 @@ async function reported(
       rig.harness,
       at.project.partition,
       at.memory,
-      release.config,
+      approvalShowsRelease.config,
     )
   ).memory;
   return placed.attempt.execution;
@@ -161,7 +90,7 @@ async function reported(
 async function asking(
   label: string,
   handoffs: readonly { path: string; digest: string; bytes: number }[],
-  configuration = catalog,
+  configuration = approvalShowsCatalog,
 ): Promise<{ readonly at: Showing; readonly plan: string }> {
   const project = await schedulerProject(
     rig,
@@ -170,7 +99,7 @@ async function asking(
     configuration,
     undefined,
     undefined,
-    release,
+    approvalShowsRelease,
   );
   const at: Showing = { project, memory: project.memory };
   await spawnRegistered(at, "SpawnWork", `${label}-work`);
@@ -239,18 +168,18 @@ test("an approval whose evaluator handed nothing back names the document's absen
 });
 
 test("an approval naming a change summary locates the handoff the run it shows holds there, through every read", async () => {
-  const summary = schedulerArtifact(changesPath, 40);
+  const summary = schedulerArtifact(approvalShowsChangesPath, 40);
   const { at, plan } = await asking(
     "changes-located",
     [schedulerArtifact("plan.txt", 5), summary],
-    changesCatalog,
+    approvalShowsChangesCatalog,
   );
   const located = await changesAtEverywhere(at);
   assert.equal(located.length, 4);
   for (const each of located) {
     assert.ok(each?.at === "Artifact", "the summary is located");
     assert.equal(each.artifact.execution, plan);
-    assert.equal(each.artifact.path, changesPath);
+    assert.equal(each.artifact.path, approvalShowsChangesPath);
     assert.equal(each.artifact.digest, summary.digest);
     assert.equal(each.artifact.bytes, 40);
     assert.ok(each.artifact.attempt.length > 0, "the attempt is named");
@@ -261,7 +190,7 @@ test("an approval naming a change summary its run did not hand back locates it A
   const { at } = await asking(
     "changes-absent",
     [schedulerArtifact("plan.txt", 5)],
-    changesCatalog,
+    approvalShowsChangesCatalog,
   );
   assert.deepEqual(
     await changesAtEverywhere(at),
@@ -274,7 +203,7 @@ test("an approval naming a change summary its run did not hand back locates it A
 test("an approval naming no change summary locates none", async () => {
   const { at } = await asking("changes-unnamed", [
     schedulerArtifact("plan.txt", 5),
-    schedulerArtifact(changesPath, 40),
+    schedulerArtifact(approvalShowsChangesPath, 40),
   ]);
   assert.deepEqual(await changesAtEverywhere(at), Array(4).fill(undefined));
 });
@@ -282,14 +211,22 @@ test("an approval naming no change summary locates none", async () => {
 test("an approval's destructive rule is read out of its ticket's pinned configuration through every read, and is absent where it has none", async () => {
   const handoffs = [
     schedulerArtifact("plan.txt", 5),
-    schedulerArtifact(changesPath, 40),
+    schedulerArtifact(approvalShowsChangesPath, 40),
   ];
-  const { at } = await asking("destructive-read", handoffs, destructiveCatalog);
+  const { at } = await asking(
+    "destructive-read",
+    handoffs,
+    approvalShowsDestructiveCatalog,
+  );
   assert.deepEqual(
     (await askedEverywhere(at)).map((each) => each?.destructive),
     Array(4).fill({ approvers: "Admin" }),
   );
-  const unruled = await asking("destructive-none", handoffs, changesCatalog);
+  const unruled = await asking(
+    "destructive-none",
+    handoffs,
+    approvalShowsChangesCatalog,
+  );
   assert.deepEqual(
     (await askedEverywhere(unruled.at)).map((each) => each?.destructive),
     Array(4).fill(undefined),

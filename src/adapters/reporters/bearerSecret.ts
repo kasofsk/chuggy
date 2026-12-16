@@ -1,6 +1,7 @@
 /**
  * The `BearerSecret` scheme: a reporter that can shape its request presents
- * its secret as a bearer and this tree's own report document as the body.
+ * its secret as a bearer and this tree's own report document as the body. A
+ * read presents the same bearer and no body.
  *
  * THE SECRET IS READ FOR EACH REQUEST AND NEVER HELD. A file that arrives
  * after the process started verifies from then on, and one that is emptied or
@@ -25,6 +26,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { actionReportDocumentSchema } from "../../contract/actionReport.ts";
 import type {
+  ActionReaderSchemePort,
   ActionReportRequest,
   ActionReportSaid,
   ActionReporterSchemePort,
@@ -86,19 +88,31 @@ function bearerSecretDocumentSaid(body: Uint8Array): ActionReportSaid {
   };
 }
 
+/** Whether the headers present the secret the file holds. */
+async function bearerSecretVerifies(
+  secretFile: string,
+  headers: ActionReportRequest["headers"],
+): Promise<boolean> {
+  const presented = bearerSecretPresented(headers);
+  if (presented === undefined) return false;
+  const written = await reporterSecretBytes(secretFile);
+  if (written === undefined) return false;
+  return timingSafeEqual(
+    bearerSecretDigest(Buffer.from(presented, "latin1")),
+    bearerSecretDigest(bearerSecretHeld(written)),
+  );
+}
+
 export function bearerSecretReporters(): ActionReporterSchemePort {
   return {
-    said: async (secretFile, request) => {
-      const presented = bearerSecretPresented(request.headers);
-      if (presented === undefined) return undefined;
-      const written = await reporterSecretBytes(secretFile);
-      if (written === undefined) return undefined;
-      return timingSafeEqual(
-        bearerSecretDigest(Buffer.from(presented, "latin1")),
-        bearerSecretDigest(bearerSecretHeld(written)),
-      )
+    said: async (secretFile, request) =>
+      (await bearerSecretVerifies(secretFile, request.headers))
         ? bearerSecretDocumentSaid(request.body)
-        : undefined;
-    },
+        : undefined,
   };
+}
+
+/** The scheme for a read, which carries no body: it verifies where its bearer does. */
+export function bearerSecretReaders(): ActionReaderSchemePort {
+  return { verifies: bearerSecretVerifies };
 }

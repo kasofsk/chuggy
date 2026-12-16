@@ -174,6 +174,7 @@ import { runnerReleasesPinned } from "./runnerReleases.ts";
 import { ketoProjectGrants } from "../adapters/keto/projectGrants.ts";
 import { ketoAccessErasure } from "../adapters/keto/accessErasure.ts";
 import type { AccessErasure } from "../interpreter/unrunDeletion.ts";
+import type { ProjectCreation } from "../interpreter/projectCreation.ts";
 import {
   checkedProjectGrantSettings,
   type ProjectGrantWriter,
@@ -186,11 +187,13 @@ import {
 import {
   actionReporterRoster,
   actionReports,
+  rosterActionReaders,
   rosterActionReporters,
   type ActionReporter,
   type ActionReports,
 } from "../interpreter/actionReport.ts";
 import { postgresActionObservations } from "../adapters/postgres/actionObservation.ts";
+import { postgresActionApprovals } from "../adapters/postgres/actionApprovals.ts";
 import { postgresTicketActionReach } from "../adapters/postgres/actionReach.ts";
 import {
   postgresTicketLandingStacks,
@@ -211,13 +214,23 @@ import type {
 } from "../interpreter/finalizerPreparation.ts";
 import { gitCommitAncestry } from "../adapters/git/gitCommitAncestry.ts";
 import { systemPacing } from "../adapters/runtime/systemPacing.ts";
-import { actionReachAncestry } from "../interpreter/actionReachAncestry.ts";
+import {
+  actionApprovals,
+  type ActionApprovals,
+} from "../interpreter/actionApprovals.ts";
+import {
+  actionReachAncestry,
+  type ActionReachAncestry,
+} from "../interpreter/actionReachAncestry.ts";
 import type { CommitAncestryPort } from "../interpreter/commitAncestry.ts";
 import {
   ticketActionReaches,
   type TicketActionReaches,
 } from "../interpreter/ticketActionReach.ts";
-import { bearerSecretReporters } from "../adapters/reporters/bearerSecret.ts";
+import {
+  bearerSecretReaders,
+  bearerSecretReporters,
+} from "../adapters/reporters/bearerSecret.ts";
 import { fluxSignatureReporters } from "../adapters/reporters/fluxSignature.ts";
 
 const databaseUrlVariable = "CHUG_API_DATABASE_URL";
@@ -475,6 +488,24 @@ function nativeAccessErasure(
   );
 }
 
+/** Creating a project, its tuples granted and erased through the write port where this deployment names one. */
+function nativeProjectCreation(
+  pool: pg.Pool,
+  access: ProjectAccess,
+  accessSettings: ProjectAccessSettings,
+  grants: ProjectGrantWriter | undefined,
+  erasure: AccessErasure | undefined,
+): ProjectCreation {
+  return composeProjectCreation(
+    pool,
+    access,
+    ketoTenantClaims(accessSettings),
+    grants === undefined || erasure === undefined
+      ? undefined
+      : { grants, erasure },
+  );
+}
+
 /** Deleting what never ran, or nothing where this deployment names no write port to erase its tuples through. */
 function nativeUnrunDeletions(
   pool: pg.Pool,
@@ -715,31 +746,65 @@ function repositoryConfigurationSnapshots(
 }
 
 /**
- * The reach route's service: where a ticket landed and what was reported are
- * read over the API pool, and ancestry is asked of one adapter for the whole
- * process, over the scratch root the configuration reader is given and behind
- * what the reads keep of its answers. A deployment naming no scratch root can
- * ask nothing, so every commit is `Unknown` there; the route is composed
- * either way, because a path nothing serves is answered by the authentication
- * hook and not as a resource that is not there.
+ * The ancestry this process keeps, asked of one adapter over the scratch root
+ * the configuration reader is given and behind what the reads keep of its
+ * answers. A deployment naming no scratch root can ask nothing, so every
+ * commit is `Unknown` there.
  */
-export function nativeActionReach(
-  pools: Pick<NativePools, "pool">,
-  access: ProjectAccess,
+export function nativeKeptAncestry(
   credentials: RepositoryCredentialPort,
-): TicketActionReaches {
+): ActionReachAncestry {
   const scratch = nativeGitScratch();
   const port: CommitAncestryPort =
     scratch === undefined
       ? { ancestry: () => Promise.resolve("Unknown") }
       : gitCommitAncestry({ ...scratch, credentials });
+  return actionReachAncestry({
+    port,
+    monotonicNowMs: () => performance.now(),
+  });
+}
+
+/**
+ * The reach route's service: where a ticket landed and what was reported are
+ * read over the API pool, and ancestry is asked of what the process keeps.
+ * The route is composed whatever that ancestry can answer, because a path
+ * nothing serves is answered by the authentication hook and not as a resource
+ * that is not there.
+ */
+export function nativeActionReach(
+  pools: Pick<NativePools, "pool">,
+  access: ProjectAccess,
+  ancestry: ActionReachAncestry,
+): TicketActionReaches {
   return ticketActionReaches({
     access,
     store: postgresTicketActionReach(pools.pool),
-    ancestry: actionReachAncestry({
-      port,
-      monotonicNowMs: () => performance.now(),
+    ancestry,
+    pacing: systemPacing,
+  });
+}
+
+/**
+ * The approvals route's service over the reporters named, each read verified
+ * as its reporter's report is where that scheme can verify a read, which a
+ * signed event's cannot, so a reporter named for it finds nothing here. What
+ * was landed and approved is read over the API pool, a change summary from
+ * the project-owned store, and ancestry from what the process keeps.
+ */
+export function nativeActionApprovals(
+  pools: Pick<NativePools, "pool">,
+  reporters: readonly ActionReporter[],
+  handoffs: HandoffContentPort,
+  ancestry: ActionReachAncestry,
+): ActionApprovals {
+  return actionApprovals({
+    readers: rosterActionReaders(reporters, {
+      BearerSecret: bearerSecretReaders(),
     }),
+    store: postgresActionApprovals(pools.pool),
+    ancestry,
+    handoffs,
     pacing: systemPacing,
   });
 }
@@ -1535,6 +1600,7 @@ async function main(): Promise<void> {
   });
   const hub = nativeStreamHub(pool, web);
   const threadLive = nativeThreadLiveHub();
+  const ancestry = nativeKeptAncestry(forge.credentials);
   const app = createNativeHttpApp(
     web,
     authentication,
@@ -1545,19 +1611,12 @@ async function main(): Promise<void> {
     composeSelectorProjectSettings(pool, access),
     forge.minting,
     forge.onboarding,
-    composeProjectCreation(
-      pool,
-      access,
-      ketoTenantClaims(accessSettings),
-      grants === undefined || erasure === undefined
-        ? undefined
-        : { grants, erasure },
-    ),
+    nativeProjectCreation(pool, access, accessSettings, grants, erasure),
     composeExecutionPlacement(pool, access),
     composeSessionPlacement(pool, access),
     threadLive,
     nativeActionReports(pools, reporters),
-    nativeActionReach(pools, access, forge.credentials),
+    nativeActionReach(pools, access, ancestry),
     nativeTicketLandings(pools, access, artifacts),
     nativePersonalRunners(pool, access),
     composeThreadLimits(pool, access, authenticationConfig.issuer),
@@ -1574,6 +1633,7 @@ async function main(): Promise<void> {
     appearanceService(postgresAppearance(pool)),
     composeProjectAppearance(pool, access, artifacts),
     agreements,
+    nativeActionApprovals(pools, reporters, artifacts, ancestry),
   );
   nativeStopping(app, pools, [hub, threadLive]);
   await nativeListening(app);

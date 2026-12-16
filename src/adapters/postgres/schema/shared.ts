@@ -22,6 +22,12 @@ export const repositoryConfigurationImportRecordFunction =
 export const repositoryActionImportFunction = "import_repository_actions";
 export const actionObservationRecordFunction = "record_action_observation";
 export const ticketLandedCommitReadFunction = "read_ticket_landed_commit";
+/** The live binding that declares one action. */
+export const actionDeclaringBindingReadFunction =
+  "read_action_declaring_binding";
+/** A live binding's landed tickets, newest landing first, each with the work cycle it landed through. */
+export const repositoryLandedTicketsReadFunction =
+  "read_repository_landed_tickets";
 export const ticketLandingsReadFunction = "read_ticket_landings";
 /** The pull request one ticket's newest successful landing opened, addressed by the number its proved evidence records. */
 export const ticketProposedLandingReadFunction = "read_ticket_proposed_landing";

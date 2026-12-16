@@ -12,6 +12,7 @@ import {
   agentAccountCredentialOffFunction,
   agentAccountCredentialOnFunction,
   agentAccountCredentialRetireFunction,
+  actionDeclaringBindingReadFunction,
   agentAccountCredentialStandingFunction,
   agentAccountCredentialPauseFunction,
   agentAccountFunction,
@@ -91,6 +92,7 @@ import {
   workerPlaneRole,
   workerRunLimitFunction,
   workerRunUsageFunction,
+  repositoryLandedTicketsReadFunction,
 } from "../../src/adapters/postgres/schema.ts";
 import type pg from "pg";
 import { assertDoorsStandOwned, migratedDatabase } from "./migrationHarness.ts";
@@ -904,6 +906,16 @@ const boundaryGrantsDoors: readonly DoorDeclared[] = [
       [apiRole],
       [ticketServiceRole, metricsPlaneRole],
     ),
+  ),
+  boundaryGrantsDoor(
+    `${actionDeclaringBindingReadFunction}(text,text,text)`,
+    [apiRole],
+    [schedulerRole, workerPlaneRole, poolPlaneRole],
+  ),
+  boundaryGrantsDoor(
+    `${repositoryLandedTicketsReadFunction}(text,text,text,integer)`,
+    [apiRole],
+    [schedulerRole, workerPlaneRole, poolPlaneRole],
   ),
 ];
 

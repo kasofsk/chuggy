@@ -274,11 +274,13 @@ import {
   agreementRequiredResponse,
   accessTokenReadOnlyResponse,
   accessTokenRefusedResponse,
+  actionApprovalsResponse,
   actionReportResponse,
   ticketActionReachResponse,
   ticketLandingsResponse,
   landingQueuesResponse,
 } from "./outcomes.ts";
+import type { ActionApprovals } from "../../interpreter/actionApprovals.ts";
 import type { ActionReports } from "../../interpreter/actionReport.ts";
 import type { TicketActionReaches } from "../../interpreter/ticketActionReach.ts";
 import type { TicketLandingReads } from "../../interpreter/ticketLandings.ts";
@@ -2102,6 +2104,36 @@ function registerActionReports(
 }
 
 /**
+ * What was approved for one commit of the repository declaring an action,
+ * `public` because the caller proves itself as that action's reporter does.
+ * It reads no body.
+ */
+function registerActionApprovals(
+  app: FastifyInstance,
+  approvals: ActionApprovals,
+): void {
+  app.get(
+    nativeHttpRoutes.actionApprovals,
+    { config: { public: true } },
+    async (request, reply) => {
+      const address = record(request.params);
+      nativeHttpSend(
+        reply,
+        actionApprovalsResponse(
+          await approvals.read({
+            tenant: textField(address, "tenant"),
+            project: textField(address, "project"),
+            action: textField(address, "action"),
+            commit: textField(address, "commit"),
+            headers: request.headers,
+          }),
+        ),
+      );
+    },
+  );
+}
+
+/**
  * Where a project's executions run: read under `Read` and written whole under
  * `Administer`, a hosted route needing the tenant's grant besides.
  */
@@ -3018,14 +3050,26 @@ function registerProjectLifecycle(
   if (deletions !== undefined) registerUnrunDeletions(app, deletions);
 }
 
-/** What an action reports it did, and what a ticket's actions may reach. */
+/** What an action reports it did, what a ticket's actions may reach, and what was approved for a commit an action applies. */
 function registerActions(
   app: FastifyInstance,
   reports: ActionReports | undefined,
   reach: TicketActionReaches | undefined,
+  approvals: ActionApprovals | undefined,
 ): void {
   if (reports !== undefined) registerActionReports(app, reports);
   if (reach !== undefined) registerActionReach(app, reach);
+  if (approvals !== undefined) registerActionApprovals(app, approvals);
+}
+
+/** What a project issues to what acts for it: its access tokens and its connectors. */
+function registerProjectIssued(
+  app: FastifyInstance,
+  accessTokens: AccessTokenService | undefined,
+  connectors: ProjectConnectorAdministration | undefined,
+): void {
+  if (accessTokens !== undefined) registerAccessTokens(app, accessTokens);
+  if (connectors !== undefined) registerConnectors(app, connectors);
 }
 
 /** What a ticket landed and the queues it waits in, the doors a member takes and returns it through, and the one its pull request is merged through. */
@@ -3776,6 +3820,7 @@ export function createNativeHttpApp(
   appearance?: AppearanceService,
   projectAppearance?: ProjectAppearanceServices,
   agreements?: AgreementStandings,
+  actionApprovals?: ActionApprovals,
 ): FastifyInstance {
   const app = nativeHttpServer(limits);
   registerCapacity(app, limits.concurrentRequestsMax);
@@ -3786,8 +3831,7 @@ export function createNativeHttpApp(
   registerProject(app, web);
   registerHostedRuns(app, web);
   registerProjectAbilities(app, web);
-  if (accessTokens !== undefined) registerAccessTokens(app, accessTokens);
-  if (connectors !== undefined) registerConnectors(app, connectors);
+  registerProjectIssued(app, accessTokens, connectors);
   if (selectorSettings !== undefined)
     registerSelectorSettings(app, selectorSettings);
   if (inbox !== undefined) registerInbox(app, inbox);
@@ -3808,7 +3852,7 @@ export function createNativeHttpApp(
   if (personalRunners !== undefined)
     registerPersonalRunners(app, personalRunners);
   registerPlacements(app, placement, sessionPlacement);
-  registerActions(app, actionReports, actionReach);
+  registerActions(app, actionReports, actionReach, actionApprovals);
   registerTicketDoors(app, landings, landingQueues, takes, proposalMerges);
   registerOwnSettings(app, agentAccounts, appearance, projectAppearance);
   registerFailures(app);

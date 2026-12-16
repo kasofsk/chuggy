@@ -14,7 +14,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
-import { bearerSecretReporters } from "../../src/adapters/reporters/bearerSecret.ts";
+import {
+  bearerSecretReaders,
+  bearerSecretReporters,
+} from "../../src/adapters/reporters/bearerSecret.ts";
 import { reporterSecretBytesMax } from "../../src/adapters/reporters/secretFile.ts";
 import type {
   ActionReportRequest,
@@ -158,6 +161,37 @@ test("a request presenting anything but the secret is not the reporter's", async
       undefined,
       JSON.stringify(authorization),
     );
+});
+
+test("a read presenting the file's secret verifies with no body, and one presenting anything else does not", async (t) => {
+  const path = fileHolding(t, secret);
+  const verifies = (authorization: string | readonly string[] | undefined) =>
+    bearerSecretReaders().verifies(
+      path,
+      authorization === undefined ? {} : { authorization },
+    );
+  assert.equal(await verifies(`Bearer ${secret}`), true);
+  assert.equal(await verifies(`bearer ${secret}`), true);
+  for (const authorization of [
+    undefined,
+    "Bearer ",
+    `Bearer ${secret}x`,
+    `Bearer ${secret.slice(0, -1)}`,
+    `Basic ${secret}`,
+    [`Bearer ${secret}`, `Bearer ${secret}`],
+  ])
+    assert.equal(
+      await verifies(authorization),
+      false,
+      JSON.stringify(authorization),
+    );
+  assert.equal(
+    await bearerSecretReaders().verifies(fileHolding(t, "\n"), {
+      authorization: "Bearer ",
+    }),
+    false,
+    "a file holding no secret",
+  );
 });
 
 test("a bearer is one token, so a secret written with a blank inside it is one nobody presents", async (t) => {

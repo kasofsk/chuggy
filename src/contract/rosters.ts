@@ -252,6 +252,21 @@ export const evaluationApprovalDestructiveRuleReasons = [
 export type EvaluationApprovalDestructiveRuleReason =
   (typeof evaluationApprovalDestructiveRuleReasons)[number];
 
+/**
+ * Why a ticket an action's approvals read weighed approves nothing: whether its
+ * commit is brought in or reached could not be found out, the rule one of its
+ * approvals is answered under is unknown, a summary under the destructive rule
+ * is absent or unreadable, or an approval under that rule was not answered
+ * `Approve`.
+ */
+export const actionApprovalExclusions = [
+  "AncestryUnknown",
+  "SummaryUnavailable",
+  "SummaryUnreadable",
+  "ApprovalUntied",
+] as const;
+export type ActionApprovalExclusion = (typeof actionApprovalExclusions)[number];
+
 /** What carries out a task: an agent the worker briefs, or the stage's own command lines. */
 export const briefingCarriers = ["Agent", "Commands"] as const;
 export type BriefingCarrier = (typeof briefingCarriers)[number];

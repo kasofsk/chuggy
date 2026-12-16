@@ -947,7 +947,7 @@ async function evaluationApprovalShownRuns(
 }
 
 /** What each of `actions` that is an evaluation approval asks, by its action. */
-async function evaluationApprovalsAsked(
+export async function evaluationApprovalsAsked(
   client: pg.Pool | pg.PoolClient,
   partition: Partition,
   actions: readonly { readonly action: string; readonly kind: string }[],
