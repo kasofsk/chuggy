@@ -563,6 +563,45 @@ RUN case "$TARGETARCH" in \
   && rm /tmp/keto.tgz \
   && keto version
 
+# THE IMAGE SHIPS SPICEDB AND ZED, for a gate to validate the checkout's own
+# schema with `zed` and a suite to start its authority with `spicedb`. A pod
+# has no docker and nothing hands its gates a server, so both come from PATH.
+# Nothing in the tree calls either yet: a ticket runs in the image pinned when
+# it was released, so the image ships them before anything calls them. Each
+# binary sits at its archive's root. The `spicedb` builds are static; the
+# `zed` ones are the `_gnu` builds, because its `_musl` binaries are linked
+# against musl's loader, which this base lacks.
+ARG SPICEDB_VERSION=1.57.2
+ARG SPICEDB_SHA256_AMD64=d35c25523ba724dc0bf5ba3e7a091210e59327f603446d54364d60f9787ae29d
+ARG SPICEDB_SHA256_ARM64=ed0cc58e06446803d47d252eaa4547eb92f6999ea318343a4b8a7049dab65d6a
+RUN case "$TARGETARCH" in \
+       amd64) sha256="$SPICEDB_SHA256_AMD64" ;; \
+       arm64) sha256="$SPICEDB_SHA256_ARM64" ;; \
+       *) echo "SpiceDB has no build here for '$TARGETARCH'"; exit 1 ;; \
+     esac \
+  && curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+    "https://github.com/authzed/spicedb/releases/download/v${SPICEDB_VERSION}/spicedb_${SPICEDB_VERSION}_linux_${TARGETARCH}.tar.gz" \
+    --output /tmp/spicedb.tgz \
+  && echo "${sha256}  /tmp/spicedb.tgz" | sha256sum --check --quiet - \
+  && tar --extract --gzip --file /tmp/spicedb.tgz --directory /usr/local/bin spicedb \
+  && rm /tmp/spicedb.tgz \
+  && spicedb version
+ARG ZED_VERSION=1.2.1
+ARG ZED_SHA256_AMD64=600dbe497ddabb26372aeb69b7a15ff8624a41925f1e47146177132635f4b752
+ARG ZED_SHA256_ARM64=01a592fa465149a7c55e63bb8d456dfe072d124f12e9b34cdf76a931dda4ceb6
+RUN case "$TARGETARCH" in \
+       amd64) sha256="$ZED_SHA256_AMD64" ;; \
+       arm64) sha256="$ZED_SHA256_ARM64" ;; \
+       *) echo "zed has no build here for '$TARGETARCH'"; exit 1 ;; \
+     esac \
+  && curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+    "https://github.com/authzed/zed/releases/download/v${ZED_VERSION}/zed_${ZED_VERSION}_linux_${TARGETARCH}_gnu.tar.gz" \
+    --output /tmp/zed.tgz \
+  && echo "${sha256}  /tmp/zed.tgz" | sha256sum --check --quiet - \
+  && tar --extract --gzip --file /tmp/zed.tgz --directory /usr/local/bin zed \
+  && rm /tmp/zed.tgz \
+  && zed version
+
 # THE IMAGE SHIPS THE BROWSER THE TREE'S PLAYWRIGHT LAUNCHES, so that a
 # ticket's agent looks at a console change rendered without installing one:
 # the headless shell of the Chromium the lock's `playwright-core` names, and
