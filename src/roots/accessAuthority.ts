@@ -44,7 +44,10 @@ import {
 import { ketoProjectGrants } from "../adapters/keto/projectGrants.ts";
 import { spicedbAccessErasure } from "../adapters/spicedb/accessErasure.ts";
 import { spicedbAccessTuples } from "../adapters/spicedb/accessTuples.ts";
-import { spicedbClient } from "../adapters/spicedb/client.ts";
+import {
+  spicedbClient,
+  type SpicedbClient,
+} from "../adapters/spicedb/client.ts";
 import {
   spicedbProjectAccess,
   spicedbReadiness,
@@ -386,6 +389,33 @@ function accessAuthorityKey(named: AccessAuthoritySpicedb): string {
   return key;
 }
 
+/** A client over the SpiceDB `named` names, its key read here. */
+export function accessAuthoritySpicedbClient(
+  named: AccessAuthoritySpicedb,
+): SpicedbClient {
+  return spicedbClient({
+    endpoint: named.endpoint,
+    key: accessAuthorityKey(named),
+    requestTimeoutMs: named.requestTimeoutMs,
+  });
+}
+
+/** SpiceDB's endpoint and key file under `prefix`, both required and read as a selection of SpiceDB reads them, whatever selects the authority. */
+export function accessAuthoritySpicedbRequired(
+  prefix: AccessAuthorityPrefix,
+  environment: AccessAuthorityEnvironment,
+): AccessAuthoritySpicedb {
+  const named = accessAuthoritySpicedbNamed(prefix, environment, {
+    read: "Required",
+    write: "Required",
+    timeout: "Unread",
+    bound: (_name, fallback) => fallback,
+  });
+  if (named === undefined)
+    throw new Error(`${prefix}SPICEDB_ENDPOINT is required`);
+  return named;
+}
+
 function accessAuthorityKeto(
   read: ProjectAccessSettings | undefined,
   write: ProjectGrantSettings | undefined,
@@ -428,11 +458,7 @@ function accessAuthoritySpicedb(
       erasure: undefined,
       close: () => undefined,
     };
-  const client = spicedbClient({
-    endpoint: named.endpoint,
-    key: accessAuthorityKey(named),
-    requestTimeoutMs: named.requestTimeoutMs,
-  });
+  const client = accessAuthoritySpicedbClient(named);
   return {
     reading:
       read === undefined

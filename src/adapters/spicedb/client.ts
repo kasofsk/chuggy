@@ -39,6 +39,9 @@ export interface SpicedbClient {
     request: v1.ReadRelationshipsRequest,
   ): Promise<readonly v1.ReadRelationshipsResponse[]>;
   diffSchema(request: v1.DiffSchemaRequest): Promise<v1.DiffSchemaResponse>;
+  reflectSchema(
+    request: v1.ReflectSchemaRequest,
+  ): Promise<v1.ReflectSchemaResponse>;
   close(): void;
 }
 
@@ -70,6 +73,7 @@ export function spicedbClient(settings: SpicedbSettings): SpicedbClient {
     deleteRelationships: async (request) => open().deleteRelationships(request),
     readRelationships: async (request) => open().readRelationships(request),
     diffSchema: async (request) => open().diffSchema(request),
+    reflectSchema: async (request) => open().reflectSchema(request),
     close: () => {
       closed = true;
       client.close();
