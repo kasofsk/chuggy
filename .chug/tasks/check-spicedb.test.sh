@@ -2,12 +2,14 @@
 # Shell test for check-spicedb.sh.
 #
 # THE ZED ON PATH IS A STAND-IN, because these suites run on machines without
-# zed. It logs what it was asked and answers each file as the environment
-# tells it: the validation file with the exit `STANDIN_VALIDATION_RC` names, a
-# fixture `STANDIN_ACCEPTS` names with 0, one `STANDIN_UNNAMED` names with 1
-# and an error naming nothing, one `STANDIN_CRASH` names with an exit zed has
-# no use for, and any other fixture with 1 and an error naming its
-# relationship, as zed refuses one. The schema itself is never read here; the
+# zed. It reports itself as `STANDIN_VERSION`, or the version the fixture
+# Dockerfile pins, logs what it was asked to validate, and answers each file as
+# the environment tells it: the validation file with the exit
+# `STANDIN_VALIDATION_RC` names, a fixture `STANDIN_ACCEPTS` names with 0, one
+# `STANDIN_OTHER` names with 1 and an error naming its relationship for another
+# reason, one `STANDIN_CRASH` names with an exit zed has no use for, and any
+# other fixture with 1 and the error zed gives a subject the relation does not
+# allow. The schema itself is never read here; the
 # gate proves it against the real zed.
 #
 # Run:  .chug/tasks/check-spicedb.test.sh
@@ -29,6 +31,10 @@ for tool in git sed find sort grep head mktemp cat rm basename; do
 done
 cat >"$ZED_BIN/zed" <<'SH'
 #!/bin/sh
+if [ "$1" = version ]; then
+	echo "zed v${STANDIN_VERSION:-9.8.7}"
+	exit 0
+fi
 echo "$*" >>"$STANDIN_LOG"
 file="$3"
 name="$(basename "$file")"
@@ -38,10 +44,10 @@ if [ "$name" = schema.test.yaml ]; then
 fi
 case "$name" in
 "${STANDIN_ACCEPTS:-}") echo "Success!"; exit 0 ;;
-"${STANDIN_UNNAMED:-}") echo "error: something else"; exit 1 ;;
+"${STANDIN_OTHER:-}") echo "error: parse error in \`$(sed -n 's/^relationships: *//p' "$file")\`: relation not found"; exit 1 ;;
 "${STANDIN_CRASH:-}") echo "panic"; exit 3 ;;
 esac
-echo "error: parse error in \`$(sed -n 's/^relationships: *//p' "$file")\`: not allowed"
+echo "error: parse error in \`$(sed -n 's/^relationships: *//p' "$file")\`: subjects of type \`user\` are not allowed on relation \`user#x\`"
 exit 1
 SH
 chmod +x "$ZED_BIN/zed"
@@ -83,9 +89,9 @@ run STANDIN_ACCEPTS=two.yaml
 check "a fixture the schema accepts is a finding" 1 "$RC" \
 	"check-spicedb: FAILED — the schema accepts user:c#y@user:d#z (src/adapters/spicedb/refused/two.yaml)"
 
-run STANDIN_UNNAMED=one.yaml
-check "a fixture refused without its relationship named is a finding" 1 "$RC" \
-	"check-spicedb: FAILED — zed refused src/adapters/spicedb/refused/one.yaml without naming user:a#x@user:b"
+run STANDIN_OTHER=one.yaml
+check "a fixture refused for another reason than its subject is a finding" 1 "$RC" \
+	"check-spicedb: FAILED — zed refused src/adapters/spicedb/refused/one.yaml other than for user:a#x@user:b's subject"
 
 run STANDIN_VALIDATION_RC=1 STANDIN_ACCEPTS=one.yaml
 check "every finding is counted, not only the first" 1 "$RC" "check-spicedb: 2 finding(s)"
@@ -106,6 +112,19 @@ set -e
 check "no zed on PATH could not run" 2 "$RC" "check-spicedb: LINTER ERROR — no zed on PATH."
 check "no zed names the version the worker image pins, and where to get it" 2 "$RC" \
 	"install zed 9.8.7 from https://github.com/authzed/zed/releases"
+
+run STANDIN_VERSION=9.8.6
+check "a zed at another version than the pin could not run" 2 "$RC" \
+	"check-spicedb: LINTER ERROR — zed on PATH reports 'zed v9.8.6', not zed v9.8.7."
+check "another zed names the pinned version, and where to get it" 2 "$RC" \
+	"install zed 9.8.7 from https://github.com/authzed/zed/releases"
+OUT="$LOG"
+refute "another zed validates nothing" 2 "$RC" "validate"
+
+printf 'FROM scratch\n' >"$R/images/worker/Dockerfile"
+run
+check "a worker image that pins no zed could not run" 2 "$RC" \
+	"check-spicedb: LINTER ERROR — images/worker/Dockerfile pins no ZED_VERSION"
 
 for input in schema.zed schema.test.yaml; do
 	fixture_repo

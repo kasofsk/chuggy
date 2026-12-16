@@ -8,14 +8,18 @@
 # before any assertion, and one the schema refuses fails the whole file. So
 # each refusal is a fixture of its own over the same schema, holding one
 # relationship on a single `relationships:` line, and zed is required to exit 1
-# naming it. A fixture zed accepts is a finding, and so is one it refuses for
-# a reason that does not name its relationship.
+# naming it and saying its subject is not allowed on the relation. zed names
+# the relationship for any parse error, an unknown relation among them, so the
+# name alone does not show which refusal it was. A fixture zed accepts is a
+# finding, and so is one it refuses for any other reason.
 #
-# IT NEEDS NO SERVER, only `zed` on PATH, at the version the worker image pins
-# as `ZED_VERSION` in `images/worker/Dockerfile`. zed exits 1 for its own
-# errors as well as for a finding, so a missing input, a missing zed or a
-# fixture without its one relationship is a could-not-run, checked before zed
-# is asked anything. An exit zed has no use for, neither 0 nor 1, is too.
+# IT NEEDS NO SERVER, only `zed` on PATH, at exactly the version the worker
+# image pins as `ZED_VERSION` in `images/worker/Dockerfile`. A pass is recorded
+# against that file, so any other zed is a could-not-run rather than a verdict.
+# zed exits 1 for its own errors as well as for a finding, so a missing input,
+# a missing or other zed, or a fixture without its one relationship is a
+# could-not-run, checked before zed validates anything. An exit zed has no use
+# for, neither 0 nor 1, is too.
 #
 # Usage: .chug/tasks/check-spicedb.sh
 # Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
@@ -43,11 +47,24 @@ if [ -z "$fixtures" ]; then
 	exit 2
 fi
 
+pinned="$(sed -n 's/^ARG ZED_VERSION=//p' images/worker/Dockerfile 2>/dev/null | head -n 1)"
+if [ -z "$pinned" ]; then
+	echo "check-spicedb: LINTER ERROR — images/worker/Dockerfile pins no ZED_VERSION"
+	exit 2
+fi
+remedy() {
+	echo "check-spicedb: install zed $pinned from https://github.com/authzed/zed/releases," \
+		"or run in the worker image, which ships it."
+}
 if ! command -v zed >/dev/null 2>&1; then
-	version="$(sed -n 's/^ARG ZED_VERSION=//p' images/worker/Dockerfile 2>/dev/null | head -n 1)"
 	echo "check-spicedb: LINTER ERROR — no zed on PATH."
-	echo "check-spicedb: install zed ${version:-at the version images/worker/Dockerfile pins as ZED_VERSION}" \
-		"from https://github.com/authzed/zed/releases, or run in the worker image, which ships it."
+	remedy
+	exit 2
+fi
+found="$(zed version --include-remote-version=false 2>/dev/null || true)"
+if [ "$found" != "zed v$pinned" ]; then
+	echo "check-spicedb: LINTER ERROR — zed on PATH reports '${found:-nothing}', not zed v$pinned."
+	remedy
 	exit 2
 fi
 
@@ -101,11 +118,11 @@ while IFS=' ' read -r fixture relationship; do
 		findings=$((findings + 1))
 		;;
 	1)
-		if grep -qF -- "$relationship" "$out"; then
+		if grep -qF -- "$relationship" "$out" && grep -qF -- "are not allowed on relation" "$out"; then
 			refused=$((refused + 1))
 		else
 			cat "$out"
-			echo "check-spicedb: FAILED — zed refused $fixture without naming $relationship"
+			echo "check-spicedb: FAILED — zed refused $fixture other than for $relationship's subject"
 			findings=$((findings + 1))
 		fi
 		;;
