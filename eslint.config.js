@@ -1,6 +1,8 @@
 // Where house rules 2 through 5 are enforced, and therefore where they are
 // stated. A rule with two homes has two versions of itself inside a year, so
-// each of the four below is written here and nowhere else in this tree.
+// each of the four below is stated here and nowhere else in this tree. The
+// rule list enforcing 3 through 5 is `ui/chuggy-ui/lint/houseRules.js`, which
+// the console's config imports too.
 //
 // RULE 2 — `src/domain/` reaches no I/O and no ambient capability. This file
 // holds half of that: the ambient half, the globals a domain module may not
@@ -58,7 +60,7 @@
 // space, whether or not the compiler agrees they are reachable. Taking the
 // strict set would mean disabling its most-cited rule everywhere, which is a
 // worse statement of the same position. The individually strict rules that do
-// not collide are enabled by name below.
+// not collide are enabled by name in that list.
 //
 // THE ADAPTER'S QUERIES ARE CHECKED AGAINST A LIVE SCHEMA when
 // `CHUG_SAFEQL_DATABASE_URL` names a migrated database. The SafeQL block at
@@ -74,6 +76,8 @@
 
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
+
+import { houseRules } from "./ui/chuggy-ui/lint/houseRules.js";
 
 // The capabilities a pure layer may not name, each with the sentence its
 // message completes about the layer the block below is scoped to.
@@ -209,13 +213,7 @@ export default tseslint.config(
       },
     },
     rules: {
-      "@typescript-eslint/switch-exhaustiveness-check": [
-        "error",
-        {
-          allowDefaultCaseForExhaustiveSwitch: true,
-          requireDefaultForNonUnion: true,
-        },
-      ],
+      ...houseRules,
       // node:test's `test` returns a promise the runner owns and the caller
       // must not await; naming those functions is narrower than the blanket
       // exemption a `test/**` override would be, and it keeps the rule live
@@ -240,27 +238,6 @@ export default tseslint.config(
           ],
         },
       ],
-      "@typescript-eslint/no-misused-promises": "error",
-      "max-lines-per-function": [
-        "error",
-        { max: 70, skipBlankLines: true, skipComments: true, IIFEs: true },
-      ],
-      "@typescript-eslint/consistent-type-imports": "error",
-      "@typescript-eslint/no-unnecessary-type-assertion": "error",
-      "@typescript-eslint/no-non-null-assertion": "error",
-      // The rest of the strict set that does not collide with house rule 10,
-      // each one a place the types already know something the code restates:
-      // a value stringified without a `toString`, a type argument that is the
-      // default, a union member another member subsumes, a caught value given
-      // a type nothing checked.
-      "@typescript-eslint/no-base-to-string": "error",
-      "@typescript-eslint/no-unsafe-unary-minus": "error",
-      "@typescript-eslint/no-duplicate-type-constituents": "error",
-      "@typescript-eslint/no-redundant-type-constituents": "error",
-      "@typescript-eslint/use-unknown-in-catch-callback-variable": "error",
-      "@typescript-eslint/no-unnecessary-type-arguments": "error",
-      "@typescript-eslint/no-confusing-void-expression": "error",
-      eqeqeq: ["error", "always"],
     },
   },
   {

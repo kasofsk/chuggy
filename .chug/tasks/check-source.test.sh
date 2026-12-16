@@ -46,6 +46,8 @@ fixture() { # [--no-modules]
 	for f in tsconfig.json tsconfig.contract.json eslint.config.js .prettierrc.json .prettierignore; do
 		cp "$ROOT/$f" "$R/$f"
 	done
+	mkdir -p "$R/ui/chuggy-ui/lint"
+	cp "$ROOT/ui/chuggy-ui/lint/houseRules.js" "$R/ui/chuggy-ui/lint/houseRules.js"
 	# Written in the formatter's own output shape, or the format stage fails in
 	# every case and each becomes a test of the fixture.
 	{

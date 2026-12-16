@@ -5,12 +5,11 @@
 // this directory and what runs over it is here, reached by `npm run lint`,
 // which is what `.chug/tasks/check-console.sh` calls.
 //
-// THE HOUSE RULES THAT ARE ESLINT'S ARE RESTATED, NOT INHERITED. Rules 3, 4
-// and 5 are stated at the root in the config that enforces them, and a second
-// config enforcing them over a second program is the same rule applied twice
-// rather than a second version of it: a console exempt from exhaustive
-// switching or the function-length cap would be exempt for no reason anyone
-// could state.
+// THE HOUSE RULES THAT ARE ESLINT'S ARE SHARED, NOT INHERITED. Rules 3, 4
+// and 5 are the list in `lint/houseRules.js`, which the root's config imports
+// too, so a second program is held to the same rule rather than a second
+// version of it: a console exempt from exhaustive switching or the
+// function-length cap would be exempt for no reason anyone could state.
 //
 // `no-undef` IS OFF AND `tsconfig.json`'s `lib` IS WHAT REPLACES IT. The root
 // keeps a hand-written roster of browser globals because its console is
@@ -24,6 +23,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 import { copyPlugin } from "./lint/copyText.js";
+import { houseRules } from "./lint/houseRules.js";
 
 // A later block setting `no-restricted-syntax` replaces this list for the
 // files it matches, so it spreads this list into its own.
@@ -61,32 +61,7 @@ export default tseslint.config(
     },
     rules: {
       "no-undef": "off",
-      /* jscpd:ignore-start — house rules 3, 4 and 5 restated over a second program, not a second version of them */
-      "@typescript-eslint/switch-exhaustiveness-check": [
-        "error",
-        {
-          allowDefaultCaseForExhaustiveSwitch: true,
-          requireDefaultForNonUnion: true,
-        },
-      ],
-      "@typescript-eslint/no-floating-promises": "error",
-      "@typescript-eslint/no-misused-promises": "error",
-      "max-lines-per-function": [
-        "error",
-        { max: 70, skipBlankLines: true, skipComments: true, IIFEs: true },
-      ],
-      "@typescript-eslint/consistent-type-imports": "error",
-      "@typescript-eslint/no-unnecessary-type-assertion": "error",
-      "@typescript-eslint/no-non-null-assertion": "error",
-      "@typescript-eslint/no-base-to-string": "error",
-      "@typescript-eslint/no-unsafe-unary-minus": "error",
-      "@typescript-eslint/no-duplicate-type-constituents": "error",
-      "@typescript-eslint/no-redundant-type-constituents": "error",
-      "@typescript-eslint/use-unknown-in-catch-callback-variable": "error",
-      "@typescript-eslint/no-unnecessary-type-arguments": "error",
-      "@typescript-eslint/no-confusing-void-expression": "error",
-      eqeqeq: ["error", "always"],
-      /* jscpd:ignore-end — the rule list above is the root's, deliberately */
+      ...houseRules,
     },
   },
   {
