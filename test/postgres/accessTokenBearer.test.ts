@@ -89,6 +89,33 @@ test("a live token answers its maker in its project, under its access, until it 
   assert.equal(await authority().authenticate(made.secret), undefined);
 });
 
+test("one authority reads a token afresh for each request, so a deletion refuses the next", async () => {
+  const partition = await postgresHarnessProject(
+    harness.store,
+    "bearer-afresh",
+  );
+  const made = await minted(partition, "afresh");
+  const asking = authority();
+  assert.notEqual(await asking.authenticate(made.secret), undefined);
+  assert.equal(
+    await postgresAccessTokens(api).deleted(partition, made.token, maker),
+    true,
+  );
+  assert.equal(await asking.authenticate(made.secret), undefined);
+});
+
+test("one authority refuses a token on the request after a restore establishes a newer recovery epoch", async () => {
+  const partition = await postgresHarnessProject(
+    harness.store,
+    "bearer-afresh-epoch",
+  );
+  const made = await minted(partition, "afresh-epoch");
+  const asking = authority();
+  assert.notEqual(await asking.authenticate(made.secret), undefined);
+  await harness.store.establishRecoveryEpoch(postgresHarnessNewEpoch());
+  assert.equal(await asking.authenticate(made.secret), undefined);
+});
+
 test("an expired token answers nothing", async () => {
   const partition = await postgresHarnessProject(
     harness.store,

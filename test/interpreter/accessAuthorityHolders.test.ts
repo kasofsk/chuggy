@@ -315,6 +315,33 @@ test("a group the authority admits is written as the request's own tenant's or p
   );
 });
 
+test("a person whose subject spells a group is written and removed as that person, never as the group", async () => {
+  const { memory, holders } = await acme();
+  for (const named of accessTenantGroups) {
+    const held: AccessHeld = {
+      level: "Tenant",
+      tenant,
+      authority: "MemberGranters",
+      holder: person(named),
+    };
+    assert.equal(await holders.holderAdded(alice, held), "Changed");
+    assert.equal(await holders.holderRemoved(alice, held), "Changed");
+  }
+  assert.deepEqual(
+    memory.changes,
+    accessTenantGroups.flatMap((named) => {
+      const grant = onTenant("member_granters", {
+        subject: "Principal",
+        principal: accessFixturePrincipal(named),
+      });
+      return [
+        ["write", grant],
+        ["remove", grant],
+      ];
+    }),
+  );
+});
+
 test("a group the authority does not admit, or the level does not name, is refused with nothing written", async () => {
   const { memory, holders } = await acme();
   for (const held of [

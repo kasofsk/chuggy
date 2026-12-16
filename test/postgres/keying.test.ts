@@ -15,6 +15,7 @@
  */
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 
 import {
@@ -54,6 +55,19 @@ test("one key in one scope has one digest, and no plaintext survives in it", () 
   assert.equal(digest, idempotencyKeyDigestCurrent(keying, scope, key));
   assert.doesNotMatch(digest, /client/);
   assert.match(digest, /^[0-9a-f]{64}$/);
+});
+
+test("a digest is keyed by its version's secret, and is no unkeyed hash of the key", () => {
+  const digest = idempotencyKeyDigestCurrent(keying, scope, key);
+  const resecreted = {
+    ...keying,
+    versions: keying.versions.map((each) => ({
+      ...each,
+      secret: `another-${each.secret}`,
+    })),
+  };
+  assert.notEqual(digest, idempotencyKeyDigestCurrent(resecreted, scope, key));
+  assert.notEqual(digest, createHash("sha256").update(key).digest("hex"));
 });
 
 test("a digest separates the project, the authority kind and the key", () => {

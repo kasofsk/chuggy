@@ -260,6 +260,26 @@ test("cancelling deletes the pod this attempt derives, and a pod already gone is
   }
 });
 
+test("every act reads the cluster token afresh, so a rotated token is the next act's", async () => {
+  const rotating = join(root, "rotating-token");
+  writeFileSync(rotating, "cluster-token-first\n");
+  const presented: (string | null)[] = [];
+  const launch = kubernetesSessionLaunch(
+    { ...config, tokenFile: rotating },
+    (_input, init) => {
+      presented.push(new Headers(init?.headers).get("authorization"));
+      return Promise.resolve(new Response(null, { status: 404 }));
+    },
+  );
+  await launch.cancel(placement);
+  writeFileSync(rotating, "cluster-token-second\n");
+  await launch.cancel(placement);
+  assert.deepEqual(presented, [
+    "Bearer cluster-token-first",
+    "Bearer cluster-token-second",
+  ]);
+});
+
 /** A cluster answering one pod read with the phase a case names, or with nothing. */
 function podPhase(
   acts: ClusterAct[],

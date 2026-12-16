@@ -24,6 +24,7 @@ import {
   chmodSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -38,6 +39,7 @@ import {
 } from "../../src/adapters/git/gitPromotion.ts";
 import {
   gitCredentialArguments,
+  gitCredentialSecretVariable,
   gitRun,
   gitRunEnvironment,
   gitRunSetup,
@@ -272,6 +274,33 @@ test("a denial and an outage stay apart all the way into the evidence", async (t
   assert.deepEqual(unavailable, {
     observed: "Unreadable",
     evidence: "RemoteUnreachable",
+  });
+});
+
+test("each remote act resolves its own credential, so one withdrawn between acts is denied to the next", async (t) => {
+  const fixture = fixtureOpen(t);
+  const binding = fixtureBinding(fixture.remote);
+  const answers: CredentialResolved[] = [
+    fixtureGranted,
+    { resolved: "Denied" },
+  ];
+  let resolutions = 0;
+  const port = gitPromotion({
+    scratchDirectory: join(fixture.directory, "scratch"),
+    identity: { name: "chug", email: "chug@example.test" },
+    environment: process.env,
+    credentials: {
+      credential: () => {
+        const answer = answers[resolutions] ?? { resolved: "Unavailable" };
+        resolutions += 1;
+        return Promise.resolve(answer);
+      },
+    },
+  });
+  assert.equal((await port.observeTarget(binding)).observed, "Target");
+  assert.deepEqual(await port.observeTarget(binding), {
+    observed: "Unreadable",
+    evidence: "RemoteDenied",
   });
 });
 
@@ -1475,6 +1504,55 @@ test("the credential reaches git through the environment and never an argument",
   assert.match(ran.stdout, /^username=chuggy$/mu);
   assert.match(ran.stdout, new RegExp(`^password=${fixtureSecret}$`, "mu"));
   assert.ok(argv.every((argument) => !argument.includes(fixtureSecret)));
+});
+
+test("every git a promotion starts carries the credential in its environment and in none of its arguments", async (t) => {
+  const fixture = fixtureOpen(t);
+  const standIn = join(fixture.directory, "stand-in");
+  mkdirSync(standIn);
+  const argv = join(standIn, "argv");
+  const carried = join(standIn, "carried");
+  const git = execFileSync("sh", ["-c", "command -v git"], {
+    encoding: "utf8",
+  }).trim();
+  writeFileSync(
+    join(standIn, "git"),
+    [
+      "#!/bin/sh",
+      `printf '%s\\n' "$*" >> '${argv}'`,
+      `[ "$${gitCredentialSecretVariable}" = '${fixtureSecret}' ] && echo "$1 $2 $3 $4 $5" >> '${carried}'`,
+      `exec '${git}' "$@"`,
+      "",
+    ].join("\n"),
+    { mode: 0o755 },
+  );
+  const port = gitPromotion({
+    scratchDirectory: join(fixture.directory, "scratch"),
+    identity: { name: "chug", email: "chug@example.test" },
+    environment: {
+      ...process.env,
+      PATH: `${standIn}:${process.env["PATH"] ?? ""}`,
+    },
+    credentials: fixtureCredentials(fixtureGranted),
+  });
+  const binding = fixtureBinding(fixture.remote);
+  const target = await fixtureTarget(port, binding);
+  const candidate = await fixturePrepare(port, binding, target, [
+    ["new.txt", "new\n"],
+  ]);
+  assert.deepEqual(
+    await port.promoteCandidate({
+      repository: binding,
+      permit: asCommitPermitId("permit-1"),
+      target,
+      candidate,
+    }),
+    { promoted: "Advanced" },
+  );
+  const started = readFileSync(argv, "utf8");
+  assert.notEqual(started, "");
+  assert.equal(started.includes(fixtureSecret), false);
+  assert.match(readFileSync(carried, "utf8"), /credential\.helper=/u);
 });
 
 test("a call outruns neither its timeout nor its output ceiling", async (t) => {

@@ -644,6 +644,32 @@ test("the credential reaches one header and nothing the adapter returns", async 
   }
 });
 
+test("each act resolves its own credential, so one replaced between acts is the next act's", async () => {
+  const request = fixtureRequest();
+  const secrets = ["forge-secret-first-q1w2e3", "forge-secret-second-r4t5y6"];
+  let resolutions = 0;
+  const recorder = fixtureForge([
+    fixtureAnswer(201, fixturePull(request)),
+    fixtureAnswer(200, [fixtureListedPull(request)]),
+  ]);
+  const adapter = githubChangeProposals({
+    credentials: {
+      credential: () => {
+        const credential = asForgeCredential(secrets[resolutions] ?? "");
+        resolutions += 1;
+        return Promise.resolve({ resolved: "Credential", credential });
+      },
+    },
+    fetch: recorder.requestFetch,
+  });
+  await adapter.create(request);
+  await adapter.readByMarker(request);
+  assert.deepEqual(
+    recorder.calls.map((call) => call.headers["authorization"]),
+    secrets.map((secret) => `Bearer ${secret}`),
+  );
+});
+
 test("a credential the composition will not hand over is answered without a request", async () => {
   const request = fixtureRequest();
   const denied = fixtureForge([]);

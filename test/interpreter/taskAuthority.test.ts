@@ -417,3 +417,19 @@ test("inclusion is reflexive and rejects each single widening", () => {
     assert.ok(taskAuthorityIncludes(wider, grant));
   }
 });
+
+test("the key an authority holds its grant under is not among the module's exports", async () => {
+  const exported: Record<string, unknown> =
+    await import("../../src/interpreter/taskAuthority.ts");
+  const [key] = Object.getOwnPropertySymbols(
+    grantTaskAuthority({
+      tools: [],
+      credentials: [],
+      network: false,
+      filesystem: "None",
+      mayCompleteTask: false,
+    }),
+  );
+  assert.ok(key !== undefined);
+  assert.equal(Object.values(exported).includes(key), false);
+});

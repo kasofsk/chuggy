@@ -86,24 +86,14 @@ ticket-authoring-field-practices = Practices
 ticket-authoring-field-motivation = Motivation
 ticket-authoring-field-acceptance-criteria = Acceptance criteria
 ticket-authoring-field-constraints = Constraints
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-field-work-instructions = Work instructions
-# spells -override: the verb
 ticket-authoring-override-model = Override model
-# spells -override: the verb
 ticket-authoring-override-setup = Override setup
-# spells -override: the verb
 ticket-authoring-override-files = Override files
-# spells -override: the verb
 ticket-authoring-override-practices = Override practices
-# spells -override: the verb
 ticket-authoring-override-motivation = Override motivation
-# spells -override: the verb
 ticket-authoring-override-criteria = Override acceptance criteria
-# spells -override: the verb
 ticket-authoring-override-constraints = Override constraints
-# spells -override: the verb
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-override-work-instructions = Override work instructions
 ticket-authoring-overridden = Overridden
 ticket-authoring-use-configuration = Use the { -configuration }'s
@@ -117,15 +107,11 @@ ticket-authoring-add-file = Add file
 ticket-authoring-configuration-line = { -configuration(case: "upper") } · { $name }
 ticket-authoring-configuration-line-commit = { -configuration(case: "upper") } · { $name } · { $commit }
 ticket-authoring-bootstrap = First { -ticket } · writes this { -repository }'s { -configuration }
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-branch-hint = the branch this work starts from, and is { -finalization(form: "ed") } onto unless a target names another, created if it does not exist yet: a name, not a reference, which this console sends as { $prefix }<name>
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-target-hint = where the finished work is { -finalization(form: "ed") }, created if it does not exist yet: a name, not a reference, which this console sends as { $prefix }<name>, and { $unnamed } where it is left empty
 ticket-authoring-target-unnamed-none = nowhere; { -finalization(form: "a") } onto nothing names no reference
 ticket-authoring-target-unnamed-default = the { -repository }'s default branch
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-target-unnamed-worked = the branch the work happened on
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-branch-field-hint = Where the work happens · created if missing
 ticket-authoring-target-field-none = { -finalization(case: "upper", form: "s") } onto nothing
 ticket-authoring-target-field-default = Empty means the { -repository }'s default branch
@@ -136,8 +122,6 @@ ticket-authoring-finalization-whole = { -pull-request(form: "a") } opens from th
 
 ## What the form refuses, field by field.
 
-# spells -work-stage: the work in general, not the stage
-# spells -run: the verb
 ticket-authoring-fault-configuration = { -configuration(form: "a") } is who does the work, so { -ticket(form: "a") } names which one it runs under
 ticket-authoring-fault-title = name this { -ticket } in one line of at most { $chars } characters
 ticket-authoring-fault-intent = state what this { -ticket } is for, in at most { $chars } characters
@@ -149,18 +133,15 @@ ticket-authoring-fault-repository = this { -project } is connected to { -reposit
 ticket-authoring-fault-authoring = one advanced setting is not one this { -project } offers
 ticket-authoring-fault-overrides = { -override(form: "a") } is not one { -ticket(form: "a") } may write
 ticket-authoring-fault-fence = this form no longer describes { -configuration(form: "a") } the API will accept
-# spells -override: the verb
 ticket-authoring-fault-override-mode = this model is written into a mode { -ticket(form: "a") } may not override with
 ticket-authoring-fault-override-lines = write this as lines of text, one a line
 ticket-authoring-fault-override-files = each file is a path and its content
 ticket-authoring-fault-override = { $field }: { $reason }
-# spells -override: the verb
 ticket-authoring-overrides-refused = your role in this { -project } may not override its checked-in { -configuration }; remove the { -override(form: "plural") } to continue
 ticket-authoring-program-short = your role in this { -project } may not leave out part of the plan; restore every { -stage } and { -evaluator } it plans to continue
 
 ## What a submit does, and where it has got to.
 
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-effect-starts = Starts work
 ticket-authoring-effect-waits = { -release(case: "upper", form: "ed") } for { -role-dispatcher(form: "a") } to start
 ticket-authoring-step-submitting-release = creating the { -draft } and { -release(form: "ing") } it…
@@ -300,48 +281,34 @@ ticket-authoring-yaml-evaluators-max = { -stage(form: "a") } takes at most { $co
 ticket-authoring-yaml-image-unknown = `{ $image }` names no image attached to this { -ticket }; attach images in the form
 ticket-authoring-yaml-overrides-shape = write the { -override(form: "plural") } as a map under the { -configuration }'s own field names
 ticket-authoring-yaml-plain-key = a key is a plain word
-# spells -override: the verb
 ticket-authoring-yaml-override-refused = { -ticket(form: "a") } may not override `{ $path }`; it may override { $fields }
 ticket-authoring-yaml-workloads-shape = write the { -workload(form: "plural") } as a map, each under the name its { -catalog } holds it under
 ticket-authoring-yaml-workload-key = { -workload(form: "a") } is named by a plain word
-# spells -evaluator: the key a stage writes
 ticket-authoring-yaml-plans-shape = write the { -evaluation-plan(form: "plural") } as a map, each under its name and holding its { -stage(form: "plural") } whole, each { -stage } a `name` and its `evaluators`
-# spells -workload: the key the text writes
 ticket-authoring-yaml-plan-unknown = no { -workload } `{ $name }` is in the { -catalog } or under `workloads`
 ticket-authoring-yaml-no-key = this form has no `{ $key }`
 ticket-authoring-yaml-keys = write the { -ticket } as keys, one `{ $shape }` a line
 ticket-authoring-workload-unknown = the { -catalog } holds no { -workload } `{ $name }`, and no plan under `plans` names it
 ticket-authoring-workload-unmapped = write the { -workload } as a map of its fields
-# spells -run: the verb
 ticket-authoring-workload-unplaced = { -workload(form: "a") } runs in an image or under { -run(form: "a") } requirement; name one
 ticket-authoring-workload-removed = { -ticket(form: "a") } replaces `{ $field }` and cannot remove it; write it back
-# spells -run: the verb
 ticket-authoring-workload-refused = this { -workload } is not one { -ticket(form: "a") } may run
 
 ## What each key of a ticket's text means.
 
 ticket-authoring-hint-images = the images attached in the form, by identity: { $bound }
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-hint-finalization = how the finished work is { -finalization(form: "ed") }: its kind, a { $merge }'s mode and policy, and its target where it is { -finalization(form: "ed") } onto one
 ticket-authoring-hint-dependencies = the { -ticket(form: "plural") } this one waits for, by number
 ticket-authoring-dependency-candidate = { -ticket } { $ticket }
 ticket-authoring-hint-program = the { -evaluation } program: at most { $count } { -stage(form: "plural") }, each judged by the { -evaluator(form: "plural") } it counts
 ticket-authoring-hint-overrides = what this { -ticket } replaces of its { -configuration }, each field whole, under the { -configuration }'s own names: { $fields }
-# spells -run: the verb
 ticket-authoring-hint-selection = what this { -ticket } runs from its { -catalog }: each of { $work }, { $evaluation } and { $finalization } a name the { -catalog } holds, { $configuration } { $pinned } or { $latest }, and each its default where left out
-# spells -run: the verb
 ticket-authoring-hint-workloads = each { -workload } this { -ticket } runs, as its { -catalog } holds it; a field changed here is this { -ticket }'s own, and a commented skeleton is a field to fill in
-# spells -workload: the key the text writes
 ticket-authoring-hint-plans = each { -evaluation-plan } this { -ticket } adds, or replaces whole under the name its { -catalog } holds it under, its { -evaluator(form: "plural") } named from the { -catalog } or `workloads`; one running less than the { -catalog }'s plan for this selection needs the permit to skip planned { -evaluation }
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-hint-selection-work = the { -workload } that does the work
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-hint-selection-evaluation = the plan whose { -stage(form: "plural") } judge the work
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-hint-selection-finalization = the { -finalizer } that { -finalization(form: "s") } the work
-# spells -run: the verb
 ticket-authoring-hint-selection-revision = the { -revision } it runs on: the one it was { -release(form: "ed") } on, or the newest
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-hint-kind = how the finished work is { -finalization(form: "ed") }: merged, proposed, or not at all
 ticket-authoring-hint-mode = how a { $merge } advances its target, which only a { $merge } names
 ticket-authoring-hint-policy = how a { $merge } is ordered against the others on its target, which only a { $merge } names
@@ -352,38 +319,28 @@ ticket-authoring-hint-evaluators = how many { -evaluator(form: "plural") } judge
 ticket-authoring-skeleton-default = { $default } where left out
 ticket-authoring-skeleton-in-place = in place of { $field }
 ticket-authoring-skeleton-approvers = { $developer } where left out, { $admin }, or the principals listed
-# spells -run: the verb
 ticket-authoring-placeholder-setup = a command run before the { -workload }
 ticket-authoring-placeholder-path = a path in the working directory
 ticket-authoring-placeholder-content = its text
 ticket-authoring-placeholder-tool = a tool the { -agent } may call
 ticket-authoring-placeholder-credential = a credential it may mint
-# spells -work-stage: the work in general, not the stage
 ticket-authoring-placeholder-motivation = why the work matters
 ticket-authoring-placeholder-done = what done looks like
 ticket-authoring-placeholder-constraint = what it must not do
 ticket-authoring-placeholder-principal = a principal who may answer
 ticket-authoring-placeholder-instructions = what the approver is shown
-# spells -run: the verb
 ticket-authoring-workload-runner = how the { -workload } runs: { -agent(form: "a") } briefed with its prompt, or commands the worker runs itself; { -approval(form: "a") } stays one, and nothing else becomes one
 ticket-authoring-workload-purpose = what the { -workload } is as { -evaluator(form: "a") }; { $default } where left out
 ticket-authoring-workload-prompt = what the { -agent } is briefed with: a `{ $path }` to a prompt file the { -catalog } stores, or `{ $text }`
 ticket-authoring-workload-path = a prompt file the { -catalog } stores, read as the text its import stored
 ticket-authoring-workload-text = the prompt itself, in place of the { -catalog }'s
-# spells -run: the verb
 ticket-authoring-workload-worker = the { -agent } the { -workload } runs as, and what is installed before it runs
-# spells -run: the verb
 ticket-authoring-workload-mode = the { -agent } a worker runs as, or how { -run(form: "a") } requirement is met: { $container } on its image, { $capability } on any { -runner } declaring its capabilities
-# spells -run: the verb
 ticket-authoring-workload-type = how many { -agent(form: "plural") } run the { -workload }
-# spells -run: the verb
 ticket-authoring-workload-agent = which { -agent } runs the { -workload }
-# spells -run: the verb
 ticket-authoring-workload-model = the model a { -codex } { -agent } runs
-# spells -run: the verb
 ticket-authoring-workload-effort = the reasoning effort a { -codex } { -agent } runs at; { -codex }'s default where left out
 ticket-authoring-workload-arguments = the { -agent }'s command-line arguments, one a line
-# spells -run: the verb
 ticket-authoring-workload-setup = commands run before the { -workload }, one a line
 ticket-authoring-workload-files = files written into the working directory before the { -workload }, each a path and its content
 ticket-authoring-workload-authority = what the { -workload } narrows of what its worker may reach
@@ -395,13 +352,9 @@ ticket-authoring-workload-may-complete = whether the { -agent } may complete its
 ticket-authoring-workload-framing = { $framing } wraps the prompt in { -brand-name }'s own role and result wording; left out adds none
 ticket-authoring-workload-practices = the practices the { -workload } is held to
 ticket-authoring-workload-brief = the claim the { -workload } is briefed with: motivation, acceptance criteria and constraints
-# spells -run: the verb
 ticket-authoring-workload-commands = the lines a commands { -workload } runs at the { -repository } root
-# spells -run: the verb
 ticket-authoring-workload-reevaluate = whether the { -workload } must run again as { -evaluator(form: "a") } when the { -ticket }'s own diff has not changed since it last passed; { $default } where left out
-# spells -run: the verb
 ticket-authoring-workload-image = the image the { -workload } runs in, in place of its { -run } requirement
-# spells -run: the verb
 ticket-authoring-workload-execution = where the { -workload } runs, in place of its image
 ticket-authoring-workload-operating-system = the operating system { -runner(form: "a") } must offer
 ticket-authoring-workload-architecture = the architecture { -runner(form: "a") } must offer
