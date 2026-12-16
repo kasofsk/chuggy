@@ -498,6 +498,29 @@ printf '%s\n' 'import { wired } from "../compose.ts"' 'export const root = wired
 seal
 check "another root may not REACH the core through a composition helper" 1 "$RC" "only-the-tool-server-reaches-the-core:"
 
+# --- only-the-spicedb-adapter-imports-its-client ------------------------------
+
+# The allowed shape first: the adapter names the client, a root composes the
+# adapter and so reaches the client through it, and a suite names the client
+# itself. A red here would mean the rule refuses the composition it exists to
+# leave open.
+fixture
+mkdir -p "$R/src/roots" "$R/src/adapters/spicedb"
+printf '%s\n' 'import { v1 } from "@authzed/authzed-node"' 'export const client = v1' > "$R/src/adapters/spicedb/client.ts"
+printf '%s\n' 'import { client } from "../adapters/spicedb/client.ts"' 'export const root = client' > "$R/src/roots/accessPlane.ts"
+printf '%s\n' 'import { v1 } from "@authzed/authzed-node"' 'export const suite = v1' > "$R/test/serve.test.ts"
+seal
+check "the adapter and a suite may name the client, and a root may compose the adapter" 0 "$RC" "graph clean"
+
+# A root, and a layer below the adapters, each naming the client itself.
+for importer in roots/accessPlane.ts interpreter/access.ts; do
+	fixture
+	mkdir -p "$R/src/${importer%/*}"
+	printf '%s\n' 'import { v1 } from "@authzed/authzed-node"' 'export const root = v1' > "$R/src/$importer"
+	seal
+	check "src/$importer may not import the SpiceDB client" 1 "$RC" "only-the-spicedb-adapter-imports-its-client:"
+done
+
 # --- no-source-reaches-a-suite, under its own name ----------------------------
 
 # From the domain the broader purity rule catches this first, which is why the

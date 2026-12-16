@@ -13,19 +13,32 @@
 # name alone does not show which refusal it was. A fixture zed accepts is a
 # finding, and so is one it refuses for any other reason.
 #
-# IT NEEDS NO SERVER, only `zed` on PATH, at exactly the version the worker
-# image pins as `ZED_VERSION` in `images/worker/Dockerfile`. A pass is recorded
-# against that file, so any other zed is a could-not-run rather than a verdict.
-# zed exits 1 for its own errors as well as for a finding, so a missing input,
-# a missing or other zed, or a fixture without its one relationship is a
-# could-not-run, checked before zed validates anything. An exit zed has no use
-# for, neither 0 nor 1, is too.
+# `zed` must be on PATH at exactly the version the worker image pins as
+# `ZED_VERSION` in `images/worker/Dockerfile`. A pass is recorded against that
+# file, so any other zed is a could-not-run rather than a verdict. zed exits 1
+# for its own errors as well as for a finding, so a missing input, a missing or
+# other zed, or a fixture without its one relationship is a could-not-run,
+# checked before zed validates anything. An exit zed has no use for, neither 0
+# nor 1, is too.
+#
+# THEN IT STARTS SPICEDB AND KETO, through `_spicedb.sh` and `_keto.sh`, and
+# runs `test/spicedb/*.test.ts` against both. A suite is handed the writing
+# endpoint as CHUG_SPICEDB_ENDPOINT, the read-only one as
+# CHUG_SPICEDB_READONLY_ENDPOINT, and Keto's APIs as CHUG_KETO_READ_URL and
+# CHUG_KETO_WRITE_URL. No suite, or either server not had, is a could-not-run;
+# a suite that goes red is a finding.
+#
+# Env: CHUG_SPICEDB_PORT, CHUG_SPICEDB_READONLY_PORT, CHUG_SPICEDB_READY_SECS —
+# read by `.chug/tasks/_spicedb.sh`; CHUG_KETO_READ_URL and the rest — by
+# `.chug/tasks/_keto.sh`; CHUG_TEST_TIMEOUT_MS — by
+# `.chug/tasks/_test-timeout.sh`.
 #
 # Usage: .chug/tasks/check-spicedb.sh
 # Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
+here="$(cd "$(dirname "$0")" && pwd)"
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [ -z "$root" ]; then
 	echo "check-spicedb: LINTER ERROR — not a git checkout" >&2
@@ -46,6 +59,16 @@ if [ -z "$fixtures" ]; then
 	echo "check-spicedb: LINTER ERROR — no fixture under $dir/refused; the glob matched nothing"
 	exit 2
 fi
+
+suites="$(find test/spicedb -maxdepth 1 -name '*.test.ts' 2>/dev/null | sort || true)"
+if [ -z "$suites" ]; then
+	echo "check-spicedb: LINTER ERROR — no test/spicedb suite; the glob matched nothing"
+	exit 2
+fi
+suite_count="$(printf '%s\n' "$suites" | grep -c '' || true)"
+
+. "$here/_test-timeout.sh"
+test_timeout_read "check-spicedb"
 
 pinned="$(sed -n 's/^ARG ZED_VERSION=//p' images/worker/Dockerfile 2>/dev/null | head -n 1)"
 if [ -z "$pinned" ]; then
@@ -86,7 +109,21 @@ EOF
 
 findings=0
 out="$(mktemp)"
-trap 'rm -f "$out"' EXIT
+. "$here/_spicedb.sh"
+. "$here/_keto.sh"
+cleanup() {
+	rm -f "$out"
+	spicedb_release
+	keto_release
+}
+interrupted() {
+	trap - EXIT INT TERM HUP
+	cleanup
+	echo "check-spicedb: LINTER ERROR — interrupted before the suites completed"
+	exit 2
+}
+trap interrupted INT TERM HUP
+trap cleanup EXIT
 
 set +e
 zed validate --fail-on-warn "$validation" >"$out" 2>&1
@@ -136,8 +173,35 @@ done <<EOF
 $relationships
 EOF
 
+spicedb_acquire "check-spicedb"
+keto_acquire "check-spicedb"
+
+unset FORCE_COLOR
+export NO_COLOR=1
+set -f
+IFS='
+'
+# shellcheck disable=SC2086 # the suite list is newline-separated by construction
+set -- $suites
+unset IFS
+set +f
+suites_red=0
+CHUG_SPICEDB_ENDPOINT="$spicedb_endpoint" \
+	CHUG_SPICEDB_READONLY_ENDPOINT="$spicedb_readonly_endpoint" \
+	CHUG_KETO_READ_URL="$keto_read_url" \
+	CHUG_KETO_WRITE_URL="$keto_write_url" \
+	node --test --test-concurrency=1 --test-reporter=dot \
+	--test-timeout="$test_timeout_ms" --test-force-exit "$@" || suites_red=1
+cleanup
+trap - EXIT INT TERM HUP
+if [ "$suites_red" -ne 0 ]; then
+	echo "check-spicedb: FAILED — a suite went red against $spicedb_subject and $keto_subject"
+	findings=$((findings + 1))
+fi
+
 if [ "$findings" -gt 0 ]; then
 	echo "check-spicedb: $findings finding(s)"
 	exit 1
 fi
-echo "check-spicedb: clean — $validation validated, and the schema refused each of $refused fixture(s) under $dir/refused"
+echo "check-spicedb: clean — $validation validated, the schema refused each of $refused fixture(s) under $dir/refused," \
+	"and $suite_count suite(s) ran clean against $spicedb_subject and $keto_subject"
