@@ -272,7 +272,7 @@ test("a token made shows its secret once beside Copy, and once put away nothing 
   expectHowToUse(dialog());
   await press("Done");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(tokenHeldOutside(minted.secret, [])).toStrictEqual([]);
+  expect(tokenHeldOutside(minted.secret, drawn)).toStrictEqual([]);
   expect(writesHeld(drawn)).not.toContain(minted.secret);
   await press("New token");
   expect(

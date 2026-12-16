@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
+import { createPublicKey, generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";
 
-import { createLocalJWKSet, decodeProtectedHeader, jwtVerify } from "jose";
+import {
+  calculateJwkThumbprint,
+  createLocalJWKSet,
+  decodeProtectedHeader,
+  jwtVerify,
+} from "jose";
 
 import {
   jobIdentityKeyBitsMin,
@@ -100,6 +105,13 @@ test("a kid is the key's RFC 7638 thumbprint, the same however often the key is 
   const again = (await built([firstPem])).keySet().keys[0];
   assert.equal(once?.kid, again?.kid);
   assert.match(once?.kid ?? "", /^[A-Za-z0-9_-]{43}$/u);
+  const { n = "", e = "" } = createPublicKey(firstPem).export({
+    format: "jwk",
+  });
+  assert.equal(
+    once?.kid,
+    await calculateJwkThumbprint({ kty: "RSA", n, e }, "sha256"),
+  );
 });
 
 test("the key set publishes public members only", async () => {

@@ -52,6 +52,28 @@ test("a session opens once, and offering the same one again is already open", as
   assert.deepEqual(stored?.capabilities, ["RepositoryRead"]);
 });
 
+test("a session draws the account and cluster of its own project's capacity account", async () => {
+  const drawn = [];
+  for (const label of ["drawn-one", "drawn-two"]) {
+    const partition = await sessionRigProject(rig, label);
+    const session = await sessionRigSession(rig, partition, label);
+    const stored = await rig.sessions.session(partition, session);
+    const [own] = await rig.harness.query(
+      `SELECT account, cluster FROM capacity_account
+        WHERE account=project_capacity_account($1,$2)`,
+      [partition.tenant, partition.project],
+    );
+    assert.ok(own !== undefined);
+    assert.deepEqual(
+      { account: stored?.account, cluster: stored?.cluster },
+      own,
+      label,
+    );
+    drawn.push(stored?.account);
+  }
+  assert.equal(new Set(drawn).size, 2);
+});
+
 test("the same identity offered different facts is a conflict and changes nothing", async () => {
   const partition = await sessionRigProject(rig, "differs");
   const session = await sessionRigSession(rig, partition, "differs");

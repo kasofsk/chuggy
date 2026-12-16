@@ -124,6 +124,36 @@ test("concurrent mints by many makers keep the project's bound", async () => {
   );
 });
 
+test("an expired token counts against its maker's bound until it is deleted", async () => {
+  const partition = await postgresHarnessProject(
+    harness.store,
+    "token-expired-held",
+  );
+  const tokens = postgresAccessTokens(api);
+  const maker = asPrincipal("issuer-maker");
+  const made = [];
+  for (let at = 0; at < accessTokensHeldMax; at += 1) {
+    const one = minting(maker, `token-${String(at)}`);
+    assert.equal((await tokens.mint(partition, one)).written, "Minted");
+    made.push(one.token);
+  }
+  await harness.query(
+    `UPDATE access_token SET created_at=now()-interval '2 days',
+            expires_at=now()-interval '1 day'
+      WHERE tenant=$1 AND project=$2`,
+    [partition.tenant, partition.project],
+  );
+  assert.deepEqual(await tokens.mint(partition, minting(maker, "after")), {
+    written: "LimitReached",
+    bound: "Held",
+  });
+  assert.equal(await tokens.deleted(partition, made[0] ?? "", maker), true);
+  assert.equal(
+    (await tokens.mint(partition, minting(maker, "after"))).written,
+    "Minted",
+  );
+});
+
 test("a maker holds a name once in a project, and another maker may hold it too", async () => {
   const partition = await postgresHarnessProject(harness.store, "token-name");
   const tokens = postgresAccessTokens(api);

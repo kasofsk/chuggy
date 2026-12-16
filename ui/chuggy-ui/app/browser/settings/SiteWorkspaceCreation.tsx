@@ -116,6 +116,7 @@ function siteWorkspaceLinkWrite(
     write: (ports, body) => apiMintSiteWorkspaceLink(ports, body),
     refusal: (failure) => text(siteWorkspaceRefusal(failure)),
     landed: (client) => siteWorkspaceLinksReread(client, tenant),
+    gcTime: 0,
   };
 }
 
