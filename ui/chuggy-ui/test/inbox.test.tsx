@@ -12,9 +12,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import { ticketLatestExecutionSchema } from "../../../src/contract/responses.ts";
 import type { ProjectTicket } from "../../../src/contract/responses.ts";
 import { InboxScreen } from "../app/browser/Inbox.tsx";
@@ -32,7 +30,6 @@ import {
 } from "./screenHarness.tsx";
 import type { ApiDouble } from "./screenHarness.tsx";
 import { frame } from "./streamDouble.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import {
   inboxAnswered,
   inboxAsked,
@@ -50,25 +47,21 @@ import {
   repositoryImportListed,
   repositoryImportRefusedBinding,
 } from "./repositoryImportFixture.ts";
-
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+import { projectPartition } from "./projectFixture.ts";
 
 /** Whether the wait between polls ever ends: held, a follow stays in flight. */
 const waiting = vi.hoisted(() => ({ held: false }));
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () =>
-    waiting.held ? new Promise<void>(() => undefined) : Promise.resolve(),
-}));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsHeld(
+    importOriginal,
+    () => waiting.held,
   ),
-  useParams: () => atlas,
-}));
+);
+
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(),
+);
 
 beforeEach(resizeObserverStubbed);
 
@@ -107,7 +100,7 @@ function served(
     inboxAnswered(
       url,
       tickets.map((ticket) => inboxEntry(ticket)),
-    ) ?? answer({ partition: atlas, sequence: 9, tickets: [] })
+    ) ?? answer({ partition: projectPartition, sequence: 9, tickets: [] })
   );
 }
 
@@ -121,13 +114,13 @@ function drawInbox(
   vi.stubGlobal("fetch", over(api.fetch));
   renderCopied(
     <ScreenHarness
-      partition={atlas}
+      partition={projectPartition}
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
       transport={openedStream().ports.fetch}
     >
-      <InboxScreen partition={atlas} />
+      <InboxScreen partition={projectPartition} />
     </ScreenHarness>,
   );
   return api;
@@ -139,13 +132,13 @@ function drawInboxOver(api: ApiDouble): ReturnType<typeof openedStream> {
   const server = openedStream();
   renderCopied(
     <ScreenHarness
-      partition={atlas}
+      partition={projectPartition}
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
       transport={server.ports.fetch}
     >
-      <InboxScreen partition={atlas} />
+      <InboxScreen partition={projectPartition} />
     </ScreenHarness>,
   );
   return server;
@@ -632,14 +625,14 @@ test("an inbox press after a lost answer sends the same operation identity as th
   const visit = visitHeld();
   renderCopied(
     <ScreenHarness
-      partition={atlas}
+      partition={projectPartition}
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
       transport={openedStream().ports.fetch}
     >
       <visit.Visited>
-        <InboxScreen partition={atlas} />
+        <InboxScreen partition={projectPartition} />
       </visit.Visited>
     </ScreenHarness>,
   );

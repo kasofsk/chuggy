@@ -11,10 +11,8 @@
  * network for nothing.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
-import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { fireEvent, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
 import { ProjectCreationPage } from "../app/browser/ProjectCreation.tsx";
@@ -32,52 +30,20 @@ import {
   served,
   submit,
   workspaceChoice,
+  projectCreationEachCase,
 } from "./projectCreationDrawn.tsx";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import { answer, heldAnswer, press, settled } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
-import type * as RouterModule from "@tanstack/react-router";
+import { portsSite } from "./portsDoubled.ts";
 
-/** The site this console is drawn as, and every text it put on the clipboard, in order. */
-const site = vi.hoisted(() => ({
-  origin: "https://chuggy.test",
-  copied: [] as string[],
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsClipboarded(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  currentOrigin: () => site.origin,
-  clipboardWritten: (text: string) => {
-    site.copied.push(text);
-    return Promise.resolve(true);
-  },
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) =>
+  (await import("./routerStubbed.tsx")).routerNavigationSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof RouterModule>()),
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useNavigate: () => () => Promise.resolve(),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeAll(() => {
-  Element.prototype.scrollIntoView = () => undefined;
-  Element.prototype.hasPointerCapture = () => false;
-});
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  localStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  site.copied.length = 0;
-  vi.unstubAllGlobals();
-});
+projectCreationEachCase();
 
 function created(): Promise<Response> {
   return Promise.resolve(answer({ tenant: "acme", project: "atlas" }, 201));
@@ -127,7 +93,7 @@ test("the page a project is made at draws the line folded under its heading, and
     precedes(screen.getByRole("heading", { name: "New project" }), folded),
   ).toBe(true);
   const drawnLine = opened();
-  expect(drawnLine.textContent).toBe(claudeCodeLine(site.origin));
+  expect(drawnLine.textContent).toBe(claudeCodeLine(portsSite.origin));
   expect(drawnLine.classList.contains("wrap-anywhere")).toBe(true);
   expect(document.querySelectorAll("code")).toHaveLength(1);
 });
@@ -145,7 +111,7 @@ test("the welcome page draws the line open under its heading, for its own site, 
       drawnLine,
     ),
   ).toBe(true);
-  expect(drawnLine.textContent).toBe(claudeCodeLine(site.origin));
+  expect(drawnLine.textContent).toBe(claudeCodeLine(portsSite.origin));
   expect(drawnLine.classList.contains("wrap-anywhere")).toBe(true);
   expect(document.querySelectorAll("code")).toHaveLength(1);
 });
@@ -181,7 +147,7 @@ test("the control puts the whole line on the clipboard while it is folded, says 
   expect(before).toBeGreaterThan(0);
   await press(copyTextEn(claudeCodeLineCopy));
   expect(line()).toBeNull();
-  expect(site.copied).toStrictEqual([claudeCodeLine(site.origin)]);
+  expect(portsSite.copied).toStrictEqual([claudeCodeLine(portsSite.origin)]);
   expect(
     screen
       .getAllByRole("status")
@@ -200,7 +166,7 @@ test("the line is drawn while the workspaces read is unsettled, and is the same 
   await drawn(<ProjectCreationPage />);
   expect(screen.getByText("Loading…")).toBeDefined();
   const early = opened();
-  expect(early.textContent).toBe(claudeCodeLine(site.origin));
+  expect(early.textContent).toBe(claudeCodeLine(portsSite.origin));
   expect(copyControl()).not.toBeNull();
   unsettled.release(
     answer({ tenants: [administered("mimage")], truncated: false }),

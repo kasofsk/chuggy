@@ -5,7 +5,7 @@
  */
 
 import { renderHook } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, expectTypeOf, test } from "vitest";
 
 import { phaseRoster } from "../../../src/contract/rosters.ts";
 import { copyCatalogEn, copyTextEn } from "../app/copy/catalog.ts";
@@ -112,16 +112,15 @@ test("a descriptor handed another as a variable reads with the other's words in 
 });
 
 test("an id the catalog lacks, or a message without its variables, does not compile", () => {
-  const unknown: Copy = {
-    // @ts-expect-error the catalog has no such id
-    id: "shell-nav-tickest",
-  };
-  // @ts-expect-error the message is formatted with a count
-  const unformatted: Copy = { id: "shell-inbox-unread" };
-  const misnamed: Copy = {
-    id: "shell-inbox-unread",
-    // @ts-expect-error the message's variable is named count
-    args: { counted: 3 },
-  };
-  expect([unknown, unformatted, misnamed]).toHaveLength(3);
+  expectTypeOf<{ id: "shell-nav-tickets" }>().toExtend<Copy>();
+  expectTypeOf<{ id: "shell-nav-tickest" }>().not.toExtend<Copy>();
+  expectTypeOf<{
+    id: "shell-inbox-unread";
+    args: { count: 3 };
+  }>().toExtend<Copy>();
+  expectTypeOf<{ id: "shell-inbox-unread" }>().not.toExtend<Copy>();
+  expectTypeOf<{
+    id: "shell-inbox-unread";
+    args: { counted: 3 };
+  }>().not.toExtend<Copy>();
 });

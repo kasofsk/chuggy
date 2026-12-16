@@ -6,16 +6,16 @@
  * Written once because a case that built its own would be a second account of
  * what a screen is wrapped in, and the two would drift the first time a
  * provider was added. What stays with each case is what differs between them:
- * the `vi.mock` factories, which are hoisted into the file that declares them,
- * and the bodies each route answers with.
+ * the `vi.mock` calls, which are hoisted into the file that declares them, and
+ * the bodies each route answers with.
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { StrictMode, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import type { SessionHolder } from "../app/core/sessionHolder.ts";
@@ -24,8 +24,31 @@ import { ShellSlots, useShellSlotHolder } from "../app/browser/shell/slots.tsx";
 import { ProjectStreamProvider } from "../app/browser/stream.tsx";
 import type { ConsoleStore } from "../app/browser/store.ts";
 import { ConsoleStoreProvided } from "./consoleStoreProvided.tsx";
+import { resizeObserverStubbed } from "./resizeObserver.ts";
 import { frame, streamServer } from "./streamDouble.ts";
 import type { StreamServer } from "./streamDouble.ts";
+
+/** After each case, what it drew unmounted and the globals it stubbed put
+ * back, and with `spiesRestored` its spies too. */
+export function screenCleanedEach(spiesRestored = false): void {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    if (spiesRestored) vi.restoreAllMocks();
+  });
+}
+
+/** Each case of a screen that lays out a table: a ResizeObserver stubbed
+ * before it, and after it the screen unmounted, the globals put back and the
+ * stored preferences cleared. */
+export function screenTableEachCase(): void {
+  beforeEach(resizeObserverStubbed);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+}
 
 /** A render settles over several turns — a query resolves, a follow polls, an
  * invalidation reads again — so the tree is flushed a bounded number of times

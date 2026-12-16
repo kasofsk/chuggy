@@ -4,7 +4,6 @@
  * page more on request joining the one list.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -46,7 +45,6 @@ vi.mock("@tanstack/react-router", () => {
     useNavigate: () => () => Promise.resolve(),
   };
 });
-// jscpd:ignore-end -- the case's own doubles resume here
 
 afterEach(() => {
   cleanup();

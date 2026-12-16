@@ -1,9 +1,6 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { afterEach, expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
   runAttempt,
   runDigest,
@@ -12,45 +9,26 @@ import {
   runSummary,
   runTotals,
   runTranscriptPage,
+  runPageEachCase,
 } from "./runPageFixture.tsx";
 import type { RunPageServed } from "./runPageFixture.tsx";
 import { settled, turned } from "./screenHarness.tsx";
 import { TicketRunPageAt } from "./ticketPageEveryTab.tsx";
-import { elementScrollToStubbed } from "./scrolling.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { ticketInstants } from "./ticketInstants.ts";
-import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
+import { portsClock } from "./portsDoubled.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsClocked(importOriginal),
+);
 
-const pageClock = vi.hoisted(() => ({ atMs: undefined as number | undefined }));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerTicketLinked("11"),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  nowMs: () => pageClock.atMs ?? Date.now(),
-}));
-
-vi.mock("@tanstack/react-router", async () => ({
-  ...(await import("./routerLinkStubbed.tsx")),
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  elementScrollToStubbed();
-  viewportAtEm(viewportDeskEm);
-});
+runPageEachCase();
 
 afterEach(() => {
-  pageClock.atMs = undefined;
-  cleanup();
-  vi.unstubAllGlobals();
+  portsClock.atMs = undefined;
 });
 
 /** Identities and instants as the rig's API answers them. */
@@ -106,7 +84,6 @@ function passed(
 /** The run's own page under Details. */
 async function details(served: RunPageServed): Promise<HTMLElement> {
   const drawn = await runPageDrawn(
-    atlas,
     served,
     <TicketRunPageAt task={1} view="Details" />,
   );
@@ -225,7 +202,7 @@ function metaSaid(): readonly (string | null)[] {
 }
 
 test("a run waited from its registration to when it was taken, and ran from then to its end", async () => {
-  pageClock.atMs = Date.parse("2026-08-27T01:00:00Z");
+  portsClock.atMs = Date.parse("2026-08-27T01:00:00Z");
   const drawn = await details(
     registeredRun({
       takenAt: "2026-08-27T00:23:00Z",
@@ -246,12 +223,12 @@ test("a run nothing has taken waits until now, and reads as waiting", async () =
     outcome: undefined,
     runTotals: undefined,
   };
-  pageClock.atMs = Date.parse("2026-08-27T00:05:00Z");
+  portsClock.atMs = Date.parse("2026-08-27T00:05:00Z");
   expect(field(await details(registeredRun(waiting)), "Waited")).toBe("5m");
   expect(metaSaid()[0]).toBe("Waiting 5m");
   cleanup();
   vi.unstubAllGlobals();
-  pageClock.atMs = Date.parse("2026-08-27T00:09:00Z");
+  portsClock.atMs = Date.parse("2026-08-27T00:09:00Z");
   expect(field(await details(registeredRun(waiting)), "Waited")).toBe("9m");
   expect(metaSaid()[0]).toBe("Waiting 9m");
 });
@@ -317,12 +294,8 @@ function carriedRun(): RunPageServed {
 }
 
 test("a run an earlier verdict settled says which cycle it was reused from, and draws that run's report with no time, wait or transcript", async () => {
-  pageClock.atMs = Date.parse("2026-08-27T01:00:00Z");
-  const drawn = await runPageDrawn(
-    atlas,
-    carriedRun(),
-    <TicketRunPageAt task={2} />,
-  );
+  portsClock.atMs = Date.parse("2026-08-27T01:00:00Z");
+  const drawn = await runPageDrawn(carriedRun(), <TicketRunPageAt task={2} />);
   const meta = document.querySelector(".ticket-run-meta");
   expect(meta?.textContent).toBe("Reused from cycle 1");
   expect(meta?.querySelector("a")?.textContent).toBe("Reused from cycle 1");
@@ -343,7 +316,6 @@ test("a run an earlier verdict settled says which cycle it was reused from, and 
 
 test("a run an earlier verdict settled lists no wait among its details", async () => {
   const drawn = await runPageDrawn(
-    atlas,
     carriedRun(),
     <TicketRunPageAt task={2} view="Details" />,
   );

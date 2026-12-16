@@ -6,16 +6,19 @@
  * in a success toast, and saying a refusal in place, where focus moves.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
-import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { fireEvent, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
 import { accessNotPermittedCode } from "../../../../src/contract/accessPlane.ts";
 import { projectDisplayNameCharsMax } from "../../../../src/contract/requests.ts";
-import { answer, press, settled, turned } from "../screenHarness.tsx";
+import {
+  answer,
+  press,
+  settled,
+  turned,
+  screenCleanedEach,
+} from "../screenHarness.tsx";
 import { toastsDrawn } from "../toastsDrawn.ts";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
 import {
   changesSent,
   drawPeople,
@@ -28,26 +31,17 @@ import {
   refused,
 } from "./tenantPeopleFixture.tsx";
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
-    <a href={props.to}>{props.children}</a>
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerTenantStubbed(
+    () => peopleTenant,
   ),
-  useNavigate: () => (to: unknown) => Promise.resolve(to),
-  useParams: () => ({ tenant: peopleTenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
+screenCleanedEach(true);
 
 const renamePath = `/access/v1/tenants/${peopleTenant}/display-name`;
 

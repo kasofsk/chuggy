@@ -1,9 +1,6 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
   assistantLine,
   configurationReads,
@@ -15,32 +12,21 @@ import {
   runSummary,
   runTotals,
   runTranscriptPage,
+  runPageEachCase,
 } from "./runPageFixture.tsx";
 import type { RunPageServed } from "./runPageFixture.tsx";
 import { settled, turned } from "./screenHarness.tsx";
 import { TicketRunPageAt } from "./ticketPageEveryTab.tsx";
 import type { TicketRunView } from "../app/core/ticketRuns.ts";
-import { elementScrollToStubbed } from "./scrolling.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { ticketInstants } from "./ticketInstants.ts";
-import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerTicketStubbed("11"),
+);
 
 /**
  * A settled run's Transcript, on the run's own page.
@@ -50,16 +36,7 @@ vi.mock("@tanstack/react-router", () => ({
  * and that a run which recorded nothing to read says so.
  */
 
-beforeEach(() => {
-  resizeObserverStubbed();
-  elementScrollToStubbed();
-  viewportAtEm(viewportDeskEm);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+runPageEachCase();
 
 const doneTicket = {
   ticket: 11,
@@ -105,7 +82,7 @@ function runPage(
   served: RunPageServed,
   view: TicketRunView = "Transcript",
 ): ReturnType<typeof runPageDrawn> {
-  return runPageDrawn(atlas, served, <TicketRunPageAt task={1} view={view} />);
+  return runPageDrawn(served, <TicketRunPageAt task={1} view={view} />);
 }
 
 /** The prompt heads the drawing, in its own markdown, and the run's steps
@@ -286,7 +263,6 @@ test("a transcript opened at a call reads down to it and draws it open, ringed a
   const pages = (from: number, to: number): readonly number[] =>
     Array.from({ length: to - from + 1 }, (_, at) => from + at);
   const drawn = await runPageDrawn(
-    atlas,
     settledRun({
       ...attemptServed(
         runEvidenceOf(17, { configuration: runConfigurationRef }),

@@ -1,8 +1,6 @@
 /**
  * The console's lint refuses copy a component spells, read from the
  * configuration `npm run lint` runs. It runs on Node, where the linter does.
- *
- * @vitest-environment node
  */
 
 import { ESLint } from "eslint";

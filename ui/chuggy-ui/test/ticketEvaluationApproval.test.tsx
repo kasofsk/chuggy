@@ -6,12 +6,11 @@
  * settling the action takes the offer away.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
@@ -24,7 +23,6 @@ import {
   turned,
 } from "./screenHarness.tsx";
 import { frame } from "./streamDouble.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { abilitiesEvery, abilitiesOver } from "./projectAbilitiesFixture.ts";
 import { runSummary } from "./runPageFixture.tsx";
 import { ticketInstants } from "./ticketInstants.ts";
@@ -43,24 +41,13 @@ beforeEach(() => {
   viewportAtEm(viewportDeskEm);
 });
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", async () => ({
-  ...(await import("./routerLinkStubbed.tsx")),
-  Link: (props: {
-    readonly children?: ReactNode;
-    readonly ref?: Ref<HTMLAnchorElement>;
-  }) => (
-    <a href="/" ref={props.ref}>
-      {props.children}
-    </a>
-  ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerTicketLinked("11", () => atlas),
+);
 
 afterEach(() => {
   cleanup();

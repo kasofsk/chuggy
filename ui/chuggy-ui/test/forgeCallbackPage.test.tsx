@@ -5,7 +5,6 @@
  * an install the answer leaves to be made, or back where they pressed.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -41,15 +40,9 @@ vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@tanstack/react-router", async () => ({
-  ...(await import("./routerLinkStubbed.tsx")),
-  useSearch: () => held.arrived,
-  useNavigate: () => (to: unknown) => {
-    held.navigated.push(to);
-    return Promise.resolve();
-  },
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerSearchHeld(held),
+);
 
 /** The transaction as Connect GitHub leaves it: a press sent on to no install. */
 const transaction = {

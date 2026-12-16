@@ -4,8 +4,6 @@
  * once the first ticket is done and its merge settled, by chuggy or by the
  * person, and on every bare run after; each taken through `--more`, and none
  * of them a step.
- *
- * @vitest-environment node
  */
 
 import { expect, test } from "vitest";

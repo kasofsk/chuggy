@@ -10,10 +10,9 @@
  * view and a list are refused under every kind.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import type { QueryClient } from "@tanstack/react-query";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
@@ -36,8 +35,6 @@ import {
 import { projectStreamHolding } from "../app/core/projectStream.ts";
 import { ticketQuery } from "../app/core/ticketQueries.ts";
 import type { ProjectStreamConnection } from "../app/core/projectStream.ts";
-import { streamReopenDelayMsMin } from "../app/core/streamConnection.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import {
   answer,
   openedStream,
@@ -47,33 +44,18 @@ import {
   scriptedFetch,
   settled,
   turned,
+  screenCleanedEach,
 } from "./screenHarness.tsx";
 import type { Visit } from "./screenHarness.tsx";
 import { frame, streamServer } from "./streamDouble.ts";
 import type { StreamServer } from "./streamDouble.ts";
 import { ticketInstants } from "./ticketInstants.ts";
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: (ms: number, signal?: AbortSignal) => {
-    if (ms === streamReopenDelayMsMin) return Promise.resolve();
-    return new Promise<void>((_resolve, reject) => {
-      signal?.addEventListener(
-        "abort",
-        () => {
-          reject(new Error("abandoned"));
-        },
-        { once: true },
-      );
-    });
-  },
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsReopened(importOriginal),
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+screenCleanedEach();
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 const ticketKey = projectResourceKey(atlas, "Ticket", "3");
