@@ -180,7 +180,7 @@ module.exports = {
       from: { path: "^src/roots/agreementPlane[.]ts$" },
       to: {
         reachable: true,
-        path: "^src/adapters/(postgres|keto|forge)/",
+        path: "^src/adapters/(postgres|keto|spicedb|forge)/",
         pathNot:
           "^src/adapters/postgres/((policyAgreements|pool|schema)[.]ts$|schema/)",
       },

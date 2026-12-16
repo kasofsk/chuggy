@@ -5,34 +5,23 @@
 
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { v1 } from "@authzed/authzed-node";
 
-const serveTestingSchemaPath = new URL(
-  "../../src/adapters/spicedb/schema.zed",
-  import.meta.url,
-);
-
-function serveTestingEndpoint(variable: string): string {
-  const endpoint = process.env[variable];
-  if (endpoint === undefined || endpoint === "")
-    throw new Error(
-      `${variable} is unset; this suite is run by .chug/tasks/check-spicedb.sh, which starts SpiceDB and sets it`,
-    );
-  return endpoint;
-}
+import {
+  spicedbHarnessEndpointVar,
+  spicedbHarnessReadonlyEndpointVar,
+  spicedbHarnessSchema,
+  spicedbHarnessToken,
+  spicedbHarnessVendorClient,
+} from "./harness.ts";
 
 /** `serve-testing` keeps a datastore per token, so this suite's is its own. */
-const serveTestingToken = `serve-testing-${randomUUID()}`;
+const serveTestingToken = spicedbHarnessToken();
 
 function serveTestingClient(variable: string): v1.ZedClientInterface {
-  return v1.NewClient(
-    serveTestingToken,
-    serveTestingEndpoint(variable),
-    v1.ClientSecurity.INSECURE_PLAINTEXT_CREDENTIALS,
-  );
+  return spicedbHarnessVendorClient(serveTestingToken, variable);
 }
 
 function serveTestingAdmin(siteId: string, userId: string): v1.Relationship {
@@ -69,10 +58,10 @@ const serveTestingFullyConsistent = v1.Consistency.create({
 });
 
 test("a relationship written with the schema is checked on the writing endpoint and read on the read-only one", async () => {
-  const writing = serveTestingClient("CHUG_SPICEDB_ENDPOINT");
-  const readOnly = serveTestingClient("CHUG_SPICEDB_READONLY_ENDPOINT");
+  const writing = serveTestingClient(spicedbHarnessEndpointVar);
+  const readOnly = serveTestingClient(spicedbHarnessReadonlyEndpointVar);
   try {
-    const schema = await readFile(serveTestingSchemaPath, "utf8");
+    const schema = await spicedbHarnessSchema();
     await writing.promises.writeSchema(
       v1.WriteSchemaRequest.create({ schema }),
     );
@@ -127,7 +116,7 @@ test("a relationship written with the schema is checked on the writing endpoint 
 });
 
 test("a write on the read-only endpoint is refused", async () => {
-  const readOnly = serveTestingClient("CHUG_SPICEDB_READONLY_ENDPOINT");
+  const readOnly = serveTestingClient(spicedbHarnessReadonlyEndpointVar);
   try {
     await assert.rejects(
       readOnly.promises.writeRelationships(

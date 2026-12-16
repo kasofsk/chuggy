@@ -17,8 +17,12 @@ import type {
   projectDeletionHoldings,
   tenantDeletionHoldings,
 } from "../contract/responses.ts";
+import type { AccessTupleReader } from "./accessPlane.ts";
 import type { Principal } from "./principal.ts";
-import type { ProjectAccess } from "./projectAccess.ts";
+import {
+  ProjectAccessUnavailable,
+  type ProjectAccess,
+} from "./projectAccess.ts";
 import type { Partition, TenantId } from "./projectStore.ts";
 
 export type ProjectDeletionHolding = (typeof projectDeletionHoldings)[number];
@@ -66,6 +70,33 @@ export interface TenantDeletionStore {
 export interface AccessErasure {
   projectErased(partition: Partition): Promise<void>;
   tenantErased(tenant: TenantId): Promise<void>;
+}
+
+/** How many pages of a tenant's projects one erasure reads and erases before it gives up. */
+export const accessErasureTenantProjectRoundsMax = 64;
+
+/**
+ * Erases each project still naming `tenant` as its own, found by that link.
+ * Erasing a project removes the link that found it, so each round reads the
+ * first page again, and a tenant still naming a project after every round is
+ * an authority that is not erasing.
+ */
+export async function accessErasureTenantProjects(
+  tuples: AccessTupleReader,
+  tenant: TenantId,
+  projectObjectErased: (object: string) => Promise<void>,
+): Promise<void> {
+  for (let round = 0; round < accessErasureTenantProjectRoundsMax; round += 1) {
+    const page = await tuples.page(
+      { query: "TenantProjects", tenant },
+      undefined,
+    );
+    if (page.tuples.length === 0) return;
+    for (const tuple of page.tuples) await projectObjectErased(tuple.object);
+  }
+  throw new ProjectAccessUnavailable(
+    "the tenant still names a project after every erasure round",
+  );
 }
 
 /** What holds a thing a reader may delete, which is nothing where it may be deleted now. */
