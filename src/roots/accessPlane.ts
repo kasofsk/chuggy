@@ -49,6 +49,7 @@ import { accessCallerTenants } from "../interpreter/accessCallerTenants.ts";
 import { accessInvitations } from "../interpreter/accessInvitation.ts";
 import { accessInviteLinks } from "../interpreter/accessInviteLink.ts";
 import { accessOwnerInvitations } from "../interpreter/accessOwnerInvitation.ts";
+import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import { accessSiteTenants } from "../interpreter/accessSiteTenants.ts";
 import { accessTenantNames } from "../interpreter/accessTenantNames.ts";
 import {
@@ -158,7 +159,12 @@ export function accessPlaneComposed(
   environment: AccessPlaneEnvironment,
   authentication: PrincipalAuthentication,
 ): FastifyInstance {
-  const authority = accessAuthorityComposed(environment.authority);
+  const authority = accessAuthorityComposed(
+    environment.authority,
+    accessShadowProcessLog((line) => {
+      process.stderr.write(line);
+    }),
+  );
   const { readiness, claims } = authority.reading;
   const ports = {
     access: authority.reading.access,

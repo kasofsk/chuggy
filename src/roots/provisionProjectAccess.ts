@@ -27,6 +27,7 @@
  * a forgotten variable never makes anyone the site's administrator.
  */
 
+import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import {
   projectPrincipalGrant,
   projectTenantGrant,
@@ -150,12 +151,19 @@ function provisionGrantText(grant: ProjectGrant): string {
 async function main(): Promise<void> {
   const action = provisionAction();
   const named = provisionGrants(action);
-  const authority = accessAuthority("CHUG_PROVISION_", process.env, {
-    read: "Unread",
-    write: "Required",
-    timeout: "Unread",
-    bound: planeEnvironmentPositive,
-  });
+  const authority = accessAuthority(
+    "CHUG_PROVISION_",
+    process.env,
+    {
+      read: "Unread",
+      write: "Required",
+      timeout: "Unread",
+      bound: planeEnvironmentPositive,
+    },
+    accessShadowProcessLog((line) => {
+      process.stderr.write(line);
+    }),
+  );
   try {
     for (const grant of named) {
       if (action === "Grant") {

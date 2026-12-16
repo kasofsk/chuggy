@@ -107,6 +107,7 @@ to start without the required ones.
 | `CHUG_API_OIDC_AUDIENCE` | required | |
 | `CHUG_API_OIDC_ALGORITHMS` | required | comma-separated, surrounding spaces trimmed; every entry must be one `oidcVerifiableAlgorithms` in `src/adapters/http/oidc.ts` admits, and anything else — a shared-secret algorithm, `none`, an empty entry, a name with a typo — refuses to start, naming what it refused |
 | `CHUG_API_ACCESS_AUTHORITY` | `keto` | `keto` or `spicedb`, the authority that answers project access and where a created project's grants are written, or the process refuses to start naming the variable; under `spicedb` no `CHUG_API_KETO_` variable below is read but `CHUG_API_KETO_TIMEOUT_MS`, which still bounds the issuer's admin calls |
+| `CHUG_API_ACCESS_SHADOW` | unset | `keto` or `spicedb`, the server the authority is not, written after it and asked beside it, each disagreement and shadow fault logged on stderr and none reaching a caller; it is read from the variables its own selection reads, on every side the authority composes, and anything else, or a shadow where no authority is composed, refuses to start naming the variable |
 | `CHUG_API_SPICEDB_ENDPOINT` | with `spicedb` | the SpiceDB that authority is, as a host and port reached in plaintext, answering reads and writes alike |
 | `CHUG_API_SPICEDB_KEY_FILE` | with `spicedb` | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
 | `CHUG_API_SPICEDB_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one question of it may take before it is undecided |
@@ -196,6 +197,7 @@ credential.
 | `CHUG_ACCESS_PLANE_OIDC_AUDIENCE` | required | |
 | `CHUG_ACCESS_PLANE_OIDC_ALGORITHMS` | required | comma-separated, read as `CHUG_API_OIDC_ALGORITHMS` is |
 | `CHUG_ACCESS_PLANE_ACCESS_AUTHORITY` | `keto` | `keto` or `spicedb`, the authority every permit is asked of and every role written to, or the process refuses to start naming the variable; under `spicedb` no `CHUG_ACCESS_PLANE_KETO_` variable below is read |
+| `CHUG_ACCESS_PLANE_ACCESS_SHADOW` | unset | `keto` or `spicedb`, the server the authority is not, written after it and asked beside it, each disagreement and shadow fault logged on stderr and none reaching a caller; it is read from the variables its own selection reads, on every side the authority composes, and anything else, or a shadow where no authority is composed, refuses to start naming the variable |
 | `CHUG_ACCESS_PLANE_SPICEDB_ENDPOINT` | with `spicedb` | the SpiceDB that authority is, as a host and port reached in plaintext, answering reads and writes alike |
 | `CHUG_ACCESS_PLANE_SPICEDB_KEY_FILE` | with `spicedb` | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
 | `CHUG_ACCESS_PLANE_SPICEDB_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one question of it may take before it is undecided |
@@ -313,6 +315,7 @@ positive whole number.
 | `CHUG_WORKER_PLANE_UPLOAD_BYTES_MAX` | `workerPlaneUploadBytesMax` in `src/contract/http.ts` | the largest body one upload carries, which the artifact store's own write ceiling is set to as well |
 | `CHUG_WORKER_PLANE_HEARTBEAT_LEASE_SECS` | 300 | how long one work attempt's heartbeat holds its lease |
 | `CHUG_WORKER_PLANE_ACCESS_AUTHORITY` | `keto` | `keto` or `spicedb`, the authority a wake's project access is asked of, or the process refuses to start naming the variable; under `spicedb` no `CHUG_WORKER_PLANE_KETO_` variable below is read; without the endpoint, wakes answer as without the read URL |
+| `CHUG_WORKER_PLANE_ACCESS_SHADOW` | unset | `keto` or `spicedb`, the server the authority is not, written after it and asked beside it, each disagreement and shadow fault logged on stderr and none reaching a caller; it is read from the variables its own selection reads, on every side the authority composes, and anything else, or a shadow where no authority is composed, refuses to start naming the variable |
 | `CHUG_WORKER_PLANE_SPICEDB_ENDPOINT` | optional | the SpiceDB that authority is, as a host and port reached in plaintext, answering the reads a wake asks |
 | `CHUG_WORKER_PLANE_SPICEDB_KEY_FILE` | with the endpoint | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
 | `CHUG_WORKER_PLANE_SPICEDB_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one question of it may take before it is undecided |

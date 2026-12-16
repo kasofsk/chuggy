@@ -22,6 +22,14 @@
  *
  * `close` ENDS EVERY PORT: under SpiceDB it closes the client, and under Keto
  * it makes every request refuse as a closed client's call does.
+ *
+ * `<prefix>ACCESS_SHADOW` NAMES A SHADOW, the server the authority is not,
+ * read from the variables its own selection reads with the same refusals, and
+ * composed beside every side the authority composes, as
+ * `src/interpreter/accessShadow.ts` describes. Unset, it reads nothing more;
+ * naming the authority's own server, anything else, or a shadow where no
+ * authority is composed refuses the start, naming it. Closing writes the
+ * sink's totals, then closes both servers.
  */
 
 import { readFileSync } from "node:fs";
@@ -45,6 +53,10 @@ import {
 import { spicedbProjectGrants } from "../adapters/spicedb/projectGrants.ts";
 import type { AccessTupleReader } from "../interpreter/accessPlane.ts";
 import {
+  accessShadow,
+  type AccessShadowSink,
+} from "../interpreter/accessShadow.ts";
+import {
   checkedProjectAccessSettings,
   projectAccessTimeoutMsDefault,
   type ProjectAccess,
@@ -56,6 +68,7 @@ import {
   type ProjectGrantSettings,
   type ProjectGrantWriter,
 } from "../interpreter/projectGrant.ts";
+import { observe } from "../interpreter/ticketService.ts";
 import type { AccessErasure } from "../interpreter/unrunDeletion.ts";
 
 /** The prefix of every variable one process reads its authority under. */
@@ -108,8 +121,8 @@ export interface AccessAuthoritySpicedb {
   readonly requestTimeoutMs: number;
 }
 
-/** What a root's variables name, each side as much as the root needs it. */
-export type AccessAuthoritySettings<
+/** What one server's variables name, each side as much as the root needs it. */
+export type AccessAuthoritySide<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
 > =
@@ -123,6 +136,14 @@ export type AccessAuthoritySettings<
       readonly read: AccessAuthorityHeld<Read, AccessAuthoritySpicedb>;
       readonly write: AccessAuthorityHeld<Write, AccessAuthoritySpicedb>;
     };
+
+/** What a root's variables name: the authority, and the shadow beside it where one is selected. */
+export type AccessAuthoritySettings<
+  Read extends AccessAuthorityNeed,
+  Write extends AccessAuthorityNeed,
+> = AccessAuthoritySide<Read, Write> & {
+  readonly shadow?: AccessAuthoritySide<"Optional", "Optional">;
+};
 
 /** Every port that reads the authority. */
 export interface AccessAuthorityReading {
@@ -182,7 +203,7 @@ function accessAuthorityKetoSettings<
   prefix: AccessAuthorityPrefix,
   environment: AccessAuthorityEnvironment,
   reads: AccessAuthorityReads<Read, Write>,
-): AccessAuthoritySettings<Read, Write> {
+): AccessAuthoritySide<Read, Write> {
   const readUrl = accessAuthorityKetoAddress(
     environment,
     `${prefix}KETO_READ_URL`,
@@ -218,7 +239,7 @@ function accessAuthorityKetoSettings<
             requestTimeoutMs:
               reads.timeout === "ReadAndWrite" ? timeoutMs : undefined,
           }),
-  } as AccessAuthoritySettings<Read, Write>;
+  } as AccessAuthoritySide<Read, Write>;
 }
 
 /** The endpoint under SpiceDB, or nothing where the root may go without it and names none. */
@@ -251,6 +272,76 @@ function accessAuthoritySpicedbNamed<
   };
 }
 
+function accessAuthoritySpicedbSettings<
+  Read extends AccessAuthorityNeed,
+  Write extends AccessAuthorityNeed,
+>(
+  prefix: AccessAuthorityPrefix,
+  environment: AccessAuthorityEnvironment,
+  reads: AccessAuthorityReads<Read, Write>,
+): AccessAuthoritySide<Read, Write> {
+  const named = accessAuthoritySpicedbNamed(prefix, environment, reads);
+  return {
+    authority: "Spicedb",
+    read: reads.read === "Unread" ? undefined : named,
+    write: reads.write === "Unread" ? undefined : named,
+  } as AccessAuthoritySide<Read, Write>;
+}
+
+/** The server a selector's value names, or nothing for a value naming none. */
+function accessAuthorityServer(value: string): "Keto" | "Spicedb" | undefined {
+  switch (value) {
+    case "keto":
+      return "Keto";
+    case "spicedb":
+      return "Spicedb";
+    default:
+      return undefined;
+  }
+}
+
+/** One server's settings, each side read as `reads` asks. */
+function accessAuthoritySideSettings<
+  Read extends AccessAuthorityNeed,
+  Write extends AccessAuthorityNeed,
+>(
+  server: "Keto" | "Spicedb",
+  prefix: AccessAuthorityPrefix,
+  environment: AccessAuthorityEnvironment,
+  reads: AccessAuthorityReads<Read, Write>,
+): AccessAuthoritySide<Read, Write> {
+  return server === "Keto"
+    ? accessAuthorityKetoSettings(prefix, environment, reads)
+    : accessAuthoritySpicedbSettings(prefix, environment, reads);
+}
+
+/** The shadow `<prefix>ACCESS_SHADOW` names, required on every side `authority` composes. */
+function accessAuthorityShadowSettings(
+  prefix: AccessAuthorityPrefix,
+  environment: AccessAuthorityEnvironment,
+  reads: AccessAuthorityReads<AccessAuthorityNeed, AccessAuthorityNeed>,
+  authority: AccessAuthoritySide<"Optional", "Optional">,
+): AccessAuthoritySide<"Optional", "Optional"> | undefined {
+  const selector = `${prefix}ACCESS_SHADOW`;
+  const selected = environment[selector];
+  if (selected === undefined) return undefined;
+  const server = accessAuthorityServer(selected);
+  if (server === undefined)
+    throw new Error(`${selector} must be keto or spicedb`);
+  if (server === authority.authority)
+    throw new Error(`${selector} must not name the authority's own server`);
+  if (authority.read === undefined && authority.write === undefined)
+    throw new Error(
+      `${selector} names a shadow where no authority is composed`,
+    );
+  return accessAuthoritySideSettings(server, prefix, environment, {
+    read: authority.read === undefined ? "Unread" : "Required",
+    write: authority.write === undefined ? "Unread" : "Required",
+    timeout: reads.timeout,
+    bound: reads.bound,
+  });
+}
+
 /** What `prefix`'s variables in `environment` name, read before anything is reached. */
 export function accessAuthoritySettings<
   Read extends AccessAuthorityNeed,
@@ -261,21 +352,24 @@ export function accessAuthoritySettings<
   reads: AccessAuthorityReads<Read, Write>,
 ): AccessAuthoritySettings<Read, Write> {
   const selector = `${prefix}ACCESS_AUTHORITY`;
-  switch (environment[selector]) {
-    case undefined:
-    case "keto":
-      return accessAuthorityKetoSettings(prefix, environment, reads);
-    case "spicedb": {
-      const named = accessAuthoritySpicedbNamed(prefix, environment, reads);
-      return {
-        authority: "Spicedb",
-        read: reads.read === "Unread" ? undefined : named,
-        write: reads.write === "Unread" ? undefined : named,
-      } as AccessAuthoritySettings<Read, Write>;
-    }
-    default:
-      throw new Error(`${selector} must be keto or spicedb`);
-  }
+  const selected = environment[selector];
+  const server =
+    selected === undefined ? "Keto" : accessAuthorityServer(selected);
+  if (server === undefined)
+    throw new Error(`${selector} must be keto or spicedb`);
+  const authority = accessAuthoritySideSettings(
+    server,
+    prefix,
+    environment,
+    reads,
+  );
+  const shadow = accessAuthorityShadowSettings(
+    prefix,
+    environment,
+    reads,
+    authority,
+  );
+  return shadow === undefined ? authority : { ...authority, shadow };
 }
 
 /** The preshared key, without its final newline, or a refusal naming its variable alone. */
@@ -360,18 +454,48 @@ function accessAuthoritySpicedb(
   };
 }
 
-/** The ports `settings` name, reading a SpiceDB key here and nowhere else. */
+function accessAuthoritySide(
+  settings: AccessAuthoritySide<"Optional", "Optional">,
+): AccessAuthority<"Optional", "Optional"> {
+  return settings.authority === "Keto"
+    ? accessAuthorityKeto(settings.read, settings.write)
+    : accessAuthoritySpicedb(settings.read, settings.write);
+}
+
+/** The ports `settings` name, reading a SpiceDB key here and nowhere else, a shadow's observed into `sink`. */
 export function accessAuthorityComposed<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
 >(
   settings: AccessAuthoritySettings<Read, Write>,
+  sink: AccessShadowSink,
 ): AccessAuthority<Read, Write> {
-  const composed =
-    settings.authority === "Keto"
-      ? accessAuthorityKeto(settings.read, settings.write)
-      : accessAuthoritySpicedb(settings.read, settings.write);
-  return composed as AccessAuthority<Read, Write>;
+  const sides = settings as AccessAuthoritySettings<"Optional", "Optional">;
+  const authority = accessAuthoritySide(sides);
+  if (sides.shadow === undefined)
+    return authority as AccessAuthority<Read, Write>;
+  let shadow: AccessAuthority<"Optional", "Optional">;
+  try {
+    shadow = accessAuthoritySide(sides.shadow);
+  } catch (failure) {
+    authority.close();
+    throw failure;
+  }
+  const ports = accessShadow(
+    { server: sides.authority, ...authority },
+    { server: sides.shadow.authority, ...shadow },
+    sink,
+  );
+  return {
+    ...ports,
+    close: () => {
+      observe(() => {
+        sink.close();
+      });
+      authority.close();
+      shadow.close();
+    },
+  } as AccessAuthority<Read, Write>;
 }
 
 /** The ports `prefix`'s variables in `environment` name. */
@@ -382,8 +506,10 @@ export function accessAuthority<
   prefix: AccessAuthorityPrefix,
   environment: AccessAuthorityEnvironment,
   reads: AccessAuthorityReads<Read, Write>,
+  sink: AccessShadowSink,
 ): AccessAuthority<Read, Write> {
   return accessAuthorityComposed(
     accessAuthoritySettings(prefix, environment, reads),
+    sink,
   );
 }

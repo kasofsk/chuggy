@@ -20,6 +20,7 @@ import {
 } from "../adapters/postgres/projectChangeLog.ts";
 import { postgresSessionLiveLane } from "../adapters/postgres/sessionLive.ts";
 import { systemStreamTimers } from "../adapters/runtime/systemStreamTimers.ts";
+import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import {
   projectStreamHub,
   projectStreamLimitsDefault,
@@ -467,12 +468,19 @@ type NativeAccessAuthority = AccessAuthority<"Required", "Optional">;
  * this deployment names Keto's write port.
  */
 export function nativeAccessAuthority(): NativeAccessAuthority {
-  return accessAuthority("CHUG_API_", process.env, {
-    read: "Required",
-    write: "Optional",
-    timeout: "Read",
-    bound: positiveEnvironment,
-  });
+  return accessAuthority(
+    "CHUG_API_",
+    process.env,
+    {
+      read: "Required",
+      write: "Optional",
+      timeout: "Read",
+      bound: positiveEnvironment,
+    },
+    accessShadowProcessLog((line) => {
+      process.stderr.write(line);
+    }),
+  );
 }
 
 /** Creating a project, its tuples granted and erased where the authority is written. */
