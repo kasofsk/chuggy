@@ -14,6 +14,7 @@ import {
 import { postgresChatHostPlaneRegistry } from "../adapters/postgres/chatHost.ts";
 import { postgresPersonalRunnerPlaneRegistry } from "../adapters/postgres/personalRunner.ts";
 import { postgresPool } from "../adapters/postgres/pool.ts";
+import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import {
   workerPoolMemoryMibDefault,
   type WorkerPoolPollSettings,
@@ -27,7 +28,7 @@ import {
   workerPoolImageHostsRead,
   type WorkerPoolImageHosts,
 } from "../interpreter/workerPoolImagePull.ts";
-import { accessAuthority } from "./accessAuthority.ts";
+import { accessAuthority, type AccessAuthority } from "./accessAuthority.ts";
 import {
   planeEnvironmentPositive,
   planeEnvironmentRequired,
@@ -170,6 +171,23 @@ function poolPlaneSettings(
   };
 }
 
+/** The project authority the plane asks, its shadow logged on stderr. */
+function poolPlaneAccessAuthority(): AccessAuthority<"Required", "Unread"> {
+  return accessAuthority(
+    "CHUG_POOL_PLANE_",
+    process.env,
+    {
+      read: "Required",
+      write: "Unread",
+      timeout: "Read",
+      bound: planeEnvironmentPositive,
+    },
+    accessShadowProcessLog((line) => {
+      process.stderr.write(line);
+    }),
+  );
+}
+
 async function main(): Promise<void> {
   const imageHosts = poolPlaneImageHosts();
   const chatImage = poolPlaneChatImage();
@@ -195,12 +213,7 @@ async function main(): Promise<void> {
       throw failure;
     },
   );
-  const authority = accessAuthority("CHUG_POOL_PLANE_", process.env, {
-    read: "Required",
-    write: "Unread",
-    timeout: "Read",
-    bound: planeEnvironmentPositive,
-  });
+  const authority = poolPlaneAccessAuthority();
   const app = createPoolPlaneApp({
     authentication,
     access: authority.reading.access,

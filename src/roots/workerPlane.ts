@@ -45,6 +45,7 @@ import {
   postgresWorkerTasks,
 } from "../adapters/postgres/workerPlane.ts";
 import { workerPlaneUploadBytesMax } from "../contract/http.ts";
+import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import { connectorCredentialIssuers } from "../interpreter/connectorCredential.ts";
 import {
   credentialResolver,
@@ -80,7 +81,7 @@ import {
   heldCredentialRoster,
   heldCredentialSecret,
 } from "../interpreter/workerPlaneHeldCredentials.ts";
-import { accessAuthority } from "./accessAuthority.ts";
+import { accessAuthority, type AccessAuthority } from "./accessAuthority.ts";
 import {
   planeEnvironmentPositive as positive,
   planeEnvironmentRequired as required,
@@ -306,6 +307,23 @@ function planeCredentialResolver(
   );
 }
 
+/** The project authority a wake asks, its shadow logged on stderr. */
+function workerPlaneAccessAuthority(): AccessAuthority<"Optional", "Unread"> {
+  return accessAuthority(
+    "CHUG_WORKER_PLANE_",
+    process.env,
+    {
+      read: "Optional",
+      write: "Unread",
+      timeout: "Read",
+      bound: positive,
+    },
+    accessShadowProcessLog((line) => {
+      process.stderr.write(line);
+    }),
+  );
+}
+
 async function main(): Promise<void> {
   const held = await planeHeldCredentials();
   const identity = await planeIdentity();
@@ -319,12 +337,7 @@ async function main(): Promise<void> {
     writeBytesMax: uploadBytesMax,
   });
   const forge = await planeCredentials(pool);
-  const authority = accessAuthority("CHUG_WORKER_PLANE_", process.env, {
-    read: "Optional",
-    write: "Unread",
-    timeout: "Read",
-    bound: positive,
-  });
+  const authority = workerPlaneAccessAuthority();
   const app = createWorkerPlaneApp({
     authority: postgresWorkerPlaneAuthority(pool),
     tasks: postgresWorkerTasks(pool),

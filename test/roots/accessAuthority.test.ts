@@ -90,6 +90,7 @@ interface Composed {
     readonly authority: string;
     readonly read?: Readonly<Record<string, unknown>>;
     readonly write?: Readonly<Record<string, unknown>>;
+    readonly shadow?: Readonly<Record<string, unknown>>;
   };
   readonly composed?: {
     readonly reading: boolean;
@@ -122,7 +123,7 @@ async function composed(
     let reported;
     try {
       const settings = accessAuthoritySettings(${JSON.stringify(root.prefix)}, environment, { ...${JSON.stringify(reads)}, bound });
-      const authority = accessAuthorityComposed(settings);
+      const authority = accessAuthorityComposed(settings, { observed: () => undefined, close: () => undefined });
       reported = {
         settings,
         composed: {
@@ -188,7 +189,7 @@ function without(
 
 for (const root of roots)
   for (const selector of [undefined, "keto"] as const)
-    test(`${root.root} composes Keto from today's variables alone where its selector is ${selector ?? "unset"}`, async () => {
+    test(`${root.root} composes Keto from today's variables alone, and no shadow, where its selector is ${selector ?? "unset"}`, async () => {
       const today = ketoNamed(root);
       const found = await composed(root, {
         ...today,
@@ -222,7 +223,11 @@ for (const root of roots)
       });
       assert.deepEqual(
         [...found.asked].sort(),
-        [`${root.prefix}ACCESS_AUTHORITY`, ...Object.keys(today)].sort(),
+        [
+          `${root.prefix}ACCESS_AUTHORITY`,
+          `${root.prefix}ACCESS_SHADOW`,
+          ...Object.keys(today),
+        ].sort(),
       );
     });
 
@@ -506,4 +511,229 @@ test("a plane's stopping and the API's each close the authority once the app has
       stopping,
     );
   }
+});
+
+/** What `root`'s Keto variables, as `ketoNamed` holds them, are read as. */
+function ketoSettings(root: Root): Readonly<Record<string, unknown>> {
+  const readTimeoutMs = root.timeout === "Unread" ? timeoutMsDefault : 250;
+  const writeTimeoutMs =
+    root.timeout === "ReadAndWrite" ? 250 : timeoutMsDefault;
+  return {
+    authority: "Keto",
+    ...(root.read === "Unread"
+      ? {}
+      : {
+          read: {
+            readUrl: "http://127.0.0.1:1/",
+            requestTimeoutMs: readTimeoutMs,
+          },
+        }),
+    ...(root.write === "Unread"
+      ? {}
+      : {
+          write: {
+            writeUrl: "http://127.0.0.1:2/",
+            requestTimeoutMs: writeTimeoutMs,
+          },
+        }),
+  };
+}
+
+/** What `root`'s SpiceDB variables, as `spicedbNamed` holds them, are read as. */
+function spicedbSettings(root: Root): Readonly<Record<string, unknown>> {
+  const named = {
+    endpoint: "127.0.0.1:1",
+    keyFile,
+    keyFileVariable: `${root.prefix}SPICEDB_KEY_FILE`,
+    requestTimeoutMs: root.timeout === "Unread" ? timeoutMsDefault : 350,
+  };
+  return {
+    authority: "Spicedb",
+    ...(root.read === "Unread" ? {} : { read: named }),
+    ...(root.write === "Unread" ? {} : { write: named }),
+  };
+}
+
+/** Each authority's selector, its settings, and the shadow's beside it. */
+const shadowed = [
+  {
+    authority: "keto",
+    shadow: "spicedb",
+    settings: (root: Root) => ({
+      ...ketoSettings(root),
+      shadow: spicedbSettings(root),
+    }),
+  },
+  {
+    authority: "spicedb",
+    shadow: "keto",
+    settings: (root: Root) => ({
+      ...spicedbSettings(root),
+      shadow: ketoSettings(root),
+    }),
+  },
+] as const;
+
+for (const root of roots)
+  for (const { authority, shadow, settings } of shadowed)
+    test(`${root.root} under ${authority} composes a ${shadow} shadow beside every side the authority composes`, async () => {
+      const found = await composed(root, {
+        ...ketoNamed(root),
+        ...spicedbNamed(root),
+        [`${root.prefix}ACCESS_AUTHORITY`]: authority,
+        [`${root.prefix}ACCESS_SHADOW`]: shadow,
+      });
+      assert.equal(found.refused, undefined);
+      assert.deepEqual(found.settings, settings(root));
+      assert.deepEqual(found.composed, {
+        reading: root.read !== "Unread",
+        grants: root.write !== "Unread",
+        erasure: root.read !== "Unread" && root.write !== "Unread",
+      });
+    });
+
+/** Every refusal a shadow selection may meet in `root`, each with the refusal it must give. */
+function shadowRefusals(
+  root: Root,
+): readonly (readonly [Record<string, string>, string])[] {
+  const named = { ...ketoNamed(root), ...spicedbNamed(root) };
+  const authority = `${root.prefix}ACCESS_AUTHORITY`;
+  const selector = `${root.prefix}ACCESS_SHADOW`;
+  const underKeto = { ...named, [selector]: "spicedb" };
+  const underSpicedb = { ...named, [authority]: "spicedb", [selector]: "keto" };
+  const ketoMissing = [
+    ...(root.read === "Unread" ? [] : [`${root.prefix}KETO_READ_URL`]),
+    ...(root.write === "Unread" ? [] : [`${root.prefix}KETO_WRITE_URL`]),
+  ];
+  return [
+    [
+      { ...named, [selector]: "keto" },
+      `${selector} must not name the authority's own server`,
+    ],
+    [
+      { ...named, [authority]: "spicedb", [selector]: "spicedb" },
+      `${selector} must not name the authority's own server`,
+    ],
+    [
+      { ...named, [selector]: "SpiceDB" },
+      `${selector} must be keto or spicedb`,
+    ],
+    [{ ...named, [selector]: "" }, `${selector} must be keto or spicedb`],
+    [
+      without(underKeto, `${root.prefix}SPICEDB_ENDPOINT`),
+      `${root.prefix}SPICEDB_ENDPOINT is required`,
+    ],
+    [
+      without(underKeto, `${root.prefix}SPICEDB_KEY_FILE`),
+      `${root.prefix}SPICEDB_KEY_FILE is required`,
+    ],
+    ...ketoMissing.map(
+      (variable) =>
+        [without(underSpicedb, variable), `${variable} is required`] as const,
+    ),
+  ];
+}
+
+for (const root of roots)
+  test(`${root.root} refuses a shadow that is the authority, unknown, or missing a variable a side needs, naming it`, async () => {
+    for (const [named, refused] of shadowRefusals(root)) {
+      const found = await composed(root, named);
+      assert.equal(found.refused, refused, JSON.stringify(named));
+      assert.ok(!refused.includes(key));
+    }
+  });
+
+test("a worker plane composing no authority refuses a shadow, under either selector", async () => {
+  const worker = roots.find((root) => root.root === "workerPlane");
+  assert.ok(worker !== undefined);
+  for (const [authority, shadow] of [
+    ["keto", "spicedb"],
+    ["spicedb", "keto"],
+  ] as const)
+    assert.equal(
+      (
+        await composed(worker, {
+          CHUG_WORKER_PLANE_ACCESS_AUTHORITY: authority,
+          CHUG_WORKER_PLANE_ACCESS_SHADOW: shadow,
+          CHUG_WORKER_PLANE_SPICEDB_KEY_FILE: keyFile,
+        })
+      ).refused,
+      "CHUG_WORKER_PLANE_ACCESS_SHADOW names a shadow where no authority is composed",
+      authority,
+    );
+});
+
+/**
+ * A program composing the API's authority under `authority` with the other
+ * server as its shadow, nothing listening at either, and a sink recording what
+ * it observes and when it is closed into `happened`; then `body`.
+ */
+function shadowProgram(
+  authority: string,
+  shadow: string,
+  body: string,
+): string {
+  return `
+    const grpc = await import('@grpc/grpc-js');
+    const happened = [];
+    const original = grpc.Client.prototype.close;
+    grpc.Client.prototype.close = function () { happened.push('client closed'); return original.call(this); };
+    const { accessAuthority } = await import('./src/roots/accessAuthority.ts');
+    let observedOnce;
+    const observation = new Promise((done) => { observedOnce = done; });
+    const authority = accessAuthority('CHUG_API_', {
+      CHUG_API_ACCESS_AUTHORITY: ${JSON.stringify(authority)},
+      CHUG_API_ACCESS_SHADOW: ${JSON.stringify(shadow)},
+      CHUG_API_KETO_READ_URL: 'http://127.0.0.1:1/',
+      CHUG_API_KETO_WRITE_URL: 'http://127.0.0.1:1/',
+      CHUG_API_SPICEDB_ENDPOINT: '127.0.0.1:1',
+      CHUG_API_SPICEDB_KEY_FILE: ${JSON.stringify(keyFile)},
+    }, { read: 'Required', write: 'Optional', timeout: 'Read', bound: (_, fallback) => fallback }, {
+      observed: (observed) => { happened.push(observed); observedOnce(); },
+      close: () => { happened.push('sink closed'); },
+    });
+    ${body}
+    process.stdout.write(JSON.stringify(happened));
+  `;
+}
+
+async function shadowRan(program: string): Promise<unknown> {
+  const ran = await executed(
+    process.execPath,
+    ["--experimental-strip-types", "--input-type=module", "--eval", program],
+    { cwd: process.cwd() },
+  );
+  return JSON.parse(ran.stdout) as unknown;
+}
+
+for (const { authority, shadow } of shadowed)
+  test(`a ${shadow} shadow selected beside ${authority} is asked through the composed ports`, async () => {
+    const happened = await shadowRan(
+      shadowProgram(
+        authority,
+        shadow,
+        `
+          await authority.reading.access.authorize('someone', { tenant: 'acme', project: 'web' }, 'Read').catch(() => undefined);
+          await observation;
+          authority.close();
+        `,
+      ),
+    );
+    assert.deepEqual(happened, [
+      {
+        observed: "Faulted",
+        server: shadow === "keto" ? "Keto" : "Spicedb",
+        call: "Check",
+      },
+      "sink closed",
+      "client closed",
+      "client closed",
+    ]);
+  });
+
+test("closing a shadowed authority writes the sink's totals, then closes the shadow's client", async () => {
+  const happened = await shadowRan(
+    shadowProgram("keto", "spicedb", "authority.close();"),
+  );
+  assert.deepEqual(happened, ["sink closed", "client closed", "client closed"]);
 });
