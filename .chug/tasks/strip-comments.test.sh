@@ -53,13 +53,15 @@ const s = "// not a comment /* nor this */";
 const t = `a // b
 /* c */ ${s /* inside a template's expression */} d`;
 const r = /\/\/ not a comment either/g;
+const sql = `SELECT 1 -- not a comment
+/* nor this */ FROM t`;
 const q = 1 / 2; // a trailing comment, which takes its whitespace
 
 // alone on its line
 
 // and another, whose removal would leave two blank lines in a row
 
-export const u = q / 2 / 3 + t.length + r.lastIndex;
+export const u = q / 2 / 3 + t.length + r.lastIndex + sql.length;
 
 export function call(a: number, b: number): number {
   return a + b;
@@ -293,16 +295,18 @@ run_in "$S" --write
 check "--write succeeds" 0 "$RC" "strip-comments: sql: 1 of 1 file(s) rewritten, 6 line(s) removed"
 check "--write counts each kind" 0 "$RC" "strip-comments: typescript: 3 of 3 file(s) rewritten"
 
-same_text "typescript: strings, templates and regexes stay; lines, trailing space and blank runs go" "$S/a.ts" <<'FIXTURE'
+same_text "typescript: strings, templates, SQL inside a template and regexes stay; lines, trailing space and blank runs go" "$S/a.ts" <<'FIXTURE'
 #!/usr/bin/env node
 
 const s = "// not a comment /* nor this */";
 const t = `a // b
 /* c */ ${s} d`;
 const r = /\/\/ not a comment either/g;
+const sql = `SELECT 1 -- not a comment
+/* nor this */ FROM t`;
 const q = 1 / 2;
 
-export const u = q / 2 / 3 + t.length + r.lastIndex;
+export const u = q / 2 / 3 + t.length + r.lastIndex + sql.length;
 
 export function call(a: number, b: number): number {
   return a + b;
