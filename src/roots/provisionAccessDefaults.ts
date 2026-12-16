@@ -14,24 +14,16 @@
  * the wiring.
  */
 
-import { ketoAccessTuples } from "../adapters/keto/accessTuples.ts";
-import { ketoProjectGrants } from "../adapters/keto/projectGrants.ts";
 import {
   AccessDefaultsListingCut,
   accessDefaultsListingPagesMaxDefault,
   accessDefaultsProvisioned,
   type AccessDefaultsSettings,
 } from "../interpreter/accessDefaults.ts";
-import { checkedProjectAccessSettings } from "../interpreter/projectAccess.ts";
-import { checkedProjectGrantSettings } from "../interpreter/projectGrant.ts";
 import { asTenantId } from "../interpreter/projectStore.ts";
-import {
-  planeEnvironmentPositive,
-  planeEnvironmentRequired,
-} from "./planeEnvironment.ts";
+import { accessAuthority } from "./accessAuthority.ts";
+import { planeEnvironmentPositive } from "./planeEnvironment.ts";
 
-const readUrlVariable = "CHUG_PROVISION_KETO_READ_URL";
-const writeUrlVariable = "CHUG_PROVISION_KETO_WRITE_URL";
 const tenantVariable = "CHUG_PROVISION_TENANT";
 const applyVariable = "CHUG_PROVISION_APPLY";
 const listingPagesVariable = "CHUG_PROVISION_LISTING_PAGES_MAX";
@@ -58,22 +50,21 @@ function provisionDefaultsSettings(): AccessDefaultsSettings {
 
 async function main(): Promise<void> {
   const settings = provisionDefaultsSettings();
-  await accessDefaultsProvisioned(
-    {
-      tuples: ketoAccessTuples(
-        checkedProjectAccessSettings({
-          readUrl: planeEnvironmentRequired(readUrlVariable),
-        }),
-      ),
-      grants: ketoProjectGrants(
-        checkedProjectGrantSettings({
-          writeUrl: planeEnvironmentRequired(writeUrlVariable),
-        }),
-      ),
-    },
-    settings,
-    (line) => process.stdout.write(`${line}\n`),
-  );
+  const authority = accessAuthority("CHUG_PROVISION_", process.env, {
+    read: "Required",
+    write: "Required",
+    timeout: "Unread",
+    bound: planeEnvironmentPositive,
+  });
+  try {
+    await accessDefaultsProvisioned(
+      { tuples: authority.reading.tuples, grants: authority.grants },
+      settings,
+      (line) => process.stdout.write(`${line}\n`),
+    );
+  } finally {
+    authority.close();
+  }
   process.stdout.write(
     settings.apply
       ? "wrote the defaults above\n"

@@ -31,14 +31,9 @@ import {
   oidcAuthentication,
   oidcFormerAudiencesRead,
 } from "../adapters/http/oidc.ts";
-import { ketoProjectAccess } from "../adapters/keto/projectAccess.ts";
 import { postgresChatHostPlaneRegistry } from "../adapters/postgres/chatHost.ts";
 import { postgresPersonalRunnerPlaneRegistry } from "../adapters/postgres/personalRunner.ts";
 import { postgresPool } from "../adapters/postgres/pool.ts";
-import {
-  checkedProjectAccessSettings,
-  projectAccessTimeoutMsDefault,
-} from "../interpreter/projectAccess.ts";
 import {
   workerPoolMemoryMibDefault,
   type WorkerPoolPollSettings,
@@ -52,6 +47,7 @@ import {
   workerPoolImageHostsRead,
   type WorkerPoolImageHosts,
 } from "../interpreter/workerPoolImagePull.ts";
+import { accessAuthority } from "./accessAuthority.ts";
 import {
   planeEnvironmentPositive,
   planeEnvironmentRequired,
@@ -247,18 +243,15 @@ async function main(): Promise<void> {
       throw failure;
     },
   );
-  const access = ketoProjectAccess(
-    checkedProjectAccessSettings({
-      readUrl: planeEnvironmentRequired("CHUG_POOL_PLANE_KETO_READ_URL"),
-      requestTimeoutMs: planeEnvironmentPositive(
-        "CHUG_POOL_PLANE_KETO_TIMEOUT_MS",
-        projectAccessTimeoutMsDefault,
-      ),
-    }),
-  );
+  const authority = accessAuthority("CHUG_POOL_PLANE_", process.env, {
+    read: "Required",
+    write: "Unread",
+    timeout: "Read",
+    bound: planeEnvironmentPositive,
+  });
   const app = createPoolPlaneApp({
     authentication,
-    access,
+    access: authority.reading.access,
     personal: postgresPersonalRunnerPlaneRegistry(pool),
     chatHosts: postgresChatHostPlaneRegistry(pool),
     assignments: postgresWorkerPoolAssignments(pool),
@@ -284,7 +277,7 @@ async function main(): Promise<void> {
       }
     },
   });
-  planeStopping(app, "pool plane", pool);
+  planeStopping(app, "pool plane", pool, authority);
   await app.listen({
     host: process.env["CHUG_POOL_PLANE_HOST"] ?? "127.0.0.1",
     port: planeEnvironmentPositive("CHUG_POOL_PLANE_PORT", 3_002),
