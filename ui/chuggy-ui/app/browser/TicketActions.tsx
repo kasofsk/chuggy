@@ -28,7 +28,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
@@ -612,7 +612,7 @@ function useTicketActionWrite(
     { drawn: (_, operation) => drawn && operation === refusedOperation },
   );
 
-  useEffect(() => {
+  const pickedUp = useEffectEvent(() => {
     if (standing === undefined) return;
     const mutationKey = ticketActionWriteKey(partition, ticket);
     if (client.isMutating({ mutationKey, exact: true }) > 0) return;
@@ -622,7 +622,9 @@ function useTicketActionWrite(
         startedFrom: operationFollowing(standing.operation),
       }),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the pick-up is this mount's, and a later render must not follow the same operation twice
+  });
+  useEffect(() => {
+    pickedUp();
   }, []);
 
   const submitting: Submitting = {

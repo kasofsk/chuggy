@@ -58,15 +58,17 @@ beforeEach(() => {
 });
 
 /**
- * The wait a case wants: held open for ever, thrown out of, or released one at
- * a time by the case. A follow left to run on its own clock takes as many polls
+ * The wait a case wants: held open for ever, thrown out of, thrown out of
+ * `throwsLeft` times and held open after, or released one at a time by the
+ * case. A follow left to run on its own clock takes as many polls
  * per turn as the machine allows and can spend its whole budget inside one, so
  * a case that needs the follow to move says how far.
  */
 const waiting = vi.hoisted<{
-  mode: "hold" | "throw" | "step";
+  mode: "hold" | "throw" | "throwCounted" | "step";
+  throwsLeft: number;
   readonly waiters: (() => void)[];
-}>(() => ({ mode: "hold", waiters: [] }));
+}>(() => ({ mode: "hold", throwsLeft: 0, waiters: [] }));
 
 /** What the actor says about the operation being followed: which state it is
  * in, and whether the API has heard of it at all. */
@@ -83,6 +85,12 @@ const viewing = vi.hoisted(() => ({ ticket: "11" }));
 vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof BrowserPorts>()),
   sleepMs: () => {
+    if (waiting.mode === "throwCounted" && waiting.throwsLeft > 0) {
+      waiting.throwsLeft -= 1;
+      return Promise.reject(new Error("the clock stopped"));
+    }
+    if (waiting.mode === "throwCounted")
+      return new Promise<void>(() => undefined);
     if (waiting.mode === "throw")
       return Promise.reject(new Error("the clock stopped"));
     if (waiting.mode === "hold") return new Promise<void>(() => undefined);
@@ -107,6 +115,7 @@ vi.mock("@tanstack/react-router", () => ({
 afterEach(() => {
   cleanup();
   waiting.mode = "hold";
+  waiting.throwsLeft = 0;
   waiting.waiters.length = 0;
   standing.state = "Pending";
   standing.known = true;
@@ -507,6 +516,35 @@ test("the attempt held for the ticket arrived at is the one picked up", async ()
       (url) => url.startsWith("GET") && url.includes("/operations/op-held"),
     ),
   ).toBe(true);
+  expect(api.posts()).toBe(0);
+});
+
+/** How many waits a case may throw out of before the rest are held, so a
+ * pick-up repeated by every render ends rather than spinning. */
+const followsThrownMax = 8;
+
+test("a held attempt is picked up once per mount, not again by a later render", async () => {
+  const api = accepting();
+  vi.stubGlobal("fetch", api.fetch);
+  const client = queryClientUnretried();
+  attemptHeld(client, 11, {
+    action: {
+      action: "Resume",
+      mutation: { mutation: "ResumeTicket", ticket: 11 },
+    },
+    operation: "op-held",
+  });
+  waiting.mode = "throwCounted";
+  waiting.throwsLeft = followsThrownMax;
+  const view = mounted(client);
+  await settled();
+  expect(api.urls.filter(polling)).toHaveLength(1);
+  expect(attemptRead(client, 11)?.operation).toBe("op-held");
+
+  await navigated(view, client, "11");
+  await settled();
+
+  expect(api.urls.filter(polling)).toHaveLength(1);
   expect(api.posts()).toBe(0);
 });
 
