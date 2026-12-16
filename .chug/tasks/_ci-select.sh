@@ -440,7 +440,8 @@ ci_declare() {
 		;;
 	.chug/tasks/*.test.sh) ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/_suite.sh ;;
 	.githooks/pre-commit.test.sh | .chug/hooks/pre-commit.test.sh)
-		ci_code "$1" "${1%.test.sh}" .chug/tasks/strip-comments.sh .chug/tasks/strip-comments.ts \
+		ci_code "$1" "${1%.test.sh}" "${1%pre-commit.test.sh}post-commit" .chug/tasks/strip-comments.sh \
+			.chug/tasks/strip-comments.ts \
 			.chug/tasks/strip-comments.scope.json .chug/tasks/_suite.sh package.json
 		ci_packages typescript prettier sh-syntax yaml @fluent/syntax lightningcss
 		;;

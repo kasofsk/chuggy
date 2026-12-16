@@ -39,6 +39,14 @@ git -C "$R" show HEAD:a.ts > "$WORK/.shown"
 if shown "$WORK/.shown" "export const a = 1;" && [ -z "$(git -C "$R" status --porcelain)" ]; then RC=0; else RC=1; fi
 check "the commit lands without the comment, and the working copy follows" 0 "$RC" "stripped"
 
+printf 'export const a = 2; // through a path\n' > "$R/a.ts"
+commit_hook a.ts
+git -C "$R" show HEAD:a.ts > "$WORK/.shown"
+git -C "$R" show :a.ts > "$WORK/.index"
+if shown "$WORK/.shown" "export const a = 2;" && shown "$WORK/.index" "export const a = 2;" &&
+	shown "$R/a.ts" "export const a = 2;" && [ -z "$(git -C "$R" status --porcelain)" ]; then RC=0; else RC=1; fi
+check "a path-limited commit leaves the index and status clean" 0 "$RC" "1 committed file(s) brought into the index stripped"
+
 printf '// not carried\nexport const b = 1;\n' > "$R/b.ts"
 commit_hook --allow-empty
 check "a commit with nothing staged strips nothing" 0 "$RC" "0 of 0 staged file(s) in scope stripped"

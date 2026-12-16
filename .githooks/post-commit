@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C
+
+unset GIT_DIR GIT_WORK_TREE
+
+root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -z "$root" ]; then
+	echo "post-commit: not a git checkout — skipping" >&2
+	exit 0
+fi
+cd "$root" || exit 0
+
+if ! ./.chug/tasks/strip-comments.sh --committed; then
+	echo "post-commit: the index may still hold a comment the commit does not; run \`npm ci\` and \`.chug/tasks/strip-comments.sh --committed\`"
+fi

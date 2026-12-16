@@ -875,8 +875,7 @@ function stagedBlobs(names: string[]): string[] {
   return blobs;
 }
 
-function stagedFiles(): { path: string; kind: Kind; text: string; mode: string }[] {
-  const paths = new Set(gitPaths(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]));
+function indexFiles(paths: Set<string>): { path: string; kind: Kind; text: string; mode: string }[] {
   if (paths.size === 0) return [];
   const entries: { path: string; mode: string; name: string }[] = [];
   for (const line of gitPaths(["ls-files", "--stage", "-z"])) {
@@ -894,9 +893,14 @@ function stagedFiles(): { path: string; kind: Kind; text: string; mode: string }
   });
 }
 
+async function strippedOf({ path, kind, text, spans }: Read): Promise<string> {
+  if (spans.length === 0) return text;
+  return prettierRestored(path, text, removalApplied(text, spans, continuationOf(kind)));
+}
+
 async function staged(args: string[]): Promise<number> {
   if (args.length > 0) return usage();
-  const files = stagedFiles();
+  const files = indexFiles(new Set(gitPaths(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"])));
   const modes = new Map(files.map((file) => [file.path, file.mode]));
   const read = readAll(
     files,
@@ -904,9 +908,9 @@ async function staged(args: string[]): Promise<number> {
   );
   const unstaged = new Set(gitPaths(["diff", "--name-only", "-z"]));
   const index: string[] = [];
-  for (const { path, kind, text, spans } of read) {
-    if (spans.length === 0) continue;
-    const stripped = await prettierRestored(path, text, removalApplied(text, spans, continuationOf(kind)));
+  for (const file of read) {
+    const { path, text } = file;
+    const stripped = await strippedOf(file);
     if (stripped === text) continue;
     const name = git(["hash-object", "-w", "--no-filters", "--stdin"], stripped).toString("utf8").trim();
     index.push(modes.get(path) + " " + name + "\t" + path + "\0");
@@ -919,8 +923,34 @@ async function staged(args: string[]): Promise<number> {
   return 0;
 }
 
+async function committed(args: string[]): Promise<number> {
+  if (args.length > 0) return usage();
+  const carried = new Set(gitPaths(["diff-tree", "--no-commit-id", "--name-only", "--root", "-r", "-z", "HEAD"]));
+  const behind = gitPaths(["diff", "--cached", "--name-only", "--diff-filter=AM", "-z", "HEAD"]).filter((path) =>
+    carried.has(path),
+  );
+  const files = indexFiles(new Set(behind));
+  const modes = new Map(files.map((file) => [file.path, file.mode]));
+  const read = readAll(files);
+  const index: string[] = [];
+  for (const file of read) {
+    const { path, text } = file;
+    const stripped = await strippedOf(file);
+    if (stripped === text) continue;
+    const name = git(["rev-parse", "HEAD:" + path]).toString("utf8").trim();
+    if (git(["cat-file", "blob", name]).toString("utf8") !== stripped) continue;
+    index.push(modes.get(path) + " " + name + "\t" + path + "\0");
+    if (existsSync(path) && readFileSync(path, "utf8") === text) writeFileSync(path, stripped);
+  }
+  if (index.length > 0) git(["update-index", "-z", "--index-info"], index.join(""));
+  console.log("strip-comments: " + index.length + " committed file(s) brought into the index stripped");
+  return 0;
+}
+
 function usage(): number {
-  console.log("usage: strip-comments.sh --check [<file>...] | --write [<file>...] | --staged | --compare <tree> <stripped>");
+  console.log(
+    "usage: strip-comments.sh --check [<file>...] | --write [<file>...] | --staged | --committed | --compare <tree> <stripped>",
+  );
   return 2;
 }
 
@@ -929,6 +959,7 @@ async function main(argv: string[]): Promise<number> {
   if (mode === "--check") return check(args);
   if (mode === "--write") return write(args);
   if (mode === "--staged") return staged(args);
+  if (mode === "--committed") return committed(args);
   if (mode === "--compare" && args.length === 2) return compare(args[0]!, args[1]!);
   return usage();
 }

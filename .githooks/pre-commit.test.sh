@@ -116,6 +116,26 @@ if shown "$WORK/.shown" "export const a = 4;" && shown "$R/a.ts" "export const a
 	[ -z "$(git -C "$R" status --porcelain)" ]; then RC=0; else RC=1; fi
 check "a commit -a strips what it carries and leaves the status clean" 0 "$RC" "1 of 1 staged file(s) in scope stripped"
 
+printf 'export const a = 5; // through a path\n' > "$R/a.ts"
+commit_hook a.ts
+check "a path-limited commit brings the index in line with what it committed" 0 "$RC" "1 committed file(s) brought into the index stripped"
+git -C "$R" show HEAD:a.ts > "$WORK/.shown"
+git -C "$R" show :a.ts > "$WORK/.index"
+if shown "$WORK/.shown" "export const a = 5;" && shown "$WORK/.index" "export const a = 5;" &&
+	shown "$R/a.ts" "export const a = 5;" && [ -z "$(git -C "$R" status --porcelain)" ]; then RC=0; else RC=1; fi
+check "a path-limited commit leaves the index and status clean" 0 "$RC" "brought into the index stripped"
+
+printf 'export const a = 6; // through a path\n' > "$R/a.ts"
+printf 'export const d = 1; // staged, not carried\n' > "$R/d.ts"
+git -C "$R" add d.ts
+commit_hook a.ts
+git -C "$R" show :d.ts > "$WORK/.index"
+if shown "$WORK/.index" "export const d = 1; // staged, not carried" &&
+	[ "$(git -C "$R" status --porcelain)" = "A  d.ts" ]; then RC=0; else RC=1; fi
+check "a staged file a path-limited commit does not carry keeps what was staged" 0 "$RC" "1 committed file(s)"
+git -C "$R" rm -q --cached d.ts
+rm -f "$R/d.ts"
+
 printf '// not carried\nexport const b = 1;\n' > "$R/b.ts"
 commit_hook --allow-empty
 check "a commit with nothing staged strips nothing" 0 "$RC" "0 of 0 staged file(s) in scope stripped"
@@ -148,6 +168,13 @@ run_hook
 check "a stripper that could not run refuses the commit" 2 "$RC" "pre-commit: REFUSED"
 check "the stripper's remedy is shown" 2 "$RC" "Install with npm ci."
 refute "a refused strip runs no gate" 2 "$RC" "pre-commit: clean"
+
+OUT="$WORK/.out"
+set +e
+(cd "$R" && "$HERE/post-commit") >"$OUT" 2>&1
+RC=$?
+set -e
+check "after the commit, a stripper that could not run names its remedy" 0 "$RC" "strip-comments.sh --committed"
 
 OUT="$WORK/.out"
 set +e
