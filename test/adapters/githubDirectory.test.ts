@@ -35,6 +35,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 
+import { jwtVerify } from "jose";
+
 import {
   githubApps,
   githubInstallationDirectory,
@@ -373,6 +375,30 @@ test("an installation granting less than its app asks is behind, beside its own 
     calls[0]?.headers["authorization"] ?? "",
     /^Bearer [^.]+\.[^.]+\.[^.]+$/u,
   );
+});
+
+test("every directory question is asked under the app's own key, claiming the app and no subject", async (t) => {
+  const installation = fixtureForge([fixtureInstallationAnswer(fixtureAppId)]);
+  await githubInstallationDirectory(
+    fixtureAppOptions(t, installation),
+  ).accountInstallation(fixtureOrganization);
+  const { calls } = await fixturePermissionsRead(t, [
+    fixtureInstallationPermissions(fixtureRequested),
+    fixtureAppPermissions(fixtureRequested),
+  ]);
+  const presented = [...installation.calls, ...calls].map(
+    (call) => call.headers["authorization"] ?? "",
+  );
+  assert.equal(presented.length, 3);
+  for (const bearer of presented) {
+    assert.ok(bearer.startsWith("Bearer "), "no app assertion was presented");
+    const { payload } = await jwtVerify(
+      bearer.slice("Bearer ".length),
+      fixtureKeyPair.publicKey,
+    );
+    assert.equal(payload.iss, fixtureAppId);
+    assert.equal(payload.sub, undefined);
+  }
 });
 
 test("a permission held at a lower level than the app asks is behind", async (t) => {

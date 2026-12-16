@@ -857,6 +857,27 @@ test("an attempt records at opening the invocation its placement is then asked w
   }
 });
 
+test("an attempt is opened with its bearer's digest and never its secret, which only the placement is handed", async () => {
+  const openings: SessionAttemptOpening[] = [];
+  const asked: SessionPlacement[] = [];
+  await sessionSchedulerPass(
+    service(
+      [],
+      { awaiting: [session], openings },
+      { placed: "Placed", placement: asPlacementId("chuggy-session-one") },
+      (placement) => asked.push(placement),
+    ),
+    epoch,
+  );
+  const drawn = bearers.mint();
+  const [opening] = openings;
+  assert.ok(opening !== undefined);
+  assert.equal(opening.bearer, drawn.bearer.id);
+  assert.equal(opening.bearerSecretDigest, drawn.bearerSecretDigest);
+  assert.equal(JSON.stringify(opening).includes(drawn.bearer.secret), false);
+  assert.equal(asked[0]?.bearer.secret, drawn.bearer.secret);
+});
+
 test("a project that binds no repository places a session with no checkout", async () => {
   const asked: SessionPlacement[] = [];
   await sessionSchedulerPass(

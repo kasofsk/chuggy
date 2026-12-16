@@ -141,6 +141,25 @@ test("a revocation takes back the one relation it names and is idempotent", asyn
   assert.deepEqual(await held(principal, partition), ["DispatchTicket"]);
 });
 
+test("a list of grants the authority refuses one entry of is written none of", async () => {
+  const partition = ketoHarnessPartition("refused-list");
+  const granted = projectPrincipalGrant({
+    issuer: ketoHarnessIssuer,
+    subject: "listed",
+    tenant: partition.tenant,
+    project: partition.project,
+    relation: "developers",
+  });
+  await assert.rejects(
+    grants.writeAll([granted, { ...granted, namespace: "Undeclared" }]),
+    ProjectAccessUnavailable,
+  );
+  assert.deepEqual(
+    await held(oidcPrincipal(ketoHarnessIssuer, "listed"), partition),
+    [],
+  );
+});
+
 test("a viewer reads its own project alone, and removed from `viewers` reads nothing", async () => {
   const partition = ketoHarnessPartition("viewing");
   const viewer = await granted(partition, "watching", "viewers");
