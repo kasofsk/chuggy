@@ -1,21 +1,3 @@
-/**
- * What a ticket reference drawn anywhere under the shell is told, and where
- * following one goes.
- *
- * THE READ IS THE PAGES' OWN, NOT A SECOND ONE. The facts come from the entry
- * the Tickets screen holds its unfiltered rows under, so a reference costs a
- * read only where nothing has read that yet, paging the table deeper names more
- * references, and a change frame that rewrites a row rewrites what every
- * reference to it says. A reference resolving through a read of its own would
- * be the second place a ticket is decided, and the two would answer differently
- * the day one of them changed.
- *
- * A REFERENCE OUTSIDE THOSE ROWS STILL FOLLOWS. Where the ticket's number is
- * all this knows, the chip draws the number and the link still goes to the
- * ticket's own screen — the path is the number under the open project and needs
- * nothing read to write it.
- */
-
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { ReactNode } from "react";

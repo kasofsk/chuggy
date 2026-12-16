@@ -1,12 +1,3 @@
-/**
- * The page a sign-in returns to: an HTTP listener on this machine that hands
- * each request to whoever decides the answer.
- *
- * It reads no body, and answers a page in the words of the console's own
- * catalog wherever the answer has one. Every answer closes its connection, so closing the listener waits
- * on answers under way and on nothing else.
- */
-
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 

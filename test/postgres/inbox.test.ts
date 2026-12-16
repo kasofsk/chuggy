@@ -1,13 +1,3 @@
-/**
- * The inbox against a real server: the union its two sources make, one entry
- * per ticket, walked by its cursor under one count. The phases and the open
- * actions are the store's own reads, so they are seeded rows.
- *
- * A PAGE IS A FIXED NUMBER OF STATEMENTS. A hundred entries are read in as many
- * statements as one, and none of them correlates a subquery on an outer row's
- * partition: one that did would be re-run for every row of the project.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -39,7 +29,6 @@ const subject = postgresReadHarness();
 const reader = asPrincipal("inbox-reader");
 const dispatcher = new Set<ProjectAccessKind>(["Read", "DispatchTicket"]);
 
-/** One ticket a case seeds: its phase, the entry dating it, and whether an action is open on it. */
 interface InboxSeeded {
   readonly ticket: number;
   readonly phase: string;
@@ -47,7 +36,6 @@ interface InboxSeeded {
   readonly action?: boolean;
 }
 
-/** A project holding `tickets`, each dated by an entry of its own. */
 async function inboxProject(
   label: string,
   tickets: readonly InboxSeeded[],
@@ -79,7 +67,6 @@ async function inboxProject(
   return partition;
 }
 
-/** Every ticket the latest-executions read was asked for, each answered with a run. */
 function inboxLatest(): {
   readonly reads: Pick<OperationalReadStore, "ticketLatestExecutions">;
   readonly asked: number[];
@@ -107,7 +94,6 @@ interface InboxOver {
   readonly latest?: Pick<OperationalReadStore, "ticketLatestExecutions">;
 }
 
-/** The inbox of `partition` read by `reader` under `over`. */
 function inboxOf(partition: Partition, over: InboxOver = {}) {
   const access = memoryProjectAccess();
   access.grant({
@@ -128,7 +114,6 @@ function inboxOf(partition: Partition, over: InboxOver = {}) {
   };
 }
 
-/** Every page of a walk `limit` at a time: the tickets each answered, its count, and whether it said there was more. */
 async function inboxWalked(
   read: (query: ProjectInboxQuery) => Promise<ProjectInboxPage>,
   limit: number,
@@ -151,11 +136,6 @@ async function inboxWalked(
   throw new Error("inbox case: a walk did not end");
 }
 
-/**
- * Six tickets, newest activity last: 1 escalated with an action open, 2 past
- * the section with an action open, 3 and 4 pending with nothing on them,
- * 5 escalated alone, 6 working with nothing on it.
- */
 const inboxUnion: readonly InboxSeeded[] = [
   { ticket: 1, phase: "Escalated", seq: 1, action: true },
   { ticket: 2, phase: "Finalization", seq: 2, action: true },
@@ -209,7 +189,6 @@ test("another project's tickets and actions are never in the inbox", async () =>
   assert.equal((await inboxOf(theirs)({ limit: 10 })).count, 3);
 });
 
-/** The statements a pool and the clients it lends run, as `pg` is handed each. */
 function inboxPoolHeard(pool: pg.Pool): {
   readonly pool: pg.Pool;
   readonly heard: string[];

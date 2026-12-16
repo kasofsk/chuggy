@@ -1,16 +1,3 @@
-/**
- * The preferences page and the account menu at a phone's width. The page is
- * drawn alone under the link back to the settings' index with its Appearance
- * section, and a choice made on it is applied to the document; a theme
- * chosen there, at the phone's width and the desk's, repaints the page with
- * no sideways scroll, every control the touch height on the phone; the menu
- * opened from the bar names the stub's member and holds Settings, Preferences
- * and Sign out. Neither scrolls the page sideways, and every control of each
- * is at least the touch height. The shell around the page is not this page's,
- * so the touch height is held under the page's own section column, and in
- * the menu and on its trigger.
- */
-
 import type { Page } from "@playwright/test";
 
 import { builtInThemes } from "../../../../src/contract/appearance.ts";
@@ -41,8 +28,6 @@ const projectRoot = `/${stubApiTenant}/${stubApiProject}`;
 const choicePath = "/api/v1/appearance/choice";
 const appearancePath = `/api/v1/tenants/${stubApiTenant}/projects/${stubApiProject}/appearance`;
 
-/** The reader's global choice kept as the server keeps it, and the project,
- * which names no theme of its own, resolved from it. */
 async function preferencesChoiceKept(page: Page): Promise<void> {
   let chosen: ThemeChoice | undefined;
   const themeOf = (choice: ThemeChoice): ThemeDocument => {
@@ -73,7 +58,6 @@ async function preferencesChoiceKept(page: Page): Promise<void> {
   });
 }
 
-/** A hex colour as a computed style says it. */
 function preferencesRgb(hex: string): string {
   const [red, green, blue] = [1, 3, 5].map((start) =>
     Number.parseInt(hex.slice(start, start + 2), 16),

@@ -35,15 +35,6 @@ vi.mock("@tanstack/react-router", () => ({
   useParams: () => ({ ...projectPartition, ticket: "11" }),
 }));
 
-/**
- * The Now card over a ticket whose work is running.
- *
- * The card is read at a glance, so what it must not get wrong is which step
- * is running in which cycle, and the one thing the run is doing now: the call
- * still out, or else its newest note. Its transcript is the run page's, which
- * the card links to and never reads the prompt for.
- */
-
 runPageEachCase();
 
 afterEach(() => {
@@ -80,7 +71,6 @@ function toolResult(id: string): string {
   });
 }
 
-/** Six notes, a call answered between them, and a second call still out. */
 const recorded: Record<number, string> = {
   1: assistantLine("First note"),
   2: assistantLine("Second note"),
@@ -119,11 +109,6 @@ function nowCard(): HTMLElement {
   return screen.getByRole("region", { name: "Now" });
 }
 
-/**
- * The parts of the card's notice line that each wrap whole, after asserting
- * nothing but a space stands between them: a line can then break only before
- * a part, and every part but the first opens with its dot.
- */
 function nowLineParts(): readonly string[] {
   const line = nowCard().querySelector(".notice-inline");
   const parts = [...(line?.querySelectorAll(".whitespace-nowrap") ?? [])]
@@ -135,7 +120,6 @@ function nowLineParts(): readonly string[] {
   return parts;
 }
 
-/** How many times the execution's own read was asked. */
 function executionReads(reads: readonly string[]): number {
   return reads.filter((url) => url.endsWith("/executions/e1")).length;
 }
@@ -172,8 +156,6 @@ test("a run with no call out says the newest thing it said", async () => {
   );
 });
 
-/** A command writes no transcript, so there is nothing it is doing to name
- * — only that it is running. */
 test("a stage with no transcript says it is running, and reads none", async () => {
   const drawn = await runPageDrawn(
     runningRun(runEvidenceOf(0, { transcript: undefined })),
@@ -186,7 +168,6 @@ test("a stage with no transcript says it is running, and reads none", async () =
   expect(transcriptReads(drawn.reads)).toEqual([]);
 });
 
-/** What a time drawn in a part of the page says: the run's, and its wait. */
 function runTimeIn(part: Element | null): readonly unknown[] {
   return [
     part?.querySelector(".ticket-run-time-main")?.textContent,
@@ -252,7 +233,6 @@ test("a step whose run nothing has taken says it waits, and for how long", async
   ).toEqual(["Waiting", "25m"]);
 });
 
-/** The reader's own run, routed to runners, its worker not begun, carrying what the server answers it waits on of their runners. */
 function ownRunSummary(
   over: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -266,7 +246,6 @@ function ownRunSummary(
   });
 }
 
-/** The reader's own run starting, its own read answering as `read` does at the moment it is asked. */
 function ownRunStarting(
   read: () => Record<string, unknown>,
   over: Record<string, unknown> = {},
@@ -279,7 +258,6 @@ function ownRunStarting(
   };
 }
 
-/** The reader's own run starting, read the same every time it is asked. */
 function ownRunAnswered(over: Record<string, unknown>): RunPageServed {
   return ownRunStarting(() => ownRunSummary(over), over);
 }
@@ -321,7 +299,6 @@ test("the reader's own run waiting on live runners short of memory says how much
   ).toMatch(/\/settings\/workspace\/runner$/u);
 });
 
-/** Another member's run, routed to runners, its worker not begun, carrying what the server answers of it. */
 function otherRunAnswered(over: Record<string, unknown>): RunPageServed {
   const summary = () => ownRunSummary({ mine: false, ...over });
   return {
@@ -350,7 +327,6 @@ test("the reader's own run the server answers no wait for says nothing of a runn
   expect(nowCard().textContent).not.toContain("Waiting on your");
 });
 
-/** No frame says a runner polled, so the run is read again on the clock while it has not begun. */
 test("the reader's own run that has not begun is read again on the clock, and says what the server answers now", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
@@ -452,12 +428,6 @@ function stillRunning(batch: number): string {
   });
 }
 
-/**
- * A card opened while the run waits on a long command. The run has written
- * nothing since but that the command is still running, a batch at a time, so
- * the newest batches the card reads draw nothing, and what the run last said
- * and the call it is waiting on are beneath them.
- */
 test("a card opened while a long command runs reads back to what the run last said", async () => {
   const page = (from: number, said: boolean): Record<string, unknown> =>
     runTranscriptPage(

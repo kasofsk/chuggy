@@ -57,10 +57,8 @@ import {
 
 const member = asPrincipal("https://issuer.invalid#a-member");
 
-/** A member who may still read every project on their allowlist. */
 const everyProject = () => Promise.resolve(true);
 
-/** A project's count where nothing waits in it. */
 const nothingWaits = { waiting: 0, waitingTruncated: false } as const;
 const other = asPrincipal("https://issuer.invalid#another-member");
 
@@ -79,12 +77,10 @@ after(async () => {
   await harness.close();
 });
 
-/** A project in a tenant of its own, which is what makes the tenant a row. */
 async function project(label: string): Promise<Partition> {
   return postgresHarnessProject(harness.store, label);
 }
 
-/** One more project in `tenant`. */
 async function projectIn(tenant: TenantId, label: string): Promise<Partition> {
   return postgresHarnessProject(harness.store, label, {
     tenant,
@@ -105,7 +101,6 @@ function registration(
   };
 }
 
-/** The `count`th client a case registers in `tenant`, which sorts in the order it was registered. */
 function clientNumbered(tenant: TenantId, count: number): string {
   return `client-${tenant}-${String(count).padStart(2, "0")}`;
 }
@@ -136,12 +131,6 @@ test("a member registers runners in a tenant up to their bound, read oldest firs
   );
 });
 
-/**
- * The first registration is held open at its commit, so the second is made
- * while the member's last room is taken and not yet committed: it waits on the
- * member's lock and then counts that runner, where without the lock it would
- * count one fewer and write past the bound.
- */
 test("a registration made while another for the same member is still open waits for it and counts it", async () => {
   const { tenant } = await project("runner-race");
   const runners = postgresPersonalRunnerRegistry(api);
@@ -369,13 +358,11 @@ test("each runner is read with the runner its own registration's newest poll nam
   );
 });
 
-/** A member of their own, in a tenant of its own, whose account no other case plants. */
 async function pausedKey(label: string): Promise<PersonalRunnerKey> {
   const { tenant } = await project(label);
   return { tenant, owner: asPrincipal(`https://issuer.invalid#${tenant}`) };
 }
 
-/** One more of the member's runners, its client numbered `count`, as `polled` left it, by its principal. */
 async function pausedRunner(
   key: PersonalRunnerKey,
   count: number,
@@ -389,7 +376,6 @@ async function pausedRunner(
   return registered.principal;
 }
 
-/** A limit of each credential `ends` names on the member's Claude, each ending that many seconds from now, replacing what it held. */
 async function claudeLimited(
   key: PersonalRunnerKey,
   ends: Readonly<Record<string, number>>,
@@ -403,7 +389,6 @@ async function claudeLimited(
   });
 }
 
-/** Each agent the member's read answers paused, with the minutes from now until its pause ends, to the nearest. */
 async function pausedMinutes(
   key: PersonalRunnerKey,
 ): Promise<readonly (readonly [string, number])[] | undefined> {

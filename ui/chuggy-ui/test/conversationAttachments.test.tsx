@@ -1,14 +1,3 @@
-/**
- * An image pasted into the composer, or picked with its paperclip: held over
- * the box as the bytes given, drawn from a `data:` URI of them, removable,
- * bounded in the box, handed up with the text at a press and handed back with
- * it where the page kept the message — and nothing of it on a surface that
- * takes no images.
- *
- * jsdom's file input fires a change at every pick, so the picker is given the
- * browser's own rule: a pick of what the input already holds fires none.
- */
-
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -59,8 +48,6 @@ function pasted(...files: readonly File[]): void {
   fireEvent.paste(box(), { clipboardData: { files, types: ["Files"] } });
 }
 
-/** Picks `files` through the paperclip's input as a browser does, which fires
- * no change for a pick of what the input already holds. */
 function picked(...files: readonly File[]): void {
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (input === null) throw new Error("no picker is drawn");

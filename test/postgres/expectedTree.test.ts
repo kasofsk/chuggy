@@ -1,12 +1,3 @@
-/**
- * A task whose bundle pinned the tree it was to be evaluated at settles only on
- * a report naming that tree, through either door a report arrives at. Any other
- * report is the runner not having run the work: the execution is blocked with
- * the reason that says so, and the manifest it sent is retained nowhere. A task
- * whose bundle pinned no tree, and a report from a release that cannot name
- * one, are settled as they always were.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { after, test } from "node:test";
@@ -39,7 +30,6 @@ after(async () => {
 
 const expected = "e".repeat(40);
 
-/** A task placed on its attempt, its bundle pinning `tree` as the tree to evaluate where one is named. */
 async function placed(label: string, tree: string | undefined) {
   const project = await schedulerProject(rig, label);
   await rig.store.registerSpawn(
@@ -72,7 +62,6 @@ async function placed(label: string, tree: string | undefined) {
   return (await schedulerPlacedAttempt(rig, project, label)).attempt;
 }
 
-/** A report sealed by the acceptance a real ingress applies, naming `evaluatedTree` where one is given. */
 function reporting(
   attempt: Awaited<ReturnType<typeof placed>>,
   evaluatedTree: string | undefined,
@@ -101,7 +90,6 @@ function reporting(
   return { ...attempt, manifest: accepted.manifest };
 }
 
-/** The doors a report arrives at, each given the report to settle. */
 const doors = [
   [
     "the scheduler's own store",
@@ -117,7 +105,6 @@ const doors = [
   ],
 ] as const;
 
-/** What the execution and its retained manifests say after a report. */
 async function settledAs(attempt: Awaited<ReturnType<typeof placed>>) {
   const [execution] = await rig.harness.query(
     `SELECT status,outcome,blocked_reason FROM execution

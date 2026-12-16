@@ -1,18 +1,3 @@
-/**
- * What reaches the document from a text written to get something into it.
- *
- * The text a report draws is a model's, written after reading pages nobody
- * chose, so every element, attribute, class and address the report can be made
- * to draw is held to a list here: the elements the report draws on purpose,
- * the attributes they carry, the classes this console's sheets name, and an
- * address a member could be sent to. Anything else in the document is a
- * finding, whatever it would have done.
- *
- * Each payload is drawn whole, at every moment of being written with prose on
- * either side of it, and as one line of a note; a seeded soup of the same
- * marks is drawn after them; and code is audited once it has its colours.
- */
-
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import type { ReactNode } from "react";
@@ -48,11 +33,8 @@ const addressAllowedPattern = /^(?:https?:\/\/|mailto:)/iu;
 const forbidden =
   "style, script, img, iframe, object, embed, link, base, form, meta, video, audio, source";
 
-/** The schemes a link may be read as going to, the last being what an
- * address that parses as none is given. */
 const protocolsAllowed = ["http:", "https:", "mailto:", ":"];
 
-/** What is wrong with a link: where it goes, or how it is opened. */
 function auditLink(element: Element): readonly string[] {
   if (!(element instanceof HTMLAnchorElement)) return [];
   const href = element.getAttribute("href") ?? "";
@@ -67,7 +49,6 @@ function auditLink(element: Element): readonly string[] {
   ];
 }
 
-/** What is wrong with one element, by the lists above. */
 function auditElement(element: Element): readonly string[] {
   const tag = element.tagName.toLowerCase();
   const names = Array.from(element.attributes, (attribute) => attribute.name);
@@ -85,7 +66,6 @@ function auditElement(element: Element): readonly string[] {
   ];
 }
 
-/** Everything wrong with what a text was drawn as, each said with the text. */
 function audit(root: Element | null, source: string): readonly string[] {
   if (root === null) return [];
   const findings = [root, ...Array.from(root.querySelectorAll("*"))].flatMap(
@@ -388,7 +368,6 @@ const soup: readonly string[] = [
   "#",
 ];
 
-/** A generator of numbers below one that is the same on every run. */
 function seeded(seed: number): () => number {
   let state = seed;
   return () => {

@@ -1,22 +1,3 @@
-/**
- * The administrative command that records which tenant claimed a forge app on
- * an account.
- *
- * IT CONNECTS AS THE BOUNDARY OWNER, and nothing proves the account is the
- * tenant's but the operator running it: the route that claims over the API
- * claims only what a person's own authorization proves they own, and this
- * command is for a tenant with no administrator to authorize.
- *
- * THE ISSUER VARIABLE IS THE SERVER'S OWN, for the reason
- * `provisionProjectAccess.ts` names: the audited authority is derived by the
- * function the API derives its own with, from the issuer the API validates.
- *
- * IT IS REPLAYABLE AND IT NEVER TAKES AN ACCOUNT AWAY. Running it twice on the
- * same claim reports `AlreadyRecorded`, a reinstall moves the claim onto the
- * new installation, and another tenant's claim on the same account is its own
- * row and is left as it stands.
- */
-
 import { postgresPool } from "../adapters/postgres/pool.ts";
 import { postgresForgeInstallationRecording } from "../adapters/postgres/forgeInstallation.ts";
 import { memberAuthority } from "../interpreter/projectAccess.ts";
@@ -48,7 +29,6 @@ function requiredEnvironment(name: string): string {
   return value;
 }
 
-/** The claim the variables name, every identity in it narrowed before a connection is opened. */
 function provisionClaim(): ForgeInstallationClaim {
   return {
     forge: asForgeId(requiredEnvironment(forgeVariable)),
@@ -68,7 +48,6 @@ function provisionClaim(): ForgeInstallationClaim {
   };
 }
 
-/** What one claim is reported as, naming the account rather than the installation it points at. */
 function provisionClaimText(claim: ForgeInstallationClaim): string {
   return `${claim.forge}/${claim.app} on ${claim.account} for ${claim.tenant}`;
 }

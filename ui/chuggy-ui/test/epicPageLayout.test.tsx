@@ -1,9 +1,3 @@
-/**
- * One epic's page as a layout: the header with its summary, its bar, its
- * notes and its actions, the four tabs and what each draws, and every read
- * made once by the layout so a tab switch reads nothing again.
- */
-
 import {
   act,
   cleanup,
@@ -166,7 +160,6 @@ test("an archived epic offers no new ticket", async () => {
   );
 });
 
-/** The header's ⋯ menu, opened as a keyboard opens it. */
 async function menuOpened(): Promise<HTMLElement> {
   await turned(() => {
     fireEvent.keyDown(
@@ -285,7 +278,6 @@ function memberRows(): readonly HTMLElement[] {
   ];
 }
 
-/** The row whose title links to the ticket. */
 function memberRow(ticket: number): HTMLElement {
   const row = memberRows().find(
     (drawn) =>

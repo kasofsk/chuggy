@@ -1,15 +1,3 @@
-/**
- * The lane a session's live events cross between the worker plane, which is
- * handed them, and the API process holding the sockets they are read on:
- * PostgreSQL notifications on one channel, each carrying one event.
- *
- * A notification nobody is listening for is gone, which is all a live event is
- * owed. Two boundaries publish on the channel, `publish_session_live` for a
- * runner's events and `stop_thread_turn` for the end a member's stop gives a
- * turn's stream, and the listener here names it in full, because a name
- * assembled at run time is one `check-queries` cannot read.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 import { z } from "zod";
@@ -32,14 +20,8 @@ import {
   type PostgresListenerLimits,
 } from "./listener.ts";
 
-/** The heaviest payload PostgreSQL carries on a notification, which it refuses one byte past. */
 export const sessionLivePayloadBytesMax = 7_999;
 
-/**
- * One event on the channel. `ordinal` is the event's place in its post, and is
- * there because PostgreSQL delivers one of any payloads a transaction sends
- * twice: with it, no two events of one post are the same payload.
- */
 const sessionLivePayloadSchema = z.strictObject({
   tenant: z.string(),
   project: z.string(),
@@ -49,7 +31,6 @@ const sessionLivePayloadSchema = z.strictObject({
   event: threadLiveEventDataSchema.shape.event,
 });
 
-/** What a notification's payload carries, or nothing when it is not one event this lane publishes. */
 export function sessionLiveCarried(
   payload: string,
 ): ThreadLiveCarried | undefined {
@@ -69,20 +50,10 @@ export function sessionLiveCarried(
   }
 }
 
-/** What an operator is told of events too heavy for the channel, with how many there have been. */
 export interface SessionLivePublishReport {
   dropped(droppedTotal: number): void;
 }
 
-/**
- * Publishes one post's events in one statement, in the order they were handed
- * over, through the boundary that publishes what was written of a turn only
- * while the session holds that turn claimed: of a post for any other turn,
- * only the end of its stream is carried, and the post is answered `Unheld`.
- * An event whose payload the channel cannot carry is left out and counted,
- * and the report hears of the first and then of each doubling, so a session
- * that sends nothing else cannot fill a log.
- */
 export function postgresSessionLivePublisher(
   pool: pg.Pool,
   report: SessionLivePublishReport,
@@ -122,7 +93,6 @@ export function postgresSessionLivePublisher(
   };
 }
 
-/** The API's own listening connection, each payload the hub answers for read strictly before the hub hears of it. */
 export function postgresSessionLiveLane(
   url: string,
   limits: PostgresListenerLimits = postgresListenerLimitsDefault,

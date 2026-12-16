@@ -1,38 +1,4 @@
 #!/bin/sh
-# Regenerates the golden corpus from the model. NOT A GATE — it writes.
-#
-# The corpus is committed and this is the only thing that writes it: the gate
-# that checks the implementation against it replays and never regenerates,
-# because a job that can rewrite its own expected output is not a check.
-#
-# WHAT IS NORMALISED. Quint writes a top-level `#meta` carrying a wall-clock
-# `timestamp` and a `description` containing the run date; both change on every
-# run and neither says anything about the trace, so both are dropped and the
-# deterministic fields kept. The per-state `#meta` is a state index, derived
-# from the trace rather than from the clock, and is kept.
-#
-# IT LEAVES THE CORPUS IN THE FORMATTER'S SHAPE, with the local prettier this
-# tree pins: `test/golden/` is not in `.prettierignore` and `check-source.sh`
-# holds the whole tree to `prettier --check`, so an unformatted regeneration
-# leaves the tree red. That binary's absence is a could-not-run.
-#
-# EVERY GOLDEN IS REPRODUCIBLE FROM ITS MANIFEST ROW, which is what makes the
-# corpus reviewable rather than magic: instance, seed, sample budget, step
-# bound, and the invariant used to aim the search. `--n-threads=1` is pinned so
-# determinism does not depend on how many cores the machine has.
-#
-# HOW A TRACE IS AIMED. Most of this machine's step labels never come up in a
-# random walk, so a golden that must contain a label asks quint to refute "this
-# label never occurs" and keeps the counterexample. The model is not modified
-# and the pipeline is the one the untargeted traces use; the aiming is a flag,
-# recorded in the row beside the seed. A row with no invariant is an ordinary
-# walk.
-#
-# Usage:
-#   .chug/tasks/emit-goldens.sh              regenerate every row
-#   .chug/tasks/emit-goldens.sh <name>...    regenerate the named rows only
-#
-# Exits 0 on success, 1 when a row did not reproduce, 2 when it could not run.
 set -eu
 export LC_ALL=C
 
@@ -82,8 +48,6 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-# The manifest is JSON and this is shell, so node reads it and prints one
-# tab-separated row per golden.
 if ! node -e '
 const rows = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).goldens
 for (const r of rows) {
@@ -133,9 +97,6 @@ while IFS="$(printf '\t')" read -r name source module stepname seed samples step
 	set +f
 	set -e
 
-	# An aimed row must find its counterexample, which quint reports as 1; an
-	# unaimed row must complete, which it reports as 0. Either way the run has
-	# to have written a trace.
 	if [ -n "$invariant" ] && [ "$rc" -ne 1 ]; then
 		echo "emit-goldens: FAILED — $name: the invariant was not refuted (rc=$rc)"
 		echo "emit-goldens:   its aim is: $invariant"
@@ -185,14 +146,11 @@ if [ "$emitted" -eq 0 ] && [ -n "$wanted" ]; then
 	exit 2
 fi
 
-# One pass over what this run wrote, rather than over the directory: a row the
-# caller did not name must not be rewritten behind their back.
 formatted=1
 if [ -s "$work/targets" ]; then
 	set -f
 	IFS='
 '
-	# shellcheck disable=SC2046 # the target list is newline-separated by construction
 	set -- $(cat "$work/targets")
 	unset IFS
 	set +f

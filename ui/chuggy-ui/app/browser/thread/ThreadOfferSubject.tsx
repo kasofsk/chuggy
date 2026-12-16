@@ -1,18 +1,3 @@
-/**
- * What an offer's card says of its subject once the card has read it: the
- * draft a release would release, or the ticket a revocation would end.
- *
- * A release names the draft by its title, linked to the ticket's page, then
- * its intent folded and the settings a release runs under: the configuration,
- * the catalog's work and plan where it is a catalog, whether the program runs
- * all of that plan, the dependencies, where the work lands, the brief's checks,
- * and a mark where the draft overrides its configuration. A revocation names
- * the ticket, its phase and its intent.
- *
- * What is drawn is the subject as the card last read it, which is the version
- * offered only while the card stands open.
- */
-
 import { useId } from "react";
 import type { ReactNode } from "react";
 
@@ -47,7 +32,6 @@ import { TicketReference } from "../ui/TicketReference.tsx";
 
 import "./threadOffer.css";
 
-/** The subject's title as the card's heading, followed to its ticket. */
 function ThreadOfferSubjectTitle(props: {
   readonly ticket: number;
   readonly title: string | undefined;
@@ -72,7 +56,6 @@ function ThreadOfferSubjectIntent(props: {
   );
 }
 
-/** The canonical text of the draft's configuration, once it is read. */
 function useDraftCanonical(
   partition: PartitionIdentity,
   draft: DraftResponse,
@@ -83,8 +66,6 @@ function useDraftCanonical(
   return state.state === "Ready" ? state.value.canonical : undefined;
 }
 
-/** The catalog's work and plan the draft selects, and whether its program
- * runs all of that plan, once its configuration is read. */
 function ThreadOfferDraftPlan(props: {
   readonly partition: PartitionIdentity;
   readonly draft: DraftResponse;
@@ -135,8 +116,6 @@ function ThreadOfferDraftPlan(props: {
   );
 }
 
-/** Where the work lands: the brief's finalization, or where it names none, the
- * finalization of the finalizer the draft selects from its catalog. */
 function ThreadOfferDraftLanding(props: {
   readonly partition: PartitionIdentity;
   readonly draft: DraftResponse;

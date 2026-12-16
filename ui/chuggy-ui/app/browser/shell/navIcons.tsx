@@ -1,13 +1,7 @@
-/**
- * Each primary place's glyph, and More's, drawn beside its name in the bar
- * and above it in a phone's. They are lucide's, as chuggernaut draws its own.
- */
-
 import type { ReactNode } from "react";
 
 import type { NavEntryId } from "../../core/shellNav.ts";
 
-/** What a glyph is drawn for: a primary place, or More on a phone's bar. */
 export type NavIconId = NavEntryId | "more";
 
 const navIconPaths: Readonly<Record<NavIconId, ReactNode>> = {

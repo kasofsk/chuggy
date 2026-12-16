@@ -1,9 +1,3 @@
-/**
- * What stands ahead of a run's thread: the prompt the run was handed, as the
- * first message on the member's side, and the read of the batches below the
- * ones the page holds.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -13,14 +7,11 @@ import type { RunPrompt } from "../../core/runConfiguration.ts";
 import { Button } from "../ui/Button.tsx";
 import { MarkdownReport } from "../ui/MarkdownReport.tsx";
 
-/** An earlier read the page can make, and whether one is already out. */
 export interface ConversationEarlierProps {
   readonly busy: boolean;
   readonly onRead: () => void;
 }
 
-/** Folded to its opening lines, because a prompt is pages long and the thread
- * under it is what a reader came for. */
 function ConversationPromptKept(props: { readonly text: string }): ReactNode {
   const text = useCopyText();
   const [full, setFull] = useState(false);

@@ -1,10 +1,3 @@
-/**
- * Standing and the queue, read from a real PostgreSQL as the finalizer: the
- * landings since a stack's tip are the promoted attempts that followed it, in
- * order, each at the commit its ticket was accepted at; and the entries are the
- * ranked tickets of the one reference asked.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -40,7 +33,6 @@ after(async () => {
   await rig.close();
 });
 
-/** The stack row of `project`'s ticket over `beneath`, built on `tip`. */
 async function stackedOn(
   project: FinalizerProject,
   tip: string,
@@ -250,7 +242,6 @@ test("a reference other than the one asked is not in the queue", async () => {
   assert.equal((await asked("elsewhere")).length, 0);
 });
 
-/** A ticket's landing by a proposal from a branch of its own into the default, opened at `onto` and merged at `merged` where it was. */
 async function proposedLanding(
   subject: Awaited<ReturnType<typeof stackedSubject>>,
   label: string,
@@ -361,7 +352,6 @@ test("a proposal's stack stops standing when something else lands on its base be
   );
 });
 
-/** What the two doors over a stack's landings answer for `project`'s first cycle stacked on `tip`. */
 async function landingDoors(
   project: FinalizerProject,
   tip: string,
@@ -385,7 +375,6 @@ async function landingDoors(
   };
 }
 
-/** A merge reading that found the proposal merged, as one merged by anyone but the finalizer concludes. */
 const queueMerged = { reading: "Accepted", status: "Merged" } as const;
 
 test("a proposal merged through the forge's merge queue lands at the commit its reading names, and a landing chained on it follows", async () => {

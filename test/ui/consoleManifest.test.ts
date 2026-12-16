@@ -1,12 +1,3 @@
-/**
- * The console's web app manifest against the files it names: every icon is in
- * `public/` at the size it declares, and the colours are the page's own.
- *
- * A browser that cannot fetch an icon, or reads a size the file is not, drops
- * the icon without a word, and a console with no usable icon is not offered
- * for install.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -32,20 +23,17 @@ const manifest = JSON.parse(
   icons: readonly ManifestIcon[];
 };
 
-/** Width and height from a PNG's header chunk, which leads every PNG. */
 function consoleManifestPngSize(bytes: Buffer): string {
   assert.equal(bytes.subarray(1, 4).toString("latin1"), "PNG");
   assert.equal(bytes.subarray(12, 16).toString("latin1"), "IHDR");
   return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
 }
 
-/** The document, with its whitespace collapsed so a tag reads the same however it is wrapped. */
 const markup = readFileSync(new URL("index.html", consoleRoot), "utf8").replace(
   /\s+/gu,
   " ",
 );
 
-/** The page colour, light then dark, as `tokens.css` states it. */
 function consoleManifestSurface(): { light: string; dark: string } {
   const tokens = readFileSync(
     new URL("app/styles/tokens.css", consoleRoot),

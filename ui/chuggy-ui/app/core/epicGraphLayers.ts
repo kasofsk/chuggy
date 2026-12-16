@@ -1,15 +1,3 @@
-/**
- * An epic's graph in layers, as the Graph tab draws it: each ticket shown on
- * the layer of the longest path to it, each layer ordered by standing and
- * then number, what each ticket waits on and what waits on it in the order
- * they are placed, the longest chain of unfinished tickets, the goal every
- * other member leads to where there is one, and the edges left once every
- * edge another path already implies is dropped.
- *
- * The graph is not guaranteed acyclic, so every walk skips a ticket already
- * on its own stack, and so ends.
- */
-
 import type { EpicGraphResponse } from "../../../../src/contract/responses.ts";
 import {
   epicGraphAdjacency,
@@ -20,27 +8,17 @@ import type { EpicGraphEdgeShown, EpicGraphTicket } from "./epicGraph.ts";
 import type { TicketStateStanding } from "./ticketHeader.ts";
 
 export interface EpicGraphLayered {
-  /** Every ticket the graph names, shown or left out. */
   readonly tickets: ReadonlyMap<number, EpicGraphTicket>;
-  /** The tickets shown, first layer first, each in its order. */
   readonly layers: readonly (readonly EpicGraphTicket[])[];
-  /** Each shown ticket's layer, counted from one. */
   readonly layerOf: ReadonlyMap<number, number>;
-  /** What each shown ticket waits on, in the order they are placed. */
   readonly dependsOn: ReadonlyMap<number, readonly number[]>;
-  /** What waits on each shown ticket, in the order they are placed. */
   readonly blocks: ReadonlyMap<number, readonly number[]>;
-  /** The longest chain of unfinished tickets, what is waited on first. */
   readonly chain: readonly number[];
   readonly goal: number | undefined;
-  /** The edges between tickets shown, each once. */
   readonly edges: readonly EpicGraphEdgeShown[];
-  /** The edges no other path between the same two tickets implies. */
   readonly reduced: readonly EpicGraphEdgeShown[];
 }
 
-/** Where a standing sorts within a layer: what is finished, what is moving,
- * what may start, what may not, and the rest. */
 export function epicGraphLayersStandingRank(
   standing: TicketStateStanding,
 ): number {
@@ -66,9 +44,6 @@ function epicGraphLayersFinished(standing: TicketStateStanding): boolean {
   return standing === "Done" || standing === "Revoked";
 }
 
-/** Each ticket's layer: one past the deepest of what it waits on, a
- * dependency already on the walk's stack skipped. The recursion is bounded by
- * the tickets given, since a ticket is entered at most once. */
 function epicGraphLayersDepthOf(
   shown: readonly number[],
   waitsOn: ReadonlyMap<number, readonly number[]>,
@@ -91,8 +66,6 @@ function epicGraphLayersDepthOf(
   return depth;
 }
 
-/** Whether one chain is to be preferred to another: longer, and between two
- * as long, the one with the lower number at the first place they differ. */
 function epicGraphLayersChainBetter(
   chain: readonly number[],
   than: readonly number[],
@@ -105,9 +78,6 @@ function epicGraphLayersChainBetter(
   return false;
 }
 
-/** The longest chain of unfinished tickets along what waits on what. Each
- * ticket is entered once and its best chain onward kept, which only ever
- * holds tickets already finished with, so no chain names a ticket twice. */
 function epicGraphLayersChainOf(
   shown: readonly number[],
   unfinished: ReadonlySet<number>,
@@ -141,8 +111,6 @@ function epicGraphLayersChainOf(
   return longest;
 }
 
-/** The edges with each dropped that the edges still kept join another way,
- * weighed one at a time against what is kept, so a cycle stays joined. */
 export function epicGraphLayersReducedOf(
   edges: readonly EpicGraphEdgeShown[],
 ): readonly EpicGraphEdgeShown[] {
@@ -158,8 +126,6 @@ export function epicGraphLayersReducedOf(
   return edges.filter((edge) => kept.has(edge));
 }
 
-/** The ticket alone on the last layer, where it is a member and every other
- * member is among what it waits on, all the way along. */
 function epicGraphLayersGoalOf(
   layers: readonly (readonly EpicGraphTicket[])[],
   waitsOn: ReadonlyMap<number, readonly number[]>,
@@ -203,11 +169,6 @@ function epicGraphLayersPortsOf(
   );
 }
 
-/**
- * The graph in layers, with the tickets outside the epic or without them,
- * each ticket the one `epicGraphTicketsOf` holds. A ticket named twice is
- * placed once, and an edge into a ticket not shown is left out.
- */
 export function epicGraphLayeredOf(
   graph: EpicGraphResponse,
   tickets: ReadonlyMap<number, EpicGraphTicket>,
@@ -255,7 +216,6 @@ export function epicGraphLayeredOf(
   };
 }
 
-/** A title split at its first `: `, the part before it a kicker. */
 export interface EpicGraphTitled {
   readonly kicker: string | undefined;
   readonly rest: string;
@@ -268,8 +228,6 @@ export function epicGraphTitledOf(title: string): EpicGraphTitled {
     : { kicker: title.slice(0, at), rest: title.slice(at + 2) };
 }
 
-/** The kickers too common to tell cards apart: each carried by more than half
- * of the tickets given. */
 export function epicGraphKickersCommonOf(
   titles: readonly (string | undefined)[],
 ): ReadonlySet<string> {

@@ -1,12 +1,3 @@
-/**
- * A draft a creation's submit left held, and each way the submit after it
- * ends.
- *
- * Every case drives one submit after another over a door that holds the
- * draft's version fence and decides its releases, and compares what a submit
- * sent, the whole of what it said, and what it left held for the next.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpBasePath } from "../../../src/contract/http.ts";
@@ -53,11 +44,6 @@ function saying(intent: string): Body {
 
 const changed = saying("ship that");
 
-/**
- * One request as a case compares it: a revision by the version it was fenced
- * at and the intent it wrote, a release by its identity and the version it
- * named.
- */
 function line(one: Sent): string {
   const said = `${one.method} ${one.path.slice(partitionBase.length)}`;
   if (one.method === "PUT") {
@@ -75,12 +61,10 @@ function line(one: Sent): string {
   return `${said} ${release.operation} at ${String(release.mutation.authoringVersion)}`;
 }
 
-/** A run of the same request is one line: a poll repeats until it is answered. */
 function lines(sent: readonly Sent[]): readonly string[] {
   return sent.map(line).filter((said, at, all) => said !== all[at - 1]);
 }
 
-/** What a submit left held, by what the next one reads of it. */
 function heldSaid(held: CreationDraftHeld | undefined): unknown {
   if (held === undefined) return undefined;
   return {
@@ -108,10 +92,6 @@ interface Submitted {
   readonly held: unknown;
 }
 
-/**
- * One form's submits over one door, each holding what the one before it
- * handed back and drawing the next operation in turn.
- */
 function creation(
   decide: (nth: number) => string,
   over?: (method: string, path: string, answered: () => Answer) => Answer,
@@ -156,7 +136,6 @@ const fencedOut = "Draft changed since submit";
 const draftRead = "GET /drafts/12";
 const confirmed = "GET ?after=11&limit=1&minimumSequence=42";
 
-/** A release sent under an identity, polled, and its ticket then confirmed. */
 function released(operation: string, version: number): readonly string[] {
   return [
     `POST /operations ${operation} at ${String(version)}`,
@@ -211,10 +190,6 @@ test("a release the actor refuses holds its draft, known unreleased, beside what
   });
 });
 
-/**
- * The fence is the creation's alone: a revision carries none, so a form read
- * again under a project that moved still says what its draft holds.
- */
 test.each([
   ["the body it was written from", first],
   [
@@ -237,7 +212,6 @@ test.each([
   },
 );
 
-/** Each part of what a revision writes, moved alone. */
 const moved: readonly (readonly [string, Body])[] = [
   ["another configuration", { ...first, configurationRevision: "r4" }],
   ["another intent", changed],
@@ -339,8 +313,6 @@ test("a revision whose release is refused is the draft held next, and the same f
   });
 });
 
-/** A release left pending past the console's budget, which the actor carries
- * out once nobody is asking. */
 async function neverLearned(
   form: ReturnType<typeof creation>,
 ): Promise<Submitted> {
@@ -395,7 +367,6 @@ test("a changed form over a ticket already past Pending is not sent to a door th
   expect((await form.submit()).said).toBe("Created 12");
 });
 
-/** The door applies the first revision it is sent and answers it as a fault. */
 function answerLost(): ReturnType<typeof creation> {
   const lost = { count: 0 };
   return creation(ticketRefusedFirst, (method, _path, answered) => {
@@ -512,11 +483,6 @@ test("a held draft read as deleted is let go of, and the next submit creates ano
   expect((await form.submit(changed)).sent[0]).toBe("POST /drafts");
 });
 
-/**
- * The first release is carried out between the read of its draft and the
- * revision of it, which the door takes while the ticket is Pending. The fresh
- * release is then refused by the fence, and the draft is read to say why.
- */
 test("a fresh release fenced out by one that went through in between ends at the ticket", async () => {
   const form = creation(
     (nth) => (nth === 1 ? "Pending" : "Succeeded"),
@@ -552,7 +518,6 @@ test("a fresh release fenced out by one that went through in between ends at the
   });
 });
 
-/** Another writer revises the draft before its first release is decided. */
 function writtenOver(
   over?: Parameters<typeof creation>[1],
 ): ReturnType<typeof creation> {
@@ -645,7 +610,6 @@ const declined: Answer = {
 };
 const notAdmitted = "Refused";
 
-/** One release's ending, by what answers its submission and its polls. */
 const endings: readonly (readonly [
   string,
   string,
@@ -710,12 +674,6 @@ test.each(endings)(
   },
 );
 
-/**
- * The same endings of a second release, of a draft revised after a first.
- * After one the actor refused the draft stands as each ending alone leaves
- * it; after one nobody saw settle, only a refusal the actor settles says the
- * draft is still unreleased.
- */
 test.each(
   (["ConfigurationInvalid", "Pending"] as const).flatMap((before) =>
     endings.map(
@@ -754,9 +712,6 @@ test.each(
   },
 );
 
-/** A release refused over an override, which the form corrects and nothing
- * else: the revision is what decides whether the form changed, so an override
- * left out of it would ask the refused operation again. */
 test("a release refused over an override is released again once the override alone is corrected", async () => {
   const overridden = (setup: string): Body => ({
     ...first,
@@ -818,8 +773,6 @@ test("a release refused over an override is released again once the override alo
   ).toStrictEqual({ worker: { setup: ["npm ci"] } });
 });
 
-/** A draft some other writer made, as a form following it holds it: its
- * body unknown, so a submit always revises it first. */
 function followedHeld(door: TicketDoor): CreationDraftHeld {
   return {
     draft: { ...creationDraft, authoringVersion: door.version },

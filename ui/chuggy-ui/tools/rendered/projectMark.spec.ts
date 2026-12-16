@@ -1,13 +1,3 @@
-/**
- * A project's mark under the served policy, over the tickets list. With an
- * icon the switcher at the desk and the phone's bar draw it, the browser
- * decodes it, and nothing in the bar moves as it arrives: its read is held
- * across a reload, the bar's boxes are taken while the mark's box stands
- * empty and again once the icon is in it, and they are the same. The tab's
- * icon is the project's while it is open. With no icon both draw the
- * initial. zod's probe is the one violation known, as `console.spec.ts` says.
- */
-
 import type { Page } from "@playwright/test";
 
 import {
@@ -31,7 +21,6 @@ const zodProbeViolation = { directive: "script-src", blocked: "eval" };
 const projectRoute = `/${stubApiTenant}/${stubApiProject}/`;
 const iconPath = `/api/v1/tenants/${stubApiTenant}/projects/${stubApiProject}/artifacts/icon-rendered`;
 
-/** A single opaque pixel, which the mark draws over its whole box. */
 const iconPng =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
@@ -77,8 +66,6 @@ function triggerMark(page: Page) {
   return page.locator(".topbar-project button .project-mark");
 }
 
-/** Every box of the bar's first row, in document order, the mark's own box
- * among them and what is drawn inside it not. */
 function barBoxes(page: Page): Promise<readonly string[]> {
   return page.evaluate(() =>
     [...document.querySelectorAll("header.topbar *")]
@@ -92,7 +79,6 @@ function barBoxes(page: Page): Promise<readonly string[]> {
   );
 }
 
-/** The bar's boxes while the icon's read is held, and once it has landed. */
 async function barBoxesAcrossIcon(page: Page): Promise<{
   readonly held: readonly string[];
   readonly landed: readonly string[];

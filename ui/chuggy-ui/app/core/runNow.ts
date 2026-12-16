@@ -1,12 +1,3 @@
-/**
- * What the ticket page's Now card says about the run going now: the attempt it
- * follows, the newest thing the agent said, and the call it is waiting on,
- * each dated by the batch it was recorded in.
- *
- * It reads the items the transcript pane already parsed, so the card and the
- * conversation under it cannot disagree about what the run wrote.
- */
-
 import type {
   ExecutionResponse,
   ExecutionSummary,
@@ -22,13 +13,11 @@ import { executionStarting } from "./ticketLedger.ts";
 
 export type RunNowAttempt = ExecutionResponse["attempts"][number];
 
-/** One thing the agent said, as the one line the card draws it in. */
 export interface RunNowNote {
   readonly text: string;
   readonly at: string | undefined;
 }
 
-/** A call the agent made that no result has answered yet. */
 export interface RunNowCall {
   readonly name: string;
   readonly argument: ConversationArgument;
@@ -44,7 +33,6 @@ export function runNowAttemptLive(attempt: RunNowAttempt): boolean {
   return attempt.state === "Placing" || attempt.state === "Running";
 }
 
-/** The attempt the card follows: the newest one still live, or the newest. */
 export function runNowAttempt(
   execution: ExecutionResponse,
 ): RunNowAttempt | undefined {
@@ -54,7 +42,6 @@ export function runNowAttempt(
   return byNumber.filter(runNowAttemptLive).at(-1) ?? byNumber.at(-1);
 }
 
-/** The card's word for a run that has said nothing yet: whether its worker has begun. */
 export function runNowStatus(execution: ExecutionSummary): Copy {
   return executionStarting(execution)
     ? { id: "ticket-verdict-starting" }
@@ -95,11 +82,6 @@ function runNowBlock(
   }
 }
 
-/**
- * The card's content over what the pane holds. The call in flight is the
- * newest one no result has answered, and only while the attempt is live: a
- * run that ended mid-call is not still waiting on it.
- */
 export function runNowOf(reading: RunTranscriptReading, live: boolean): RunNow {
   const walk: RunNowWalk = { notes: [], calls: new Map() };
   for (const item of reading.items) {

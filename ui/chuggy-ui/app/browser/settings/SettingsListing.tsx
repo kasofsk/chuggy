@@ -1,15 +1,3 @@
-/**
- * A settings page that is a list, as the People page drew the first: a table
- * edge to edge in a card, under the line that counts it and beside that line
- * the action the list has, and one line where the list was cut or cannot be
- * read.
- *
- * Written once so a page drawn in this frame stands as the People page does
- * without being a copy of it. Its table is the primitive's stacked one, drawn
- * to the card's edges, so where the listing is narrow each row is a card of
- * its own.
- */
-
 import { useId } from "react";
 import type { ReactNode } from "react";
 
@@ -29,9 +17,6 @@ export function SettingsListing(props: {
   return <div className="@container grid min-w-0 gap-5">{props.children}</div>;
 }
 
-/** A table under the line that heads it, beside that line the action the
- * table has, and under it the one line saying what the list is where it is
- * not plain from the heading. */
 export function SettingsListingSection(props: {
   readonly heading: string;
   readonly about?: string;
@@ -57,8 +42,6 @@ export function SettingsListingSection(props: {
   );
 }
 
-/** The card a listing's table is drawn in, each row a card of its own on a
- * narrow container. `className` is the caller's sheet's, for its columns. */
 export function SettingsListingStacked<Key extends string>(props: {
   readonly caption: string;
   readonly columns: readonly TableColumn<Key>[];
@@ -81,7 +64,6 @@ export function SettingsListingStacked<Key extends string>(props: {
   );
 }
 
-/** What stands in a cell for a row that holds nothing there. */
 export function SettingsListingNone(): ReactNode {
   const text = useCopyText();
   return (
@@ -92,7 +74,6 @@ export function SettingsListingNone(): ReactNode {
   );
 }
 
-/** The line under a list the plane cut short. */
 export function SettingsListingCut(): ReactNode {
   const text = useCopyText();
   return <Notice tone="parked" inline detail={text(tenantPeopleTruncated)} />;
@@ -104,7 +85,6 @@ function SettingsListingLine(props: {
   return <div className={`${cardClassName} px-4 py-3`}>{props.children}</div>;
 }
 
-/** The one line drawn to a reader the list is not answered to. */
 export function SettingsListingWithheld(props: {
   readonly line: string;
 }): ReactNode {
@@ -115,8 +95,6 @@ export function SettingsListingWithheld(props: {
   );
 }
 
-/** A list that is not read: who it is answered to where it is absent, and the
- * read's own line otherwise. */
 export function SettingsListingUnread<T>(props: {
   readonly state: PanelState<T>;
   readonly withheld: string;

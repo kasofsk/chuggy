@@ -1,15 +1,3 @@
-/**
- * The new-project page on a phone, pressed by a finger, for a reader who may
- * add to two workspaces and make another: first as it opens, on a choice of
- * workspace, then with New workspace chosen, which draws the name to type,
- * and then with the form's one disclosure open on the project's address. In
- * each, nothing scrolls the page sideways, every control under the
- * bar is at least the touch height, and every box a reader types into is
- * drawn at `--text-unzoomed` or larger and leaves the page at its own scale
- * once focused. The bar is the shell's, not the page's, so the heights are
- * held under it alone.
- */
-
 import {
   accessCallerTenantsSchema,
   accessSiteAbilitiesSchema,

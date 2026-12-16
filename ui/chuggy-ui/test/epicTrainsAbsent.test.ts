@@ -1,10 +1,3 @@
-/**
- * The epic page carries no trains: nothing of the page, of the epic's core
- * modules, of its sheets or of their tests names one, so a train drawn on
- * the graph cannot come back unnoticed. The conversation's locomotive is
- * another thing and is not read here.
- */
-
 import { expect, test } from "vitest";
 
 const epicSources = import.meta.glob<string>(

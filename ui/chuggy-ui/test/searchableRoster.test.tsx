@@ -1,8 +1,3 @@
-/**
- * The searchable roster mounted alone: the box narrows the rows the caller
- * draws, and a query keeping none of them is the one empty line.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
@@ -55,9 +50,6 @@ test("the box shows its label and takes the caret", () => {
   expect(document.activeElement).toBe(box);
 });
 
-/** jsdom lays nothing out, so what is asserted is the structure a bounded
- * parent shrinks: the roster gives way, its rows are the track that does, and
- * the box is outside them. */
 test("the rows scroll under the box rather than taking the box with them", () => {
   const box = drawRoster();
   const rows = screen.getByRole("list");

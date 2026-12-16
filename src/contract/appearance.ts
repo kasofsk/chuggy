@@ -1,27 +1,11 @@
-/**
- * What a console theme is: a document of colours for a closed roster of roles,
- * a text-size step and a prose font, the built-in themes, the choice a person
- * or a project makes between them, and the contrast rule a theme is held to.
- *
- * A theme is data and never CSS text. Its colours are strict six-digit hex
- * values for the surfaces, ink, edges and the accent; the machine's state
- * tones and the syntax colours are fixed here rather than themed, so a
- * ticket's state reads the same in every project, and `themeContrastFailures`
- * holds them against each theme's surfaces. The built-in `chuggy` theme is the
- * console's own look, and `test/contract/appearance.test.ts` holds it and the
- * fixed colours to `ui/chuggy-ui/app/styles/tokens.css`.
- */
-
 import { z } from "zod";
 
 import { isBoundedText } from "./http.ts";
 
 export const themeNameCharsMax = 80;
 
-/** The most themes one person may own at once. */
 export const themesOwnedMax = 24;
 
-/** The colours a theme sets, each named as the console token it defines. */
 export const themeRoles = [
   "surface-0",
   "surface-1",
@@ -40,7 +24,6 @@ export const themeRoles = [
 ] as const;
 export type ThemeRole = (typeof themeRoles)[number];
 
-/** The colours no theme sets, each named as the console token it defines. */
 export const themeFixedRoles = [
   "tone-pass",
   "tone-fail",
@@ -58,16 +41,13 @@ export type ThemeFixedRole = (typeof themeFixedRoles)[number];
 export const themeSchemes = ["Light", "Dark"] as const;
 export type ThemeScheme = (typeof themeSchemes)[number];
 
-/** The steps of the console's root font size, smallest first. */
 export const themeTextSizes = ["Small", "Standard", "Large", "Larger"] as const;
 export type ThemeTextSize = (typeof themeTextSizes)[number];
 
-/** The root font size each step sets, as a percentage of the browser's own. */
 export const themeTextSizeRootPercents: Readonly<
   Record<ThemeTextSize, number>
 > = { Small: 87.5, Standard: 100, Large: 112.5, Larger: 125 };
 
-/** Names the console maps to system font stacks, since it is served with no font source. */
 export const themeFonts = ["System", "Humanist", "Serif"] as const;
 export type ThemeFont = (typeof themeFonts)[number];
 
@@ -80,7 +60,6 @@ export const themeColoursSchema = z.strictObject(
 );
 export type ThemeColours = Readonly<Record<ThemeRole, string>>;
 
-/** Which schemes a theme carries values for, each set complete. */
 export const themePaletteSchema = z.discriminatedUnion("schemes", [
   z.strictObject({ schemes: z.literal("Light"), light: themeColoursSchema }),
   z.strictObject({ schemes: z.literal("Dark"), dark: themeColoursSchema }),
@@ -114,10 +93,8 @@ export const builtInThemeIds = [
 ] as const;
 export type BuiltInThemeId = (typeof builtInThemeIds)[number];
 
-/** The number a theme a person owns is known by, never given to another. */
 export const themeNumberSchema = z.number().int().min(1).safe();
 
-/** A theme a person or a project chooses: a built-in by its id, or a document a person owns by its number. */
 export const themeChoiceSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("BuiltIn"),
@@ -130,14 +107,8 @@ export const themeChoiceSchema = z.discriminatedUnion("kind", [
 ]);
 export type ThemeChoice = z.infer<typeof themeChoiceSchema>;
 
-/** The built-in a console wears where no layer names a theme. */
 export const builtInThemeDefault: BuiltInThemeId = "chuggy";
 
-/**
- * The layers a project's theme is resolved through for one person, highest
- * first: their own for the project, the project's default, their global
- * choice, and the built-in default.
- */
 export const themeLayers = [
   "ProjectOverride",
   "ProjectDefault",
@@ -146,10 +117,8 @@ export const themeLayers = [
 ] as const;
 export type ThemeLayer = (typeof themeLayers)[number];
 
-/** The least contrast text needs against the ground it is drawn on. */
 export const themeContrastTextMin = 4.5;
 
-/** The least contrast a mark that is not text needs against its ground. */
 export const themeContrastMarkMin = 3;
 
 export const themeFixedColours: Readonly<
@@ -351,7 +320,6 @@ function contrastLuminanceChannel(byte: number): number {
     : ((channel + 0.055) / 1.055) ** 2.4;
 }
 
-/** A colour's relative luminance by the WCAG definition, from black at zero to white at one. */
 export function contrastLuminance(colour: string): number {
   const parsed = themeColourSchema.parse(colour);
   const [red, green, blue] = [1, 3, 5].map((start) =>
@@ -362,7 +330,6 @@ export function contrastLuminance(colour: string): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-/** The WCAG contrast ratio of two colours, the same whichever is given first. */
 export function contrastRatio(first: string, second: string): number {
   const [lighter, darker] = [
     contrastLuminance(first),
@@ -373,7 +340,6 @@ export function contrastRatio(first: string, second: string): number {
 
 type ThemeContrastRole = ThemeRole | ThemeFixedRole;
 
-/** The grounds a filled state label draws inverse ink on, each named as the console token it defines. */
 export const themeFills = [
   "fill-pass",
   "fill-live",
@@ -391,10 +357,8 @@ const themeFillTones: Readonly<Record<ThemeFill, ThemeFixedRole>> = {
   "fill-parked": "tone-parked",
 };
 
-/** How much of its tone a fill keeps in the dark scheme, the rest being the theme's `surface-0`. */
 export const themeFillDarkPercent = 78;
 
-/** Two colours mixed channel by channel in sRGB, as CSS `color-mix(in srgb, ...)` mixes them. */
 export function themeColourMix(
   first: string,
   second: string,
@@ -413,7 +377,6 @@ export function themeColourMix(
   return `#${channels.join("")}`;
 }
 
-/** The colour a fill is in one scheme of a theme: its tone in light, the tone mixed with the page in dark. */
 export function themeFillColour(
   scheme: ThemeScheme,
   colours: ThemeColours,
@@ -428,7 +391,6 @@ export function themeFillColour(
   }
 }
 
-/** The grounds a notice or a state's row is washed in, each named as the console token it defines. */
 export const themeWashes = [
   "wash-pass",
   "wash-fail",
@@ -450,10 +412,8 @@ const themeWashTones: Readonly<Record<ThemeWash, ThemeFixedRole>> = {
   "wash-queued": "tone-queued",
 };
 
-/** How much of its tone a wash keeps, the rest being the theme's `surface-1`. */
 export const themeWashPercent = 10;
 
-/** The colour a wash is in one scheme of a theme: its tone mixed with the theme's `surface-1`. */
 export function themeWashColour(
   scheme: ThemeScheme,
   colours: ThemeColours,
@@ -468,7 +428,6 @@ export function themeWashColour(
 
 type ThemeContrastGround = ThemeRole | ThemeFill | ThemeWash;
 
-/** One colour drawn on one ground, and the least contrast it needs there. */
 export interface ThemeContrastPair {
   readonly foreground: ThemeContrastRole;
   readonly background: ThemeContrastGround;
@@ -490,20 +449,6 @@ const themeSyntax = themeFixedRoles.filter((role) =>
   role.startsWith("syntax-"),
 );
 
-/**
- * The pairs `themeContrastFailures` reads: ink on the surfaces, the bubble and
- * the washes; inverse ink on the inverse surface and the fills; the accent's
- * ink on the accent; syntax on the code surfaces; the control edge, the accent
- * and the inverse surface as marks on the page and a panel; and a state's tone,
- * printed as its word, as text on the page, a panel, the sunken surface and
- * its own wash. Left out are `edge` and `edge-strong` on any surface, which
- * built-in themes draw below the minimum; the inverse ink on the context's
- * slots, which the console's own look draws below it; the inverse ink
- * on the retired fill, whose tone is the theme's `ink-3` rather than a fixed
- * tone and which the console mixes at its own share, not `themeFillDarkPercent`;
- * and the inverse ink on a button's hover, a mix the console owns rather than a
- * ground named here.
- */
 export const themeContrastPairs: readonly ThemeContrastPair[] = [
   ...themeContrastPairsOf(
     ["ink-1", "ink-2", "ink-3"],
@@ -543,13 +488,11 @@ export const themeContrastPairs: readonly ThemeContrastPair[] = [
   })),
 ];
 
-/** A pair a theme draws below the contrast it needs, in one scheme. */
 export interface ThemeContrastFailure extends ThemeContrastPair {
   readonly scheme: ThemeScheme;
   readonly ratio: number;
 }
 
-/** The schemes a palette carries, each with its colours. */
 export function themePaletteSchemes(
   palette: ThemePalette,
 ): readonly (readonly [ThemeScheme, ThemeColours])[] {
@@ -566,7 +509,6 @@ export function themePaletteSchemes(
   }
 }
 
-/** Every pair a theme draws below the contrast it needs, in every scheme it carries; none is a theme that passes. */
 export function themeContrastFailures(
   theme: ThemeDocument,
 ): readonly ThemeContrastFailure[] {

@@ -1,50 +1,3 @@
-/**
- * One chuggy site as the setup program reads it, described once and answered
- * as the wire answers.
- *
- * Both doubles of the site answer from this: the one the core suites call in
- * process and the one the process suites reach over HTTP, so a state of setup
- * is written once and means the same in each. It answers the reads the bare
- * command makes and refuses, as the server does, what it would not show:
- * a project the caller is not listed in is not found, a workspace's accounts
- * and what each installation on them grants are not found by anyone who does
- * not administer it, and settings are not found by whoever is not shown
- * them. The list of projects is answered a
- * page at a time, each page but the last naming the next, since the server
- * answers a page of what it scanned and not of what the caller is shown. A
- * case moves one read to another fate by naming it in `fates`.
- *
- * It also answers what `runner` asks: whether the caller administers a
- * project, and for the caller's chat host and their personal runners in a
- * workspace, whether the workspace lets them register one and the mint of a
- * registration token for one, which only a caller it lets is answered and only
- * while they hold fewer unredeemed tokens than its bound. A token is redeemed
- * once, by whoever holds it; a chat host's redemption makes a new host theirs
- * in place of any they held. Every token and every credential handed out is
- * kept, so a suite can search what a run printed for any of them. Where their
- * chats in a project run on runners, the session placement says their chat
- * host as it stands, and no runner of the project's. Their personal runners in
- * a workspace are held apart from the chat host, with the projects they serve,
- * and are not found where they hold none.
- *
- * It binds a repository as the server does, only where a portal installation
- * of the workspace's lists it, writing the bootstrap a binding of a repository
- * declaring nothing holds; it answers the deployment's apps, each with its
- * install page, and the client a person authorizes unless a case takes it
- * away; and each installation's settings page.
- *
- * It files a ticket as the server does: a draft created under a revision the
- * project offers, at its fence, released into a ticket that waits to start,
- * and dispatched where the dispatch view lists it; every brief it was sent is
- * kept, so a suite can say what was filed. Each operation is decided as it is
- * submitted.
- *
- * It imports a repository's configuration as the server does: from what was
- * pushed to the repository's default branch, judged by the contract's own
- * judgment of a configuration directory, kept as the binding's last import,
- * and refused with the files it refused.
- */
-
 import type { AccessCallerTenant } from "../../../src/contract/accessPlane.ts";
 import { projectRepositoriesAnsweredMax } from "../../../src/contract/http.ts";
 import { repositoryConfigurationRoot } from "../../../src/contract/configurationDocument.ts";
@@ -88,17 +41,13 @@ import { ledgerExecution, workIdentity } from "./ticketLedgerFixture.ts";
 
 export interface SetupSiteRepository {
   readonly repository: string;
-  /** Whether the project holds a configuration for it: the repository's own, or the bootstrap where `bootstrapped` says so. */
   readonly configured: boolean;
   readonly retired?: boolean;
   readonly bootstrapped?: boolean;
-  /** The import of it that finished last, where one did. */
   readonly lastImport?: RepositoryConfigurationImportAttemptResponse;
-  /** How its work is finalized: pushed unless a case has it merged through a pull request, or left in one for the person to merge. */
   readonly mode?: "Push" | "PullRequestMerge" | "PullRequest";
 }
 
-/** A draft as it was created: the revision it is drawn under, and its brief. */
 export interface SetupSiteFiled {
   readonly configurationRevision: string;
   readonly brief: {
@@ -116,34 +65,24 @@ export interface SetupSiteTicket {
 export interface SetupSiteProject {
   readonly tenant: string;
   readonly project: string;
-  /** The page of the list of projects this one is answered on, the first being zero. */
   page: number;
-  /** Whether the caller is shown the project's settings, and the overrides they hold. */
   settled: boolean;
   overrides: SelectorProjectSettingsResponse["overrides"];
   repositories: SetupSiteRepository[];
-  /** Where the project's work runs, and where the caller's chats in it run. */
   work: PlacementRoute;
   threads: PlacementRoute;
-  /** Most lately moved first. */
   tickets: SetupSiteTicket[];
   drafts: number[];
   landings: Map<number, readonly TicketLandingResponse[]>;
   executions: Map<number, readonly ExecutionSummary[]>;
-  /** Whether the caller administers the project, which its abilities read says. */
   administer: boolean;
-  /** The names a repository holding its own configuration declares, each ready at the one commit imported. */
   declared: string[];
-  /** Every draft created, by its ticket, with the body it was created from. */
   readonly filed: Map<number, SetupSiteFiled>;
-  /** Every operation submitted, by its identity, with what it was submitted to do. */
   readonly operations: Map<string, unknown>;
-  /** What the project is called, where it is other than its address, and whether the caller made it. */
   name?: string;
   made?: true;
 }
 
-/** The reads of the bare command a case can move to another fate, by what each is of. */
 export type SetupSiteRead =
   | "workspaces"
   | "inventory"
@@ -161,11 +100,9 @@ export type SetupSiteRead =
   | "landings"
   | "executions";
 
-/** The caller's principal, which their chat host is registered under: their issuer's length and their issuer, then their subject, as the site derives one. */
 export const setupSiteMember =
   "20:https://auth.example0b9c6f1e-4c55-4f3a-9a40-6a1b2c3d4e5f";
 
-/** What only `runner`, `bind`, `serve`, `ticket` or `usage` asks, or the checklist before the first ticket, which a case moves likewise; `mint`, `chatMint`, `bind`, `serve`, `file` and `raise` are writes, `file` the draft's creation, `serve` the project given the caller's runners, `usage` the read of the caller's agent accounts and `raise` the write of their settings. */
 export type SetupSiteRunnerAsk =
   | "abilities"
   | "serve"
@@ -179,67 +116,47 @@ export type SetupSiteRunnerAsk =
   | "usage"
   | "raise";
 
-/** The caller's chat host in a workspace: the id it is held by, and whether it has polled lately, which is what the site sees as live. */
 export interface SetupSiteChatHost {
   readonly id: string;
   live: boolean;
 }
 
-/** The caller's personal runners in a workspace: whether each has polled lately, and the projects every one serves. */
 export interface SetupSitePersonalRunners {
   live: boolean[];
   projects: string[];
 }
 
-/** How a read is answered where a case says other than what the site holds. */
 export type SetupSiteFate =
   "Refused" | "Failed" | "Cut" | "Garbled" | "Unauthenticated";
 
 export interface SetupSite {
   tenants: AccessCallerTenant[];
-  /** The GitHub login the caller's account records, where a case gives it one. */
   login?: string | undefined;
   projects: SetupSiteProject[];
-  /** How many pages the list of projects is answered in, where that is more than the projects' own pages come to. */
   inventoryPages: number;
-  /** The claims each workspace holds, by workspace. */
   installations: Map<string, ForgeInstallationResponse[]>;
-  /** The repositories an installation grants, by installation, where a case says other than every repository of the workspace's projects on its account. */
   grants: Map<string, string[]>;
   fates: Map<SetupSiteRead | SetupSiteRunnerAsk, SetupSiteFate>;
-  /** Whether the deployment answers a client to authorize, without which it offers no install the workspace can claim. */
   authorizing: boolean;
-  /** Every registration token and every runner credential the site handed out, in order. */
   readonly secrets: string[];
-  /** The caller's subject, which their chat host is registered under. */
   readonly member: string;
-  /** Whether each workspace lets the caller register a chat host, where a case says one does not. */
   readonly withheld: Set<string>;
-  /** The caller's chat host, by workspace, the tokens minted for one that nobody has redeemed, each with its workspace, and how many were ever registered. */
   readonly chat: Map<string, SetupSiteChatHost>;
   readonly chatTokens: Map<string, string>;
   chatMade: number;
-  /** The tokens minted for a personal runner of the caller's that nobody has redeemed, each with its workspace. */
   readonly personalTokens: Map<string, string>;
-  /** The caller's personal runners, by workspace, where they hold any. */
   readonly personal: Map<string, SetupSitePersonalRunners>;
-  /** What each mint that was answered asked for. */
   readonly mints: SetupSiteMint[];
-  /** What each repository's default branch holds at its head, by repository and then path, where something was pushed to it. */
   readonly pushed: Map<string, ReadonlyMap<string, string>>;
-  /** The letters the site draws a token from, which a case changes to draw one nothing knows by its shape, or one no command line carries whole. */
   letters: string;
-  /** How the site meets a merge of a ticket's pull request, which it merges unless a case says otherwise, and the import that merge brings on while it is still to finish. */
   merging?: SetupSiteMerging;
   importing?: SetupSiteImporting | undefined;
-  /** The caller's own agent accounts, in roster order, and each settings write they were sent, by agent. */
   readonly accounts: AgentAccount[];
   readonly settingsWritten: (Pick<AgentAccount, "agent" | "settings"> & {
     readonly body: unknown;
   })[];
 }
 
-/** How a merge is met: merged, its import finishing as `outcome` after the project's repositories are read `reads` times, or refused for a reason, or refused to a caller without the permit. */
 export type SetupSiteMerging =
   | {
       readonly merging: "Merged";
@@ -249,21 +166,18 @@ export type SetupSiteMerging =
   | { readonly merging: "Refused"; readonly refused: ProposalMergeRefusal }
   | { readonly merging: "Forbidden" };
 
-/** The import a merge brought on, which finishes once the project's repositories have been read `reads` more times. */
 export interface SetupSiteImporting {
   readonly project: SetupSiteProject;
   reads: number;
   readonly outcome: RepositoryConfigurationImportAttemptResponse["outcome"];
 }
 
-/** The commit a merge leaves, which the import it brings on is of. */
 export const setupSiteMergeCommit = "c".repeat(40);
 
 export interface SetupSiteMint {
   readonly lifetimeSecs: number;
 }
 
-/** How a request is sent: its method, and its body where it has one. */
 export interface SetupSiteSent {
   readonly method: string;
   readonly body?: string | undefined;
@@ -298,7 +212,6 @@ export function setupSiteProject(
   };
 }
 
-/** A site the caller is in no workspace of and sees nothing on. */
 export function setupSiteEmpty(): SetupSite {
   return {
     tenants: [],
@@ -324,7 +237,6 @@ export function setupSiteEmpty(): SetupSite {
   };
 }
 
-/** An agent account of the caller's at the default thresholds, with no reading and no pause unless `held` says otherwise. */
 export function setupSiteAccountOf(
   agent: AccountAgent,
   held: Partial<Omit<AgentAccount, "agent">> = {},
@@ -337,7 +249,6 @@ export function setupSiteAccountOf(
   };
 }
 
-/** The site with the caller's Claude account held as `held` says. */
 export function setupSiteClaude(
   site: SetupSite,
   held: Partial<Omit<AgentAccount, "agent">>,
@@ -361,7 +272,6 @@ export function setupSiteClaim(
   };
 }
 
-/** A landing that opened a pull request at `url` and is still to merge. */
 export function setupSiteProposed(url: string): TicketLandingResponse {
   return {
     cycle: 1,
@@ -377,12 +287,10 @@ export function setupSiteProposed(url: string): TicketLandingResponse {
   };
 }
 
-/** A landing that ended by opening a pull request at `url`, which is how a ticket landed by pull request is done. */
 export function setupSiteOpened(url: string): TicketLandingResponse {
   return { ...setupSiteProposed(url), state: "Proposed" };
 }
 
-/** A landing pushed straight to its branch: landed, with no pull request to show. */
 export const setupSiteLanded: TicketLandingResponse = {
   cycle: 1,
   generation: 1,
@@ -391,7 +299,6 @@ export const setupSiteLanded: TicketLandingResponse = {
   landedCommit: "0123456789abcdef0123456789abcdef01234567",
 };
 
-/** A landing held where nothing has been proposed. */
 export const setupSiteHeld: TicketLandingResponse = {
   cycle: 1,
   generation: 1,
@@ -409,7 +316,6 @@ export const setupSiteProjectName = "widgets";
 export const setupSiteAccount = "acme-org";
 export const setupSiteRepositoryAddress = "https://github.com/acme-org/widgets";
 
-/** How far along a site is, each stage one thing further than the last. */
 export const setupSiteStages = [
   "Nothing",
   "Workspace",
@@ -427,7 +333,6 @@ export const setupSiteStages = [
 
 export type SetupSiteStage = (typeof setupSiteStages)[number];
 
-/** One workspace and one project, set up as far as `stage` and no further. */
 export function setupSiteAt(stage: SetupSiteStage): SetupSite {
   const site = setupSiteEmpty();
   const reached = (at: SetupSiteStage): boolean =>
@@ -464,7 +369,6 @@ export function setupSiteAt(stage: SetupSiteStage): SetupSite {
   return site;
 }
 
-/** `site` with every repository that holds a configuration holding only the bootstrap, as one that declares none of its own does. */
 export function setupSiteBootstrap(site: SetupSite): SetupSite {
   for (const project of site.projects)
     project.repositories = project.repositories.map((held) => ({
@@ -474,7 +378,6 @@ export function setupSiteBootstrap(site: SetupSite): SetupSite {
   return site;
 }
 
-/** A site with two projects in its one workspace: the first set up to a landed ticket but for its repository, which is added to the second. */
 export function setupSiteTwo(): SetupSite {
   const site = setupSiteAt("Landed");
   const second = setupSiteProject(setupSiteWorkspace, "gadgets");
@@ -498,7 +401,6 @@ function answered(body: unknown): SetupSiteAnswer {
   return { status: 200, body };
 }
 
-/** What a read answers where a case moved it, or nothing where it answers what the site holds. */
 function fated(
   site: SetupSite,
   read: SetupSiteRead | SetupSiteRunnerAsk,
@@ -540,12 +442,10 @@ function settings(project: SetupSiteProject): SelectorProjectSettingsResponse {
   };
 }
 
-/** A stand-in for the revision the server authors a repository's bootstrap at, which names the repository. */
 export function setupSiteBootstrapRevision(repository: string): string {
   return `${bootstrapConfigurationRevisionPrefix}${repository}`;
 }
 
-/** What the project holds for a repository it holds a configuration for. */
 function configurations(
   repository: SetupSiteRepository,
 ): ProjectRepositoryConfigurationsHeldResponse {
@@ -587,7 +487,6 @@ function binding(
   };
 }
 
-/** The project's bindings, padded with retired ones to the most a listing answers where a case cut it. */
 function bindings(
   site: SetupSite,
   project: SetupSiteProject,
@@ -606,7 +505,6 @@ function bindings(
   return [...held, ...padding];
 }
 
-/** The caller's chat host as a project's session placement says it: registered where they hold one in the workspace, and live where it is. */
 function mine(
   site: SetupSite,
   project: SetupSiteProject,
@@ -665,10 +563,8 @@ function draft(project: SetupSiteProject, number: number): DraftResponse {
   };
 }
 
-/** The most registration tokens the caller holds unredeemed in a workspace, for their chat host or for their personal runners, small so a case reaches it. */
 export const setupSiteTokensMax = 3;
 
-/** A registration token as the server draws one: a long run of the letters a URL carries unescaped, unless a case has the site draw from others. */
 function drawn(site: SetupSite, kind: string): string {
   const secret = `${kind}${String(site.secrets.length + 1)}_`.padEnd(
     43,
@@ -678,7 +574,6 @@ function drawn(site: SetupSite, kind: string): string {
   return secret;
 }
 
-/** The caller's chat host in a workspace made a new one, of an id of its own, polling where `live`, in place of any they held; the id is answered. */
 export function setupSiteChatAdded(
   site: SetupSite,
   tenant: string,
@@ -690,7 +585,6 @@ export function setupSiteChatAdded(
   return id;
 }
 
-/** A redemption of a token minted for the caller's chat host: a new host of theirs in its workspace, which has not polled, in place of any they held. */
 export function setupSiteChatRedeemed(
   site: SetupSite,
   token: string,
@@ -714,12 +608,10 @@ export function setupSiteChatRedeemed(
   };
 }
 
-/** The id the site holds the caller's personal runner at `at` in a workspace's list by. */
 export function setupSitePersonalId(at: number): string {
   return `chuggy-runner-${String(at + 1)}`;
 }
 
-/** A redemption of a token minted for a personal runner of the caller's: a new runner of theirs in its workspace, which has not polled. */
 export function setupSitePersonalRedeemed(
   site: SetupSite,
   token: string,
@@ -746,7 +638,6 @@ export function setupSitePersonalRedeemed(
   };
 }
 
-/** A token for a personal runner of the caller's in a workspace, to a caller it lets register one and while it holds fewer than the bound. */
 function personalMinted(
   site: SetupSite,
   tenant: string,
@@ -767,7 +658,6 @@ function personalMinted(
   return { status: 201, body: { token, expiresAtMs: 4_102_444_800_000 } };
 }
 
-/** A token for the caller's chat host in a workspace, to a caller it lets register one and while it holds fewer than the bound. */
 function chatMinted(
   site: SetupSite,
   tenant: string,
@@ -788,7 +678,6 @@ function chatMinted(
   return { status: 201, body: { token, expiresAtMs: 4_102_444_800_000 } };
 }
 
-/** The caller's chat host in a workspace as its read answers it, or not found where they hold none. */
 function chatAnswered(site: SetupSite, tenant: string): SetupSiteAnswer {
   const host = site.chat.get(tenant);
   return (
@@ -804,7 +693,6 @@ function chatAnswered(site: SetupSite, tenant: string): SetupSiteAnswer {
   );
 }
 
-/** The caller's personal runners in a workspace as their read answers them, or not found where they hold none. */
 function personalAnswered(site: SetupSite, tenant: string): SetupSiteAnswer {
   const held = site.personal.get(tenant);
   return (
@@ -858,12 +746,10 @@ const filedAt = "2026-08-28T00:00:00Z";
 const filedDigest = "c".repeat(64);
 const filedCommit = "cfaca0a0f14ec03845a4e01458ac6c3a56d52a23";
 
-/** The revision a declared name is imported at. */
 export function setupSiteDeclaredRevision(name: string): string {
   return `declared-${name}`;
 }
 
-/** The project's revisions, newest first: each name each binding holding its own configuration declares, ready at the one commit imported. */
 function configurationsListed(
   site: SetupSite,
   project: SetupSiteProject,
@@ -899,12 +785,10 @@ function configurationsListed(
   );
 }
 
-/** The project's head, which every ticket's sequence is at or below. */
 function headOf(project: SetupSiteProject): number {
   return Math.max(1, ...project.tickets.map((held) => held.ticket));
 }
 
-/** What a draft drawn under `revision` starts on, fenced at the project's head. */
 function initialization(
   project: SetupSiteProject,
   revision: string,
@@ -930,7 +814,6 @@ function initialization(
   });
 }
 
-/** A draft created from `body`, under the ticket number after every one the project holds, and kept with its brief. */
 function filed(
   site: SetupSite,
   project: SetupSiteProject,
@@ -964,7 +847,6 @@ function filed(
   };
 }
 
-/** A submission, decided as it arrives: a release makes its draft a ticket that waits to start, and a dispatch starts one that waits. */
 function submitted(
   project: SetupSiteProject,
   body: string | undefined,
@@ -989,7 +871,6 @@ function submitted(
   };
 }
 
-/** An operation submitted, as decided; one never submitted is not found. */
 function operationAnswered(
   project: SetupSiteProject,
   operation: string,
@@ -1004,7 +885,6 @@ function operationAnswered(
     : refused();
 }
 
-/** The page of the dispatch view a ticket is looked for on: each ticket that waits to start, after the one named. */
 function dispatchView(
   project: SetupSiteProject,
   query: URLSearchParams,
@@ -1036,7 +916,6 @@ function dispatchView(
   });
 }
 
-/** One page of the project's tickets in the phases asked for, which is where a done one and those on their way part. */
 function tickets(
   site: SetupSite,
   project: SetupSiteProject,
@@ -1073,7 +952,6 @@ function landings(
   );
 }
 
-/** The caller's own execution of `ticket`'s work, admitted and not begun, waiting on their personal runners as `wait` says, and short of `room` where a case says so. */
 export function setupSiteWaiting(
   ticket: number,
   wait: PersonalRunnerWait,
@@ -1095,7 +973,6 @@ export function setupSiteWaiting(
   };
 }
 
-/** A ticket's executions, the whole of them on one page unless a case cut it. */
 function executions(
   site: SetupSite,
   project: SetupSiteProject,
@@ -1112,7 +989,6 @@ function executions(
 
 const chatMintPath = "/chat-host-registration-tokens";
 const personalMintPath = "/personal-runner-registration-tokens";
-/** Where a chat host's token is redeemed, which is where a member's runner's is. */
 const chatRedeemPath = "/api/v1/personal-runner-registrations";
 
 function projectAnswered(
@@ -1170,7 +1046,6 @@ function projectAnswered(
   }
 }
 
-/** A repository as an installation's listing names it, by the address a binding holds. */
 function granted(address: string): ForgeRepositoryResponse {
   const [owner = "", name = ""] = address.split("/").slice(-2);
   return {
@@ -1183,7 +1058,6 @@ function granted(address: string): ForgeRepositoryResponse {
   };
 }
 
-/** What one installation of the workspace grants, which nobody is shown of an installation the workspace does not hold. */
 function grant(
   site: SetupSite,
   tenant: string,
@@ -1205,7 +1079,6 @@ function grant(
   );
 }
 
-/** Every repository an installation grants: those a case names, or every repository of the workspace's projects on its account. */
 function grantedBy(
   site: SetupSite,
   tenant: string,
@@ -1221,7 +1094,6 @@ function grantedBy(
   );
 }
 
-/** The forge's settings page of one installation of the workspace, which nobody is shown of an installation the workspace does not hold. */
 function settingsAnswered(
   site: SetupSite,
   tenant: string,
@@ -1238,17 +1110,14 @@ function settingsAnswered(
       });
 }
 
-/** The address the forge gives an installation's settings, as a case expects to be sent to it. */
 export function setupSiteSettingsUrl(claim: ForgeInstallationResponse): string {
   return `https://github.com/organizations/${claim.account}/settings/installations/${claim.installationId}`;
 }
 
-/** The address each app is installed from, as the deployment answers it. */
 export function setupSiteInstallUrl(app: ForgeAppName): string {
   return `https://github.com/apps/chuggy-${app}/installations/new`;
 }
 
-/** The deployment's apps, each with the page it is installed from, and the client a person authorizes where a case has not taken it away. */
 function appsAnswered(site: SetupSite): SetupSiteAnswer {
   return answered({
     apps: (["portal", "worker"] as const).map((app) => ({
@@ -1268,11 +1137,6 @@ function appsAnswered(site: SetupSite): SetupSiteAnswer {
   });
 }
 
-/**
- * A bind, as the server answers it: refused where no portal installation of
- * the workspace lists the repository, answered as it stood where the project
- * already binds it, and otherwise bound, holding the bootstrap.
- */
 function bound(
   site: SetupSite,
   project: SetupSiteProject,
@@ -1322,7 +1186,6 @@ function bound(
 
 const importsPath = "/configurations/imports";
 
-/** The import of a repository at the head of what was pushed to it, each file its catalogs name read as the server reads them, then judged by the contract's judgment. */
 function importedAt(
   site: SetupSite,
   repository: SetupSiteRepository,
@@ -1369,7 +1232,6 @@ function importedAt(
       };
 }
 
-/** What the site answers an import: the outcome kept on the binding, and the refusal the server answers it with. */
 function imported(
   site: SetupSite,
   project: SetupSiteProject,
@@ -1411,7 +1273,6 @@ function imported(
       };
 }
 
-/** A merge of `ticket`'s pull request, as `site.merging` says it is met: its landings' pull request marked merged at the merge's commit, and an import of the repository brought on. */
 function merged(
   site: SetupSite,
   project: SetupSiteProject,
@@ -1471,7 +1332,6 @@ function merged(
   });
 }
 
-/** The import a merge brought on finished where its reads have run out: the repository's own configuration held, or the outcome recorded as the import of the merge's commit. */
 function importedAfterMerge(site: SetupSite, project: SetupSiteProject): void {
   const importing = site.importing;
   if (importing?.project !== project) return;
@@ -1504,7 +1364,6 @@ function projectOf(
   );
 }
 
-/** The caller's runners given a project they are shown, where they hold any. */
 function personalServed(
   site: SetupSite,
   tenant: string,
@@ -1519,7 +1378,6 @@ function personalServed(
   return answered({});
 }
 
-/** A write within a workspace: the mint for the caller's chat host or for a personal runner of theirs, the caller's runners given a project, a write to a project the caller is shown, or nothing the site answers. */
 function tenantWritten(
   site: SetupSite,
   tenant: string,
@@ -1610,7 +1468,6 @@ function tenantAnswered(
     : projectAnswered(site, project, within[2] ?? "", query);
 }
 
-/** One page of the projects the caller is shown: those answered on it, and the next page's cursor on every page but the last, or on every page where a case cut the list. */
 function inventory(site: SetupSite, cursor: string | null): SetupSiteAnswer {
   const at = cursor === null ? 0 : Number(cursor);
   const last = Math.max(
@@ -1638,16 +1495,9 @@ function conflict(code: string): SetupSiteAnswer {
   return { status: 409, body: { error: { code, message: "Conflict." } } };
 }
 
-/** Whether a name is one the site takes as what a project is called. */
 const calledWhole = (name: string): boolean =>
   projectDisplayNameSchema.safeParse(name).success;
 
-/**
- * A creation, as the site answers it: a project made in a workspace the caller
- * administers, the same project answered to the caller who made it asking
- * again under any operation, one another made refused as there, and a
- * workspace the caller does not administer refused as taken.
- */
 function projectCreated(
   site: SetupSite,
   body: string | undefined,
@@ -1680,7 +1530,6 @@ function projectCreated(
   return answered({ tenant, project, name: name.trim() });
 }
 
-/** The caller's agent accounts as read, and a write of one's settings, kept whole as sent. */
 function accountsAnswered(
   site: SetupSite,
   path: string,
@@ -1703,12 +1552,6 @@ function accountsAnswered(
   return { status: 204, body: undefined };
 }
 
-/**
- * What the site answers a request of `target`, a path with its query: a read
- * unless `sent` says otherwise. Nothing is answered where the path is none of
- * the reads the program makes, or the request is a write that is none of the
- * ones it or a runner makes.
- */
 export function setupSiteAnswered(
   site: SetupSite,
   target: string,

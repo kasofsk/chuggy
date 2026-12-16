@@ -1,10 +1,3 @@
-/**
- * The catalog as a repository declares it: each repository once with what its
- * newest imported commit declares, the repository a revision was read from,
- * and the fragments the declared configurations hold, each said once with the
- * configurations holding it.
- */
-
 import { expect, test } from "vitest";
 
 import type { ConfigurationSummary } from "../../../src/contract/responses.ts";
@@ -47,7 +40,6 @@ function summary(
   };
 }
 
-/** Newest first, as the listing arrives. */
 const listed: readonly ConfigurationSummary[] = [
   summary("r6", elsewhere, "e", "basic"),
   summary("r5", chuggy, "c", "development"),

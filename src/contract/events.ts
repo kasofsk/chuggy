@@ -1,35 +1,3 @@
-/**
- * The versioned project event stream, as server-sent events.
- *
- * A change frame names its kind in `event:`, the change log's global sequence
- * in `id:`, and carries in `data:` the resource identity together with its
- * representation, parsed here by the schema that
- * `projectChangeRepresentationSchemas` pins for the kind. Most kinds carry the
- * body their GET route answers, which a browser writes into its cache under
- * that identity without refetching. A null representation is a tombstone: the
- * frame carries none of the resource, so a browser reads its key again rather
- * than dropping it, and a list folds the row out.
- *
- * `Project` and `Execution` carry less than their own read, so neither is
- * written. `Project`'s representation is the inventory entry, so a `Project`
- * frame invalidates the partition and what is mounted under it reads again.
- * `Execution`'s is the executions list's row, so a browser folds it into a list
- * and re-reads the execution where it is shown.
- *
- * `NativeAction` names a ticket as its identity too, and carries what that
- * ticket has open for a person to answer rather than the ticket itself: an
- * approval is opened and answered without the ticket's own phase or sequence
- * moving, so the two are separate resources under one identity.
- * `Session` names a session as its identity and is always sent as a
- * tombstone, so a page watching a session sees a turn move by reading it again.
- *
- * `ready` opens the stream, `reset` says the requested
- * `Last-Event-ID` is no longer retained and the client must reload from the GET
- * routes — each naming in `id:` a sequence the console can resume from, so a
- * console that has seen no change still has a place to keep — and `source`
- * reports whether the change log behind the stream is live or degraded.
- */
-
 import { z } from "zod";
 
 import {
@@ -74,12 +42,6 @@ export type ProjectSourceState = (typeof projectSourceStates)[number];
 
 const versionSchema = z.literal(projectStreamVersion);
 
-/**
- * The body each kind's GET route answers with. `Project` is the entry
- * `GET /api/v1/projects` lists, `Execution` the row the executions list
- * answers, each less than the route that reads the one resource returns, and
- * `Session` none, because its frames are always tombstones.
- */
 export const projectChangeRepresentationSchemas = {
   Operation: operationResponseSchema,
   Ticket: ticketResponseSchema,
@@ -99,13 +61,6 @@ const sessionResourceIdentitySchema = z
   .min(1)
   .max(sessionIdentityCharsMax);
 
-/**
- * What a `Session` change names: the session that moved, what that session is,
- * and what the move was — the turn, the store batch, or the session's own state.
- * It is the resource string parsed, so one reader does not guess at another's
- * spelling — the triggers write it and a console reads it to know which
- * session to re-read.
- */
 export const sessionChangeResourceSchema = z.union([
   z.strictObject({
     session: sessionResourceIdentitySchema,
@@ -127,7 +82,6 @@ export const sessionChangeResourceSchema = z.union([
 
 export type SessionChangeResource = z.infer<typeof sessionChangeResourceSchema>;
 
-/** What the changed kind names: a route's own identity, or a session's whole key. */
 const changeDataSchema = <Representation extends z.ZodType>(
   representation: Representation,
 ) =>
@@ -180,7 +134,6 @@ export type ProjectChangeEvent = {
   };
 }[ProjectChangeKind];
 
-/** A control frame's sequence is optional, because a server that predates it names none. */
 export type ProjectStreamEvent =
   | ProjectChangeEvent
   | {
@@ -195,7 +148,6 @@ export type ProjectStreamEvent =
     }
   | { readonly event: "source"; readonly data: ProjectSourceData };
 
-/** One frame as a transport hands it over, before its `data:` is understood. */
 export interface ProjectStreamFrame {
   readonly event: string;
   readonly id?: string | undefined;
@@ -208,7 +160,6 @@ const sequenceSchema = z
   .transform(Number)
   .pipe(countSchema);
 
-/** Each arm parses with its own kind's schema, so the member is typed by it. */
 function projectChangeEvent(
   kind: ProjectChangeKind,
   frame: ProjectStreamFrame,
@@ -238,7 +189,6 @@ function projectChangeEvent(
   }
 }
 
-/** The sequence a control frame names, where it names one. */
 function projectControlSequence(frame: ProjectStreamFrame): {
   readonly sequence?: number;
 } {

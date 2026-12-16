@@ -23,17 +23,14 @@ const leaseMilliseconds = serviceLeaseMilliseconds({
   statementMillisecondsMax,
 });
 
-/** A clock that moves only when a case moves it, and the pacing that waits on it. */
 interface ManualClock {
   readonly monotonicNow: () => number;
   readonly pacing: {
     wait(milliseconds: number, signal: AbortSignal): Promise<void>;
   };
-  /** Moves time forward one millisecond at a time, settling what each step woke. */
   advance(milliseconds: number): Promise<void>;
 }
 
-/** Lets every continuation a resolved wait or answer queued run to its next real wait. */
 async function settled(): Promise<void> {
   await new Promise((resolve) => setImmediate(resolve));
 }
@@ -77,13 +74,10 @@ function manualClock(): ManualClock {
   };
 }
 
-/** The durable row as the database keeps it, with the clock standing in for `now()`. */
 interface MemoryLease extends ServiceLeasePort {
   holder: string | undefined;
   expiresAt: number;
-  /** While set, every ask raises, as an unreachable database does. */
   unreachable: boolean;
-  /** While set, every ask is granted and never answered, as an overloaded database's may be. */
   unanswered: boolean;
 }
 
@@ -117,7 +111,6 @@ function memoryLease(clock: ManualClock): MemoryLease {
   return row;
 }
 
-/** A pass that counts itself and is held open until the case lets it end. */
 interface HeldPass extends ServiceQuantum {
   readonly passes: () => number;
   readonly end: () => void;

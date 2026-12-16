@@ -69,7 +69,10 @@ file per section, ids kebab-case under its name. No file opts out of
 `node ui/chuggy-ui/tools/copyCatalog.ts`, return it from `app/core/` as `{ id, args }`
 and format it where it is drawn with `useCopyText`; a new section's two modules
 join `app/copy/catalog.ts` and `app/core/copy.ts`. To add a term, give `terms.ftl`
-the noun and its forms as its header says; messages name it as `{ -term }`. The
+the noun and its forms: every term but a brand takes `case`, "upper" for its
+title-case form; a noun takes `form`, "plural" or "a" for the form with its
+article; a verb takes "s", "ed" or "ing"; each is the base form otherwise.
+Messages name it as `{ -term }`. The
 words a term replaces, and the spellings a message is allowed, are listed in
 `app/copy/copySpellings.json`, rejected words by term and exemptions by message id. A
 vernacular is `app/copy/en-x-<name>/` overriding what it renames, chosen under the
@@ -95,8 +98,8 @@ npm run build     --prefix ui/chuggy-ui
 npm run render    --prefix ui/chuggy-ui
 ```
 
-`.chug/tasks/check-console-sheets.sh` reads the sheets beside those runs: its
-header is the rule that a sheet states its values once — nothing outside
+`.chug/tasks/check-console-sheets.sh` reads the sheets beside those runs. Its
+rule is that a sheet states its values once — nothing outside
 `app/styles/tokens.css` states a raw colour or a raw length — and states its
 rules inside its own `@layer`. The order those layers end up in is asserted
 over the stylesheet the build emits, by `scripts/console-policy.ts` through the

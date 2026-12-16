@@ -1,17 +1,3 @@
-/**
- * Following a submitted mutation from its acceptance to a ticket this page can
- * read its own write in.
- *
- * The machine is a pure step over what the last request answered, and the
- * runner below owns the requests and the waiting. ONE ATTEMPT BUDGET SPANS THE
- * WHOLE FOLLOW: a server that keeps deferring the submission, an operation that
- * stays pending, and a projection that has not reached the decided sequence all
- * draw from the same count, so every way of not finishing ends in a state a
- * screen can draw rather than in a loop. The confirmation is a step of the
- * machine and not a second loop after it, because a bound nobody shares is a
- * bound somebody forgets.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type { OperationState } from "../../../../src/contract/rosters.ts";
 import type { submissionSchema } from "../../../../src/contract/requests.ts";
@@ -27,23 +13,15 @@ import type { ApiFailure, ApiPorts, ApiResult } from "./apiRequest.ts";
 import type { OperationRefusal } from "./codeSentences.ts";
 import type { CopyOrData } from "./copy.ts";
 
-/** How much entropy an operation identity is drawn with. It is also the
- * idempotency key the route refuses a submission without, so every screen that
- * builds one draws it the same size. */
 export const operationIdBytesCount = 16;
 
 export const operationAttemptsMax = 40;
 export const operationPollIntervalMs = 1_000;
 
-/** The steps a follow may take, which the budget alone can never bound. */
 export const operationStepsMax = operationAttemptsMax * 2 + 4;
 
 export type OperationSubmission = z.infer<typeof submissionSchema>;
 
-/**
- * Why a follow stopped short of an answer: the wait that outlasted the budget,
- * a step out of order, every step taken, or what an answer or a throw said.
- */
 export type OperationAbandonCause =
   | {
       readonly type:
@@ -85,12 +63,6 @@ export type OperationStep =
   | {
       readonly step: "Abandoned";
       readonly cause: OperationAbandonCause;
-      /**
-       * The API refused the submission before acting on it, so the identity it
-       * was drawn under names nothing and never will. It is the one abandonment
-       * a screen holding that identity may let go of: every other one leaves
-       * open what the machine did, a fault included.
-       */
       readonly refused: boolean;
     };
 
@@ -108,20 +80,12 @@ export type OperationEvent =
   | { readonly event: "Faulted"; readonly cause: OperationAbandonCause }
   | { readonly event: "Refused"; readonly failure: ApiFailure };
 
-/** What the caller does next for this step, and nothing about how. */
 export type OperationRequest = "Submit" | "Poll" | "Confirm";
 
 export function operationSubmitting(): OperationStep {
   return { step: "Submitting", attempts: 0 };
 }
 
-/**
- * Where a follow begins when a screen before this one submitted it: at the
- * poll, because a read is what says whether the API ever took the identity and
- * it asks the API to write nothing to find out. A submission the API never took
- * answers no such operation, and `Unaccepted` is what carries that back to the
- * submission it was drawn for.
- */
 export function operationFollowing(operation: string): OperationStep {
   return { step: "Following", operation, attempts: 0 };
 }
@@ -143,14 +107,12 @@ export function operationRequest(
   }
 }
 
-/** A follow with nothing left to do, whichever of the two ways it ended. */
 export function operationFinished(
   step: OperationStep,
 ): step is Extract<OperationStep, { readonly step: "Settled" | "Abandoned" }> {
   return step.step === "Settled" || step.step === "Abandoned";
 }
 
-/** The budget a step has spent; a finished follow has none left to spend. */
 function operationAttempts(step: OperationStep): number {
   return operationFinished(step) ? 0 : step.attempts;
 }
@@ -161,13 +123,10 @@ export function operationAbandoned(
   return { step: "Abandoned", cause, refused: false };
 }
 
-/** A follow abandoned because a step arrived that its state has no turn for. */
 function operationOutOfOrder(): OperationStep {
   return operationAbandoned({ type: "OutOfOrder" });
 }
 
-/** The API declined the submission before acting, so the identity it was drawn
- * under names nothing and never will. */
 function operationRefused(failure: ApiFailure): OperationStep {
   return {
     step: "Abandoned",
@@ -176,15 +135,6 @@ function operationRefused(failure: ApiFailure): OperationStep {
   };
 }
 
-/**
- * Whether the API answered before it acted, which is the only answer that says
- * a submission was never made: every arm below that returns true is a refusal
- * the contract classifies from a 4xx, decided ahead of any write. A fault is
- * not one of them — it is any 5xx, and a handler that committed the acceptance
- * and then fell over on the way to reporting it answers exactly like one that
- * did nothing — and neither is a request that never arrived or an answer that
- * cannot be read, which may be an acceptance this console could not parse.
- */
 function failureAnswered(failure: ApiFailure): boolean {
   switch (failure.outcome) {
     case "Unauthenticated":
@@ -200,8 +150,6 @@ function failureAnswered(failure: ApiFailure): boolean {
   }
 }
 
-/** The outcome the API answered where an abandoned follow carries one, for a
- * refusal that says its code after its sentence. */
 export function operationAbandonFailure(
   step: OperationStep,
 ): ApiFailure | undefined {
@@ -210,18 +158,11 @@ export function operationAbandonFailure(
     : undefined;
 }
 
-/**
- * Whether the fate of the submission is known. `Settled` is the API answering
- * about the operation and a refusal is the API declining to make one; every
- * other ending is the console giving up on finding out, and an identity whose
- * fate nobody knows is one a screen must keep rather than drop.
- */
 export function operationAnswered(step: OperationStep): boolean {
   if (step.step === "Settled") return true;
   return step.step === "Abandoned" && step.refused;
 }
 
-/** The machine's refusal where the wire carries one, else the boundary's code. */
 function operationSettledRefusal(
   answered: Extract<OperationResponse, { readonly state: "Refused" }>,
 ): OperationRefusal {
@@ -243,7 +184,6 @@ function operationSettled(
   };
 }
 
-/** One more turn of the same wait, or the end of the budget that allowed it. */
 function operationSpent(
   step: OperationStep,
   exhausted: OperationAbandonCause,
@@ -289,14 +229,6 @@ function operationPolled(
   }));
 }
 
-/**
- * A poll the API has no operation for, which the identity being the console's
- * own draw and the route's idempotency key both makes one thing: the submission
- * never arrived, and the answer is to make it under that same identity.
- * `src/interpreter/operationInbox.ts` answers that key offered with the same
- * command as `Original`, carrying the operation, so an acceptance this screen
- * missed comes back as the operation to follow rather than as a second attempt.
- */
 function operationUnaccepted(step: OperationStep): OperationStep {
   if (step.step !== "Following") return operationOutOfOrder();
   return operationSpent(step, { type: "Unaccepted" }, (attempts) => ({
@@ -354,7 +286,6 @@ export function operationAdvanced(
   }
 }
 
-/** What the follow learned about the ticket it moved, once it moved it. */
 export interface OperationFollowed {
   readonly step: OperationStep;
   readonly ticket: TicketResponse | undefined;
@@ -376,7 +307,6 @@ function operationEventOf<T>(
     : { event: "Faulted", cause: { type: "Failed", failure: result } };
 }
 
-/** The route's `after` is exclusive and names a ticket, so the first has none. */
 export function operationConfirmationPage(
   ticket: number,
   minimumSequence: number,
@@ -388,10 +318,6 @@ export function operationConfirmationPage(
   };
 }
 
-/**
- * The projection read that makes the page read its own write: one ticket, at a
- * head no lower than the sequence the decision was recorded at.
- */
 async function operationConfirmation(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -482,22 +408,12 @@ async function operationTurn(
   };
 }
 
-/** The wait precedes the request the CURRENT step will make, so it is read
- * from that step and never from the one it replaced. */
 function operationWaitMs(step: OperationStep): number {
   return step.step === "Backlogged"
     ? step.retryAfterSeconds * 1_000
     : operationPollIntervalMs;
 }
 
-/**
- * The whole follow: submit, poll to settlement, confirm the projection, and
- * report every step it passed through so a screen can say where it is. It
- * begins at the submission unless the caller names a step it already reached,
- * and the budget is that step's, so a picked-up follow is bounded like any
- * other — including one that goes back to submitting because the API had never
- * heard of the identity it was handed.
- */
 export async function followOperation(
   ports: ApiPorts,
   partition: PartitionIdentity,

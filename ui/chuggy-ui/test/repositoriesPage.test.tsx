@@ -1,12 +1,3 @@
-/**
- * The repositories page: what the project binds, and the picker that adds one.
- *
- * THE PICKER'S TRAFFIC IS THE CASE WITH TEETH. A bind is keyed by an operation
- * identity the route refuses a request without, and it names the address the
- * forge listing gave — not the name a row draws — so what is asserted is the
- * request rather than the row.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import {
   act,
@@ -64,9 +55,7 @@ import { readFailedLines } from "./readFailedLines.ts";
 
 interface Held {
   readonly redirects: string[];
-  /** Every address the page asked the router for, as it asked. */
   readonly navigations: unknown[];
-  /** The sleep a case holds back, by its length, and each one waiting on it. */
   parkedMs: number | undefined;
   readonly parked: (() => void)[];
 }
@@ -78,9 +67,6 @@ const held = vi.hoisted((): Held => ({
   parked: [],
 }));
 
-/** The digest answers at once, for the reason given in
- * `ui/chuggy-ui/test/settings/tenantAccountsPage.test.tsx`. A sleep answers at
- * once too, but one of the length a case parks, which waits for the case. */
 vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof BrowserPorts>()),
   sleepMs: (ms: number) =>
@@ -95,9 +81,6 @@ vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   },
 }));
 
-/** A link's path is filled from its params, so a link into the wrong project
- * is a wrong href rather than the same one. A navigation is kept as asked and
- * moves the address, so a page drawn after it is drawn where it left off. */
 vi.mock("@tanstack/react-router", () => {
   interface Linked {
     readonly to?: string;
@@ -145,7 +128,6 @@ afterEach(() => {
 
 const installations = forgeInstallationsFixture;
 
-/** The same tenant with one of the two apps installed nowhere at all. */
 function without(app: string): typeof installations {
   return {
     truncated: false,
@@ -155,8 +137,6 @@ function without(app: string): typeof installations {
   };
 }
 
-/** The second account's worker claim as well, so every account holds both
- * apps. */
 const twoAccounts: typeof installations = {
   truncated: false,
   installations: [
@@ -172,13 +152,11 @@ const twoAccounts: typeof installations = {
   ],
 };
 
-/** The client this deployment answers for authorizing the portal app. */
 const client = {
   clientId: "Iv1.portal",
   authorizeUrl: "https://forge.test/login/oauth/authorize",
 };
 
-/** Both apps this deployment holds, each with the address it is installed from. */
 const forgeApps = [
   {
     app: "portal",
@@ -229,10 +207,6 @@ const freeRow = {
   private: false,
 };
 
-/** What each installation grants, the portal's being disjoint: a repository is
- * under one account, and one account is one installation of one app. Each
- * worker installation grants what the portal's on its account does, so no row
- * is marked unless a case says the worker app lacks one. */
 const granted: Readonly<Record<string, unknown>> = {
   "11": { truncated: true, selection: "Selected", repositories: [boundRow] },
   "12": { truncated: false, selection: "Selected", repositories: [boundRow] },
@@ -263,48 +237,26 @@ interface Init {
   readonly signal?: AbortSignal;
 }
 
-/** What a write is answered with, the deferral being what a case that is about
- * the read rather than the write wants back. */
 const deferred = (): Response => answer({}, 503);
 
 interface Drawing {
-  /** The claims the tenant holds, which decide what either dialog offers. */
   readonly claimed?: typeof installations;
-  /** What the claims listing answers with, where a case is about a listing
-   * that does not answer them. */
   readonly listing?: () => Response;
-  /** What a write answers with, at once or when the case lets it. */
   readonly posted?: (url: string) => Response | Promise<Response>;
-  /** What one installation's own listing answers with, at once or when the
-   * case lets it. */
   readonly granting?: (
     url: string,
     signal: AbortSignal | undefined,
   ) => Response | Promise<Response>;
-  /** The bindings this project holds, where a case is about how one is drawn.
-   * The read that does not ask the forge is answered them without their
-   * `workerReach`, which only the read that asks carries. */
   readonly bound?: unknown;
-  /** What the read asking the worker app's reach answers with, at once or
-   * when the case lets it, where a case is about that read alone. */
   readonly reaching?: () => Response | Promise<Response>;
-  /** The bindings it holds once a bind has been answered, where a case is
-   * about what the picker draws after one. */
   readonly rebound?: unknown;
-  /** What this deployment answers about its apps. */
   readonly described?: unknown;
-  /** A `fetch` laid over the page's own, where a case answers one more read. */
   readonly over?: (served: typeof fetch) => typeof fetch;
-  /** The project's stream, where a case is about one that is down or pushes. */
   readonly stream?: StreamServer;
-  /** The cache the page is drawn under, where a case draws it twice over one. */
   readonly client?: QueryClient;
-  /** The store made over that cache, where a case reads what it kept. */
   readonly store?: ConsoleStore;
 }
 
-/** Bindings as the read that does not ask the forge answers them: each without
- * the `workerReach` only the read that asks it carries. */
 function reachUnasked(served: unknown): unknown {
   const listed = served as { readonly repositories?: unknown };
   if (!Array.isArray(listed.repositories)) return served;
@@ -369,8 +321,6 @@ async function drawPage(drawing: Drawing = {}): Promise<readonly Sent[]> {
   return sent;
 }
 
-/** The page's own column, the element its head is drawn in, which the
- * picker's dialog is drawn outside of. */
 function sectionOf(title: string): HTMLElement {
   const column = screen
     .getByRole("heading", { level: 1, name: title })
@@ -380,7 +330,6 @@ function sectionOf(title: string): HTMLElement {
   return column;
 }
 
-/** The bindings' rows, in the order drawn, none where the list is not. */
 function bindingRows(): readonly HTMLElement[] {
   const list = within(sectionOf("Repositories")).queryByRole("list", {
     name: "Connected repositories",
@@ -388,7 +337,6 @@ function bindingRows(): readonly HTMLElement[] {
   return list === null ? [] : within(list).getAllByRole("listitem");
 }
 
-/** The row a binding is drawn on, by the name its heading reads. */
 function bindingRowOf(name: string): HTMLElement {
   const row = within(sectionOf("Repositories"))
     .getByRole("heading", { level: 2, name })
@@ -397,12 +345,10 @@ function bindingRowOf(name: string): HTMLElement {
   return row;
 }
 
-/** What a row says of its binding: its name, then what needs attention. */
 function bindingRowText(row: HTMLElement): string {
   return `${row.querySelector("h2")?.textContent ?? ""}${row.querySelector(".repositories-attention")?.textContent ?? ""}`;
 }
 
-/** The picker opened and the one repository this project does not bind chosen. */
 async function chooseFree(): Promise<void> {
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
   await settled();
@@ -410,9 +356,6 @@ async function chooseFree(): Promise<void> {
   await settled();
 }
 
-/** The keys a project's bindings are cached under, the page's own read with
- * reach and the one without it every other screen draws, written out rather
- * than built, because what a case holds is the key each reads under. */
 const bindingsKeys = [
   "project-repositories",
   "project-repositories-reach-unasked",
@@ -424,11 +367,6 @@ const bindingsKeys = [
   resource,
 ]);
 
-/**
- * The keys a write stales, watched from after the draw so the reads the draw
- * itself settles are not among them. The real invalidation is replaced rather
- * than observed, a refetch being nothing the cases that watch this assert on.
- */
 function invalidationsAfterDraw(): readonly unknown[] {
   const raised: unknown[] = [];
   vi.spyOn(QueryClient.prototype, "invalidateQueries").mockImplementation(
@@ -440,10 +378,8 @@ function invalidationsAfterDraw(): readonly unknown[] {
   return raised;
 }
 
-/** Where the page is drawn, which every install it offers must come back to. */
 const projectPath = `/${projectPartition.tenant}/${projectPartition.project}/repositories`;
 
-/** The page drawn at its own address with both apps held. */
 async function drawAtProject(claimed?: typeof installations): Promise<void> {
   history.pushState({}, "", projectPath);
   await drawPage({
@@ -452,7 +388,6 @@ async function drawAtProject(claimed?: typeof installations): Promise<void> {
   });
 }
 
-/** The same, with the claims listing answering as the case says. */
 async function drawAtProjectListing(listing: () => Response): Promise<void> {
   history.pushState({}, "", projectPath);
   await drawPage({
@@ -466,11 +401,6 @@ test("the bindings are drawn by the account and name they are under", async () =
   expect(bindingRowOf("kasofsk/chuggy")).toBeTruthy();
 });
 
-/**
- * A retired binding is not listed. A project whose every binding is retired
- * binds nothing, and reads so, with Add under the line as for any empty
- * roster.
- */
 test("a retired binding is not listed, and a project with only retired ones reads no repository bound", async () => {
   await drawPage({
     claimed: twoAccounts,
@@ -486,14 +416,9 @@ test("a retired binding is not listed, and a project with only retired ones read
   expect(addButtons()).toHaveLength(2);
 });
 
-/** The worker app's installation on kasofsk, whose page on GitHub is where its selection changes. */
 const workerSettingsUrl =
   "https://github.com/organizations/kasofsk/settings/installations/156786211";
 
-/**
- * A binding the worker app's installation does not select says so on its row,
- * with that installation's page on GitHub; one it reaches says nothing.
- */
 test("a binding the worker app's installation does not select is marked on its row, with the installation's page", async () => {
   const sent = await drawPage({
     bound: {
@@ -530,7 +455,6 @@ test("a binding the worker app's installation does not select is marked on its r
   ]);
 });
 
-/** Two bindings, the second one the worker app's installation does not select. */
 const twoBound = {
   repositories: [
     bindings.repositories[0],
@@ -546,16 +470,10 @@ const twoBound = {
   ],
 };
 
-/** The bindings' rows in the order drawn, by what each says of its binding. */
 function rowsDrawn(): readonly string[] {
   return bindingRows().map(bindingRowText);
 }
 
-/**
- * The table is drawn from the read that does not ask the forge, so a reach
- * GitHub has not answered yet holds no row back, and the marks it brings are
- * laid on the rows where they stand.
- */
 test("the bindings are drawn while the worker app's reach is unread, and its marks arrive on the rows where they stand", async () => {
   const reach = heldAnswer();
   await drawPage({ bound: twoBound, reaching: () => reach.answered });
@@ -600,7 +518,6 @@ test("a binding the worker app reaches carries no mark, and one GitHub said noth
   ).toBeNull();
 });
 
-/** A binding is a row and a page, and the row is the only way to the page. */
 test("a binding's name is the link to its own page", async () => {
   await drawPage();
   expect(
@@ -612,7 +529,6 @@ test("a binding's name is the link to its own page", async () => {
   );
 });
 
-/** The installations whose own listing the page asked for, in the order asked. */
 function listingsRead(sent: readonly Sent[]): readonly string[] {
   return sent.flatMap((one) => {
     const read = /\/forge-installations\/(\d+)\/repositories$/u.exec(one.url);
@@ -620,11 +536,6 @@ function listingsRead(sent: readonly Sent[]): readonly string[] {
   });
 }
 
-/**
- * The roster is what the portal claims grant, because a binding is checked
- * against a portal installation. The worker claim on a listed account is read
- * after them, for the mark a row carries where the worker app lacks it.
- */
 test("the picker reads every portal installation, then the worker's on a listed account, and marks what is bound", async () => {
   const sent = await drawPage();
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
@@ -637,13 +548,6 @@ test("the picker reads every portal installation, then the worker's on a listed 
   expect(picker.queryByText(/Worker app missing/u)).toBeNull();
 });
 
-/**
- * Each app's listings are read side by side: a listing here answers only once
- * every listing of its app has been asked for, which a picker reading one
- * account after another never reaches. The portal app's are still all asked
- * for before the worker app's, and gdoteof's worker installation granting
- * nothing marks its row once they answer.
- */
 test("the picker asks every account's listing of one app at once, the portal app's before the worker app's", async () => {
   const asking: Readonly<Record<string, readonly string[]>> = {
     portal: ["11", "13"],
@@ -759,8 +663,6 @@ test("a query narrows the picker and a row it kept still binds by address", asyn
   });
 });
 
-/** The address is behind the row and not on it, so a query naming only the
- * address's host keeps nothing. */
 test("a query is matched against the name a row draws and not its address", async () => {
   await drawPage();
   await searchPicker("forge.test");
@@ -769,8 +671,6 @@ test("a query is matched against the name a row draws and not its address", asyn
   ).toStrictEqual([]);
 });
 
-/** A reader who searched and found nothing has to see the roster they searched
- * was not all of it. */
 test("a query matching nothing still draws the listing was partial", async () => {
   await drawPage();
   await searchPicker("absent");
@@ -779,11 +679,6 @@ test("a query matching nothing still draws the listing was partial", async () =>
   expect(picker.getByText("More than shown")).toBeTruthy();
 });
 
-/**
- * A binding is checked against a portal installation, so with none there is
- * nothing the picker could offer and nothing a bind could be granted by — the
- * control says so by being unusable rather than by opening onto an empty list.
- */
 test("a tenant holding no portal claim cannot open the picker", async () => {
   await drawPage({ claimed: without("portal") });
   expect(
@@ -791,7 +686,6 @@ test("a tenant holding no portal claim cannot open the picker", async () => {
   ).toBe(true);
 });
 
-/** The page drawn at its own address with both apps held and the picker opened. */
 async function openPickerAtProject(drawing: Drawing = {}): Promise<void> {
   history.pushState({}, "", projectPath);
   await drawPage({
@@ -802,17 +696,13 @@ async function openPickerAtProject(drawing: Drawing = {}): Promise<void> {
   await settled();
 }
 
-/** The transaction a followed link left for the setup landing to match. */
 function followed(link: HTMLAnchorElement | null): unknown {
   fireEvent.click(link ?? document.body);
   return JSON.parse(sessionStorage.getItem(forgeInstallTransactionKey) ?? "{}");
 }
 
-/** Where a grant made from the picker comes back to: the picker, open. */
 const pickerPath = `${projectPath}#add`;
 
-/** A repository an installation was not granted is in no listing, so the
- * roster that lists nothing is the one whose reader most needs to name it. */
 test("a roster that lists nothing still offers naming the repository", async () => {
   await openPickerAtProject({
     granting: () =>
@@ -822,7 +712,6 @@ test("a roster that lists nothing still offers naming the repository", async () 
   expect(screen.getByRole("textbox", { name: "Repository" })).toBeTruthy();
 });
 
-/** What the worker installation on kasofsk answers, every other as it was. */
 function workerAnswering(
   answered: () => Response | Promise<Response>,
 ): Drawing {
@@ -832,11 +721,6 @@ function workerAnswering(
   };
 }
 
-/**
- * A job's credential is minted under the worker app, so a repository the
- * portal app lists and the worker app does not grant binds and then cannot be
- * worked on. The row says so.
- */
 test("a repository the worker app does not grant is marked on its row", async () => {
   await openPickerAtProject(
     workerAnswering(() =>
@@ -849,8 +733,6 @@ test("a repository the worker app does not grant is marked on its row", async ()
   ]);
 });
 
-/** The roster is the portal app's, and a worker listing that did not answer,
- * or is not all of what it grants, cannot say what it lacks. */
 test.each<readonly [string, () => Response]>([
   ["did not answer", () => answer({}, 503)],
   ["is withheld", () => answer({}, 404)],
@@ -869,12 +751,9 @@ test.each<readonly [string, () => Response]>([
   },
 );
 
-/** A listing that is all of what an installation grants, and grants nothing. */
 const lacking = (): Response =>
   answer({ truncated: false, selection: "Selected", repositories: [] });
 
-/** The mark is the worker app's and says nothing of the project, so a row this
- * project does not bind carries it as one it binds does. */
 test("a repository the worker app does not grant is marked on a row this project does not bind", async () => {
   await openPickerAtProject({
     claimed: twoAccounts,
@@ -887,11 +766,8 @@ test("a repository the worker app does not grant is marked on a row this project
   ]);
 });
 
-/** The roster with nothing known of the worker app, which is how it is drawn
- * until the worker app's listing is read and where that listing is not. */
 const unmarked = ["kasofsk/chuggyConnected", "gdoteof/scratch"];
 
-/** The worker installation on kasofsk answering when the case lets it. */
 function workerHeld(): {
   readonly drawing: Drawing;
   readonly release: (response: Response) => void;
@@ -903,8 +779,6 @@ function workerHeld(): {
   };
 }
 
-/** The roster as a worker listing that grants nothing leaves it, and as one
- * that says nothing does. */
 const workerEnds: readonly (readonly [
   string,
   () => Response,
@@ -918,11 +792,6 @@ const workerEnds: readonly (readonly [
   ["is refused", () => answer({}, 404), unmarked],
 ];
 
-/**
- * The roster is the portal app's and is read first, so it is drawn when it is
- * read and the worker app's listing only adds to it. Nothing is drawn of that
- * listing until it answers, so a roster it adds nothing to never shifts.
- */
 test.each(workerEnds)(
   "the roster is drawn before a worker listing that %s, and is marked by it only where it answers",
   async (_how, answered, rows) => {
@@ -935,8 +804,6 @@ test.each(workerEnds)(
   },
 );
 
-/** A request that is never answered and fails once it is abandoned, as a
- * browser's own does. */
 function neverAnswered(signal: AbortSignal | undefined): Promise<Response> {
   return new Promise<Response>((_resolve, reject) => {
     signal?.addEventListener(
@@ -949,7 +816,6 @@ function neverAnswered(signal: AbortSignal | undefined): Promise<Response> {
   });
 }
 
-/** The worker installation on kasofsk never answering, every other as it was. */
 const workerSilent: Drawing = {
   granting: (url, signal) =>
     url.includes("/12/repositories")
@@ -961,8 +827,6 @@ async function clockMoved(ms: number): Promise<void> {
   await act(() => vi.advanceTimersByTimeAsync(ms));
 }
 
-/** What ends a listing that never answers is the client's own deadline, and
- * the roster stands for the whole of it. */
 test("the roster is drawn before a worker listing that never answers, and nothing arrives once the client gives up on it", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await openPickerAtProject(workerSilent);
@@ -972,11 +836,6 @@ test("the roster is drawn before a worker listing that never answers, and nothin
   expect(pickerRows()).toStrictEqual(unmarked);
 });
 
-/**
- * Closing the picker abandons the read it had out, and the next opening reads
- * afresh. What the abandoned one still hears from the forge is older than what
- * the picker now draws, so it writes nothing.
- */
 test("a roster read that a closed picker abandoned writes nothing over the read that followed it", async () => {
   const abandoned = heldAnswer();
   let asked = 0;
@@ -1008,7 +867,6 @@ test("a roster read that a closed picker abandoned writes nothing over the read 
   expect(pickerRows()).toStrictEqual(followed);
 });
 
-/** The page drawn at the picker's own address, as a grant made from it returns. */
 async function drawAtPicker(drawing: Drawing = {}): Promise<readonly Sent[]> {
   history.pushState({}, "", pickerPath);
   return drawPage({
@@ -1017,11 +875,6 @@ async function drawAtPicker(drawing: Drawing = {}): Promise<readonly Sent[]> {
   });
 }
 
-/**
- * A grant made on the forge comes back to the picker's address in a document
- * that has read nothing, so the picker is open and its roster is read without
- * a press.
- */
 test("the page opened at the picker's address draws the picker open with its roster read", async () => {
   const sent = await drawAtPicker();
   expect(listingsRead(sent)).toStrictEqual(["11", "13", "12"]);
@@ -1038,7 +891,6 @@ test("the page opened at its own address draws no picker and reads no listing", 
   expect(listingsRead(sent)).toStrictEqual([]);
 });
 
-/** The word is drawn on the page, which an open picker covers. */
 test("a return that brought a word draws the word and leaves the picker closed", async () => {
   forgeReturnHold(transientStore, projectPartition.tenant, {
     standing: "Failed",
@@ -1052,9 +904,6 @@ test("a return that brought a word draws the word and leaves the picker closed",
   ).toBeTruthy();
 });
 
-/** A roster read under no portal claim is an empty one, held under the key the
- * real one is read at, so none is read until there is a claim to read under,
- * and the repository is named instead. */
 test("the picker's address opens on naming the repository, reading no listing, where no portal claim is held", async () => {
   const sent = await drawAtPicker({ claimed: without("portal") });
   expect(
@@ -1072,8 +921,6 @@ test("the picker's address opens nothing where no portal claim is held and the d
   expect(listingsRead(sent)).toStrictEqual([]);
 });
 
-/** How often the page read its own bindings, which the partition's refetch
- * reaches and is what shows a refetch happened at all. */
 function bindingsRead(sent: readonly Sent[]): number {
   return sent.filter(
     (one) =>
@@ -1082,27 +929,17 @@ function bindingsRead(sent: readonly Sent[]): number {
   ).length;
 }
 
-/** Every sleep a case parked let go, and what that set off flushed. */
 async function parkedWoken(): Promise<void> {
   for (const woken of held.parked.splice(0)) woken();
   await settled();
 }
 
-/** The fallback's first poll, after the grace before it, which is as long as
- * its interval and so parked with it. */
 async function fallbackBegun(): Promise<void> {
   expect(streamGraceMs).toBe(fallbackIntervalMs);
   await parkedWoken();
   await parkedWoken();
 }
 
-/**
- * A listing is a request to the forge each time it is asked for, and nothing
- * the project's stream reports changes what an installation grants. So behind
- * a stream that is down the fallback's polls raise no reading of the roster,
- * which an open picker reads again on a clock of its own and for no other
- * reason.
- */
 test("the fallback's polls behind a stream that is down raise no reading of an open picker's roster", async () => {
   held.parkedMs = fallbackIntervalMs;
   const sent = await drawAtPicker({ stream: streamServer([]) });
@@ -1113,7 +950,6 @@ test("the fallback's polls behind a stream that is down raise no reading of an o
   expect(listingsRead(sent)).toStrictEqual(["11", "13", "12"]);
 });
 
-/** A `Project` frame naming the page's own project. */
 function projectFrame(): string {
   return frame("Project", "10", {
     version: 1,
@@ -1122,11 +958,6 @@ function projectFrame(): string {
   });
 }
 
-/**
- * A `Project` frame reads everything under the partition again, which the
- * page's own bindings are and the tenant's roster is not. The fallback's sleep
- * is parked so that the frame's is the only refetch there is to count.
- */
 test("a frame the project's stream carries raises no reading of an open picker's roster", async () => {
   held.parkedMs = fallbackIntervalMs;
   const stream = openedStream();
@@ -1141,7 +972,6 @@ function pressClose(): void {
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
 }
 
-/** The roster is a person's to ask for, and opening the picker is the asking. */
 test("a picker closed and opened again reads its roster again", async () => {
   const sent = await drawPage();
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
@@ -1160,26 +990,17 @@ test("a picker closed and opened again reads its roster again", async () => {
   ]);
 });
 
-/** The one navigation that takes the picker's anchor off the address, in the
- * entry it is in and with the page left where it is scrolled. */
 const anchorLeft = [{ href: projectPath, replace: true, resetScroll: false }];
 
-/** Where the tab is, its anchor included. */
 function addressDrawn(): string {
   return `${location.pathname}${location.search}${location.hash}`;
 }
 
-/** The page drawn again where the address stands, as a reload draws it. */
 async function reloaded(): Promise<readonly Sent[]> {
   cleanup();
   return drawPage({ described: { apps: forgeApps, authorization: client } });
 }
 
-/**
- * The anchor is what opens the picker when the page is drawn, so one left in
- * the address after the picker has gone opens it again, and reads the roster
- * again, at every reload and every Back.
- */
 test.each<readonly [string, () => void]>([
   ["Close", pressClose],
   [
@@ -1211,7 +1032,6 @@ test.each<readonly [string, () => void]>([
   },
 );
 
-/** A bind the route accepted, with the configurations it found. */
 const accepted = (): Response =>
   answer(
     {
@@ -1223,11 +1043,6 @@ const accepted = (): Response =>
     201,
   );
 
-/**
- * A bind is what the picker was opened for, and its next step leaves the page
- * with the picker still open. So the anchor goes with the bind, the picker
- * staying open over what the bind came to.
- */
 test("a bind the route accepts takes the anchor off the address once, the picker staying open, and a reload opens none", async () => {
   await drawAtPicker({ claimed: twoAccounts, posted: accepted });
   fireEvent.click(screen.getByRole("button", { name: "gdoteof/scratch" }));
@@ -1246,8 +1061,6 @@ test("a bind the route accepts takes the anchor off the address once, the picker
   expect(listingsRead(sent)).toStrictEqual([]);
 });
 
-/** A refusal leaves the person choosing, in a picker that is still what the
- * address names. */
 test("a refused bind leaves the picker its address, and a reload opens it again", async () => {
   await drawAtPicker({ claimed: twoAccounts });
   fireEvent.click(screen.getByRole("button", { name: "gdoteof/scratch" }));
@@ -1260,8 +1073,6 @@ test("a refused bind leaves the picker its address, and a reload opens it again"
   expect(listingsRead(sent)).toStrictEqual(["11", "13", "12"]);
 });
 
-/** A press on Add moves the address nowhere, so there is nothing to take off
- * it when that picker binds or closes. */
 test("a picker opened by a press leaves the address alone, through a bind and a close", async () => {
   await openPickerAtProject({ posted: accepted });
   fireEvent.click(screen.getByRole("button", { name: "gdoteof/scratch" }));
@@ -1273,11 +1084,6 @@ test("a picker opened by a press leaves the address alone, through a bind and a 
   expect(addressDrawn()).toBe(projectPath);
 });
 
-/**
- * A return that brought a word leaves the picker closed at its own address, so
- * a press on Add there opens the picker the address already names. The press
- * moves nothing, and the close after it is what takes the anchor.
- */
 test("a press on Add at the picker's own address moves nothing, and the close after it takes the anchor", async () => {
   forgeReturnHold(transientStore, projectPartition.tenant, {
     standing: "Failed",
@@ -1295,7 +1101,6 @@ test("a press on Add at the picker's own address moves nothing, and the close af
   expect(addressDrawn()).toBe(projectPath);
 });
 
-/** The line the flow draws once it has connected the free repository. */
 const connectedFree = "gdoteof/scratch is connected to atlas.";
 
 function statusesOf(): readonly (string | null)[] {
@@ -1304,25 +1109,19 @@ function statusesOf(): readonly (string | null)[] {
     .map((one) => one.textContent);
 }
 
-/** How many readings of the roster the page has begun, each of which asks the
- * first portal claim once. */
 function readingsBegun(sent: readonly Sent[]): number {
   return listingsRead(sent).filter((asked) => asked === "11").length;
 }
 
-/** The clock an interval runs on held for the case to move, and every other
- * timer left running, so `settled` settles as it does anywhere. */
 function intervalsHeld(): void {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
 }
 
-/** The picker's own interval gone by once, and the reading that set off drawn. */
 async function rosterIntervalPassed(): Promise<void> {
   await clockMoved(repositoryRosterPolledMs);
   await settled();
 }
 
-/** A repository granted on gdoteof after the picker first read its roster. */
 const lateRow = {
   id: "103",
   name: "late",
@@ -1332,7 +1131,6 @@ const lateRow = {
   private: true,
 };
 
-/** What gdoteof's portal installation lists once the late grant has reached it. */
 const lateListed = (): Response =>
   answer({
     truncated: false,
@@ -1340,17 +1138,9 @@ const lateListed = (): Response =>
     repositories: [freeRow, lateRow],
   });
 
-/** The roster the worker app lacks kasofsk's repository on, before and after
- * the late grant is listed. */
 const marked = ["kasofsk/chuggyConnectedWorker app missing", "gdoteof/scratch"];
 const markedLate = [...marked, "gdoteof/late"];
 
-/**
- * The two listings a case moves under an open picker, from one reading to the
- * next: gdoteof's portal installation, answering what it was granted until the
- * case says otherwise, and kasofsk's worker installation, lacking its
- * repository until the case says otherwise.
- */
 interface Forge {
   portal: () => Response | Promise<Response>;
   worker: () => Response | Promise<Response>;
@@ -1373,11 +1163,6 @@ function forgeMoving(): { readonly forge: Forge; readonly drawing: Drawing } {
   };
 }
 
-/**
- * The forge can be slow to list a grant just made, and a person who has made
- * one is looking at the picker that does not list it. So the picker asks again
- * by itself, on its own interval and not before, and the row arrives.
- */
 test("a grant the forge lists while the picker is open is drawn at the picker's next reading, with no press", async () => {
   intervalsHeld();
   const { forge, drawing } = forgeMoving();
@@ -1401,7 +1186,6 @@ test("a grant the forge lists while the picker is open is drawn at the picker's 
   expect(pickerRows()).toStrictEqual(markedLate);
 });
 
-/** A listing is a request to the forge, so nobody looking is nothing asked. */
 test("a picker that was reading by itself asks nothing once it is closed", async () => {
   intervalsHeld();
   const sent = await drawAtPicker();
@@ -1414,11 +1198,6 @@ test("a picker that was reading by itself asks nothing once it is closed", async
   expect(readingsBegun(sent)).toBe(2);
 });
 
-/**
- * A picker that reads by itself is still read by nothing else. Behind a stream
- * that is down the fallback reads the page's bindings at its own pace, and the
- * roster is read when the picker's own interval has gone by and not otherwise.
- */
 test("the fallback's polls raise no reading of a roster the open picker reads by itself", async () => {
   intervalsHeld();
   held.parkedMs = fallbackIntervalMs;
@@ -1431,7 +1210,6 @@ test("the fallback's polls raise no reading of a roster the open picker reads by
   expect(readingsBegun(sent)).toBe(2);
 });
 
-/** The same of a `Project` frame, the fallback's sleep parked as above. */
 test("a frame the project's stream carries raises no reading of a roster the open picker reads by itself", async () => {
   intervalsHeld();
   held.parkedMs = fallbackIntervalMs;
@@ -1445,7 +1223,6 @@ test("a frame the project's stream carries raises no reading of a roster the ope
   expect(readingsBegun(sent)).toBe(2);
 });
 
-/** The document out of view, as a tab behind another is. */
 function pageHidden(): void {
   Object.defineProperty(document, "visibilityState", {
     configurable: true,
@@ -1457,8 +1234,6 @@ function pageShown(): void {
   Reflect.deleteProperty(document, "visibilityState");
 }
 
-/** A tab nobody can see is nobody looking, and the interval is what reads
- * again once it is back. */
 test("a picker open in a tab out of view asks nothing, and reads again at the interval after the tab is back", async () => {
   intervalsHeld();
   const sent = await drawAtPicker();
@@ -1471,7 +1246,6 @@ test("a picker open in a tab out of view asks nothing, and reads again at the in
   expect(readingsBegun(sent)).toBe(2);
 });
 
-/** What the picker draws of a read that did not answer, `null` where nothing. */
 function rosterUnread(): Element | null {
   const dialog = screen.getByRole("dialog");
   return (
@@ -1480,12 +1254,6 @@ function rosterUnread(): Element | null {
   );
 }
 
-/**
- * A picker left open is not a reason to ask the forge all day, so an opening
- * has a count of readings and no more, the last of them as silent in failing
- * as any other. An interval that went by out of view asked nothing and spends
- * none, and the next opening has a count of its own.
- */
 test("an opening reads by itself a bounded number of times, then only when it is opened again", async () => {
   intervalsHeld();
   const { forge, drawing } = forgeMoving();
@@ -1513,11 +1281,6 @@ test("an opening reads by itself a bounded number of times, then only when it is
   expect(readingsBegun(sent)).toBe(3 + repositoryRosterRereadsMax);
 });
 
-/**
- * A reading made on a clock is not one a person asked for, so its failure is
- * not hers to be told of: the roster stands as it was drawn, marks and all,
- * and the readings go on.
- */
 test.each<readonly [string, number]>([
   ["an outage", 503],
   ["a refusal", 404],
@@ -1539,11 +1302,6 @@ test.each<readonly [string, number]>([
   },
 );
 
-/**
- * A person who opens the picker asked for its roster, so that reading says
- * what it met, as it always has. Nothing an earlier opening's own readings met
- * is under the key for it to draw before it has an answer of its own.
- */
 test("the first reading of an opening still says what it met, after an opening whose own reading failed and said nothing", async () => {
   intervalsHeld();
   const { forge, drawing } = forgeMoving();
@@ -1565,8 +1323,6 @@ test("the first reading of an opening still says what it met, after an opening w
   expect(rosterUnread()?.textContent).toBe("Not found");
 });
 
-/** A failure a person was told of is not followed by a roster that draws and
- * withdraws itself on a clock, so an opening that drew none reads no more. */
 test("an opening whose first reading failed reads nothing by itself, and the next opening does", async () => {
   intervalsHeld();
   const { forge, drawing } = forgeMoving();
@@ -1586,11 +1342,6 @@ test("an opening whose first reading failed reads nothing by itself, and the nex
   expect(readingsBegun(sent)).toBe(3);
 });
 
-/**
- * An opening's first reading draws the portal app's roster ahead of the worker
- * app's marks, which a reading made by itself must not do again: a row would
- * lose its mark to get it back. So it is drawn only once whole.
- */
 test("a reading the open picker makes by itself draws nothing until the worker app's listing has answered too", async () => {
   intervalsHeld();
   const { forge, drawing } = forgeMoving();
@@ -1605,11 +1356,6 @@ test("a reading the open picker makes by itself draws nothing until the worker a
   expect(pickerRows()).toStrictEqual(markedLate);
 });
 
-/**
- * A worker listing that does not answer marks no row, which on a roster that
- * stands would take a mark away for as long as the forge took to answer again.
- * So a reading it did not answer is not whole, and nothing of it is drawn.
- */
 test.each<readonly [string, () => Response]>([
   ["did not answer", () => answer({}, 503)],
   ["is withheld", () => answer({}, 404)],
@@ -1629,10 +1375,6 @@ test.each<readonly [string, () => Response]>([
   },
 );
 
-/**
- * What a person is doing in the picker is hers: the text she filtered by and
- * the row the keyboard is on. A reading replaces the roster under both.
- */
 test("a reading the open picker makes by itself keeps the filter and the row in focus", async () => {
   intervalsHeld();
   const { forge, drawing } = forgeMoving();
@@ -1651,8 +1393,6 @@ test("a reading the open picker makes by itself keeps the filter and the row in 
   ).toBe("gdoteof");
 });
 
-/** A repository granted on kasofsk after the picker first read its roster,
- * which the forge lists ahead of every other. */
 const aheadRow = {
   id: "104",
   name: "ahead",
@@ -1662,16 +1402,9 @@ const aheadRow = {
   private: true,
 };
 
-/**
- * The forge as a case moves it under the picker: kasofsk's listings, whose
- * worker installation grants all its portal installation does, with the
- * repository ahead of the rest once the case lists it, and gdoteof's, with or
- * without its own repository.
- */
 interface ForgeListing {
   ahead: boolean;
   scratch: boolean;
-  /** The portal listing on kasofsk, where a case holds it back. */
   held: (() => Promise<Response>) | undefined;
 }
 
@@ -1710,12 +1443,9 @@ function forgeListing(): {
   };
 }
 
-/** The two rows the picker first draws, and the same with the repository the
- * forge came to list ahead of them drawn after them. */
 const twoDrawn = ["kasofsk/chuggyConnected", "gdoteof/scratch"];
 const aheadAfter = [...twoDrawn, "kasofsk/ahead"];
 
-/** What the first row the picker draws binds when it is pressed. */
 async function firstRowPressed(sent: readonly Sent[]): Promise<unknown> {
   const [first] = within(screen.getByRole("dialog")).getAllByRole("listitem");
   if (first === undefined) throw new Error("no row drawn");
@@ -1724,11 +1454,6 @@ async function firstRowPressed(sent: readonly Sent[]): Promise<unknown> {
   return sent.findLast((one) => one.method === "POST")?.body;
 }
 
-/**
- * A press binds at once, so a row a reading moved between a reader's aim and
- * her press binds another repository. What a reading brings is drawn after
- * every row already drawn, wherever the forge lists it.
- */
 test("a repository a reading lists ahead of the rows drawn is drawn after them, and the row pressed is the row aimed at", async () => {
   intervalsHeld();
   const { forge, drawing } = forgeListing();
@@ -1741,10 +1466,6 @@ test("a repository a reading lists ahead of the rows drawn is drawn after them, 
   expect(await firstRowPressed(sent)).toStrictEqual({ repository: boundUrl });
 });
 
-/**
- * An opening first draws what the last one left under the tenant's key, and
- * its own first reading is laid over that as any later one is.
- */
 test("an opening's first reading lists a repository ahead of what the last opening left, and it is drawn after them", async () => {
   const { forge, drawing } = forgeListing();
   const sent = await drawAtPicker(drawing);
@@ -1770,11 +1491,6 @@ test("an opening's first reading lists a repository ahead of what the last openi
   expect(await firstRowPressed(sent)).toStrictEqual({ repository: boundUrl });
 });
 
-/**
- * A row a reading no longer lists stays where it stood, so the rows after it
- * do not move up under the pointer, and says so. It binds nothing, the forge
- * no longer listing it as granted.
- */
 test("a row a reading no longer lists stands where it stood, says it is unlisted, and a press on it sends nothing", async () => {
   intervalsHeld();
   const { forge, drawing } = forgeListing();
@@ -1799,8 +1515,6 @@ test("a row a reading no longer lists stands where it stood, says it is unlisted
   expect(pickerRows()).toStrictEqual(aheadAfter);
 });
 
-/** The `201` carries the configurations the binding found and the `200` carries
- * the repository alone, so the second line is drawn for one and not the other. */
 test("a new binding names the repository and draws what its own configurations came to", async () => {
   await drawPage({
     claimed: twoAccounts,
@@ -1822,7 +1536,6 @@ test("a new binding names the repository and draws what its own configurations c
   ]);
 });
 
-/** The one line under the finished state says what came of it and what is next. */
 test("a bind that bootstrapped says so once and links a new ticket", async () => {
   await drawPage({
     claimed: twoAccounts,
@@ -1862,8 +1575,6 @@ test("a bind that bootstrapped says so once and links a new ticket", async () =>
   ).toBe(`/${projectPartition.tenant}/${projectPartition.project}/tickets/new`);
 });
 
-/** What under `.chug/` the step read none of is a line of its own under the
- * one that says what the step came to. */
 test("a bind whose step read entries of `.chug/` none of counts them under its line", async () => {
   const chug = ".chug/";
   await drawPage({
@@ -1906,11 +1617,6 @@ test("a binding that already stood draws the repository's name and the one word 
   ]);
 });
 
-/**
- * One installation that will not answer takes the whole roster down, because a
- * repository the reader cannot find may be in the part that was not answered
- * and a roster missing an account silently reads as the account holding none.
- */
 test("a listing that fails is a picker that offers nothing", async () => {
   await drawPage({
     granting: (url) =>
@@ -1927,11 +1633,6 @@ test("a listing that fails is a picker that offers nothing", async () => {
   ]);
 });
 
-/**
- * The bindings table is a read the write does not answer and no frame names, so
- * a bind that staled nothing would leave the row the reader just added off the
- * page until they reloaded it.
- */
 test("a bind stales the bindings the page drew", async () => {
   await drawPage({
     claimed: twoAccounts,
@@ -1951,8 +1652,6 @@ test("a bind stales the bindings the page drew", async () => {
   expect(raised).toStrictEqual(bindingsKeys);
 });
 
-/** Nothing was bound, so there is nothing to re-read: a refusal that staled the
- * key would send the page back to the API on every failed attempt. */
 test("a refused bind stales nothing", async () => {
   await drawPage({
     claimed: twoAccounts,
@@ -1974,7 +1673,6 @@ test("a refused bind stales nothing", async () => {
 
 const retiredUrl = "https://forge.test/kasofsk/old";
 
-/** A live binding the project holds nothing for, beside one it holds and one retired. */
 const unconfigured = {
   repositories: [
     { ...bindings.repositories[0], configured: false },
@@ -2004,7 +1702,6 @@ function bindingRowsText(): readonly (string | null)[] {
   return bindingRows().map(bindingRowText);
 }
 
-/** The step asked for again from the one row that offers it. */
 async function retryFirst(): Promise<void> {
   fireEvent.click(
     within(sectionOf("Repositories")).getByRole("button", { name: "Retry" }),
@@ -2012,7 +1709,6 @@ async function retryFirst(): Promise<void> {
   await settled();
 }
 
-/** The listing answers nothing on why a step deferred, so a row says only that it did. */
 test("only a live binding the project holds nothing for draws Deferred and offers Retry", async () => {
   await drawPage({ bound: unconfigured });
   expect(bindingRowsText()).toStrictEqual([
@@ -2045,7 +1741,6 @@ test("a retry asks for the step again by address and stales the bindings the pag
   expect(raised).toStrictEqual(bindingsKeys);
 });
 
-/** The reason is what says whether retrying again can help, so the row takes it in place of the bare word. */
 test("a retry that defers for a reason a retry can clear names it and offers Retry again", async () => {
   await drawPage({
     bound: unconfigured,
@@ -2085,8 +1780,6 @@ test("a refused retry draws its refusal and stales nothing", async () => {
   expect(raised).toStrictEqual([]);
 });
 
-/** A retry out says nothing new until it answers, so the row keeps what the
- * last one answered rather than falling back to the bare word. */
 test("a retry pressed again after a refusal keeps that refusal on the row while it is out", async () => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -2119,7 +1812,6 @@ test("a retry pressed again after a refusal keeps that refusal on the row while 
   expect(bindingRowsText()[0]).toBe("kasofsk/chuggyConflictRetry");
 });
 
-/** A retired binding leaves the listing, so the one refusal that finds it retired reads the listing again. */
 test("a retry that meets the binding retired stales the bindings the page drew", async () => {
   await drawPage({
     bound: unconfigured,
@@ -2132,8 +1824,6 @@ test("a retry that meets the binding retired stales the bindings the page drew",
   expect(raised).toStrictEqual(bindingsKeys);
 });
 
-/** The line drawn under Add, as the step being taken says it where one is,
- * which is none where nothing is missing. */
 function offersLine(): string | null | undefined {
   const page = sectionOf("Repositories");
   return (
@@ -2149,7 +1839,6 @@ function offered(name: string): boolean {
   ).disabled;
 }
 
-/** The steps the section offers under its line, each `null` where it is not. */
 function offersSteps(): {
   readonly connect: HTMLButtonElement | null;
   readonly install: HTMLAnchorElement | null;
@@ -2176,15 +1865,12 @@ test("a reader the accounts are withheld from is told who adds repositories, and
   expect(offersSteps()).toStrictEqual(noStep);
 });
 
-/** Only the forbidden listing is this reader's standing; one that merely failed
- * says so, and says nothing of what the workspace holds to offer a step on. */
 test("a listing that failed says the accounts did not load, and offers no step", async () => {
   await drawAtProjectListing(() => answer({}, 500));
   expect(offersLine()).toBe("Accounts failed to load");
   expect(offersSteps()).toStrictEqual(noStep);
 });
 
-/** A new project's creator lands here, so the press returns here, where Add is. */
 test("with no account, the page offers Add and Connect GitHub under its line, returning to itself", async () => {
   await drawAtProject(noAccount);
   expect(offered("Add")).toBe(true);
@@ -2210,8 +1896,6 @@ test("with no account, the page offers Add and Connect GitHub under its line, re
   });
 });
 
-/** Back from a page at the forge can show this one again exactly as it was
- * left, with the press it left by still drawn as under way. */
 test("a page restored after Connect GitHub was pressed offers the press again", async () => {
   await drawAtProject(noAccount);
   fireEvent.click(offersSteps().connect ?? document.body);
@@ -2227,8 +1911,6 @@ test("a page restored after Connect GitHub was pressed offers the press again", 
   expect(held.redirects).toHaveLength(2);
 });
 
-/** The line already says who puts it right, so a button that could only be
- * disabled beside it is not drawn. */
 test("with no account on a deployment that cannot authorize, the page says who configures GitHub and offers no step", async () => {
   await drawPage({ claimed: noAccount });
   expect(offersLine()).toBe("GitHub not configured · ask an operator");
@@ -2242,8 +1924,6 @@ test("with no portal claim, the page says no account has the portal app, offers 
   expect(offersSteps()).toStrictEqual(noStep);
 });
 
-/** Add is offered from an account like this one, and the first job on what it
- * binds would find no worker app to mint a credential under. */
 test("an account without the worker app is named under Add, with its install returning here", async () => {
   await drawAtProject(without("worker"));
   expect(offered("Add")).toBe(true);
@@ -2273,15 +1953,12 @@ test("an account without the worker app is named where another holds both and no
   expect(offersSteps().install).not.toBeNull();
 });
 
-/** An install comes back through the authorization, so the line stands alone
- * where the deployment answers no client to finish one with. */
 test("a deployment that offers no install still names the account without the worker app", async () => {
   await drawPage();
   expect(offersLine()).toBe("Worker app missing · gdoteof");
   expect(offersSteps()).toStrictEqual(noStep);
 });
 
-/** Every line the section draws above its bindings, the return's word first. */
 function sectionLines(): readonly (string | null)[] {
   return [
     ...sectionOf("Repositories").querySelectorAll(
@@ -2290,13 +1967,10 @@ function sectionLines(): readonly (string | null)[] {
   ].map((line) => line.textContent);
 }
 
-/** A forge return held for this tenant, as the callback leaves it. */
 function returnedWith(word: ForgeReturnWord): void {
   forgeReturnHold(transientStore, projectPartition.tenant, word);
 }
 
-/** A press from this page returns to it, so a word this page left held would
- * be drawn by the accounts page, about a press that page never saw. */
 test("a return's word is drawn above the line once, and is not left held", async () => {
   returnedWith({ standing: "Uninstalled", status: "NotInstalled" });
   await drawAtProject(noAccount);
@@ -2326,7 +2000,6 @@ test("a workspace whose accounts all hold both apps is offered Add, no line and 
   expect(offersSteps()).toStrictEqual(noStep);
 });
 
-/** The page's press that opens the picker from its head. */
 function headAdd(): HTMLButtonElement | undefined {
   return within(
     screen.getByRole("heading", { level: 1 }).closest("header") ??
@@ -2372,8 +2045,6 @@ test("with no account Connect is the first step and the one being taken, the two
   });
 });
 
-/** The page is headed once, and each binding is a heading under it, so a
- * reader moving by heading meets the page and then each repository. */
 test("the page has one h1, and each binding's name is an h2 with where it is hosted and when it was connected under it", async () => {
   await drawPage({ bound: twoBound });
   expect(
@@ -2405,8 +2076,6 @@ test.each(abilitiesUnrefusing)(
   },
 );
 
-/** A bind answered with the configuration it left, which is the answer that
- * offers a next step. */
 const bootstrapped = (): Response =>
   answer(
     {
@@ -2422,15 +2091,12 @@ const configured = "Default configuration added";
 
 const runnersPath = `/${projectPartition.tenant}/${projectPartition.project}/settings/workspace/runner`;
 
-/** The steps the open dialog offers, each by its words and where it goes. */
 function dialogSteps(): readonly (readonly [string | null, string | null])[] {
   return within(screen.getByRole("dialog"))
     .queryAllByRole("link", { name: /^(?:Add runner|New ticket)$/u })
     .map((link) => [link.textContent, link.getAttribute("href")]);
 }
 
-/** The first ticket of a project with no runner parks for want of one, so the
- * bind leads to the runner first and offers no ticket beside it. */
 test("a bind in a project where the reader holds no runner leads to adding one, and to no ticket", async () => {
   await drawPage({
     claimed: twoAccounts,
@@ -2476,8 +2142,6 @@ test.each(ticketLeading)(
   },
 );
 
-/** Either step drawn before the read is back could be the wrong one, and the
- * line already says what the bind came to. */
 test("a bind whose reader's runners read has not come back draws what it came to and no step yet", async () => {
   await drawPage({
     claimed: twoAccounts,
@@ -2520,7 +2184,6 @@ function addButtons(): readonly HTMLButtonElement[] {
   );
 }
 
-/** What the open picker is, by what a reader could tell two dialogs apart by. */
 function pickerDrawn(): unknown {
   const dialog = screen.getByRole("dialog");
   return {
@@ -2530,7 +2193,6 @@ function pickerDrawn(): unknown {
   };
 }
 
-/** The numbered steps by what each says, and the one being taken. */
 function stepsDrawn(): {
   readonly said: readonly (string | null)[];
   readonly current: string | null | undefined;
@@ -2546,13 +2208,6 @@ function stepsDrawn(): {
   };
 }
 
-/**
- * A workspace that has connected GitHub and bound nothing has one thing left
- * to do here, so Add is the step being taken, numbered after the two already
- * done and saying where a repository Add lists comes from. Its Add is the
- * page's one primary, the head's drawn beside the title as a secondary, and it
- * is the head's own dialog it opens, where a row chosen binds.
- */
 test("an empty roster takes Add as its step, saying how a repository comes to be listed, and it opens the dialog the head's Add opens", async () => {
   const sent = await drawPage({
     claimed: twoAccounts,
@@ -2629,7 +2284,6 @@ test.each(headOnly)(
 
 const retiredAt = "2026-09-14T00:00:00Z";
 
-/** A live binding above a retired one, which is not listed. */
 const liveAndRetired = {
   repositories: [
     bindings.repositories[0],
@@ -2646,7 +2300,6 @@ const liveAndRetired = {
   ],
 };
 
-/** Each binding's row by what its name cell draws, and whether it offers Unbind. */
 function unbindOffers(): readonly (readonly [string | null, boolean])[] {
   return bindingRows().map((row) => {
     const offers = within(row).queryByRole("button", { name: "Disconnect" });
@@ -2664,8 +2317,6 @@ test.each(abilitiesUnrefusing)(
   },
 );
 
-/** A viewer is refused every door and a member every door but administering;
- * either is offered no Unbind. */
 test.each([
   ["may only view", abilitiesNone],
   ["may not administer", { ...abilitiesEvery, administer: false }],
@@ -2674,12 +2325,10 @@ test.each([
   expect(unbindOffers()).toStrictEqual([["kasofsk/chuggy", false]]);
 });
 
-/** The question Unbind asks, which names the repository its press was on. */
 function unbindAsked(): HTMLElement | null {
   return screen.queryByRole("group", { name: "Disconnect kasofsk/chuggy?" });
 }
 
-/** Unbind pressed on the live row, and the question's own press after it. */
 async function unbindAnswered(answer: "Cancel" | "Disconnect"): Promise<void> {
   fireEvent.click(
     within(sectionOf("Repositories")).getByRole("button", {
@@ -2752,8 +2401,6 @@ test("a confirmed unbind retires that repository by address and takes its row of
   expect(within(section).getByText("No repository connected")).toBeDefined();
 });
 
-/** A contended retirement is the route's to answer again, and a binding it
- * cannot find is the same miss as a project the reader may not administer. */
 test.each([
   ["the route deferred it", deferred, "Deferring"],
   ["the route found no binding", () => answer({}, 404), "Not found"],
@@ -2771,8 +2418,6 @@ test.each([
   },
 );
 
-/** An unbind outlives the listing that asked it, so a listing drawn again
- * while it is out has to say what it answers. */
 test("a listing drawn again while an unbind is out asks its question busy, and says the refusal under it", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -2805,8 +2450,6 @@ test("a listing drawn again while an unbind is out asks its question busy, and s
   expect(said?.textContent).toBe("Deferring");
 });
 
-/** A listing read again to no live binding while an unbind is out draws no
- * question to say its refusal under. */
 test("an unbind refused once the listing holds no live binding is the shell's toast", async () => {
   const client = consoleQueryClient();
   const store = consoleStoreBare(client);
@@ -2847,8 +2490,6 @@ test("an unbind refused under its question is no toast", async () => {
   expect(consoleWriteUnseenOf(store.getState())).toStrictEqual([]);
 });
 
-/** Binding a retired repository again is a bind the route answers, so the
- * picker offers it as any repository this project does not bind. */
 test("the picker offers a repository whose binding is retired, marks a live one Bound, and binds the retired one when pressed", async () => {
   const sent = await drawPage({
     claimed: twoAccounts,
@@ -2872,8 +2513,6 @@ test("the picker offers a repository whose binding is retired, marks a live one 
   });
 });
 
-/** A bind is over when the bindings it changed have answered, so the way on
- * is never drawn against a list that has not been read again. */
 test("a bind says it is adding until the bindings it changed have been read again", async () => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -2918,13 +2557,11 @@ test("a bind says it is adding until the bindings it changed have been read agai
   ]);
 });
 
-/** Where an app's settings page on the forge is, as the permissions read says. */
 function settingsOf(url: string): string {
   const id = /\/forge-installations\/(\d+)\//u.exec(url)?.[1] ?? "";
   return `https://forge.test/settings/${id}`;
 }
 
-/** Each installation's listing, and its page where the flow asks for it. */
 function flowGranting(listed: Readonly<Record<string, unknown>>) {
   return (url: string): Response =>
     url.endsWith("/permissions")
@@ -2940,7 +2577,6 @@ function flowGranting(listed: Readonly<Record<string, unknown>>) {
         );
 }
 
-/** The tenant's claims with none on gdoteof. */
 const kasofskOnly: typeof installations = {
   truncated: false,
   installations: installations.installations.filter(
@@ -2948,7 +2584,6 @@ const kasofskOnly: typeof installations = {
   ),
 };
 
-/** Where both apps stand on gdoteof/scratch, as each state of the flow draws it. */
 const flowStates = {
   neither: { claimed: kasofskOnly, listed: granted },
   one: { claimed: installations, listed: granted },
@@ -2962,7 +2597,6 @@ const flowStates = {
   both: { claimed: twoAccounts, listed: granted },
 } as const;
 
-/** The flow drawn as an arrival from setup or the console opens it, on gdoteof/scratch. */
 async function drawFlow(
   arrival: "Setup" | "Console",
   state: keyof typeof flowStates,
@@ -3096,7 +2730,6 @@ test.each(arrivals)(
   },
 );
 
-/** A press to the forge from the flow comes back to it, on the same repository and arrival. */
 test("an app's press returns to the flow on the repository it left with, counting both apps as sent", async () => {
   await drawFlow("Setup", "one");
   const [press] = within(
@@ -3110,9 +2743,6 @@ test("an app's press returns to the flow on the repository it left with, countin
   });
 });
 
-/** An owner can take longer to approve than the readings last, so once they
- * stop the flow says so and offers a reading, which finishes the connection
- * where the apps reach the repository by then. */
 test("once the flow's readings are spent, it says so and a press to look again reads and finishes", async () => {
   intervalsHeld();
   const reach = vi.fn(flowGranting(granted));
@@ -3145,7 +2775,6 @@ test("once the flow's readings are spent, it says so and a press to look again r
   expect(look()).toBeNull();
 });
 
-/** An organisation's owner approves an install another member asked for, so the flow waits on them. */
 test("a return saying GitHub asked an owner shows that it waits on them, on the repository it left with", async () => {
   forgeReturnHold(transientStore, projectPartition.tenant, {
     standing: "Unfinished",
@@ -3158,7 +2787,6 @@ test("a return saying GitHub asked an owner shows that it waits on them, on the 
   expect(flowText()).toContain("Connecting gdoteof/scratch to atlas");
 });
 
-/** The address names the repository for the opening it made, and no later one. */
 test.each(arrivals)(
   "arriving from %s, once the repository bound and the picker closed, Add opens on choosing and binds nothing again",
   async (arrival) => {

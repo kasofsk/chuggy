@@ -1,9 +1,3 @@
-/**
- * The abilities route over the real boundary: what a member is answered, what
- * a stranger is, what an access token narrows them to, and what an authority
- * that cannot answer becomes on the wire.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -31,7 +25,6 @@ import { unaskedNativeWebPorts } from "../interpreter/nativeWebFixtures.ts";
 import { servedNativeHttpApp, unservedNativeWeb } from "./threadFixtures.ts";
 
 const partition = { tenant: asTenantId("acme"), project: asProjectId("atlas") };
-/** The principal `servedNativeHttpApp` authenticates the valid bearer as. */
 const caller = asPrincipal("issuer geoff");
 const url = "/api/v1/tenants/acme/projects/atlas/abilities";
 const authorized = { authorization: "Bearer valid" };
@@ -77,7 +70,6 @@ test("a member is answered exactly its abilities", async () => {
   assert.deepEqual(nativeHttpEndpoints.abilities.response.parse(body), body);
 });
 
-/** The store writes the authority's subject with the draft, and a ticket reads it back as `creator`. */
 test("the principal a caller is answered is the creator its own draft records", async () => {
   const recorded: string[] = [];
   const authoring = {
@@ -167,7 +159,6 @@ test("a caller with no bearer is unauthenticated", async () => {
 
 const expiresAt = "2027-03-04T05:06:07.000Z";
 
-/** The abilities route under a token of `access` its maker `caller` presents, holding every permit. */
 function tokenAppOver(access: AccessTokenAccess) {
   const web = nativeWeb(
     accessOf(allProjectAccessKinds),

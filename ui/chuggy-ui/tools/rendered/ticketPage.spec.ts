@@ -1,27 +1,3 @@
-/**
- * The ticket page's header at a phone's width and the desk's, the phone's
- * under a coarse pointer as a phone's is: a ticket whose title runs past a
- * phone, Pending with every action in its menu and Done leading with
- * Duplicate. Neither scrolls the page sideways, the title is the page's one
- * heading and wraps rather than pushing the actions off the screen, on the
- * phone every control in the header is at least the touch height, and every
- * read is one the stub answers. Beside them, a ticket whose Runs tab counts
- * more runs than leave its tabs room on a phone: the tab row scrolls inside
- * itself, and the page still does not.
- *
- * Then every tab, a run's details and the landing of a ticket that has run,
- * whose branch, model and conflicting path are each longer than a phone is
- * wide: at the desk with the chat pane open, at the desk with the pane widened
- * until the page is narrower than the two-column breakpoint, and on a phone.
- * None scrolls the page or its column sideways and none cuts content off,
- * where the pane leaves the page narrow the overview lays one column while
- * the screen is still a desk's, which is the page asking its own width, and a
- * step's evaluator list sits below its box rather than over it.
- *
- * Last, a run's artifact previewed from its details: the output stands in its
- * own framed box and scrolls inside it past that box's height.
- */
-
 import { ticketActionReachResponseSchema } from "../../../../src/contract/actionReach.ts";
 import {
   configurationResponseSchema,
@@ -76,7 +52,6 @@ const ticketPageProjectPath = `/api/v1/tenants/${stubApiTenant}/projects/${stubA
 const ticketPageTitleLong =
   "Move the ticket page's header onto the page header primitive and its menu";
 
-/** The stub's one ticket, titled past a phone's width, in `phase`. */
 function ticketPageTicket(phase: "Pending" | "Done") {
   return {
     ticket: 1,
@@ -164,7 +139,6 @@ for (const viewport of ticketPageViewports)
 
 const ticketPageRunCount = 12;
 
-/** The stub ticket's runs, one a cycle, each a work run that passed. */
 const ticketPageRuns = Array.from(
   { length: ticketPageRunCount },
   (_, index) => ({
@@ -251,16 +225,11 @@ test("a ticket whose Runs tab carries its count has more tabs than a phone holds
   }
 });
 
-/** Ticket 21's program with its second stage two evaluators wide, so its
- * step lists them under its box. */
 const ticketPageRanProgram = [
   ticket21Program[0],
   { key: 2, evaluators: [{ key: 1 }, { key: 2 }] },
 ];
 
-/** Ticket 21 of the ledger fixture, parked after three cycles, its branch,
- * its model and the path its landing conflicted on each one unbroken string
- * longer than a phone is wide. */
 const ticketPageRan = {
   ticket: 21,
   creator: "issuer member",
@@ -365,8 +334,6 @@ const ticketPageRanReads = [
   ),
 ];
 
-/** Each tab, by the heading it opens with, and the two pages under Runs. The
- * landing's details are opened, since they hold its commits and paths. */
 const ticketPageRanTabs = [
   { at: "", heading: "Overview" },
   { at: "/runs", heading: "Runs" },
@@ -376,10 +343,6 @@ const ticketPageRanTabs = [
   { at: "/usage", heading: "Usage" },
 ] as const;
 
-/** The page's own column neither scrolls sideways nor holds anything past its
- * edge or cut off inside a box: only the tab row, which scrolls itself, what
- * is hidden but for assistive technology, and a value cut short with an
- * ellipsis whose whole is drawn too, are wider than they show. */
 async function ticketPageRanFits(page: Page): Promise<void> {
   await renderedNoOverflow(page, page.locator("header.page-header"));
   const column = await page.evaluate(() => {
@@ -425,8 +388,6 @@ async function ticketPageRanFits(page: Page): Promise<void> {
   });
 }
 
-/** A step's evaluator list is drawn, and below its step's box rather than
- * over it. */
 async function ticketPageRanStepsApart(page: Page): Promise<void> {
   const list = page.locator(".ticket-steps-evaluators");
   await expect(list).toHaveCount(1);
@@ -480,8 +441,6 @@ for (const screen of renderedScreens)
     });
   });
 
-/** Run 7 of ticket 21 with one JSON artifact in its result, and that artifact
- * longer than its preview's box. */
 function ticketPageRanArtifactReads(): readonly StubApiRead[] {
   const shape = ticket21Parked.find((parked) => parked.task === 7);
   if (shape === undefined) throw new Error("ticket 21 holds no run 7");

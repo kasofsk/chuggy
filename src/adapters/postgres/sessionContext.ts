@@ -1,9 +1,3 @@
-/**
- * A session's context readings and what it was opened under, over the API's
- * own pool and through the two definers that are the API's only door onto
- * either: keyed on the session the route resolved, as the store reads are.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -30,7 +24,6 @@ interface SessionContextRow {
   readonly recorded_at: string | null;
 }
 
-/** One stored reading as the wire carries it, refused whole where a row is not one a pod could have offered. */
 function sessionContextReading(row: SessionContextRow) {
   const compacted =
     row.compaction_trigger === null || row.compaction_tokens_before === null
@@ -62,7 +55,6 @@ function sessionContextReading(row: SessionContextRow) {
   };
 }
 
-/** The rows of a page folded into its turns, each row following the one before it in its turn or opening the next. */
 function sessionContextTurns(
   rows: readonly SessionContextRow[],
 ): readonly SessionContextTurn[] {

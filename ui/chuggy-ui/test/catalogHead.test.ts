@@ -1,8 +1,3 @@
-/**
- * The repository's head against the newest import of a configuration: matched
- * and differing by digest, absent, refused, or never read.
- */
-
 import { expect, test } from "vitest";
 
 import type { RepositoryConfigurationHeadResponse } from "../../../src/contract/responses.ts";

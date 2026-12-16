@@ -1,12 +1,3 @@
-/**
- * The box a text is copied from, over both ways its text breaks: the whole
- * text as code under what is said of it, the control that puts exactly that
- * text on the clipboard, and no control where no clipboard is held. A folded
- * box draws its bar alone until the bar is pressed, closes again on a second
- * press, and copies the whole text either way. A labelled control shows its
- * name as a word, and Copied in its place once the clipboard took the text.
- */
-
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
@@ -22,7 +13,6 @@ afterEach(() => {
 
 const text = 'run "curl -fsS https://chuggy.example/setup -o ~/setup" now';
 
-/** The class each way of breaking is drawn with, and the one the other is. */
 const drawnAs = {
   anywhere: ["break-all", "wrap-anywhere"],
   words: ["wrap-anywhere", "break-all"],
@@ -82,7 +72,6 @@ test("a box under no clipboard draws its text and no control", () => {
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-/** A folded box under a clipboard that keeps what it is handed. */
 function foldedCopied(): string[] {
   const copied: string[] = [];
   renderCopied(
@@ -140,8 +129,6 @@ test("a folded box's control copies the whole text without opening it, and openi
   expect(copied).toStrictEqual([text]);
 });
 
-/** A box whose control is labelled, open or folded, under a clipboard that
- * answers whether it took the text. */
 function labelledCopied(folded: boolean, taken: boolean): string[] {
   const copied: string[] = [];
   renderCopied(
@@ -163,7 +150,6 @@ function labelledCopied(folded: boolean, taken: boolean): string[] {
   return copied;
 }
 
-/** The word a labelled control shows, by what is not unshown on it. */
 function shownWord(control: HTMLElement): string | undefined {
   return [...control.querySelectorAll(".copy-word > span")]
     .filter((word) => !word.classList.contains("copy-word-unshown"))

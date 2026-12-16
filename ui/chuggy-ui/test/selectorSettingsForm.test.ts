@@ -1,8 +1,3 @@
-/**
- * The thread settings draft's own decisions, with no renderer: what a write
- * carries, and what a refused write's conflict carries through to the section.
- */
-
 import { expect, test } from "vitest";
 
 import type { SelectorProjectSettingsResponse } from "../../../src/contract/responses.ts";
@@ -45,8 +40,6 @@ const settings: SelectorProjectSettingsResponse = {
   },
 };
 
-/** The route replaces the whole set, so a box the edit never touched goes back
- * on the wire as read. */
 test("an edit to one box writes every other override the read returned, as read", () => {
   const overrides: SelectorProjectOverrides = {
     northStar: "ship the console",
@@ -107,8 +100,6 @@ test("an effort outside the five is refused", () => {
   expect(fault === undefined ? undefined : copyTextEn(fault)).toBe("Invalid");
 });
 
-/** The wire carries no installation prose, so a section's placeholder asks
- * what the read carried, not what the draft holds live. */
 test("overridden-at-read reads the read side, not a live edit", () => {
   const draft = draftOf({ northStar: "typed but not saved" });
   expect(selectorSettingsTextOverriddenAtRead(draft, "northStar")).toBe(true);
@@ -117,8 +108,6 @@ test("overridden-at-read reads the read side, not a live edit", () => {
   ).toBe(false);
 });
 
-/** The route's own nit: `movedBy` reaches the section only through the
- * conflict's own read, and nothing else here would fail if it were dropped. */
 test("a conflict carries who moved the revision, when the route names them", () => {
   const answered = selectorSettingsConflictOf({
     outcome: "Conflict",
@@ -135,7 +124,6 @@ test("a conflict carries who moved the revision, when the route names them", () 
   expect(answered.movedBy?.administrator.subject).toBe("dave@vteng.io");
 });
 
-/** Revision zero has no history row, so a conflict against it names nobody. */
 test("a conflict with no history row carries no mover", () => {
   const answered = selectorSettingsConflictOf({
     outcome: "Conflict",
@@ -146,8 +134,6 @@ test("a conflict with no history row carries no mover", () => {
   expect(answered.movedBy).toBeUndefined();
 });
 
-/** A refused write is drawn as one line, which is also what a reader who left
- * the page is told. */
 test("a refusal is the conflict's revision, its mover, or the failure's word", () => {
   const nowMs = Date.parse("2026-09-05T18:00:00.000Z");
   const conflict = {

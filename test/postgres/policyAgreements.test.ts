@@ -1,13 +1,3 @@
-/**
- * Who agreed to which policies against a real PostgreSQL, driven as the
- * agreement plane's own role: what that role is refused, the first agreement
- * standing with its time and evidence when it is made again, a re-pinned
- * digest asking again, and a stale agreement writing nothing.
- *
- * EACH CASE AGREES AS A PERSON OF ITS OWN, so the cases share the suite's
- * database without reading each other's rows.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";

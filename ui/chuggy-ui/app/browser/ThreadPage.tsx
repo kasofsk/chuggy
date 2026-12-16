@@ -1,15 +1,3 @@
-/**
- * One thread's own page: its head, and its conversation filling the page
- * under it as a column to read.
- *
- * The frame draws no chat pane here, so a thread of the reader's own is never
- * drawn twice with two composers. Whose thread it is, is the read's own
- * `mine`, so another member's is drawn with no composer, and the line in its
- * place says so with the way back to its project, as a thread that takes no
- * more messages says its standing. Its head's Context opens what the thread's
- * model holds beside the conversation.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -28,7 +16,6 @@ import { PageHeader } from "./ui/PageHeader.tsx";
 
 import "./shell/shell.css";
 
-/** The project, linked, worded by `id` with its name. */
 function ThreadPageProjectLink(props: {
   readonly partition: PartitionIdentity;
   readonly id: "chat-page-project" | "chat-page-back";

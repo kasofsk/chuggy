@@ -1,14 +1,3 @@
-/**
- * A slot a started ticket's completion freed waits for that ticket's next
- * stage: admission gives no unstarted ticket's execution the slot while the
- * ticket service has not answered the completion, nor while the stage it
- * answered with is unregistered, and then the stage takes it.
- *
- * EVERY CASE RUNS ITS STARTED TICKET THROUGH THE REAL PATH: the scheduler
- * reports its work, the writer decides the completion that leaves, and the
- * scheduler registers the evaluation that decision spawned.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -42,7 +31,6 @@ after(async () => {
   await rig.close();
 });
 
-/** Registers every logical task one request of the project authorizes. */
 async function stageHoldRegister(
   project: SchedulerProject,
   request: string,
@@ -61,7 +49,6 @@ async function stageHoldRegister(
   assert.equal(registered.registered, "Registered");
 }
 
-/** The execution one request of the project registered, of the one task each case's requests declare. */
 async function stageHoldExecution(
   project: SchedulerProject,
   request: string,
@@ -77,7 +64,6 @@ async function stageHoldExecution(
   return only.execution;
 }
 
-/** Runs one admitted execution and reports it passed, which submits its completion. */
 async function stageHoldPassed(
   project: SchedulerProject,
   execution: ExecutionId,
@@ -98,7 +84,6 @@ async function stageHoldPassed(
   assert.equal(settled.terminalized, "Terminalized");
 }
 
-/** The project's ticket's one open evaluation spawn. */
 async function stageHoldEvaluationRequest(
   project: SchedulerProject,
 ): Promise<string> {
@@ -114,7 +99,6 @@ async function stageHoldEvaluationRequest(
   return only.request;
 }
 
-/** What one of the project's executions is. */
 async function stageHoldStatus(
   project: SchedulerProject,
   execution: ExecutionId,
@@ -123,18 +107,11 @@ async function stageHoldStatus(
   return rows.find((row) => row.execution === execution)?.status;
 }
 
-/** A started ticket whose work ran and whose evaluation was then admitted, and what the writer knows after. */
 interface StageHoldEvaluated {
   readonly evaluation: ExecutionId;
   readonly memory: ProjectMemory;
 }
 
-/**
- * Admits the project's ticket's work, runs it to a pass, and then shows that
- * admission in `cluster` holds the freed slot back from what else is queued
- * until the completion is answered and its evaluation registered, and that
- * the evaluation then takes it.
- */
 async function stageHoldEvaluated(
   project: SchedulerProject,
   memory: ProjectMemory,
@@ -162,7 +139,6 @@ async function stageHoldEvaluated(
   return { evaluation, memory: answered.memory };
 }
 
-/** A project whose ticket's work is admitted, and another ticket of it whose work is queued behind it. */
 async function stageHoldAccount(label: string) {
   const project = await schedulerProject(rig, label, {
     slotsMax: 8,

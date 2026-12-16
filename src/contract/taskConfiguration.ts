@@ -1,33 +1,3 @@
-/**
- * The authored task-briefing contract shared by release and scheduling.
- *
- * A STAGE NAMES COMMANDS OR BRIEFS AN AGENT, AND THE DOCUMENT SAYS WHICH. The
- * work stage and each evaluation stage are two-kind blocks: one carries the
- * lines the worker runs itself, the other the instructions an agent is briefed
- * with. A block saying both or neither is refused rather than read as one of
- * them, and a field a commanded block has no place for is refused rather than
- * dropped, because a stage runs shell under whatever narrowing it was given.
- *
- * A TICKET'S OWN CHECK LINES ARE AN EVALUATION'S, WHICH IS WHY THE TWO KINDS
- * SPELL THEIR LINES DIFFERENTLY. `checks` is what a ticket may append to and
- * `commands` is not: a ticket widens what its change is held to, and never
- * changes what the work is.
- *
- * A COMMANDED WORK STAGE IS EXPECTED TO BE ONE LINE INVOKING ONE SCRIPT THE
- * REPOSITORY OWNS, which is where the argument for what that work does
- * belongs rather than in a list of shell. The commands' exit status is the
- * whole verdict, and an attempt whose commands changed nothing still declares
- * a commit, so a repository's command must fail rather than produce an empty
- * candidate.
- *
- * WHAT A DOCUMENT MAY BE IS `src/contract/configurationDocument.ts`'S, which
- * decides acceptance here and is what the API publishes. This module names the
- * fault a refusal reports: the first field, in the contract's order, whose
- * shape is wrong, and only where every shape holds the first fault of the
- * content, an empty brief before the practices and the practices before any
- * line.
- */
-
 import type { z } from "zod";
 
 import {
@@ -50,7 +20,6 @@ import {
   type configurationWorkerModeSchema,
 } from "./configurationDocument.ts";
 
-/** The practice roster and the list bounds, surfaced where a configuration is read. */
 export {
   allPracticeIds,
   briefingLinesMax,
@@ -58,26 +27,14 @@ export {
   type PracticeId,
 } from "./configurationDocument.ts";
 
-/** The claim a ticket makes about itself, which both roles are briefed with unchanged. */
 export type TicketBrief = TaskConfigurationReadonly<
   z.output<typeof configurationBriefSchema>
 >;
 
-/**
- * What one role is told beyond the shared brief, and what its blocks ask to
- * narrow. Both command fields are declared absent here and on every other
- * briefed kind, so the blocks a stage may be are one union a property tells
- * apart.
- */
 export type PurposeBlock = TaskConfigurationReadonly<
   z.output<typeof configurationPurposeSchema>
 > & { readonly checks?: undefined; readonly commands?: undefined };
 
-/**
- * What one indexed evaluation stage briefs an agent with, beyond the shared
- * brief. Its practices are held as names, which composing a briefing resolves
- * against the catalog it is handed.
- */
 export type AgentEvaluationBlock = TaskConfigurationReadonly<
   Omit<
     z.output<typeof configurationAgentEvaluationSchema>,
@@ -89,7 +46,6 @@ export type AgentEvaluationBlock = TaskConfigurationReadonly<
   readonly commands?: undefined;
 };
 
-/** One check stage the worker runs itself: command lines, and no agent to brief. */
 export interface CommandEvaluationBlock {
   readonly purpose: "Check";
   readonly checks: readonly string[];
@@ -98,10 +54,8 @@ export interface CommandEvaluationBlock {
   readonly authority?: undefined;
 }
 
-/** One indexed evaluation stage, which is one of the two kinds a stage may be. */
 export type EvaluationBlock = AgentEvaluationBlock | CommandEvaluationBlock;
 
-/** The work stage the worker runs itself: command lines, and no agent to brief. */
 export interface CommandWorkBlock {
   readonly commands: readonly string[];
   readonly checks?: undefined;
@@ -109,36 +63,22 @@ export interface CommandWorkBlock {
   readonly authority?: undefined;
 }
 
-/** The work stage, which is one of the two kinds a stage may be. */
 export type WorkBlock = PurposeBlock | CommandWorkBlock;
 
-/** Every block one composed stage resolves to, across both roles and both kinds. */
 export type StageBlock = WorkBlock | EvaluationBlock;
 
-/**
- * The lines one stage hands its worker, or undefined where the stage briefs an
- * agent instead. The two kinds spell them apart for the reason the header
- * gives.
- */
 export function blockCommandLines(
   block: StageBlock,
 ): readonly string[] | undefined {
   return block.checks ?? block.commands;
 }
 
-/** Whether one evaluation stage is the kind the worker runs itself. */
 function commandedEvaluationBlock(
   block: EvaluationBlock,
 ): block is CommandEvaluationBlock {
   return block.checks !== undefined;
 }
 
-/**
- * The stage a ticket's own check lines join, which is the first one the
- * configuration runs as commands. A configuration commanding none has no stage
- * for a ticket to append to, and a ticket carrying lines cannot be released
- * against it.
- */
 export function firstCommandedCheckStage(
   configuration: AuthoredTaskConfiguration,
 ): number | undefined {
@@ -148,12 +88,6 @@ export function firstCommandedCheckStage(
   return at === -1 ? undefined : at;
 }
 
-/**
- * Whether any stage the configuration runs briefs an agent: the work stage, and
- * each evaluation stage or, where it indexes none, the shared review block. A
- * worker runs such a stage only where the configuration names its agent, and a
- * commanded stage is handed its own lines instead.
- */
 export function briefsAnyAgent(
   configuration: AuthoredTaskConfiguration,
 ): boolean {
@@ -163,34 +97,25 @@ export function briefsAnyAgent(
   ].some((block) => blockCommandLines(block) === undefined);
 }
 
-/** One agent invocation, the only worker execution mode currently admitted. */
 export type SingleAgentWorkerMode = TaskConfigurationReadonly<
   z.output<typeof configurationWorkerModeSchema>
 >;
 
-/**
- * The resolved command lines a check stage runs, in order, with no agent. The
- * worker runs this list and never reads the configuration block it came from.
- */
 export interface CommandsWorkerMode {
   readonly type: "Commands";
   readonly commands: readonly string[];
 }
 
-/** How the worker executes a task, discriminated so each mode owns its options. */
 export type WorkerMode = SingleAgentWorkerMode | CommandsWorkerMode;
 
-/** What every worker carries whichever way it names its agent. */
 type WorkerFields = TaskConfigurationReadonly<
   Pick<z.output<typeof configurationLegacyWorkerSchema>, "setup" | "files">
 >;
 
-/** Runtime inputs whose canonical authored bytes travel with every task invocation. */
 export type ModeWorkerConfiguration = WorkerFields & {
   readonly mode: WorkerMode;
 };
 
-/** The worker shape retained by immutable configurations that predate modes. */
 export type LegacyClaudeWorkerConfiguration = WorkerFields & {
   readonly arguments: readonly string[];
 };
@@ -198,10 +123,6 @@ export type LegacyClaudeWorkerConfiguration = WorkerFields & {
 export type WorkerConfiguration =
   ModeWorkerConfiguration | LegacyClaudeWorkerConfiguration;
 
-/**
- * The authored part of a task configuration, before storage supplies its
- * immutable pin. Its practices are held as names, as a stage's are.
- */
 export type AuthoredTaskConfiguration = TaskConfigurationReadonly<
   Omit<
     z.output<typeof configurationTaskSchema>,
@@ -214,7 +135,6 @@ export type AuthoredTaskConfiguration = TaskConfigurationReadonly<
   readonly worker?: WorkerConfiguration;
 };
 
-/** Why an authored document cannot supply the briefing contract. */
 export type TaskConfigurationFault =
   | "BriefingShapeMissing"
   | "MotivationInvalid"
@@ -234,7 +154,6 @@ export type TaskConfigurationFault =
   | "WorkerInvalid"
   | ConfigurationContentFault;
 
-/** Every authored fault, so a suite and an evidence label iterate rather than restate. */
 export const allTaskConfigurationFaults: readonly TaskConfigurationFault[] = [
   "BriefingShapeMissing",
   "MotivationInvalid",
@@ -261,11 +180,6 @@ export const allTaskConfigurationFaults: readonly TaskConfigurationFault[] = [
   "TooManyLines",
 ];
 
-/**
- * A definitive fault while reading authored content, including unreadable
- * canonical bytes, a catalog that holds no workload for the task read, and one
- * whose workload there is an approval, which no runner takes.
- */
 export type TaskConfigurationReadFault =
   | TaskConfigurationFault
   | "ConfigurationUnreadable"
@@ -273,7 +187,6 @@ export type TaskConfigurationReadFault =
   | "WorkloadUnselected"
   | "ApprovalNotRunnable";
 
-/** Every read fault, which is every authored one and the ones a read of its own adds. */
 export const allTaskConfigurationReadFaults: readonly TaskConfigurationReadFault[] =
   [
     ...allTaskConfigurationFaults,
@@ -283,7 +196,6 @@ export const allTaskConfigurationReadFaults: readonly TaskConfigurationReadFault
     "ApprovalNotRunnable",
   ];
 
-/** A parsed authored briefing, or the bounded reason it cannot be one. */
 export type AuthoredTaskConfigurationReadiness =
   | {
       readonly readiness: "Ready";
@@ -299,7 +211,6 @@ type BriefingTextFault = Extract<
   "EmptyLine" | "TextTooLong" | "TextUnreadable" | "TooManyLines"
 >;
 
-/** The faults a line or a list of lines earns. */
 const briefingTextFaults: readonly BriefingTextFault[] = [
   "EmptyLine",
   "TextTooLong",
@@ -307,12 +218,10 @@ const briefingTextFaults: readonly BriefingTextFault[] = [
   "TooManyLines",
 ];
 
-/** Whether a line carries what a briefing cannot print: half a character, or a control character. */
 export function taskConfigurationLineUnreadable(line: string): boolean {
   return !configurationLinePattern.test(line);
 }
 
-/** Returns the bounded text fault one authored line earns, if any. */
 export function taskConfigurationLineFault(
   line: string,
 ): BriefingTextFault | undefined {
@@ -331,7 +240,6 @@ type TaskConfigurationReadonly<Value> = Value extends object
 
 type TaskConfigurationIssue = z.core.$ZodIssue;
 
-/** What one field of a document says of itself: the fault its shape earns, or the issues its content earns. */
 type TaskConfigurationReading =
   | { readonly reading: "Shape"; readonly fault: TaskConfigurationFault }
   | {
@@ -339,7 +247,6 @@ type TaskConfigurationReading =
       readonly issues: readonly TaskConfigurationIssue[];
     };
 
-/** No issue at all, which is what a field the document leaves out reads as. */
 const taskConfigurationAbsent: TaskConfigurationReading = {
   reading: "Content",
   issues: [],
@@ -353,7 +260,6 @@ function taskConfigurationRecord(
     : undefined;
 }
 
-/** The issues `schema` raises against `value`, each placed at its path from the document's root. */
 function taskConfigurationIssues(
   schema: z.ZodType,
   value: unknown,
@@ -368,7 +274,6 @@ function taskConfigurationIssues(
       }));
 }
 
-/** The content fault an issue names, where it names one: never under an authority, which is a narrowing and has no content. */
 function taskConfigurationContentFault(
   issue: TaskConfigurationIssue,
 ): ConfigurationContentFault | undefined {
@@ -377,7 +282,6 @@ function taskConfigurationContentFault(
     : configurationContentFaults.find((fault) => fault === issue.message);
 }
 
-/** A field's issues read as its first shape fault, named by `fault`, or else as its content. */
 function taskConfigurationReading(
   issues: readonly TaskConfigurationIssue[],
   fault: (issue: TaskConfigurationIssue) => TaskConfigurationFault,
@@ -405,11 +309,6 @@ function taskConfigurationBriefFault(
   }
 }
 
-/**
- * The work stage, which names the commands the worker runs or briefs an agent
- * with instructions. Naming both or neither says neither, and a commanded work
- * stage has no place for an agent's narrowing.
- */
 function taskConfigurationWorkReading(
   value: unknown,
 ): TaskConfigurationReading {
@@ -433,10 +332,6 @@ function taskConfigurationWorkReading(
     : taskConfigurationReading(issues, () => "CommandsInvalid");
 }
 
-/**
- * Whether an entry says which kind of stage it is. A check stage names its
- * commands or briefs an agent, and naming both or neither says neither.
- */
 function taskConfigurationEvaluationKindAmbiguous(
   record: Record<string, unknown>,
 ): boolean {
@@ -473,7 +368,6 @@ function taskConfigurationEvaluationReading(
     : taskConfigurationReading(issues, () => "ChecksInvalid");
 }
 
-/** The evaluation stages, where the list's own bounds are read before any stage, and stages in order. */
 function taskConfigurationEvaluationsReading(
   value: unknown,
 ): TaskConfigurationReading {
@@ -494,7 +388,6 @@ function taskConfigurationEvaluationsReading(
   return { reading: "Content", issues };
 }
 
-/** A field every issue of which is its own one fault, which is how a narrowing and a worker are read. */
 function taskConfigurationWholeReading(
   schema: z.ZodType,
   value: unknown,
@@ -505,7 +398,6 @@ function taskConfigurationWholeReading(
     : { reading: "Shape", fault };
 }
 
-/** Each field's reading, in the order the contract states the fields and an import names the first fault in. */
 function taskConfigurationReadings(
   record: Record<string, unknown>,
 ): readonly TaskConfigurationReading[] {
@@ -545,19 +437,12 @@ function taskConfigurationReadings(
   ];
 }
 
-/** The brief's lists in the order their lines are read. */
 const taskConfigurationBriefLists: readonly PropertyKey[] = [
   "motivation",
   "acceptanceCriteria",
   "constraints",
 ];
 
-/**
- * Where one content issue falls in the order its fault is named in, compared
- * position by position. A brief that is empty comes first, then the practices
- * and each stage's practices, then every list of lines; within a list, the
- * list's own bound comes before any of its entries.
- */
 function taskConfigurationContentRank(
   path: readonly PropertyKey[],
 ): readonly number[] {
@@ -595,7 +480,6 @@ function taskConfigurationRankCompared(
   return left.length - right.length;
 }
 
-/** The first fault a document's content earns, once every field's shape holds. */
 function taskConfigurationContentFirst(
   issues: readonly TaskConfigurationIssue[],
 ): ConfigurationContentFault | undefined {
@@ -608,7 +492,6 @@ function taskConfigurationContentFirst(
   return first === undefined ? undefined : taskConfigurationContentFault(first);
 }
 
-/** The fault a document earns, or undefined where it earns none. */
 function taskConfigurationFault(
   value: unknown,
 ): TaskConfigurationFault | undefined {
@@ -622,7 +505,6 @@ function taskConfigurationFault(
   return taskConfigurationContentFirst(content);
 }
 
-/** Parses the authored fields shared by every task a configuration revision briefs. */
 export function authoredTaskConfigurationReadiness(
   value: unknown,
 ): AuthoredTaskConfigurationReadiness {

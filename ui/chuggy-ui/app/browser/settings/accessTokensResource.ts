@@ -1,8 +1,3 @@
-/**
- * A project's access tokens, read as one resource of the project and read
- * again after a token is made or deleted.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 
 import type { AccessTokensResponse } from "../../../../../src/contract/accessToken.ts";

@@ -1,11 +1,3 @@
-/**
- * An approval evaluator against a real server: its execution is registered
- * and never placed, an `EvaluationApproval` action is open for it while it is
- * owed, and the native action reads, the inbox and the executions read answer
- * it, while a stage's other evaluators and a ticket with no approval run as
- * they always did.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -77,14 +69,12 @@ function catalogOf(plan: "signOff" | "mixed" | "ungated") {
 
 const mixed = approvalMixedRelease;
 
-/** A case's project, the memory its last decision left, and the bounds its writer decides under. */
 interface Evaluating {
   readonly project: SchedulerProject;
   readonly memory: ProjectMemory;
   readonly config: Config;
 }
 
-/** One completion reported for the ticket and every input it leaves decided. */
 async function reported(
   at: Evaluating,
   report: (memory: ProjectMemory) => ReturnType<typeof postgresHarnessReport>,
@@ -104,7 +94,6 @@ async function reported(
   return { ...at, memory: drained.memory };
 }
 
-/** The ticket's newest evaluation spawn, registered through the real store. */
 async function evaluationRegistered(at: Evaluating, label: string) {
   const [spawn] = (await rig.harness.query(
     `SELECT request FROM execution_request
@@ -126,7 +115,6 @@ async function evaluationRegistered(at: Evaluating, label: string) {
   assert.equal(registered.registered, "Registered");
 }
 
-/** A released ticket whose work cycle 1 passed, its first evaluation registered. */
 async function evaluating(
   label: string,
   plan: "signOff" | "mixed" | "ungated",
@@ -153,7 +141,6 @@ async function evaluating(
   return passed;
 }
 
-/** The ticket's evaluation executions, by the task each registers. */
 async function evaluations(at: Evaluating) {
   return (await rig.harness.query(
     `SELECT e.execution, e.status, e.requirement_value IS NULL AS awaiting,
@@ -178,7 +165,6 @@ async function evaluations(at: Evaluating) {
   }[];
 }
 
-/** Every native action the ticket holds, open or not. */
 async function actions(at: Evaluating) {
   return (await rig.harness.query(
     `SELECT action, kind, execution, state, authorizing_seq::int AS seq
@@ -295,7 +281,6 @@ test("the action reads say what an approval asks under the ticket's own selectio
   assert.equal(listed.approval.approvers, "Developer");
 });
 
-/** The three action reads over the real store, under an access holding an administrator, a developer and a reader. */
 function answerableReads(at: Evaluating) {
   const { partition } = at.project;
   const access = memoryProjectAccess();
@@ -480,12 +465,6 @@ test("a revoke closes the approval and cancels the execution it stood for", asyn
   );
 });
 
-/**
- * Files the finalizer's invalidation of work cycle 1's evaluation as
- * `submit_stack_invalidation` writes it. That door also asks for a passed work
- * result this rig's reported work has none of, and `stackInvalidation.test.ts`
- * drives it; here only the decision it leads to is in question.
- */
 async function invalidationFiled(at: Evaluating): Promise<void> {
   const { tenant, project } = at.project.partition;
   const operation = `stack-invalidation-${randomUUID()}`;
@@ -571,7 +550,6 @@ test("an invalidated evaluation closes the approval and cancels the execution it
   );
 });
 
-/** The approval evaluator of work cycle `cycle`'s first run, as the ticket owes it. */
 function approvalTask(cycle: number): TaskIdentity {
   return evaluationTaskOf(1, cycle, 1, 1, 1);
 }

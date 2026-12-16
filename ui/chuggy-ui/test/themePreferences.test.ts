@@ -1,11 +1,3 @@
-/**
- * What the theme controls say and mark, from the reader's global choice and a
- * project's resolved read: each layer's wording, the note under the global
- * picker where the project's default covers it, the override set and cleared,
- * the order the pickers offer themes in, and the theme in use the editor
- * copies, with the reader's own it edits.
- */
-
 import { expect, test } from "vitest";
 
 import {

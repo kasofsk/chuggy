@@ -1,10 +1,4 @@
 #!/bin/sh
-# Every gate script has a sibling `*.test.sh`.
-#
-# Scope: tracked `.chug/tasks/*.sh` plus `.githooks/pre-commit`. A `*.test.sh`
-# is not itself a gate and needs no test of its own.
-#
-# Exits 0 clean, 1 on a finding, 2 when it could not run.
 set -eu
 export LC_ALL=C
 
@@ -15,8 +9,6 @@ if [ -z "$root" ]; then
 fi
 cd "$root" || exit 2
 
-# A leading underscore marks a sourced library rather than a gate; it has no
-# verdict, so it has nothing to test.
 gates="$(git ls-files '.chug/tasks/*.sh' '.githooks/pre-commit' 2>/dev/null \
 	| grep -v '\.test\.sh$' | grep -v '/_' || true)"
 

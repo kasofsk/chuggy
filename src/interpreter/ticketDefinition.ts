@@ -1,44 +1,3 @@
-/**
- * What a release resolves once and the ticket then runs at.
- *
- * EVERY REFERENCE IS A FOLD OF A DIGEST, AND NONE IS AUTHORED. The model's
- * released ticket carries opaque positive integers; each of them here is
- * `digestFold` over the digest of one resolved piece of material, so a number
- * read off the journal names something rather than standing for nothing, and
- * two releases of the same ticket under different revisions carry different
- * numbers.
- *
- * THE MATERIAL IS RESOLVED AT RELEASE AND NOT PER REQUEST. A cycle used to
- * materialize its execution requirement from the configuration its request
- * pinned, which folds in the platform defaults this image carries; it is
- * resolved here instead, stored whole, and copied at dispatch, so every cycle
- * of a ticket runs what that ticket's release resolved.
- *
- * WHAT IS STORED AND WHAT IS NOT. The requirement is stored whole because
- * nothing recovers it: it is a function of the configuration AND of platform
- * defaults that move between images. A task's size is stored in the workload
- * beside its image, and a registration copies it onto the execution as it
- * copies the requirement, since a pool reads the execution and never the
- * configuration. The briefing blocks are not stored, because they are the
- * pinned revision's own text and the ticket names that revision — a
- * second copy would be a stored duplicate of a derivable fact. What is kept for
- * them is the digest, which is what the journalled reference folds and which
- * folding does not give back. The brief is stored, beside the material, for the
- * requirement's reason: the draft it was resolved from is revised in place
- * while its ticket is Pending, so nothing else recovers the one a release took.
- *
- * A STAGE OR AN EVALUATOR. A version 1 configuration indexes stages, so its
- * release resolves one task per stage and every evaluator of the stage runs
- * it. A catalog's evaluators each run their own workload, so its release
- * resolves one task per evaluator, keyed `Evaluation:S/E`; a reader asks for
- * the evaluator's key and takes the stage's where the release resolved none.
- *
- * AN APPROVAL RUNS NOWHERE. An approval evaluator's task names who may answer
- * it in place of an image and a requirement, and that is what its workload and
- * requirement references fold; its inputs fold the workload whole, as every
- * other evaluator's do.
- */
-
 import { createHash } from "node:crypto";
 
 import { resultManifestSchemaVersion } from "../contract/workerDocuments.ts";
@@ -83,40 +42,32 @@ import {
   type SelectedWorkload,
 } from "../contract/workloadConfiguration.ts";
 
-/** The key one task's material is stored under: a stage's, or one evaluator's of it. */
 export type TicketTaskKey =
   ExecutionTaskKindKey | `Evaluation:${number}/${number}`;
 
-/** What one resolved task a runner takes names, in the order the model's record spells it. */
 export interface TicketPlacedTaskMaterial {
   readonly key: TicketTaskKey;
-  /** The image the task runs in and the size it runs with where it names one, which is what `workload` folds. */
   readonly workload: {
     readonly image: string;
     readonly resources?: TaskResources;
     readonly digest: string;
   };
-  /** The configuration block the briefing composes from, by the digest `inputs` folds. */
   readonly inputs: { readonly digest: string };
   readonly executionRequirements: MaterializedExecutionRequirement & {
     readonly digest: string;
   };
-  /** The manifest schema the worker attests its result against. */
   readonly resultContract: {
     readonly schemaVersion: number;
     readonly digest: string;
   };
 }
 
-/** What an approval evaluator's resolved task names: who may answer it, and the workload it was resolved from. */
 export interface TicketApprovalTaskMaterial {
   readonly key: TicketTaskKey;
-  /** Who may answer the approval, which is what both `workload` and `executionRequirements` fold. */
   readonly approvers: {
     readonly value: ApprovalApprovers;
     readonly digest: string;
   };
-  /** The approval workload whole, by the digest `inputs` folds. */
   readonly inputs: { readonly digest: string };
   readonly resultContract: {
     readonly schemaVersion: number;
@@ -124,19 +75,11 @@ export interface TicketApprovalTaskMaterial {
   };
 }
 
-/** What one resolved task definition names. */
 export type TicketTaskMaterial =
   TicketPlacedTaskMaterial | TicketApprovalTaskMaterial;
 
-/** Everything one release resolved, which is what `ticket_definition` holds. */
 export interface TicketDefinitionMaterial {
-  /** The brief the ticket was released from, by the digest `content` folds. */
   readonly content: { readonly digest: string };
-  /**
-   * The landing this ticket concludes under. The draft door resolves the
-   * repository's landing when a draft is authored and stores what it resolved,
-   * so the brief's own pair IS the binding as it stood, frozen here.
-   */
   readonly finalization: {
     readonly mode?: string;
     readonly target?: string;
@@ -145,7 +88,6 @@ export interface TicketDefinitionMaterial {
   readonly tasks: readonly TicketTaskMaterial[];
 }
 
-/** The bytes a digest is taken over: one value, its keys ascending at every depth. */
 function canonicalBytes(value: unknown): string {
   if (value === undefined) return "null";
   if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -158,24 +100,16 @@ function canonicalBytes(value: unknown): string {
   return `{${fields.join(",")}}`;
 }
 
-/** The content address of one resolved piece of material. */
 export function materialDigest(value: unknown): string {
   return createHash("sha256").update(canonicalBytes(value)).digest("hex");
 }
 
-/**
- * The digest a release stores for its brief, and a stored brief is held to. A
- * brief that names no image is digested without an image list, and its
- * finalization by its mode, so one released before a brief could name an image
- * or a finalization's kind still digests to what its release stored.
- */
 export function briefContentDigest(brief: DraftBrief | undefined): string {
   return briefStoredDigest(
     brief === undefined ? undefined : draftBriefByMode(brief),
   );
 }
 
-/** The digest of a brief in the shape a release stored it. */
 function briefStoredDigest(stored: DraftBriefByMode | undefined): string {
   if (stored === undefined) return materialDigest({});
   const images = stored.images;
@@ -185,10 +119,6 @@ function briefStoredDigest(stored: DraftBriefByMode | undefined): string {
   });
 }
 
-/**
- * The digest a release stores for a task's workload: its image's alone where it
- * names no size, and its image's and size's together where it does.
- */
 function ticketTaskWorkloadDigest(
   image: string,
   resources: TaskResources | undefined,
@@ -196,33 +126,22 @@ function ticketTaskWorkloadDigest(
   return materialDigest(resources === undefined ? image : { image, resources });
 }
 
-/** How an evaluation stage's key is spelled, which is what the requirement is qualified by. */
 const evaluationKeyPrefix = "Evaluation:";
 
-/** The key an evaluation stage's definition is resolved and stored under. */
 function evaluationTaskKey(stage: number): ExecutionTaskKindKey {
   return `${evaluationKeyPrefix}${stage}`;
 }
 
-/** The key one evaluator's definition is resolved and stored under. */
 function evaluatorTaskKey(stage: number, evaluator: number): TicketTaskKey {
   return `${evaluationKeyPrefix}${stage}/${evaluator}`;
 }
 
-/** The stage a task key names, absent for the work task, which names none. */
 function taskKeyStage(key: ExecutionTaskKindKey): number | undefined {
   return key === "Work"
     ? undefined
     : Number(key.slice(evaluationKeyPrefix.length));
 }
 
-/**
- * The block one task's briefing composes from: the work stage's, or the
- * evaluation stage's where the configuration indexes them and the shared review
- * block where it does not. It is the same pick `taskBriefing` makes, read at
- * the stage key the plan carries rather than at the zero-based index a request
- * row holds.
- */
 function taskInputsBlock(
   configuration: ReleaseConfiguration,
   key: ExecutionTaskKindKey,
@@ -264,7 +183,6 @@ function ticketTaskMaterial(
   };
 }
 
-/** The manifest schema every task's result is attested against, and its digest. */
 function ticketResultContract(): TicketTaskMaterial["resultContract"] {
   return {
     schemaVersion: resultManifestSchemaVersion,
@@ -272,7 +190,6 @@ function ticketResultContract(): TicketTaskMaterial["resultContract"] {
   };
 }
 
-/** One approval evaluator's task, resolved from its workload alone. */
 function approvalTaskMaterial(
   key: TicketTaskKey,
   workload: ApprovalWorkload,
@@ -286,7 +203,6 @@ function approvalTaskMaterial(
   };
 }
 
-/** One catalog workload's task, resolved from the workload alone and the catalog's image. */
 function workloadTaskMaterial(
   catalogImage: string,
   key: TicketTaskKey,
@@ -317,7 +233,6 @@ function workloadTaskMaterial(
   };
 }
 
-/** The tasks a catalog ticket resolves: its work, and one per evaluator its program draws. */
 function workloadTicketTasks(
   ticket: Extract<TicketConfiguration, { readonly version: 2 }>,
   authoring: ReleaseAuthoring,
@@ -346,12 +261,6 @@ function workloadTicketTasks(
   ];
 }
 
-/**
- * Resolves everything one release freezes: the brief it was taken from, the
- * landing it concludes under, one task definition for work and one per stage
- * or evaluator the author's plan names. Pure — the caller reads the revision
- * and the brief, and this resolves them.
- */
 export function ticketDefinitionMaterial(input: {
   readonly authoring: ReleaseAuthoring;
   readonly ticket: TicketConfiguration;
@@ -379,7 +288,6 @@ export function ticketDefinitionMaterial(input: {
   };
 }
 
-/** The material one task key names, which a release resolved for every key its plan reaches. */
 export function ticketTaskMaterialAt(
   material: TicketDefinitionMaterial,
   key: TicketTaskKey,
@@ -390,7 +298,6 @@ export function ticketTaskMaterialAt(
   return found;
 }
 
-/** The material one evaluator runs: its own where the release resolved one, and its stage's otherwise. */
 function ticketEvaluatorMaterial(
   material: TicketDefinitionMaterial,
   stage: number,
@@ -402,11 +309,6 @@ function ticketEvaluatorMaterial(
     : ticketTaskMaterialAt(material, evaluationTaskKey(stage));
 }
 
-/**
- * The key one task's material is stored under, for the readers of a stored
- * row: the evaluator's where the stored material resolved one, and its stage's
- * otherwise.
- */
 export function ticketTaskKey(
   stored: unknown,
   kind: "Work" | "Evaluation",
@@ -423,7 +325,6 @@ export function ticketTaskKey(
     : own;
 }
 
-/** The stored material of one task key, as the row holds it. */
 function ticketStoredTask(
   stored: unknown,
   key: TicketTaskKey,
@@ -436,10 +337,6 @@ function ticketStoredTask(
     : undefined;
 }
 
-/**
- * Whether one task's stored material is an approval's, which a person answers
- * and no runner takes, so it names who may answer in place of a requirement.
- */
 export function ticketTaskAwaitsPerson(
   stored: unknown,
   key: TicketTaskKey,
@@ -452,19 +349,11 @@ export function ticketTaskAwaitsPerson(
   return task["approvers"] !== undefined;
 }
 
-/**
- * The requirement one task runs under, read back out of the stored material.
- * IT IS READ AND NOT RE-MATERIALIZED: the requirement folds in platform
- * defaults this image carries, so resolving it a second time would run a cycle
- * under whatever the image of the day says rather than under what the ticket
- * was released with.
- */
 export function ticketTaskRequirement(
   stored: unknown,
   key: TicketTaskKey,
 ): MaterializedExecutionRequirement & {
   readonly digest: string;
-  /** The value as it was stored, which the digest is of, under whichever name its mode had then. */
   readonly stored: unknown;
 } {
   const requirement = ticketStoredTask(stored, key)?.[
@@ -485,10 +374,6 @@ export function ticketTaskRequirement(
   };
 }
 
-/**
- * The size one task runs with, read back out of the stored material as the
- * requirement is, and none where its release resolved none.
- */
 export function ticketTaskResources(
   stored: unknown,
   key: TicketTaskKey,
@@ -504,11 +389,6 @@ export function ticketTaskResources(
     : asTaskResources(workload.resources);
 }
 
-/**
- * The brief a ticket was released with, read back out of what its release
- * stored and held to the digest its `content` reference folds: a stored brief
- * that is not the one the journal names is not a brief the ticket runs.
- */
 export function releasedTicketBrief(
   stored: unknown,
   contentDigest: string,
@@ -524,7 +404,6 @@ export function releasedTicketBrief(
   return read?.brief;
 }
 
-/** The four references one resolved task definition is, each a fold of its own digest. */
 function taskDefinitionOf(task: TicketTaskMaterial): TaskDefinition {
   if ("approvers" in task)
     return {
@@ -541,7 +420,6 @@ function taskDefinitionOf(task: TicketTaskMaterial): TaskDefinition {
   };
 }
 
-/** The whole definition a release freezes onto its ticket, each evaluator at the material it runs. */
 export function releasedTicketDefinition(
   ticket: TicketId,
   authoring: ReleaseAuthoring,

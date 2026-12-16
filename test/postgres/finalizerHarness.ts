@@ -1,46 +1,3 @@
-/**
- * What every finalizer case in this directory needs of a real PostgreSQL: a
- * project whose ticket a real decision put into `Finalization`, the durable
- * rows migration thirteen adds, and a connection as the role that will
- * actually run them.
- *
- * THE ROWS RUN AS `chuggy_finalizer` AND NOT AS THE MIGRATION OWNER. Every
- * grant migration thirteen writes is a claim about what that role may do, and a
- * suite writing them as the owner would prove the DDL parses rather than that
- * the deployment can run it — a column grant omitting a column a legal move
- * writes is invisible to any other kind of test. The role is `NOLOGIN`, so the
- * pool asks for it as a startup option on a session the owner opened.
- *
- * THE REQUEST IS WRITTEN BY THE PART THAT OWNS IT. A finalization request is
- * I3's, materialized by the decision transaction that moved a ticket into
- * `Finalization`, so this harness drives the real writer through release,
- * dispatch, work and evaluation rather than inserting the row it wants. An
- * attempt and a permit are each offered both ways: written by hand where a case
- * needs one to exist, and asked of the real transaction where the move is what
- * is under test.
- *
- * THE PASSED WORK IS WRITTEN BY HAND AND THE HANDOFFS ARE REAL BYTES. The
- * scheduler that would write an execution, its attempt and its result is
- * another slice's deployable and is not what these cases are about, but the
- * artifacts those rows declare are stored in the rig's own store under the
- * digest they really hash to — so a case that tampers with one is refused by
- * the verification it was meant to satisfy.
- *
- * THE GIT PORT IS A FAKE AND THE DURABLE AUTHORITY IS NOT. Substitution belongs
- * at the port, and the answers that matter here — a refused update, an ambiguous
- * one, an unreadable ref — are exactly the ones a real remote will not produce
- * on demand. The store underneath is the real adapter against the real server,
- * so nothing the fake says can make a durable move agree with it, and
- * `finalizerPreparation.test.ts` drives the real remote where a real one can
- * answer.
- *
- * COMMITS AND DIGESTS ARE REAL WIDTHS AND NOT PLACEHOLDERS. Every commit
- * identity a case writes matches the object-id pattern the DDL carries and
- * every digest matches the artifact-digest width, so a case that writes one
- * wrongly is refused by the constraint it was meant to satisfy rather than
- * passing on a value nothing checked.
- */
-
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -148,20 +105,17 @@ import {
   type PostgresHarnessDrained,
 } from "./harness.ts";
 
-/** What a deployment binding no forge answers with, which is what every pushing case needs. */
 const finalizerNoForges: ChangeProposalForges = {
   selector: { select: () => undefined },
   bindingOf: () => undefined,
 };
 
-/** A pool whose every session runs as the finalizer's own role. */
 export function finalizerRolePool(): pg.Pool {
   const url = new URL(postgresHarnessUrl());
   url.searchParams.set("options", `-c role=${finalizerRole}`);
   return postgresPool(url.toString());
 }
 
-/** One opened subject: the owner's harness, the finalizer's pool, and the way to give both back. */
 export interface FinalizerRig {
   readonly harness: PostgresHarness;
   readonly pool: pg.Pool;
@@ -182,7 +136,6 @@ export interface FinalizerRig {
   readonly close: () => Promise<void>;
 }
 
-/** The refusal a statement drew, or a failure saying the server allowed it. */
 async function finalizerRefused(
   run: () => Promise<unknown>,
   sql: string,
@@ -195,7 +148,6 @@ async function finalizerRefused(
   throw new Error(`finalizer harness: the server allowed \`${sql}\``);
 }
 
-/** Opens a migrated database and a finalizer-role pool over it. */
 export async function finalizerRigOpen(): Promise<FinalizerRig> {
   const harness = await postgresHarnessOpen();
   const pool = finalizerRolePool();
@@ -225,7 +177,6 @@ export async function finalizerRigOpen(): Promise<FinalizerRig> {
   };
 }
 
-/** Runs one git verb in a fixture repository, which is how a case moves the remote. */
 export function finalizerGitVerb(
   directory: string,
   ...args: readonly string[]
@@ -235,13 +186,11 @@ export function finalizerGitVerb(
   }).trim();
 }
 
-/** One bare origin and the clone a case commits through. */
 export interface FinalizerRemote {
   readonly origin: string;
   readonly seed: string;
 }
 
-/** Commits one file in the seed and pushes it, which is what moves the target. */
 export function finalizerRemoteCommit(
   remote: FinalizerRemote,
   path: string,
@@ -262,11 +211,6 @@ export function finalizerRemoteCommit(
   return finalizerGitVerb(remote.seed, "rev-parse", "HEAD");
 }
 
-/**
- * One worker's published attempt: a commit off the seed's current tip, pushed
- * to a ref of its own. It is what a source handoff declares, and the default
- * branch never holds it.
- */
 export function finalizerRemoteAttempt(
   remote: FinalizerRemote,
   path: string,
@@ -290,7 +234,6 @@ export function finalizerRemoteAttempt(
   return commit;
 }
 
-/** A bare origin with one commit on `main`, and the clone a case pushes through. */
 export function finalizerRemoteOpen(
   rig: FinalizerRig,
   label: string,
@@ -308,13 +251,11 @@ export function finalizerRemoteOpen(
   return remote;
 }
 
-/** What a case changes about the real git adapter: the bound its pushes stop at, and a scratch of its own where it stands for a restarted finalizer. */
 export interface FinalizerRemotePortOptions {
   readonly promotionTimeoutMsMax?: number;
   readonly scratch?: string;
 }
 
-/** The real git adapter over one remote, with a credential no filesystem remote asks for. */
 export function finalizerRemotePort(
   rig: FinalizerRig,
   {
@@ -337,10 +278,6 @@ export function finalizerRemotePort(
   });
 }
 
-/**
- * A port that lets one case act in the window between the observation a candidate
- * is built over and the re-reading the integration is answered against.
- */
 export function finalizerMovingPort(
   port: GitPromotionPort,
   move: () => void,
@@ -355,10 +292,6 @@ export function finalizerMovingPort(
   };
 }
 
-/**
- * A port that lets one case act in the window between the target a promotion
- * was decided against and the conditional ref update itself.
- */
 export function finalizerRacingPort(
   port: GitPromotionPort,
   race: () => void,
@@ -372,7 +305,6 @@ export function finalizerRacingPort(
   };
 }
 
-/** Invalidates every live request but this project's, so a pass draws one claim. */
 export async function finalizerQuiesce(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -385,7 +317,6 @@ export async function finalizerQuiesce(
   );
 }
 
-/** One pass, under an owner no other case is using. */
 export function finalizerPassOnce(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -401,7 +332,6 @@ export function finalizerPassOnce(
   );
 }
 
-/** A finalizing project bound to one real bare repository, with everything else quiesced. */
 export async function finalizerSubject(
   rig: FinalizerRig,
   label: string,
@@ -418,7 +348,6 @@ export async function finalizerSubject(
   return { project, remote, work };
 }
 
-/** One case's finalizing project: the request awaiting a finalizer and the rows it is bound to. */
 export interface FinalizerProject {
   readonly partition: Partition;
   readonly request: string;
@@ -434,7 +363,6 @@ export interface FinalizerProject {
 
 export type FinalizerDrained = PostgresHarnessDrained;
 
-/** Decides everything the project's queue currently holds, which every fixture step ends with. */
 export function finalizerDrain(
   harness: PostgresHarness,
   partition: Partition,
@@ -443,7 +371,6 @@ export function finalizerDrain(
   return postgresHarnessDrain(harness, partition, memory);
 }
 
-/** Offers one decision command the way a person or a fabric does, and answers what acceptance said. */
 export async function finalizerAccept(
   harness: PostgresHarness,
   partition: Partition,
@@ -470,7 +397,6 @@ export async function finalizerAccept(
   return accepted.accepted;
 }
 
-/** The completion one task reports, defaulted to the pass an evaluation is driven by. */
 export function finalizerTaskDone(
   graph: TicketGraph,
   task: TaskIdentity,
@@ -479,12 +405,10 @@ export function finalizerTaskDone(
   return reportTaskTerminalCommand(postgresHarnessReport(graph, task, verdict));
 }
 
-/** The lone evaluator of the first stage of one work cycle, which is the fixture's only stage. */
 export function finalizerEvaluation(cycle: number): TaskIdentity {
   return evaluationTaskOf(1, cycle, 1, 1, 1);
 }
 
-/** Accepts one reported task and decides it along with everything it enqueues. */
 async function finalizerReport(
   harness: PostgresHarness,
   partition: Partition,
@@ -510,11 +434,6 @@ async function finalizerReport(
   return drained.memory;
 }
 
-/**
- * Drives the project's ticket back to finalization after a landing sent it to
- * work: the rework's work passes and its evaluation passes, and the request
- * that decision opens is the project's next landing.
- */
 export async function finalizerReworked(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -552,11 +471,6 @@ export async function finalizerReworked(
   };
 }
 
-/**
- * Binds the repository this project's ticket works in, before the release that
- * names it: the released brief names the project's binding, and a second one
- * bound afterwards would be the one nothing reads.
- */
 export async function finalizerBindRepository(
   rig: FinalizerRig,
   partition: Partition,
@@ -577,7 +491,6 @@ export async function finalizerBindRepository(
   return repository;
 }
 
-/** The repository, configuration and epoch a prepared attempt is bound to. */
 async function finalizerBind(
   rig: FinalizerRig,
   partition: Partition,
@@ -600,10 +513,6 @@ async function finalizerBind(
   return { epoch, repository, ...pinned };
 }
 
-/**
- * A project whose ticket is one passed task short of `Finalization`, which is
- * where a case that races the entry has to start.
- */
 export async function finalizerEntering(
   rig: FinalizerRig,
   label: string,
@@ -644,14 +553,8 @@ export async function finalizerEntering(
   };
 }
 
-/** The most rework cycles a fixture asks for, which the released ticket's own budget bounds. */
 const finalizerReworksMax = 1;
 
-/**
- * Fails the evaluation of one work cycle and passes the work the rework
- * spawns, which is how a fixture reaches finalization more than one cycle
- * deep. It answers the evaluation task the fresh work's own passing left open.
- */
 async function finalizerReworkCycle(
   rig: FinalizerRig,
   partition: Partition,
@@ -676,11 +579,6 @@ async function finalizerReworkCycle(
   );
 }
 
-/**
- * A project whose ticket a real decision put into `Finalization`, with the
- * repository binding a preparation needs. Everything up to the request is the
- * writer's own work, so the request under test is one a decision authorized.
- */
 export async function finalizerProject(
   rig: FinalizerRig,
   label: string,
@@ -741,14 +639,8 @@ export async function finalizerProject(
   };
 }
 
-/** A brief as its release stored it, which is the shape `ticket_definition.brief` holds. */
 type StoredBrief = Readonly<Record<string, unknown>>;
 
-/**
- * The digest a release stores for `brief`, taken over the stored JSON as
- * `briefContentDigest` takes it over the brief the JSON reads back as, so a
- * brief the reader refuses still has one.
- */
 function storedBriefDigest(brief: StoredBrief): string {
   const images = (brief["images"] as readonly unknown[] | undefined) ?? [];
   return materialDigest({
@@ -757,10 +649,6 @@ function storedBriefDigest(brief: StoredBrief): string {
   });
 }
 
-/**
- * The material a release stores beside `brief`: the content digest the brief
- * is held to and the landing it froze, over `rest` for everything else.
- */
 function finalizerReleasedMaterial(
   brief: StoredBrief,
   rest: Readonly<Record<string, unknown>> = { tasks: [] },
@@ -780,10 +668,6 @@ function finalizerReleasedMaterial(
   };
 }
 
-/**
- * Stores `brief` as the one `keys`' ticket was released with, as a fixture
- * that writes its ticket by hand rather than releasing it has to.
- */
 export async function finalizerStoreReleasedBrief(
   query: (sql: string, values: readonly unknown[]) => Promise<unknown>,
   keys: readonly unknown[],
@@ -797,28 +681,17 @@ export async function finalizerStoreReleasedBrief(
   );
 }
 
-/** What a sibling ticket is written with. */
 export interface FinalizerSibling {
   readonly landing: "Direct" | "Serialized" | "Stacked";
   readonly phase: string;
-  /** Whether its finalization request is still to be drawn. */
   readonly pending: boolean;
   readonly target?: string;
-  /** How far from the project's request it entered the journal, before it when negative. */
   readonly after?: number;
-  /** How its brief lands it, `Push` where it names none. */
   readonly mode?: BriefFinalizationMode;
-  /** The repository its brief names, the project's where absent and none where null. */
   readonly repository?: string | null;
-  /** The branch its work happens on, the project's where absent. */
   readonly branch?: string;
 }
 
-/**
- * Writes a ticket beside `project`'s, numbered one after it and entering at the
- * journal entry `how.after` from its request, and answers it as a project so
- * the attempt helpers can write beside it.
- */
 export async function finalizerSibling(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -882,11 +755,6 @@ export async function finalizerSibling(
   return { ...project, ticket, request };
 }
 
-/**
- * Rewrites the brief a released ticket runs with, as a case about a brief its
- * release did not carry has to: a ticket runs what its release stored, so the
- * draft is not where such a case can put it.
- */
 async function finalizerReleasedBrief(
   rig: FinalizerRig,
   partition: Partition,
@@ -914,7 +782,6 @@ async function finalizerReleasedBrief(
   );
 }
 
-/** `brief` with `field` set to `value`, or without it where `value` is null. */
 function briefWith(
   brief: StoredBrief,
   field: string,
@@ -926,12 +793,6 @@ function briefWith(
   return value === null ? rest : { ...rest, [field]: value };
 }
 
-/**
- * The branch this project's ticket names, or none. Every harness draft carries
- * a brief naming one and a finalization's target is narrowed by it, so a
- * fixture bound to a remote holding only `main` clears it and a case about a
- * branch names its own.
- */
 export async function finalizerBriefBranch(
   rig: FinalizerRig,
   partition: Partition,
@@ -943,11 +804,6 @@ export async function finalizerBriefBranch(
   );
 }
 
-/**
- * The reference this project's ticket lands on, apart from the branch its work
- * happens on. A harness draft names none, so a case about landing elsewhere is
- * what puts one there.
- */
 export async function finalizerBriefFinalizationTarget(
   rig: FinalizerRig,
   partition: Partition,
@@ -960,7 +816,6 @@ export async function finalizerBriefFinalizationTarget(
   );
 }
 
-/** This project's ticket merging a proposal from `branch`, into `target` or the default where it names none. */
 export async function finalizerBriefProposal(
   rig: FinalizerRig,
   partition: Partition,
@@ -976,7 +831,6 @@ export async function finalizerBriefProposal(
   );
 }
 
-/** The landing this project's ticket concludes under, set to one that lands nothing. */
 export async function finalizerBriefLandsNothing(
   rig: FinalizerRig,
   partition: Partition,
@@ -987,7 +841,6 @@ export async function finalizerBriefLandsNothing(
   );
 }
 
-/** The landing policy this project's ticket was released with, and the repository its brief names. */
 export async function finalizerBriefLanding(
   rig: FinalizerRig,
   partition: Partition,
@@ -1008,61 +861,47 @@ export async function finalizerBriefLanding(
   );
 }
 
-/** Hexadecimal no other call has produced, at least as long as the widest identity a case needs. */
 function finalizerHex(): string {
   return `${randomUUID()}${randomUUID()}`.replaceAll("-", "");
 }
 
-/** A commit identity of the shorter width git addresses objects at, distinct per call. */
 export function finalizerCommit(): string {
   return finalizerHex().slice(0, allGitObjectIdChars[0]);
 }
 
-/** A digest of the width the artifact constraint admits, distinct per call. */
 export function finalizerDigest(): string {
   return finalizerHex().slice(0, artifactDigestChars);
 }
 
-/** The identity of one attempt, permit, reconciliation or action no other case is using. */
 export function finalizerIdentity(label: string): string {
   return `${label}-${randomUUID()}`;
 }
 
-/** What one attempt a case writes says, defaulted to the clean prepared one. */
 export interface FinalizerAttempt {
   readonly attempt?: string;
   readonly target?: string;
-  /** The reference it was prepared onto, `refs/heads/main` where absent. */
   readonly targetRef?: string;
   readonly outcome?: FinalizationAttemptOutcome;
   readonly candidate?: string | null;
   readonly failureKind?: string | null;
-  /** The conflict manifest a failed attempt names, and the digest it is recorded under. */
   readonly conflictManifest?: {
     readonly artifact: string;
     readonly digest: string;
   };
-  /** The accepted commit a `RecheckRequired` or `Restack` failure re-reports, and no other failure keeps one. */
   readonly recheckCommit?: string;
-  /** The line a `Restack` failure was sent back over, as its tickets and commits. */
   readonly restack?: {
     readonly tickets: readonly number[];
     readonly commits: readonly string[];
   };
-  /** Why a `RecheckRequired` failure was sent back. */
   readonly recheckReason?: string;
-  /** The base a re-check was read against, where it records one. */
   readonly recheckBaseRef?: string;
-  /** The base a failed attempt's proposal failed on, as its ref and commit were read. */
   readonly proposalBase?: { readonly ref: string; readonly commit: string };
-  /** The checks a queue's group commit failed, which only a `QueueChecksFailed` failure keeps. */
   readonly failedChecks?: {
     readonly names: readonly string[];
     readonly truncated: boolean;
   };
 }
 
-/** Writes one bundle as the finalizer, which is what an attempt has to pin one of. */
 export async function finalizerBundle(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1089,7 +928,6 @@ export async function finalizerBundle(
   return { bundle, digest };
 }
 
-/** Writes one attempt as the finalizer, which is the role that owns preparations. */
 export async function finalizerPrepare(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1145,7 +983,6 @@ export async function finalizerPrepare(
   return identity;
 }
 
-/** Claims the project's request as the finalizer would, which is what fences everything after it. */
 export async function finalizerClaim(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1183,10 +1020,6 @@ export async function finalizerClaim(
   };
 }
 
-/**
- * One prepared attempt whose promotion the target ref proved and whose permit is
- * spent, which is the evidence a succeeded result is refused without.
- */
 export async function finalizerPromote(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1209,12 +1042,6 @@ export async function finalizerPromote(
   return attempt;
 }
 
-/**
- * The Git port a pass calls out through, answering whatever the case last told
- * it to and recording the acts it was asked for. Preparation and integration
- * raise until a case scripts them, because a pass reaching them unscripted is
- * doing work the case did not mean to authorize.
- */
 export interface FinalizerGitFake extends GitPromotionPort {
   readonly acts: string[];
   target: TargetObserved;
@@ -1225,12 +1052,10 @@ export interface FinalizerGitFake extends GitPromotionPort {
   held: CandidateHeld;
   contained: TargetContained;
   differing: PathsDiffering;
-  /** What folding a re-stack's stack answers, a clean fold unless a case says otherwise. */
   fold: StackFolded;
   beforePromotion?: (promotion: CandidatePromotion) => Promise<void>;
 }
 
-/** A Git port whose every answer one case chooses, over the target it names. */
 export function finalizerGit(target: ObservedTarget): FinalizerGitFake {
   const fake: FinalizerGitFake = {
     acts: [],
@@ -1302,7 +1127,6 @@ export function finalizerGit(target: ObservedTarget): FinalizerGitFake {
   return fake;
 }
 
-/** The identities a preparation mints, drawn per call so no two cases share one. */
 export function finalizerIdentities(): FinalizerIdentityFactory {
   return {
     next: () => ({
@@ -1313,18 +1137,10 @@ export function finalizerIdentities(): FinalizerIdentityFactory {
   };
 }
 
-/** The hash the finalizer's canonical bytes are digested under, which the root also names. */
 export function finalizerDigestOf(canonical: CanonicalFinalization): string {
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
 
-/**
- * The service one case drives: the real durable authority over the finalizer's
- * own role, a real store over the rig's own root, and the remote the case
- * scripts, each claim taking one step per pass unless the case names more. The
- * composition root wires the same set and nothing may import it, so this states
- * it a second time.
- */
 export function finalizerService(
   rig: FinalizerRig,
   git: GitPromotionPort,
@@ -1354,20 +1170,17 @@ export function finalizerService(
   };
 }
 
-/** One handoff a case's passed work declares, its digest a real hash of the bytes stored for it. */
 export interface FinalizerHandoff {
   readonly path: string;
   readonly content: string;
 }
 
-/** What one case's passed work left behind, which is what a preparation reads. */
 export interface FinalizerWork {
   readonly execution: string;
   readonly attempt: string;
   readonly manifest: string;
 }
 
-/** Stores one attempt-scoped artifact's bytes read-only, which is what the store calls immutable. */
 export function finalizerStoreArtifact(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1393,11 +1206,6 @@ export function finalizerStoreArtifact(
   chmodSync(file, 0o440);
 }
 
-/**
- * The earliest work task of the project's spawns that no execution has taken
- * yet, and the next manifest ordinal free in the project. Each passed work a
- * case writes therefore lands on its own spawn, in the order they were spawned.
- */
 async function finalizerSpawnRequest(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1428,7 +1236,6 @@ async function finalizerSpawnRequest(
   };
 }
 
-/** The settled operation one terminal execution names, written by hand because no scheduler runs here. */
 async function finalizerCompletion(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1451,7 +1258,6 @@ async function finalizerCompletion(
   return operation;
 }
 
-/** Declares one manifest's handoffs and stores the bytes each of them names. */
 async function finalizerDeclareHandoffs(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1477,13 +1283,6 @@ async function finalizerDeclareHandoffs(
   }
 }
 
-/**
- * One passed work execution of the project's ticket, with its result manifest
- * at the digest a case names or a fresh one, its declared handoffs and their
- * bytes in the rig's own store. The rows are written as the migration owner
- * because the scheduler that would write them is another slice's deployable and
- * is not what these cases are about.
- */
 export async function finalizerPassedWork(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1555,14 +1354,8 @@ export async function finalizerPassedWork(
   return work;
 }
 
-/** The most work tasks one case widens a spawn by, because every fixture set is bounded. */
 const finalizerSpawnTasksMax = 8;
 
-/**
- * Widens the ticket's latest work spawn with the tasks a case names, which is
- * how a fixture reaches task numbers whose text order is not their numeric
- * order. Each is a work task of a spawn a real decision authorized.
- */
 export async function finalizerSpawnTasks(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1601,13 +1394,6 @@ export async function finalizerSpawnTasks(
   }
 }
 
-/**
- * The immutable Git candidate one passed work declared, which is the handoff a
- * worker leaves when it pushed a branch rather than files. The base it names is
- * the base it was told to expect, because a row disagreeing with itself is one
- * the schema refuses; a case whose source is really prepared names the commit
- * its attempt descends from, and one that never reaches Git names none.
- */
 export async function finalizerDeclareSource(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1633,7 +1419,6 @@ export async function finalizerDeclareSource(
   );
 }
 
-/** A Serialized ticket whose worker published one commit off the default branch, which has not moved since. */
 export async function finalizerSerializedSubject(
   rig: FinalizerRig,
   label: string,
@@ -1657,7 +1442,6 @@ export async function finalizerSerializedSubject(
   return { project, remote, worked };
 }
 
-/** How many entries one project's journal holds, which every refusal must leave alone. */
 export async function finalizerEntries(
   rig: FinalizerRig,
   partition: Partition,
@@ -1669,7 +1453,6 @@ export async function finalizerEntries(
   return Number(counted[0]?.held ?? "-1");
 }
 
-/** The phase the project writer's projection currently holds one ticket in. */
 export async function finalizerPhase(
   rig: FinalizerRig,
   partition: Partition,
@@ -1681,7 +1464,6 @@ export async function finalizerPhase(
   return found[0]?.["phase"];
 }
 
-/** Moves one project's lifecycle, which is the marker a closure leaves while it runs. */
 export async function finalizerLifecycle(
   rig: FinalizerRig,
   partition: Partition,
@@ -1693,7 +1475,6 @@ export async function finalizerLifecycle(
   );
 }
 
-/** Puts the lease of every claimed request of the project in the past, which is what a crashed holder leaves behind. */
 export async function finalizerExpireClaim(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -1705,7 +1486,6 @@ export async function finalizerExpireClaim(
   );
 }
 
-/** Grants the one permit that authorizes the one irreversible act, as the finalizer. */
 export async function finalizerGrantPermit(
   rig: FinalizerRig,
   project: FinalizerProject,

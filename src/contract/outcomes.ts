@@ -1,19 +1,5 @@
-/**
- * The status, headers and body of any public response, classified into a
- * closed set of outcomes.
- *
- * Absent and inaccessible are one outcome because the server makes them one,
- * and a caller must never render a third. Every rejection the server explains
- * explains itself in the error envelope's code, so the code is what a caller
- * reads rather than the status.
- */
-
 import { z } from "zod";
 
-/**
- * A rejection body carries its code beside whatever else the status needs, so
- * the reader names the code alone and tolerates the rest.
- */
 const envelopeCodeSchema = z.object({
   error: z.object({ code: z.string().min(1) }),
 });
@@ -59,7 +45,6 @@ function envelopeCode(body: unknown, fallback: string): string {
   return parsed.success ? parsed.data.error.code : fallback;
 }
 
-/** A hostile or absent `retry-after` becomes a delay the caller can still bound. */
 export function retryAfterSeconds(header: string | null | undefined): number {
   if (header === undefined || header === null) return retryAfterSecondsFallback;
   const parsed = Number(header.trim());

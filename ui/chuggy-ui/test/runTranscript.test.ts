@@ -1,13 +1,3 @@
-/**
- * Which batches a transcript pane still needs, what it does with the ones that
- * arrive, and what each recorded line is as a conversation item.
- *
- * The quiet failures are a pane that re-reads from the first batch every time
- * the high-water mark moves, a pane that opens a long run at its first batch
- * rather than where it is now, an earlier read the cap drops as it lands, and a
- * parser that throws on a line the agent runtime has only just started writing.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -63,8 +53,6 @@ function page(
   };
 }
 
-/** A page of batches each holding the one line the runtime writes while a
- * tool is still running, which is bookkeeping and draws nothing. */
 function waiting(batches: readonly number[]): RunTranscriptResponse {
   const still = page(batches);
   return {
@@ -92,7 +80,6 @@ test("a pane holding nothing opens a long run on the newest batches it keeps", (
   expect(runTranscriptNextAfter(runTranscriptHeldEmpty, 0)).toBeUndefined();
 });
 
-/** Asking after zero again is how a pane reads every batch a second time. */
 test("a pane asks after the highest batch it holds and no earlier", () => {
   const held = runTranscriptMerged(
     runTranscriptHeldEmpty,
@@ -129,11 +116,6 @@ function heldPast(batches: number): RunTranscriptHeld {
   );
 }
 
-/**
- * Which end the cap drops from is the whole of it: with the newest dropped the
- * highest batch never rises, so every high-water rise re-reads the same cursor
- * and a live pane reads forever while showing nothing new.
- */
 test("the batches kept past the cap are the newest, and the oldest are the ones that left", () => {
   const held = heldPast(runTranscriptCapacityBatches + 2);
   const newest = Array.from(
@@ -154,12 +136,6 @@ test("a pane already at its cap still advances when the high-water mark rises", 
   expect(runTranscriptNextAfter(advanced, highest + 1)).toBeUndefined();
 });
 
-/**
- * A run waiting on a long command writes a batch every so often saying only
- * that the command is still running. Counted against the cap, those pushed
- * out everything the run had said, and the card over it went empty until the
- * command returned.
- */
 test("a run that records only that a tool is still running keeps what it last said", () => {
   const said = runTranscriptMerged(
     runTranscriptHeldEmpty,
@@ -210,8 +186,6 @@ test("only a batch that draws something counts against the cap", () => {
   expect(runTranscriptHighestBatch(held)).toBe(2 * drawing);
 });
 
-/** A pane opened in the middle of the wait reads only that the tool is still
- * running, and what the run last said is on a page beneath its window. */
 test("a pane holding nothing that draws asks for the page beneath it until one does", () => {
   const opened = runTranscriptMerged(
     runTranscriptHeldEmpty,
@@ -251,9 +225,6 @@ test("a pane on the run's first batch, or holding none, asks for nothing beneath
   expect(runTranscriptQuietAfter(first, copyTextEn)).toBeUndefined();
 });
 
-/** The batches below the window are offered as the page just beneath it, and
- * a reader who asks for them keeps them: a merge at the old cap would drop the
- * page it had just read. */
 test("an earlier read reads the page beneath the window, and keeps it", () => {
   const held = runTranscriptMerged(
     runTranscriptHeldEmpty,
@@ -298,8 +269,6 @@ test("the last earlier page asks from the first batch", () => {
   expect(runTranscriptRead(whole, copyTextEn).batchesBefore).toBe(0);
 });
 
-/** A pane that may hold no more says what it is not holding, rather than
- * offering a read whose page the cap would drop as it landed. */
 test("a pane at its ceiling offers no earlier read and says what it does not hold", () => {
   const held = {
     ...runTranscriptMerged(runTranscriptHeldEmpty, page([10, 11]), copyTextEn),
@@ -313,8 +282,6 @@ test("a pane at its ceiling offers no earlier read and says what it does not hol
   });
 });
 
-/** The Now card dates each note by when it was recorded, which is the batch's
- * instant: a line carries none of its own. */
 test("an entry is dated by the batch that recorded it", () => {
   const line = JSON.stringify({
     type: "assistant",
@@ -342,8 +309,6 @@ test("an entry is dated by the batch that recorded it", () => {
   ).toEqual(["2026-08-27T00:00:01Z", "2026-08-27T00:00:02Z"]);
 });
 
-/** A relaunch that was lost before it ran recorded nothing, and opening it
- * would draw an empty conversation over the attempt that did the work. */
 test("an execution's conversation is its newest attempt that recorded one", () => {
   const transcript = {
     batches: 1,
@@ -480,10 +445,6 @@ test("a line this console cannot read is a marker rather than a throw", () => {
   ]);
 });
 
-/** The runtime's own bookkeeping types are not a conversation the surface can
- * draw, so a line of them carries nothing forward — but a payload it elided
- * still does, because that is a fact about the bytes and not about the type
- * that carried them. */
 test("a type the surface has no place for is dropped, and its elisions are not", () => {
   expect(
     runTranscriptStep(1, JSON.stringify({ type: "system" }), copyTextEn),
@@ -621,8 +582,6 @@ test("a batch of more lines than one pane draws keeps the newest", () => {
   });
 });
 
-/** A batch whose bytes are gone or fail their digest is a hole in the record,
- * and a pane that drew nothing for it would show a transcript that looks whole. */
 test("a batch the server has no characters for is a marker naming the gap", () => {
   const held = runTranscriptMerged(
     runTranscriptHeldEmpty,
@@ -682,8 +641,6 @@ test("a batch the server has no characters for is a marker naming the gap", () =
   ]);
 });
 
-/** A marked batch occupies its number, so the cursor must pass it rather than
- * ask for it again forever. */
 test("a batch with no characters is still held, and the cursor passes it", () => {
   const held = runTranscriptMerged(
     runTranscriptHeldEmpty,
@@ -712,9 +669,6 @@ test("a batch with no characters is still held, and the cursor passes it", () =>
   expect(runTranscriptNextAfter(held, 3)).toBe(2);
 });
 
-/** A run still going has written its last assistant line with no final text
- * yet, and no turn overlay speaks for it from a read-only pane — so it draws
- * as open rather than as answered or failed. */
 test("a run whose last assistant line has no answer yet draws an open exchange", () => {
   const held = runTranscriptMerged(
     runTranscriptHeldEmpty,

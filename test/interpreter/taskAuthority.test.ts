@@ -1,19 +1,3 @@
-/**
- * The authority lattice, proved over its whole small space rather than sampled.
- *
- * WHAT THIS TIER CAN DECIDE is every claim the module makes, because the space
- * is finite: the grants below are every combination of two tool names, one
- * credential, both flags and each reach, and the requests are the same space
- * with every field free to be absent. So "no request widens" and "order does
- * not matter" are checked exhaustively rather than argued.
- *
- * THE SPACE INCLUDES A REACH THE ORDER DOES NOT NAME, because the untyped
- * boundary this module exists to survive is a policy adapter whose answer drifts
- * from the union. A value outside the vocabulary is what the exhaustive cases
- * cannot generate from the vocabulary itself, so it is written in below and cast
- * exactly where a drifted adapter would have produced one.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -30,7 +14,6 @@ import {
   type TaskAuthority,
 } from "../../src/interpreter/taskAuthority.ts";
 
-/** Every subset of these names, which is what makes the grant space finite and complete. */
 function subsets(names: readonly string[]): readonly (readonly string[])[] {
   return names.reduce<readonly (readonly string[])[]>(
     (found, name) => [...found, ...found.map((each) => [...each, name])],
@@ -38,7 +21,6 @@ function subsets(names: readonly string[]): readonly (readonly string[])[] {
   );
 }
 
-/** Every grant over the small vocabulary above. */
 function everyGrant(): readonly PolicyAuthorityGrant[] {
   const found: PolicyAuthorityGrant[] = [];
   for (const tools of subsets(["editor", "shell"])) {
@@ -61,10 +43,8 @@ function everyGrant(): readonly PolicyAuthorityGrant[] {
   return found;
 }
 
-/** The reach a drifted policy adapter answers with, which no order here names. */
 const driftedReach = "RootReadWrite" as FilesystemAccess;
 
-/** Every request, including ones naming what no grant carries and ones with no opinion. */
 function everyRequest(): readonly AuthorityRequest[] {
   const found: AuthorityRequest[] = [];
   const flags: readonly (boolean | undefined)[] = [undefined, false, true];
@@ -93,7 +73,6 @@ function everyRequest(): readonly AuthorityRequest[] {
   return found;
 }
 
-/** Every ordering of these requests, which is what order-independence is checked over. */
 function permutations(
   requests: readonly AuthorityRequest[],
 ): readonly (readonly AuthorityRequest[])[] {
@@ -143,7 +122,6 @@ test("appending a block to a fold can only lower what the fold resolved", () => 
   }
 });
 
-/** Four blocks that disagree with each other, which is what makes the ordering test bite. */
 const disagreeing: readonly AuthorityRequest[] = [
   { tools: ["editor", "shell"], mayCompleteTask: true },
   { network: false, filesystem: "ReadWorkspace" },

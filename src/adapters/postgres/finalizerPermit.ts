@@ -1,54 +1,3 @@
-/**
- * The two durable transactions that surround the one irreversible act: granting
- * the permit that authorizes it, and recording what the target ref afterwards
- * proved about the candidate it was granted for.
- *
- * THE PERMIT IS GRANTED AND COMMITTED BEFORE THE REF UPDATE IS ATTEMPTED, and
- * abandoned only by a reading that concluded. `model/refinement.qnt` carries the
- * other order as a proved counterexample — the same candidate merged twice with
- * the journal showing one clean completion — so a crash anywhere after this
- * transaction commits leaves a granted permit with no conclusion, which the
- * claim recovery finds and reconciles by ancestry rather than by assumption.
- *
- * NO GIT CALL HAPPENS INSIDE EITHER TRANSACTION. Every function here takes a
- * client and returns; the port that reaches the remote is the caller's and is
- * held nowhere in this file, so the ordering is structural rather than careful.
- *
- * EXCLUSIVITY IS DECIDED UNDER A LOCK AND NOT BY CATCHING A VIOLATION. At most
- * one permit is live per project and `commit_permit_one_live` carries that rule,
- * but a transaction that learned the rule from the index would have to
- * distinguish that violation from every other one after the fact. The finalizer
- * may not lock the project row — a row lock needs write privilege on it and
- * project lifecycle is not the finalizer's to write, the same reason the
- * scheduler locks no cluster — so the serialization is a transaction-scoped
- * advisory lock keyed by the project, and the lifecycle generation read under it
- * is recorded on the permit so a takeover cannot use one granted before it.
- *
- * A PERMIT IS SPENT IN THE TRANSACTION THAT CONCLUDES ITS READING. A granted
- * permit beside a conclusive verdict is contradictory evidence and the pure pass
- * says so, so the reconciliation row and the permit's conclusion commit together
- * or not at all. An unreadable ref writes the row alone and leaves the permit
- * granted, which is the hold: a durable state, and never an absent row.
- *
- * A READING NEEDS NO CLAIM. The permit is the authority for the act and
- * therefore for the reading of it, so a re-reading of a held permit is fenced by
- * the permit's own state and epoch alone. Two processes that both read it record
- * one verdict between them under two rules rather than one: the locked permit
- * must still be `Granted`, and the reconciliation row is written over an earlier
- * one only where that one is `Unreadable`. Neither alone is the mechanism — a
- * held permit stays `Granted` through a settled hold, so it is the row's own
- * conflict rule that refuses the second verdict there.
- *
- * THE GLOBAL LOCK ORDER IS REQUEST, THEN REPOSITORY, THEN PROJECT, THEN PERMIT,
- * THEN ATTEMPT, and within each class in key order. The grant takes the request
- * row, then the project's advisory lock, then the permit; the reading takes the
- * permit alone. Both take one row of each class, so no statement here needs an
- * ordered lock of its own.
- *
- * NOTHING HERE READS A CLOCK. Every timestamp is the server's `now()`, which is
- * the only clock the durable state may depend on.
- */
-
 import { randomUUID } from "node:crypto";
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
@@ -84,22 +33,15 @@ import {
   finalizerRowValue,
 } from "./finalizerRows.ts";
 
-/**
- * The namespace the permit lock is taken in. It is an arbitrary constant whose
- * only requirement is that nothing else in this database uses it.
- */
 const finalizerPermitLockNamespace = 0x63687537;
 
-/** The one lifecycle a project may be promoted into, which every other one refuses. */
 const promotableLifecycle = "Active";
 
-/** One project's standing as the grant reads it under the lock. */
 interface PermitProjectRow {
   readonly lifecycle: string;
   readonly lifecycle_generation: string;
 }
 
-/** One permit row, whatever state it is in. */
 interface PermitRow {
   readonly permit: string;
   readonly attempt: string;
@@ -108,11 +50,6 @@ interface PermitRow {
   readonly state: string;
 }
 
-/**
- * The same row as postgres types it coming back out of the insert that wrote
- * it, where the generation is the parameter's nullability rather than the
- * column's.
- */
 interface GrantedPermitRow {
   readonly permit: string;
   readonly attempt: string;
@@ -121,7 +58,6 @@ interface GrantedPermitRow {
   readonly state: string;
 }
 
-/** One permit whose reading could not settle, joined to everything a re-reading needs. */
 interface HeldPermitRow {
   readonly tenant: string;
   readonly project: string;
@@ -134,12 +70,10 @@ interface HeldPermitRow {
   readonly declined: string | null;
 }
 
-/** The refusal a grant answers with, which is a value and never a raised failure. */
 function finalizerPermitRefused(refusal: PermitRefusal): PermitGranted {
   return { granted: "Refused", refusal };
 }
 
-/** What one stored permit row grants, narrowed to the closed sets the port declares. */
 function finalizerPermitOf(row: PermitRow): CommitPermit {
   return {
     permit: asCommitPermitId(row.permit),
@@ -153,7 +87,6 @@ function finalizerPermitOf(row: PermitRow): CommitPermit {
   };
 }
 
-/** Whether the claim that asked for the permit is still the one the request row names. */
 async function finalizerPermitClaimStands(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -170,7 +103,6 @@ async function finalizerPermitClaimStands(
   return held.rowCount === 1;
 }
 
-/** The project's standing, read under the advisory lock that serializes grants for it. */
 async function finalizerPermitProjectStanding(
   client: pg.PoolClient,
   partition: Partition,
@@ -188,7 +120,6 @@ async function finalizerPermitProjectStanding(
   return found.rows[0];
 }
 
-/** The permit standing for one attempt, in whatever state an earlier grant left it. */
 async function finalizerPermitForAttempt(
   client: pg.PoolClient,
   partition: Partition,
@@ -204,7 +135,6 @@ async function finalizerPermitForAttempt(
   return found.rows[0];
 }
 
-/** Whether any permit in the project is still the live authority for the one act. */
 async function finalizerPermitLiveIn(
   client: pg.PoolClient,
   partition: Partition,
@@ -217,7 +147,6 @@ async function finalizerPermitLiveIn(
   return found.rowCount === 1;
 }
 
-/** Whether the attempt named is one this request prepared and pinned a candidate for. */
 async function finalizerPermitAttemptIsPrepared(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -232,11 +161,6 @@ async function finalizerPermitAttemptIsPrepared(
   return found.rowCount === 1;
 }
 
-/**
- * Grants the one permit for one prepared attempt, refusing every fence it does
- * not pass. The identity is minted here and never reused, so a retry that
- * reached the remote is found by the permit it already left behind.
- */
 export async function finalizerPermitGrant(
   client: pg.PoolClient,
   request: PermitRequest,
@@ -296,7 +220,6 @@ export async function finalizerPermitGrant(
   };
 }
 
-/** Writes the reading, over an earlier unreadable one where a hold is being settled. */
 async function finalizerPermitReadingWritten(
   client: pg.PoolClient,
   record: ReconciliationRecord,
@@ -320,11 +243,6 @@ async function finalizerPermitReadingWritten(
   return written.rowCount === 1;
 }
 
-/**
- * Records what the target ref proved and spends the permit where the reading
- * concluded. An unreadable ref writes the row and leaves the permit granted,
- * which is the hold the finalization then carries.
- */
 export async function finalizerPermitReconcile(
   client: pg.PoolClient,
   record: ReconciliationRecord,
@@ -357,11 +275,6 @@ export async function finalizerPermitReconcile(
   return { recorded: "Concluded" };
 }
 
-/**
- * The permits whose readings could not settle, in key order and bounded. This is
- * the hold under attention, and a fresh process finds it here because the row
- * says so rather than because a row is missing.
- */
 export async function finalizerPermitHolds(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,

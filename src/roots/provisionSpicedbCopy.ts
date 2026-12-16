@@ -1,23 +1,3 @@
-/**
- * The administrative command that copies the tuples Keto holds into SpiceDB,
- * and shows that the two stores hold the same ones.
- *
- * IT ALWAYS READS KETO AND WRITES SPICEDB, and reads no `ACCESS_` selector.
- * Keto is read from `CHUG_PROVISION_KETO_READ_URL` and no Keto write variable
- * is read at all. SpiceDB is the endpoint and key file a selection of it
- * reads, and one client serves the readiness, the audit, the listings and the
- * writes, closed before the command ends.
- *
- * IT WRITES ONLY WHEN TOLD TO. Without `CHUG_PROVISION_APPLY=1` it makes one
- * pass and writes nothing.
- *
- * IT EXITS 0 where its last pass found no difference and nothing was refused,
- * 1 where a refusal or a difference remains, and 2 where it could not run. No
- * failure it reports quotes a server's or a person's text.
- *
- * What it decides is `../interpreter/accessCopy.ts`'s; this is the wiring.
- */
-
 import { ketoAccessTuples } from "../adapters/keto/accessTuples.ts";
 import { spicedbAccessAudit } from "../adapters/spicedb/accessAudit.ts";
 import { spicedbAccessTuples } from "../adapters/spicedb/accessTuples.ts";
@@ -51,7 +31,6 @@ import {
 const applyVariable = "CHUG_PROVISION_APPLY";
 const listingPagesVariable = "CHUG_PROVISION_LISTING_PAGES_MAX";
 
-/** Everything the command's variables name, read before anything is reached. */
 interface ProvisionCopySettings {
   readonly copy: AccessCopySettings;
   readonly keto: ProjectAccessSettings;
@@ -74,7 +53,6 @@ function provisionCopySettings(): ProvisionCopySettings {
   };
 }
 
-/** What a failure is reported as: this tree's own account of it, or none where the text may be a server's. */
 function provisionCopyFailure(failure: unknown): string {
   if (
     failure instanceof AccessCopyListingCut ||

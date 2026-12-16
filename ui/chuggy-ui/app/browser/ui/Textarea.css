@@ -1,6 +1,3 @@
-/* Textarea: a box that grows with its text and stops where a quoted block
-   stops. `resize` is off because the height is the text's, not a handle's. */
-
 @layer ui {
   .textarea {
     width: 100%;
@@ -24,8 +21,6 @@
     color: var(--ink-3);
   }
 
-  /* Under a coarse pointer the box is at least a control's height, and its
-     text, mono or not, the size a phone types into without zooming the page. */
   @media (pointer: coarse) {
     .textarea,
     .textarea[data-mono] {

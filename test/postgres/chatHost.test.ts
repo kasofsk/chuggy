@@ -46,7 +46,6 @@ after(async () => {
   await harness.close();
 });
 
-/** A tenant of its own, made a row by the project made in it. */
 async function tenantOf(label: string): Promise<TenantId> {
   return (await postgresHarnessProject(harness.store, label)).tenant;
 }

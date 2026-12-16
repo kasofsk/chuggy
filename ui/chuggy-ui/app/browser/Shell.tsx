@@ -1,49 +1,3 @@
-/**
- * One frame for every screen: the bar across the top, and under it the pages
- * and the chat dividing what is left.
- *
- * THE BAR SPANS THE FRAME. The nav reaches every screen and the banner speaks
- * for all of them, so the bar is not something the chat pane takes width from,
- * and a reader who filled the frame with the chat still has every screen one
- * press away. Below two columns a pane over the whole body takes the nav's row
- * and the page's under it too, the room a phone cannot spare, and the strip
- * gives them back: the banner and the project's row stay over it. On a phone
- * the nav is a bar along the foot of the frame instead, under the pages and
- * the strip, and it stays under a pane over the whole body, so every screen is
- * still one press away from the chat.
- *
- * The chat pane is where the reader talks to the project, so it outlives every
- * navigation between the pages: they change beneath the bar and the
- * conversation does not. It takes the body three ways and no fourth — a column
- * beside the pages, the whole body, or the strip its own control expands — and
- * a viewport too narrow to divide stacks the column or the strip under the
- * pages instead, starting as the strip until the reader expands it. A
- * thread's own page is drawn with no pane at all, since the thread is the page
- * there.
- *
- * THE READER DRAGS THE EDGE. The column is as wide as the reader leaves it,
- * or under the pages as great a share of the height, and dragging it past its
- * narrowest makes it the strip. So the pages are a column of whatever width is
- * left, and the details ask that column rather than the viewport whether they
- * fit beside a page.
- *
- * The pane is told which page it is drawn with, so a message names the page
- * its reader is looking at: the one beside it, or below two columns, where an
- * open pane is the whole body, the one under it. A pane given the whole of a
- * frame that divides is told none. A form a page draws over a server draft
- * saves its edits through the shell before the pane sends, and a page the
- * reader's thread names is one the pane moves the pages to.
- *
- * A reader's first Tab reaches a link past the bar to the page, the document's
- * one `main`, which is named for the page and titles the document with it. A
- * move to another page takes the reader's focus to it, so the new page's name
- * is what they hear, as `shellPageFocused` decides.
- *
- * The banner is not decoration — it is the only place a reader learns that what
- * the screens below are showing is no longer arriving live. The toasts are the
- * only place a refusal is drawn whose screen the reader has left.
- */
-
 import { Outlet, useParams, useRouterState } from "@tanstack/react-router";
 import { Separator } from "radix-ui";
 import {
@@ -149,8 +103,6 @@ import { MarkdownProvider } from "./ui/markdownHeld.ts";
 import { Notice } from "./ui/Notice.tsx";
 import "./shell/shell.css";
 
-/** What the reader is told, as `projectStreamNotice` decides it: the other
- * half of what the fallback reads on, after the same grace. */
 export function StreamBanner(): ReactNode {
   const text = useCopyText();
   const notice = projectStreamNotice(
@@ -175,11 +127,6 @@ export function StreamBanner(): ReactNode {
   );
 }
 
-/**
- * What the reader is told once this console has been answered in a shape it
- * cannot read. It reloads only when pressed, because a reload loses whatever
- * someone is typing.
- */
 export function VersionBanner(): ReactNode {
   const text = useCopyText();
   if (!useConsoleSelector(consoleOutdatedOf)) return null;
@@ -199,15 +146,6 @@ export function VersionBanner(): ReactNode {
   );
 }
 
-/**
- * The shell's own element, which states whether the stream is carrying because
- * the banner no longer answers that: the banner is silent when the stream is
- * live, through the grace, and when a first connection has not been answered.
- *
- * It is also the containing block for anything positioned inside it, so a
- * hidden caption placed absolutely is clipped with the frame rather than
- * lengthening the document below it.
- */
 export function ShellFrame(props: { readonly children: ReactNode }): ReactNode {
   const carrying = projectStreamCarrying(useProjectStreamStatus());
   return (
@@ -220,12 +158,10 @@ export function ShellFrame(props: { readonly children: ReactNode }): ReactNode {
   );
 }
 
-/** The page's `main` given the reader's focus. */
 function shellMainFocused(): void {
   document.getElementById(detailsPaneMainId)?.focus({ preventScroll: true });
 }
 
-/** The way past the bar to the page, drawn only while it holds focus. */
 function ShellSkip(): ReactNode {
   const text = useCopyText();
   return (
@@ -242,8 +178,6 @@ function ShellSkip(): ReactNode {
   );
 }
 
-/** The document titled for the page while the shell is drawn, and the
- * reader's focus moved to the page as `shellPageFocused` says. */
 function ShellPageFollowed(props: {
   readonly pathname: string;
   readonly title: string;
@@ -267,9 +201,6 @@ function ShellPageFollowed(props: {
   return null;
 }
 
-/** The banner and the bar's first row, across the whole frame: the banner
- * speaks for every screen and the row says where the reader is, so neither is
- * a thing the chat pane takes width from, nor one a full screen covers. */
 function ShellHeader(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -284,8 +215,6 @@ function ShellHeader(props: {
   );
 }
 
-/** The bar's rows under its first, which a pane over the whole body of a
- * frame too narrow to divide takes. */
 function ShellBarRows(props: {
   readonly partition: PartitionIdentity;
   readonly covered: boolean;
@@ -302,9 +231,6 @@ function ShellBarRows(props: {
   );
 }
 
-/** The pages' panel, which says to every page under it whether its width holds
- * the details beside a page. Nothing it is handed changes while the edge is
- * dragged, so a drag does not draw the pages again. */
 const ShellBodyPages = memo(function ShellBodyPages(props: {
   readonly sizes: ChatPaneSizes;
   readonly title: string;
@@ -326,13 +252,6 @@ const ShellBodyPages = memo(function ShellBodyPages(props: {
   );
 });
 
-/**
- * The pane's panel made to follow the stored presentation: collapsed to the
- * strip, or opened to the layout these panels were last laid open at, else to
- * the one stored for them, else to its default. A stored share the frame has
- * since grown too narrow for is laid as the strip, so it opens at its least
- * instead.
- */
 function shellBodyFollowed(
   group: GroupImperativeHandle | null,
   panel: PanelImperativeHandle | null,
@@ -355,9 +274,6 @@ function shellBodyFollowed(
   if (panel.isCollapsed()) panel.resize(along.sizes.chatMin);
 }
 
-/** The pane's panel, which keeps the unit of the size it is held to as the
- * frame around it resizes and gives the pages what is left. It is named for
- * where it is drawn, and like the pages it is not drawn again by a drag. */
 const ShellBodyChat = memo(function ShellBodyChat(props: {
   readonly id: string;
   readonly partition: PartitionIdentity;
@@ -388,10 +304,6 @@ const ShellBodyChat = memo(function ShellBodyChat(props: {
   );
 });
 
-/** The panels in the order drawn, with the edge between two of them, keyed by
- * what they are rather than by the names they are drawn under, so the pane
- * moving leaves every one of them mounted. The pane draws what it is presented
- * as, which a slide holds open over the strip it lays. */
 function shellBodyDrawn(props: {
   readonly partition: PartitionIdentity;
   readonly chat: ChatPaneState | undefined;
@@ -435,12 +347,6 @@ function shellBodyDrawn(props: {
   ]);
 }
 
-/**
- * The pane's panel kept to the stored presentation, once the group has laid
- * the panels drawn and again whenever a layout it finishes takes the pane into
- * the strip or out of it. It is told each layout the group lays and each one
- * it finishes.
- */
 function useShellBodyFollowed(along: {
   readonly group: RefObject<GroupImperativeHandle | null>;
   readonly chatPanel: RefObject<PanelImperativeHandle | null>;
@@ -454,12 +360,7 @@ function useShellBodyFollowed(along: {
 } {
   const { group, chatPanel, panelIds, stripped, stored, sizes } = along;
   const [laid, laidAs] = useState<string>();
-  /** Whether the last layout the group finished left the pane at the strip,
-   * which a frame resized can change with no reader's move. */
   const [laidStripped, laidStrippedAs] = useState<boolean>();
-  /** The layout each set of panels was last laid at with the pane open, which
-   * the strip forgets, so a pane the frame alone takes into the strip opens
-   * again where it was. */
   const [opened] = useState(() => new Map<string, Layout>());
   useLayoutEffect(() => {
     const drawn = panelIds.join();
@@ -493,14 +394,6 @@ function useShellBodyFollowed(along: {
   };
 }
 
-/**
- * The pages, the pane and the edge between them, laid by a library that keeps
- * and stores each set of panels' layout under their names. The stored
- * presentation decides whether the pane is the strip: a layout the reader made
- * by the edge moves it as the pane's own control does, the panel follows it,
- * and the edge says the pane's share as each layout is laid, the pane laid as
- * `chat` and drawn as `pane`, which differ only while it slides.
- */
 function ShellBody(props: {
   readonly partition: PartitionIdentity;
   readonly chat: ChatPaneState | undefined;
@@ -572,18 +465,11 @@ function ShellBody(props: {
   );
 }
 
-/** The slide's names in the sheet, which end it as they end. */
 const shellSlideAnimations: ReadonlySet<string> = new Set([
   "chat-slide-up",
   "chat-slide-down",
 ]);
 
-/**
- * The slide the pane is in, as `chatPaneSlid` says from the pane last at rest,
- * and what ends it, which is the sheet's animation ending. A pane held where
- * no slide leads is at rest at once, as every pane is for a reader who takes
- * no motion.
- */
 function useShellSlide(
   chat: ChatPaneState | undefined,
   twoColumn: boolean,

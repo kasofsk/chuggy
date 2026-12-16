@@ -1,17 +1,3 @@
-/**
- * The finalizer as a command, run the way a deployment runs it: a real child
- * process, a real git, real files and no container, cluster or database.
- *
- * A MISCONFIGURATION AND A MISSING PREREQUISITE LEAVE DIFFERENTLY, and that is
- * what most of this asserts. Every precondition this process depends on is
- * named on the way out, none of them is ever reported as readiness, and a
- * signal ends the process inside the drain it was configured with.
- *
- * NOTHING IT SAYS CARRIES A SECRET. The credential the fixture writes is
- * checked for in everything the process writes, because a diagnostic is the
- * cheapest way for one to escape.
- */
-
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type Socket } from "node:net";
@@ -26,10 +12,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
-/** The secret the fixture stands in a file, which must reach nothing the process writes. */
 const fixtureSecret = "fixture-secret-a1b2c3";
 
-/** A database nothing answers on, so the schema precondition is refused at once. */
 const refusedDatabase = "postgres://finalizer@127.0.0.1:1/chuggy";
 
 type Environment = Readonly<Record<string, string>>;
@@ -73,7 +57,6 @@ function fixture(t: TestContext, overrides: Environment = {}): Fixture {
   };
 }
 
-/** A listener that accepts a connection and ends it after the wait, so a start can be caught in flight. */
 async function stallingDatabase(
   t: TestContext,
   holdMilliseconds: number,
@@ -134,14 +117,12 @@ function finalizerRan(
   });
 }
 
-/** Runs the command to its own end, holding everything it wrote to the secret it never says. */
 async function finalizerRun(environment: Environment): Promise<Ran> {
   const ran = await finalizerRan(finalizerSpawn(environment));
   assert.equal(ran.stderr.includes(fixtureSecret), false);
   return ran;
 }
 
-/** Runs the command and signals it the moment it starts, which is while its start is in flight. */
 async function finalizerInterrupted(environment: Environment): Promise<Ran> {
   const child = finalizerSpawn(environment);
   const ran = await finalizerRan(child, () => {
@@ -234,7 +215,6 @@ test("a signal ends a start that is still in flight", async (t) => {
   assert.equal(ran.stderr.includes("ready"), false);
 });
 
-/** A dead loop, put to the command's own run against a runtime that reports one. */
 const deadLoopProgram = `
   const root = await import('./src/roots/finalizer.ts');
   const dead = { live: false, ready: false, failure: 'lost authority' };
@@ -247,7 +227,6 @@ const deadLoopProgram = `
   await root.finalizerRun(runtime);
 `;
 
-/** A run a signal ends, which settles live and must read as no failure at all. */
 const orderlyStopProgram = `
   const root = await import('./src/roots/finalizer.ts');
   let end;
@@ -266,17 +245,10 @@ const orderlyStopProgram = `
   await root.finalizerRun(runtime);
 `;
 
-/** How long the over-running program waits for its drain to be reported before it exits as never drained. */
 const drainReportedWaitMsMax = 10_000;
 
-/** What the over-running program exits with when its drain is never reported. */
 const drainNeverReported = 3;
 
-/**
- * A quantum that ignores its abort until the drain has expired and been
- * reported, driven by the real runtime, which is the only way the late
- * settlement is reached at all.
- */
 const overRunningQuantumProgram = `
   const root = await import('./src/roots/finalizer.ts');
   const { serviceRuntime } = await import('./src/interpreter/serviceRuntime.ts');
@@ -318,7 +290,6 @@ function finalizerProgram(source: string): ChildProcess {
   );
 }
 
-/** Runs one module program and signals it the moment it reports readiness. */
 function finalizerProgramSignalled(source: string): Promise<Ran> {
   const child = finalizerProgram(source);
   return finalizerRan(child, undefined, () => {

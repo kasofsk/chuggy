@@ -1,14 +1,3 @@
-/**
- * What a brief has to be before it is stored.
- *
- * The bound each case names is the wire's, and `test/contract/brief.test.ts`
- * is what holds those to the interpreter constants they came from; this suite
- * is about the shapes a bound alone does not decide — what an intent is
- * refused for and the lines a briefing prints of it, the one scheme a link is
- * read over, and the reference-name grammar the branch and the finalization
- * target borrow from `parsedGitRefName` rather than restating.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -369,7 +358,6 @@ test("a finalization target takes the branch's own grammar and no other kind lan
     );
 });
 
-/** Both finalizations that open a proposal, which brand the same way. */
 const proposing = [
   { kind: "PullRequest" },
   { kind: "GitMerge", mode: "PullRequestMerge", policy: "Direct" },
@@ -620,12 +608,6 @@ test("a brief is stored Serialized only where its git merge says so, and Direct,
   );
 });
 
-/**
- * A released brief keeps the JSON its release stored and the digest its
- * definition names, each written by its mode with the landing beside it; only
- * the reader maps it forward. So a brief written by its kind is stored and
- * digested as the same brief written by its mode was.
- */
 test("a brief is stored and digested by its mode, so one released before kinds reads back to its own digest", () => {
   for (const stored of [
     {
@@ -685,12 +667,6 @@ test("a brief is stored and digested by its mode, so one released before kinds r
   }
 });
 
-/**
- * Every writer before the kinds stored a policy with no check of the mode, so
- * a released brief can pair one with a finalization no kind orders. The wire
- * refuses that pairing; a stored one reads as the bare kind, held to the
- * digest of what was stored.
- */
 test("a released brief ordering what no kind orders reads without the policy, to its own digest", () => {
   for (const [stored, finalization] of [
     [

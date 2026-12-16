@@ -1,7 +1,3 @@
-/* ProjectBanner: a band the page's width at its token's height, opening the
-   page where the bar would, the image filling it from its centre. Gone, it
-   folds to nothing and gives back the gap the page set after it. */
-
 @layer page {
   .project-banner {
     overflow: hidden;

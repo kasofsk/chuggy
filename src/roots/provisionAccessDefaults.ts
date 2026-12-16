@@ -1,19 +1,3 @@
-/**
- * The administrative command that gives the site, and the tenants and projects
- * that existed before their creation wrote them, their default authority
- * holders.
- *
- * IT READS AND WRITES THE AUTHORITY AND NOTHING ELSE. What a level holds is
- * tuples, so no database is involved and no identity in one is.
- *
- * IT WRITES ONLY WHEN TOLD TO. Without `CHUG_PROVISION_APPLY=1` it reports what
- * it would do and writes nothing, and any other value is refused, so a typo is
- * never read as either answer.
- *
- * What it decides, and why, is `../interpreter/accessDefaults.ts`'s; this is
- * the wiring.
- */
-
 import {
   AccessDefaultsListingCut,
   accessDefaultsListingPagesMaxDefault,

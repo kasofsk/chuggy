@@ -1,9 +1,3 @@
-/**
- * What a press ends as outlives the box it was pressed in: the pane collapsed
- * and expanded through its own controls, and a thread's own page left for
- * another screen, each unmounting the box for real under one store.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import {
   act,
@@ -71,17 +65,12 @@ const opened = "thread-new";
 const words = "where does 41 stand";
 const refusal = { error: { code: "Invalid" } };
 
-/** What a case holds of its doors beyond a stage's: each open, held until the
- * case answers it where `opensHeld` says so, the key each asked under, and
- * how many images were uploaded. */
 interface Site extends StageDoors {
   readonly opens: ((response: Response) => void)[];
   readonly keys: unknown[];
   readonly uploads: number[];
 }
 
-/** A reader whose listing holds `listed`, each read open and streamless, and
- * whose opens answer `opened`, at once unless `opensHeld`. */
 function siteStubbed(listed: readonly string[], opensHeld = false): Site {
   const site: Site = {
     batches: [[]],
@@ -127,7 +116,6 @@ function siteStubbed(listed: readonly string[], opensHeld = false): Site {
   return site;
 }
 
-/** The pane as the shell draws it, from the hold its controls move. */
 function PaneHeld(): ReactNode {
   const pane = useChatPane();
   return <ChatPane partition={threadPartition} chat={pane.state} />;
@@ -140,9 +128,6 @@ interface Drawn {
   readonly to: (shown: Screen) => Promise<void>;
 }
 
-/** One tab drawing `shown` under one store and client, which every screen it
- * moves to keeps, under `StrictMode` where `strict` says, as `main.tsx` draws
- * the console. */
 async function drawn(shown: Screen, strict = false): Promise<Drawn> {
   const server = streamServer([stageProjectOpening], "token", [
     stageLiveOpening(),
@@ -205,7 +190,6 @@ async function attached(file: File): Promise<void> {
   });
 }
 
-/** The box pressed again with what it holds. */
 async function pressedAgain(): Promise<void> {
   await act(async () => {
     fireEvent.keyDown(stageBox(), { key: "Enter" });
@@ -312,8 +296,6 @@ test("a first press whose open's answer was lost, pressed again after the pane c
   expect(site.sends.map((sent) => sent.session)).toStrictEqual([opened]);
 });
 
-/** Whether a thread's conversation fills the pane, in place of the first
- * composer. */
 function threadDrawn(): boolean {
   return document.querySelector("[role=region][data-fills-page]") !== null;
 }
@@ -366,7 +348,6 @@ test("a first press whose open's answer was lost while its box was drawn, presse
   expect(site.keys[1], "the open drew a fresh key").toStrictEqual(site.keys[0]);
 });
 
-/** The thread `session` chosen out of the pane's history. */
 async function picked(session: string): Promise<void> {
   await chatPaneHistoryChosen(new RegExp(`^${session}`, "u"));
 }

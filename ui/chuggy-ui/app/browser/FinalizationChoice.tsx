@@ -1,9 +1,3 @@
-/**
- * The controls a finalization is chosen with: its kind, and under a git merge
- * alone its mode and its policy, so no kind is drawn a choice it has no field
- * for. Each control is laid out by the screen it is drawn on.
- */
-
 import type { ReactNode } from "react";
 
 import {
@@ -53,7 +47,6 @@ function gitMergePolicyOptions(text: CopyText) {
   }));
 }
 
-/** The member of a roster a radio's value names, none where it names no member. */
 function finalizationChoiceMember<Member extends string>(
   roster: readonly Member[],
   value: string,
@@ -65,9 +58,7 @@ interface FinalizationChoiceFieldsProps {
   readonly choice: FinalizationChoice;
   readonly onChoose: (choice: FinalizationChoice) => void;
   readonly disabled?: boolean;
-  /** What describes the kind's group, such as the error a form states of it. */
   readonly describedBy?: string | undefined;
-  /** One control as the screen lays it out, under the label it is named by. */
   readonly row: (label: string, control: ReactNode) => ReactNode;
 }
 

@@ -1,20 +1,3 @@
-/**
- * The decision semantics this image replays, and what it refuses.
- *
- * THERE IS ONE, AND THE HISTORIES THAT MADE IT MORE ARE GONE. Three pinned
- * fixtures used to stand here, written by earlier images and the only record
- * of what those machines decided. They are deleted: the deployment that
- * collapsed the desk walls into one sum wiped its journal first, so no row
- * older than this semantics exists anywhere, and a fixture whose corrections
- * this image no longer carries proves nothing about a replay nobody performs.
- *
- * WHAT IS LEFT IS THE REFUSAL AND THE ROUND TRIP. A row declaring any other
- * semantics is refused rather than replayed — by `isDecisionSemanticsVersion`
- * where a store reads one, and by `storedJournalLegalOn` at the fold — and a
- * history this image decided, walls and resumes included, replays back to the
- * state that wrote it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -58,14 +41,12 @@ import {
 } from "../domain/fixtures.ts";
 import { plainDefinitionOf, plainPolicy } from "./harness.ts";
 
-/** The wall a state stands at, by its escalation's tag, or none. */
 function wallOf(state: TicketState): string | undefined {
   return typeof state !== "string" && state.type === "Escalated"
     ? state.value.type
     : undefined;
 }
 
-/** A history the current deciders wrote, which is the only vintage this image holds. */
 function decided(events: readonly TicketCommand[]): readonly Entry[] {
   let graph = genesis;
   return events.map((command, at) => {
@@ -75,7 +56,6 @@ function decided(events: readonly TicketCommand[]): readonly Entry[] {
   });
 }
 
-/** A history as a store holding it would present it, every row at one semantics. */
 function storedAt(
   entries: readonly Entry[],
   semantics: DecisionSemanticsVersion,
@@ -83,11 +63,6 @@ function storedAt(
   return entries.map((entry) => ({ entry, semantics }));
 }
 
-/**
- * A history through both infrastructure walls and out the far side: a work set
- * blocked and resumed, then an evaluation set blocked and resumed, then the
- * finalizer reaching no result and resuming into a success.
- */
 const walled = workTaskIdentity(1, 1);
 const reworked = workTaskIdentity(1, 2);
 const stopped = evaluationTaskOf(1, 2, 1, 1, 1);

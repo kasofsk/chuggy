@@ -1,9 +1,3 @@
-/**
- * An access token's write, asked of a real authority: the token holds no
- * authority of its own, so a maker who loses the role is refused the write the
- * same token made before, with no change to the token.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -31,7 +25,6 @@ import {
 const secret = `${accessTokenPrefix}${"m".repeat(43)}`;
 const expiresAt = "2027-02-03T04:05:06.000Z";
 
-/** A port no case reaches, failing any call. */
 function unserved(port: string): never {
   return new Proxy(
     {},
@@ -41,7 +34,6 @@ function unserved(port: string): never {
   ) as never;
 }
 
-/** The app over the real authority, `secret` a Write token of `maker` in `partition`, and every acceptance its inbox was asked. */
 function tokenApp(partition: Partition, maker: Principal) {
   const accepted: Submission[] = [];
   const web = nativeWeb(
@@ -88,7 +80,6 @@ function tokenApp(partition: Partition, maker: Principal) {
   return { app, accepted };
 }
 
-/** One write in `partition` under the token, keyed `key`. */
 function submissionOf(partition: Partition, key: string) {
   return {
     method: "POST" as const,

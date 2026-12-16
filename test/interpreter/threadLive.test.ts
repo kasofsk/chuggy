@@ -1,12 +1,3 @@
-/**
- * The thread live hub as a pure unit: a lane a case speaks through, a clock a
- * case advances, and sockets that record what they were sent.
- *
- * What a reader was sent is read two ways. The frames themselves say what was
- * sent and when, and `heldBy` folds them as a console does, which is what says
- * a reader was left holding what the hub holds.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -46,12 +37,10 @@ import {
   type FakeTimers,
 } from "./projectStreamHarness.ts";
 
-/** A reader's socket, with what it was written read back as the events the hub had encoded. */
 interface Socket extends Omit<FakeSocket<string>, "frames"> {
   readonly frames: ThreadLiveStreamEvent[];
 }
 
-/** A socket no reader has been given yet, so a case can stall it first, holding `bytes` unwritten. */
 function socketOf(stalledHoldingBytes?: number): Socket {
   const socket = fakeSocket<string>();
   if (stalledHoldingBytes !== undefined) {
@@ -92,7 +81,6 @@ function liveOf(event: SessionLiveEvent): ThreadLiveStreamEvent {
   return { event: "live", data: { version: threadLiveVersion, turn, event } };
 }
 
-/** What the turn's one text block holds once `written` is all of it. */
 function writing(written: string): ThreadLiveHeld {
   return {
     turn,
@@ -101,7 +89,6 @@ function writing(written: string): ThreadLiveHeld {
   };
 }
 
-/** What a reader holds after every frame it was sent, folded as a console folds them. */
 function heldBy(socket: Socket): ThreadLiveHeld {
   let held: ThreadLiveHeld | undefined;
   for (const frame of socket.frames) {
@@ -128,10 +115,8 @@ interface Rig {
   readonly notes: ThreadLiveNote[];
   readonly laneClosed: () => boolean;
 
-  /** How many frames the hub has had encoded. */
   readonly encoded: () => number;
 
-  /** Speaks as the lane does: the hub is asked whether the payload is read, and told what it carried only where it is. */
   hear(
     event: SessionLiveEvent,
     session?: SessionId,
@@ -196,7 +181,6 @@ function rigOf(limits: Partial<ThreadLiveLimits> = {}): Rig {
   };
 }
 
-/** A reader the hub admitted and gave a socket, on `session` of `partition`. */
 function reading(rig: Rig, session = one, opening: Opening = {}): Socket {
   const socket = opening.socket ?? socketOf();
   const opened = rig.open(session, opening);
@@ -213,7 +197,6 @@ function noteNames(rig: Rig): string[] {
 
 const probed = asSessionId("probed-for-totals");
 
-/** The hub's totals now, read off the note a refused reader leaves: a session nothing writes is filled with readers and one more is asked for. */
 function totals(rig: Rig): ThreadLiveNote {
   let opened = rig.open(probed);
   while (opened.opened === "Opened") opened = rig.open(probed);
@@ -222,7 +205,6 @@ function totals(rig: Rig): ThreadLiveNote {
   return note;
 }
 
-/** What the hub counts `held` of `session` as occupying. */
 function weightOf(session: SessionId, held: ThreadLiveHeld): number {
   return threadLiveHeldBytes(sessionLiveKey(project, session), held);
 }
@@ -413,7 +395,6 @@ test("a socket that drains, or is closed, gives back what it held unwritten", ()
   );
 });
 
-/** What a socket here counts one frame as having written. */
 function frameBytes(event: ThreadLiveStreamEvent): number {
   return JSON.stringify(event).length;
 }
@@ -517,7 +498,6 @@ const named: SessionLiveEvent = {
   name: "Read",
 };
 
-/** What a session holds once `named` is all it has heard. */
 const naming: ThreadLiveHeld = {
   turn,
   message,
@@ -642,7 +622,6 @@ test("text that takes a session past what one may hold leaves its block gapped, 
 
 const pastWindowMs = 1_000;
 
-/** A hub whose sessions may each hold two blocks of four units, with no other bound of it near. */
 function boundedRig(): Rig {
   return rigOf({
     sessionTextBytesMax: 16,
@@ -652,7 +631,6 @@ function boundedRig(): Rig {
   });
 }
 
-/** Fills both blocks of a session to what one may hold, then writes one unit more to the second. */
 function past(rig: Rig, session: SessionId = one): void {
   rig.hear(begun(), session);
   rig.hear(text(0, "abcd"), session);
@@ -661,7 +639,6 @@ function past(rig: Rig, session: SessionId = one): void {
   rig.hear(text(4, "i", 1), session);
 }
 
-/** Each block a reader holds: its text, and whether it is gapped. */
 function textsOf(reader: Socket): (readonly [string, boolean])[] {
   return heldBy(reader).blocks.map(
     (block) => [block.text, block.gapped] as const,
@@ -951,7 +928,6 @@ test("a reader whose request closes is cut, since nothing says it read what it w
   assert.deepEqual(socket.frames, [snapshotOf(threadLiveNothing)]);
 });
 
-/** A reader whose standing a case answers, counting how often it was asked. */
 function standing(answer: () => Promise<boolean>): {
   readonly admitted: () => Promise<boolean>;
   readonly asked: () => number;

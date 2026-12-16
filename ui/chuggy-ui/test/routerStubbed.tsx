@@ -1,16 +1,8 @@
-/**
- * The router as a page reads it with no router around it: a link drawn as an
- * anchor and the route's parameters taken from the suite. A `vi.mock` factory
- * takes one through a dynamic import.
- */
-
 import type { ReactNode, Ref } from "react";
 import type * as RouterModule from "@tanstack/react-router";
 
 import { projectPartition } from "./projectFixture.ts";
 
-/** Every link to `/`, and the parameters `params` answers, the suites'
- * project's where it is not given. */
 export function routerParamsStubbed(
   params: () => object = () => projectPartition,
 ) {
@@ -28,13 +20,10 @@ export function routerParamsStubbed(
   };
 }
 
-/** Every link to `/`, and the route of one ticket of the suites' project. */
 export function routerTicketStubbed(ticket: string) {
   return routerParamsStubbed(() => ({ ...projectPartition, ticket }));
 }
 
-/** A primitive's links to their own routes, every other link to `/`, and the
- * route of one ticket at `partition`. */
 export async function routerTicketLinked(
   ticket: string,
   partition: () => object = () => projectPartition,
@@ -45,8 +34,6 @@ export async function routerTicketLinked(
   };
 }
 
-/** Every link to its own route, a navigation that settles, and the
- * parameters `params` answers. */
 export function routerNavigatedStubbed(params: () => object) {
   return {
     createLink: (component: unknown) => component,
@@ -58,8 +45,6 @@ export function routerNavigatedStubbed(params: () => object) {
   };
 }
 
-/** Every link to its own route, a navigation that settles, and the route of
- * the workspace `tenant` names. */
 export function routerTenantStubbed(tenant: () => string) {
   return routerNavigatedStubbed(() => ({ tenant: tenant() }));
 }
@@ -77,7 +62,6 @@ interface RouterStateRead {
   }) => unknown;
 }
 
-/** The router's state at `pathname`, matched to the suites' project's root. */
 export function routerStateStubbed(
   pathname: () => string = () => "/acme/atlas",
 ) {
@@ -88,8 +72,6 @@ export function routerStateStubbed(
     });
 }
 
-/** The shell's router at the suites' project's root, with `outlet` drawn as
- * the page: every link to `/`, keeping its label and naming its route. */
 export function routerShellStubbed(outlet: () => ReactNode) {
   return {
     createLink: (component: unknown) => component,
@@ -115,7 +97,6 @@ export function routerShellStubbed(outlet: () => ReactNode) {
   };
 }
 
-/** The router itself, with every link to `/` and a navigation that settles. */
 export async function routerNavigationSettled(
   importOriginal: <T>() => Promise<T>,
 ) {
@@ -128,8 +109,6 @@ export async function routerNavigationSettled(
   };
 }
 
-/** Links to their own routes, the search the forge returned with as `held`
- * says, and each navigation recorded in it. */
 export async function routerSearchHeld(held: {
   readonly arrived: Record<string, unknown>;
   readonly navigated: unknown[];
@@ -144,8 +123,6 @@ export async function routerSearchHeld(held: {
   };
 }
 
-/** The router itself, with a link's path filled from its params, so a link
- * into the wrong project is a wrong href rather than the same one. */
 export async function routerParamsFilled(importOriginal: <T>() => Promise<T>) {
   return {
     ...(await importOriginal<typeof RouterModule>()),

@@ -1,6 +1,3 @@
-## The words a figure is read with: why one is absent, what a cost is, and
-## the units a quantity is counted in.
-
 figures-absent-instant = No instant
 figures-absent-run = No { -run } figures yet
 figures-absent-cost = No cost measured
@@ -21,9 +18,6 @@ figures-happened-asked = Asked
 figures-happened-answered = Answered
 figures-happened-withdrawn = Withdrawn
 
-## An instant within the year: its month, its day and its clock; and a span
-## of two instants on different days.
-
 figures-instant-in-year = { $month } { $day } { $clock }
 figures-instant-span = { $from }–{ $to }
 figures-month-january = Jan
@@ -38,8 +32,6 @@ figures-month-september = Sep
 figures-month-october = Oct
 figures-month-november = Nov
 figures-month-december = Dec
-
-## The units a quantity somebody set is counted in.
 
 figures-quantity = { $figure } { $unit }
 figures-unit-percent = %

@@ -1,28 +1,11 @@
-/**
- * The configurations the Catalog page chooses among, and what its address
- * holds of that choice.
- *
- * A CONFIGURATION IS ITS NAME, and only one a repository declares: a revision
- * authored through the API was no import, and has no name to list it under.
- *
- * A VERSION IS A DIGEST, NOT AN IMPORT. Every import of a commit mints a
- * revision for each name it declares, changed or not, so a version is drawn
- * once, by its newest revision, and every revision of it stays addressable.
- * The listing arrives newest first, so the names are in the order each was
- * last imported.
- */
-
 import type { ConfigurationSummary } from "../../../../src/contract/responses.ts";
 
-/** One configuration as the read reached it, newest first. */
 export interface CatalogConfiguration {
   readonly name: string;
-  /** Each version once, by the newest revision holding it. */
   readonly versions: readonly ConfigurationSummary[];
   readonly revisions: readonly ConfigurationSummary[];
 }
 
-/** A name's revisions with each digest kept once, by its first. */
 function catalogConfigurationsVersions(
   revisions: readonly ConfigurationSummary[],
 ): readonly ConfigurationSummary[] {
@@ -52,7 +35,6 @@ export function catalogConfigurationsOf(
   }));
 }
 
-/** The configuration a revision is of, none where the read did not reach it. */
 export function catalogConfigurationHolding(
   configurations: readonly CatalogConfiguration[],
   revision: string,
@@ -62,7 +44,6 @@ export function catalogConfigurationHolding(
   );
 }
 
-/** The newest revision an import from one repository made of the configuration, which that repository's head is compared with. */
 export function catalogConfigurationNewestFrom(
   configuration: CatalogConfiguration,
   repository: string,
@@ -74,7 +55,6 @@ export function catalogConfigurationNewestFrom(
   );
 }
 
-/** The version a revision holds, by the revision the configuration's versions draw it with. */
 export function catalogConfigurationVersionOf(
   configuration: CatalogConfiguration,
   revision: string,
@@ -85,7 +65,6 @@ export function catalogConfigurationVersionOf(
   return configuration.versions.find((summary) => summary.digest === digest);
 }
 
-/** What the page's address says: the repository whose catalog is drawn where no revision is named, the revision drawn, the entry shown, and whether the repository's head is drawn in the revision's place. */
 export interface CatalogQuery {
   readonly repository?: string;
   readonly configuration?: string;
@@ -93,7 +72,6 @@ export interface CatalogQuery {
   readonly source?: "head";
 }
 
-/** The address with the import it names drawn, rather than the repository's head. */
 export function catalogQueryImported(query: CatalogQuery): CatalogQuery {
   return {
     ...(query.configuration === undefined

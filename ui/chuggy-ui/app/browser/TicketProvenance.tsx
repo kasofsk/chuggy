@@ -1,12 +1,3 @@
-/**
- * Where this ticket came from: the brief's images, and what the live revision
- * runs with, one row per step of the configuration it pinned with its
- * overrides applied.
- *
- * A configuration is named where the wire names it and drawn as its revision
- * where it is not.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -38,11 +29,6 @@ import { useCopyText } from "../copy/CopyProvider.tsx";
 
 import "./ticket/ticket.css";
 
-/**
- * The images a person attached to the brief, each drawn from the project's own
- * read of it. The brief's other fields are the sidebar's and the
- * instructions' to draw.
- */
 export function TicketBriefImages(props: {
   readonly partition: PartitionIdentity;
   readonly brief: TicketResponse["brief"];
@@ -70,8 +56,6 @@ export function TicketBriefImages(props: {
   );
 }
 
-/** One cell of a summary grid: a small key above a value, and an optional
- * dim line under it for what the value alone does not say. */
 export function SummaryCell(props: {
   readonly name: string;
   readonly value: ReactNode;
@@ -101,7 +85,6 @@ export function SummaryCell(props: {
   );
 }
 
-/** What a field the ticket overrode carries beside its name. */
 function OverriddenMark(): ReactNode {
   const text = useCopyText();
   return (
@@ -128,11 +111,8 @@ export function ConfigurationChips(props: {
   );
 }
 
-/** The finalization a ticket's brief or its finalizer names. */
 type ConfigurationFinalization = BriefFinalizationOf<string | undefined>;
 
-/** The finalization a ticket takes, as the one line its brief or its
- * finalizer says it, and the policy a git merge is ordered under. */
 export function FinalizationMethod(props: {
   readonly finalization: ConfigurationFinalization;
 }): ReactNode {
@@ -154,8 +134,6 @@ export function FinalizationMethod(props: {
   );
 }
 
-/** The name and version chip a repository import carries, or the bare
- * revision an authored one has no label for. */
 export function ConfigurationHeaderLabel(props: {
   readonly revision: string;
   readonly version: TicketResponse["configurationVersion"];
@@ -171,7 +149,6 @@ export function ConfigurationHeaderLabel(props: {
   );
 }
 
-/** The digest this document hashes to and the revision it is filed under. */
 function ConfigurationFoot(props: {
   readonly revision: string;
   readonly digest: string;
@@ -189,7 +166,6 @@ function ConfigurationFoot(props: {
   );
 }
 
-/** The pinned document whole, opened in place. */
 function ConfigurationCanonical(props: {
   readonly canonical: string;
 }): ReactNode {
@@ -207,21 +183,15 @@ function ConfigurationCanonical(props: {
   );
 }
 
-/** What a ticket's heading names beside the configuration: its name, and
- * its place in the Catalog. */
 interface ConfigurationNamed {
   readonly name: Label;
   readonly catalog: ReactNode;
 }
 
-/** A configuration as a ticket runs it, or as it stands where nothing
- * overrides or selects from it, under a heading naming it where it is a
- * ticket's. */
 export function ConfigurationBody(props: {
   readonly configuration: ConfigurationResponse;
   readonly overrides: TicketResponse["overrides"];
   readonly selection: TicketResponse["selection"];
-  /** The finalization the ticket's brief names. */
   readonly finalization?: ConfigurationFinalization | undefined;
   readonly named?: ConfigurationNamed;
   readonly children?: ReactNode;
@@ -262,7 +232,6 @@ export function ConfigurationBody(props: {
   );
 }
 
-/** The configuration's own place in the Catalog. */
 function ConfigurationCatalogLink(props: {
   readonly partition: PartitionIdentity;
   readonly revision: string;
@@ -281,8 +250,6 @@ function ConfigurationCatalogLink(props: {
   );
 }
 
-/** What a configuration is drawn from: a released ticket's own read, or a
- * draft as it stands, which follows nothing. */
 export type TicketConfigured = Pick<
   TicketResponse,
   | "configurationRevision"
@@ -293,8 +260,6 @@ export type TicketConfigured = Pick<
   | "brief"
 >;
 
-/** The configuration the live revision pins, read by its own revision so a
- * tab that never reads the ticket still reads the right one. */
 function ConfigurationDrawn(props: {
   readonly partition: PartitionIdentity;
   readonly revision: string;
@@ -330,7 +295,6 @@ function ConfigurationDrawn(props: {
   );
 }
 
-/** The configuration the live revision pins, drawn once the ticket is read. */
 export function TicketConfiguration(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: TicketConfigured | undefined;

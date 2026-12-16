@@ -1,9 +1,3 @@
-/**
- * The one card the Overview leads with: the run going now, what the ticket is
- * waiting on a person for, or nothing. What answers it is the header's, but
- * for an evaluation approval, which the card asks and answers itself.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -25,7 +19,6 @@ import type { Copy } from "../../core/copy.ts";
 
 import "./ticket.css";
 
-/** The page the way past the wait is on, in the word the console's nav names it by. */
 function needsYouStepLabel(step: EscalationStep): Copy {
   switch (step) {
     case "Runners":
@@ -35,7 +28,6 @@ function needsYouStepLabel(step: EscalationStep): Copy {
   }
 }
 
-/** The page the way past the wait is on, after the line that names the wait. */
 function NeedsYouStep(props: {
   readonly partition: PartitionIdentity;
   readonly step: EscalationStep | undefined;
@@ -58,7 +50,6 @@ function NeedsYouStep(props: {
   );
 }
 
-/** The first line of what the worker of a lost or stopped job kept, its whole below it. */
 function NeedsYouReason(props: {
   readonly partition: PartitionIdentity;
   readonly reason: ReasonAttempt;
@@ -80,8 +71,6 @@ function NeedsYouReason(props: {
   );
 }
 
-/** The run the ticket stopped at: its one line, where the worker's own
- * reason does not stand in for it, and the link to its page. */
 function NeedsYouRunLine(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
@@ -114,8 +103,6 @@ function NeedsYouRunLine(props: {
   );
 }
 
-/** The ticket waiting on an approval that does not ask this reader: what it
- * awaits, and from whom. */
 function Awaiting(props: {
   readonly slot: Extract<Slot, { slot: "Awaiting" }>;
   readonly approvals: ReactNode;
@@ -185,9 +172,7 @@ export function TicketSlot(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
   readonly slot: Slot;
-  /** What the card offers of the ticket's overrides, where it offers any. */
   readonly overrides?: ReactNode;
-  /** The card's evaluation approvals, asked and answered, where it holds any. */
   readonly approvals?: ReactNode;
   readonly nowMs: number;
 }): ReactNode {

@@ -1,49 +1,3 @@
-/**
- * The pod one scheduled attempt becomes: the site data a deployment supplies,
- * the image its pinned requirement names, and the request the cluster API is
- * asked for.
- *
- * NOTHING HERE IS A SITE DECISION, AND NOW NOT AN IMAGE ONE EITHER. The
- * namespace, the service account, the node selector, the two security contexts
- * and the resource budget all arrive as plain data on the configuration, so a
- * site that changes one of them changes its deployment rather than this
- * adapter. Which image an attempt runs is its requirement's where that pins
- * one and its placement's where policy resolved a capability, and whether this
- * site runs that image was `ExecutionPolicy`'s answer before the attempt was
- * placed; what is left here is what a container backend cannot serve whatever
- * policy said, which is a capability requirement policy resolved no image
- * for.
- *
- * A POD IS NAMED FOR ITS ATTEMPT AND FOR NOTHING ELSE. `AttemptPlacementPort`
- * places and cancels the same fenced attempt, so the name has to be derivable
- * from what both of those carry; it is a digest over the partition and the
- * attempt because an attempt identity is opaque and may carry text no object
- * name accepts. The generation is not part of it: an attempt identity is
- * already unique to one attempt, so there is at most one pod to name and a
- * generation would distinguish nothing. That is what makes a repeated
- * placement of one attempt idempotent, because the second request names the
- * object the first created.
- *
- * THE FENCE TRAVELS AS ANNOTATIONS. A label value is bounded and constrained in
- * its alphabet where an annotation value is neither, so the generation an
- * attempt is fenced by, and every opaque identity beside it, are annotations.
- * Nothing reads them back — the durable row is the authority — and they are
- * what makes a placed pod answerable to the attempt it was placed for.
- *
- * A WORKER IS TOLD ONLY WHAT THE PORT SUPPLIED. The container's environment
- * carries the composed briefing, the resolved authority grant and the pinned
- * configuration identity, every one of them taken from the placement; no
- * credential, no cluster fact and no value this module reached for itself.
- *
- * A WORKER'S SIDECARS ARE THE SITE'S. `sidecars.ts` renders them, and the
- * worker's own container takes nothing from them.
- *
- * A WORKER STARTS FROM THE SITE'S RUNTIME, NEVER FROM ITS IMAGE'S ENTRYPOINT.
- * Every pod copies the runtime image the deployment names and starts the
- * worker from it, as `workerRuntime.ts` renders, so the image a requirement
- * names need carry only the project's tools.
- */
-
 import {
   sessionTaskVariable,
   workerCredentialFilesVariable,
@@ -90,13 +44,8 @@ import {
   kubernetesJobRuntime,
 } from "./workerRuntime.ts";
 
-/**
- * Everything a deployment supplies the worker-launch adapter beyond the site
- * every pod of it shares, and the bounds it works within.
- */
 export interface KubernetesWorkerLaunchConfig extends KubernetesPodSite {
   readonly podNamePrefix: string;
-  /** The image chuggy's runtime is copied from into every pod, whatever image the pod's job names. */
   readonly runtimeImage: string;
   readonly resources: KubernetesResourceBudget;
   readonly podLabels: Readonly<Record<string, string>>;
@@ -106,13 +55,8 @@ export interface KubernetesWorkerLaunchConfig extends KubernetesPodSite {
   readonly sidecars: readonly KubernetesSidecar[];
 }
 
-/** The name the worker's own container carries, so a reader of the cluster needs no lookup. */
 export const kubernetesWorkerContainerName = "worker";
 
-/**
- * The names this adapter writes itself, and the session document the image
- * would refuse beside its own, which a site's own environment may not take.
- */
 export const kubernetesWorkerReservedVariables = [
   workerTaskVariable,
   sessionTaskVariable,
@@ -120,10 +64,6 @@ export const kubernetesWorkerReservedVariables = [
   workerWorkspaceVariable,
 ] as const;
 
-/**
- * Refuses a deployment whose supplied cluster data cannot address a cluster,
- * and whose own environment would replace a variable this adapter writes.
- */
 export function checkedKubernetesWorkerLaunchConfig(
   config: KubernetesWorkerLaunchConfig,
 ): KubernetesWorkerLaunchConfig {
@@ -146,10 +86,6 @@ export function checkedKubernetesWorkerLaunchConfig(
   return config;
 }
 
-/**
- * The object name one attempt's pod has, which the cancellation path derives
- * from the same two values without holding anything.
- */
 export function kubernetesWorkerPodName(
   config: KubernetesWorkerLaunchConfig,
   partition: Partition,
@@ -160,7 +96,6 @@ export function kubernetesWorkerPodName(
 
 export const kubernetesWorkerSecretName = kubernetesWorkerPodName;
 
-/** The key of the pod's Secret its bearer is held under. */
 export const kubernetesWorkerBearerKey = "bearer";
 
 export function kubernetesWorkerSecret(
@@ -198,10 +133,6 @@ export function kubernetesWorkerSecret(
   };
 }
 
-/**
- * The image this attempt runs. Exact-image requirements carry it themselves;
- * capability requirements carry the image scheduler policy resolved.
- */
 function kubernetesWorkerImage(
   placement: AttemptPlacement,
 ): { readonly image: string } | { readonly reason: BlockedReason } {
@@ -211,7 +142,6 @@ function kubernetesWorkerImage(
   return { reason: "RequiredCapabilityUnavailable" };
 }
 
-/** The fenced identity and the pinned inputs, as the annotations a placed pod carries. */
 function kubernetesWorkerAnnotations(
   config: KubernetesWorkerLaunchConfig,
   placement: AttemptPlacement,
@@ -249,7 +179,6 @@ function kubernetesWorkerAnnotations(
   };
 }
 
-/** Everything the placement supplied, as the one document a worker is handed. */
 export function kubernetesWorkerTask(
   config: KubernetesWorkerLaunchConfig,
   placement: AttemptPlacement,
@@ -285,7 +214,6 @@ function kubernetesWorkerCapabilityVolumes(
   ];
 }
 
-/** The one worker container, separated from its pod so both documents stay reviewable. */
 function kubernetesWorkerContainer(
   config: KubernetesWorkerLaunchConfig,
   placement: AttemptPlacement,
@@ -331,7 +259,6 @@ function kubernetesWorkerContainer(
   };
 }
 
-/** Every volume the pod mounts but the runtime's: the bearer, the workspace, the mint, the sidecars' scratch and the credentials. */
 function kubernetesWorkerVolumes(
   config: KubernetesWorkerLaunchConfig,
   placement: AttemptPlacement,
@@ -349,7 +276,6 @@ function kubernetesWorkerVolumes(
   ];
 }
 
-/** The one bounded pod a scheduled attempt becomes, or the inability that stops it. */
 export function kubernetesWorkerPodRequest(
   config: KubernetesWorkerLaunchConfig,
   placement: AttemptPlacement,

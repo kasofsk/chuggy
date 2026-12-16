@@ -1,12 +1,3 @@
-/**
- * The first ticket's pull request merged by the setup program on the person's
- * yes: offered where the checklist is otherwise done and it stands unmerged on
- * a repository holding only the bootstrap, leaning by the folder's history,
- * merged through the one write the site's merge takes, and waited on until the
- * repository's own configuration is imported; and every refusal said in one
- * line with the pull request's link, after which setup still ends.
- */
-
 import { expect, test } from "vitest";
 
 import { proposalMergeRefusals } from "../../../src/contract/rosters.ts";
@@ -48,7 +39,6 @@ const mergeSent = `POST ${machineSite}${mergePath}`;
 const page = `${machineSite}/acme/widgets/tickets/new`;
 const stop = `next: ${setupNextStop}`;
 
-/** A site set up to a done first ticket whose pull request stands unmerged on a repository holding only the bootstrap, meeting a merge as `merging` says. */
 function unmerged(merging?: SetupSiteMerging): SetupSite {
   const site = setupSiteBootstrap(setupSiteAt("Landed"));
   site.projects[0]?.landings.set(1, [setupSiteOpened(pullRequest)]);
@@ -81,7 +71,6 @@ const offerTold = (lean: string): string =>
   `tell: Ticket 1 opened a pull request, ${pullRequest}, holding its work and this repository's own configuration; once it is merged, later tickets run on that configuration. Do you want me to merge it, or would you rather review it and merge it yourself?${lean} If you merge it yourself, setup is done now, and the configuration is in place once it is merged.`;
 const leaning =
   " I would leave it to you: a repository with a history of its own often has rules an app cannot pass, such as a branch protection or a required review or check, and its owners may want to review the change first.";
-/** Setup said to be done, with the offers after it unless the import the merge brought on is still under way. */
 const doneTold = (configuration: string, offered = true): string => {
   const done = `chuggy is set up for acme/widgets: ticket 1 is done.${configuration} The next ticket is made at ${page}.`;
   return `tell: ${offered ? saidMoreOffered(done) : done}`;

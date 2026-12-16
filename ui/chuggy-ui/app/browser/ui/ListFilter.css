@@ -1,9 +1,3 @@
-/* ListFilter: the Filter control in a list's bar, marked while a filter is
-   set and holding how many; the panel it opens, a popover beside it or, on a
-   narrow page, a sheet risen from the screen's foot over a scrim, whose fields
-   stand in a column above its foot; and under the bar a mark for each filter
-   set, each a finger's height where the page is narrow. */
-
 @layer ui {
   .list-selects > .btn.list-filter-toggle {
     gap: var(--space-1);
@@ -80,8 +74,6 @@
     animation: list-filter-sheet-in var(--duration-2) var(--ease-out);
   }
 
-  /* In the sheet every control is a finger's height, and a field is typed at
-     the size a phone does not zoom to. */
   .list-filter-sheet .select,
   .list-filter-sheet .list-filter-foot > .btn {
     min-height: var(--height-touch);

@@ -1,13 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Packs the worker contract for publishing: the workspace's entries emitted as
- * JavaScript and declarations, under a manifest derived from the workspace's
- * own, printed as the tarball's sha256 and path and the digest of the files it
- * holds. `--release <label>` versions the package; without one it carries the
- * release the contract names in its header, which a later package outgrows.
- */
-
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -57,16 +49,9 @@ export interface PublishedManifest {
 export interface PackedWorkerContract {
   readonly tarball: string;
   readonly sha256: string;
-  /** The files the tarball holds as `workerContractFilesDigest` reads them. */
   readonly files: string;
 }
 
-/**
- * A package's files as one sha256: each file's path under the package beside
- * the sha256 of its bytes, in code-unit order of path. A link or any other
- * entry that is not a file or a directory is refused, so a linked install is
- * never read as the release it points at.
- */
 export function workerContractFilesDigest(directory: string): string {
   if (!lstatSync(directory).isDirectory())
     throw new Error(`${directory} is not a directory`);
@@ -88,19 +73,16 @@ export function workerContractFilesDigest(directory: string): string {
   return createHash("sha256").update(JSON.stringify(files)).digest("hex");
 }
 
-/** A workspace manifest, refused unless every field it carries has a rule in `publishedManifest`. */
 export function workspaceManifestOf(value: unknown): WorkspaceManifest {
   return workspaceManifestSchema.parse(value);
 }
 
-/** The workspace manifest as this tree holds it. */
 export function workspaceManifest(): WorkspaceManifest {
   return workspaceManifestOf(
     JSON.parse(readFileSync(join(workspace, "package.json"), "utf8")),
   );
 }
 
-/** The manifest the tarball carries: each entry pointed at its emitted JavaScript and declarations, and versioned by the release. */
 export function publishedManifest(
   manifest: WorkspaceManifest,
   release: string,
@@ -120,7 +102,6 @@ export function publishedManifest(
   };
 }
 
-/** Emits the workspace's entries and what they import, then packs them with the workspace's licence under the published manifest, versioned `release`, into `outDirectory`. */
 export function packWorkerContract(
   outDirectory: string,
   release: string = workerContractRelease,

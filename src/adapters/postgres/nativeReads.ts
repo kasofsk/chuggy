@@ -1,5 +1,3 @@
-/** PostgreSQL projection and public-operation reads for the native web API. */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -119,23 +117,16 @@ import {
   storedSelectionOf,
 } from "./ticketBrief.ts";
 
-/**
- * The scheduler's bounds an escalation's usage resume is read under: how many
- * times a task may be lost, and stopped by a limit, at its place before the
- * scheduler leaves it to a person.
- */
 export interface TicketUsageResumeBounds {
   readonly lossesMax: number;
   readonly rateLimitsMax: number;
 }
 
-/** The bounds of a scheduler naming none of its own. */
 export const ticketUsageResumeBoundsDefault: TicketUsageResumeBounds = {
   lossesMax: executionSchedulerDefaults.attemptRetriesMax,
   rateLimitsMax: executionSchedulerDefaults.attemptRateLimitsMax,
 };
 
-/** Each escalated ticket's usage resume, by ticket, where one is read. */
 type TicketUsageResumes = ReadonlyMap<string, TicketUsageResumeResource>;
 
 interface PublicOperationRow {
@@ -149,65 +140,25 @@ interface PublicOperationRow {
   readonly refused_lifecycle_generation: string | null;
 }
 
-/**
- * One projection row, joined to the two journal entries that date it. Both are
- * outer joins, so a page keeps a row neither is found for.
- */
 interface TicketProjectionRow {
   readonly ticket: string;
-  /**
-   * What the ticket is called: its released brief's title, or the first line
-   * of its intent that says anything, cut to the title's bound, where the brief
-   * names none; empty where neither names anything. It is the released brief
-   * and not the draft's, which a Pending ticket's author may have revised past
-   * what the ticket runs.
-   */
   readonly ticket_title: string;
-  /** The repository the released brief names, null where it names none. */
   readonly ticket_repository: string | null;
   readonly revision: string;
-  /**
-   * The authority subject the ticket's first authoring revision was written
-   * under, where that authority is a member's; null where it is not.
-   */
   readonly creator: string | null;
-  /** The member the ticket's next execution is placed for, as `ticket_owner` answers it; null where none is. */
   readonly owner: string | null;
   readonly phase: string;
   readonly seq: string;
   readonly escalation: string;
   readonly escalation_evidence: string | null;
-  /** The row `ticket_runner_loss` reads for the escalation, as JSON, and null where it reads none. */
   readonly lost: string | null;
-  /** The row `ticket_run_step_failure` reads for the escalation, as JSON, and null where it reads none. */
   readonly failed: string | null;
   readonly released_at: string | null;
   readonly changed_at: string | null;
-  /**
-   * The dependencies a Pending ticket's last update named, or else its
-   * release, that are themselves Revoked, ascending; a ticket in any other
-   * phase names none. The journal is the only place the edges are written
-   * down — no relation holds them — so they are read off those entries.
-   */
   readonly revoked_dependencies: string[] | null;
-  /**
-   * The same dependencies that are neither Done nor Revoked, as a JSON array
-   * of each one's ticket and phase, ascending: the wait that can still end
-   * beside `revoked_dependencies`, the wait that cannot. A Pending ticket alone
-   * names any, because a ticket in any other phase had every dependency Done
-   * before it was dispatched.
-   */
   readonly open_dependencies: string | null;
 }
 
-/**
- * What a ticket's last release or update stored: the brief as its text, the
- * configuration revision the projection pins, with the label its version join
- * adds, and the authoring its draft held at the version that release or update
- * named, which a revision since cannot move. The overrides are the ones the
- * ticket holds now, which an escalation may have changed since; the selection
- * is the one its last release or update stored.
- */
 interface ReleasedBriefRow extends ConfigurationVersionRow {
   readonly brief: string | null;
   readonly overrides: string | null;
@@ -216,7 +167,6 @@ interface ReleasedBriefRow extends ConfigurationVersionRow {
   readonly released_authoring: string | null;
 }
 
-/** One open action, or a ticket that has none: every column is then null. */
 interface OpenNativeActionRow {
   readonly action: string | null;
   readonly kind: string | null;
@@ -224,7 +174,6 @@ interface OpenNativeActionRow {
   readonly resolutions: (string | null)[] | null;
 }
 
-/** The same action inside a project's page, where the join names every column. */
 interface ProjectNativeActionRow {
   readonly ticket: string;
   readonly action: string;
@@ -233,7 +182,6 @@ interface ProjectNativeActionRow {
   readonly resolutions: string[] | null;
 }
 
-/** One action a ticket has had, or a ticket with none after the cursor: every column is then null. */
 interface NativeActionHistoryRow {
   readonly action: string | null;
   readonly kind: string | null;
@@ -245,7 +193,6 @@ interface NativeActionHistoryRow {
   readonly answered_at: string | null;
 }
 
-/** What one evaluation approval stands for: its execution, that execution's place, and the configuration it was released under. */
 interface EvaluationApprovalRow {
   readonly action: string;
   readonly execution: string;
@@ -267,7 +214,6 @@ function operationState(value: string): OperationState {
   return state;
 }
 
-/** The refusal a refused input stored, refusing a code and refusal that disagree. */
 function storedRefusal(code: string, text: string | null): Refusal {
   const refusal = parseStoredRefusal(code, text);
   if (refusal.parsed === "Refused")
@@ -286,7 +232,6 @@ function nativeReadInstant(value: string): ReturnType<typeof asPublicInstant> {
   return asPublicInstant(value);
 }
 
-/** Maps the private storage row onto the deliberately smaller public resource. */
 export function publicOperation(row: PublicOperationRow): OperationResource {
   const base = {
     operation: asOperationId(row.operation),
@@ -330,10 +275,8 @@ function projectionPhase(value: string): Phase {
   return phase;
 }
 
-/** Each ticket's epics, by ticket number. */
 type TicketEpics = Awaited<ReturnType<typeof epicsForTickets>>;
 
-/** The ticket as listed, with the epics it belongs to. */
 function ticketResourceWithEpics(
   row: TicketProjectionRow,
   resumes: TicketUsageResumes,
@@ -344,14 +287,12 @@ function ticketResourceWithEpics(
   return held === undefined ? resource : { ...resource, epics: held };
 }
 
-/** A page's rows in the order it answers them, and the row the next page resumes after. */
 interface ProjectTicketPage {
   readonly rows: readonly TicketProjectionRow[];
   readonly next: TicketPosition | undefined;
   readonly matched: number | undefined;
 }
 
-/** Where a ticket stands in every order a page is read in. */
 interface TicketPosition {
   readonly ticket: string;
   readonly seq: string;
@@ -378,7 +319,6 @@ function projectResource(
   };
 }
 
-/** The cursor the order a page was read in resumes from, after `next`. */
 function projectResourceNext(
   next: TicketPosition,
   order: NonNullable<ProjectReadQuery["order"]>,
@@ -405,7 +345,6 @@ function projectResourceNext(
   }
 }
 
-/** The first `limit` rows a read over one more than that answered, and the last of them where there was more. */
 function projectTicketPageOf(
   rows: readonly TicketProjectionRow[],
   limit: number,
@@ -427,7 +366,6 @@ function selectedPhases(
     : filter.phases;
 }
 
-/** The stored `NoEscalation` is the projection's value for a ticket at no wall, which the wire omits. */
 function projectionEscalation(value: string): EscalationKind | undefined {
   if (value === "NoEscalation") return undefined;
   const kind = escalationKinds.find((candidate) => candidate === value);
@@ -436,13 +374,6 @@ function projectionEscalation(value: string): EscalationKind | undefined {
   return kind;
 }
 
-/**
- * What the fabric said about the wall, narrowed against the three rosters it
- * may have been drawn from. The column carries no CHECK — the rosters are
- * disjoint and one of them is the git vocabulary, which no relation names — so
- * this narrowing is where a value the wire cannot spell is caught, and it
- * raises like every other here rather than serving a label no client knows.
- */
 function projectionEvidence(value: string | null): string | undefined {
   if (value === null) return undefined;
   const known = [
@@ -455,11 +386,6 @@ function projectionEvidence(value: string | null): string | undefined {
   return known;
 }
 
-/**
- * When the ticket last moved. The row and the entry its sequence names are
- * written in one transaction, so an absent one is a journal this read cannot
- * believe rather than a ticket that has no such time.
- */
 function ticketResourceChangedAt(
   value: string | null,
 ): ReturnType<typeof asPublicInstant> {
@@ -468,10 +394,6 @@ function ticketResourceChangedAt(
   return nativeReadInstant(value);
 }
 
-/**
- * Each open dependency's ticket and phase, both narrowed as the row's own are,
- * so a value this layer cannot spell raises rather than being dropped.
- */
 function ticketResourceOpenDependencies(
   value: string | null,
 ): readonly TicketDependencyResource[] {
@@ -495,7 +417,6 @@ function ticketResourceOpenDependencies(
   });
 }
 
-/** The loss as `to_jsonb` writes its row, every field unread until checked. */
 interface StoredRunnerLoss {
   readonly execution?: unknown;
   readonly attempt?: unknown;
@@ -507,14 +428,12 @@ interface StoredRunnerLoss {
   readonly resumed?: unknown;
 }
 
-/** A count in the JSON of a row an escalation is read with, which carries a bigint as a number. */
 function escalationRowCount(value: unknown, what: string): number {
   if (typeof value !== "number" || value < 0)
     throw new Error(`native read: ${what} is not a count`);
   return asSafeInteger(value, what);
 }
 
-/** The job a parked ticket waits on, where `ticket_runner_loss` reads it as lost on its runner. */
 function projectionRunnerLoss(
   value: string | null,
 ): RunnerLossResource | undefined {
@@ -551,7 +470,6 @@ function projectionRunnerLoss(
   };
 }
 
-/** The failure as `to_jsonb` writes its row, every field unread until checked. */
 interface StoredRunStepFailure {
   readonly execution?: unknown;
   readonly attempt?: unknown;
@@ -561,7 +479,6 @@ interface StoredRunStepFailure {
   readonly credential_absent_reason?: unknown;
 }
 
-/** The task a parked ticket waits on, where `ticket_run_step_failure` reads its run as stopped at a failed step. */
 function projectionRunStepFailure(
   value: string | null,
 ): RunStepFailureResource | undefined {
@@ -592,7 +509,6 @@ function projectionRunStepFailure(
   };
 }
 
-/** The credential a failed step names not delivered and why, which the row holds both or neither of. */
 function projectionRunStepAbsent(
   failed: StoredRunStepFailure,
 ): Pick<RunStepFailureResource, "absent"> {
@@ -613,14 +529,6 @@ function ticketUsageResumeTicket(ticket: string | null): string {
   return ticket;
 }
 
-/**
- * What `ticket_usage_resume` reads of each of `rows` under the scheduler's
- * `bounds`, by ticket: the instant the last of its limited tasks is free,
- * each free at the earliest end among its account's pauses as its runners
- * would claim it, or none where each is free already, `off` where one waits
- * only on credentials turned off, and nothing for a ticket no usage pause
- * holds so.
- */
 async function ticketUsageResumes(
   client: pg.Pool | pg.PoolClient,
   partition: Partition,
@@ -700,11 +608,6 @@ function nativeActionKind(value: string): NativeActionKind {
   return kind;
 }
 
-/**
- * The answers one open action offered, in the order its kind declares them. A
- * stored answer that kind never asks for means this layer and the database
- * disagree about the pairing, so it raises rather than being quietly dropped.
- */
 function nativeActionAdmits(
   kind: NativeActionKind,
   stored: readonly (string | null)[],
@@ -719,7 +622,6 @@ function nativeActionAdmits(
   return admits;
 }
 
-/** One run of the evaluator an approval shows, at one of the positions its plan runs it, as the read finds it. */
 interface EvaluationApprovalShownRow {
   readonly action: string | null;
   readonly execution: string;
@@ -736,7 +638,6 @@ interface EvaluationApprovalShownRow {
   readonly changes_bytes: string | null;
 }
 
-/** Where an approval whose workload shows a document looks for it: its ticket, the document's path, its change summary's where it names one, and where it stands. */
 interface EvaluationApprovalShowing {
   readonly action: string;
   readonly ticket: number;
@@ -745,20 +646,12 @@ interface EvaluationApprovalShowing {
   readonly shows: EvaluationApprovalShows;
 }
 
-/** What an evaluation approval asks, less the document it shows, and where it looks for that document where its workload shows one. */
 interface EvaluationApprovalPending {
   readonly action: string;
   readonly asked: EvaluationApprovalAsked;
   readonly showing?: EvaluationApprovalShowing;
 }
 
-/**
- * What an evaluation approval asks, its instructions, approvers and
- * destructive rule read out of the configuration its execution was registered
- * under, with the overrides and selection its ticket was released with, which
- * is where the release read them; and, where that workload shows a document, where the plan so read
- * runs the evaluator it names.
- */
 function evaluationApprovalPending(
   row: EvaluationApprovalRow,
 ): EvaluationApprovalPending {
@@ -825,7 +718,6 @@ function evaluationApprovalPending(
   };
 }
 
-/** The handoff a shown run holds at its approval's change summary path, where the approval names one and the run's result holds it. */
 function evaluationApprovalShownChanges(
   row: EvaluationApprovalShownRow,
   changes: string | undefined,
@@ -846,7 +738,6 @@ function evaluationApprovalShownChanges(
   };
 }
 
-/** One run the read found as the approval judges it: the artifact at the document's path named by the output its configuration declares there, and its change summary's handoff. */
 function evaluationApprovalShownRun(
   row: EvaluationApprovalShownRow,
   showing: EvaluationApprovalShowing,
@@ -878,11 +769,6 @@ function evaluationApprovalShownRun(
   };
 }
 
-/**
- * The runs each of `showing` may show, by its action: at each position its
- * plan runs the evaluator in an earlier stage, that position's run of the
- * newest generation in the approval's own work cycle.
- */
 async function evaluationApprovalShownRuns(
   client: pg.Pool | pg.PoolClient,
   partition: Partition,
@@ -946,7 +832,6 @@ async function evaluationApprovalShownRuns(
   return runs;
 }
 
-/** What each of `actions` that is an evaluation approval asks, by its action. */
 export async function evaluationApprovalsAsked(
   client: pg.Pool | pg.PoolClient,
   partition: Partition,
@@ -1007,7 +892,6 @@ export async function evaluationApprovalsAsked(
   );
 }
 
-/** `actions` with what each evaluation approval among them asks beside it. */
 async function nativeActionsAsking<T extends TicketNativeActionAsked>(
   client: pg.Pool | pg.PoolClient,
   partition: Partition,
@@ -1043,7 +927,6 @@ function openNativeAction(row: OpenNativeActionRow): TicketNativeActionAsked {
   };
 }
 
-/** One page of a project's open actions, and where the next one resumes. */
 function nativeActionPage(
   rows: readonly ProjectNativeActionRow[],
   limit: number,
@@ -1123,11 +1006,6 @@ async function readProject(
   }
 }
 
-/**
- * A read naming no search, no creator, no owner, no activity and no order by number is the page it
- * always was. Any other is picked as positions first and its rows read after,
- * in that order, by identity.
- */
 async function readProjectTickets(
   client: pg.PoolClient,
   partition: Partition,
@@ -1152,20 +1030,12 @@ async function readProjectTickets(
   return readTicketsByPosition(client, partition, query);
 }
 
-/** The positions a page picked, in its order, each array null where it picked none, and how many the read matched. */
 interface TicketPositionsRow {
   readonly matched: string;
   readonly tickets: string[] | null;
   readonly seqs: string[] | null;
 }
 
-/**
- * The positions of one more than a page, in the order the read names, with
- * how many tickets its search, creator, owner, epic, phases and activity select
- * across the project.
- * The count is over the selection before any cursor, so every page of one
- * walk answers the same count.
- */
 async function readTicketPositions(
   client: pg.PoolClient,
   partition: Partition,
@@ -1232,7 +1102,6 @@ async function readTicketPositions(
   return readTicketPositionsOf(found.rows[0]);
 }
 
-/** The count and the positions out of the one row `readTicketPositions` reads. */
 function readTicketPositionsOf(row: TicketPositionsRow | undefined): {
   readonly matched: number;
   readonly positions: readonly TicketPosition[];
@@ -1250,7 +1119,6 @@ function readTicketPositionsOf(row: TicketPositionsRow | undefined): {
   };
 }
 
-/** A page picked as positions, its rows read by identity and put back in the order the positions name. */
 async function readTicketsByPosition(
   client: pg.PoolClient,
   partition: Partition,
@@ -1284,7 +1152,6 @@ async function readTicketsByPosition(
   };
 }
 
-/** The same page ordered by when each ticket last moved, newest first. */
 async function readTicketsByActivity(
   client: pg.PoolClient,
   partition: Partition,
@@ -1345,10 +1212,6 @@ async function readTicketsByActivity(
   return found.rows;
 }
 
-/**
- * The page ordered by ticket identity, which is what a cursor pages through,
- * or the rows of the tickets a page picked by position.
- */
 async function readTicketsByIdentity(
   client: pg.PoolClient,
   partition: Partition,
@@ -1414,7 +1277,6 @@ async function readTicketsByIdentity(
   return found.rows;
 }
 
-/** One ticket's projection with the brief, the configuration and the authoring it was last released with, and the overrides it holds. */
 async function readTicketRow(
   pool: pg.Pool,
   partition: Partition,
@@ -1486,7 +1348,6 @@ async function readTicketRow(
   return found.rows[0];
 }
 
-/** The program and the dependencies a ticket's last release or update was resolved from. */
 function ticketReleasedAuthoring(
   authoring: ReleaseAuthoring,
 ): Pick<TicketResource, "program" | "dependencies"> {
@@ -1498,13 +1359,6 @@ function ticketReleasedAuthoring(
   };
 }
 
-/**
- * The revision a ticket holds and the one its repository's newest import
- * declares under the same name, each as its canonical, with that repository
- * and whether the two are one revision. There is no row where the held revision was imported from no repository,
- * where that repository's newest import did not import, or where it declares
- * no revision of that name.
- */
 interface TicketFollowingRow {
   readonly repository: string;
   readonly held: string;
@@ -1512,7 +1366,6 @@ interface TicketFollowingRow {
   readonly holds_head: boolean;
 }
 
-/** Where one Pending ticket stands against its configuration's newest revision, as of its repository's newest import. */
 async function readTicketFollowing(
   pool: pg.Pool,
   partition: Partition,
@@ -1547,7 +1400,6 @@ async function readTicketFollowing(
   );
 }
 
-/** One ticket with its brief and its run totals, which a project's page carries neither of. */
 async function readTicket(
   pool: pg.Pool,
   partition: Partition,
@@ -1601,7 +1453,6 @@ async function readTicket(
   };
 }
 
-/** The three resource reads, each answering one route from the projection. */
 function nativeReadsResources(
   pool: pg.Pool,
   bounds: TicketUsageResumeBounds,
@@ -1626,7 +1477,6 @@ function nativeReadsResources(
   };
 }
 
-/** What one action asks of whoever answers it, in whatever state it stands. */
 async function nativeReadsActionAsked(
   pool: pg.Pool,
   partition: Partition,
@@ -1659,11 +1509,6 @@ async function nativeReadsActionAsked(
   };
 }
 
-/**
- * One stored action as its history answers it. A resolution its kind does not
- * ask for, one on an action not resolved, and an answerer on one no answer
- * settled are this layer and the database disagreeing, so each raises.
- */
 function nativeActionRecord(
   row: NativeActionHistoryRow,
 ): TicketNativeActionRecord {
@@ -1713,12 +1558,6 @@ function nativeActionRecord(
   };
 }
 
-/**
- * A page of every action a ticket has had, oldest fence first, read one past
- * the page so a further page is known without a count. The ticket's own row
- * is the outer side, so a ticket with nothing after the cursor answers an
- * empty page and one the project does not hold answers nothing.
- */
 async function nativeReadsActionHistory(
   pool: pg.Pool,
   partition: Partition,
@@ -1759,7 +1598,6 @@ async function nativeReadsActionHistory(
   };
 }
 
-/** The desk reads: the open native actions a ticket and a project carry, every action a ticket has had, and what one action asks of whoever answers it. */
 function nativeReadsActions(
   pool: pg.Pool,
 ): Pick<
@@ -1823,13 +1661,6 @@ function nativeReadsActions(
   };
 }
 
-/**
- * The inbox's positions: one more than a page of the tickets in `phases` or
- * with an open action, last activity first, and how many the union holds
- * before any cursor. Both reads of `native_action` and the projection
- * bind the partition themselves and neither is correlated on the other, so the
- * union is read once however many rows it holds.
- */
 async function readInboxPositions(
   client: pg.PoolClient,
   partition: Partition,
@@ -1872,12 +1703,6 @@ async function readInboxPositions(
   };
 }
 
-/**
- * The open actions of the page's tickets. A ticket holds one escalation, or an
- * evaluation approval for each approval evaluator
- * of the stage it evaluates, and a stage lists no more evaluators than a draft
- * may.
- */
 async function readInboxActions(
   client: pg.PoolClient,
   partition: Partition,
@@ -1908,7 +1733,6 @@ async function readInboxActions(
   );
 }
 
-/** A page of the inbox, its positions picked first and its rows and actions read by them. */
 async function readInboxPage(
   client: pg.PoolClient,
   partition: Partition,
@@ -1950,7 +1774,6 @@ async function readInboxPage(
   };
 }
 
-/** The inbox, read in one transaction so its count, rows and actions are one moment's. */
 export function postgresInboxReads(
   pool: pg.Pool,
   bounds: TicketUsageResumeBounds = ticketUsageResumeBoundsDefault,
@@ -1973,7 +1796,6 @@ export function postgresInboxReads(
   };
 }
 
-/** Reads only API-safe columns through a pool carrying the API credential. */
 export function postgresNativeReads(
   pool: pg.Pool,
   bounds: TicketUsageResumeBounds = ticketUsageResumeBoundsDefault,

@@ -1,9 +1,3 @@
-/**
- * What the epic page's Overview draws beside the description: the members
- * running and next, and the graph in small as layers of tiles in the width
- * the aside gives it.
- */
-
 import { expect, test } from "vitest";
 
 import type { EpicGraphResponse } from "../../../src/contract/responses.ts";
@@ -66,7 +60,6 @@ test("Next holds only the Ready members where there are any", () => {
 
 type EpicGraphNode = EpicGraphResponse["nodes"][number];
 
-/** The graph in small at the aside's width, the tickets outside left out. */
 function smallOf(drawing: EpicGraphResponse) {
   return epicOverviewGraphOf(
     epicGraphLayeredOf(drawing, epicGraphTicketsOf(drawing, new Map()), false),
@@ -74,7 +67,6 @@ function smallOf(drawing: EpicGraphResponse) {
   );
 }
 
-/** As many members as asked, none waiting on another, so one layer. */
 function layerOf(count: number): EpicGraphResponse {
   const nodes: EpicGraphNode[] = [];
   for (let at = 1; at <= count; at += 1)
@@ -113,8 +105,6 @@ test("a layer wider than the smallest tiles take on one line wraps into centred 
   }
 });
 
-/** 1 and 2, Done, are waited on by 3, Ready, which 4 waits on; 5 waits on
- * every other member and so is the goal, and 9 is outside the epic. */
 const goalGraph: EpicGraphResponse = {
   nodes: [
     { ticket: 1, phase: "Done", member: true },

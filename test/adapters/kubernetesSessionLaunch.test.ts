@@ -1,24 +1,3 @@
-/**
- * The Kubernetes session-launch adapter: what one placed session attempt is
- * asked of a cluster, and what each answer means for it.
- *
- * THE NEGATIVE SPACE IS HALF THE POINT, and it is 006's two inabilities once
- * more: a refusal of the submitted document is the site declining to run this
- * pod, and every other answer describes the cluster at this moment and holds.
- * A placement the renderer itself denies must reach no cluster at all.
- *
- * AN OBSERVATION SAYS ONLY WHAT THE CLUSTER SAID. Two phases are ends and the
- * rest of what a read can answer with is not, so a pod still running, a pod
- * that is gone, a status line that is not an answer and a cluster that cannot
- * be reached are one arm: none of them is the cluster saying the workload
- * finished, and the lease is what stands behind all of them.
- *
- * A POD WITH NO BEARER IS WORSE THAN NO POD. The Secret is owned by the pod, so
- * it can only be made after the pod exists; a Secret that could not be made
- * therefore has to take the pod with it, or a container that can reach nothing
- * sits until its deadline holding the session's only live attempt.
- */
-
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -119,20 +98,12 @@ const placement: SessionPlacement = {
 
 const podName = kubernetesSessionPodName(config, partition, placement.attempt);
 
-/** One act against the cluster, kept as `METHOD path` so a whole exchange is one array. */
 type ClusterAct = string;
 
-/** What kind of object one path names, which is all a case has to answer by. */
 function objectOf(url: string): "pod" | "secret" {
   return new URL(url).pathname.includes("/secrets") ? "secret" : "pod";
 }
 
-/**
- * A cluster answering one status per object kind, recording the exchange. A pod
- * the cluster holds answers with the document it was given and a uid, because a
- * uid is what the adapter needs before a Secret may be owned by it, and the
- * adapter reads the document back to be sure the pod is the one it asked for.
- */
 function cluster(
   acts: ClusterAct[],
   answers: { readonly pod: number; readonly secret?: number },
@@ -280,7 +251,6 @@ test("every act reads the cluster token afresh, so a rotated token is the next a
   ]);
 });
 
-/** A cluster answering one pod read with the phase a case names, or with nothing. */
 function podPhase(
   acts: ClusterAct[],
   body: unknown,
@@ -313,12 +283,6 @@ test("a terminated pod is observed as ended on the phase its own status carries"
   }
 });
 
-/**
- * Every answer that is not the cluster saying the workload finished, which the
- * lease is still what collects: a pod still running, a phase this adapter does
- * not read, a pod that is not there, a status line that is not an answer, and a
- * body that is not a document.
- */
 test("a pod that has not ended, is gone, or cannot be read is unended", async () => {
   for (const [body, status] of [
     [{ status: { phase: "Pending" } }, 200],

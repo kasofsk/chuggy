@@ -1,14 +1,3 @@
-/**
- * The ticket page's four tabs, each its own address under the page's layout,
- * and the row of links to them. The layout makes every read once and hands
- * it down here, so switching tabs reads nothing again and one clock still
- * ticks the page.
- *
- * Each tab's content opens with a heading naming the tab, a level under the
- * page's title. The current tab already says the name where it is seen, so
- * the heading is drawn only for whoever reads the page by its headings.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
@@ -22,15 +11,11 @@ import { readValue } from "../../core/freshness.ts";
 import { TicketUsage } from "./TicketUsage.tsx";
 import { useCopyText } from "../../copy/CopyProvider.tsx";
 
-/** The tabs, the same whatever the ticket's state; Runs carries how many runs
- * the page holds once it holds any, with a + where the page is cut off. Runs
- * is current on a page under it as well as on its own address. */
 export function TicketTabs(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
   readonly runCount: number | undefined;
   readonly runCountCut: boolean;
-  /** Whether a page under the Runs tab is drawn, at an address of its own. */
   readonly runsWithin: boolean;
 }): ReactNode {
   const params = { ...props.partition, ticket: String(props.ticket) };
@@ -74,7 +59,6 @@ export function TicketTabs(props: {
   );
 }
 
-/** The heading a tab's content opens with, named as its tab is. */
 export function TicketTabHeading(props: {
   readonly tab:
     | "ticket-tab-overview"
@@ -95,7 +79,6 @@ export function TicketOverviewTab(): ReactNode {
   );
 }
 
-/** A draft never released has run nothing, so it has no runs and no usage. */
 export function TicketRunsTab(): ReactNode {
   const held = useTicketPageHeld();
   const text = useCopyText();
@@ -111,8 +94,6 @@ export function TicketRunsTab(): ReactNode {
   );
 }
 
-/** The configuration the ticket runs under, or that it names none; a draft's
- * is the one it names now. */
 export function TicketConfigurationTab(): ReactNode {
   return (
     <>

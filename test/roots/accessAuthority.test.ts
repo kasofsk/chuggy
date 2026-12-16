@@ -1,17 +1,3 @@
-/**
- * The project authority each root composes, chosen by its selector: Keto from
- * the variables each root has always read where the selector is unset or
- * `keto`, SpiceDB from its own where it is `spicedb`, and a refusal naming the
- * selector otherwise.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE. The module is
- * imported inside a child program, which reads its environment through a
- * proxy so a case can say every variable the module asked for.
- *
- * NO CASE REACHES AN AUTHORITY. Every address is one nothing listens at, and
- * what a case asks of a port is whether it refuses.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -27,7 +13,6 @@ after(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-/** A key of this suite's choosing, which no refusal may quote. */
 const key = `suite-key-${String(process.pid)}-kept-secret`;
 
 function keyFileWritten(name: string, text: string): string {
@@ -40,7 +25,6 @@ const keyFile = keyFileWritten("key", `${key}\n`);
 
 type Need = "Required" | "Optional" | "Unread";
 
-/** One root's reads, as it hands them to the module. */
 interface Root {
   readonly root: string;
   readonly prefix: string;
@@ -101,7 +85,6 @@ const roots: readonly Root[] = [
   },
 ];
 
-/** What one child reported: the settings and which ports were composed, or the refusal, and every variable asked for. */
 interface Composed {
   readonly settings?: {
     readonly authority: string;
@@ -118,7 +101,6 @@ interface Composed {
   readonly asked: readonly string[];
 }
 
-/** The module composing `root`'s reads from `named` alone, every variable it reads recorded. */
 async function composed(
   root: Root,
   named: Readonly<Record<string, string>>,
@@ -164,7 +146,6 @@ async function composed(
   return JSON.parse(ran.stdout) as Composed;
 }
 
-/** Every Keto variable `root` reads today, each holding a value it accepts. */
 function ketoNamed(root: Root): Record<string, string> {
   return {
     ...(root.read === "Unread"
@@ -179,7 +160,6 @@ function ketoNamed(root: Root): Record<string, string> {
   };
 }
 
-/** Every SpiceDB variable a root may read, each holding a value it accepts. */
 function spicedbNamed(root: Root): Record<string, string> {
   return {
     [`${root.prefix}SPICEDB_ENDPOINT`]: "127.0.0.1:1",
@@ -188,7 +168,6 @@ function spicedbNamed(root: Root): Record<string, string> {
   };
 }
 
-/** Every Keto variable any root has ever read, each holding a value no root accepts. */
 function ketoRefused(root: Root): Record<string, string> {
   return {
     [`${root.prefix}KETO_READ_URL`]: "ftp://keto.invalid",
@@ -199,7 +178,6 @@ function ketoRefused(root: Root): Record<string, string> {
 
 const timeoutMsDefault = 5_000;
 
-/** `named` but the variable `name`. */
 function without(
   named: Readonly<Record<string, string>>,
   name: string,
@@ -395,7 +373,6 @@ test("an empty key file, an unreadable one and an unknown selector each refuse b
   }
 });
 
-/** A program composing `selector`'s authority for the API, closing it, then asking every port once. */
 function closedProgram(selector: string): string {
   return `
     const { accessAuthority } = await import('./src/roots/accessAuthority.ts');
@@ -447,7 +424,6 @@ for (const selector of ["keto", "spicedb"])
     }
   });
 
-/** What the API's own root composes and reads under `named`, its own variables cleared. */
 async function apiComposed(
   named: Readonly<Record<string, string>>,
 ): Promise<unknown> {
@@ -500,7 +476,6 @@ test("the API under spicedb composes grants and erasure, and its Keto timeout st
   );
 });
 
-/** A stopping wired to an app, its pool and an authority that each record being closed, the app then closed. */
 const stoppingProgram = (stopping: string): string => `
   const { default: fastify } = await import('fastify');
   const closed = [];
@@ -538,7 +513,6 @@ test("a plane's stopping and the API's each close the authority once the app has
   }
 });
 
-/** What `root`'s Keto variables, as `ketoNamed` holds them, are read as. */
 function ketoSettings(root: Root): Readonly<Record<string, unknown>> {
   const readTimeoutMs = root.timeout === "Unread" ? timeoutMsDefault : 250;
   const writeTimeoutMs =
@@ -564,7 +538,6 @@ function ketoSettings(root: Root): Readonly<Record<string, unknown>> {
   };
 }
 
-/** What `root`'s SpiceDB variables, as `spicedbNamed` holds them, are read as. */
 function spicedbSettings(root: Root): Readonly<Record<string, unknown>> {
   const named = {
     endpoint: "127.0.0.1:1",
@@ -579,7 +552,6 @@ function spicedbSettings(root: Root): Readonly<Record<string, unknown>> {
   };
 }
 
-/** Each authority's selector, its settings, and the shadow's beside it. */
 const shadowed = [
   {
     authority: "keto",
@@ -617,7 +589,6 @@ for (const root of roots)
       });
     });
 
-/** Every refusal a shadow selection may meet in `root`, each with the refusal it must give. */
 function shadowRefusals(
   root: Root,
 ): readonly (readonly [Record<string, string>, string])[] {
@@ -688,11 +659,6 @@ test("a worker plane composing no authority refuses a shadow, under either selec
     );
 });
 
-/**
- * A program composing the API's authority under `authority` with the other
- * server as its shadow, nothing listening at either, and a sink recording what
- * it observes and when it is closed into `happened`; then `body`.
- */
 function shadowProgram(
   authority: string,
   shadow: string,

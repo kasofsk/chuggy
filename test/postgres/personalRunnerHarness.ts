@@ -1,16 +1,8 @@
-/**
- * What a personal runner's newest poll leaves on its row, planted as the row:
- * whether it polled for executions just now, the capabilities it holds, that
- * it advertised its agents, the names it gave Claude's credentials, and the
- * memory room it named.
- */
 import { workerPoolAgentToken } from "../../src/interpreter/workerPoolAssignment.ts";
 import type { PostgresHarness } from "./harness.ts";
 
-/** The platform a planted runner holds where a case names no capabilities of its own. */
 export const personalRunnerHarnessPlatform = "Platform:Linux:Amd64";
 
-/** What a runner's newest poll left it as: live for executions or not, offered Claude unless `offered` is false, with `capabilities` where a case names its own, naming `credentials` of Claude where it names any, and naming a memory room of `roomMib` where it names one. */
 export interface PersonalRunnerHarnessPolled {
   readonly live: boolean;
   readonly offered?: boolean;
@@ -19,7 +11,6 @@ export interface PersonalRunnerHarnessPolled {
   readonly roomMib?: number;
 }
 
-/** Writes onto the row of the runner `principal` names what a poll of `polled` writes, advertising its agents. */
 export async function personalRunnerHarnessPolled(
   harness: PostgresHarness,
   principal: string,

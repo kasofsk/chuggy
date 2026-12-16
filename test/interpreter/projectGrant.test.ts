@@ -138,7 +138,6 @@ test("the writer's settings take the default bound and refuse an unusable URL", 
   );
 });
 
-/** A tuple as one line of the authority's own notation, so a level's defaults compare as a set. */
 function grantText(grant: ProjectGrant): string {
   const holder =
     grant.holder.subject === "Principal"

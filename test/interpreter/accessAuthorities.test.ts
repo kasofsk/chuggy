@@ -1,9 +1,3 @@
-/**
- * Who holds each authority, over an authority held in memory: the defaults
- * named as groups, what no roster names counted, who is answered, and the
- * bounds and the directory an answer is read under.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -67,7 +61,6 @@ const alice = accessFixturePrincipal("alice");
 const sam = accessFixturePrincipal("sam");
 const mo = accessFixturePrincipal("mo");
 
-/** One tuple on `tenant` naming the holders of `relation` on `object` of `namespace`. */
 function heldOnTenant(
   relation: string,
   namespace: string,
@@ -82,12 +75,6 @@ function heldOnTenant(
   };
 }
 
-/**
- * A tenant alice administers with `web` linked, the site, the tenant and the
- * project carrying their defaults. Sam is the site's administrator, holding
- * every manage kind at each level and no role in the tenant; mo may grant
- * `Member` and manages nothing.
- */
 async function acme(memory: AccessMemory = accessMemory()) {
   for (const grant of [
     ...siteAuthorityDefaults(),
@@ -113,7 +100,6 @@ async function acme(memory: AccessMemory = accessMemory()) {
   return memory;
 }
 
-/** Each authority's groups, by authority. */
 function groupsOf(
   answered:
     | {

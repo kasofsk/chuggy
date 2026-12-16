@@ -1,13 +1,3 @@
-/**
- * The names drawn for a configuration and for a worker, and what each of them
- * falls back to.
- *
- * Every branch is asked for twice over: the text a reader sees, and the value
- * in full that hovering it reveals. A label that dropped the identity would
- * read as a name and be unrecoverable, and one that dropped the name would be
- * the identity this slice exists to stop showing.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -71,8 +61,6 @@ test("an uncatalogued digest reference is cut to its repository and digest head"
   });
 });
 
-/** A tag names nothing a prefix of it would name, so the cut a digest gets is
- * one this branch must not take — however long the tag is. */
 test("an uncatalogued tag reference is kept whole, however long the tag", () => {
   expect(
     workerLabel(undefined, "registry.chuggy.internal/chuggy/worker:v1"),

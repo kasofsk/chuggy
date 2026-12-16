@@ -1,8 +1,3 @@
-/* The Context view: a run's tab and the panel beside a session. The window's
-   bar and the growth chart are SVG, coloured by the categorical slots and
-   sized here, so every mark takes the theme the page has. The view draws no
-   frame of its own: the run's body and the session's panel are its frame. */
-
 @layer page {
   .context-view {
     display: grid;
@@ -80,8 +75,6 @@
     font-weight: var(--weight-strong);
     color: var(--ink-1);
   }
-
-  /* The bar: a line of labels over a strip of spans. */
 
   .context-bar {
     display: grid;
@@ -183,9 +176,6 @@
     stroke-width: 1px;
   }
 
-  /* A span's name and size, inside the span only where it fits whole: the
-     empty first item takes the line's whole height, so a label wider than
-     its span wraps beneath it, where the box clips it. */
   .context-seg-label {
     display: flex;
     flex-wrap: wrap;
@@ -218,8 +208,6 @@
     stroke-width: var(--rail);
   }
 
-  /* The legend: a key, a name, the tokens and the share. */
-
   .context-legend {
     max-width: var(--width-context-legend);
   }
@@ -248,8 +236,6 @@
     background: var(--slot-8);
   }
 
-  /* A category in the bar and its legend is told by its hue alone, so forced
-     colours keep the hues. */
   @media (forced-colors: active) {
     .context-seg,
     .context-swatch {
@@ -289,8 +275,6 @@
     color: var(--ink-1);
     font-weight: var(--weight-medium);
   }
-
-  /* Growth: the tiles, then the chart and its key. */
 
   .context-tiles {
     display: grid;
@@ -478,8 +462,6 @@
     border-left: var(--hairline) solid var(--ink-1);
   }
 
-  /* Inputs: the brief, the files, and what the runtime named. */
-
   .context-brief-head {
     display: flex;
     align-items: baseline;
@@ -490,8 +472,6 @@
     margin-inline-start: auto;
   }
 
-  /* A brief or a prompt, in the face of the text around it, folded to its
-     first lines. */
   .context-brief {
     position: relative;
     margin: 0;
@@ -606,8 +586,6 @@
     overflow-wrap: anywhere;
   }
 
-  /* Heaviest: by tool, then the largest results. */
-
   .context-meter {
     display: inline-flex;
     align-items: center;
@@ -693,9 +671,6 @@
     grid-column: 1 / -1;
   }
 
-  /* A thread's panel: beside its conversation, or in its place where the page
-     is narrow. */
-
   .context-beside {
     flex-direction: row;
   }
@@ -747,8 +722,6 @@
       max-width: none;
     }
 
-    /* A table fits the width rather than scrolling: its columns close up,
-       the outer ones flush with the section, and a row's name wraps. */
     .context-view .tabular th,
     .context-view .tabular td {
       padding-inline: var(--space-2);

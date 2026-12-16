@@ -1,13 +1,3 @@
-/**
- * Who holds each authority, against a real authority: the defaults read back
- * as groups, a holder written by hand named or counted, and who is answered
- * each level's list as the model decides who manages it.
- *
- * THE SITE IS SHARED, so its list is asserted for what a case put there and
- * never for what is absent, and what a case writes on it is removed however
- * the case ends.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -59,7 +49,6 @@ const plane = accessPlane(
 const alice = oidcPrincipal(ketoHarnessIssuer, "alice");
 const priya = oidcPrincipal(ketoHarnessIssuer, "priya");
 
-/** One person's relation on `tenant`, which may be a relation saying who may grant. */
 function personOn(
   tenant: TenantId,
   subject: string,
@@ -76,7 +65,6 @@ function personOn(
   };
 }
 
-/** The holders of `holders` on `tenant`, written into `relation` of `object` in `namespace`. */
 function tenantHolders(
   namespace: string,
   object: string,
@@ -97,10 +85,6 @@ function tenantHolders(
   };
 }
 
-/**
- * A fresh tenant alice administers with one linked project priya administers,
- * the site, the tenant and the project carrying their defaults.
- */
 async function tenantOf(label: string) {
   const web = ketoHarnessPartition(label);
   await ketoHarnessSiteDefaults();
@@ -120,7 +104,6 @@ async function tenantOf(label: string) {
   return { web, tenant: web.tenant };
 }
 
-/** Each authority's groups and people's subjects, by authority. */
 function heldOf(
   answered:
     | {
@@ -234,7 +217,6 @@ test("a person written twice is listed once, a tenant's administrators on the si
   }
 });
 
-/** Whether `caller` is answered the site's, the tenant's and the project's list. */
 async function answeredTo(
   caller: Principal,
   web: ReturnType<typeof ketoHarnessPartition>,

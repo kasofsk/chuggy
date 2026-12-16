@@ -1,24 +1,12 @@
-/**
- * The router as an epic's page meets it: the epic its address names, which a
- * case may move, each link an anchor at the address it would go to, its search
- * included, carrying what it is labelled and titled by, a link `createLink`
- * makes being the component it wraps at that address, and each navigation
- * recorded where it was asked to go unless a blocker the page holds refused
- * it.
- */
-
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { projectPartition } from "./projectFixture.ts";
 
-/** The epic the address names. */
 export const epicRouted = { epic: "7" };
 
-/** Where each navigation was asked to go, as the address it names. */
 export const epicNavigated: string[] = [];
 
-/** The blockers the page holds while mounted, each asked before a navigation. */
 const epicBlockers = new Set<() => boolean>();
 
 function epicAddress(
@@ -59,8 +47,6 @@ function EpicLink(
   );
 }
 
-/** A link made by `createLink`: the component it wraps, given the address the
- * link would go to and none of the router's own props. */
 function epicCreateLink(
   component: (props: Readonly<Record<string, unknown>>) => ReactNode,
 ) {

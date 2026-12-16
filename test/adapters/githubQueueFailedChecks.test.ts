@@ -1,14 +1,3 @@
-/**
- * The GitHub failed-checks adapter against a forge that answers by address,
- * minted for through the real installation-token adapter: what the token is
- * asked for, which endpoints are read under it, and what every way of not
- * answering keeps.
- *
- * THE MINT IS THE ASSERTION AS MUCH AS THE READ. An endpoint the installation
- * does not grant is one the token never asks for and the adapter never reads,
- * and the recorder is what proves both.
- */
-
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -44,7 +33,6 @@ const fixtureToken = "ghs-checks-t1y2u3";
 const fixtureCommit = asGitObjectId("a".repeat(40));
 const fixtureCommitPath = `/repos/kasofsk/chuggy/commits/${fixtureCommit}`;
 
-/** The app's key pair, generated once because generating one is the slow part. */
 const fixtureKeyPair = generateKeyPairSync("rsa", { modulusLength: 2048 });
 
 function fixtureKeyFile(t: TestContext): string {
@@ -60,17 +48,14 @@ function fixtureKeyFile(t: TestContext): string {
   return path;
 }
 
-/** One check run as the forge lists it. */
 function fixtureRun(name: string, conclusion: string | null) {
   return { id: 1, name, status: "completed", conclusion };
 }
 
-/** One status as the forge lists it. */
 function fixtureStatus(context: string, state: string) {
   return { id: 1, context, state };
 }
 
-/** What the forge answers each endpoint with, page by page, or how it fails. */
 interface FixtureForgeScript {
   readonly grants: Readonly<Record<string, string>>;
   readonly mint?: () => Response;
@@ -78,7 +63,6 @@ interface FixtureForgeScript {
   readonly statuses?: (page: number) => Response;
 }
 
-/** The forge, answering by address and recording every request in order. */
 function fixtureForgeOf(script: FixtureForgeScript): {
   readonly requestFetch: typeof fetch;
   readonly calls: ForgeCall[];
@@ -121,7 +105,6 @@ function fixtureForgeOf(script: FixtureForgeScript): {
   return { requestFetch, calls };
 }
 
-/** Per repository, the installation the fixture claims, minting through the real adapter. */
 function fixtureRepositoryTokens(
   t: TestContext,
   requestFetch: typeof fetch,
@@ -164,7 +147,6 @@ const fixtureRequest = {
   commit: fixtureCommit,
 };
 
-/** The run and status pages one case answers, each a single page. */
 const fixtureRunsPage = () =>
   Response.json({
     total_count: 7,
@@ -190,14 +172,12 @@ const fixtureStatusesPage = () =>
     ],
   });
 
-/** What one recorded mint asked the forge for. */
 function fixtureMintAsked(calls: readonly ForgeCall[]): unknown {
   const mint = calls.find((call) => call.method === "POST");
   return (JSON.parse(mint?.body ?? "{}") as { permissions?: unknown })
     .permissions;
 }
 
-/** The commit endpoints the adapter read, in order. */
 function fixtureEndpointsRead(calls: readonly ForgeCall[]): readonly string[] {
   return calls
     .map((call) => new URL(call.url).pathname)

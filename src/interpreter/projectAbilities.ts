@@ -1,16 +1,3 @@
-/**
- * What a reader of a project may do in it, answered by the question each of
- * its doors asks, so a control is drawn for the caller it serves and no other.
- *
- * AN OUTAGE IS THROWN AND NEVER RETURNED. Any one of the questions the
- * authority cannot answer rejects the whole read: a `false` in its place would
- * hide a control from someone who holds it.
- *
- * AN ACCESS TOKEN NARROWS WHAT ITS MAKER MAY DO, never widens it. Under a
- * `Read` token every ability is false; under any token, so are making tokens
- * and merging proposals, which no token may do whatever its maker holds.
- */
-
 import type { AccessTokenAccess } from "../contract/accessToken.ts";
 import type { ProjectAbilitiesResponse } from "../contract/responses.ts";
 import type { AuthorizedResult } from "./authorizedProject.ts";
@@ -18,7 +5,6 @@ import type { Principal } from "./principal.ts";
 import type { ProjectAccess, ProjectAccessKind } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/** The kind each ability asks, exhaustive over the answer's fields but the reader's principal, so a field added without a kind is a compile error. */
 export const projectAbilityKinds: Readonly<
   Record<
     Exclude<keyof ProjectAbilitiesResponse, "principal">,
@@ -36,13 +22,6 @@ export const projectAbilityKinds: Readonly<
   writeEpic: "Mutate",
 };
 
-/**
- * Whether the caller may press each of a project's doors, asked only of a
- * caller who may read it. These kinds are the ones a door of the API that a
- * person presses asks: the grant kinds and `ManageProjectAuthorities` are the
- * access plane's doors and its own abilities answer them, and `Execute` is
- * asked of no door a person presses.
- */
 export async function projectAbilities(
   access: ProjectAccess,
   principal: Principal,
@@ -57,7 +36,6 @@ export async function projectAbilities(
   };
 }
 
-/** What a token of `viaToken` may do of what its maker holds. */
 function projectAbilitiesThroughToken(
   held: ProjectAbilitiesResponse,
   viaToken: AccessTokenAccess,
@@ -77,7 +55,6 @@ function projectAbilitiesThroughToken(
   };
 }
 
-/** Whether the caller may press each of the project's doors, as their own permits answer. */
 async function projectAbilitiesHeld(
   access: ProjectAccess,
   principal: Principal,

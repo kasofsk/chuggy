@@ -1,23 +1,3 @@
-/**
- * A run's transcript as a pane holds it: which batches are still missing, how
- * they merge with what is held, and what each recorded line is as a
- * conversation item.
- *
- * The high-water mark rides the `Execution` frame the browser already receives,
- * so the only question here is which batches sit above the highest one held —
- * nothing polls and nothing follows. A pane opens on the newest batches and
- * reads earlier ones when a reader asks, or while nothing it holds draws,
- * because the plane numbers a run's batches from one without a gap and so what
- * lies below the held window is a count rather than a guess. An assistant or user line becomes the
- * entry the surface's own block parser reads it as; a payload the run elided,
- * a cap the run hit or a line this console cannot parse becomes the marker the
- * surface has a place for; a batch whose bytes are gone or fail their digest
- * is the same marker naming the gap it leaves, in the place the record puts
- * it. A line whose own type carries none of that — this console holds no
- * marker for the runtime's bookkeeping types — is not drawn, though a payload
- * it elided still is.
- */
-
 import { runTranscriptPageBatchesMax } from "../../../../src/contract/http.ts";
 import type {
   ExecutionResponse,
@@ -38,25 +18,16 @@ import {
 import type { ApiFailure } from "./apiRequest.ts";
 import type { CopyText } from "./copy.ts";
 
-/** The batches a pane keeps while it follows a run, past which the oldest
- * leave so a live run stays followable. Only a batch that draws something is
- * counted. */
 export const runTranscriptCapacityBatches = 16;
 
-/** The most batches a reader's earlier reads may raise a pane's keep to. */
 export const runTranscriptCapacityBatchesMax = 64;
 
-/** The most steps one pane draws, taken from the end so the newest are the ones
- * on screen. */
 export const runTranscriptStepsMax = 500;
 
-/** The most reads one rise of the high-water mark may cost. */
 export const runTranscriptReadsMax = 8;
 
-/** How deep a recorded event is walked looking for elided payloads. */
 const runTranscriptEventDepthMax = 8;
 
-/** The most elisions one event is reported to carry. */
 const runTranscriptElisionsMax = 32;
 
 const transcriptTruncatedType = "chuggy_transcript_truncated";
@@ -68,7 +39,6 @@ export type RunTranscriptBatch = RunTranscriptResponse["batches"][number];
 type RunTranscriptAttempt = ExecutionResponse["attempts"][number];
 type RunTranscriptRun = NonNullable<RunTranscriptAttempt["run"]>;
 
-/** An attempt whose run recorded a transcript. */
 export type RunTranscriptAttempted = RunTranscriptAttempt & {
   readonly run: RunTranscriptRun & {
     readonly transcript: NonNullable<RunTranscriptRun["transcript"]>;
@@ -81,8 +51,6 @@ function runTranscriptRecorded(
   return attempt.run?.transcript !== undefined;
 }
 
-/** The attempt whose conversation an execution opens on: the newest that
- * recorded a transcript, and none where no attempt did. */
 export function runTranscriptAttempt(
   execution: ExecutionResponse,
 ): RunTranscriptAttempted | undefined {
@@ -92,17 +60,13 @@ export function runTranscriptAttempt(
     .at(-1);
 }
 
-/** Whether a batch answered with its characters, or why it did not. */
 export type RunTranscriptBatchRead = RunTranscriptBatch["read"];
 
-/** What one pane holds of one run's transcript, and how it came to hold it. */
 export interface RunTranscriptHeld {
   readonly batches: readonly RunTranscriptBatch[];
   readonly observedAt: string | undefined;
   readonly complete: boolean;
   readonly failure: ApiFailure | undefined;
-  /** How many batches that draw the pane keeps, raised a page by each earlier
-   * read. */
   readonly capacity: number;
 }
 
@@ -114,7 +78,6 @@ export const runTranscriptHeldEmpty: RunTranscriptHeld = {
   capacity: runTranscriptCapacityBatches,
 };
 
-/** The batch a read resumes after, which is zero when the pane holds none. */
 export function runTranscriptHighestBatch(held: RunTranscriptHeld): number {
   return held.batches.reduce(
     (highest, batch) => Math.max(highest, batch.batch),
@@ -122,17 +85,11 @@ export function runTranscriptHighestBatch(held: RunTranscriptHeld): number {
   );
 }
 
-/** How many batches the run wrote below the lowest one held. */
 export function runTranscriptBatchesBefore(held: RunTranscriptHeld): number {
   const lowest = held.batches[0]?.batch;
   return lowest === undefined ? 0 : lowest - 1;
 }
 
-/**
- * The cursor the next read asks after, and nothing at all when the run has
- * written no batch above the one this pane already holds. A pane holding none
- * asks for the newest it keeps, so a long run opens where it is now.
- */
 export function runTranscriptNextAfter(
   held: RunTranscriptHeld,
   highWaterBatch: number,
@@ -146,10 +103,6 @@ export function runTranscriptNextAfter(
 
 const runTranscriptBatchDrawn = new WeakMap<RunTranscriptBatch, boolean>();
 
-/** Whether a batch puts anything on the surface: an entry, a marker, or the
- * gap it stands for where its characters were not answered. A batch of
- * bookkeeping alone does not, and the runtime's note that a tool is still
- * running is one, written again and again for as long as the tool runs. */
 export function runTranscriptBatchDraws(
   batch: RunTranscriptBatch,
   text: CopyText,
@@ -165,14 +118,6 @@ export function runTranscriptBatchDraws(
   return draws;
 }
 
-/**
- * What a pane keeps of the batches it has read: the newest that draw
- * something, as many as its capacity, and of those that draw nothing only the
- * lowest and the highest in that span, where its two cursors stand. A run
- * waiting on a long command records only that the command is still running, a
- * batch at a time, and a pane that counted those kept nothing else once the
- * wait outlasted its capacity.
- */
 function runTranscriptKept(
   ordered: readonly RunTranscriptBatch[],
   capacity: number,
@@ -198,8 +143,6 @@ function runTranscriptKept(
   );
 }
 
-/** Ascending by batch, each number once, and the oldest dropped past the
- * pane's capacity. */
 export function runTranscriptMerged(
   held: RunTranscriptHeld,
   page: RunTranscriptResponse,
@@ -220,13 +163,6 @@ export function runTranscriptMerged(
   };
 }
 
-/**
- * The cursor of the page beneath a pane that has read up to the run's newest
- * batch and holds nothing that draws, and nothing at all where it draws
- * something or stands on the run's first batch. A pane opened while a run
- * waits on a long command reads only that the command is still running, and
- * what the run last said lies below it.
- */
 export function runTranscriptQuietAfter(
   held: RunTranscriptHeld,
   text: CopyText,
@@ -240,8 +176,6 @@ export function runTranscriptQuietAfter(
     : Math.max(before - runTranscriptPageBatchesMax, 0);
 }
 
-/** An earlier page raises the capacity by what it carries, so the batches a
- * reader asked for are not the ones the merge then drops. */
 export function runTranscriptEarlierMerged(
   held: RunTranscriptHeld,
   page: RunTranscriptResponse,
@@ -254,7 +188,6 @@ export function runTranscriptEarlierMerged(
   return runTranscriptMerged({ ...held, capacity }, page, text);
 }
 
-/** A read that did not answer leaves what is held alone and says why. */
 export function runTranscriptFailed(
   held: RunTranscriptHeld,
   failure: ApiFailure,
@@ -296,8 +229,6 @@ function cappedSentence(
   });
 }
 
-/** The elisions a raw event holds, wherever in it they fall, as the markers
- * the surface draws them by. */
 function runTranscriptElisionItems(
   event: Record<string, unknown>,
 ): readonly ConversationItem[] {
@@ -309,8 +240,6 @@ function runTranscriptElisionItems(
   }));
 }
 
-/** The entry id a line's own message carries, or the line's place in the
- * record where it names none. */
 function runTranscriptEntryId(ordinal: number, message: unknown): string {
   const record =
     typeof message === "object" && message !== null
@@ -320,13 +249,6 @@ function runTranscriptEntryId(ordinal: number, message: unknown): string {
   return typeof id === "string" && id.length > 0 ? id : String(ordinal);
 }
 
-/** One recorded line as the conversation items it stands for: an assistant or
- * user line is an entry, a cap or an unreadable line is the marker the
- * surface has for it, and every other type is bookkeeping the surface has no
- * place for — its elisions still are, because those are a fact about the
- * bytes rather than about the type that carried them. The runtime's note that
- * a turn was interrupted and its filler for a turn that ended without an
- * answer are lines nobody said, and are bookkeeping too. */
 export function runTranscriptStep(
   ordinal: number,
   line: string,
@@ -374,15 +296,11 @@ export function runTranscriptStep(
   ];
 }
 
-/** The batches below the held window, and the cursor the read of the page
- * just beneath it asks after. */
 export interface RunTranscriptEarlier {
   readonly batches: number;
   readonly after: number;
 }
 
-/** The items a pane draws, how many earlier lines and batches it is not
- * drawing, and the earlier read a reader may still ask for. */
 export interface RunTranscriptReading {
   readonly items: readonly ConversationItem[];
   readonly stepsBefore: number;
@@ -397,7 +315,6 @@ interface RunTranscriptLine {
   readonly line: string | undefined;
 }
 
-/** What stands in the record's own order where a batch's characters are not. */
 export function runTranscriptGapSentence(
   batch: number,
   read: RunTranscriptBatchRead,
@@ -413,8 +330,6 @@ export function runTranscriptGapSentence(
   }
 }
 
-/** A batch the server answered no characters for carries no line, and stands
- * for itself so the gap in the record is visible where it falls. */
 function runTranscriptLines(
   batch: RunTranscriptBatch,
 ): readonly RunTranscriptLine[] {
@@ -428,8 +343,6 @@ function runTranscriptLines(
     : drawn.map((line) => ({ ...at, read: batch.read, line }));
 }
 
-/** One held line as its items, each entry dated by the batch it was recorded
- * in, or the gap marker naming the batch a line was never recorded for. */
 function runTranscriptLineItems(
   ordinal: number,
   held: RunTranscriptLine,
@@ -452,8 +365,6 @@ function runTranscriptLineItems(
   );
 }
 
-/** An earlier read is offered while batches lie below the window, the pane
- * may still hold more, and the drawn window has room for what it would add. */
 function runTranscriptEarlierOf(
   held: RunTranscriptHeld,
   batchesBefore: number,
@@ -467,12 +378,6 @@ function runTranscriptEarlierOf(
   };
 }
 
-/**
- * Every held batch's lines as conversation items, windowed from the end. What
- * the window cut, and the batches below it no earlier read can bring in, are
- * named ahead of what remains, so a pane short of either says so rather than
- * drawing a transcript that looks whole.
- */
 export function runTranscriptRead(
   held: RunTranscriptHeld,
   text: CopyText,
@@ -506,10 +411,6 @@ export function runTranscriptRead(
   };
 }
 
-/** Where a run's trailing exchange stands once the run is over: a run that
- * reported or carried a verdict answered, and a run that ended any other way
- * did not. A run still
- * placing or running settles nothing. */
 function runTranscriptEndedStanding(
   state: AttemptState,
 ): ConversationStanding | undefined {
@@ -527,13 +428,6 @@ function runTranscriptEndedStanding(
   }
 }
 
-/**
- * The exchanges a pane draws, with the trailing one settled by the state the
- * execution says the attempt is in. An exchange with no final text and no turn
- * is `Open` by construction, and a run has no mailbox — so without this a run
- * that ended on tool calls reads as one still being written, whatever the
- * attempt row says.
- */
 export function runTranscriptEnded(
   exchanges: readonly ConversationExchange[],
   state: AttemptState,
@@ -550,11 +444,8 @@ export function runTranscriptEnded(
       );
 }
 
-/** How many steps a run's page draws before a reader asks for every one. */
 export const runTranscriptStepsFirst = 3;
 
-/** The exchanges with only their first steps kept, and how many were left out.
- * An exchange's ask and answer are kept whole, so the final message stands. */
 export function runTranscriptStepsCut(
   exchanges: readonly ConversationExchange[],
   kept: number,
@@ -575,7 +466,6 @@ export function runTranscriptStepsCut(
   return { exchanges: cut, hidden };
 }
 
-/** A run's transcript as its batches wrote it, one line a record. */
 export function runTranscriptRawText(held: RunTranscriptHeld): string {
   return held.batches
     .flatMap((batch) => (batch.read === "Content" ? [batch.content] : []))

@@ -1,13 +1,3 @@
-/**
- * The contract's copies of the model's and the interpreter's closed sets, held
- * against their sources.
- *
- * `src/contract/` reaches neither directory, so each roster is written twice;
- * this suite is what makes the second copy a checked claim rather than a
- * comment. Each is held against a runtime list where one exists, and otherwise
- * against a record the compiler rejects when the union gains or loses a member.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -255,21 +245,10 @@ test("the escalation kinds are the model's", () => {
   assert.deepEqual([...escalationKinds], [...escalationTags]);
 });
 
-/**
- * The walls are the scheduler's and not the model's: the machine has one
- * escalation for all five, and the wire carries the wall beside it as the
- * evidence that escalation stops carrying. So this is held against the
- * interpreter, in the order `execution_blocked_reason_is_known` declares.
- */
 test("the blocked reasons are the interpreter's", () => {
   assert.deepEqual([...blockedReasons], [...allBlockedReasons]);
 });
 
-/**
- * The git labels are the third evidence roster and the one no relation bounds,
- * a source nobody could read leaving no row behind, so this restatement is the
- * only place the wire's copy is held against the interpreter's.
- */
 test("the git evidences are the interpreter's", () => {
   assert.deepEqual([...gitEvidences], [...allGitEvidence]);
 });
@@ -282,12 +261,6 @@ test("the reasons a landing answers a cycle evaluated unstacked are the interpre
   assert.deepEqual([...evaluationUnstackedReasons], [...unstackedReasons]);
 });
 
-/**
- * The codes a landing carries of its attempt and its pull request are the
- * interpreter's rosters of what a row holds, and not the wider ones of what a
- * forge may answer: `allChangeProposalMerges` and
- * `allChangeProposalUnmergeableReasons` name members no row is written with.
- */
 test("the attempt and pull request codes a landing carries are the ones a row holds", () => {
   assert.deepEqual(
     [...finalizationAttemptOutcomes],
@@ -328,7 +301,6 @@ test("the attempt and pull request codes a landing carries are the ones a row ho
   assert.deepEqual([...changeProposalStatuses], [...allChangeProposalStatuses]);
 });
 
-/** One landing a reader could be sent, carrying `state` and every optional code at the value given. */
 function landingCarrying(
   state: (typeof ticketLandingStates)[number],
   codes: Readonly<Record<string, string>>,
@@ -382,11 +354,6 @@ function landingCarrying(
   } as TicketLandingResponse;
 }
 
-/**
- * Each roster a landing's codes are drawn from, iterated: every member is a
- * code a reader can be sent, and a code beside them is refused, so the
- * console's label tables can be held to these lists and to nothing else.
- */
 test("every code a landing can carry is a member of a contract roster", () => {
   const rostered: readonly (readonly [string, readonly string[]])[] = [
     ["outcome", finalizationAttemptOutcomes],
@@ -449,13 +416,6 @@ test("the briefing carriers are the interpreter's", () => {
   assert.deepEqual([...briefingCarriers], [...allBriefingCarriers]);
 });
 
-/**
- * The unavailable kinds are the wire's own list and the finalizer's holds are
- * the interpreter's, so this is a containment rather than an equality: what it
- * holds is that every member is a hold the finalizer can reach, and that the
- * five left out are exactly the ones named for staying holds. A kind added to
- * either side without the other lands in one of the two assertions.
- */
 test("the unavailable kinds are finalization holds, less the five that stay holds", () => {
   const roster: readonly FinalizationHoldKind[] = finalizationUnavailableKinds;
   assert.deepEqual(
@@ -476,12 +436,6 @@ test("the unavailable kinds are finalization holds, less the five that stay hold
   );
 });
 
-/**
- * The sets a member may mint through the API are the interpreter's, less the
- * one only a job is issued and the one only the finalizer reads a merge
- * queue's checks with. A set added to the interpreter lands in the second
- * assertion until it is placed on one side or the other.
- */
 test("the credential permissions are the interpreter's sets, less the one only a job is issued and the one only the finalizer reads checks with", () => {
   const roster: readonly string[] = forgeCredentialPermissions;
   assert.deepEqual(
@@ -515,12 +469,6 @@ test("the phase and scheduler rosters are the model's", () => {
   );
 });
 
-/**
- * The contract's own spelling of a task identity, held to the model's codec:
- * the two constructors, both cycle field names and every counter. A field the
- * model renames or adds and the contract does not is a page the console reads
- * and a value it never sees.
- */
 test("the wire's task identity is the model's, arm for arm and field for field", () => {
   const work: ModelTaskIdentity = {
     type: "WorkTask",
@@ -573,12 +521,6 @@ test("the requirement rosters are exhaustive over the interpreter's unions", () 
   assert.deepEqual(sorted(requirementSources), keysOf(sources));
 });
 
-/**
- * Held over the schema's own arms rather than a roster, because the arms are
- * the wire's list of modes and of what each mode carries. A mode or a field
- * the interpreter materializes and the wire has no key for is a response the
- * console parses as nothing at all.
- */
 test("the wire has an arm, and its keys, for every requirement the interpreter materializes", () => {
   const modes: Record<ExecutionRequirement["mode"], true> = {
     Container: true,
@@ -859,11 +801,6 @@ test("every bound the wire restates holds the value its source does", () => {
   assert.equal(sessionTurnModelCharsMax, sessionIdentityCharsMax);
 });
 
-/**
- * The change resource's bound is derived from a ceiling on a kind label, and
- * the contract may not read the roster that ceiling is meant to contain — so
- * this is the only place the two can be held together.
- */
 test("every session kind fits the ceiling the resource bound allows it", () => {
   for (const kind of allSessionKinds)
     assert.ok(

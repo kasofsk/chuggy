@@ -1,13 +1,3 @@
-/**
- * What one recorded revision moved, derived from the override sets the history
- * read already carries.
- *
- * THE OLDEST ROW OF A PAGE IS THE CASE WITH TEETH. The history is paged, so the
- * revision before the last row of a read may simply not have been fetched;
- * diffing it against an empty override set would draw every field the project
- * has as though that revision had set it.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -61,8 +51,6 @@ test("a revision that moved nothing has an empty change list", () => {
   expect(diffs[0]?.changes).toStrictEqual([]);
 });
 
-/** The read is a page. Its last row's predecessor may be a revision nobody
- * fetched, so what that row moved is unknown rather than everything it holds. */
 test("the oldest row of a read has no changes, not a diff against nothing", () => {
   const diffs = selectorSettingsHistoryDiffs([
     revisionAt(12, { northStar: "ship the console" }),
@@ -80,8 +68,6 @@ function sidesOf(
   ]);
 }
 
-/** A field going back to the installation default is a change, and drawing the
- * empty side as blank would leave it reading as a field nobody touched. */
 test("an override cleared is a change, and both sides say what stood", () => {
   const diffs = selectorSettingsHistoryDiffs([
     revisionAt(14, {}),
@@ -91,8 +77,6 @@ test("an override cleared is a change, and both sides say what stood", () => {
   expect(sidesOf(diffs)).toStrictEqual([["opus", "Default"]]);
 });
 
-/** A text a person typed is data, so one that spells the default's word is
- * still a change from the default. */
 test("a text override that spells the default's word is a change from the default", () => {
   const diffs = selectorSettingsHistoryDiffs([
     revisionAt(14, { northStar: "Default" }),
@@ -105,8 +89,6 @@ test("a text override that spells the default's word is a change from the defaul
   });
 });
 
-/** A prompt of many paragraphs whose last sentence moved is unreadable drawn
- * whole on both sides of an arrow. */
 test("a long text is diffed to the first line the two differ on", () => {
   expect(
     selectorSettingsHistoryDiffered("one\ntwo\nthree", "one\ntwo\nfour"),

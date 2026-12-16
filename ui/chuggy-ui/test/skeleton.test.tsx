@@ -1,9 +1,3 @@
-/**
- * A skeleton over every shape it claims: a busy region a reader who does not
- * see the page hears as its label, blocks hidden from that reader, drawn on
- * the surface tokens and on a pulse reduced motion stills.
- */
-
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

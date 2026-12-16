@@ -1,5 +1,3 @@
-/** One version 1 configuration as a repository declares it, which every import reads as ready. */
-
 import type { RepositoryDeclarationFile } from "../../src/contract/repositoryDeclaration.ts";
 import { repositoryDeclarationRoot } from "../../src/contract/repositoryDeclaration.ts";
 

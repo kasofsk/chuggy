@@ -1,12 +1,3 @@
-/**
- * A person's own agent accounts as their routes answer them: what each outcome
- * of the service is sent as, that every route hands the service the caller's
- * own principal and no other, that a threshold outside a whole percentage from
- * 1 to 100 never reaches it, that a credential is retired, turned off and
- * turned on only by a name a credential is written in, and that an agent no
- * account lends is not found.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -118,7 +109,6 @@ const turnsOn: Readonly<Record<string, AgentAccountTurnedOn>> = {
   home: "On",
 };
 
-/** A service answering every caller the same accounts, recording what it was asked and as whom. */
 function fakeAccounts(calls: string[]): AgentAccountService {
   return {
     accounts: (principal) => {

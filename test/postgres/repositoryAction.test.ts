@@ -1,15 +1,3 @@
-/**
- * What each bound repository's newest imported head declares, against a real
- * server and as the roles that hold the doors: the importer imports, and the
- * API binds, retires and reads. Whoever migrated is asked only what the
- * catalog says of the door and what the relation holds behind it.
- *
- * A SET IS READ BEFORE IT IS STORED. A case hands the import the files of a
- * tree, so a row asserted here is one the document reader let through. Only
- * the cases about what the door itself refuses, and the two that hold an
- * import open, call the door with arrays of their own.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -86,7 +74,6 @@ after(async () => {
 const first = asGitObjectId("a".repeat(40));
 const second = asGitObjectId("b".repeat(40));
 
-/** One repository bound through the API's door and read back as the importer reads it. */
 async function bound(
   partition: Partition,
   label: string,
@@ -102,7 +89,6 @@ async function bound(
   return binding;
 }
 
-/** A tree's action directory holding one document per identity, each named as given. */
 function tree(actions: Readonly<Record<string, string>>) {
   return Object.entries(actions).map(([action, name]) => ({
     path: `${repositoryActionRoot}${action}.json`,
@@ -111,7 +97,6 @@ function tree(actions: Readonly<Record<string, string>>) {
   }));
 }
 
-/** Imports what a tree holding those files declares at one commit, through the reader and the store. */
 function imported(
   binding: RepositoryBinding,
   commit: GitObjectId,
@@ -129,7 +114,6 @@ function imported(
   });
 }
 
-/** What a project declares, as the API reads it: one line per action, in identity order. */
 async function declared(partition: Partition): Promise<readonly string[]> {
   const found = await apiPool.query<{ declared: string }>(
     `SELECT action || ' "' || name || '" ' || repository || ' ' || repository_commit
@@ -310,7 +294,6 @@ test("an identity is compared as written, so two that differ by case are two", a
   ]);
 });
 
-/** An import left open on a connection of its own, which is what another import of the project waits behind. */
 async function importHeldOpen(
   binding: RepositoryBinding,
   commit: GitObjectId,
@@ -439,7 +422,6 @@ test("a retired binding's identity is a live repository's to take, and the rest 
   ]);
 });
 
-/** One call of the door as the importer, with the arrays a case chooses. */
 function door(
   binding: RepositoryBinding,
   commit: string,
@@ -562,7 +544,6 @@ test("the door runs as the boundary owner, on a search path it names", async () 
   );
 });
 
-/** Every role a deployment runs as but the two this relation is for. */
 const bystanders = [
   ticketServiceRole,
   selectorServiceRole,

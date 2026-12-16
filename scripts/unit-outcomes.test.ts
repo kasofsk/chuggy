@@ -9,7 +9,6 @@ import {
 
 const suite = "scripts/unit-outcomes.test.ts";
 
-/** What the runner hands a reporter when `suite` prints `message`. */
 function printed(message: string): Parameters<typeof unitOutcomesRead>[1] {
   return {
     type: "test:stdout",

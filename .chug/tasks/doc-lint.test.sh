@@ -1,13 +1,4 @@
 #!/bin/sh
-# Shell test for doc-lint.sh — no network, no toolchain.
-#
-# Every case breaks exactly one rule and asserts the named finding; the clean
-# cases sit beside them as the controls.
-#
-# $WORK is a real git checkout: doc-lint.sh resolves the repo root and works
-# from there, and whole-tree mode lints what git tracks.
-#
-# Run:  .chug/tasks/doc-lint.test.sh   (exits 0 if all cases pass)
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +11,7 @@ git -C "$WORK" init -q -b main
 git -C "$WORK" config user.email t@example.com
 git -C "$WORK" config user.name t
 
-run() { # <repo-relative arg>... — run from $WORK so the repo root is $WORK
+run() {
 	OUT="$WORK/.out"
 	set +e
 	(cd "$WORK" && "$SUT" "$@") >"$OUT" 2>&1
@@ -30,8 +21,6 @@ run() { # <repo-relative arg>... — run from $WORK so the repo root is $WORK
 
 mkdir -p "$WORK/docs/guide" "$WORK/docs/reference"
 printf '# Sibling\n\nContent.\n' > "$WORK/docs/guide/sibling.md"
-
-# --- Controls: the clean paths ----------------------------------------------
 
 cat > "$WORK/docs/guide/good.md" <<'EOF'
 # Good doc
@@ -45,8 +34,6 @@ EOF
 run docs/guide/good.md
 check "clean doc passes" 0 "$RC" "0 error(s)"
 
-# The fence body above contains a line a naive heading check would flag, so
-# this is its own case rather than something hiding behind the one before it.
 run docs/guide/good.md
 check "fenced content is not linted" 0 "$RC" "0 error(s)"
 
@@ -58,12 +45,8 @@ printf 'not markdown\n' > "$WORK/docs/reference/notes.txt"
 run docs/reference/notes.txt
 check "a non-markdown argument is skipped" 0 "$RC" "nothing to lint"
 
-# A doc can be selected and not be there. The tally has to count what was read,
-# or a run that linted nothing reports the same line as one that linted a file.
 run docs/guide/good.md docs/guide/deleted.md
 check "the tally counts the docs that were read" 0 "$RC" "across 1 file(s)"
-
-# --- Rule 1: well-formedness -------------------------------------------------
 
 printf '#Heading with no space\n\nBody.\n' > "$WORK/docs/reference/nospace.md"
 run docs/reference/nospace.md
@@ -72,8 +55,6 @@ check "heading without a space fails" 1 "$RC" "heading needs a space after #"
 printf '# Open\n\n```sh\necho unclosed\n' > "$WORK/docs/reference/unclosed.md"
 run docs/reference/unclosed.md
 check "unclosed fence fails" 1 "$RC" "unclosed code fence"
-
-# --- Rule 2: links resolve ---------------------------------------------------
 
 printf '# Broken\n\n[gone](./does-not-exist.md)\n' > "$WORK/docs/reference/broken.md"
 run docs/reference/broken.md
@@ -88,13 +69,9 @@ printf '# Anchor\n\n[up](#anchor-only)\n' > "$WORK/docs/reference/anchor.md"
 run docs/reference/anchor.md
 check "anchor-only link is skipped" 0 "$RC" "0 error(s)"
 
-# --- Whole-tree mode ---------------------------------------------------------
-
 git -C "$WORK" add -A
 run
 check "whole-tree mode lints every tracked doc" 1 "$RC" "unclosed code fence"
-
-# --- --emit-links judges nothing ---------------------------------------------
 
 OUT="$WORK/.out"
 set +e
@@ -108,8 +85,6 @@ set +e
 RC=$?
 set -e
 check "--emit-links does not judge a dangling target" 0 "$RC" "does-not-exist.md"
-
-# --- Could not run is not a pass ---------------------------------------------
 
 OUT="$BARE/.out"
 set +e

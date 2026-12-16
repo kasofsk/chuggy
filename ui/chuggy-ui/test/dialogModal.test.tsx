@@ -1,10 +1,3 @@
-/**
- * The dialog as a modal, opened from its trigger beside the page it covers:
- * the focus is held inside it, the page behind is hidden and takes no press,
- * Escape and a press on the scrim each close it, and closing returns the focus
- * to what opened it.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactNode } from "react";

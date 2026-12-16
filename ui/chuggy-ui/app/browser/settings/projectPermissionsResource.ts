@@ -1,9 +1,3 @@
-/**
- * Who holds a project's permissions and the project's people, read as two
- * resources of the partition and read again together after a holder is added
- * or removed.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 
 import type {

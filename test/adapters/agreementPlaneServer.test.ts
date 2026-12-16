@@ -1,10 +1,3 @@
-/**
- * The agreement plane's two servers over a store in memory: the policies
- * served to anyone, a caller's standing and agreement served about them alone,
- * the evidence an agreement keeps, and one person's standing served on the
- * service listener alone.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -40,7 +33,6 @@ import {
 const terms = agreementFixtureEntry("terms", "2026-11");
 const privacy = agreementFixtureEntry("privacy", "v3");
 
-/** The tokens the fake issuer knows, each the principal it names. */
 const tokens: Readonly<Record<string, Principal>> = {
   "alice-token": agreementFixturePrincipal("alice"),
   "bob-token": agreementFixturePrincipal("bob"),

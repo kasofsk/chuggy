@@ -1,13 +1,3 @@
-/**
- * What a ticket's creation does not ask a human about, prefilled from the
- * initialization and drawn among the form's disclosed fields.
- *
- * Every field here offers exactly what the initialization offered and nothing
- * else, so a form cannot submit a value the project would refuse; what the
- * initialization derived is not drawn at all. A reader who may not skip
- * planned evaluations is offered no program that runs less than its plan.
- */
-
 import type { ReactNode } from "react";
 
 import {
@@ -118,7 +108,6 @@ function Dependencies(
   );
 }
 
-/** The selection with the revision it follows chosen, or left to its catalog. */
 function configurationVersionChosen(
   selection: ConfigurationSelection,
   configuration: ConfigurationFollowing | undefined,
@@ -128,10 +117,6 @@ function configurationVersionChosen(
   return configuration === undefined ? rest : { ...rest, configuration };
 }
 
-/**
- * Which revision of a catalog the ticket runs on: one it chose, kept as chosen
- * even where it is the default, or none, which is the catalog's default.
- */
 function ConfigurationVersion(
   props: FormEdit & { readonly initialization: DraftInitializationResponse },
 ): ReactNode {
@@ -164,7 +149,6 @@ function ConfigurationVersion(
   );
 }
 
-/** The counts a stage's picker offers: every width from the least it may hold up to what the project allows. */
 function evaluatorCountsOffered(
   least: number,
   evaluatorsMax: number,
@@ -175,7 +159,6 @@ function evaluatorCountsOffered(
   );
 }
 
-/** A program with every stage's key set to its position, the rule the wire holds it to. */
 function programPositioned(program: readonly CreationStage[]): CreationStage[] {
   return program.map((stage, index) => ({ ...stage, key: index + 1 }));
 }
@@ -189,7 +172,6 @@ function stageAdded(
   return programPositioned([...form.program, creationStageOf(count, 1)]);
 }
 
-/** A program without the stage at `index`, the ones after it moved up. */
 function stageRemoved(
   form: TicketCreationForm,
   index: number,
@@ -201,7 +183,6 @@ function Program(
   props: FormEdit & {
     readonly evaluatorsMax: number;
     readonly stagesMax: number;
-    /** What the plan runs, for a reader who may not leave any of it out. */
     readonly planned: readonly PlannedTask[] | undefined;
   },
 ): ReactNode {
@@ -268,7 +249,6 @@ function Program(
 export function TicketCreationAdvanced(
   props: FormEdit & {
     readonly initialization: DraftInitializationResponse;
-    /** Whether the reader may draw a program that runs less than its plan; absent, they may. */
     readonly maySkipPlanned?: boolean;
   },
 ): ReactNode {

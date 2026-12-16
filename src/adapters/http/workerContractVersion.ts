@@ -1,11 +1,3 @@
-/**
- * The worker contract's version as the job, session and pool planes speak it:
- * every answer names the release this process was built with, and a contract
- * route refuses a request whose release its plane does not serve before
- * anything reads its bearer. Each plane serves its own range. A cluster's
- * probes send no release and are no contract route, so they are never refused.
- */
-
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import {
@@ -25,12 +17,10 @@ import {
   type WorkerContractRange,
 } from "../../interpreter/workerPlane.ts";
 
-/** Every feature in the roster, each of which this plane implements. */
 const workerContractNamedFeatures = workerContractFeaturesText(
   Object.keys(workerContractFeatures) as WorkerContractFeature[],
 );
 
-/** Names this plane's release and its features on every answer `app` gives, the framework's own refusals and failures included. */
 export function workerContractNamed(app: FastifyInstance): void {
   app.addHook("onRequest", async (_request, reply) => {
     reply.header(workerContractHeader, workerContractRelease);
@@ -38,7 +28,6 @@ export function workerContractNamed(app: FastifyInstance): void {
   });
 }
 
-/** The text of a header a request sends, a header sent more than once joined by `, `. */
 function workerContractOfferedText(
   request: FastifyRequest,
   header: string,
@@ -47,14 +36,12 @@ function workerContractOfferedText(
   return Array.isArray(offered) ? offered.join(", ") : offered;
 }
 
-/** The release a request names, a header sent more than once joined into text no release matches. */
 export function workerContractOffered(
   request: FastifyRequest,
 ): string | undefined {
   return workerContractOfferedText(request, workerContractHeader);
 }
 
-/** What a request offered: the release it names and the features it lists. */
 export function workerContractPeer(
   request: FastifyRequest,
 ): WorkerContractPeer {
@@ -66,7 +53,6 @@ export function workerContractPeer(
   };
 }
 
-/** A contract route's first hook on a plane serving `range`, answering the refusal where the request's release is outside it. */
 export function workerContractChecked(
   range: WorkerContractRange,
 ): (

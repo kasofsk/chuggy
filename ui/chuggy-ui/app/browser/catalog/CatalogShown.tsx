@@ -1,12 +1,3 @@
-/**
- * One catalog as the Catalog page draws it, whichever version it is: its
- * entries grouped and listed, and the chosen one beside them with what it
- * says, what it names and is named by, and what it is written as.
- *
- * Every link keeps the rest of the address it was drawn under, so an entry
- * chosen in the repository's head stays in the head.
- */
-
 import { useParams } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 import { createContext, useContext } from "react";
@@ -46,7 +37,6 @@ export function useCatalogPartition(): PartitionIdentity {
   return { tenant: params.tenant, project: params.project };
 }
 
-/** A link to this page drawing a choice, which keeps the reader's place in the list. */
 export function CatalogLink(props: {
   readonly query: CatalogQuery;
   readonly children: ReactNode;
@@ -78,8 +68,6 @@ export function CatalogBadges(props: {
   );
 }
 
-/** What the reader has typed into the catalog's search, which every list on
- * the page narrows to. */
 const catalogSearchContext = createContext("");
 
 export const CatalogSearchProvider = catalogSearchContext.Provider;
@@ -88,7 +76,6 @@ export function useCatalogSearch(): string {
   return useContext(catalogSearchContext);
 }
 
-/** The address a row of this page links to, which keeps the reader's place in the list. */
 export function useCatalogRowLink(): (query: CatalogQuery) => LinkOptions {
   const partition = useCatalogPartition();
   return (query) => ({
@@ -101,8 +88,6 @@ export function useCatalogRowLink(): (query: CatalogQuery) => LinkOptions {
 
 const catalogSkeletonRowsCount = 3;
 
-/** Rows standing where a read's rows will be, until they are read: compact
- * where they stand for a version's entries. */
 export function CatalogSkeleton(props: {
   readonly compact?: boolean;
 }): ReactNode {
@@ -119,9 +104,6 @@ export function CatalogSkeleton(props: {
   );
 }
 
-/** A group's name over its rows, and how many it lists: entries, unless
- * the group is the configurations. A version's entries are compact rows, as
- * a list beside the entry it opens is. */
 export function CatalogGroup(props: {
   readonly title: Copy;
   readonly level: 2 | 3;
@@ -155,7 +137,6 @@ export function CatalogGroup(props: {
   );
 }
 
-/** The line that stands for a list the search left empty. */
 export function CatalogSearchNone(): ReactNode {
   const text = useCopyText();
   return (
@@ -163,8 +144,6 @@ export function CatalogSearchNone(): ReactNode {
   );
 }
 
-/** What a row says of what an entry is and where it is from: what tells one
- * entry from the next first, since a row cuts its meta at its end. */
 export function CatalogRowMeta(props: {
   readonly repository: string | undefined;
   readonly said: string;
@@ -185,8 +164,6 @@ export function CatalogRowMeta(props: {
   );
 }
 
-/** One version's entries. Its rows name no repository: the head names the
- * one the version was read from. */
 function CatalogList(props: {
   readonly base: CatalogQuery;
   readonly entries: CatalogEntries;
@@ -321,8 +298,6 @@ function CatalogDetail(props: {
   );
 }
 
-/** An address naming an entry this catalog does not hold, the name drawn as
- * the code it is wherever the line places it. */
 function CatalogEntryAbsent(props: { readonly entry: string }): ReactNode {
   const text = useCopyText();
   const [before, after] = text({
@@ -338,10 +313,8 @@ function CatalogEntryAbsent(props: { readonly entry: string }): ReactNode {
   );
 }
 
-/** What stands in the line for the entry's name until it is drawn as code. */
 const catalogEntryAbsentMark = "\u0000";
 
-/** One version as a catalog: its entries listed, and the chosen one beside them. */
 export function CatalogShown(props: {
   readonly base: CatalogQuery;
   readonly canonical: string;

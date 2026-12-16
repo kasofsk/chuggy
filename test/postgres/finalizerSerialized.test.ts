@@ -1,14 +1,3 @@
-/**
- * The claim rule against a real PostgreSQL: a Serialized ticket's finalization
- * is drawn only while its ticket holds its reference, and a request left behind
- * is left exactly as it was — still open, never claimed, never held.
- *
- * THE SECOND TICKET OF A PROJECT IS WRITTEN BY HAND. The harness drives one
- * ticket through the writer, and the rule is about two on one reference, so the
- * sibling's definition, projection and request are rows a case places directly;
- * what is under test is the claim, which reads those rows and no decision.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -59,7 +48,6 @@ after(async () => {
   await rig.close();
 });
 
-/** A second ticket beside `project`'s, written by hand. */
 function sibling(
   project: FinalizerProject,
   label: string,
@@ -68,7 +56,6 @@ function sibling(
   return finalizerSibling(rig, project, label, how);
 }
 
-/** The requests of `projects` one draw returns, which is everything the installation has open. */
 async function drawn(
   projects: readonly FinalizerProject[],
   label: string,
@@ -88,7 +75,6 @@ async function drawn(
   );
 }
 
-/** Whether a draw returned the request of `project`. */
 function includes(
   claims: readonly FinalizationClaim[],
   project: FinalizerProject,
@@ -96,7 +82,6 @@ function includes(
   return claims.some((claim) => claim.request === project.request);
 }
 
-/** What a request row says about being held and being held up. */
 async function untouched(project: FinalizerProject): Promise<boolean> {
   const [row] = await rig.harness.query(
     `SELECT state, claim_owner, claim_generation::text AS claim_generation,
@@ -113,7 +98,6 @@ async function untouched(project: FinalizerProject): Promise<boolean> {
   );
 }
 
-/** The phase the projection holds one ticket of `project`'s partition in. */
 async function phaseOf(
   project: FinalizerProject,
   ticket: number,
@@ -125,7 +109,6 @@ async function phaseOf(
   return row?.["phase"];
 }
 
-/** A project whose real ticket is Serialized, entering first, after `reworks` evaluation reworks. */
 async function serialized(
   label: string,
   reworks = 0,
@@ -239,7 +222,6 @@ test("two references are queued apart", async () => {
   assert.equal(includes(claims, second), true);
 });
 
-/** A project whose real ticket is Serialized and merges a proposal from a branch of its own, into `target` or the default. */
 async function proposing(
   label: string,
   target?: string,
@@ -358,7 +340,6 @@ test("a re-check in flight holds the reference ahead of an earlier entry", async
   assert.equal(await untouched(first), true);
 });
 
-/** A `Restack` failure over one ticket ahead, at a commit of the harness's. */
 function restacked(over: FinalizerProject) {
   const commit = finalizerCommit();
   return {
@@ -598,7 +579,6 @@ test("a rework before the re-check's request does not end the re-check", async (
   assert.equal(await untouched(waiting), true);
 });
 
-/** A Serialized ticket sent back to re-check because the target moved, with a sibling that entered after its first request waiting on the reference. */
 async function rechecked(label: string): Promise<{
   project: FinalizerProject;
   waiting: FinalizerProject;
@@ -625,7 +605,6 @@ async function rechecked(label: string): Promise<{
   return { project, waiting, memory: sent.memory };
 }
 
-/** Reports a re-checked ticket's work and then its evaluation, each as its verdict. */
 async function reported(
   project: FinalizerProject,
   memory: ProjectMemory,
@@ -739,7 +718,6 @@ test("a ticket sent back by a merge conflict loses its place", async () => {
   );
 });
 
-/** The failure each attempt of `project`'s ticket recorded, and whether it named a conflict manifest. */
 async function attemptsOf(
   project: FinalizerProject,
 ): Promise<readonly (readonly [unknown, boolean])[]> {
@@ -754,11 +732,6 @@ async function attemptsOf(
   ]);
 }
 
-/**
- * A holder with no stack, landing as `landing`, whose worker changed
- * `worker.txt`, and a Serialized ticket ranked after it waiting on the
- * reference; the default branch then moves by a commit changing `path`.
- */
 async function movedHolder(
   label: string,
   landing: "Serialized" | "Stacked",

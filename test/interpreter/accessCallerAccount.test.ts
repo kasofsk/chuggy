@@ -1,9 +1,3 @@
-/**
- * The caller's own account over a directory held in memory: the caller's own
- * email and login and nobody else's, the directory's fields absent where it
- * holds none or there is no directory, and an outage thrown as a list's is.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -23,7 +17,6 @@ import {
 const una = directorySubject(1);
 const other = directorySubject(2);
 
-/** A directory answering every subject asked from `accounts`, recording each question, or failing each where `unavailable`. */
 function directoryOf(accounts: readonly AccessAccount[], unavailable = false) {
   const asked: (readonly string[])[] = [];
   const refused = () => Promise.reject(new Error("not asked of this read"));

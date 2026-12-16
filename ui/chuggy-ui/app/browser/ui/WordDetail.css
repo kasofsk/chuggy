@@ -1,6 +1,3 @@
-/* WordDetail: the detail after its word, quieter, and wrapping anywhere; one
-   of more than one line is a block of its own, its lines kept. */
-
 @layer ui {
   .word-detail {
     color: var(--ink-3);

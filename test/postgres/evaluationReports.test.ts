@@ -1,10 +1,3 @@
-/**
- * Whether the scheduler's own role can run the prior-work read, asked of the
- * server by running it. A table the deployment revoked reads exactly like a
- * query that parses, so this drives the adapter on a scheduler-role pool over
- * rows a real registration, placement and report left behind.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -42,7 +35,6 @@ after(async () => {
   await rig.close();
 });
 
-/** The execution one admitted registration names, with an attempt open on it. */
 async function admittedAttempt(
   project: SchedulerProject,
 ): Promise<PhysicalAttempt> {
@@ -54,7 +46,6 @@ async function admittedAttempt(
   return openedAttempt(project, admitted.execution);
 }
 
-/** A worker's report sealed by the acceptance a real ingress applies, summary and all. */
 function reportingManifest(
   attempt: PhysicalAttempt,
   report: string,
@@ -85,7 +76,6 @@ function reportingManifest(
   return { ...attempt, manifest: accepted.manifest };
 }
 
-/** Pins one settled manifest into the bundle the project's spawn request consumes. */
 async function bundlePins(
   project: SchedulerProject,
   manifest: string,
@@ -145,14 +135,6 @@ test("the scheduler role reads the work reports its execution's bundle pinned", 
   );
 });
 
-/**
- * A further spawn request on the project's ticket, declaring the named tasks
- * after the ones already spawned: the row the writer leaves when a stage or a
- * rework is spawned, written by the case because no writer runs here. A work
- * task's own number is the cycle it names; an evaluation names the cycle whose
- * result it judges, which is what the completion boundary reads its context
- * off.
- */
 async function furtherSpawn(
   project: SchedulerProject,
   kind: "SpawnWork" | "SpawnEvaluation",
@@ -203,7 +185,6 @@ async function furtherSpawn(
   return request;
 }
 
-/** Registers one spawn request's executions through the real store. */
 async function registered(
   project: SchedulerProject,
   request: string,
@@ -222,7 +203,6 @@ async function registered(
   assert.equal(outcome.registered, "Registered");
 }
 
-/** Opens an attempt on one already admitted execution. */
 async function openedAttempt(
   project: SchedulerProject,
   execution: PhysicalAttempt["execution"],
@@ -240,7 +220,6 @@ async function openedAttempt(
   return opened.attempt;
 }
 
-/** Admits the next execution, opens its attempt and settles it with this report. */
 async function settled(
   project: SchedulerProject,
   report: string,

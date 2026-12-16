@@ -1,24 +1,3 @@
-/**
- * What every case in this directory needs of a real Ory Keto: the ports over
- * its read API, the writer over its write API, and objects no other case is
- * using.
- *
- * THERE IS NO FAKE HERE AND THAT IS THE POINT. The model decides what `read`
- * follows from, the server decides what a missing relation answers, and both
- * are claims about the authority rather than about the adapter. A double would
- * answer them by agreeing with the encoding this tree already believes.
- *
- * OBJECTS ARE UNIQUE PER CASE rather than the server being fresh per case. The
- * gate's container holds its tuples in memory and is reused between runs, so a
- * case that assumed an empty server would pass once and then answer for
- * whatever the run before it wrote.
- *
- * THE SITE IS THE EXCEPTION, because it is one object and every case shares it.
- * No case assumes it holds nothing or asserts that it did not change; its
- * default is written only where it is missing, and a case that makes someone
- * its administrator uses a principal of its own and removes the grant itself.
- */
-
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
@@ -62,10 +41,8 @@ import type { Partition } from "../../src/interpreter/projectStore.ts";
 export const ketoHarnessReadUrlVar = "CHUG_KETO_READ_URL";
 export const ketoHarnessWriteUrlVar = "CHUG_KETO_WRITE_URL";
 
-/** The issuer every principal in this directory is derived from. */
 export const ketoHarnessIssuer = "https://accounts.keto.test";
 
-/** One of the two URLs, or a failure saying which gate supplies it. */
 function ketoHarnessUrl(variable: string): string {
   const url = process.env[variable];
   if (url === undefined || url === "")
@@ -83,19 +60,16 @@ export function ketoHarnessWriteUrl(): string {
   return ketoHarnessUrl(ketoHarnessWriteUrlVar);
 }
 
-/** The port as a deployment composes it, over the gate's own authority. */
 export function ketoHarnessAccess(): ProjectAccess {
   return ketoHarnessAccessAt(ketoHarnessReadUrl());
 }
 
-/** The same port over some other read URL, for the case about one that is not there. */
 export function ketoHarnessAccessAt(readUrl: string): ProjectAccess {
   return ketoProjectAccess(
     checkedProjectAccessSettings({ readUrl, requestTimeoutMs: 2_000 }),
   );
 }
 
-/** The tenant claims a creation asks, over the same read API. */
 export function ketoHarnessClaims(): TenantClaims {
   return ketoTenantClaims(
     checkedProjectAccessSettings({
@@ -105,7 +79,6 @@ export function ketoHarnessClaims(): TenantClaims {
   );
 }
 
-/** The listing the access plane reads holders with, over the same read API. */
 export function ketoHarnessTuples(): AccessTupleReader {
   return ketoAccessTuples(
     checkedProjectAccessSettings({
@@ -115,7 +88,6 @@ export function ketoHarnessTuples(): AccessTupleReader {
   );
 }
 
-/** Readiness as a root composes it, over a read URL a case chooses. */
 export function ketoHarnessReadinessAt(readUrl: string): {
   ready(): Promise<boolean>;
 } {
@@ -124,14 +96,12 @@ export function ketoHarnessReadinessAt(readUrl: string): {
   );
 }
 
-/** The writer as the provisioning command composes it, over the same authority. */
 export function ketoHarnessGrants(): ProjectGrantWriter {
   return ketoProjectGrants(
     checkedProjectGrantSettings({ writeUrl: ketoHarnessWriteUrl() }),
   );
 }
 
-/** The erasure deletion composes, over the same authority. */
 export function ketoHarnessErasure(): AccessErasure {
   return ketoAccessErasure(
     checkedProjectAccessSettings({
@@ -142,11 +112,6 @@ export function ketoHarnessErasure(): AccessErasure {
   );
 }
 
-/**
- * A tenant and project pair no other case addresses. Both carry a `/` because
- * the object encoding has to be injective over text that may contain any
- * separator, and a fixture without one would never exercise that.
- */
 export function ketoHarnessPartition(label: string): Partition {
   const suffix = randomUUID();
   return {
@@ -155,10 +120,6 @@ export function ketoHarnessPartition(label: string): Partition {
   };
 }
 
-/**
- * The project kinds a person's role gives. The roster's other kinds are asked
- * of relations saying who may grant, which no role is.
- */
 export const ketoHarnessRoleKinds: readonly ProjectAccessKind[] = [
   "Read",
   "Mutate",
@@ -173,7 +134,6 @@ export const ketoHarnessRoleKinds: readonly ProjectAccessKind[] = [
   "Administer",
 ];
 
-/** Whether the authority already holds one tuple, asked by the listing that names it whole. */
 async function ketoHarnessHeld(grant: ProjectGrant): Promise<boolean> {
   const url = new URL("relation-tuples", ketoHarnessReadUrl());
   url.searchParams.set("namespace", grant.namespace);
@@ -199,19 +159,16 @@ async function ketoHarnessHeld(grant: ProjectGrant): Promise<boolean> {
   return listed.relation_tuples.length > 0;
 }
 
-/** The site's default tuples, written where the shared site does not hold them already. */
 export async function ketoHarnessSiteDefaults(): Promise<void> {
   const grants = ketoHarnessGrants();
   for (const grant of siteAuthorityDefaults())
     if (!(await ketoHarnessHeld(grant))) await grants.write(grant);
 }
 
-/** A principal no other case or run names. */
 export function ketoHarnessSomeone(label: string): Principal {
   return oidcPrincipal(ketoHarnessIssuer, `${label}-${randomUUID()}`);
 }
 
-/** The tenant kinds a person's role gives, which every other tenant kind is not. */
 const ketoHarnessTenantRoleKinds: readonly TenantAccessKind[] = [
   "AdministerTenant",
   "ExecuteHosted",
@@ -219,7 +176,6 @@ const ketoHarnessTenantRoleKinds: readonly TenantAccessKind[] = [
   "OpenUnscopedChat",
 ];
 
-/** The kinds asked of a relation saying who may grant or manage, at each level. */
 export interface KetoHarnessAuthority {
   readonly site: readonly SiteAccessKind[];
   readonly tenant: readonly TenantAccessKind[];
@@ -232,7 +188,6 @@ export const ketoHarnessHeldNothing: KetoHarnessAuthority = {
   project: [],
 };
 
-/** Every project kind asked of a relation saying who may grant or manage. */
 export const ketoHarnessProjectAuthorities: readonly ProjectAccessKind[] = [
   "GrantProjectAdmin",
   "GrantDeveloper",
@@ -241,7 +196,6 @@ export const ketoHarnessProjectAuthorities: readonly ProjectAccessKind[] = [
   "ManageProjectAuthorities",
 ];
 
-/** Every authority kind the principal holds on the site, the partition's tenant and the partition. */
 export async function ketoHarnessAuthorityHeld(
   principal: Principal,
   partition: Partition,
@@ -269,7 +223,6 @@ export async function ketoHarnessAuthorityHeld(
   return { site, tenant, project };
 }
 
-/** One person as the site's administrator. */
 export function ketoHarnessSiteAdministratorGrant(
   principal: Principal,
 ): ProjectGrant {
@@ -281,7 +234,6 @@ export function ketoHarnessSiteAdministratorGrant(
   };
 }
 
-/** Runs a case with a site administrator of its own, removed however the case ends. */
 export async function ketoHarnessWithSiteAdministrator(
   run: (administrator: Principal) => Promise<void>,
 ): Promise<void> {
@@ -295,7 +247,6 @@ export async function ketoHarnessWithSiteAdministrator(
   }
 }
 
-/** One person holding the site's `tenant_creators` directly. */
 export function ketoHarnessTenantCreatorGrant(
   principal: Principal,
 ): ProjectGrant {
@@ -307,7 +258,6 @@ export function ketoHarnessTenantCreatorGrant(
   };
 }
 
-/** Runs `run` with `principal` permitted `CreateTenant`, taken back however it ends. */
 export async function ketoHarnessAsTenantCreator<Answer>(
   principal: Principal,
   run: () => Promise<Answer>,
@@ -323,13 +273,11 @@ export async function ketoHarnessAsTenantCreator<Answer>(
 
 const ketoHarnessExecute = promisify(execFile);
 
-/** What an administrative command answered: its exit code and its standard output, or its error output where it failed. */
 export interface KetoHarnessCommandRun {
   readonly code: number;
   readonly output: string;
 }
 
-/** One administrative root, run as a process with the authority's URLs and issuer and the variables a case exports. */
 export async function ketoHarnessCommand(
   root: string,
   environment: Readonly<Record<string, string>>,

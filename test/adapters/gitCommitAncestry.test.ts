@@ -1,16 +1,3 @@
-/**
- * The commit ancestry adapter against real repositories: a remote that serves a
- * pack whole, one that stalls part-way through it, askers that overlap, and a
- * scratch whose objects stop being readable under the refs that name them.
- * What an asker is answered once a bound has passed is
- * `test/adapters/gitCommitAncestryBounds.test.ts`'s.
- *
- * A WAIT PASSES BY A CLOCK THE SUITE MOVES. A case in which a fetch fails and
- * another is then to be begun, or not, hands the adapter a clock and moves it
- * by hand, so what a wait held back is read off the fetches counted and never
- * off time that went by.
- */
-
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -64,7 +51,6 @@ import {
   fixtureUntil,
 } from "./gitCommitAncestryFixture.ts";
 
-/** Writes one commit of the seed into the scratch as an object alone, without what it descends from. */
 function fixtureAlone(fixture: Fixture, commit: GitObjectId): void {
   execFileSync(
     "git",
@@ -89,11 +75,6 @@ function fixtureAlone(fixture: Fixture, commit: GitObjectId): void {
   );
 }
 
-/**
- * Leaves the scratch as a long-lived one comes to be, the first tip's history
- * in one pack and a newer tip arrived loose over it, and answers that newer
- * tip.
- */
 async function fixtureAged(
   fixture: Fixture,
   port: CommitAncestryPort,
@@ -108,7 +89,6 @@ async function fixtureAged(
   return newer;
 }
 
-/** The one pack an aged scratch keeps its older history in: its directory and the files of it by their endings. */
 function fixturePack(fixture: Fixture): {
   readonly directory: string;
   readonly ending: (ending: string) => string;
@@ -126,7 +106,6 @@ function fixturePack(fixture: Fixture): {
   };
 }
 
-/** The ways an aged scratch's packed history stops being readable while its refs stand, each returning what undoes it. */
 const fixtureFaults: Readonly<
   Record<string, (fixture: Fixture) => () => void>
 > = {
@@ -161,11 +140,6 @@ const fixtureFaults: Readonly<
   },
 };
 
-/**
- * A credential source that counts how often it was asked, which is once for
- * each fetch begun. It refuses every repository a credential, the first ask
- * answered instead with what a test hands it.
- */
 function fixtureCounted(first?: Promise<CredentialResolved>): {
   readonly credentials: RepositoryCredentialPort;
   readonly asked: () => number;
@@ -183,7 +157,6 @@ function fixtureCounted(first?: Promise<CredentialResolved>): {
   };
 }
 
-/** The wait a port naming none gives a tip whose fetch failed, as its clock counts it. */
 const fixtureRefetchWaitMs = gitCommitAncestryDefaults.refetchWaitSecs * 1000;
 
 test("a commit the tip descends from is an ancestor", async (t) => {
@@ -851,7 +824,6 @@ test("a tip already held is answered while another tip of its repository is bein
   assert.equal(await slowed, "Ancestor");
 });
 
-/** A question about the fixture's tip in a repository that is not there until `fixtureLaterComes` has made it. */
 function fixtureLater(fixture: Fixture): CommitAncestryQuestion {
   return fixtureQuestion(
     fixture,
@@ -892,12 +864,6 @@ test("a tip whose fetch failed is asked of no remote and no credential source un
   assert.deepEqual([counted.asked(), fixtureServed(fixture)], [2, 1]);
 });
 
-/**
- * Waits for the one fetch a port may run at once to have ended, by asking about
- * a second repository until that one is fetched in its turn. An ask about the
- * tip in flight would wait on the fetch and be told its end, which a case about
- * a fetch nobody is waiting on cannot have.
- */
 function fixtureTurnGivenBack(
   port: CommitAncestryPort,
   twin: CommitAncestryQuestion,

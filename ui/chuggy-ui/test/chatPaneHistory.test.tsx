@@ -1,11 +1,3 @@
-/**
- * The history the reader's own chat offers: which threads, in what order, and
- * what choosing one hands back.
- *
- * It is the whole of what the Threads page used to be, so the cases that page
- * carried about ordering are here instead.
- */
-
 import {
   cleanup,
   fireEvent,
@@ -64,9 +56,6 @@ async function historyOpened(
   await screen.findByRole("menu");
 }
 
-/** The reader's own threads lead, a divider stands between them and everyone
- * else's, and within each part an open thread comes before a closed one
- * whatever order the server answered in. */
 test("the reader's own threads come first, divided from everyone else's", async () => {
   await historyOpened(vi.fn(), [
     threadEntry({ session: "ended", title: "ended", state: "Closed" }),
@@ -98,8 +87,6 @@ test("no divider is drawn where only one part has threads", async () => {
   expect(screen.queryByRole("separator")).toBeNull();
 });
 
-/** Each part is headed so a reader can tell whose threads they are looking
- * at, whether or not both parts are present. */
 test("both headings are drawn where both parts have threads", async () => {
   await historyOpened(vi.fn());
   expect(screen.getByText("Yours")).toBeDefined();
@@ -124,8 +111,6 @@ test("only the present part's heading is drawn where the reader has only everyon
   expect(screen.getByText("Everyone else's")).toBeDefined();
 });
 
-/** A heading is not a row: it carries neither role the menu's rows are read
- * by, so it never appears in the sequence the first test asserts. */
 test("a heading carries neither role a row or a divider is read by", async () => {
   await historyOpened(vi.fn());
   const heading = screen.getByText("Yours");
@@ -148,9 +133,6 @@ test("choosing a thread hands its session back", async () => {
   expect(onChoose).toHaveBeenCalledWith(threadOtherSession);
 });
 
-/** Hiding used to take a thread off the reader's own rail, but the rail is
- * gone and nothing sets the field any more — so a thread hidden before this
- * change is still one the reader can reach. */
 test("a hidden thread is offered like any other", async () => {
   await historyOpened(vi.fn(), [
     ...threads,
@@ -160,8 +142,6 @@ test("a hidden thread is offered like any other", async () => {
   expect(row.textContent).toContain("hidden");
 });
 
-/** A row says whether its thread still takes messages and when it last moved,
- * so a reader can tell a live thread from one that ended without opening it. */
 test("each row names its standing and how long ago it moved", async () => {
   await historyOpened(vi.fn(), [
     threadEntry({ session: threadMineSession, mine: true, title: "live" }),
@@ -177,9 +157,6 @@ test("each row names its standing and how long ago it moved", async () => {
   ).toBeDefined();
 });
 
-/** A standing is the wire's code, so each is drawn in its own label; a thread
- * not yet titled is a new chat, and one whose instant does not read says no
- * age rather than an empty one. */
 test("an orphaned, untitled row is named by its standing's label, as a new chat, and with no age it cannot read", async () => {
   await historyOpened(vi.fn(), [
     threadEntry({ session: "left", state: "Orphaned" }),
@@ -195,8 +172,6 @@ test("an orphaned, untitled row is named by its standing's label, as a new chat,
   ).toBeDefined();
 });
 
-/** Under the pseudo wording every word the history says is the catalog's and
- * altered, and a thread's title, which is data, is drawn as it was typed. */
 test("under the pseudo wording the history's words are altered and a title is not", async () => {
   render(
     <CatalogProvider wording="en-x-pseudo">
@@ -272,9 +247,6 @@ test("a listing with nothing to offer says so in its menu", async () => {
   expect(await screen.findByText("No chats yet")).toBeDefined();
 });
 
-/** The trigger's hidden name is also the tooltip a pointer or a keyboard focus
- * reveals, so a reader who does not use a screen reader learns what History
- * means before ever opening the menu. */
 test("the History trigger names itself again as a tooltip on focus", async () => {
   renderCopied(
     <ChatPaneHistory

@@ -1,16 +1,3 @@
-/**
- * A roster with a box above it that narrows it: the query is held here, the
- * rows it keeps are drawn by the caller, and a query keeping none of them is
- * one retired line rather than an empty list.
- *
- * Rows are kept by the text the caller says each one draws, and nothing else.
- * The box takes the caret when it mounts and shows its label until something
- * is typed. In a parent of bounded height the roster gives way and its rows
- * scroll under the box, so the box stays in view however long the roster is;
- * their scroller is inset as the dialog's is so a focused row's ring is not
- * clipped.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 

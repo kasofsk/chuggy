@@ -1,8 +1,3 @@
-/**
- * A SpiceDB client that records every request and answers what a case hands
- * it, and the widest IDs each kind fits in.
- */
-
 import { v1 } from "@authzed/authzed-node";
 
 import type { SpicedbClient } from "../../src/adapters/spicedb/client.ts";
@@ -23,7 +18,6 @@ import {
 } from "../../src/interpreter/projectStore.ts";
 import { nativeHttpPathSegmentCharsMax } from "../../src/contract/http.ts";
 
-/** What one recording client was asked, by call, in order. */
 export interface SpicedbRecorded {
   readonly checks: v1.CheckPermissionRequest[];
   readonly writes: v1.WriteRelationshipsRequest[];
@@ -35,31 +29,25 @@ export interface SpicedbRecorded {
   readonly schemaReads: v1.ReadSchemaRequest[];
 }
 
-/** Every call a recording client answers, each of which a case may fail alone. */
 export type SpicedbCall = Exclude<keyof SpicedbClient, "close">;
 
-/** How a recording client answers each call; one a case leaves out answers empty. */
 export interface SpicedbAnswers {
   readonly permissionship?: v1.CheckPermissionResponse_Permissionship;
   readonly read?: (
     request: v1.ReadRelationshipsRequest,
   ) => readonly v1.ReadRelationshipsResponse[];
   readonly diffs?: readonly v1.ReflectionSchemaDiff[];
-  /** The differences each `DiffSchema` answers in turn, `diffs` answering every one past them. */
   readonly diffsInTurn?: readonly (readonly v1.ReflectionSchemaDiff[])[];
   readonly reflection?: v1.ReflectSchemaResponse;
   readonly failure?: Error;
-  /** A failure of one call alone, `failure` failing every call it leaves out. */
   readonly failures?: Partial<Record<SpicedbCall, Error>>;
 }
 
-/** How a recording client settles one call: its failure where a case names one, else its answer. */
 type SpicedbAnswered = <Answer>(
   call: SpicedbCall,
   answer: Answer,
 ) => Promise<Answer>;
 
-/** The schema calls of a recording client. */
 function spicedbRecordingSchema(
   answers: SpicedbAnswers,
   recorded: SpicedbRecorded,
@@ -155,7 +143,6 @@ export function spicedbRecordingClient(answers: SpicedbAnswers = {}): {
   };
 }
 
-/** One listed relationship, as SpiceDB answers it. */
 export function spicedbListed(
   relationship: v1.Relationship,
   cursor = "cursor",
@@ -169,10 +156,6 @@ export function spicedbListed(
 const spicedbFixtureBytes = (text: string): number =>
   Buffer.byteLength(text, "utf8");
 
-/**
- * `seed` grown by each filler in turn while `made` of it
- * still fits an ID and `fits` admits it, so the result is as wide as both let it be.
- */
 function spicedbFixtureWidest(
   fillers: readonly string[],
   seed: string,
@@ -195,7 +178,6 @@ function spicedbFixtureWidest(
 
 const spicedbFixtureCodePoints = (text: string): number => [...text].length;
 
-/** The widest principal an ID fits, its issuer carrying separators and its subject non-ASCII. */
 export function spicedbWidestPrincipal(): Principal {
   const issuer = "https://issuer.test/a:b";
   const subject = spicedbFixtureWidest(
@@ -209,13 +191,11 @@ export function spicedbWidestPrincipal(): Principal {
   return oidcPrincipal(issuer, subject);
 }
 
-/** A segment is bounded in UTF-16 units, so the three-byte character is the widest per unit. */
 const spicedbFixtureSegmentFillers = ["€", "x"];
 
 const spicedbFixtureSegmentFits = (grown: string): boolean =>
   grown.length <= nativeHttpPathSegmentCharsMax;
 
-/** The widest tenant whose object an ID fits. */
 export function spicedbWidestTenant(): string {
   return spicedbFixtureWidest(
     spicedbFixtureSegmentFillers,
@@ -225,7 +205,6 @@ export function spicedbWidestTenant(): string {
   );
 }
 
-/** A partition whose object an ID just fits, its tenant and project each carrying separators and non-ASCII. */
 export function spicedbWidestPartition(): Partition {
   const tenant = asTenantId("ä/:3");
   const project = spicedbFixtureWidest(
@@ -237,7 +216,6 @@ export function spicedbWidestPartition(): Partition {
   return { tenant, project: asProjectId(project) };
 }
 
-/** Text of exactly `bytes` UTF-8 bytes, non-ASCII where it can be. */
 export function spicedbTextOfBytes(bytes: number): string {
   return "€".repeat(Math.floor(bytes / 3)) + "x".repeat(bytes % 3);
 }

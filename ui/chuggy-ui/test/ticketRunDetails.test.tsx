@@ -31,7 +31,6 @@ afterEach(() => {
   portsClock.atMs = undefined;
 });
 
-/** Identities and instants as the rig's API answers them. */
 const execution = "execution-170132a7-b3b0-4ff0-8ce0-78622ff3c82b-1";
 const manifest = "manifest-fda15e5d-349f-43c2-8f2e-eae30042c8e6";
 const openedAt = "2026-10-01 15:32:48.356468+00";
@@ -81,7 +80,6 @@ function passed(
   };
 }
 
-/** The run's own page under Details. */
 async function details(served: RunPageServed): Promise<HTMLElement> {
   const drawn = await runPageDrawn(
     served,
@@ -92,7 +90,6 @@ async function details(served: RunPageServed): Promise<HTMLElement> {
   return body;
 }
 
-/** What Details says against one name. */
 function field(drawn: HTMLElement, name: string): string | null | undefined {
   return within(drawn).getByText(name, { selector: "dt" }).nextElementSibling
     ?.textContent;
@@ -143,7 +140,6 @@ test("a run its fabric opened again counts every attempt it took", async () => {
   expect(field(drawn, "Attempts")).toBe("2");
 });
 
-/** An attempt whose run's totals name the credential it ran on. */
 function runAttemptNamed(attempt: string, number: number, credential: string) {
   return runAttempt(attempt, {
     number,
@@ -178,7 +174,6 @@ test("a run's details name each credential its attempts ran on once, after its m
   ).toBeNull();
 });
 
-/** A run registered at midnight and opened at once, taken where a case says. */
 function registeredRun(over: Record<string, unknown>): RunPageServed {
   const summary = runSummary({
     execution,
@@ -193,7 +188,6 @@ function registeredRun(over: Record<string, unknown>): RunPageServed {
   };
 }
 
-/** What the run page's header says beside its name, part by part. */
 function metaSaid(): readonly (string | null)[] {
   const meta = document.querySelector(".ticket-run-meta");
   return [...(meta?.children ?? [])]
@@ -233,7 +227,6 @@ test("a run nothing has taken waits until now, and reads as waiting", async () =
   expect(metaSaid()[0]).toBe("Waiting 9m");
 });
 
-/** Cycle 2's check, settled on the passing verdict cycle 1's check earned. */
 function carriedRun(): RunPageServed {
   const evaluation = (task: number, cycle: number) =>
     runSummary({
@@ -325,10 +318,8 @@ test("a run an earlier verdict settled lists no wait among its details", async (
   expect(field(body, "Attempts")).toBe("1");
 });
 
-/** A diagnostic a worker uploads that no task output declares. */
 const undeclared = artifact(0, ".chuggy/lint-output.txt", 1234);
 
-/** An artifact declared under an `Image` output, as the result lists it. */
 const screenshot = {
   ...artifact(0, "artifacts/screenshot.png", 24),
   output: {
@@ -339,7 +330,6 @@ const screenshot = {
   },
 };
 
-/** The screenshot's row, its preview opened. */
 async function screenshotPreviewed(): Promise<HTMLElement> {
   const drawn = await details({
     ...passed([runAttempt("a1", { openedAt, endedAt })], [screenshot]),
@@ -402,7 +392,6 @@ test("an undeclared artifact other than the run's result keeps its row, with a q
   expect(note.className).not.toMatch(/panel-absent|tone-parked|tone-fail/u);
 });
 
-/** An artifact declared under an output a case names, with its preview opened. */
 async function previewed(
   path: string,
   renderer: string,

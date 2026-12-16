@@ -1,28 +1,3 @@
-/**
- * A stream server made of strings, for the client to be driven against.
- *
- * It answers a scripted list of openings, so a suite says what the server does
- * on the first connection and the second and reads what the client did about
- * it, or a function of how many came before, for a server whose answer moves
- * with something the suite drives; a body that never ends is how an abort is
- * observed, and `push` is how a suite sends a frame after the screen it is
- * testing has done something.
- *
- * A thread's live route is a second script beside the project's, told apart by
- * the address asked: a suite that scripts none has it answered as a thread that
- * is not there, which a client stops on without asking again.
- *
- * A server that cuts a stream is a read that fails: `cut` on an opening fails
- * the read after its last chunk, and `cutLive` fails the read that is waiting.
- * The clock moves only when the client sleeps, so `lastsMs` is how an opening
- * is said to have stayed open.
- *
- * A read's silence deadline never passes on its own, so a held body stays
- * open however long the suite takes; it passes at once for the read of an
- * opening that is `silent`, which never answers, and is counted in
- * `silencesMs`.
- */
-
 import type {
   StreamBody,
   StreamPorts,
@@ -33,42 +8,28 @@ export interface StreamOpening {
   readonly status: number;
   readonly chunks?: readonly string[];
   readonly hold?: boolean;
-  /** Whether the read after the last chunk fails, as a connection reset does. */
   readonly cut?: boolean;
-  /** How long the opening has been open by the time its chunks are read. */
   readonly lastsMs?: number;
-  /** The `retry-after` header the opening is answered with. */
   readonly retryAfter?: string;
-  /** Whether the read after the last chunk never answers, so the client's
-   * deadline for it is what passes. */
   readonly silent?: boolean;
 }
 
 export interface StreamServer {
   readonly ports: StreamPorts;
   readonly headersSeen: Record<string, string>[];
-  /** The address and headers of each open of a live route, in order. */
   readonly liveSeen: {
     readonly url: string;
     readonly headers: Record<string, string>;
   }[];
   readonly delaysMs: number[];
-  /** Each silence deadline that passed, in the order they did. */
   readonly silencesMs: number[];
   readonly aborts: number[];
-  /** Settles once a held body is waiting, so a suite aborts a real read. */
   readonly holding: Promise<void>;
-  /** One more frame down the connection that is open, whenever the suite says. */
   readonly push: (chunk: string) => void;
-  /** The same, down the live connection that is open. */
   readonly pushLive: (chunk: string) => void;
-  /** Ends the live connection that is open, as a server closing it does. */
   readonly closeLive: () => void;
-  /** Fails the read the live connection is waiting on, as a reset does. */
   readonly cutLive: () => void;
-  /** Ends the project connection that is open, as a server closing it does. */
   readonly close: () => void;
-  /** Fails the read the project connection is waiting on, as a reset does. */
   readonly cut: () => void;
 }
 
@@ -78,27 +39,22 @@ type StreamChunkRead =
 
 type StreamChunkWaiter = (read: StreamChunkRead | Error) => void;
 
-/** What a read rejects with when the connection under it is reset. */
 function streamCut(): Error {
   return new TypeError("network error");
 }
 
 const encoder = new TextEncoder();
 
-/** Which path a thread's live stream is asked on. */
 const liveRoutePattern = /\/threads\/[^/]+\/live$/u;
 
-/** What one open body needs of the route it is answered on. */
 interface StreamBodyRoute {
   readonly queued: string[];
   readonly opening: StreamOpening;
   readonly signal: AbortSignal;
   readonly aborts: number[];
   readonly held: () => void;
-  /** Called once the opening's chunks have all been read. */
   readonly drained: () => void;
   readonly waiting: (waiter: StreamChunkWaiter | undefined) => void;
-  /** Called by a read that will never answer, before its deadline is set. */
   readonly silenced: () => void;
 }
 
@@ -145,8 +101,6 @@ function bodyOf(route: StreamBodyRoute): StreamBody {
   };
 }
 
-/** One route's script: its openings answered in order, the status given once
- * they run out, and a way to send down whichever of them is open. */
 interface StreamRoute {
   readonly answered: (signal: AbortSignal) => StreamResponse;
   readonly push: (chunk: string) => void;
@@ -154,8 +108,6 @@ interface StreamRoute {
   readonly cut: () => void;
 }
 
-/** What a server answers each open with: a list in order, or a function of
- * how many opens came before this one. */
 export type StreamOpenings =
   readonly StreamOpening[] | ((opened: number) => StreamOpening);
 
@@ -200,8 +152,6 @@ function routeOf(
         retryAfter: opening.retryAfter,
       };
     },
-    /** Handed straight to a read that is waiting, and queued for the next one
-     * when none is. */
     push: (chunk) => {
       const waiter = pending;
       if (waiter === undefined) {
@@ -219,7 +169,6 @@ function routeOf(
   };
 }
 
-/** A deadline that passes only by being abandoned. */
 function streamDeadlineUnpassed(signal: AbortSignal): Promise<void> {
   return new Promise<void>((_resolve, reject) => {
     const abandoned = (): void => {
@@ -230,8 +179,6 @@ function streamDeadlineUnpassed(signal: AbortSignal): Promise<void> {
   });
 }
 
-/** The double's time: it moves when the client sleeps, when an opening has
- * lasted, and when a silent read's deadline passes. */
 interface StreamClock {
   readonly delaysMs: number[];
   readonly silencesMs: number[];
@@ -274,8 +221,6 @@ function streamClock(): StreamClock {
   };
 }
 
-/** The project route answers a session it no longer knows once its script runs
- * out, which is the one answer that stops a stream that persists. */
 export function streamServer(
   openings: StreamOpenings,
   bearer = "token",

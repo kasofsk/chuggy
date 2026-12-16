@@ -1,23 +1,3 @@
-/**
- * The project's placement setting: where its work, evaluation and threads run,
- * read and edited behind one Edit.
- *
- * A HOSTED ROUTE IS OFFERED ONLY WHERE THE API SAYS SO. The placement read
- * answers the routes this reader may choose, so the choice is drawn from that
- * list and never from the roster; a write the grant still refuses says so in
- * the section rather than retrying.
- *
- * EVERY SESSION WRITE NAMES `lead` AND `leadOffering` as read. The session
- * placement's write still takes them for older servers, and this one ignores
- * both.
- *
- * WHAT THE READER DID NOT MOVE IS WRITTEN AS LAST READ. A route they may not
- * choose is drawn as it stands rather than moved to one they may, and a save
- * writes only a placement one of whose kinds they moved, its other kind at the
- * newest read, so only a move made since that read is lost, until a write
- * carries the value it expects.
- */
-
 import { useParams } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -81,8 +61,6 @@ import type { SettingsSectionRefusal } from "../ui/SettingsSection.tsx";
 import { Table } from "../ui/Table.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 
-/** One kind's row: where it runs, what decided it, and, for a session on
- * runners, whether the runners it would run on are there. */
 interface PlacementRow {
   readonly kind: PlacementKind;
   readonly resolved: ExecutionPlacementResponse["work"];
@@ -176,7 +154,6 @@ function PlacementChoice(props: {
   );
 }
 
-/** The placement a save wrote before the one refused, which stands. */
 function PlacementLanded(props: { readonly landed: boolean }): ReactNode {
   const text = useCopyText();
   return props.landed ? (
@@ -188,18 +165,14 @@ function PlacementLanded(props: { readonly landed: boolean }): ReactNode {
   ) : null;
 }
 
-/** The kinds the section draws and edits; the draft's `lead` is neither. */
 type PlacementKind = keyof RunnersPlacementMoves;
 
-/** The label each kind is drawn under. */
 const placementKindLabels: Readonly<Record<PlacementKind, Copy>> = {
   work: { id: "runners-placement-work" },
   evaluation: { id: "runners-placement-evaluation" },
   thread: { id: "runners-placement-chat" },
 };
 
-/** The route kinds in the order the table draws them, each with which
- * placement's choices it is chosen from. */
 const placementEditorKinds = [
   ["work", "execution"],
   ["evaluation", "execution"],
@@ -236,18 +209,13 @@ function PlacementEditor(props: {
   );
 }
 
-/** A save's step: work and evaluation written, so a refusal of the session
- * placement after it leaves that one standing. */
 type PlacementSaveStep = "ExecutionWritten";
 
-/** One press of Save: what it writes, and where it reports its step. */
 interface PlacementSave {
   readonly writes: RunnersPlacementWrites;
   readonly progress: ConsoleWriteProgress<PlacementSaveStep>;
 }
 
-/** A written placement is the newest read of it, so a read still in flight,
- * which was asked before the write, is cancelled rather than let land over it. */
 async function placementHeld<T>(
   client: QueryClient,
   key: ProjectQueryKeyOf<T>,
@@ -257,12 +225,6 @@ async function placementHeld<T>(
   client.setQueryData(key, placement);
 }
 
-/**
- * The doors the section writes through: work and evaluation, then a thread,
- * with `lead` as read, once the first has landed, each only where the draft
- * moved it. The first is held as its newest read as soon as it lands, since it
- * stands whatever the second answers.
- */
 function placementWrite(
   partition: PartitionIdentity,
   text: CopyText,
@@ -304,8 +266,6 @@ function placementWrite(
   };
 }
 
-/** A save's refusal, parked where the grant refused it, beside what it wrote
- * before it was refused. */
 function usePlacementRefusal(
   saving: ConsoleWriting<PlacementSave, unknown>,
 ): SettingsSectionRefusal | undefined {

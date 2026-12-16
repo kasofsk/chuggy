@@ -1,9 +1,3 @@
-/**
- * The caller's own tenants over an authority held in memory: which tenants are
- * listed and with which roles, `administer` as the authority answers it, and
- * the bounds an answer is read under.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -41,7 +35,6 @@ import {
 
 const alice = accessFixturePrincipal("alice");
 
-/** `subject` holding `relation` on `tenant`. */
 function heldBy(
   subject: string,
   tenant: string,
@@ -61,7 +54,6 @@ async function written(grants: readonly ProjectGrant[]): Promise<AccessMemory> {
   return memory;
 }
 
-/** Alice's tenants as she is answered them over `memory`. */
 function listed(
   memory: AccessMemory,
   bounds: AccessPlaneBounds = accessPlaneBoundsDefault,

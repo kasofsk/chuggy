@@ -15,7 +15,6 @@ const partition = {
   project: asProjectId("project"),
 };
 
-/** A git merge onto one reference, ordered under `policy`. */
 function gitMerge(
   policy: "Direct" | "Serialized" | "Stacked",
   mode: "Push" | "PullRequestMerge" = "Push",
@@ -23,7 +22,6 @@ function gitMerge(
   return { kind: "GitMerge", mode, policy };
 }
 
-/** A Serialized ticket finalizing on `main` of one repository, ranked at `rank`. */
 function candidate(
   ticket: number,
   rank: number | undefined,

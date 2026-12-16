@@ -1,13 +1,3 @@
-/**
- * The ledger's fold: `ledgerStep` and `evolveLedgers` in `model/domain.qnt`.
- *
- * ONE PURE FOLD OF (TICKET BEFORE, EVENT, LEDGER BEFORE). It reads the ticket
- * after the event through `evolve` itself, applied to a graph holding that
- * ticket alone, so it restates none of `evolve`'s guards: an event `evolve`
- * leaves a ticket alone under moves its ledger nowhere either. Whatever folds
- * `evolve` over a history folds this beside it over the same rows.
- */
-
 import type {
   EvaluationInstance,
   Ticket,
@@ -21,19 +11,15 @@ import { asTicketId } from "./ids.ts";
 import { applyEvaluationReport, emptyLedger, heldInstances } from "./ticket.ts";
 import { ticketAt } from "./ticketGraph.ts";
 
-/** Every ticket's ledger, keyed as the graph is. */
 export type Ledgers = ReadonlyMap<number, TicketLedger>;
 
-/** No ticket, no ledger. */
 export const genesisLedgers: Ledgers = new Map();
 
-/** One ticket under one event, as `evolve` moves it. */
 export function ticketAfter(before: Ticket, event: TicketEvent): Ticket {
   const id = asTicketId(before.definition.id);
   return ticketAt(evolve({ tickets: new Map([[id, before]]) }, event), id);
 }
 
-/** The run a state is asking, as its stage index and generation; none outside a running evaluation. */
 function runningRun(
   state: TicketState,
 ): { readonly stage: number; readonly generation: number } | undefined {
@@ -47,11 +33,6 @@ function runningRun(
   };
 }
 
-/**
- * The slots a step claims: one for a work cycle it started, and the released
- * roster of a run it started asking — an accepted result's first stage, a
- * passed stage's successor, a blocked stage's next generation.
- */
 export function slotsClaimed(before: Ticket, after: Ticket): number {
   const work = after.workCyclesStarted > before.workCyclesStarted ? 1 : 0;
   const asked = runningRun(after.state);
@@ -69,11 +50,6 @@ export function slotsClaimed(before: Ticket, after: Ticket): number {
   return work + stage.evaluators.length;
 }
 
-/**
- * The instance a step closes: the one the ticket held before and holds no
- * longer, as the event left it — a pass or a failure applies its report
- * first, and a revoke closes it as it stood.
- */
 export function closedBy(
   before: Ticket,
   after: Ticket,
@@ -89,7 +65,6 @@ export function closedBy(
   );
 }
 
-/** The ledger after an event, from the ticket before it, the event and the ledger before it. */
 export function ledgerStep(
   before: Ticket,
   event: TicketEvent,
@@ -108,7 +83,6 @@ export function ledgerStep(
   };
 }
 
-/** Every ticket's ledger after an event: a release opens an empty one, and any other event folds the ledger of the ticket it names. */
 export function evolveLedgers(
   graph: TicketGraph,
   ledgers: Ledgers,
@@ -129,7 +103,6 @@ export function evolveLedgers(
   return new Map([...ledgers, [id, ledgerStep(ticket, event, ledger)]]);
 }
 
-/** A ticket's ledger, failing loudly where the model would fail its own lookup. */
 export function ledgerAt(ledgers: Ledgers, id: number): TicketLedger {
   const found = ledgers.get(id);
   if (found === undefined)

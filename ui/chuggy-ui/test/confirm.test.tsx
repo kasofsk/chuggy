@@ -1,9 +1,3 @@
-/**
- * The ask before an end that cannot be undone: a group named by its question,
- * its one line, and two buttons that each do only their own thing — and once
- * the end has been sent, only the busy one, which does nothing.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 

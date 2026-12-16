@@ -1,12 +1,3 @@
-/**
- * The contract's response schemas, run over the bodies the server's own
- * encoders build.
- *
- * A schema checked against a body this suite wrote would prove only that the
- * suite agrees with itself, so every case starts from `src/adapters/http/
- * outcomes.ts` and parses what it emits.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -322,12 +313,6 @@ test("a ticket is always dated by its change and may be undated by its release",
   );
 });
 
-/**
- * What a ticket read puts on the wire, key for key. The body is the resource
- * itself, so comparing the fullest one against the schema's own shape is what
- * catches a field the interpreter added and the contract does not name, or one
- * the contract names that no read carries.
- */
 test("a ticket read emits exactly the keys the contract names", () => {
   const fullest = ticketResponse({
     ticket: asTicketId(3),
@@ -424,11 +409,6 @@ test("a parked ticket names its wall and an unparked one names none", () => {
   );
 });
 
-/**
- * The evidence is optional and the resume is not, which is the shape the column
- * behind it has: an escalation the machine reaches by counting says nothing
- * more, and every escalation re-enters somewhere.
- */
 test("a wall with nothing said about it still names where it re-enters", () => {
   const parked = ticketResponseSchema.parse(
     ticketResponse({
@@ -737,7 +717,6 @@ test("a settings write that lost its fence answers a conflict carrying the curre
   );
 });
 
-/** The number alone does not say whose write to reload, so the body names them. */
 test("a conflict body names the administrator of the revision now standing", () => {
   const movedBy = {
     administrator: {
@@ -869,11 +848,6 @@ test("a carried execution names the run it was carried from, and one that ran na
     );
 });
 
-/**
- * The wire carries what a task IS beside the number that names it, so a reader
- * draws the cycle, the stage, the generation and the evaluator rather than
- * inferring them from the order the page happens to be in.
- */
 test("an execution names its task's identity, and half a one is no identity", () => {
   const evaluation = {
     ...executionSummary,
@@ -916,11 +890,6 @@ test("an execution names its task's identity, and half a one is no identity", ()
   assert.throws(() => executionsResponseSchema.parse(body));
 });
 
-/**
- * Both halves of the field's optionality: the row is `NOT NULL` and the
- * interpreter type carries it, so every summary this tree encodes names one,
- * and a bundle reaching a server not yet sending it still reads the page.
- */
 test("every encoded summary names its request, and a page without one still reads", () => {
   const body = structuredClone(
     executionsResponse(partition, {
@@ -937,11 +906,6 @@ test("every encoded summary names its request, and a page without one still read
   assert.equal(older.executions[0]?.status, "Terminal");
 });
 
-/**
- * A summary says whether its worker has started rather than leaving a reader
- * to take an open attempt for a run, and a page from a server sending neither
- * field still reads.
- */
 test("an open execution names its carrier and when its run started, and a page without them still reads", () => {
   const starting = {
     ...executionSummary,
@@ -1008,11 +972,6 @@ test("an execution names the image it ran on", () => {
   assert.equal(page.executions[0]?.platformDefaultVersion, 1);
 });
 
-/**
- * The requirement the scheduler materializes for a task whose worker names an
- * agent. It reaches the console through the execution page a ticket's cycles
- * are read from.
- */
 test("an execution asking its runner for capabilities parses as one", () => {
   const capability: ExecutionRequirement = {
     mode: "Capability",
@@ -1035,7 +994,6 @@ test("an execution asking its runner for capabilities parses as one", () => {
   assert.deepEqual(page.executions[0]?.requirement, capability);
 });
 
-/** The page body one execution carrying this requirement would be sent as. */
 function pageWithRequirement(value: unknown): unknown {
   return executionsResponse(partition, {
     result: "Authorized",
@@ -1333,7 +1291,6 @@ test("a notification batch and a dispatch page parse as the server sends them", 
   assert.equal(view.result, "Reset");
 });
 
-/** One Ready summary, so the page case and the label case vary one field of the same value. */
 const readyConfiguration = {
   revision,
   digest,
@@ -1499,7 +1456,6 @@ test("a worker label rides beside the requirement and the ready image, or is abs
   );
 });
 
-/** The initialization body the server assembles, which two cases read differently. */
 function initializationBody(): Record<string, unknown> {
   return draftInitializationResponse({
     result: "Authorized",
@@ -1760,11 +1716,6 @@ test("a briefed draft and ticket read carry the brief, and an older one omits it
   );
 });
 
-/**
- * A reader that revises sends back the brief it read, and a revision replaces
- * every list the brief carries, so a list a read dropped is one a revision
- * erases with no refusal to warn anybody.
- */
 test("a brief a read answers is a brief a revision may send back unchanged", () => {
   const read = draftResponseSchema.parse(
     draftResponse(briefedDraft).body,
@@ -2068,7 +2019,6 @@ const onboardingRepository = asRepositoryId(
   "https://github.com/kasofsk/chuggy.git",
 );
 
-/** One installation as a claim names it, which the listing dates. */
 const onboardingClaim = {
   forge: onboardingForge,
   app: onboardingApp,
@@ -2331,7 +2281,6 @@ test("a binding and a project's bindings name the repository and its moment", ()
   );
 });
 
-/** A step that deferred left the project nothing, so the listing has no such answer to give. */
 test("the listing answers what a project holds for a repository, never a step that deferred", () => {
   const deferred = { result: "Deferred", reason: "NotConfigured" };
   projectRepositoryConfigurationsSchema.parse(deferred);
@@ -2567,7 +2516,6 @@ test("every configuration outcome a bind reports parses as the schema answers it
   }
 });
 
-/** A console that predates `ignored` read a bind's configurations with the held arms and `Deferred`, and so drops it. */
 test("a console reading a bind's configurations as they stood before `ignored` still reads the rest", () => {
   const bound = projectRepositoryBindResponse(partition, {
     result: "Bound",

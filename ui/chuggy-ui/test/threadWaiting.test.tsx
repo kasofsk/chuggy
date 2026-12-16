@@ -1,10 +1,3 @@
-/**
- * What a member's thread draws for turns nothing is drawn of yet: one engine,
- * on a line every such turn keeps from its first draw, and the same engine
- * from the press until the answer begins. And what it says of a step it found
- * under way, which is its name and no time.
- */
-
 import { act, cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -43,7 +36,6 @@ afterEach(() => {
 
 const asked = "where does 41 stand";
 
-/** Each answer the page draws as the lines it is made of, top to bottom. */
 function answers(stage: Stage): readonly (readonly string[])[] {
   return Array.from(
     stage.container.querySelectorAll(".conversation-answer"),
@@ -137,7 +129,6 @@ test("the engine is one element from the press until the answer begins, through 
   expect(engine(), "the store holds the message").toBe(pressed);
 });
 
-/** The line of the work under way, a while after the page drew it. */
 async function workLineLater(stage: Stage): Promise<string> {
   await act(() => vi.advanceTimersByTimeAsync(5000));
   return (

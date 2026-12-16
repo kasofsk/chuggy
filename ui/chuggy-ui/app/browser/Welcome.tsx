@@ -1,17 +1,3 @@
-/**
- * The page a signed-in reader with no project lands on: who they are signed in
- * as, where they stand, and the setup prompt for their agent, open, with the
- * line that says what pasting it does and where Claude Code is got. The agent
- * walks them through the rest, so this page only starts it.
- *
- * The prompt is drawn before either read has answered. Under it, by where the
- * reader stands: for an admin of a workspace, that workspace, and nothing
- * else to do; for a plain member, each workspace and their roles there, that
- * an admin adds them to a project, and who those admins are where the reader
- * may read the workspace's people; for a reader in no workspace, that, and
- * that a signup link is how they get one.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../copy/CopyProvider.tsx";
@@ -40,7 +26,6 @@ import { SetupPrompt } from "./SetupPrompt.tsx";
 
 const welcomeLineClassName = "text-sm text-ink-2";
 
-/** What the workspace's people list says, nothing while it is unread or refused. */
 function useWelcomePeople(
   workspace: AccessCallerTenant | undefined,
 ): WelcomePeople | undefined {
@@ -118,7 +103,6 @@ function WelcomeStandingLines(props: {
   }
 }
 
-/** Where a reader without Claude Code gets it, on Anthropic's own page. */
 function WelcomeClaudeCode(): ReactNode {
   const text = useCopyText();
   return (

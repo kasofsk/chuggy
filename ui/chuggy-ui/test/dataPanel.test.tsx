@@ -1,12 +1,3 @@
-/**
- * The four states a read is drawn in, and the one thing a reader must never
- * see: an empty panel that looks healthy.
- *
- * Absence and failure are each drawn as their word, in different tones,
- * because "there is none" and "we could not tell" are answers a reader acts on
- * differently.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

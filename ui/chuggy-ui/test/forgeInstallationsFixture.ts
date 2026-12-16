@@ -1,9 +1,3 @@
-/**
- * The tenant's forge installations: one account holding both apps and one
- * holding only the portal app, the shape both the Repositories page and the
- * tenant's own Accounts page draw a row from.
- */
-
 export const forgeInstallationsFixture = {
   truncated: false,
   installations: [

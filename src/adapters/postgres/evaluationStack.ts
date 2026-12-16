@@ -1,40 +1,3 @@
-/**
- * PostgreSQL's side of the stack an evaluation runs over: what the finalizer
- * leaves once per ticket and work cycle, a record or the decision to evaluate
- * unstacked, and the plain data `stackChoice.ts` chooses from, gathered for one
- * reference.
- *
- * A CYCLE IS PREPARED IN ONE TRANSACTION, AND ONLY WHILE IT HAS NOT BEGUN
- * EVALUATING. The record, its beneath rows or the decision are written
- * together, and nothing is written for a cycle that has an evaluation
- * registered, which is what keeps a late preparation from stacking an
- * evaluation that already ran unstacked. A lock keyed on the cycle is taken
- * first, so two replicas cannot leave a record and a decision for one cycle.
- *
- * STANDING IS DERIVED HERE AND STORED NOWHERE. A recorded stack's landings, as
- * `evaluation_stack_landings` reads them for this and for the scheduler's carry
- * door, are the finalization attempts promoted onto its reference since its tip, followed
- * as a chain: the first was prepared on the tip, each next on the commit the
- * one before landed. A proposal that is not merged has landed nothing, and one
- * that is is followed by its base: its attempt names the head it pushed, so
- * what it moved is the proposal's base, from the base commit it was opened at
- * to its merge. The chain is read to one landing past the stack's depth, which
- * is as far as a prefix of it can reach.
- *
- * WHAT A LANDING WAS ACCEPTED AT IS THE COMMIT OF THE RESULT MANIFEST ITS
- * ATTEMPT'S BUNDLE PINNED, first by ordinal, which is where the failed-landing
- * read finds a change's commit.
- *
- * AN ENTRY IS READ AT THE WORK CYCLE OF ITS LATEST PASSED WORK. Its stack is
- * that cycle's record, so a cycle evaluated unstacked has none whatever an
- * earlier cycle recorded, and its evaluation phase is `Evaluation` once an
- * evaluation of that cycle is registered and `Ready` before.
- *
- * A REFERENCE WHOSE QUEUE IS LARGER THAN THE BOUND FAILS THE READ rather than
- * answering a part of it, because a stack chosen over part of a queue is
- * chosen over a queue that is not there.
- */
-
 import { randomUUID } from "node:crypto";
 
 import { sql } from "@ts-safeql/sql-tag";
@@ -78,10 +41,8 @@ import { postgresTransaction } from "./pool.ts";
 import { projectRowCounter } from "./rows.ts";
 import { releasedBriefOf } from "./ticketBrief.ts";
 
-/** How long, in seconds, the order the bounded reads take their rows in holds before it is shuffled. */
 const stackRotationSecs = 15;
 
-/** The most ranked tickets one reference's queue is read at. */
 const stackQueueEntriesMax = 256;
 
 interface QueueRow {
@@ -153,7 +114,6 @@ interface UnrecordedRow {
   readonly candidate: string;
 }
 
-/** One landing the chain read answers, every column of which the query checker reads as nullable. */
 interface LandingRow {
   readonly ticket: string | null;
   readonly accepted: string | null;
@@ -229,7 +189,6 @@ async function stackRecordsRead(
   return stackRecordsOf(found.rows);
 }
 
-/** The landings on a reference since `tip`, in order, at most `limit` of them, or that they cannot be followed. */
 async function stackLandingsSince(
   pool: pg.Pool,
   partition: Partition,
@@ -304,7 +263,6 @@ async function stackUnstackedWrite(
   return written.rowCount === 0 ? "Present" : "Written";
 }
 
-/** The name the lock that serializes the preparation of one cycle is taken under. */
 export function stackPrepareLockKey(
   partition: Partition,
   ticket: number,
@@ -427,7 +385,6 @@ async function stackDecision(
     : { decided: "Unstacked", reason: stackReasonOf(reason) };
 }
 
-/** The ranked-or-not tickets of one repository on the path to landing, as the database holds them. */
 async function stackQueueRows(
   pool: pg.Pool,
   partition: Partition,
@@ -480,7 +437,6 @@ async function stackQueueRows(
   return found.rows;
 }
 
-/** The rows of the reference asked, each with its policy and rank. */
 function stackQueueRanked(
   rows: readonly QueueRow[],
   target: string | undefined,
@@ -611,11 +567,6 @@ async function stackCurrentRead(
   return stackRecordsOf(found.rows)[0];
 }
 
-/**
- * The Stacked tickets in an evaluation of their latest accepted work whose
- * cycle was stacked, and whose stack nobody has yet offered an invalidation
- * for: a stack offered once is marked dead, and is not looked at again.
- */
 async function stackEvaluating(
   pool: pg.Pool,
   limit: number,
@@ -694,12 +645,6 @@ async function stackEvaluatingOf(
   };
 }
 
-/**
- * The Stacked tickets pending over the cycle of their latest accepted work,
- * whose finalization request is open, unheld and has no attempt, each with the
- * line of its newest `Restack` attempt. A stack recorded for that cycle is
- * left for `restackLine` to judge standing over the queue.
- */
 async function stackRestackable(
   pool: pg.Pool,
   limit: number,
@@ -769,7 +714,6 @@ function stackRestackableOf(row: RestackableRow): RestackableStack[] {
   ];
 }
 
-/** The line a re-stack attempt recorded, its tickets and commits paired by position. */
 function stackRestackedOver(
   row: RestackableRow,
 ): readonly StackMember[] | undefined {

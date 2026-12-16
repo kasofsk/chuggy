@@ -1,10 +1,4 @@
 #!/bin/sh
-# Shell test for strip-comments.sh.
-#
-# Each kind in scope has a fixture holding every shape of comment beside what
-# must survive it, and the exact text `--write` leaves of it.
-#
-# Run:  .chug/tasks/strip-comments.test.sh
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -16,7 +10,7 @@ trap 'rm -rf "$WORK"' EXIT
 R="$WORK/tree"
 S="$WORK/stripped"
 
-run_in() { # <dir> <arg>...
+run_in() {
 	_dir="$1"
 	shift
 	OUT="$WORK/.out"
@@ -26,7 +20,7 @@ run_in() { # <dir> <arg>...
 	set -e
 }
 
-same_text() { # <name> <file>, the text it must hold on stdin
+same_text() {
 	cat >"$WORK/.want"
 	if cmp -s "$WORK/.want" "$2"; then
 		echo "ok   - $1"
@@ -276,8 +270,6 @@ git -C "$R" add -A
 git -C "$R" commit -qm fixture
 git clone -q "$R" "$S"
 
-# --- --check -----------------------------------------------------------------
-
 run_in "$R" --check
 check "--check prints a comment as file:line" 1 "$RC" "a.ts:2"
 check "--check reads a here-document as text" 1 "$RC" "s.sh:6"
@@ -288,8 +280,6 @@ refute "--check never reads a fixture" 1 "$RC" "test/fixtures"
 
 run_in "$R" --check lib.sh README.md
 check "--check with files reads only those in scope" 1 "$RC" "comment(s) in 1 of 1 file(s)"
-
-# --- --write -----------------------------------------------------------------
 
 run_in "$S" --write
 check "--write succeeds" 0 "$RC" "strip-comments: sql: 1 of 1 file(s) rewritten, 6 line(s) removed"
@@ -482,8 +472,6 @@ check "a second --write changes no file" 0 "$RC" "status read"
 run_in "$S" --check
 check "--check finds nothing after --write" 0 "$RC" "0 comment(s) in 0 of 17 file(s)"
 
-# --- --compare ---------------------------------------------------------------
-
 run_in "$WORK" --compare "$R" "$S"
 check "--compare holds every compared kind the same" 0 "$RC" "typescript: 3 file(s) the same, 0 differ"
 check "--compare reads shell by its parser" 0 "$RC" "shell: 4 file(s) the same, 0 differ"
@@ -505,8 +493,6 @@ check "--compare names a deleted quint declaration" 1 "$RC" "m.qnt: differs"
 check "--compare names a deleted css declaration" 1 "$RC" "st.css: differs"
 check "--compare names a deleted fluent message" 1 "$RC" "f.ftl: differs"
 check "--compare names a deleted yaml entry" 1 "$RC" "y.yaml: differs"
-
-# --- JSX text either side of a lone comment ------------------------------------
 
 J="$WORK/jsx"
 fresh_repo "$J"
@@ -540,8 +526,6 @@ export const A = () => (
 FIXTURE
 run_in "$WORK" --compare "$J" "$JS"
 check "--compare names two JSX texts joined into one" 1 "$RC" "b.tsx: differs"
-
-# --- could not run -------------------------------------------------------------
 
 printf '%s\n' 'echo "unterminated' >"$S/broken.sh"
 run_in "$S" --check broken.sh

@@ -1,15 +1,9 @@
-## A conversation's lines and its composer.
-
 conversation-region = { -conversation(case: "upper") }
 conversation-loading = Loading…
 conversation-bottom = Scroll to bottom
 conversation-earlier = Earlier
 
-## What the conversation says aloud as it changes: `app/core/conversationAnnounced.ts`.
-
 conversation-announced-replying = { -agent(case: "upper") } is replying
-
-## The composer.
 
 conversation-message = Message
 conversation-send = Send
@@ -23,15 +17,11 @@ conversation-image-remove = Remove image { $ordinal }
 conversation-attach-bound = At most { $count } images
 conversation-attach-types = Only { $types }
 
-## What a run was handed, drawn as its first message.
-
 conversation-prompt = Prompt
 conversation-prompt-show = Show full prompt
 conversation-prompt-hide = Hide full prompt
 conversation-prompt-not-kept = Prompt not kept
 conversation-prompt-unreadable = Prompt unreadable
-
-## The ask, and the lines that belong to neither speaker.
 
 conversation-context = { -context(case: "upper") }
 conversation-sent-from = Sent from
@@ -51,8 +41,6 @@ conversation-cut-blocks = Blocks cut · { $count }
 conversation-cut-steps = Steps cut · { $count }
 conversation-cut-exchanges = Exchanges cut · { $count }
 
-## The work an answer did.
-
 conversation-call-unnamed = Result
 conversation-call-size = { $chars } chars
 conversation-block-unreadable = Unreadable
@@ -65,8 +53,6 @@ conversation-work-done = Worked
 conversation-work-thinking = Thinking
 conversation-work-working = Working
 conversation-work-thought-tools = { conversation-work-thought } · { conversation-work-tools }
-
-## How a turn failed, by the mailbox's code.
 
 conversation-failure-agent-failed = { -agent(case: "upper") } failed
 conversation-failure-agent-rate-limited = Rate limited

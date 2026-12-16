@@ -1,43 +1,3 @@
-/**
- * How this deployment reaches its cluster: one bounded request, the two object
- * collections it creates in, the placement flow a pod and its bearer Secret
- * share, and what each answer means for the pod it was made for.
- *
- * EVERY REACH IS BOUNDED AND EVERY OUTCOME IS A VALUE. One request carries one
- * deadline, nothing retries in place, and a cluster that refuses, that cannot
- * be reached, or that answers something this module does not recognise is an
- * arm of the placement outcome rather than a raised failure.
- *
- * THE TWO INABILITIES PART AT THE STATUS LINE, AND AN ANSWER THIS MODULE DOES
- * NOT RECOGNISE IS UNAVAILABLE. Only a refusal of the submitted document
- * itself — malformed, too large, a media type the API does not take, or one it
- * validated and rejected — is the site declining to run this contract. A
- * forbidden answer is not: one status line cannot tell an exhausted quota, a
- * terminating namespace or a service account short of the create verb apart
- * from an admission refusal, and every one of those but the last resolves
- * without anyone touching the durable row. So every other answer describes the
- * cluster's own state at this moment, and the placement is unavailable. The
- * attempt it was made for is ended, and what follows is the caller's: the
- * scheduler's launchers leave the execution or session held and try again after
- * the scheduler's placement backoff.
- *
- * A CREDENTIAL IS READ PER ACT AND NEVER HELD. The token file is what the site
- * carries, so a rotated token is picked up without a restart and no credential
- * is ever an argument, a diagnostic or a stored value; a token that cannot be
- * read is unavailable like an unreachable cluster.
- *
- * A POD IS CREATED BEFORE ITS SECRET BECAUSE THE SECRET IS OWNED BY THE POD.
- * The owner reference needs the pod's uid, which only the created pod has, so
- * the order is forced; a placement whose Secret could not be made deletes the
- * pod it created, because a pod with no bearer can reach nothing and would
- * otherwise sit until its deadline.
- *
- * NOTHING HERE IS THE CAPACITY LEDGER. A pod that exists under the name an
- * attempt derives is that attempt's placement, which makes a repeated request
- * idempotent, and what may run at all is the durable allocation this module
- * never reads.
- */
-
 import { readFile } from "node:fs/promises";
 
 import type { AttemptPlacementOutcome } from "../../interpreter/executionScheduler.ts";
@@ -51,10 +11,8 @@ import type {
   KubernetesSecret,
 } from "./kubernetesSite.ts";
 
-/** How many milliseconds a configured second is, so one deadline is spelled once. */
 const millisecondsPerSecond = 1_000;
 
-/** What one reach of the cluster API found, an outage never reading as an answer. */
 export type KubernetesReached =
   | {
       readonly reached: "Status";
@@ -63,7 +21,6 @@ export type KubernetesReached =
     }
   | { readonly reached: "Unreachable" };
 
-/** One request this adapter makes, the caller's signal beside the deadline it always has. */
 export interface KubernetesReach {
   readonly method: "GET" | "POST" | "DELETE";
   readonly path: string;
@@ -71,7 +28,6 @@ export interface KubernetesReach {
   readonly signal?: AbortSignal;
 }
 
-/** The collection every pod of this deployment is created in and deleted from. */
 export function kubernetesPodsPath(site: KubernetesPodSite): string {
   return `/api/v1/namespaces/${site.namespace}/pods`;
 }
@@ -80,14 +36,12 @@ export function kubernetesSecretsPath(site: KubernetesPodSite): string {
   return `/api/v1/namespaces/${site.namespace}/secrets`;
 }
 
-/** The deadline one request of this deployment's is held to, whichever service it reaches. */
 export function kubernetesDeadline(site: KubernetesPodSite): AbortSignal {
   return AbortSignal.timeout(
     site.requestTimeoutSecsMax * millisecondsPerSecond,
   );
 }
 
-/** Reaches the cluster API once, under the caller's signal and this deployment's deadline. */
 export async function kubernetesReach(
   site: KubernetesPodSite,
   fetcher: typeof fetch,
@@ -238,16 +192,8 @@ export async function kubernetesCreatePod(
   });
 }
 
-/**
- * Whether one pod has finished, as its own status line says. Kubernetes names
- * five phases and only two of them are ends; every other answer — a pod still
- * pending or running, a phase this module does not recognise, a pod that is not
- * there, and a cluster that could not be reached — is `Unended`, because none
- * of them is the cluster saying the workload finished.
- */
 export type KubernetesPodEnd = "Succeeded" | "Failed" | "Unended";
 
-/** Reads one named pod, which is how the plane learns a workload has finished. */
 export async function kubernetesReadPod(
   site: KubernetesPodSite,
   fetcher: typeof fetch,
@@ -259,12 +205,10 @@ export async function kubernetesReadPod(
   });
 }
 
-/** One pod document's phase as an end, which is the reading a single pod and a listing share. */
 function kubernetesPhaseEnd(phase: unknown): KubernetesPodEnd {
   return phase === "Succeeded" || phase === "Failed" ? phase : "Unended";
 }
 
-/** The document one object was read back as, or nothing where the cluster answered anything but it. */
 export function kubernetesObjectRead(reached: KubernetesReached): unknown {
   if (reached.reached !== "Status" || reached.status !== 200) return undefined;
   try {
@@ -280,17 +224,11 @@ export function kubernetesPodEnd(reached: KubernetesReached): KubernetesPodEnd {
   return kubernetesPhaseEnd(document?.status?.phase);
 }
 
-/**
- * What one key of a named Secret read as: the text it was written as, a
- * Secret the cluster says is not there or holds no such key, or an answer
- * that says neither, which a later read may.
- */
 export type KubernetesSecretRead =
   | { readonly read: "Value"; readonly value: string }
   | { readonly read: "Absent" }
   | { readonly read: "Unavailable" };
 
-/** Reads one key of a named Secret. */
 export async function kubernetesSecretRead(
   site: KubernetesPodSite,
   fetcher: typeof fetch,
@@ -313,7 +251,6 @@ export async function kubernetesSecretRead(
     : { read: "Absent" };
 }
 
-/** Deletes one named pod, which is what both cancellation and a failed placement do. */
 async function kubernetesDeletePod(
   site: KubernetesPodSite,
   fetcher: typeof fetch,
@@ -325,12 +262,10 @@ async function kubernetesDeletePod(
   });
 }
 
-/** The answers that refuse the submitted document itself rather than describe the cluster. */
 export const kubernetesManifestRefusals: ReadonlySet<number> = new Set([
   400, 413, 415, 422,
 ]);
 
-/** What one create answer means for the pod it was made for. */
 export function kubernetesPlaced(
   reached: KubernetesReached,
   placement: PlacementId,
@@ -348,11 +283,6 @@ export function kubernetesPlaced(
     : unavailable;
 }
 
-/**
- * Creates one pod and the pod-owned Secret its bearer is projected from, and
- * deletes the pod where the Secret could not be made — the whole of what
- * placing anything against this cluster is, whichever kind of pod it is.
- */
 export async function kubernetesPlacePod(
   site: KubernetesPodSite,
   fetcher: typeof fetch,
@@ -379,11 +309,6 @@ export async function kubernetesPlacePod(
   return failed;
 }
 
-/**
- * Cancels one named pod. A pod that is gone and a pod that has just been asked
- * to go are the same answer, because the caller's question is whether the
- * cluster still holds one.
- */
 export async function kubernetesCancelPod(
   site: KubernetesPodSite,
   fetcher: typeof fetch,

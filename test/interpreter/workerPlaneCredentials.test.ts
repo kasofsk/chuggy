@@ -1,12 +1,3 @@
-/**
- * What the plane mints for one pod, which is the whole of what a pod may obtain
- * by asking: the permission set its recorded task kind needs on the repository
- * its own row names, a read of any other its project binds live, and a refusal
- * that is kept apart from an outage all the way out — because a refusal for
- * its own repository leaves the pod on its launcher's mount and an outage
- * does not.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -57,7 +48,6 @@ const sibling = asRepositoryId("github.com/kasofsk/chuggy-common");
 const token = asForgeInstallationToken("ghs_0123456789abcdefghij");
 const expiresAtMs = 1_700_000_000_000;
 
-/** What one mint was asked for, so a case can say the pod widened nothing. */
 interface Asked {
   readonly repository: RepositoryId;
   readonly partition: Partition;
@@ -84,10 +74,6 @@ function tokensOf(
 
 const granted: ForgeTokenMinted = { minted: "Token", token, expiresAtMs };
 
-/**
- * What one binding was read for, the partition included: a session is held to
- * its own project's bindings and not to whatever else its tenant has bound.
- */
 interface Read {
   readonly partition: Partition;
   readonly named: RepositoryId | undefined;
@@ -107,7 +93,6 @@ function bindingsOf(
   };
 }
 
-/** One binding as its project's point read answers it, live unless given the instant it retired at. */
 function bindingOf(
   bound: RepositoryId,
   retiredAt?: string,
@@ -146,13 +131,6 @@ function authorityOf(
   };
 }
 
-/**
- * A work attempt is minted `write`, and the branch ruleset admits the portal
- * App to update a protected branch. Minting a pod's credential under that app
- * would therefore hand an agent-executed pod a push to main, so the app a pod
- * is minted under is the one the ruleset refuses and is not a deployment's to
- * choose.
- */
 test("a pod is minted under the app the branch ruleset refuses, never the portal's", () => {
   assert.equal(workerPodForgeApp, "worker");
   assert.notEqual(workerPodForgeApp, "portal");

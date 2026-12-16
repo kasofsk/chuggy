@@ -1,31 +1,3 @@
-/**
- * The git credential a pod is answered with: for the repository its own
- * durable row names, or a read of another its project binds.
- *
- * A POD MAY ASK FOR A READ OF ANY REPOSITORY ITS PROJECT BINDS, AND NEVER FOR
- * MORE. An attempt's own repository is the one its input bundle pinned. Asked
- * for with no name, it is minted what the task kind the scheduler recorded
- * needs, so a pod cannot obtain a push by asking for one; asked for by name, it
- * is minted `read`. Every other repository an attempt names, and every one a
- * session names, is held to the project's live bindings before anything is
- * minted, and is minted `read`: a ticket delivers to its one repository, and
- * reads whichever of the others its work needs.
- *
- * LEAST PRIVILEGE PER MINT. A work attempt pushes its branch, so its own
- * repository asked for with no name is minted `write`; an evaluation attempt
- * reads it, so it is minted `read`. Asked for by name, it is a read whatever
- * the kind, so a pod that only reads it need hold no more.
- *
- * A REFUSAL IS NOT AN OUTAGE. A repository no claim of this tenant's covers, a
- * repository the project does not bind or has retired, and a forge that refused
- * this app are all `NotFound`, settled for as long as the claim is absent: a
- * pod falls back from it to its launcher's mount for the repository it works
- * in, and holds no credential for any other it named. A forge or a store that
- * could not be reached is `Unavailable`, and may be asked again. A refusal met
- * past the address names the repository, the app and which refusal it was, so
- * the pod can say what to change before it falls back.
- */
-
 import { assertNever } from "../domain/assertNever.ts";
 import type { ExecutionTaskKind } from "../contract/executionRequirement.ts";
 import { asRepositoryId, type RepositoryId } from "./finalizer.ts";
@@ -39,45 +11,33 @@ import type { Partition } from "./projectStore.ts";
 import type { ProjectRepositoryLandingStore } from "./repositoryBinding.ts";
 import type { WorkerAttemptAuthority } from "./workerPlane.ts";
 
-/**
- * The username a minted installation token is presented to git under, which is
- * the forge's own spelling and the one a mounted credential is configured with.
- */
 export const forgeCredentialUsername = "x-access-token";
 
-/** The input reference kind that names the repository an attempt works against. */
 const repositoryReferenceKind = "Repository";
 
-/** What each task kind's pod does to its own repository, which is what it is minted for. */
 const workerPlaneCredentialPermissions: Readonly<
   Record<ExecutionTaskKind, ForgePermissionSet>
 > = { Work: "write", Evaluation: "read" };
 
-/** One git credential as a pod presents it: a username, a token, and when it stops working. */
 export interface WorkerPlaneCredential {
   readonly username: string;
   readonly password: ForgeInstallationToken;
   readonly expiresAtMs: number;
 }
 
-/** A refusal met past the address, and the repository it was met for. */
 export type WorkerPlaneCredentialUnreached = ForgeMintUnreached & {
   readonly repository: RepositoryId;
 };
 
-/** What minting for a pod came to, a refusal kept apart from an outage. */
 export type WorkerPlaneCredentialMinted =
   | { readonly minted: "Credential"; readonly value: WorkerPlaneCredential }
   | {
       readonly minted: "NotFound";
-      /** Absent where the refusal was the binding's, or came before any installation was looked for. */
       readonly unreached?: WorkerPlaneCredentialUnreached;
     }
   | { readonly minted: "Unavailable" };
 
-/** Mints the credential one pod needs, each half answering only its own bearer. */
 export interface WorkerPlaneCredentialMinting {
-  /** The attempt's own repository, minted for its task kind where `repository` names none and `read` where it names it, and otherwise a read of the one it names. */
   attempt(
     authority: WorkerAttemptAuthority,
     repository?: RepositoryId,
@@ -88,22 +48,11 @@ export interface WorkerPlaneCredentialMinting {
   ): Promise<WorkerPlaneCredentialMinted>;
 }
 
-/**
- * Everything the minting is composed with, all of it read under the caller's
- * own tenant. A binding is read through the door that answers its retirement,
- * because the read in-flight work names its repository through answers a
- * retired binding as though it stood.
- */
 export interface WorkerPlaneCredentialOptions {
   readonly tokens: ForgeRepositoryTokens;
   readonly bindings: Pick<ProjectRepositoryLandingStore, "landing">;
 }
 
-/**
- * The repository an attempt's input bundle pinned, or nothing where the bundle
- * does not pin exactly one: a bundle naming none has no repository to mint for,
- * and one naming several leaves the choice to the pod.
- */
 export function workerPlaneCredentialRepository(
   authority: Pick<WorkerAttemptAuthority, "inputs">,
 ): RepositoryId | undefined {
@@ -116,7 +65,6 @@ export function workerPlaneCredentialRepository(
     : undefined;
 }
 
-/** One mint, a store or a forge that raised being an outage rather than an answer. */
 async function workerPlaneCredentialMinted(
   tokens: ForgeRepositoryTokens,
   repository: RepositoryId,
@@ -150,11 +98,6 @@ async function workerPlaneCredentialMinted(
   }
 }
 
-/**
- * The repository a project binds live under the name a pod gave, a read that
- * raised being kept apart from a project that binds no such thing or retired
- * it, which another project may since have bound.
- */
 async function workerPlaneCredentialBound(
   bindings: Pick<ProjectRepositoryLandingStore, "landing">,
   partition: Partition,
@@ -173,7 +116,6 @@ async function workerPlaneCredentialBound(
   );
 }
 
-/** A read of a repository a pod named, minted only where its project binds it live. */
 async function workerPlaneCredentialRead(
   options: WorkerPlaneCredentialOptions,
   partition: Partition,
@@ -195,7 +137,6 @@ async function workerPlaneCredentialRead(
       );
 }
 
-/** Mints for the repository a pod's own row names, and a read of any other its project binds live. */
 export function workerPlaneCredentialMinting(
   options: WorkerPlaneCredentialOptions,
 ): WorkerPlaneCredentialMinting {

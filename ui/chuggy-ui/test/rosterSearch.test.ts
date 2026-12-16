@@ -1,7 +1,3 @@
-/**
- * Which rows a typed query keeps, over the one text each row draws.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -21,7 +17,6 @@ test("a term matches whatever case either side is typed in", () => {
   expect(kept("Scratch")).toStrictEqual(["gdoteof/scratch", "kasofsk/scratch"]);
 });
 
-/** Terms are each required and in no order, so a second term narrows. */
 test("a row is kept only when every term appears in it", () => {
   expect(kept("scratch kasofsk")).toStrictEqual(["kasofsk/scratch"]);
   expect(kept("  kasofsk \t scratch  ")).toStrictEqual(["kasofsk/scratch"]);

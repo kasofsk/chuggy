@@ -1,5 +1,3 @@
-/* Notice: a word and a detail line on a wash — or one line inside a panel. */
-
 @layer ui {
   .notice {
     display: grid;

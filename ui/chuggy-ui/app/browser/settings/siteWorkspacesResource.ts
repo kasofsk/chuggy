@@ -1,12 +1,3 @@
-/**
- * The site's workspaces, read as a resource of the workspace whose settings
- * draw them and read again after one is made, since nothing else tells this
- * page the list grew.
- *
- * The site's workspace links are a second, read again on their own: a link
- * made or revoked changes that list and no workspace.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 
 import type {
@@ -35,7 +26,6 @@ export async function siteWorkspacesReread(
   });
 }
 
-/** Absent on a plane that keeps no links, and to a reader who may make no workspace. */
 export function useSiteWorkspaceLinks(
   tenant: string,
 ): PanelState<AccessWorkspaceLinks> {

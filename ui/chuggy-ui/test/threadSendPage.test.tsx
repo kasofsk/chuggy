@@ -1,9 +1,3 @@
-/**
- * A message names the page its reader pressed Send on: the page at that
- * press, none where the reader is on no page, and on a press that retries the
- * same turn, the page of that press.
- */
-
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -24,8 +18,6 @@ interface SentBody {
   readonly page?: ConsolePage;
 }
 
-/** Every message body the door is handed, each answered by the next response
- * a case names and taken where it names none. */
 function messagesPosted(answers: (() => Response)[] = []): SentBody[] {
   const bodies: SentBody[] = [];
   vi.stubGlobal("fetch", (url: string, init: RequestInit) => {

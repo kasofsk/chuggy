@@ -1,12 +1,3 @@
-/**
- * The ticket form as its first screen draws it: what a ticket cannot be filed
- * without, everything else under one disclosure that says what it holds and is
- * marked while any of it holds a value a fresh form would not, one primary
- * action, and a refused submit answered at the first field at fault, with the
- * disclosure opened where that field is inside it. What a submit sends is the
- * body the core assembles from the same form.
- */
-
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -47,8 +38,6 @@ afterEach(() => {
 
 const binding = creationBinding("https://forge.test/acme/atlas.git");
 
-/** An API that makes the draft and then leaves its release pending, so a
- * case reads what was sent and nothing after it. */
 function api() {
   return answeringApi((method, path) => {
     if (method === "POST" && path.endsWith("/drafts"))
@@ -82,7 +71,6 @@ function submit(): void {
   fireEvent.click(screen.getByRole("button", { name: "Create ticket" }));
 }
 
-/** The text of every element that describes `element`, in order. */
 function describedTexts(element: HTMLElement): readonly string[] {
   return (element.getAttribute("aria-describedby") ?? "")
     .split(" ")

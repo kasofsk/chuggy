@@ -1,36 +1,3 @@
-/**
- * Adding and removing a holder of one authority of the site, a tenant or a
- * project, for a caller the authority says may manage it.
- *
- * A CALLER IS ASKED BEFORE A HOLDER IS LOOKED AT. One not answered the level's
- * list is absent, and one answered it who lacks the kind this authority asks
- * is refused; only then is the holder considered, so a refused caller learns
- * nothing about it.
- *
- * WHAT MAY BE ADDED IS ONE EXHAUSTIVE RECORD A LEVEL, declared in the
- * contract, because Keto stores any tuple and follows any subject set. A person
- * may hold any authority; a group only where the model declares it, named at
- * the request's own tenant and project; and a tenant's administrators only on
- * the site's `AccountCreators`, and only a tenant carrying its `site` link, so a
- * tenant nobody has made is not handed the making of accounts ahead of whoever
- * makes it. No holder is the holders of another authority.
- *
- * WHAT MAY BE REMOVED IS WHAT THE LEVEL'S LIST CAN NAME, admitted or not, so a
- * holder written by hand that the list shows can be taken away. A removal names
- * the whole tuple and never the relation alone. Adding a holder already held
- * and removing one that is not change nothing and succeed.
- *
- * NOTHING KEEPS AN AUTHORITY FROM BEING LEFT WITH NO HOLDER. A tenant or a
- * project whose managers are all removed is still managed from the level above
- * through its link, and the site's administrators always manage the site.
- *
- * TWO GROUPS OPEN A LIST, AND THAT IS MEANT. `GrantMember` answers a tenant's
- * people list, so `TenantMembers` holding `MemberGranters` shows every member
- * that list, with its emails and logins, and lets any member remove another.
- * `ProjectDevelopers` holding `DeveloperGranters` or `ViewerGranters` does the
- * same in a project.
- */
-
 import {
   accessProjectAuthorityAdmits,
   accessProjectGroups,
@@ -89,19 +56,16 @@ export interface AccessAuthorityHoldersPorts {
   readonly grants: ProjectGrantWriter;
 }
 
-/** The issuer a person's principal is derived under, and what reading a tenant's `site` link may spend. */
 export interface AccessAuthorityHoldersSettings {
   readonly issuer: string;
   readonly bounds: AccessPlaneBounds;
 }
 
-/** Who a change names: a person by subject, a group of the level, or one tenant's administrators. */
 export type AccessHolder =
   | { readonly holder: "Person"; readonly subject: string }
   | { readonly holder: "Group"; readonly group: AccessGroup }
   | { readonly holder: "Tenant"; readonly tenant: TenantId };
 
-/** One holder of one authority, at the level the authority is of. */
 export type AccessHeld =
   | {
       readonly level: "Site";
@@ -121,7 +85,6 @@ export type AccessHeld =
       readonly holder: AccessHolder;
     };
 
-/** What adding or removing a holder came to. */
 export type AccessHolderChange =
   "Absent" | "Changed" | "Refused" | "NotAdmitted";
 
@@ -133,13 +96,11 @@ export interface AccessAuthorityHolders {
   ): Promise<AccessHolderChange>;
 }
 
-/** What one authority admits beside a person: groups, and whether a named tenant's administrators. */
 interface AccessAdmitted {
   readonly groups: readonly AccessGroup[];
   readonly tenants: boolean;
 }
 
-/** The kind changing each of a tenant's authorities asks. */
 export const accessTenantAuthorityKinds: Readonly<
   Record<AccessTenantAuthority, TenantAccessKind>
 > = {
@@ -151,7 +112,6 @@ export const accessTenantAuthorityKinds: Readonly<
   AuthorityManagers: "ManageTenantAuthorities",
 };
 
-/** One change's authority resolved: its tuple's object and relation, what its list names, what it admits, and who may change it. */
 interface AccessHolderAuthority {
   readonly namespace: string;
   readonly object: string;
@@ -231,7 +191,6 @@ function accessHolderAuthority(
   }
 }
 
-/** The subject `holder` is written as, or nothing where `authority` may not hold it for this verb. */
 function accessHolderSubject(
   settings: AccessAuthorityHoldersSettings,
   authority: AccessHolderAuthority,
@@ -261,7 +220,6 @@ function accessHolderSubject(
   }
 }
 
-/** Whether `tenant` carries its `site` link, read of that relation alone. */
 async function accessTenantSited(
   ports: AccessAuthorityHoldersPorts,
   settings: AccessAuthorityHoldersSettings,

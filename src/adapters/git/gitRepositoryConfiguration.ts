@@ -1,62 +1,3 @@
-/**
- * Git-backed immutable snapshots of the directories a repository declares in,
- * read without a checkout, and where the repository's own HEAD points.
- *
- * THE READS SHARE ONE SCRATCH AND ONE CREDENTIAL RULE, because the head is
- * what a snapshot is asked at: a caller holding no commit reads the head to
- * get one. A remote that answers the head and refuses the fetch is the same
- * remote, so a second scratch would be a second set of bounds to keep in step.
- *
- * ONE READ SERVES EVERY DIRECTORY, and only what an empty one means differs:
- * a tree declaring no configuration has no configuration directory to import,
- * and a tree declaring no action declares none.
- *
- * WHAT ELSE `.chug/` HOLDS IS A SECOND LISTING, one level deep, of the commit
- * already fetched, and only where the configuration directory declares
- * nothing. The configuration directory's own read keeps the bound it is
- * refused past, so a large `.chug/` is named in part rather than refused.
- *
- * A READ FETCHES ONE COMMIT AND ITS TREES, AND THEN EACH BLOB IT READS. The
- * commit comes shallow and without contents, so no earlier commit and no file
- * the read does not ask for is transferred, and `cat-file` fetches each blob it
- * is asked for under the credential the commit was fetched with. A blob read is
- * a read of the remote, so one that fails says the commit is not held yet
- * rather than refusing it. The remote is named and configured on each call,
- * because git takes a remote given only by its address as the promisor's name,
- * and a filesystem path is not a name it accepts.
- *
- * THE SCRATCH IS A DIRECTORY OF ITS OWN beneath the root this adapter is given.
- * git believes a shallow file wherever it finds one, and a history left shallow
- * here would be wrong for any reader answering from the whole of it.
- *
- * A REPOSITORY IS READ ONE READ AT A TIME, BY A STATED COUNT OF READS AT MOST.
- * A fetch of a commit holds the scratch's shallow lock while it transfers, and
- * git refuses a second fetch that finds the lock rather than waiting for it, so
- * a read fetches only once the read of that repository before it has ended. The
- * wait is for the whole of that read and not its fetch alone, because the
- * housekeeping any fetch can set off, a blob's included, can rewrite the
- * shallow file under the same lock; that housekeeping is kept inside the call
- * that set it off rather than left running past it. The probe of the remote
- * takes no lock and is asked before the wait, so an outage stops each read at
- * its own bound. The credential the commit and its blobs are fetched under is
- * resolved once the read's turn has come, because one resolved before a long
- * wait can have expired by its end. A read begun while as many of its
- * repository's reads as may be are in flight is a commit not held yet at once,
- * with no git run. A shallow lock left by a fetch killed outright makes every
- * later read of that repository a commit not held yet, and such a scratch is
- * repaired by removing its directory and starting the process again, never by
- * hand inside it.
- *
- * A REMOTE READ GIT EXITED WITH A FAILURE ON IS TOLD OF, AND ONE GIT DIED ON
- * MAY BE TRIED AGAIN, each only for a reader composed to. Whoever is told hears
- * the repository, the command, its code and an excerpt of what git wrote, which
- * is never part of what a read answers. A retry comes once, after a pause,
- * under the credential the read already held. It is made only where what the
- * reader's finished retries took leaves room for it, and runs under the smaller
- * of the read's own bound and that room, so retries made one at a time together
- * take no longer than the reader was given for them.
- */
-
 import { join } from "node:path";
 import { setTimeout as gitRepositoryConfigurationPause } from "node:timers/promises";
 
@@ -121,7 +62,6 @@ import {
   type GitRan,
 } from "./gitRun.ts";
 
-/** What the reader is composed over, each timeout named in whole seconds or in milliseconds and else its default. */
 export interface GitRepositoryConfigurationOptions {
   readonly scratchDirectory: string;
   readonly identity: GitCommitIdentity;
@@ -132,11 +72,9 @@ export interface GitRepositoryConfigurationOptions {
   readonly localTimeoutMsMax?: number;
   readonly remoteTimeoutSecsMax?: number;
   readonly remoteTimeoutMsMax?: number;
-  /** Who is told of each remote read git exited with a failure on; a reader naming nobody tells nobody. */
   readonly remoteFailed?: (
     failed: GitRepositoryConfigurationRemoteFailed,
   ) => void;
-  /** How a remote read git died on is tried again; a reader given none tries each read once. */
   readonly remoteRetry?: GitRepositoryConfigurationRetry;
   readonly monotonicNowMs?: () => number;
 }
@@ -148,11 +86,9 @@ export const gitRepositoryConfigurationDefaults = {
   monotonicNowMs: (): number => performance.now(),
 } as const;
 
-/** The git command a remote read runs. */
 export type GitRepositoryConfigurationRemoteCommand =
   "ls-remote" | "fetch" | "cat-file";
 
-/** One remote read that failed: whose repository, which command and the code it exited with, whether it is tried again, and the excerpt of what git wrote. */
 export interface GitRepositoryConfigurationRemoteFailed {
   readonly repository: RepositoryBinding;
   readonly git: GitRepositoryConfigurationRemoteCommand;
@@ -161,35 +97,29 @@ export interface GitRepositoryConfigurationRemoteFailed {
   readonly said: string;
 }
 
-/** How long a remote read git died on waits before it is tried again, and the most a reader's retries made one at a time take together, pauses included. */
 export interface GitRepositoryConfigurationRetry {
   readonly pauseMs: number;
   readonly elapsedMsMax: number;
 }
 
-/** One failed remote read as the words a line ends in. */
 export function gitRepositoryConfigurationRemoteFailedWords(
   failed: GitRepositoryConfigurationRemoteFailed,
 ): string {
   return `git ${failed.git} exited ${String(failed.exited)}${failed.retrying ? ", trying again" : ""}: ${failed.said}`;
 }
 
-/** The most reads of one repository in flight at once, the one whose turn it is among them; a read begun past it waits for none of them. */
 export const gitRepositoryConfigurationReadsInFlightMax = 4;
 
-/** One repository's reads in flight, and the end of the last of them to have come to wait for its turn, which the next one waits for. */
 interface GitRepositoryConfigurationTurns {
   reads: number;
   last: Promise<void>;
 }
 
-/** A reader's retries: its bounds, its clock, and how long the retries it has finished took. */
 interface GitRepositoryConfigurationRetries extends GitRepositoryConfigurationRetry {
   readonly monotonicNowMs: () => number;
   elapsedMs: number;
 }
 
-/** The scratch, the credential source, the reads in flight of each repository being read, and who hears of a failed remote read and how it is tried again. */
 interface GitRepositoryConfigurationState {
   readonly scratch: GitScratch;
   readonly credentials: RepositoryCredentialPort;
@@ -200,7 +130,6 @@ interface GitRepositoryConfigurationState {
   readonly retries?: GitRepositoryConfigurationRetries;
 }
 
-/** One read of the remote: whose repository, the command and the call, and what of a call that exited says the read failed, which is any code but zero where it says nothing. */
 interface GitRepositoryConfigurationRemoteRead {
   readonly repository: RepositoryBinding;
   readonly git: GitRepositoryConfigurationRemoteCommand;
@@ -208,7 +137,6 @@ interface GitRepositoryConfigurationRemoteRead {
   readonly failed?: (ran: GitRepositoryConfigurationExitedRan) => boolean;
 }
 
-/** A git call that exited, with its code and what it wrote. */
 type GitRepositoryConfigurationExitedRan = Extract<
   GitRan,
   { readonly ran: "Exited" }
@@ -220,13 +148,11 @@ interface GitRepositoryConfigurationEntry {
   readonly path: string;
 }
 
-/** One directory's JSON blobs, and the paths of the blobs beside them that are not JSON. */
 interface GitRepositoryConfigurationTreeRead {
   readonly entries: readonly GitRepositoryConfigurationEntry[];
   readonly skipped: readonly string[];
 }
 
-/** One directory's read, a snapshot carrying what its tree held there that is not JSON. */
 type GitRepositoryConfigurationDirectoryRead =
   | Exclude<RepositoryDeclarationSnapshotRead, { readonly read: "Snapshot" }>
   | {
@@ -249,24 +175,20 @@ type GitRepositoryConfigurationAuthorization =
       readonly evidence: RepositoryCredentialEvidence;
     };
 
-/** A read that could not reach the repository or a credential for it. */
 type GitRepositoryConfigurationUnavailable = Extract<
   RepositoryDeclarationSnapshotRead,
   { readonly read: "Unavailable" }
 >;
 
-/** A commit fetched into the scratch, and the credential its blobs are fetched under as they are read. */
 interface GitRepositoryConfigurationCommit {
   readonly request: RepositoryDeclarationSnapshotRequest;
   readonly credential?: RepositoryCredential;
 }
 
-/** What reading one commit came to: what was found in it once fetched, or why it was not. */
 type GitRepositoryConfigurationCommitRead<Found> =
   | { readonly read: "Fetched"; readonly found: Found }
   | Exclude<RepositoryDeclarationSnapshotRead, { readonly read: "Snapshot" }>;
 
-/** What reading one blob came to: its text, past the bound it is read under, or not fetched. */
 type GitRepositoryConfigurationBlobRead =
   | { readonly blob: "Text"; readonly text: string }
   | { readonly blob: "TooLarge" }
@@ -277,16 +199,12 @@ const gitRepositoryConfigurationTreeOutputBytesMax =
 const gitRepositoryConfigurationBlobOutputBytesMax =
   repositoryDeclarationFileCharsMax * 4 + 1;
 
-/** The directory beneath the given root this adapter's scratch is opened in, which no repository's digest can name. */
 const gitRepositoryConfigurationScratchDirectory = "configuration";
 
-/** The name the repository is given as the promisor remote a read fetches from. */
 const gitRepositoryConfigurationRemoteName = "configuration-source";
 
-/** What a fetch leaves out of the commit, each blob being fetched only as it is read. */
 const gitRepositoryConfigurationFilter = "blob:none";
 
-/** What keeps the housekeeping a fetch sets off inside the call that set it off, said both ways because a newer git asks one setting first and an older knows only the other. */
 const gitRepositoryConfigurationHousekeeping = [
   "-c",
   "gc.autoDetach=false",
@@ -294,13 +212,10 @@ const gitRepositoryConfigurationHousekeeping = [
   "maintenance.autoDetach=false",
 ] as const;
 
-/** The code git exits with when it dies on a fatal error, which is the one code a remote read is tried again after. */
 const gitRepositoryConfigurationRetriedCode = 128;
 
-/** The shortest bound a retried call is run under, below which no retry is made. */
 const gitRepositoryConfigurationRetryTimeoutMsMin = 1_000;
 
-/** A credential that resolved to none, as evidence: which way, and the mint's cause where it gave one. */
 function gitRepositoryConfigurationCredentialEvidence(
   credential: RepositoryCredentialRefusal,
   evidence: CredentialMintEvidence | undefined,
@@ -337,7 +252,6 @@ async function gitRepositoryConfigurationCredential(
   }
 }
 
-/** What git did after a credential was resolved, said beside the denial where git ran with none. */
 function gitRepositoryConfigurationEvidence(
   authorization: GitRepositoryConfigurationAuthorization,
   git: RepositoryGitEvidence,
@@ -353,7 +267,6 @@ function gitRepositoryConfigurationExited(
   return ran.ran === "Exited" && ran.code === 0;
 }
 
-/** Whether one remote read's call exited and failed, a call stopped before it exited having written nothing to tell of. */
 function gitRepositoryConfigurationRemoteFailedRan(
   read: GitRepositoryConfigurationRemoteRead,
   ran: GitRan,
@@ -362,7 +275,6 @@ function gitRepositoryConfigurationRemoteFailedRan(
   return read.failed === undefined ? ran.code !== 0 : read.failed(ran);
 }
 
-/** Tells whoever hears of failed remote reads of one, what git wrote said only as an excerpt the read's credential is redacted from. */
 function gitRepositoryConfigurationRemoteTold(
   own: GitRepositoryConfigurationState,
   read: GitRepositoryConfigurationRemoteRead,
@@ -381,7 +293,6 @@ function gitRepositoryConfigurationRemoteTold(
   });
 }
 
-/** The bound a retry of one call runs under, the smaller of the call's own and what the reader's retries have left once its pause is taken, or none where that is below the shortest a retry runs under. */
 function gitRepositoryConfigurationRetryTimeoutMs(
   retries: GitRepositoryConfigurationRetries,
   call: GitScratchCall,
@@ -393,7 +304,6 @@ function gitRepositoryConfigurationRetryTimeoutMs(
     : undefined;
 }
 
-/** Tries one remote read again after the pause and under the bound it was given, counting what it took, pause included, against the reader's retries. */
 async function gitRepositoryConfigurationRetried(
   own: GitRepositoryConfigurationState,
   retries: GitRepositoryConfigurationRetries,
@@ -412,7 +322,6 @@ async function gitRepositoryConfigurationRetried(
   }
 }
 
-/** Runs one read of the remote, telling of it where it failed and trying it once more where git died on it and the reader's retries have room. */
 async function gitRepositoryConfigurationRemote(
   own: GitRepositoryConfigurationState,
   read: GitRepositoryConfigurationRemoteRead,
@@ -435,13 +344,6 @@ async function gitRepositoryConfigurationRemote(
     : gitRepositoryConfigurationRetried(own, retries, read, timeoutMsMax);
 }
 
-/**
- * The repository as the promisor remote of one call that fetches, configured
- * on the call and so already registered when a fetch would write it into the
- * scratch, and the housekeeping the fetch sets off kept inside the call. The
- * address is a configuration value, which a repository beginning with a dash
- * cannot turn into an option.
- */
 function gitRepositoryConfigurationFetchArguments(
   repository: RepositoryId,
 ): readonly string[] {
@@ -457,7 +359,6 @@ function gitRepositoryConfigurationFetchArguments(
   ];
 }
 
-/** A credential the source could not answer for, as the read it comes to. */
 function gitRepositoryConfigurationCredentialUnavailable(
   authorization: Extract<
     GitRepositoryConfigurationAuthorization,
@@ -471,7 +372,6 @@ function gitRepositoryConfigurationCredentialUnavailable(
   };
 }
 
-/** Asks the remote for its refs under whatever credential the source gives, which takes nothing in the scratch, and says why where it did not answer. */
 async function gitRepositoryConfigurationProbe(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -506,7 +406,6 @@ async function gitRepositoryConfigurationProbe(
   };
 }
 
-/** Fetches one commit, shallow and without its blobs, answering whether it is held now. */
 async function gitRepositoryConfigurationFetch(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -557,7 +456,6 @@ function gitRepositoryConfigurationEntries(
   return { entries, skipped };
 }
 
-/** One directory's entries at a fetched commit, listed without their sizes, which a scratch holding no blob would fetch every one of to print. */
 async function gitRepositoryConfigurationTree(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -573,12 +471,6 @@ async function gitRepositoryConfigurationTree(
   return gitRepositoryConfigurationEntries(ran.stdout) ?? "Refused";
 }
 
-/**
- * One blob of a fetched commit, fetched from the repository as it is read
- * under the commit's credential and the local bound. A blob the scratch does
- * not hold arrives whole before `cat-file` writes any of it, so the output
- * bound says how large it is and never how much was transferred.
- */
 async function gitRepositoryConfigurationBlob(
   own: GitRepositoryConfigurationState,
   commit: GitRepositoryConfigurationCommit,
@@ -653,7 +545,6 @@ async function gitRepositoryConfigurationFiles(
   return files;
 }
 
-/** Counts one read of a repository in, or answers nothing where as many of its reads as may be are in flight already. */
 function gitRepositoryConfigurationBegun(
   own: GitRepositoryConfigurationState,
   repository: RepositoryId,
@@ -669,7 +560,6 @@ function gitRepositoryConfigurationBegun(
   return turns;
 }
 
-/** Counts one read of a repository out however it ended, forgetting the repository once none of its reads is in flight. */
 function gitRepositoryConfigurationEnded(
   own: GitRepositoryConfigurationState,
   repository: RepositoryId,
@@ -679,7 +569,6 @@ function gitRepositoryConfigurationEnded(
   if (turns.reads === 0) own.turns.delete(repository);
 }
 
-/** Runs one read once the read of its repository that came to wait before it has ended, however that one ended. */
 function gitRepositoryConfigurationInTurn<Found>(
   turns: GitRepositoryConfigurationTurns,
   reads: () => Promise<Found>,
@@ -692,7 +581,6 @@ function gitRepositoryConfigurationInTurn<Found>(
   return read;
 }
 
-/** Fetches the commit under the credential the source gives once the read's turn has come, and reads it. */
 async function gitRepositoryConfigurationFetchedInTurn<Found>(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -719,11 +607,6 @@ async function gitRepositoryConfigurationFetchedInTurn<Found>(
   };
 }
 
-/**
- * Probes the remote, then fetches the commit and reads it in the repository's
- * turn, or says why it was not fetched. A read begun past the count in flight
- * is a commit not held yet, with no credential resolved and no git run.
- */
 async function gitRepositoryConfigurationFetched<Found>(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -743,7 +626,6 @@ async function gitRepositoryConfigurationFetched<Found>(
   }
 }
 
-/** The JSON blobs a fetched commit's tree holds under `root`, which are none where it holds no such directory. */
 async function gitRepositoryConfigurationDirectory(
   own: GitRepositoryConfigurationState,
   commit: GitRepositoryConfigurationCommit,
@@ -776,7 +658,6 @@ function gitRepositoryConfigurationListingEntries(
   return entries;
 }
 
-/** What one fetched commit holds directly under `.chug/`, a listing past the tree read's bound said as one. */
 async function gitRepositoryConfigurationListing(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -796,10 +677,6 @@ async function gitRepositoryConfigurationListing(
     : { listed: "Entries", entries };
 }
 
-/**
- * One path's entry in a fetched commit, matched exactly: a request naming a
- * directory lists what it holds, none of which is the path asked for.
- */
 async function gitRepositoryConfigurationReferencedEntry(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -823,7 +700,6 @@ async function gitRepositoryConfigurationReferencedEntry(
   return "Absent";
 }
 
-/** One referenced path as found: a regular file's text, a symbolic link, a blob past the bound, or nothing a file. */
 async function gitRepositoryConfigurationReferencedFile(
   own: GitRepositoryConfigurationState,
   commit: GitRepositoryConfigurationCommit,
@@ -852,7 +728,6 @@ async function gitRepositoryConfigurationReferencedFile(
   }
 }
 
-/** The files a catalog names, read from a fetched commit one path after another. */
 async function gitRepositoryConfigurationReferencedFiles(
   own: GitRepositoryConfigurationState,
   commit: GitRepositoryConfigurationCommit,
@@ -872,7 +747,6 @@ async function gitRepositoryConfigurationReferencedFiles(
   return { read: "Referenced", files };
 }
 
-/** The files a catalog names at the commit its snapshot was read at, fetched again under the same rule. */
 async function gitRepositoryConfigurationReferenced(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -895,7 +769,6 @@ async function gitRepositoryConfigurationReferenced(
   }
 }
 
-/** One directory's read in the configuration port's terms, where a tree declaring none has no directory to import. */
 function gitRepositoryConfigurationSnapshot(
   read: GitRepositoryConfigurationDirectoryRead,
   ignored?: RepositoryConfigurationIgnored,
@@ -920,7 +793,6 @@ function gitRepositoryConfigurationSnapshot(
   }
 }
 
-/** A fetched commit's configuration directory, a directory declaring nothing naming what else `.chug/` holds. */
 async function gitRepositoryConfigurationDeclaredFiles(
   own: GitRepositoryConfigurationState,
   commit: GitRepositoryConfigurationCommit,
@@ -939,7 +811,6 @@ async function gitRepositoryConfigurationDeclaredFiles(
   return gitRepositoryConfigurationSnapshot(read, ignored);
 }
 
-/** The configuration directory's read at one commit. */
 async function gitRepositoryConfigurationDeclared(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -952,7 +823,6 @@ async function gitRepositoryConfigurationDeclared(
     : gitRepositoryConfigurationSnapshot(read);
 }
 
-/** The action directory's read at one commit, which carries nothing of what its tree holds beside it. */
 async function gitRepositoryConfigurationActions(
   own: GitRepositoryConfigurationState,
   request: RepositoryDeclarationSnapshotRequest,
@@ -966,11 +836,6 @@ async function gitRepositoryConfigurationActions(
     : directory;
 }
 
-/**
- * Where the remote's own HEAD points. A credential the source refuses is read
- * as none rather than as a refusal, exactly as the snapshot reads one, so a
- * public repository answers without one and a private one is unreachable.
- */
 async function gitRepositoryDefaultBranch(
   own: GitRepositoryConfigurationState,
   repository: RepositoryBinding,
@@ -1019,7 +884,6 @@ async function gitRepositoryDefaultBranch(
   }
 }
 
-/** The retries a reader is given, refusing at construction a bound that is not a count of milliseconds. */
 function gitRepositoryConfigurationRetriesOf(
   options: GitRepositoryConfigurationOptions,
 ): { readonly retries?: GitRepositoryConfigurationRetries } {

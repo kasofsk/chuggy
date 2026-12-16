@@ -1,5 +1,3 @@
-/** The shell mounted over an inbox screen's doubles, so a case reads the bar's badge and the list as one value. */
-
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, vi } from "vitest";
 
@@ -22,19 +20,15 @@ import { projectPartition } from "./projectFixture.ts";
 import { resizeObserverStubbed } from "./resizeObserver.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 
-/** Each case over stubbed observers, with nothing it drew or stubbed left
- * after it. */
 export function inboxShellEachCase(): void {
   beforeEach(resizeObserverStubbed);
   screenCleanedEach();
 }
 
-/** The inbox of the suites' project, which the shell's outlet draws. */
 export function inboxOutlet(): ReactNode {
   return <InboxScreen partition={projectPartition} />;
 }
 
-/** The routes a mounted shell reads, the inbox answering what `inbox` holds or failing where it is `undefined`. */
 export function inboxShellServed(
   inbox: () => readonly InboxEntryResponse[] | undefined,
 ) {
@@ -54,7 +48,6 @@ export function inboxShellServed(
   };
 }
 
-/** The shell at the suites' project, over an API answering as `route` does. */
 export function inboxShellMounted(route: (url: string) => Response): {
   readonly api: ReturnType<typeof apiDouble>;
   readonly server: ReturnType<typeof openedStream>;

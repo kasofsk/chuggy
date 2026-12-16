@@ -1,12 +1,3 @@
-/**
- * The tool server's routes, driven in process: its bearers verified by the
- * API's own verifier against a key set this suite signs with, and each
- * verified request served by an MCP server of the SDK's that holds one tool.
- *
- * THE KEY SET IS FETCHED BY `jose` rather than by the adapter, so the
- * platform's own `fetch` answers for it and is put back after every case.
- */
-
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
@@ -44,7 +35,6 @@ afterEach(() => {
   globalThis.fetch = platformFetch;
 });
 
-/** A token the suite's key signs, for `audience`, naming the client the issuer writes into an access token. */
 function signed(audience: string | readonly string[]): Promise<string> {
   return new SignJWT({ sub: "alice", client_id: client })
     .setProtectedHeader({ alg: "RS256", kid: "one" })
@@ -54,7 +44,6 @@ function signed(audience: string | readonly string[]): Promise<string> {
     .sign(keys.privateKey);
 }
 
-/** The issuer discovered through `discovered`, its key set answered by `jwks`. */
 function discoveredIssuer(
   discovered: () => Promise<Response>,
   jwks: () => Promise<Response> = () =>
@@ -75,7 +64,6 @@ function discoveredIssuer(
   );
 }
 
-/** The server under `issued`, recording every bearer it served a request under and every line it logged. */
 function served(
   issued: () => Promise<ToolServerIssuer> = discoveredIssuer(() =>
     Promise.resolve(Response.json(discovery)),
@@ -102,7 +90,6 @@ function served(
       logged(line);
     },
   });
-  /** Resolves on the next line logged. */
   const nextLine = () =>
     new Promise<string>((resolve) => {
       logged = resolve;
@@ -295,7 +282,6 @@ test("the authorization-server metadata names this origin's authorization endpoi
   });
 });
 
-/** An authorization request carrying every parameter `asked` names. */
 function authorize(
   app: ReturnType<typeof served>["app"],
   asked: readonly (readonly [string, string])[],

@@ -1,28 +1,4 @@
 #!/bin/sh
-# What an image a chat container starts from holds for its sessions, made and
-# proved in the image being built: the `worker-base` and `chat` stages of
-# `Dockerfile` each run this as root, once the runtime is at `/opt/chuggy` and
-# the image's PATH is set.
-#
-# THE USERS A CHAT SESSION RUNS AS ARE NAMED. A member's chat container runs
-# the core's supervisor as root, and it starts each session through `setpriv`
-# and `prlimit` as a user of its own range, whose group is the same number and
-# whose home is under the core's sessions directory. Git, ssh and node's
-# `os.userInfo()` look up the user they run as, and refuse one the image does
-# not name. The range, the directory the homes are under and each user's home
-# are read off the core, as the `chatSessionUidFirst`, `chatSessionUidCount`,
-# `chatSessionsDirectory` and `chatSessionHome` of its `chatSession.mjs`, since
-# its supervisor refuses to start where a session user's home is not the one
-# `chatSessionHome` names. The groups a session reads its mirror through are
-# left unnamed: git, ssh and node look up none of them by name, and git holds a
-# tree to its owner's user and not its group. `id` and `groups` print such a
-# group by its number, and say they could not find its name.
-#
-# A SESSION'S SHELL FINDS `chuggy` ON PATH AND RUNS IT. Run as the last session
-# user with none of its shell credential's variables set, the command answers
-# that they are unset and exits 2, which it does only once its modules load.
-#
-# Exits 0 done, 1 where a user could not be made or a probe did not hold.
 set -eu
 export LC_ALL=C
 

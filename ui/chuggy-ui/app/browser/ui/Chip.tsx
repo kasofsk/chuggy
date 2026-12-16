@@ -1,17 +1,7 @@
-/**
- * One named thing a row holds, never a state: a holder, a member, a tag.
- *
- * Total over a chip that stands and one that can be taken away. The second
- * ends in a round button whose whole accessible name is its caller's, since
- * only the caller knows what the chip is removed from. The name clips inside
- * the chip, so one too long for its row never widens it.
- */
-
 import type { ReactNode } from "react";
 
 import "./Chip.css";
 
-/** The chip's look as a class name, for a link drawn as one. */
 export const chipClassName = "chip";
 
 export interface ChipRemoval {

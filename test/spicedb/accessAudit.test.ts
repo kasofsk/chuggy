@@ -1,11 +1,3 @@
-/**
- * The audit against the schema the SpiceDB `check-spicedb` starts holds,
- * written under a token of the suite's own: it takes every grant the parity
- * suite writes, and refuses each relationship `zed` refuses under
- * `src/adapters/spicedb/refused/`, an undeclared relation, a permission named
- * as a relation, and an ID one byte past what encodes, each with its reason.
- */
-
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -36,7 +28,6 @@ const refusedDirectory = new URL(
   import.meta.url,
 );
 
-/** A listed tuple and its namespace, as `spicedbHarnessListedAs` writes a grant. */
 function auditListed(grant: Parameters<typeof spicedbHarnessListedAs>[0]): {
   readonly namespace: string;
   readonly tuple: AccessTuple;
@@ -48,7 +39,6 @@ function auditListed(grant: Parameters<typeof spicedbHarnessListedAs>[0]): {
   return { namespace, tuple };
 }
 
-/** The one relationship a refused fixture holds, as Keto would list it. */
 function auditFixture(text: string): {
   readonly namespace: string;
   readonly tuple: AccessTuple;

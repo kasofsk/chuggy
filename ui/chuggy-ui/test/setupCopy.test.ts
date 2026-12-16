@@ -1,10 +1,3 @@
-/**
- * Every message the setup program prints, formatted through the base
- * language's catalog with the variables its section's generated type declares:
- * an id the catalog holds no message for fails, and so does a variable the
- * type declares that the message does not take.
- */
-
 import { expect, test } from "vitest";
 
 import { copyCatalogEn, copyLocale } from "../app/copy/catalog.ts";
@@ -12,14 +5,11 @@ import { copyBundleOf } from "../app/copy/copyBundle.ts";
 import setupCopy from "../app/core/generated/setupCopy.ts?raw";
 import setupRunnerCopy from "../app/core/generated/setupRunnerCopy.ts?raw";
 
-/** One id a section's type names, with the variables it declares. */
 interface SetupCopyDeclared {
   readonly id: string;
   readonly variables: readonly string[];
 }
 
-/** Each id a generated module declares, read from its own text, so an id the
- * module names and the catalog lacks is still asked for. */
 function setupCopyDeclared(module: string): readonly SetupCopyDeclared[] {
   const declared: { id: string; variables: string[] }[] = [];
   for (const line of module.split("\n")) {
@@ -41,7 +31,6 @@ const setupDeclared = [
 
 const setupBundle = copyBundleOf(copyLocale, copyCatalogEn);
 
-/** Every error formatting a message with `given` raised. */
 function setupFormatErrors(
   id: string,
   given: Readonly<Record<string, string>>,
@@ -54,8 +43,6 @@ function setupFormatErrors(
   return errors.map((error) => error.message);
 }
 
-/** The variables a message's pattern names as the runtime parsed it, in
- * every variant and in each message it references, each read once. */
 function setupCopyTaken(id: string, seen: Set<string> = new Set()): string[] {
   seen.add(id);
   const taken: string[] = [];
@@ -80,9 +67,6 @@ function setupCopyTaken(id: string, seen: Set<string> = new Set()): string[] {
   return [...new Set(taken)];
 }
 
-/** What is wrong with one declared id: the errors formatting it with every
- * declared variable raised, each declared variable its pattern does not take,
- * and each it takes that its type does not declare. */
 function setupCopyFaults({ id, variables }: SetupCopyDeclared): string[] {
   const given = Object.fromEntries(
     variables.map((name) => [name, `given-${name}`]),

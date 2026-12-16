@@ -1,11 +1,3 @@
-/**
- * A workspace's display name, changed on its People page: drawn only to a
- * reader who administers the workspace, starting on the name the reader's own
- * list answers, sending the trimmed name to the workspace's own address and
- * nothing else, reading the list again so the new name is drawn, saying so
- * in a success toast, and saying a refusal in place, where focus moves.
- */
-
 import { fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -63,7 +55,6 @@ async function typedName(name: string): Promise<void> {
   });
 }
 
-/** The reader's own workspaces, this one under `displayName`. */
 function workspacesNamed(displayName: string): () => Response {
   return () =>
     answer({

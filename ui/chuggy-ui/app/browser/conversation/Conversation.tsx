@@ -1,80 +1,3 @@
-/**
- * The console's one conversation surface: exchanges drawn as a thread, and a
- * composer where the page hands one in.
- *
- * IT REACHES NO API AND NO ROUTER. Everything it draws arrives as props and
- * everything it sends leaves through `onSend`, so it mounts in a suite with
- * `render()` and no provider, and the three pages that adopt it keep their own
- * reads.
- *
- * THE MAILBOX IS THE QUEUE. Without a queue adapter the library refuses a send
- * while a turn is pending; the mailbox already queues, so the adapter holds no
- * items of its own and both lanes post.
- *
- * NOTHING HERE STACKS WITH A GRID. Every stack is a column flex, whose
- * automatic minimum size falls on the block axis: a report holding a wide table
- * overflows its own box and the column keeps the width its container gave it. A
- * grid track sized `auto` does the opposite — it grows to its content's
- * min-content width — so one such track above the text pushes the whole thread
- * past the pane holding it.
- *
- * AN EXCHANGE THAT DID NOT CHANGE IS NOT DRAWN AGAIN. The library keeps what it
- * made of a message for as long as it is handed the same one, so each
- * exchange's two messages are made once and a page redrawing one exchange a
- * frame redraws that one.
- *
- * ONE THING MOVES WHILE A TURN IS OUT, and `conversationIndicator` says where:
- * in that turn's own exchange, and at the foot of the column for a send no
- * exchange stands for yet. A turn heard to end is out no longer, whatever the
- * mailbox still says of it, and nothing moves for it.
- *
- * THE TURN THAT MOVES IS THE ONE STOP ENDS. Where the page takes a stop the
- * composer draws Stop beside Send for as long as a turn is the thing moving,
- * and one press hands the page that turn through the library's own cancel.
- *
- * ONE PRESS STOPS ONE TURN. Stop stays under the pointer and is aimed at the
- * turn behind as soon as the one it stopped ends, so a press of Stop that
- * follows one within a beat is taken for the same press and does nothing, and so is one
- * before the page's door has answered the last. Stop is drawn as taking no
- * press for exactly as long as it takes none; Send is never in that beat.
- *
- * A MESSAGE HANDED BACK IS PUT BACK. The words the page could not take go back
- * in the box ahead of anything typed since, a blank line between, so neither
- * is lost, and a second handed back goes under the first. Its images go back
- * ahead of any attached since.
- *
- * A BOX THAT IS A COMMAND'S NAME RUNS IT AND SENDS NOTHING. A member who
- * closed the `/` list or typed past it and pressed Enter wrote the command as
- * surely as one who picked it, so the press is handed to the page as that
- * command, and the images stay held for the next message.
- *
- * THE IMAGES ARE HELD WHERE THE TEXT IS. Both live as long as this surface's
- * runtime, so a box that goes and comes back with its words still in it has
- * its images too, and one that lost its words lost both. A press holding more
- * than the page's bound — images handed back under ones attached since — is
- * put straight back with the bound said, and nothing is sent.
- *
- * NOTHING STANDS BETWEEN THE COLUMN AND THE COMPOSER BUT WHAT A READER NEEDS
- * THERE. The engine runs where the answer is about to be and not on a strip of
- * its own, so the column ends where the composer begins.
- *
- * A READER WHO HAS SCROLLED AWAY IS OFFERED THE WAY BACK, on a band of its own
- * under the column, which is there only while they are away from its foot and
- * so never stands over a line of text. The library keeps the column pinned to
- * its foot only while the reader is at it, and its own control returns them
- * there and pins it again.
- *
- * WHAT CHANGES IS SAID ALOUD IN A LOG OF ITS OWN, which nobody sees and
- * `conversationAnnounced` fills: a reply once as it begins and once whole, and
- * nothing for history read in above, so the column itself is never a live
- * region and no fragment of a reply is said as it streams.
- *
- * HOW WIDE THE COLUMN IS AND HOW LARGE ITS TEXT ARE THE MOUNT'S TO SAY, through
- * the custom properties `conversation.css` reads, so a pane that gives the
- * conversation the whole frame sets it as a column to read and this file knows
- * nothing of where it is mounted.
- */
-
 import {
   AssistantRuntimeProvider,
   ThreadPrimitive,
@@ -178,12 +101,6 @@ function conversationStatus(exchange: ConversationExchange): MessageStatus {
   }
 }
 
-/**
- * One exchange as the two messages the library holds a turn as: the ask, and
- * the answer it is still waiting for or already has, which holds each text of
- * the answer in the order it was written. They are named as the exchange is,
- * because the library begins a message again when its name changes.
- */
 function conversationExchangeMessages(
   exchange: ConversationExchange,
 ): readonly ThreadMessageLike[] {
@@ -237,8 +154,6 @@ function conversationMessageKept(
   return message;
 }
 
-/** Whether any exchange is still being worked, which is what the library's own
- * affordances watch. */
 function conversationRunning(
   exchanges: readonly ConversationExchange[],
 ): boolean {
@@ -251,36 +166,24 @@ function conversationAppendedText(message: AppendMessage): string {
     .join("");
 }
 
-/** How long after a press of Stop it takes no other: the second press of a
- * double click, and nothing a member pressed after seeing the turn behind take
- * the place of the one stopped. */
 export const conversationStopBeatMs = 300;
 
-/** The last press of Stop the surface took. */
 interface ConversationStopPress {
   readonly atMs: number;
   answered: boolean;
 }
 
-/** What the surface holds of the presses of Stop. */
 interface ConversationStopBeat {
-  /** Whether a press of Stop now is one to do nothing for. */
   readonly ignores: () => boolean;
-  /** Whether Stop is drawn as one whose press does nothing. */
   readonly rests: boolean;
-  /** Notes a press of Stop as taken, answered when `stop` is. */
   readonly pressed: (stop: Promise<void>) => void;
 }
 
-/** What is drawn of the last press: its beat, and a stop no door has answered. */
 interface ConversationStopResting {
   readonly beat: boolean;
   readonly unanswered: boolean;
 }
 
-/** The presses the surface took of Stop, and what is drawn of the last. The
- * beat is drawn as over by the clock a press is asked against, so a timer that
- * fires ahead of that clock waits out what is left of it. */
 function useConversationStopBeat(): ConversationStopBeat {
   const last = useRef<ConversationStopPress | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -324,17 +227,11 @@ function useConversationStopBeat(): ConversationStopBeat {
   );
 }
 
-/** The images held for the message being written, as the composer is handed
- * them, and what a dispatch takes of them and puts back. */
 interface ConversationAttachmentsHeld extends ConversationComposerAttached {
-  /** The images held, which the box is cleared of. */
   readonly taken: () => readonly ConversationAttachment[];
-  /** Puts images handed back ahead of any held since, saying the bound where
-   * they are past it. */
   readonly restored: (back: readonly ConversationAttachment[]) => void;
 }
 
-/** One file's bytes, as the image it was pasted as. */
 async function conversationFileAttachment(
   file: File,
 ): Promise<ConversationAttachment> {
@@ -390,9 +287,6 @@ function useConversationAttachments(
   };
 }
 
-/** One press handed to the page with the images the box held, both put back
- * where the page kept them, and put back unsent where the images are more
- * than the page's bound. */
 async function conversationDispatched(
   message: AppendMessage,
   composer: ConversationComposerProps | undefined,
@@ -427,10 +321,8 @@ async function conversationDispatched(
 function useConversationRuntime(props: {
   readonly exchanges: readonly ConversationExchange[];
   readonly composer: ConversationComposerProps | undefined;
-  /** The turn a press of Stop ends, where there is one. */
   readonly stoppable: string | undefined;
   readonly beat: ConversationStopBeat;
-  /** Told whether a send is on its way, as one begins and as it ends. */
   readonly onSending: (sending: boolean) => void;
   readonly attachments: ConversationAttachmentsHeld;
 }): AssistantRuntime {
@@ -495,14 +387,11 @@ function useConversationRuntime(props: {
   return runtime;
 }
 
-/** Puts a message handed back into the box: its text, and its images. */
 type ConversationRestore = (
   text: string,
   attached: readonly ConversationAttachment[],
 ) => void;
 
-/** Puts a message the page handed back while the box was not drawn into the
- * box, once for each the page hands it. */
 function useConversationBack(
   back: ConversationComposerProps["back"],
   restore: { readonly current: ConversationRestore },
@@ -529,8 +418,6 @@ function conversationMessageDrawn(value: {
   );
 }
 
-/** The way back to the newest words, on a band under the column for as long
- * as the reader is not at its foot. */
 function ConversationBottom(): ReactNode {
   const text = useCopyText();
   const atBottom = useThreadViewport((viewport) => viewport.isAtBottom);
@@ -556,24 +443,19 @@ function ConversationBottom(): ReactNode {
   );
 }
 
-/** The most changes the log holds; an older one leaves it, which says nothing. */
 const conversationAnnouncementsMax = 8;
 
-/** One change the log holds, keyed by its place in every change said. */
 interface ConversationAnnouncementHeld {
   readonly key: number;
   readonly lines: ConversationAnnouncement;
 }
 
 interface ConversationAnnouncementsSeen {
-  /** What the column held at the last draw, undefined while it was read. */
   readonly exchanges: readonly ConversationExchange[] | undefined;
   readonly said: readonly ConversationAnnouncementHeld[];
   readonly count: number;
 }
 
-/** The changes said so far, newest last, from each draw's exchanges against
- * the last draw's. */
 function useConversationAnnouncements(
   exchanges: readonly ConversationExchange[] | undefined,
 ): readonly ConversationAnnouncementHeld[] {
@@ -599,7 +481,6 @@ function useConversationAnnouncements(
   return seen.said;
 }
 
-/** The log the conversation's changes are said in, drawn for nobody. */
 function ConversationAnnouncements(props: {
   readonly exchanges: readonly ConversationExchange[] | undefined;
 }): ReactNode {
@@ -621,8 +502,6 @@ function ConversationAnnouncements(props: {
   );
 }
 
-/** Nothing said yet: the column's own name and one line about it, held in the
- * middle of the empty space above the composer. */
 function ConversationEmpty(props: {
   readonly title: string | undefined;
   readonly sentence: string;
@@ -635,9 +514,6 @@ function ConversationEmpty(props: {
   );
 }
 
-/** What the scrolling column holds: what it is still reading, what it has
- * nothing to draw, or the thread itself. A caller that worded no empty state
- * gets none, which is what a chat nobody has typed in yet wants. */
 function ConversationBody(props: {
   readonly reading: boolean;
   readonly empty: boolean;
@@ -664,14 +540,9 @@ function ConversationBody(props: {
   );
 }
 
-/** How every exchange under it is drawn: its work open or not, its text paced
- * or not, which of them holds the one thing that moves, whether an engine is
- * what runs for a turn nothing is drawn of, and whether text of any of them is
- * still being let out. */
 function ConversationDrawn(props: {
   readonly workOpen: boolean;
   readonly paced: boolean;
-  /** The name of the exchange holding the one thing that moves. */
   readonly named: string | undefined;
   readonly engine: boolean;
   readonly image: ConversationProps["image"];
@@ -697,48 +568,25 @@ function ConversationDrawn(props: {
   );
 }
 
-/** What a page hands the surface to draw. */
 export interface ConversationProps {
   readonly exchanges: readonly ConversationExchange[];
   readonly composer?: ConversationComposerProps;
-  /** The line that stands where the composer would, from a page that hands
-   * no composer and says why. */
   readonly unsendable?: ReactNode;
-  /** The one line a column with nothing in it says. A caller that words none
-   * draws nothing at all, which is what a chat nobody has typed in yet wants:
-   * the composer under it already says what to do. */
   readonly empty?: string;
   readonly emptyTitle?: string;
-  /** Whether the exchanges are still being read, which the column says in
-   * their place and the composer below it does not wait on. */
   readonly reading?: boolean;
-  /** Whether this mount is the pane's own scroller — thread and chat,
-   * whose wrapper gave up its inset for it — rather than a panel that already
-   * pads itself. */
   readonly pane?: boolean;
-  /** What a run was handed, drawn as the first message of its thread. */
   readonly prompt?: RunPrompt;
-  /** The read of earlier records a page can make, offered at the top. */
   readonly earlier?: ConversationEarlierProps;
-  /** Whether each exchange's work draws open, which is how a run is read:
-   * its steps are the conversation rather than the way to an answer. */
   readonly workOpen?: boolean;
-  /** Whether an answer still being written is let out at an even pace, which
-   * is what a page that hears its turns as they are written asks for. */
   readonly paced?: boolean;
-  /** How the page draws an image a message named, by its identity. A page
-   * that hands none draws no image of a message. */
   readonly image?: (artifact: string) => ReactNode;
-  /** How the page draws what a step of an exchange's work offers its reader,
-   * given the exchange that holds it. A page that hands none draws no offer. */
   readonly offer?: (
     step: ConversationWorkStep,
     exchange: ConversationExchange,
   ) => ReactNode;
 }
 
-/** The foot of the column: the composer, with what the surface holds of Stop
- * and of the images, or the line a page hands in its place. */
 function ConversationFoot(props: {
   readonly composer: ConversationComposerProps | undefined;
   readonly unsendable: ReactNode;
@@ -773,8 +621,6 @@ function ConversationFoot(props: {
   );
 }
 
-/** The conversation's scroll, which stays where a call it was opened at
- * scrolled it, rather than at the newest entry. */
 function ConversationViewport(props: {
   readonly children: ReactNode;
 }): ReactNode {
@@ -791,12 +637,6 @@ function ConversationViewport(props: {
   );
 }
 
-/**
- * The conversation as a page holds it: a column of exchanges that scrolls, and
- * the composer beneath it. A bounded height pins the composer to the foot of
- * it, and an unbounded one — a transcript inside a panel — leaves both in
- * normal flow.
- */
 export function Conversation(props: ConversationProps): ReactNode {
   const reading = props.reading === true;
   const activeExchanges = reading ? [] : props.exchanges;

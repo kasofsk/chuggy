@@ -1,5 +1,3 @@
-/// Conformance examples for registered-runner placement, fencing and
-/// scheduler-owned completion.
 module registered_runner_test {
   import registered_runner.* from "../runner"
   import execution_capacity.* from "../capacity"
@@ -269,8 +267,6 @@ module registered_runner_test {
       placementOutcome(state, 1) == DefinitiveIncompatibility
     })
 
-  /// The owner's runner 1 advertising a ceiling of `mib`, and the image-pinned
-  /// execution of `initial` against it.
   pure def ceiling(mib: int): RunnerState =
     val bounded = { ...inventory, memoryCeiling: CeilingMib(mib) }
     { ...initial,
@@ -297,8 +293,6 @@ module registered_runner_test {
       placementOutcome(large, 1) == Placeable
     })
 
-  /// The owner's runner 1 advertising, as the agents it takes, `agents`
-  /// beside every other capability of `inventory`.
   pure def advertising(state: RunnerState, agents: Set[ExecutionCapability]): RunnerState =
     val advertised = { ...inventory, agentsAdvertised: true,
       executionCapabilities: agents.union(Set("Tool:Xcode", "Simulator:iOS")) }
@@ -306,7 +300,6 @@ module registered_runner_test {
       runners: state.runners.set(1, { ...runner, retainedInventory: advertised }),
       sessions: state.sessions.set(1, { ...session, inventory: advertised }) }
 
-  /// `state` with its execution's attempt running `agent`.
   pure def running(state: RunnerState, agent: ExecutionAgent): RunnerState =
     { ...state, placements: state.placements.set(1, { ...state.placements.get(1), agent: agent }) }
 

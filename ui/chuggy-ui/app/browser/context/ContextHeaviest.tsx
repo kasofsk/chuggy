@@ -1,10 +1,3 @@
-/**
- * The Heaviest section of a run's Context view: what each tool put in the
- * context, with its share of it, and the calls the context grew into most,
- * each with the tool call whose result it was the first to read where the
- * pane holds that call.
- */
-
 import { useId } from "react";
 import type { ReactNode } from "react";
 
@@ -55,8 +48,6 @@ function ContextMeter(props: {
   );
 }
 
-/** By tool as a reading weighed it: each tool's tokens, calls and results
- * together, and their share of the context it read. */
 function ContextByToolRead(props: {
   readonly tools: readonly ContextToolRead[];
 }): ReactNode {
@@ -131,8 +122,6 @@ function ContextByToolEstimatedRows(props: {
   );
 }
 
-/** By tool estimated from the results the pane holds, its head saying how
- * many it counted and its notes how many it left out. */
 function ContextByToolEstimated(props: {
   readonly byTool: Extract<ContextByTool, { from: "Transcript" }>;
 }): ReactNode {
@@ -195,8 +184,6 @@ function ContextByToolPart(props: {
   }
 }
 
-/** A largest call, as a link to the transcript's step that holds the tool
- * call whose result it was the first to read, by that call's own id. */
 export type ContextCallLink = (link: {
   readonly call: number;
   readonly step: string;

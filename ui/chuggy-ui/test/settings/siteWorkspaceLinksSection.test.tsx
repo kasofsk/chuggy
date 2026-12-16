@@ -1,11 +1,3 @@
-/**
- * What became of each of the site's workspace links, on its workspaces page:
- * a section under the workspaces, a row a link in the plane's order saying
- * the note it was made with, where it stands, the workspace it made and who
- * made it, and a revocation offered only on an open link the reader was
- * granted what making it asked.
- */
-
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -196,7 +188,6 @@ test("a table with no link the reader may end draws no column for it", async () 
   ]);
 });
 
-/** A list of two open links, the first read again as revoked once a revocation is answered. */
 function revoking(answered: () => Response): WorkspacesDrawing {
   let ended = false;
   return {

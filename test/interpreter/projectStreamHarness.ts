@@ -1,14 +1,3 @@
-/**
- * The doubles the project stream hub is driven through: a clock a case
- * advances, a log a case appends to, a doorbell a case rings, and sockets that
- * record what they were sent and can be made to stop draining.
- *
- * NOTHING HERE SLEEPS. The hub's work is started by a ring or a timer and
- * finished on the microtask queue, so a case drains that queue rather than
- * waiting an interval out — a case that waited would be asserting how fast the
- * machine is.
- */
-
 import { setTimeout as delay } from "node:timers/promises";
 
 import type {
@@ -38,12 +27,10 @@ import {
 
 export const streamPrincipal = asPrincipal("issuer-subject");
 
-/** A partition whose tenant a case may vary, because a project id alone is not one. */
 export function partitionOf(project: string, tenant = "tenant"): Partition {
   return { tenant: asTenantId(tenant), project: asProjectId(project) };
 }
 
-/** A second principal, for the cases about what one stream's own read answers. */
 export const otherStreamPrincipal = asPrincipal("issuer-other-subject");
 
 export function changeRow(
@@ -57,7 +44,6 @@ export function changeRow(
 
 const settleTurnsMax = 20;
 
-/** Drains the microtask and timer queues the hub finishes its reads on. */
 export async function settled(): Promise<void> {
   for (let turn = 0; turn < settleTurnsMax; turn += 1) await delay(0);
 }
@@ -118,24 +104,16 @@ export interface FakeLog {
   readonly log: ProjectChangeLog;
   append(row: ProjectChangeRow): void;
   readonly swept: number[];
-  /** What the next sweeps answer, so a case drives the note without moving rows. */
   removes(count: number): void;
-  /** Makes every later sweep refuse, which is what a revoked grant looks like. */
   refusesSweeps(): void;
-  /** Drops every row below the sequence, which is what retention does. */
   sweepBelow(sequence: number): void;
-  /** Holds every later replay read until the returned release is called. */
   holdsReplays(): () => void;
-  /** How many replay reads are waiting on that hold, which is how a case knows a stream has reached its opening read. */
   replaysHeld(): number;
-  /** Holds every later read of the head, answering the head it was asked at, until the release. */
   holdsLatest(): () => void;
-  /** Makes every later replay read reject, which is a read that failed rather than a gap. */
   failsReplays(): void;
   readonly reads: string[];
 }
 
-/** A read that waits on whatever the case last held, which is nothing until it holds something. */
 function fakeLogHold(): {
   readonly hold: () => () => void;
   readonly wait: () => Promise<void>;
@@ -262,20 +240,11 @@ export interface FakeReader {
   readonly reader: ProjectResourceReader;
   readonly reads: string[];
   tombstone(resource: string): void;
-  /** Makes every read under this principal answer as the GET's not-found does. */
   refuses(principal: Principal): void;
-  /** Makes every read of this resource reject, which is a fault rather than a refusal. */
   fails(resource: string): void;
-  /** Makes the next read of this resource reject and every later one succeed. */
   failsOnce(resource: string): void;
 }
 
-/**
- * The two kinds the hub's own cases use, as the bodies their GET routes answer
- * with. Every other kind throws, because a body the contract does not describe
- * is a frame the hub refuses, and a case meaning to send one should say so
- * rather than discover it.
- */
 function representation(
   partition: Partition,
   kind: ProjectChangeRow["kind"],
@@ -293,7 +262,6 @@ function representation(
   throw new Error(`the stream harness has no ${kind} representation`);
 }
 
-/** What else a ticket body carries, none of which any case here is about. */
 export const streamTicketCarried = {
   revision: 1,
   releasedAt: "2026-01-01T00:00:00Z",
@@ -338,18 +306,14 @@ export interface FakeSocket<Event = ProjectStreamEvent> {
   readonly frames: Event[];
   beats(): number;
   ended(): boolean;
-  /** Whether the socket was cut, which is not an end. */
   wasCut(): boolean;
   stall(): void;
   drain(): void;
-  /** Sets what the socket answers it has taken and not yet written out. */
   holds(bytes: number): void;
-  /** Makes every later write throw, which is what a socket torn down mid-write does. */
   breaks(): void;
   mends(): void;
 }
 
-/** What a socket here counts a heartbeat as having written. */
 export const fakeBeatBytes = 3;
 
 export function fakeSocket<Event = ProjectStreamEvent>(): FakeSocket<Event> {
@@ -422,7 +386,6 @@ export function fakeReport(): FakeReport {
   return { notes, report: { noted: (note) => notes.push(note) } };
 }
 
-/** The kinds and resources a socket was sent, which is what every case reads. */
 export function frameNames(socket: FakeSocket): string[] {
   return socket.frames.map((event) =>
     event.event === "ready" || event.event === "reset"

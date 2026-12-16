@@ -1,13 +1,3 @@
-/**
- * A read no frame names, as a panel draws it once it has failed: read again
- * when the tab comes back into view, when the network comes back, and when
- * Retry is pressed, and drawn as it was with `Not updated` where a read failed
- * behind an answer.
- *
- * The cache is the console's own defaults, with no retry: what is asserted is
- * what reads a failed read again, and a retry would be a read nobody asked for.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -71,7 +61,6 @@ async function drawProbe(probe: Probe): Promise<QueryClient> {
   return client;
 }
 
-/** A read that has never answered, failed and drawn as that. */
 async function drawnFailed(): Promise<Probe> {
   const probe: Probe = { failing: true, reads: 0, answered: "answered" };
   await drawProbe(probe);

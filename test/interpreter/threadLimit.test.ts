@@ -31,7 +31,6 @@ const partition: Partition = {
 const caller = asPrincipal("member-one");
 const issuer = "https://auth.example/";
 
-/** An authority granting `caller` the kinds a case names, and nothing else. */
 function granting(kinds: readonly ProjectAccessKind[]): ProjectAccess {
   return {
     authorize: (principal, _partition, kind) =>
@@ -43,7 +42,6 @@ function granting(kinds: readonly ProjectAccessKind[]): ProjectAccess {
   };
 }
 
-/** Each member's row in memory, answering the default where none was written. */
 function stored(): {
   readonly store: ThreadLimitStore;
   readonly writes: [Principal, number, Authority][];

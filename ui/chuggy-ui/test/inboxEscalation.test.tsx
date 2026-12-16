@@ -1,10 +1,3 @@
-/**
- * An escalation reaching the inbox and leaving it, which no pure function can
- * express: the row's membership is the server's, read again on a live frame,
- * and the cache holds it between. The shell is mounted beside the screen, so
- * the badge and the list are read as the one value they are meant to be.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -67,8 +60,6 @@ const escalated: ProjectTicket = {
 
 const awaiting = inboxEntry(escalated, { actions: [escalation] });
 
-/** The count the bar's inbox badge carries, and nothing where the inbox is
- * clear. */
 function badge(): string | undefined {
   const entry = screen.queryByRole("link", { name: /^Inbox/u });
   const count =
@@ -127,11 +118,6 @@ test("an escalation opening puts its ticket in the inbox and its answer takes it
   expect(badge()).toBeUndefined();
 });
 
-/**
- * One read is one failed state. A reread that fails keeps the escalation it
- * last drew answerable and the badge counting it, and says only that it was
- * not updated.
- */
 test("a reread that fails leaves the escalation it drew answerable, and counted", async () => {
   let entries: readonly InboxEntryResponse[] | undefined = [awaiting];
   const { server } = mounted(inboxShellServed(() => entries));
@@ -148,8 +134,6 @@ test("a reread that fails leaves the escalation it drew answerable, and counted"
   expect(screen.queryByText("Inbox is clear")).toBeNull();
 });
 
-/** The served policy refuses `style-src` but `'self'`, so nothing drawn here —
- * loaded, answered or clicked — may append a runtime style element. */
 test("nothing the inbox draws is a runtime style element", async () => {
   const held = mounted(inboxShellServed(() => [awaiting]));
   await settled();

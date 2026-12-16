@@ -1,13 +1,3 @@
-/**
- * A session's transcript, served through the real boundary over a thread's
- * route rather than a double of the walk, so the page assembly, the held walk
- * and the response mapping are all under the same assertion.
- *
- * THE TRANSCRIPT'S BYTES ARE A REAL STORE'S. The batches this suite hands the
- * boundary are lines of `test/fixtures/sessionStore/`, so the entries a route
- * answers with are entries an agent runtime wrote.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -39,7 +29,6 @@ const session = asSessionId("thread-atlas");
 const transcript = `/api/v1/tenants/acme/projects/atlas/threads/${session}/transcript`;
 const authorized = { authorization: "Bearer valid" };
 const stream = asSessionStoreStream("1ffa6adc-2acf-4f98-a642-f2de9acd0623");
-/** What the SDK's own accessor answered for the compacted stream's bytes. */
 const sdkHeldAfterCompaction = [
   "3dac513c-ce7f-4064-852d-fa43d71830cd",
   "908e5b0d-97bf-4722-9b53-e0ea8a283d41",
@@ -51,7 +40,6 @@ const compactedStream = asSessionStoreStream(
   "489c5211-ca5d-4031-acc7-4e8014ea966d",
 );
 
-/** One stored stream's lines, split into the batches a case wants them drawn as. */
 function storedBatches(name: string, batches: number): readonly string[] {
   const lines = readFileSync(
     new URL(`../fixtures/sessionStore/${name}.jsonl`, import.meta.url),
@@ -74,12 +62,10 @@ function storedDraws(
   );
 }
 
-/** A port no transcript read reaches, which raises rather than answering. */
 function unreached(): never {
   throw new Error("a transcript read does not reach this port");
 }
 
-/** The thread's own store, one batch row for each draw, and its main stream bound. */
 function transcriptPorts(
   draws: readonly SessionStoreRead[],
 ): NativeThreadPorts {
@@ -195,11 +181,6 @@ test("the transcript answers the chain over its batches and marks what is held",
   );
 });
 
-/**
- * A stream that compacted twice, one entry per batch, so a page can be asked for
- * that carries the first cut and not the second. Held is a fact about the
- * stream, so the answer must be the second cut's however the stream is paged.
- */
 function twiceCompactedBatches(): readonly SessionStoreRead[] {
   const line = (entry: Record<string, unknown>): SessionStoreRead => ({
     read: "Content",

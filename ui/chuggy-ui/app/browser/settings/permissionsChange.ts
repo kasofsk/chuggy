@@ -1,12 +1,3 @@
-/**
- * One level's removal and addition of permission holders, for any level's
- * page: a holder sent by the level's routes where the reader may change its
- * permission, then what the level says it may have changed read again before
- * the write is over, whatever the plane answered. The choices are the row's
- * admitted holders less those it has, and the people the level's own, where
- * they were read.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 
 import type {
@@ -37,7 +28,6 @@ import type { PermissionsRemoval } from "./PermissionsSection.tsx";
 
 export type PermissionChange = "Removal" | "Addition";
 
-/** One level's routes for one permission, a removal's or an addition's. */
 export interface PermissionHolderRoutes {
   readonly group: (group: AccessGroup) => Promise<ApiResult<undefined>>;
   readonly person: (subject: string) => Promise<ApiResult<undefined>>;
@@ -45,9 +35,6 @@ export interface PermissionHolderRoutes {
     ((tenant: string) => Promise<ApiResult<undefined>>) | undefined;
 }
 
-/** What one level's page gives its changes: whose they are and the scope
- * their writes are keyed under, what each row admits, the routes that send
- * them, what they read again, and the words a refusal is drawn in. */
 export interface PermissionsChanging<Authority extends PermissionAuthority> {
   readonly tenant: string;
   readonly level: PermissionLevel;
@@ -88,8 +75,6 @@ function permissionHolderSent(
   }
 }
 
-/** One change of one row's holder, keyed under `named`, over once the level's
- * reads have answered again, a refusal's as much as an acceptance's. */
 function permissionsChangeWrite<Authority extends PermissionAuthority>(
   changing: PermissionsChanging<Authority>,
   change: PermissionChange,
@@ -110,8 +95,6 @@ function permissionsChangeWrite<Authority extends PermissionAuthority>(
   };
 }
 
-/** A level's removal, one at a time across its card, and its additions, one
- * for each row. */
 export function permissionsChange<Authority extends PermissionAuthority>(
   changing: PermissionsChanging<Authority>,
 ): {

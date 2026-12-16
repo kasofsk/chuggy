@@ -1,9 +1,3 @@
-/**
- * A store for a case that draws no tree, or a tree with no session and no
- * query client: over the `fetch` the case stubs, a session double, and a
- * query client of its own or the one it hands in.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -26,7 +20,6 @@ export function consoleStoreBare(
   });
 }
 
-/** One bare store per mount of a tree that reads nothing through it. */
 export function ConsoleStoreBareProvided(props: {
   readonly children: ReactNode;
 }): ReactNode {

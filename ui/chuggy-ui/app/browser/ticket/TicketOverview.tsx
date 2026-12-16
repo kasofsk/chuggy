@@ -1,19 +1,3 @@
-/**
- * The Overview tab: the content, and beside it the ticket's properties, as an
- * issue tracker draws an issue. The content is the one card the slot holds,
- * the draft's unreleased edits, the steps of the current cycle, and the
- * instructions under the live revision; the sidebar is what the ticket is —
- * its repository, branch, author, dependencies and configuration — and what
- * its runs have cost and taken.
- *
- * Every fact is drawn once on the page: what the header says is not said
- * again here, and below the narrow breakpoint the sidebar follows the content.
- *
- * A draft never released is drawn from the draft: the steps it would run, its
- * instructions marked Draft, and a sidebar with no author and no runs, which
- * the draft's read does not carry.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -65,7 +49,6 @@ import { Tooltip } from "../ui/Tooltip.tsx";
 
 type TicketOverviewParams = PartitionIdentity & { readonly ticket: string };
 
-/** A member who filed or owns the ticket, drawn only where the wire names one. */
 function TicketFiledBy(props: {
   readonly partition: PartitionIdentity;
   readonly creator: string;
@@ -74,8 +57,6 @@ function TicketFiledBy(props: {
   return <Identity label={creatorLabel(props.creator, names)} />;
 }
 
-/** Each dependency as a link to its ticket, with its state beside it where
- * the read says it. */
 function TicketDependencies(props: {
   readonly partition: PartitionIdentity;
   readonly dependencies: readonly {
@@ -107,8 +88,6 @@ function TicketDependencies(props: {
   );
 }
 
-/** The Repository field: a link to the repository's own page where its
- * address names one, text otherwise. */
 function TicketSidebarRepository(props: {
   readonly repository: string;
 }): ReactNode {
@@ -131,7 +110,6 @@ function TicketSidebarRepository(props: {
   );
 }
 
-/** A figure that is still growing while a run is live. */
 function TicketSoFar(props: { readonly running: boolean }): ReactNode {
   const text = useCopyText();
   return props.running ? (
@@ -182,12 +160,10 @@ function TicketSidebarRuns(props: {
   );
 }
 
-/** What the sidebar says of a ticket or a draft beside its runs. */
 interface TicketSidebarFacts {
   readonly repository: string | undefined;
   readonly branch: TicketOverviewBranch | undefined;
   readonly creator: string | undefined;
-  /** The owner where it is not the creator. */
   readonly owner: string | undefined;
   readonly dependencies: readonly {
     readonly ticket: number;
@@ -197,7 +173,6 @@ interface TicketSidebarFacts {
   readonly version: TicketResponse["configurationVersion"];
 }
 
-/** The Branch field: the branch name, and its target where the wire names one. */
 function TicketSidebarBranch(props: {
   readonly branch: TicketOverviewBranch;
 }): ReactNode {
@@ -221,7 +196,6 @@ function TicketSidebarBranch(props: {
   );
 }
 
-/** What the ticket is, and under it whatever the caller adds of its runs. */
 function TicketSidebarDrawn(props: {
   readonly held: TicketPageHeld;
   readonly facts: TicketSidebarFacts;
@@ -286,7 +260,6 @@ function TicketSidebarDrawn(props: {
   );
 }
 
-/** What the ticket is, and what its runs have cost and taken. */
 function TicketSidebar(props: {
   readonly held: TicketPageHeld;
   readonly ticket: TicketResponse;
@@ -314,7 +287,6 @@ function TicketSidebar(props: {
   );
 }
 
-/** The live revision and how long ago it was released. */
 function TicketRevisionLine(props: {
   readonly ticket: TicketResponse;
   readonly nowMs: number;
@@ -337,7 +309,6 @@ function TicketRevisionLine(props: {
   );
 }
 
-/** The draft's edits no update has released, and the way to its form. */
 function TicketUnreleased(props: {
   readonly draft: DraftResponse | undefined;
   readonly params: TicketOverviewParams;
@@ -398,8 +369,6 @@ function TicketOverviewSteps(props: {
   );
 }
 
-/** A draft never released: the steps it would run, none run yet, its
- * instructions as they stand, and what it is. */
 function TicketDraftOverview(props: {
   readonly held: TicketPageHeld;
   readonly draft: DraftResponse;

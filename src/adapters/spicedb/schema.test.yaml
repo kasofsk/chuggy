@@ -1,6 +1,3 @@
-# Every way to hold each permission of `schema.zed`, held by a holder and not
-# by a neighbour. `site:main` is the site; `site:other` only lends its admins as
-# a subject set. `tenant:acme` reaches the site, and `tenant:orphan` does not.
 schemaFile: ./schema.zed
 relationships: |-
   site:main#admins@user:site_admin

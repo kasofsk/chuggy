@@ -1,5 +1,3 @@
-/** Runner reports a suite sends: the least a runner may say, and the heaviest it may. */
-
 import { sessionContainerEnds } from "../../src/contract/rosters.ts";
 import {
   workerPoolSettlementOutcomes,
@@ -12,7 +10,6 @@ import {
   type WorkerRunnerReport,
 } from "../../src/contract/workerPool.ts";
 
-/** A report naming nothing optional and counting nothing. */
 export const workerRunnerReportLeast: WorkerRunnerReport = {
   host: "build-box.local",
   uptimeSecs: 42.5,
@@ -33,7 +30,6 @@ export const workerRunnerReportLeast: WorkerRunnerReport = {
   runSecs: {},
 };
 
-/** Each count of a report `count`, keyed by every label of `roster`. */
 function workerRunnerReportTallied<Label extends string>(
   roster: readonly Label[],
   count: number,
@@ -44,7 +40,6 @@ function workerRunnerReportTallied<Label extends string>(
   >;
 }
 
-/** A report naming every field at the longest it may be written. */
 export function workerRunnerReportHeaviest(): WorkerRunnerReport {
   const count = Number.MAX_SAFE_INTEGER;
   const seconds = Number.MAX_VALUE;

@@ -1,14 +1,3 @@
-/**
- * What a case about the scheduler answering a ticket's escalation needs of a
- * real PostgreSQL and the real writer: a ticket whose jobs are routed to the
- * pool plane, the roles a runner and the API reach the database as, each
- * spawn registered and admitted, and the writer deciding what each step left.
- *
- * A PASS IS INSTALLATION-WIDE and a suite's cases share one database, so each
- * read here is of one ticket's project, and counts only the answers the
- * scheduler submitted there.
- */
-
 import assert from "node:assert/strict";
 import type pg from "pg";
 
@@ -53,13 +42,11 @@ import {
   poolRoutes,
 } from "./schedulerPoolsHarness.ts";
 
-/** One ticket whose jobs are routed to the pool plane, and the writer's memory of it so far. */
 export interface SchedulerResumeRouted {
   readonly project: SchedulerProject;
   memory: ProjectMemory;
 }
 
-/** The rig, a connection per role a case acts as, and the scheduler over them. */
 export interface SchedulerResumeRig {
   readonly rig: SchedulerRig;
   readonly apiPool: pg.Pool;
@@ -71,7 +58,6 @@ export interface SchedulerResumeRig {
   close(): Promise<void>;
 }
 
-/** The steps every case takes, bound to one rig, so a suite names them once. */
 export interface SchedulerResumeSteps {
   readonly standing: (
     routed: SchedulerResumeRouted,
@@ -95,7 +81,6 @@ export interface SchedulerResumeSteps {
   ) => Promise<void>;
 }
 
-/** `resume`'s steps, each the function of the same purpose below. */
 export function schedulerResumeSteps(
   resume: SchedulerResumeRig,
 ): SchedulerResumeSteps {
@@ -112,7 +97,6 @@ export function schedulerResumeSteps(
   };
 }
 
-/** Opens the rig and a connection for each role, and the scheduler whose pools are asked of grants held in memory. */
 export async function schedulerResumeRigOpen(): Promise<SchedulerResumeRig> {
   const rig = await schedulerRigOpen();
   const apiPool = postgresHarnessRolePool(apiRole);
@@ -134,7 +118,6 @@ export async function schedulerResumeRigOpen(): Promise<SchedulerResumeRig> {
   };
 }
 
-/** Where a ticket stands, as its projection says. */
 export async function schedulerResumeStanding(
   resume: SchedulerResumeRig,
   routed: SchedulerResumeRouted,
@@ -148,7 +131,6 @@ export async function schedulerResumeStanding(
   return row;
 }
 
-/** How many escalations the scheduler has answered in this ticket's project. */
 export async function schedulerResumeAnswers(
   resume: SchedulerResumeRig,
   routed: SchedulerResumeRouted,
@@ -163,7 +145,6 @@ export async function schedulerResumeAnswers(
   return row?.answers ?? 0;
 }
 
-/** Decides everything the ticket's project has waiting, each decision committed. */
 export async function schedulerResumeDrained(
   resume: SchedulerResumeRig,
   routed: SchedulerResumeRouted,
@@ -177,7 +158,6 @@ export async function schedulerResumeDrained(
   routed.memory = drain.memory;
 }
 
-/** A fresh ticket whose work is registered on the pool route and admitted. */
 export async function schedulerResumeTicket(
   resume: SchedulerResumeRig,
   label: string,
@@ -186,7 +166,6 @@ export async function schedulerResumeTicket(
   return { routed: { project, memory: project.memory }, execution };
 }
 
-/** Registers the ticket's newest spawn on the pool route and admits `tasks` of its tasks. */
 export async function schedulerResumeAdmitted(
   resume: SchedulerResumeRig,
   routed: SchedulerResumeRouted,
@@ -219,7 +198,6 @@ export async function schedulerResumeAdmitted(
   return admitted;
 }
 
-/** Opens and invokes the execution's attempt under `invocation`, as a pass would for a runner of the pool plane. */
 export async function schedulerResumeInvoked(
   resume: SchedulerResumeRig,
   routed: SchedulerResumeRouted,
@@ -244,7 +222,6 @@ export async function schedulerResumeInvoked(
   return opened.attempt;
 }
 
-/** The worker's verdict on the attempt, through the store's terminal transaction, and the writer's decision on it. */
 export async function schedulerResumeReported(
   resume: SchedulerResumeRig,
   routed: SchedulerResumeRouted,
@@ -259,7 +236,6 @@ export async function schedulerResumeReported(
   await schedulerResumeDrained(resume, routed);
 }
 
-/** How many answers a scheduler pass's resumes submitted in this ticket's project, once the writer has decided them. */
 export async function schedulerResumeByScheduler(
   resume: SchedulerResumeRig,
   routed: SchedulerResumeRouted,
@@ -270,7 +246,6 @@ export async function schedulerResumeByScheduler(
   return (await schedulerResumeAnswers(resume, routed)) - before;
 }
 
-/** A member answers the ticket's open escalation with a resume, and the writer decides it. */
 export async function schedulerResumeByPerson(
   resume: SchedulerResumeRig,
   routed: SchedulerResumeRouted,

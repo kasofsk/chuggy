@@ -1,15 +1,3 @@
-/**
- * A tenant's invite links and the site's workspace links against a real
- * PostgreSQL, driven as the access plane's own role: one spend of a token
- * where two race, the database's clock deciding what has expired, a spend
- * given back, an open link read and summarized without spending it, the tenant's bounds and
- * the site's kept under each mint's lock, the two kinds never meeting, and
- * one workspace made by one link where two race for its name.
- *
- * THE SITE'S CASES CLEAR THE SITE'S ROWS FIRST, because the site's links are
- * one set across the suite where a tenant's cases isolate by tenant name.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -45,14 +33,12 @@ after(async () => {
   await harness.close();
 });
 
-/** A digest is 64 hex characters or the row refuses it, so each link draws one. */
 let drawn = 0;
 function digestNext(): string {
   drawn += 1;
   return drawn.toString(16).padStart(64, "0");
 }
 
-/** A link of `tenant` granting membership and a role on one project, its digest beside it. */
 async function minted(tenant: TenantId) {
   const digest = digestNext();
   const written = await links.mint({
@@ -67,7 +53,6 @@ async function minted(tenant: TenantId) {
   return { ...written, digest };
 }
 
-/** A workspace link carrying `createAccounts`, its digest beside it. */
 async function workspaceMinted(note?: string) {
   const digest = digestNext();
   const written = await links.workspaceMint({
@@ -81,7 +66,6 @@ async function workspaceMinted(note?: string) {
   return { ...written, digest };
 }
 
-/** Removes every workspace link, as a site case starts. */
 async function siteCleared(): Promise<void> {
   await harness.query("DELETE FROM invite_link WHERE tenant IS NULL");
 }
@@ -325,11 +309,6 @@ test("the mint past the open bound is refused, and an ended link does not count 
   );
 });
 
-/**
- * Two mints of one bound with room for one more: the first held at its insert
- * behind an uncommitted row carrying its digest, the second started while it
- * is held, and what each was answered once the row is rolled back.
- */
 async function mintedPastHeld(
   heldRow: string,
   mint: (digest: string) => Promise<{ readonly written: string }>,

@@ -1,12 +1,3 @@
-/**
- * The pure half of run evidence: the paths the server derives, the bounds a
- * read is refused outside, and what makes a run complete.
- *
- * The paths are checked against the artifact store's own path rule rather than
- * against a literal, because a path this module derives and that store refuses
- * would be a run whose bytes could never be written.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

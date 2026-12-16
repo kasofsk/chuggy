@@ -1,11 +1,3 @@
-/**
- * PostgreSQL side of a project's connectors, through doors the API holds
- * EXECUTE on, the worker plane only the read of one.
- *
- * A ROW IS PARSED BY THE CONTRACT ON ITS WAY OUT, so a connector this store
- * answers is one its kind's settings schema admits, whatever the column holds.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -27,7 +19,6 @@ import type {
   ProjectConnectorWriteOutcome,
 } from "../../interpreter/projectConnectors.ts";
 
-/** One connector as the read and list doors answer it. */
 interface ProjectConnectorRow {
   readonly name: string | null;
   readonly kind: string | null;
@@ -61,7 +52,6 @@ function projectConnectorsStanding(
   };
 }
 
-/** What a write or a removal door answered. */
 interface ProjectConnectorWrittenRow {
   readonly outcome: string | null;
   readonly connector_revision: string | null;
@@ -113,7 +103,6 @@ function projectConnectorsRemoved(
   throw new Error(`${door}: unexpected outcome ${String(row.outcome)}`);
 }
 
-/** One change as the history door answers it. */
 interface ProjectConnectorChangeRow {
   readonly change: string | null;
   readonly changed_at: string | null;

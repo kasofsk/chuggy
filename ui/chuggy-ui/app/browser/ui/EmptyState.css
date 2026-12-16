@@ -1,5 +1,3 @@
-/* EmptyState: a list with no members, said in a few words. */
-
 @layer ui {
   .empty {
     color: var(--ink-3);

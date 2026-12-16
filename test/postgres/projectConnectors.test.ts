@@ -1,10 +1,3 @@
-/**
- * A project's connectors against a real server: the fenced create, replace and
- * removal, the bound on how many a project holds, the history each write
- * appends and nothing may change, the partition every door is keyed by, and
- * which roles reach which door.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -101,7 +94,6 @@ async function created(
   );
 }
 
-/** Every change row of the partition, as the table holds it, oldest first. */
 async function changeRows(
   partition: Partition,
 ): Promise<readonly Record<string, unknown>[]> {
@@ -273,7 +265,6 @@ test("a write into a project that is not there is answered as such", async () =>
   );
 });
 
-/** What a change says happened, without the identity and instant the server gave it. */
 function projectConnectorsChangeContent(
   change: ProjectConnectorChange,
 ): Record<string, unknown> {
@@ -377,7 +368,6 @@ test("the history is read one bounded page at a time, each older than the last",
   );
 });
 
-/** That `other` reads, writes and removes none of the connector `aws-prod` another project holds. */
 async function projectConnectorsNoneIn(other: Partition): Promise<void> {
   assert.equal(await store().connector(other, "aws-prod"), undefined);
   assert.deepEqual(await store().connectors(other), []);

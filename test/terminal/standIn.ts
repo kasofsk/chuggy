@@ -1,31 +1,3 @@
-/**
- * A stand-in installation on this machine's own address: a site that serves
- * its configuration and the reads the setup program makes, and an issuer that
- * behaves as the real one was found to.
- *
- * What the site holds is the model the console's own suites describe a site
- * with, so a state of setup means the same here as there; a case sets it and
- * the site answers each read from it, to whoever holds a token the issuer
- * handed out. Every request either server was sent is kept with its method.
- * The site takes the writes the model does: a registration token minted for
- * whoever it admits, and a runner's redemption of a token, the person's own
- * runner's or their chat host's, which carries no sign-in and is known by the
- * token alone. Each is kept with who sent it, the
- * program or a runner, which a runner says of itself. What happens on the
- * machine reaches the site only where a case says how: it is asked before
- * every answer.
- *
- * The issuer registers the setup client with one redirect and accepts it on
- * any port of `127.0.0.1`, refuses `localhost`, and matches the path exactly.
- * It checks the proof key, hands a code out once, hands out a new renewal
- * token for each one it is shown, and ends the whole sign-in when shown a
- * spent one. A token request that is not sent as a form is refused unread,
- * and costs the sign-in nothing. It publishes where a token is revoked, and a
- * renewal token revoked there ends the sign-in as a spent one does. Every
- * value it hands out is kept, so a suite can search everything the program
- * wrote for any of them.
- */
-
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
@@ -46,30 +18,18 @@ const formType = "application/x-www-form-urlencoded";
 export interface StandIn {
   readonly site: string;
   readonly issuer: string;
-  /** Every code, access token and renewal token handed out. */
   readonly issued: Set<string>;
-  /** Every request line either server was sent, and every body. */
   readonly asked: string[];
-  /** Every request to the site that is not a read, as who sent it, its method and its path. */
   readonly writes: string[];
-  /** Each ask of the token endpoint, as its grant and whether it was granted. */
   readonly grants: string[];
-  /** Each ask of the revocation endpoint, as the names of what it carried and whether what it named was the sign-in's renewal token. */
   readonly revocations: string[];
-  /** Why the issuer refused to start a sign-in, each time it did. */
   readonly refusals: string[];
-  /** Whether the person allows the sign-in, and whether allowing hands over a renewal token. */
   allows: boolean;
   renewable: boolean;
-  /** Whether the site answers its reads, or says of each that it cannot. */
   serves: boolean;
-  /** What the site holds, which is what its reads answer. */
   world: SetupSite;
-  /** Whether the site takes the tokens the issuer hands out, or refuses whoever holds one. */
   admits: boolean;
-  /** What happens once the issuer has granted a renewal, before its answer is sent back. */
   renewed: () => void;
-  /** What the site learns before it answers, where something outside it changes what it holds. */
   seen: () => void;
   readonly renewal: () => string | undefined;
   readonly close: () => Promise<void>;
@@ -103,7 +63,6 @@ async function bodyOf(request: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** Why a sign-in is not started, or nothing where it is. */
 function authorizeFault(query: URLSearchParams): string | undefined {
   if (query.get("client_id") !== client) return "unknown client";
   if (query.get("response_type") !== "code") return "not a code flow";
@@ -201,7 +160,6 @@ function token(
   sent(response, 400, { error: "invalid_grant" });
 }
 
-/** Ends the sign-in where the form names its renewal token, and answers the same either way, as an issuer does. */
 function revoke(
   standIn: StandIn,
   issuer: Issuer,
@@ -219,7 +177,6 @@ function revoke(
   sent(response, 200, {});
 }
 
-/** A form posted to the issuer, kept as it was sent and handed on as its fields, or nothing where it was not sent as a form. */
 async function formOf(
   standIn: StandIn,
   request: IncomingMessage,
@@ -262,12 +219,10 @@ function issuerHandler(standIn: StandIn, issuer: Issuer) {
   };
 }
 
-/** Where a runner redeems a registration token, the person's own runner's or their chat host's, which it is let do by the token alone. */
 const redemptions: readonly string[] = [
   "/api/v1/personal-runner-registrations",
 ];
 
-/** A read of the site, answered from what it holds to whoever it admits. */
 function siteRead(
   standIn: StandIn,
   target: string,
@@ -281,7 +236,6 @@ function siteRead(
   else sent(response, 401, {});
 }
 
-/** A write to the site, which changes what it holds only once it is one the site would take. */
 async function siteWritten(
   standIn: StandIn,
   request: IncomingMessage,

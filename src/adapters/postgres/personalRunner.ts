@@ -1,39 +1,3 @@
-/**
- * The registry a member's own runners are known by, their allowlist, and the
- * tokens they are registered with, all over the API's pool.
- *
- * A MEMBER'S RUNNERS ARE WRITTEN UNDER ONE LOCK. Registering one, removing one
- * and adding to their allowlist each take an advisory lock per member and
- * tenant, so a registration counts the member's runners against
- * `personalRunnersMax` with no other registration between its count and its
- * row, and an allowlist is added to only while the member has a runner and is
- * deleted with the last of them.
- *
- * REMOVING A RUNNER FENCES WHAT IT HELD. A session or execution attempt it
- * claimed records its owner and the principal that claimed, so the delete
- * ends, in the same transaction, every live attempt whose principal is none
- * of the owner's runners now; what another of their runners holds stands.
- *
- * AN ALLOWLIST IS BOUNDED, so two additions racing under the lock cannot both
- * see room for one, and a project is added only while it is active.
- *
- * THE READ ANSWERS WHAT EACH RUNNER HOLDS, WHAT WAITS FOR THEM AND WHAT
- * PAUSES THEM. A runner holds what its registration claimed and is still
- * placing or running, which is the slot its claim counts. What waits in a
- * project is the personal claim's own predicate in `./personalExecutions.ts`,
- * asked for any of the member's runners, with the room a poll names and the
- * slots its runner holds left out, since neither is a fact of the project. Its
- * pause is asked per runner, by the credentials each one's newest poll named,
- * so a job one runner could take on a free credential is counted waiting. That
- * is a third copy of the predicate, `./operationalReads.ts`'s answer of what an
- * owner's run waits on of their runners is a fourth, and
- * `test/postgres/workerPoolClaim.test.ts` holds each of them to the claim's
- * answers. What pauses them is a fifth copy of its offer and pause terms
- * alone, asked per agent: paused where every runner offered the agent is, of
- * those polling for executions where any is, as the fourth asks of a run's
- * live runners, and `test/postgres/personalRunner.test.ts` holds it to the
- * cases those terms decide.
- */
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -85,7 +49,6 @@ import { postgresTransaction } from "./pool.ts";
 import { projectRowCounter } from "./rows.ts";
 import { workerPoolRunnerKept } from "./workerPool.ts";
 
-/** Whether `failure` is `constraint` refusing a row whose tenant is not a row. */
 function tenantAbsent(failure: unknown, constraint: string): boolean {
   return (
     typeof failure === "object" &&
@@ -99,7 +62,6 @@ function tenantAbsent(failure: unknown, constraint: string): boolean {
 
 const foreignKeyViolation = "23503";
 
-/** The lock every write to one member's runners or their allowlist takes, held to the end of its transaction. */
 async function personalRunnerLocked(
   client: pg.PoolClient,
   key: PersonalRunnerKey,
@@ -110,7 +72,6 @@ async function personalRunnerLocked(
   );
 }
 
-/** One more runner of the member's, written only while they hold fewer than their bound. */
 async function personalRunnerInserted(
   client: pg.PoolClient,
   registration: PersonalRunnerRegistration,
@@ -128,7 +89,6 @@ async function personalRunnerInserted(
   return "Registered";
 }
 
-/** A runner registered, or the tenant answered absent where it is no row. */
 async function personalRunnerRegistered(
   pool: pg.Pool,
   registration: PersonalRunnerRegistration,
@@ -144,10 +104,6 @@ async function personalRunnerRegistered(
   }
 }
 
-/**
- * The member's runner naming `clientId` deleted, what it held fenced, and their
- * allowlist deleted where it was the last of their runners.
- */
 async function personalRunnerDeleted(
   client: pg.PoolClient,
   key: PersonalRunnerKey,
@@ -168,7 +124,6 @@ async function personalRunnerDeleted(
   return true;
 }
 
-/** One addition to a member's allowlist, or its priority written over one already there, under the lock their runners are written under. */
 async function personalRunnerProjectInserted(
   client: pg.PoolClient,
   key: PersonalRunnerKey,
@@ -209,7 +164,6 @@ async function personalRunnerProjectInserted(
   return "Allowed";
 }
 
-/** A member's runners, oldest first, each with its newest poll, its newest that could take an execution, the runner its newest poll named and what it holds. */
 async function personalRunnersListed(
   pool: pg.Pool,
   key: PersonalRunnerKey,
@@ -247,7 +201,6 @@ async function personalRunnersListed(
   }));
 }
 
-/** What one runner holds as its read answers it: as far as its bound, and whether it holds more. */
 function personalRunnerHeldOf(
   held: readonly PersonalRunnerHeldView[],
 ): Pick<PersonalRunnerOwnerView["runners"][number], "held" | "heldTruncated"> {
@@ -257,11 +210,6 @@ function personalRunnerHeldOf(
   };
 }
 
-/**
- * What each of a member's runners holds, by the client it registered: every
- * attempt its registration claimed that is placing or running, the earliest
- * claimed first, and one past the bound so that holding more is seen.
- */
 async function personalRunnersHeld(
   pool: pg.Pool,
   key: PersonalRunnerKey,
@@ -305,7 +253,6 @@ async function personalRunnersHeld(
   return held;
 }
 
-/** A priority as its row's CHECK holds it, which a value off the roster is a fault in. */
 function personalRunnerPriorityRead(stored: string): PersonalRunnerPriority {
   const priority = personalRunnerPriorities.find((each) => each === stored);
   if (priority === undefined)
@@ -313,7 +260,6 @@ function personalRunnerPriorityRead(stored: string): PersonalRunnerPriority {
   return priority;
 }
 
-/** A member's runners and the projects they serve, each with what waits in it where `readable` answers it, or nothing where they have none. */
 async function personalRunnersRead(
   pool: pg.Pool,
   memoryMibDefault: number,
@@ -352,13 +298,6 @@ async function personalRunnersRead(
   };
 }
 
-/**
- * Each agent of the roster, in roster order, that the member's runners offered
- * it are all paused for, with the pause of theirs that ends first. A runner's
- * pause is the claim's own, by the credentials its newest poll named that
- * agent; the runners asked are those polling for executions now where any
- * offered it is, and every one offered it where none is.
- */
 async function personalRunnersPaused(
   pool: pg.Pool,
   key: PersonalRunnerKey,
@@ -400,11 +339,6 @@ async function personalRunnersPaused(
   });
 }
 
-/**
- * How many attempts in each of `projects` one of the member's runners could
- * take now, by `personalExecutionClaimed`'s predicate with the room and the
- * slots left out, each counted one past the bound so that more is seen.
- */
 async function personalRunnersWaiting(
   pool: pg.Pool,
   memoryMibDefault: number,
@@ -445,7 +379,6 @@ async function personalRunnersWaiting(
   return new Map(found.rows.map((row) => [row.project, row.waiting]));
 }
 
-/** The registry over the API's pool, an execution naming no memory sized at `memoryMibDefault` as the pool plane sizes it. */
 export function postgresPersonalRunnerRegistry(
   pool: pg.Pool,
   memoryMibDefault = workerPoolMemoryMibDefault,
@@ -485,7 +418,6 @@ export function postgresPersonalRunnerRegistry(
   };
 }
 
-/** The personal runner a poll's principal resolves to, read over the pool plane's pool. */
 export function postgresPersonalRunnerPlaneRegistry(
   pool: pg.Pool,
 ): PersonalRunnerPlaneRegistry {
@@ -509,7 +441,6 @@ export function postgresPersonalRunnerPlaneRegistry(
   };
 }
 
-/** One personal token's terms as every statement returns them. */
 function personalRunnerTokenTerms(row: {
   tenant: string;
   minted_by: string;
@@ -522,7 +453,6 @@ function personalRunnerTokenTerms(row: {
   };
 }
 
-/** A token's kind as its row keeps it, which its constraint holds to the kinds this code knows. */
 function registrationTokenKindOf(kind: string): RegistrationTokenKind {
   const found = allRegistrationTokenKinds.find((known) => known === kind);
   if (found === undefined)
@@ -532,12 +462,6 @@ function registrationTokenKindOf(kind: string): RegistrationTokenKind {
   return found;
 }
 
-/**
- * One mint under the member's bound in the tenant, serialized on an advisory
- * lock per member and tenant, sweeping that member's expired tokens, and
- * refused by its foreign key where the tenant is no row. A spent token stays until it expires,
- * because its redemption may still give it back.
- */
 async function personalRunnerTokenMinted(
   client: pg.PoolClient,
   tenant: TenantId,
@@ -565,7 +489,6 @@ async function personalRunnerTokenMinted(
   return "Minted";
 }
 
-/** The tokens a member mints and their machine spends; `consume` is the one conditional update that decides single use. */
 export function postgresPersonalRunnerRegistrationTokens(
   pool: pg.Pool,
 ): PersonalRunnerRegistrationTokens {

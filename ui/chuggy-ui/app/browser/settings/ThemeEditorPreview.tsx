@@ -1,17 +1,3 @@
-/**
- * A small sample of the console drawn in the theme being edited, in the
- * scheme being edited: a row of the tickets list, a button of each kind, a
- * badge of each state, and a line on each surface.
- *
- * The theme is set on the sample alone, through the object model as the
- * picker's swatches are, so nothing outside it changes. The washes and fills
- * the sheet mixes from the page's own surfaces are set beside the roles, from
- * the contract's own mixes, and so is the retired tone the sheet takes from
- * the quiet text, since a token the root resolved would follow the root's
- * theme; the text size, which the root sets, is the sample's zoom. The
- * sample takes no press and no focus.
- */
-
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
@@ -40,7 +26,6 @@ import { phaseTone } from "../../core/tones.ts";
 import { Button, buttonVariants } from "../ui/Button.tsx";
 import { StatusBadge } from "../ui/StatusBadge.tsx";
 
-/** What the sample sets on itself to be drawn in `scheme` of `draft`. */
 export function themeEditorPreviewAssignments(
   draft: ThemeDraft,
   scheme: ThemeScheme,
@@ -70,7 +55,6 @@ export function themeEditorPreviewAssignments(
   ];
 }
 
-/** The number the sample row's ticket is drawn with. */
 const themeEditorPreviewTicket = 12;
 
 const themeEditorPreviewSurfaces = [

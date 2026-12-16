@@ -1,21 +1,3 @@
-/**
- * A turn runs on the route it was admitted on, against a real server. The door
- * that admits a turn asks the hosted grant of the route it resolves and stamps
- * the turn with that route, so a route changed afterwards, by an administrator
- * or by the deployment's published routing, moves the next turn admitted and
- * never one already queued.
- *
- * WHAT A STAMP CLOSES is the gap between the door and the cluster: the grant is
- * asked when a turn is queued, and a pod is placed and claims later. A member
- * the tenant grants no hosted runs may queue a turn for a runner, and nothing
- * the route becomes after that may hand the turn to a pod on the shared
- * credential.
- *
- * A turn queued for runners needs the member to have registered a chat host, and one
- * that no runner takes within the dwell is withdrawn, so it stops holding its
- * session.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -85,7 +67,6 @@ const versioned = {
   "content-type": nativeHttpMediaType,
 };
 
-/** Publishes one route for threads, as a scheduler does when it starts. */
 async function published(route: PlacementRoute): Promise<void> {
   assert.deepEqual(
     await postgresSessionRoutingPrecondition(schedulerPool, {
@@ -96,7 +77,6 @@ async function published(route: PlacementRoute): Promise<void> {
   );
 }
 
-/** Withdraws the member's hosted grant, leaving their membership standing. */
 function unhosted(partition: Partition, member: ThreadRigMember): void {
   rig.sessions.harness.access.grantTenant({
     tenant: partition.tenant,
@@ -109,7 +89,6 @@ function threadsOf(partition: Partition): string {
   return `/api/v1/tenants/${partition.tenant}/projects/${partition.project}/threads`;
 }
 
-/** What the open door answers the member. */
 async function opening(
   partition: Partition,
   member: ThreadRigMember,
@@ -129,7 +108,6 @@ async function opening(
   return { status: opened.statusCode, body: opened.json() };
 }
 
-/** The member's thread, opened through the door. */
 async function threadOf(
   partition: Partition,
   member: ThreadRigMember,
@@ -139,7 +117,6 @@ async function threadOf(
   return asSessionId(threadEntryResponseSchema.parse(opened.body).session);
 }
 
-/** One message through the door, answering the status, the turn it named and the body. */
 async function sent(
   partition: Partition,
   member: ThreadRigMember,
@@ -165,7 +142,6 @@ async function sent(
   return { status: answered.statusCode, turn, body: answered.json() };
 }
 
-/** Whether the cluster's placement read offers the session. */
 async function offered(session: SessionId): Promise<boolean> {
   return (
     await rig.sessions.scheduler.awaitingPlacement(
@@ -175,7 +151,6 @@ async function offered(session: SessionId): Promise<boolean> {
   ).some((candidate) => candidate.session === session);
 }
 
-/** What the attempt's next claim takes, if anything. */
 async function claimed(
   pod: SessionRigAttempt,
 ): Promise<SessionTurnId | undefined> {
@@ -187,7 +162,6 @@ async function claimed(
   )?.turn;
 }
 
-/** Claims and answers the attempt's next turn, which must be `turn`. */
 async function answered(
   pod: SessionRigAttempt,
   turn: SessionTurnId,
@@ -256,12 +230,6 @@ test("a turn queued for a runner stays there when the published routing moves to
   );
 });
 
-/**
- * A pod already running claims whatever its session queues next, so the claim
- * is where a turn admitted for a runner would reach the cluster while every
- * placement read stayed shut. It takes the oldest queued turn or nothing, so a
- * turn admitted in cluster behind one admitted for a runner waits too.
- */
 test("a running thread attempt claims no turn admitted for a runner, nor one queued behind it", async () => {
   const partition = await threadRigProject(rig, "route-claim");
   const member = threadRigMember(rig, partition, "route-claim");
@@ -309,7 +277,6 @@ test("a running thread attempt claims no turn admitted for a runner, nor one que
   );
 });
 
-/** The refusal code a door answered with. */
 function refusal(body: unknown): string {
   return (body as HttpErrorEnvelope).error.code;
 }
@@ -343,7 +310,6 @@ test("a member with no chat host is refused a thread routed to runners however l
   );
 });
 
-/** Withdraws at most `turnsMax` turns offered to runners and queued past the dwell. */
 function withdrawn(turnsMax = sessionRigBoundless): Promise<number> {
   return rig.sessions.scheduler.withdrawUnservedPoolTurns(
     rig.sessions.epoch,
@@ -352,7 +318,6 @@ function withdrawn(turnsMax = sessionRigBoundless): Promise<number> {
   );
 }
 
-/** How a turn stands, as the two columns a withdrawal writes. */
 async function standing(
   partition: Partition,
   session: SessionId,
@@ -406,11 +371,6 @@ test("a thread's turn offered to runners that none takes is withdrawn after the 
   );
 });
 
-/**
- * The two waiting threads are backdated against the order they were sent in,
- * so an order by when a turn was sent would take the other. The turn behind a
- * live attempt and the one behind an in-cluster turn waited longer than both.
- */
 test("the dwell withdraws the thread that waited longest first, and never a turn behind a live attempt or an in-cluster turn", async () => {
   const partition = await threadRigProject(rig, "dwell-order");
   const member = (label: string) =>

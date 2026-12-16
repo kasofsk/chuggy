@@ -1,20 +1,3 @@
-/**
- * Drill four: the API is restarted under an open stream, and the console
- * reconnects and draws a change made while it was disconnected.
- *
- * The change is made only once the console has SAID it is not live, so what is
- * proved is a recovery and not a rollout the browser happened to sleep through;
- * the deployed generation is read either side of the restart so that a rollout
- * which did nothing cannot pass this either. Whether the frame arrives replayed
- * from the last identifier or after a reset is the hub's decision: the screen
- * must end up showing it.
- *
- * RECOVERY IS `awaitLive` AND NOT AN ABSENT BANNER. The banner is silent when
- * the stream is carrying and silent again before a first connection has been
- * answered, so its absence is two states and only one of them is recovery. The
- * shell states the one this drill means.
- */
-
 import { expect } from "@playwright/test";
 
 import {

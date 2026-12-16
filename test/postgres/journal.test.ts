@@ -1,26 +1,3 @@
-/**
- * What the stored journal says about the history it holds: the round trip, the
- * digest chain, and the refusals a row that no longer parses earns.
- *
- * THE ENTRIES ARE THE ACTOR'S OWN, not invented rows. A fixture written by
- * hand would prove the adapter stores what it is given; entries produced by
- * `journalStep` and read back through `storedJournalLegalOn` prove the round trip
- * preserves a history the machine would accept, which is the property replay
- * actually needs.
- *
- * A CASE ABOUT THE PARSE RESTATES THE ENVELOPE IT EDITS. The chain covers the
- * stored text, so a row edited and left with its old digest never reaches the
- * parse at all — it is refused as tampering, which is the right answer and not
- * the one those cases are about. They restate the digest over the bytes they
- * wrote, so the row is intact and unreadable rather than simply altered.
- *
- * THE FENCES ARE `decision.test.ts`'S. An entry is written only by the
- * decision transaction now, so what stops one from being written is a claim
- * about that transaction rather than about this file's subject. The load's own
- * fence stays here: it refuses a lease the row no longer honours, and that is
- * a claim about the load.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -125,11 +102,6 @@ test("load refuses a v2 row whose format discriminator is downgraded", async () 
   assert.match(loaded.why, /integrity verification/);
 });
 
-/**
- * Restates one stored row's bytes and envelope at the versions given, digest
- * and all, so a case reaches the version guards rather than stopping at the
- * broken digest a bare column edit would leave.
- */
 async function restateEnvelope(
   partition: Partition,
   seq: number,
@@ -242,11 +214,6 @@ test("a restated envelope at the versions this image writes still loads", async 
   assert.equal((await harness.store.load(memory.lease)).parsed, "Ok");
 });
 
-/**
- * The same release carrying fields the model has since dropped, which the parse
- * ignores and this image re-encodes to shorter bytes. That is why the chain
- * covers what was stored rather than what a replay would write today.
- */
 function createWithDroppedFields(entry: Entry): string {
   const restated = JSON.parse(encodeEntry(entry)) as {
     event: { value: Record<string, unknown> };
@@ -320,7 +287,6 @@ test("load re-verifies the retained configuration content", async () => {
   assert.match(loaded.why, /integrity verification/);
 });
 
-/** A writer pool that keeps every value its queries answered, so a case can count what a read was sent. */
 function journalRecordingPool(): {
   readonly pool: pg.Pool;
   readonly answered: unknown[];

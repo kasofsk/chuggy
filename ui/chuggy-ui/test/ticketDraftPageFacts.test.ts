@@ -1,10 +1,3 @@
-/**
- * Which draft the ticket page draws in a ticket's place, what it calls one,
- * and the plan it reads from one: a draft never released, while no ticket has
- * been read and until one is once it leaves Draft, named as a ticket's read
- * names its ticket, running its own program.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";

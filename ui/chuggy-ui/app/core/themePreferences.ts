@@ -1,16 +1,3 @@
-/**
- * What the theme controls of Preferences say and hold, from the reader's
- * global choice and, inside a project, the project's resolved read: which
- * option each picker marks, which layer applies in the project and why, and
- * whether the project's default is what keeps the global choice from showing.
- *
- * A choice is resolved here as the server resolves it, highest first: the
- * reader's own for the project, the project's default, their global choice,
- * the built-in default; a layer naming a theme of theirs that is not among
- * `owned` counts as unset. That is what lets a choice be worn as it is made,
- * before the write that keeps it has answered.
- */
-
 import {
   builtInThemeDefault,
   builtInThemeIds,
@@ -30,12 +17,8 @@ import type { ApiFailure } from "./apiRequest.ts";
 import type { Copy } from "./copy.ts";
 import { failureWords } from "./failureWords.ts";
 
-/** The project picker's one option beyond the themes, clearing the reader's
- * own choice for the project. */
 export const themePickerProjectDefault = "project-default";
 
-/** One theme a picker offers: the key it is held by, the choice it writes,
- * and the document its swatch is drawn from. */
 export interface ThemePickerOption {
   readonly key: string;
   readonly choice: ThemeChoice;
@@ -51,7 +34,6 @@ export function themePickerKeyOf(choice: ThemeChoice): string {
   }
 }
 
-/** The built-ins in the contract's order, then the reader's own by number. */
 export function themePickerOptions(
   owned: readonly OwnedThemeResponse[],
 ): readonly ThemePickerOption[] {
@@ -72,7 +54,6 @@ export function themePickerOptions(
   }));
 }
 
-/** The document a choice names, none where it names a theme not owned. */
 function themeResolvedDocument(
   choice: ThemeChoice | undefined,
   owned: readonly OwnedThemeResponse[],
@@ -86,8 +67,6 @@ function themeResolvedDocument(
   }
 }
 
-/** The project's read once the reader's own layers are `layers`, resolved
- * through every layer again. */
 export function themeResolvedOf(
   layers: ProjectAppearanceResponse["layers"],
   owned: readonly OwnedThemeResponse[],
@@ -116,8 +95,6 @@ export function themeResolvedOf(
   return { theme, layer, layers: kept };
 }
 
-/** The project's read with the reader's own choice for it set, or cleared
- * where `override` is none. */
 export function themeOverrideChosen(
   appearance: ProjectAppearanceResponse,
   override: ThemeChoice | undefined,
@@ -134,7 +111,6 @@ export function themeOverrideChosen(
   );
 }
 
-/** The project's read with the reader's global choice set. */
 export function themeGlobalChosen(
   appearance: ProjectAppearanceResponse,
   global: ThemeChoice,
@@ -158,16 +134,11 @@ const themePreferencesHere: Readonly<
   BuiltInDefault: "settings-preferences-theme-here-built-in",
 };
 
-/** What the theme controls say and mark. */
 export interface ThemePreferences {
   readonly global: {
     readonly chosen: string;
-    /** Why the global choice does not show here, where a project's default
-     * is what applies. */
     readonly covered: Copy | undefined;
   };
-  /** The row for the project the reader is in, none outside every project:
-   * the theme that applies there by its name, which is data, and why. */
   readonly project:
     | {
         readonly chosen: string;
@@ -177,8 +148,6 @@ export interface ThemePreferences {
     | undefined;
 }
 
-/** The global picker marks the reader's choice, and the built-in default
- * where they hold none, since that is what they are shown. */
 export function themePreferencesOf(
   global: ThemeChoice | undefined,
   appearance: ProjectAppearanceResponse | undefined,
@@ -207,8 +176,6 @@ export function themePreferencesOf(
   };
 }
 
-/** Why a theme write was refused: a theme no longer the reader's by name,
- * anything else in the words every refusal is drawn in. */
 export function themeRefusalOf(failure: ApiFailure): Copy {
   const rest: Copy =
     failure.outcome === "Rejected" && failure.code === "ThemeNotFound"
@@ -220,9 +187,6 @@ export function themeRefusalOf(failure: ApiFailure): Copy {
   };
 }
 
-/** The theme in use where the reader is, and the theme of theirs it is,
- * where it is one: inside a project its resolved theme, outside every one
- * their global choice. The editor copies the first and edits the second. */
 export function themeInUseOf(
   global: ThemeChoice | undefined,
   appearance: ProjectAppearanceResponse | undefined,

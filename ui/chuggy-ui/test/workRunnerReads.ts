@@ -1,10 +1,3 @@
-/**
- * The reads a project's runner for work is decided from, as a screen's case
- * scripts them: a `fetch` that answers each as the case says and hands every
- * other request to the screen's own. The reader holds no personal runner
- * unless a case gives them one.
- */
-
 import type { PersonalRunnerResponse } from "../../../src/contract/responses.ts";
 import type {
   PlacementRoute,
@@ -14,22 +7,15 @@ import { answer } from "./screenHarness.tsx";
 import { sessionPlacementBody } from "./sessionPlacementFixture.ts";
 import { executionPlacementBody } from "./workRunnerFixture.ts";
 
-/** What a case has one of the reads answer instead of a body. */
 type WorkRunnerAnswer = () => Promise<Response>;
 
 export interface WorkRunnerReads {
-  /** The reader's chat host, live where a case names none, which takes no work. */
   readonly mine?: SessionRunnerStanding;
-  /** The reader's own personal runner and the project it serves, none where a
-   * case names none, or what that read answers instead. */
   readonly personal?:
     { readonly live: boolean; readonly project: string } | WorkRunnerAnswer;
-  /** Where the project's work runs, which is to runners where a case names
-   * nowhere, or what that read answers instead. */
   readonly work?: PlacementRoute | WorkRunnerAnswer;
 }
 
-/** A read that fails, answered afresh for each request. */
 export function workRunnerUnreadable(): Promise<Response> {
   return Promise.resolve(answer({ error: { code: "InternalError" } }, 500));
 }
@@ -61,7 +47,6 @@ function personalRunnerBody(personal: {
   };
 }
 
-/** What lays the reads over a case's own `fetch`. */
 export function workRunnerOver(
   reads: WorkRunnerReads,
 ): (served: typeof fetch) => typeof fetch {

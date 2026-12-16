@@ -1,5 +1,3 @@
-/** PostgreSQL side of a ticket's takes and returns: one call of `take_ticket`, which takes the project's lock and decides. */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -19,7 +17,6 @@ interface TicketTakeRow {
   readonly owner: string | null;
 }
 
-/** What the door's one row says, refusing an outcome it does not know. */
 function ticketTakeStoredOf(row: TicketTakeRow | undefined): TicketTakeStored {
   if (row?.outcome === undefined || row.outcome === null)
     throw new Error("postgres ticket take: the door answered no outcome");

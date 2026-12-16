@@ -1,9 +1,3 @@
-/**
- * What a project is called beside the name that addresses it: the display
- * name's bounds as a creation is held to them, and the project as the wire
- * answers it, named.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

@@ -1,21 +1,3 @@
-/**
- * The API command's authentication, which is three bearer kinds and one door.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE. `src/roots/` is the
- * graph's executable roots and `.dependency-cruiser.cjs` forbids importing one,
- * so the composition is reached in a child process of its own.
- *
- * WHAT IS UNDER TEST IS THE ROOT'S WIRING, not the routing rule beneath it:
- * `../adapters/sessionBearer.test.ts` owns the rule, and this asks only whether
- * this deployment put the session authority behind the door at all — a
- * composition that named only the issuer would answer a live session bearer
- * `InvalidToken` and look exactly like a bad token.
- *
- * EVERY DOUBLE RECORDS THAT IT WAS ASKED, so a case can require that neither
- * authority is offered the other's token and that the session authority stands
- * on the API pool, whose role holds `EXECUTE` on `authenticate_session_bearer`.
- */
-
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import { createHash, generateKeyPairSync } from "node:crypto";
@@ -38,19 +20,12 @@ const issuer = "https://auth.invalid";
 const subject = "lead";
 const principal = `${String(issuer.length)}:${issuer}${subject}`;
 
-/** A bearer of the session language, which is the prefix and two hyphenated uuids. */
 const sessionToken = `chgs_${"a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d".repeat(2)}`;
 
-/** A secret of the access token language, which is the prefix and unpadded base64url. */
 const accessToken = `chgp_${"k".repeat(43)}`;
 
-/** A compact JWS, whose first bytes are the base64url of `{"alg`, so it is the issuer's. */
 const issuerToken = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJsZWFkIn0.c2ln";
 
-/**
- * The root's own composition against a pool that answers one row and an issuer
- * that answers one principal, each recording what it was handed.
- */
 function authenticationProgram(token: string): string {
   return `
     const root = await import('./src/roots/nativeHttp.ts');
@@ -85,7 +60,6 @@ function authenticationProgram(token: string): string {
   `;
 }
 
-/** What one authenticated token resolved to, and which authority was asked for it. */
 interface Authenticated {
   readonly authenticated: {
     readonly authenticated: string;
@@ -107,12 +81,6 @@ interface Authenticated {
   };
 }
 
-/**
- * The root's own thread composition, over one pool that answers no rows. The
- * credential slot is read from the environment because it is what a member's
- * thread speaks through, and a default would open every member's thread on
- * whatever another session happens to use while reading as though somebody chose it.
- */
 const threadPortsProgram = `
   const root = await import('./src/roots/nativeHttp.ts');
   const asked = { pool: [] };
@@ -222,7 +190,6 @@ const forgePairsProgram = `
   }))));
 `;
 
-/** Every bound of the thread live stream under its own variable, each a value no other bound and no default holds. */
 const threadLiveNamed = {
   CHUG_API_THREAD_LIVE_CONNECTIONS_MAX: "11",
   CHUG_API_THREAD_LIVE_SESSION_READERS_MAX: "12",
@@ -239,7 +206,6 @@ const threadLiveNamed = {
   CHUG_API_THREAD_LIVE_SENT_BYTES_MAX: "23",
 };
 
-/** What a root program prints under the variables one case names, and nothing else. */
 async function rootRead(
   named: Readonly<Record<string, string>>,
   program: string = forgeOptionsProgram,
@@ -281,7 +247,6 @@ const poolSiteProgram = `
   process.stdout.write(JSON.stringify(root.workerPoolSite()));
 `;
 
-/** Every address a pool file carries, as a runner would read it. */
 const poolNamed = {
   CHUG_API_OIDC_ISSUER: "https://auth.chuggy.test/",
   CHUG_API_OIDC_AUDIENCE: "https://chuggy.test/api",
@@ -327,11 +292,6 @@ test("each bound of the thread live stream is the one its own variable names, th
   );
 });
 
-/**
- * The root's stopping wired to an app that serves nothing, two hubs and a pool
- * that each record being closed, then stopped as `stop` stops it. What was
- * closed is printed once the pool has been.
- */
 function stoppingProgram(stop: string): string {
   return `
   const root = await import('./src/roots/nativeHttp.ts');
@@ -372,14 +332,8 @@ test("the app closing closes every hub it was stopped with and then the pool, an
   assert.deepEqual(JSON.parse(signalled.out), [...hubs, ...hubs, "pool"]);
 });
 
-/** What a pool answers its readiness check: the role row first and the applied migrations after, or a refused connection. */
 type ReadinessAnswer = Readonly<Record<string, unknown>> | "ConnectionRefused";
 
-/**
- * The root's start-up check over a pool that answers as one case says and
- * records being closed. What it refused with, if anything, is printed beside
- * whether it closed the pool.
- */
 function databasesReadyProgram(api: ReadinessAnswer): string {
   return `
   const root = await import('./src/roots/nativeHttp.ts');
@@ -444,12 +398,6 @@ test("a start whose database answered as its role refuses nothing and leaves the
   );
 });
 
-/**
- * Both hubs' reports as the root composes them, each written to as its hub
- * writes to it, under a clock the program sets. What `noting` leaves in `out`
- * is printed, and `written()` is what has reached the error stream since it
- * was last asked.
- */
 function notesProgram(noting: string): string {
   return `
   const root = await import('./src/roots/nativeHttp.ts');
@@ -474,7 +422,6 @@ function notesProgram(noting: string): string {
 `;
 }
 
-/** How many of its kind each line says there have been, in the order the lines were written. */
 function timesSaid(lines: readonly string[]): number[] {
   return lines.map((line) => Number(/ times=(\d+)$/u.exec(line)?.[1]));
 }
@@ -675,7 +622,6 @@ test("a pool address a runner would refuse is a refusal to start", async () => {
   }
 });
 
-/** Whether the root composes agreement standings, and where one ask of them is sent. */
 const agreementStandingsProgram = `
   const asked = [];
   globalThis.fetch = async (url) => {
@@ -840,7 +786,6 @@ const workerNamed = {
   CHUG_API_FORGE_WORKER_APP_KEY_FILE: "/etc/chuggy/forge/worker.pem",
 };
 
-/** What the root composed for one case: which apps, and the key pair each was named by. */
 async function forgePairsRead(
   named: Readonly<Record<string, string>>,
 ): Promise<readonly { app: string; appId: string; keyFile: string }[]> {
@@ -859,10 +804,6 @@ const forgeKeysProgram = `
   process.stdout.write(JSON.stringify(unusable ?? null));
 `;
 
-/**
- * A directory holding one key this process can sign with and one file that is
- * not a key, which is what a Secret mounted at the wrong path looks like.
- */
 function forgeKeyFiles(t: TestContext): {
   readonly usable: string;
   readonly unusable: string;
@@ -954,7 +895,6 @@ const forgeSecretProgram = `
   }));
 `;
 
-/** What the root decided about the client secret under the variables one case names. */
 async function forgeSecretRead(
   named: Readonly<Record<string, string>>,
 ): Promise<{ setting: string; path?: string; why?: string }> {
@@ -967,7 +907,6 @@ async function forgeSecretRead(
   };
 }
 
-/** A mounted secret, another mounted beside it, one that is not there, one holding only a newline, and one that is a directory. */
 function forgeSecretFiles(t: TestContext): {
   readonly present: string;
   readonly another: string;
@@ -996,12 +935,6 @@ function forgeSecretFiles(t: TestContext): {
   };
 }
 
-/**
- * The secret's Secret is optional on the rig, so a file that is not there — or
- * holds nothing but the newline a mount leaves — is a deployment that cannot
- * redeem an authorization and starts anyway; one it cannot read, or one named
- * with no portal key to redeem beside, refuses the start.
- */
 test("a client secret that is not there starts without redemption, and one that cannot be used refuses the start", async (t) => {
   const files = forgeSecretFiles(t);
   const portal = {
@@ -1111,11 +1044,6 @@ test("an access token is answered on the API pool by its digest, and never reach
   ]);
 });
 
-/**
- * The root's own report service over the reporters its variable names and the
- * API pool, answering one report of an action of `vteng/chuggy` that
- * carries the headers and the body `carried` evaluates to.
- */
 function actionReportsProgram(action: string, carried: string): string {
   return `
     const root = await import('./src/roots/nativeHttp.ts');
@@ -1141,7 +1069,6 @@ function actionReportsProgram(action: string, carried: string): string {
   `;
 }
 
-/** A report document presenting `bearer`, as the program's source. */
 function bearerCarried(bearer: string): string {
   return `{
     headers: { authorization: ${JSON.stringify(`Bearer ${bearer}`)} },
@@ -1151,12 +1078,6 @@ function bearerCarried(bearer: string): string {
   }`;
 }
 
-/**
- * A Kustomization's event of `reason`, stamped `agoMs` before the program's
- * own clock reads and signed under `key`, as the program's source. The root is
- * where this process's clock is handed to the scheme, so the event is stamped
- * from that clock and never from an instant written here.
- */
 function fluxCarried(key: string, reason: string, agoMs: number): string {
   return `(() => {
     const body = new TextEncoder().encode(JSON.stringify({
@@ -1173,7 +1094,6 @@ function fluxCarried(key: string, reason: string, agoMs: number): string {
 
 const actionReportersVariable = "CHUG_API_ACTION_REPORTERS";
 
-/** A roster naming one reporter of each scheme: `build` presenting the secret in `secretFile`, and `flux` signing with the key in `keyFile`. */
 function actionReporterRoster(secretFile: string, keyFile: string): string {
   const named = { tenant: "vteng", project: "chuggy" };
   return JSON.stringify([
@@ -1194,7 +1114,6 @@ function actionReporterRoster(secretFile: string, keyFile: string): string {
   ]);
 }
 
-/** What a report carrying `carried` came to under the variables a case names, and which pools were asked. */
 async function actionCarried(
   named: Readonly<Record<string, string>>,
   action: string,
@@ -1205,7 +1124,6 @@ async function actionCarried(
   return JSON.parse(ran.out);
 }
 
-/** What one report presenting a bearer came to under the variables a case names, and which pools were asked. */
 function actionReported(
   named: Readonly<Record<string, string>>,
   action = "publish",
@@ -1245,11 +1163,6 @@ test("a named reporter's report is verified by its secret's file and recorded ov
     );
 });
 
-/**
- * A reporter's Secret is optional on the rig, so a file that is not there, or
- * holds nothing but the newline a mount leaves, is a deployment that starts
- * and takes no report from that reporter.
- */
 test("a reporter whose secret's file holds no secret is a deployment that starts, and no request is that reporter's", async (t) => {
   const files = forgeSecretFiles(t);
   for (const secretFile of [files.missing, files.empty, files.unreadable])
@@ -1265,7 +1178,6 @@ test("a reporter whose secret's file holds no secret is a deployment that starts
     );
 });
 
-/** As far past the tolerance a signed event is weighed under as the tolerance is wide. */
 const fluxStaleMs = 2 * fluxSignatureToleranceSecs * 1_000;
 
 test("a reporter proving itself by a signature is verified by its secret's file and this process's clock, and recorded over the API pool", async (t) => {
@@ -1304,11 +1216,6 @@ test("a reporter proving itself by a signature is verified by its secret's file 
   );
 });
 
-/**
- * The root's own approvals service over the reporters its variable names and
- * the API pool, answering one read of an action of `vteng/chuggy` presenting
- * `bearer`. The pool declares every action and lists no landed ticket.
- */
 function actionApprovalsProgram(action: string, bearer: string): string {
   return `
     const root = await import('./src/roots/nativeHttp.ts');
@@ -1420,7 +1327,6 @@ test("a roster that cannot be read refuses the start, naming the variable and th
   }
 });
 
-/** A remote of one line of history, base then landed then tip, with where a scratch would be opened beside it. */
 interface ReachRepository {
   readonly directory: string;
   readonly remote: string;
@@ -1430,7 +1336,6 @@ interface ReachRepository {
   readonly tip: string;
 }
 
-/** A real remote for the reach service's git, built by a git that reads nothing of this process's own. */
 function reachRepository(t: TestContext): ReachRepository {
   const directory = mkdtempSync(join(tmpdir(), "chuggy-root-reach-"));
   t.after(() => {
@@ -1470,10 +1375,8 @@ function reachRepository(t: TestContext): ReachRepository {
   };
 }
 
-/** A commit no remote holds. */
 const reachNowhere = "0".repeat(40);
 
-/** One row of the read of what a repository declares: an action beside one of its newest reports, or beside none. */
 function reachDeclaredRow(
   action: string,
   newest: string | null,
@@ -1494,13 +1397,6 @@ function reachDeclaredRow(
   };
 }
 
-/**
- * The root's own reach service over a pool answering as the three reads would
- * of a ticket landed in `from`: `build` succeeded at the tip, `deploy` at the
- * base, `idle` was never reported, and `lost` failed at a commit the remote
- * does not hold. It reads the ticket, removes the remote and the scratch, and
- * reads it again.
- */
 function actionReachProgram(from: ReachRepository): string {
   const declared = [
     reachDeclaredRow("build", "success", "Succeeded", from.tip),
@@ -1576,7 +1472,6 @@ interface ReachRead {
   readonly marks: Readonly<Record<string, readonly string[]>>;
 }
 
-/** What the program's two reads came to under the variables a case names, and what each asked of its doubles. */
 async function actionReached(
   named: Readonly<Record<string, string>>,
   from: ReachRepository,
@@ -1597,7 +1492,6 @@ async function actionReached(
 
 const gitScratchRootVariable = "CHUG_API_GIT_SCRATCH_ROOT";
 
-/** The reads one ticket's reach makes of the API pool once the caller may read it, the last made once for the action whose newest success does not hold the commit. */
 const reachPoolReads = [
   "access Read",
   "pool landed",
@@ -1684,7 +1578,6 @@ test("a deployment naming no scratch root serves the reach route, runs no git, a
   }
 });
 
-/** One row of the landings door: a landing failed on a conflict whose manifest is `conflict-1`. */
 const landingsRow = {
   request: "request-1",
   authorizing_seq: "4",
@@ -1728,11 +1621,6 @@ const landingsRow = {
   hold_failed_checks_truncated: null,
 };
 
-/**
- * The root's own landings service over a pool answering as the door would of
- * one failed landing and no prepared cycle, and a store holding its manifest.
- * It reads the ticket once and says what each double was asked.
- */
 const ticketLandingsProgram = `
   const root = await import('./src/roots/nativeHttp.ts');
   const preparation = await import('./src/interpreter/finalizerPreparation.ts');

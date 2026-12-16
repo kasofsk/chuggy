@@ -1,15 +1,4 @@
 #!/bin/sh
-# Every practice `.claude/settings.json` enables resolves: installed, enabled,
-# and with its files on disk. A name resolving to nothing reads, to a reader and
-# to an agent told to invoke it, exactly like one that resolves.
-#
-# The installed list carries a row per scope and rows about other checkouts, so
-# it is filtered to the ones applying here and a name resolves when any of them
-# has it enabled. Keying by name would let array order stand in for precedence.
-#
-# Exits 0 when every one resolves and 2 otherwise. There is no finding state: an
-# unresolved name is a machine that has not been provisioned, not a tree that is
-# wrong, and 2 is not a pass either way.
 set -eu
 export LC_ALL=C
 
@@ -36,8 +25,6 @@ done
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-# From the CLI rather than the plugin cache, which is private state with no
-# contract this tree can rely on.
 if ! claude plugin list --json >"$work/installed.json" 2>/dev/null; then
 	echo "check-roster: LINTER ERROR — could not list installed plugins"
 	exit 2

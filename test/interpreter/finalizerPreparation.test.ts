@@ -1,16 +1,3 @@
-/**
- * The pure half of preparation: whether one ticket's gathered rows are a
- * candidate's worth of artifacts, what the canonical bytes of an attempt and a
- * bundle are, and the conflict manifest a failed integration is stored as.
- *
- * WHAT THIS TIER CAN DECIDE is every refusal that is a property of the rows.
- * Whether the rows are the right rows is a claim about PostgreSQL and is proved
- * against a real server in `test/postgres/finalizerPreparation.test.ts`; whether
- * the bytes reach a candidate is a claim about a filesystem and about git, and
- * is proved in `test/adapters/artifactStore.test.ts` and
- * `test/adapters/gitPromotion.test.ts`.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -59,19 +46,15 @@ import {
   asTenantId,
 } from "../../src/interpreter/projectStore.ts";
 
-/** A digest of the width the constraints admit, distinct by the marker it repeats. */
 const digestOf = (marker: string): string => marker.repeat(64).slice(0, 64);
 
-/** A commit of the shorter width git addresses objects at. */
 const commitOf = (marker: string): string => marker.repeat(40).slice(0, 40);
 
-/** One project every fixture belongs to. */
 const partition = {
   tenant: asTenantId("tenant-prepare"),
   project: asProjectId("project-prepare"),
 };
 
-/** One passed work execution of a named spawn, under the revision its marker names. */
 function workOf(marker = "a", spawn = "spawn-a", task = 1): HandoffWork {
   return {
     execution: asExecutionId(`execution-${marker}`),
@@ -83,7 +66,6 @@ function workOf(marker = "a", spawn = "spawn-a", task = 1): HandoffWork {
   };
 }
 
-/** One declared handoff artifact of the execution a case names. */
 function artifactOf(path: string, bytes = 1, marker = "a"): HandoffArtifact {
   return {
     execution: asExecutionId(`execution-${marker}`),
@@ -106,14 +88,12 @@ function sourceOf(marker: string): HandoffSource {
   };
 }
 
-/** The plainest gathering there is: one passed execution and one artifact. */
 const plain: HandoffGathering = {
   work: [workOf()],
   artifacts: [artifactOf("one.txt")],
   sources: [],
 };
 
-/** One spawn's fan-out of two passed executions, which is where two sources genuinely conflict. */
 const fanned: HandoffGathering = {
   work: [
     workOf("a", "spawn-one", 1),
@@ -128,7 +108,6 @@ const fanned: HandoffGathering = {
   sources: [],
 };
 
-/** Three passed spawns of one ticket, latest first, as a reworked ticket's gather hands them over. */
 const reworked: HandoffGathering = {
   work: [
     workOf("c", "spawn-three", 5),
@@ -178,7 +157,6 @@ test("two sources declared by one spawn are the conflict the refusal was written
   );
 });
 
-/** Every order three gathered spawns can arrive in, so no case turns on the row order. */
 const spawnOrders: readonly (readonly number[])[] = [
   [0, 1, 2],
   [0, 2, 1],
@@ -313,7 +291,6 @@ test("every refusal names the revision an attempt must pin, and none of them is 
   }
 });
 
-/** One claim every canonical-bytes fixture is written against. */
 const claim: FinalizationClaim = {
   partition,
   request: "request-a",
@@ -327,7 +304,6 @@ const claim: FinalizationClaim = {
   owner: asFinalizerOwnerId("owner-a"),
 };
 
-/** One attempt with everything a preparation pins, before its own digest is taken. */
 const record: Omit<AttemptRecord, "attemptDigest"> = {
   claim,
   repository: asRepositoryId("repository-a"),
@@ -367,11 +343,6 @@ test("an attempt's canonical bytes bind it to the request and to the bundle it p
   assert.equal(bytes, canonicalFinalizationAttempt({ ...record }));
 });
 
-/**
- * An attempt over a target the remote did not hold binds the base ref it was
- * read from, and one with none keeps the bytes every stored attempt was
- * digested over, `false` still standing where an approval policy was spelled.
- */
 test("an attempt's canonical bytes bind the base ref of an unheld target, and are unchanged without one or an approval policy", () => {
   const bytes = canonicalFinalizationAttempt(record);
   assert.equal(

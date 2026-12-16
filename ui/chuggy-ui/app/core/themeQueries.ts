@@ -1,11 +1,3 @@
-/**
- * The reads a worn theme is resolved from: a project's, which the server has
- * already resolved through its layers, and outside every project the reader's
- * global choice and the theme of theirs it names. A write to any of them
- * invalidates its query by the query's own key, and the theme worn follows the
- * answer.
- */
-
 import { endpointPath } from "../../../../src/contract/endpoints.ts";
 import { nativeHttpRoutes } from "../../../../src/contract/http.ts";
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
@@ -20,7 +12,6 @@ import {
 import { apiGet } from "./apiRoutes.ts";
 import { consoleCallerQuery, consolePartitionQuery } from "./consoleQuery.ts";
 
-/** The theme the project wears for the reader, and the layer it came from. */
 export function projectAppearanceQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(partition, "appearance", (ports, signal) =>
     apiGet(
@@ -32,8 +23,6 @@ export function projectAppearanceQuery(partition: PartitionIdentity) {
   );
 }
 
-/** The project's default theme, absent where it keeps none, and whether the
- * reader may change it. */
 export function projectThemeQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(partition, "appearance-theme", (ports, signal) =>
     apiGet(
@@ -45,7 +34,6 @@ export function projectThemeQuery(partition: PartitionIdentity) {
   );
 }
 
-/** The reader's own global choice, absent where they hold none. */
 export function themeChoiceQuery() {
   return consoleCallerQuery("theme-choice", (ports, signal) =>
     apiGet(
@@ -57,7 +45,6 @@ export function themeChoiceQuery() {
   );
 }
 
-/** One theme of the reader's own, by its number. */
 export function ownedThemeQuery(theme: number) {
   return consoleCallerQuery(`theme-${String(theme)}`, (ports, signal) =>
     apiGet(
@@ -69,7 +56,6 @@ export function ownedThemeQuery(theme: number) {
   );
 }
 
-/** Every theme of the reader's own, which a picker offers after the built-ins. */
 export function ownedThemesQuery() {
   return consoleCallerQuery("themes", (ports, signal) =>
     apiGet(

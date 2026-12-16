@@ -1,9 +1,3 @@
-/**
- * Whether a ticket following its newest configuration revision moves to the
- * one its repository's head declares, judged in order: the held revision, the
- * trim, the head's readiness under its default program, then what it runs.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -32,7 +26,6 @@ const agent = (text: string) => ({
   },
 });
 
-/** A catalog whose default plan reviews and whose other plan runs the tests, changed by `change`. */
 function catalog(
   change: (value: Record<string, unknown>) => void = () => undefined,
 ): CanonicalConfiguration {
@@ -60,7 +53,6 @@ function catalog(
   return canonicalConfigurationOf(value);
 }
 
-/** The value one catalog fixture field is, to change in place. */
 function field(value: Record<string, unknown>, name: string) {
   return value[name] as Record<string, unknown>;
 }
@@ -337,7 +329,6 @@ test("a ticket's own read answers nothing where its choice, or else its held cat
   );
 });
 
-/** A ticket's own one-stage approval plan, selected in place of the catalog's. */
 const approvalGate = {
   overrides: {
     workloads: { approval: { runner: "Approval" as const } },

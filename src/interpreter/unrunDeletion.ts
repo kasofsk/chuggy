@@ -1,18 +1,3 @@
-/**
- * Deleting a project that never ran work, by an administrator of its tenant,
- * and then a tenant that holds no project, by an administrator of the site.
- *
- * THE STORE DECIDES WHETHER IT EVER RAN, in the transaction that deletes it, and
- * answers what holds it where it did. Only after the store has deleted it are
- * its tuples erased, so a refusal leaves every grant standing, and an erasure
- * the authority lost is finished by the next request: a project already gone
- * is erased again and answered absent, and a tenant already gone is deleted
- * again, which deletes nothing, and erased again.
- *
- * A READER WHO MAY NOT DELETE IS ANSWERED ABSENT, as every route answers one
- * who may not reach what it names.
- */
-
 import type {
   projectDeletionHoldings,
   tenantDeletionHoldings,
@@ -28,7 +13,6 @@ import type { Partition, TenantId } from "./projectStore.ts";
 export type ProjectDeletionHolding = (typeof projectDeletionHoldings)[number];
 export type TenantDeletionHolding = (typeof tenantDeletionHoldings)[number];
 
-/** Narrows the store's holdings to those `known` names, refusing any other. */
 export function unrunDeletionHoldings<Holding extends string>(
   known: readonly Holding[],
   held: readonly string[],
@@ -41,12 +25,10 @@ export function unrunDeletionHoldings<Holding extends string>(
   });
 }
 
-/** What a door came to: deleted, held by what it names, or, of a project, absent. */
 export type UnrunDeletionStored<Holding, Absent extends string = never> =
   | { readonly outcome: "Deleted" | Absent }
   | { readonly outcome: "Held"; readonly held: readonly Holding[] };
 
-/** The project's door: what holds it, undefined where there is no project, and its deletion. */
 export interface ProjectDeletionStore {
   holds(
     partition: Partition,
@@ -56,31 +38,18 @@ export interface ProjectDeletionStore {
   ): Promise<UnrunDeletionStored<ProjectDeletionHolding, "NotFound">>;
 }
 
-/** The tenant's door: what holds it, and its deletion, which a tenant with no row answers deleted. */
 export interface TenantDeletionStore {
   holds(tenant: TenantId): Promise<readonly TenantDeletionHolding[]>;
   delete(tenant: TenantId): Promise<UnrunDeletionStored<TenantDeletionHolding>>;
 }
 
-/**
- * The authority's side: every tuple on a project's object, and every tuple on a
- * tenant's object, on any project still naming it as its tenant, and held on
- * the site by its administrators.
- */
 export interface AccessErasure {
   projectErased(partition: Partition): Promise<void>;
   tenantErased(tenant: TenantId): Promise<void>;
 }
 
-/** How many pages of a tenant's projects one erasure reads and erases before it gives up. */
 export const accessErasureTenantProjectRoundsMax = 64;
 
-/**
- * Erases each project still naming `tenant` as its own, found by that link.
- * Erasing a project removes the link that found it, so each round reads the
- * first page again, and a tenant still naming a project after every round is
- * an authority that is not erasing.
- */
 export async function accessErasureTenantProjects(
   tuples: AccessTupleReader,
   tenant: TenantId,
@@ -99,7 +68,6 @@ export async function accessErasureTenantProjects(
   );
 }
 
-/** What holds a thing a reader may delete, which is nothing where it may be deleted now. */
 export type UnrunDeletionStanding<Holding> =
   | { readonly result: "NotFound" }
   | { readonly result: "Found"; readonly held: readonly Holding[] };

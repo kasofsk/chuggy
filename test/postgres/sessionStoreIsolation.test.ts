@@ -1,13 +1,3 @@
-/**
- * The store boundary, at the tier that can hold it: a real PostgreSQL, the real
- * worker-plane routes over the plane role's own pool, and a real filesystem
- * store. A session that is nobody's fork may read its own store and nothing
- * else, and the rows are what say so — so a stranger's page is empty AND no
- * object was addressed, because a route that read the rows it was given and
- * then addressed an object of its own choosing would pass the first assertion
- * alone.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -47,7 +37,6 @@ function held(secret: SessionBearerSecret) {
   return { authorization: `Bearer ${secret}` };
 }
 
-/** The plane a pod talks to, with every object read recorded at the address it was asked at. */
 function recordingPlane(rig: SessionRig): {
   readonly app: FastifyInstance;
   readonly addressed: string[];
@@ -70,7 +59,6 @@ function recordingPlane(rig: SessionRig): {
   return { app, addressed };
 }
 
-/** A thread that has run: a bound reference, its batches stored, and a turn settled over them. */
 async function threadThatWrote(
   rig: SessionRig,
   app: FastifyInstance,

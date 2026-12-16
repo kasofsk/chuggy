@@ -1,20 +1,3 @@
-/**
- * Where the welcome page says a reader with no project stands, decided with no
- * renderer: the workspace they administer, or the workspaces they are in and
- * their roles there, or none.
- *
- * The reader's own workspaces decide it. A workspace they administer is the
- * one named, the first the list answers where there are several, since the
- * setup program asks which where it cannot tell. A list cut short that names
- * nothing says nothing of where they stand, and is drawn as a read that did
- * not answer.
- *
- * The workspace's people list, where the reader may read it, says the GitHub
- * login the reader's own account records and who else administers it. Neither
- * list says who a reader in no workspace is signed in as, so that page names
- * no account.
- */
-
 import type {
   AccessCallerTenant,
   AccessCallerTenants,
@@ -59,7 +42,6 @@ export function welcomeStanding(
     : { standing: "None" };
 }
 
-/** The workspace whose people list the page reads, none for a reader in none. */
 export function welcomeWorkspace(
   standing: WelcomeStanding,
 ): AccessCallerTenant | undefined {
@@ -74,11 +56,8 @@ export function welcomeWorkspace(
   }
 }
 
-/** What one workspace's people list says to the welcome page. */
 export interface WelcomePeople {
-  /** The GitHub login the reader's own account records, where it records one. */
   readonly login: string | undefined;
-  /** Every other administrator, each by their GitHub login or else their name. */
   readonly admins: readonly string[];
 }
 
@@ -106,7 +85,6 @@ export const welcomeWords = {
   noneDetail: { id: "shell-welcome-none-detail" },
 } as const satisfies Readonly<Record<string, Copy>>;
 
-/** Anthropic's page that names Claude Code's install command for each system. */
 export const welcomeClaudeCodeSetupAddress =
   "https://code.claude.com/docs/en/setup";
 

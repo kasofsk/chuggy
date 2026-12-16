@@ -1,11 +1,3 @@
-/**
- * The edit form as a person drives it: what it is prefilled with, which
- * dependencies it offers, and what one click sends in what order.
- *
- * The API is a double that records every request, so what is asserted is the
- * traffic and the screen rather than a return value.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -73,7 +65,6 @@ const draft: DraftResponse = {
   },
 };
 
-/** What the door answers the revision with, and the settled operation after. */
 function api(revised: Answer): {
   readonly ports: ApiPorts;
   readonly sent: Sent[];
@@ -103,8 +94,6 @@ function api(revised: Answer): {
   });
 }
 
-/** The edit of one draft over what its project offers, the draft's own
- * revision unread: every draft here names something still offered. */
 function draw(
   ports: ApiPorts,
   updated: string[],
@@ -155,8 +144,6 @@ test("the form opens on the draft's current revision", () => {
   ).toBe("topic/one");
 });
 
-/** Ticket 3 is held though the project no longer offers it, as a revoked
- * dependency is, and ticket 12 is the one being edited. */
 test("the dependencies are offered to change, the held ones kept and the ticket itself left out", async () => {
   const holding = {
     ...draft,
@@ -193,8 +180,6 @@ test("the dependencies are offered to change, the held ones kept and the ticket 
   });
 });
 
-/** An intent retyped and submitted over a draft revised to version 4, waited
- * on until the form has been told the ticket is updated. */
 async function updatedOnce(): Promise<readonly Sent[]> {
   const held = api({ status: 200, body: { ...draft, authoringVersion: 4 } });
   const updated: string[] = [];
@@ -254,13 +239,11 @@ test("a revision the door refuses is said in its own words, and nothing is relea
 
 const chuggy = "https://forge.test/kasofsk/chuggy";
 
-/** What the repository's newest commit declares, in name order. */
 const declared = [
   creationOffer(creationDeclared("n-development", chuggy, "development")),
   creationOffer(creationDeclared("n-sonnet", chuggy, "development-sonnet")),
 ];
 
-/** The draft pinned at an older commit's revision of the first of them. */
 const pinned: DraftResponse = {
   ...draft,
   configurationRevision: "o-development",
@@ -271,12 +254,6 @@ function revised(sent: readonly Sent[]): unknown {
   return sent.find((one) => one.method === "PUT")?.body;
 }
 
-/**
- * The title is the edit that moved tickets: the form was drawn from the first
- * ready revision listed, which is another name's wherever a repository
- * declares several, and the revision was pinned to whatever the form was
- * drawn from.
- */
 test("an edit of the title keeps the configuration the draft names", async () => {
   const held = api({ status: 200, body: { ...pinned, authoringVersion: 4 } });
   const updated: string[] = [];

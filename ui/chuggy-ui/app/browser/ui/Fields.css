@@ -1,5 +1,3 @@
-/* Fields: facts about one thing, keys left and values right. */
-
 @layer ui {
   .fields {
     display: grid;

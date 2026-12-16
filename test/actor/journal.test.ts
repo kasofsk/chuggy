@@ -1,23 +1,3 @@
-/**
- * The journal machinery on hand-built histories, mirroring the model's
- * refinement unit suite: replay as a fold of `evolve`, legality, the
- * tampered-journal refusals, and the world-count arithmetic on concrete data.
- *
- * The history is built by the deciders themselves — release, dispatch, each
- * row the event the decision took — so it is the journal an honest actor would
- * write, and every refusal case below is that history with exactly one thing
- * forged.
- *
- * EVERY COMMAND GETS A CASE PER ANSWER, from the two tables at the foot. The
- * answer table carries a row per check rather than per constructor — the
- * shape rule a command must meet to be taken at all, then each refusal by the
- * name `decide` gives it — because a row answered on a first check says
- * nothing about a second; the drive table takes the arms no walk in
- * `test/actor/` reaches, each answered against the domain decider called
- * directly rather than against `decide`'s own answer, so a mis-wired arm
- * disagrees with something.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -92,7 +72,6 @@ import type {
 
 const config = refinementInstance;
 
-/** The actor's decide step, under the policy the suite is not steering. */
 function decisionAt(
   graph: TicketGraph,
   command: TicketCommand,
@@ -100,7 +79,6 @@ function decisionAt(
   return decide(graph, command, plainPolicy);
 }
 
-/** The same step where the suite knows the command is accepted. */
 function decideAt(
   graph: TicketGraph,
   command: TicketCommand,
@@ -108,10 +86,6 @@ function decideAt(
   return acceptedOf(decisionAt(graph, command));
 }
 
-/**
- * How the machine answers a command at a state: not taken at all when it is
- * outside `commandTaken`, else refused by name, else accepted.
- */
 function answerAt(
   graph: TicketGraph,
   command: TicketCommand,
@@ -121,7 +95,6 @@ function answerAt(
   return decision.type === "TicketRefused" ? decision.value.type : "Accepted";
 }
 
-/** The finalizer's result for ticket one's attempt (`workCycle`, `generation`). */
 function finalization(
   workCycle: number,
   generation: number,
@@ -147,7 +120,6 @@ const goodJournal: readonly Entry[] = [e1, e2];
 const work = workTaskIdentity(1, 1);
 const judge = evaluationTaskOf(1, 1, 1, 1, 1);
 
-/** A completion carrying `report`. */
 function completion(report: TaskTerminalReport): TicketCommand {
   return reportTaskTerminalCommand(report);
 }
@@ -155,11 +127,6 @@ function completion(report: TaskTerminalReport): TicketCommand {
 const d3 = decideAt(g2, completion(producedReport(work)));
 const e3: Entry = { seq: 3, event: d3.event };
 
-/**
- * The work report the live task owes, with one reference shifted. Each caller
- * zeroes exactly one, which is how a suite red-proofs the well-formedness rule
- * a conjunct at a time rather than at a shape nothing names.
- */
 function workReport(
   shift: {
     readonly workload?: number;
@@ -264,7 +231,6 @@ test("the actor takes a release outside the id universe, because the release roo
   );
 });
 
-/** A report about ticket one's judge, retold as about another ticket. */
 const judgedElsewhere = ((): TaskTerminalReport => {
   const report = judgedReport(judge, "EvaluatorPass");
   assert.ok(report.type === "EvaluationResultReport");
@@ -376,7 +342,6 @@ test("a task already accepted is no longer owed, so a second report is refused",
   );
 });
 
-/** The journal an honest actor writes for this run of decisions, each row the event the decider took. */
 function journalOf(commands: readonly TicketCommand[]): readonly Entry[] {
   const entries: Entry[] = [];
   let graph = genesis;
@@ -388,7 +353,6 @@ function journalOf(commands: readonly TicketCommand[]): readonly Entry[] {
   return entries;
 }
 
-/** The state that run reaches. */
 function graphAfter(commands: readonly TicketCommand[]): TicketGraph {
   return replayGraph(journalOf(commands));
 }
@@ -689,20 +653,12 @@ const answers: readonly Answer[] = [
   },
 ];
 
-/**
- * A release's `finalizer` and a finalization result's arm have no row: each
- * is a closed type whose every value the configuration offers. The release
- * repeating a dep has no row either — the payload is the model's set — so that
- * case lives in `test/interpreter/wire.test.ts`, on the array a stored journal
- * carries.
- */
 test("every check of every command answers on a state that fails it alone", () => {
   for (const { check, at, command, answer } of answers) {
     assert.equal(answerAt(at, command), answer, check);
   }
 });
 
-/** The arm's positive half, which a table of refusals cannot carry. */
 test("a release naming a dependency that exists is accepted", () => {
   assert.equal(
     answerAt(pending, createTicketCommand(plainDefinitionOf(2, new Set([1])))),
@@ -741,7 +697,6 @@ test("the answer table names every constructor the model declares", () => {
   );
 });
 
-/** `decided` is the domain decider called directly, so a mis-wired dispatch arm has somewhere to disagree. */
 interface Drive {
   readonly arm: string;
   readonly before: readonly TicketCommand[];

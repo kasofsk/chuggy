@@ -1,12 +1,3 @@
-/**
- * Images attached in the creation form: each uploaded as the bytes picked,
- * pasted or dropped, drawn from a `data:` URI, carried by identity into the
- * release and through the YAML view, bounded where it is attached, and an
- * upload that fails leaving the form as it was. They are the author's, so
- * they stay attached under another configuration, are revised into a draft a
- * refused release left held, and come back with a YAML this browser kept.
- */
-
 import {
   cleanup,
   fireEvent,
@@ -63,8 +54,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** An API minting `artifact-N` for each upload unless the case refuses one,
- * and creating and releasing a draft as the case says. */
 function api(
   refusing = false,
   released: (
@@ -280,11 +269,6 @@ function revisions(sent: readonly Sent[]): readonly unknown[] {
 
 const heldNote = /Draft 12 kept · Not released/u;
 
-/**
- * The draft a refused release leaves held was written from the form as it
- * was, so an image attached or removed since is a form that says something
- * else, and the next submit revises the draft to it.
- */
 test("an image attached after a refused release is revised into the held draft", async () => {
   const held = api(false, ticketDoorAnswers(ticketDoor(), ticketRefusedFirst));
   const created: number[] = [];
@@ -372,12 +356,6 @@ test("images attached under one configuration stay attached under the one chosen
 
 const storeKey = ticketYamlStoreKey(creationPartition, undefined);
 
-/**
- * The kept text outlives the screen that attached its images, and the screen
- * it is restored on has attached none. What that first screen knew is kept
- * beside the text, so the same identities are still ones the text may name,
- * and one nothing ever attached is still refused.
- */
 test("a YAML this browser kept comes back with the images it names", async () => {
   draw(api().ports);
   picked(shot([1]));

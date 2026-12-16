@@ -1,10 +1,3 @@
-/**
- * Duplicate on a ticket's page: drawn in the header in every phase, leading
- * where the ticket is Done or Revoked and in the menu otherwise, as a link to
- * the new-ticket address naming this ticket. It writes nothing. Beside it,
- * the header menu's entries by what the reader may do.
- */
-
 import {
   act,
   cleanup,
@@ -101,9 +94,6 @@ function routed(
   };
 }
 
-/** The page of a ticket in `phase`, the abilities read answering as its other
- * reads do unless the case hands a `fetch` of its own over them, and copying
- * through `write` where the case hands one. */
 async function bar(
   phase: TicketPhase,
   actionsRead = true,
@@ -136,9 +126,6 @@ async function bar(
   return { api, header: drawn };
 }
 
-/** The Duplicate a ticket's header offers, and whether it leads or is in
- * the menu. The stubbed link draws none of the props the menu's item hands
- * it, so the item is found by its words. */
 async function duplicateOffered(): Promise<{
   readonly leads: boolean;
   readonly link: HTMLElement | null;
@@ -179,8 +166,6 @@ test("a reader who may not mutate is offered no Duplicate", async () => {
   ).toBeNull();
 });
 
-/** The header menu's entries on a Pending ticket's page and on an Escalated
- * one's, for a reader the abilities read answers as `abilities` says. */
 async function offeredTo(
   abilities: AbilitiesAnswer,
 ): Promise<Record<"pending" | "escalated", readonly string[]>> {
@@ -206,7 +191,6 @@ test("a reader who may is offered Edit, Take, Duplicate and the destructive Revo
   });
 });
 
-/** Take names the reader, whom an unanswered read has not said. */
 test("a reader the abilities read has not answered for is offered the menu but Take", async () => {
   expect(await offeredTo(undefined)).toStrictEqual({
     pending: ["Edit", "Duplicate", "Revoke…"],
@@ -229,7 +213,6 @@ test("Revoke is marked destructive in the menu and asks before it submits", asyn
   expect(api.submissions()).toBe(0);
 });
 
-/** What every status in the header says, less those that say nothing. */
 function headerSaid(): readonly string[] {
   return within(ticketHeader())
     .getAllByRole("status")
@@ -267,7 +250,6 @@ test("a write the browser refused claims nothing", async () => {
   expect(headerSaid()).toStrictEqual([]);
 });
 
-/** What the header draws to press outside its menu. */
 function headerPressesDrawn(): readonly string[] {
   return [
     ...within(ticketHeader()).queryAllByRole("button"),

@@ -1,12 +1,3 @@
-/**
- * The epic page's Overview tab: the epic's description as a document at
- * reading width, and beside it the members running, the ones next, the graph
- * in small as a link to the Graph tab, and the details: the tickets outside
- * the epic it waits on, its revision, and when and by whom it was updated.
- * Where the reader is narrow, that side comes first, and the small graph
- * spans it at its own size.
- */
-
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -122,15 +113,12 @@ function EpicOverviewList(props: {
   );
 }
 
-/** A link of the longest chain, leaving and arriving upright. */
 function epicOverviewLinkPath(link: EpicOverviewLink): string {
   const { from, to } = link;
   const middle = (from.y + to.y) / 2;
   return `M${String(from.x)} ${String(from.y)}C${String(from.x)} ${String(middle)} ${String(to.x)} ${String(middle)} ${String(to.x)} ${String(to.y)}`;
 }
 
-/** A tile in its group's form, its number on it where the tiles are large
- * enough and a dot on a Ready one where they are not. */
 function EpicOverviewGraphTile(props: {
   readonly tile: EpicOverviewTile;
   readonly small: EpicOverviewGraphSmall;
@@ -168,8 +156,6 @@ function EpicOverviewGraphTile(props: {
   );
 }
 
-/** The graph in small: a spine for each layer, the tiles, the goal's bar and
- * the longest chain threaded through. */
 function EpicOverviewGraphDrawn(props: {
   readonly small: EpicOverviewGraphSmall;
 }): ReactNode {
@@ -292,7 +278,6 @@ function EpicOverviewOutside(props: {
   ));
 }
 
-/** When the newest revision was saved and by whom, where the history holds it. */
 function EpicOverviewUpdated(props: {
   readonly held: EpicPageHeld;
 }): ReactNode {

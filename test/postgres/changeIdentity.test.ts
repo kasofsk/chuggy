@@ -1,8 +1,3 @@
-/**
- * An evaluation's bundle stores the identity of the change its spawn observed
- * as a `ChangeIdentity` reference, and a spawn that observed none stores none.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -25,7 +20,6 @@ after(async () => {
 
 const identity = "8".repeat(40);
 
-/** The harness's spawn source, with `changeIdentity` on every evaluation's where one is given. */
 function identifyingSources(
   changeIdentity: string | undefined,
 ): ExecutionSourceObservationPort {
@@ -43,7 +37,6 @@ function identifyingSources(
   };
 }
 
-/** Passes the ticket's first work cycle and decides every input that follows. */
 async function evaluationSpawned(
   label: string,
   changeIdentity: string | undefined,
@@ -55,7 +48,6 @@ async function evaluationSpawned(
   );
 }
 
-/** The change identities the project's evaluation bundles hold. */
 async function identitiesStored(partition: Partition) {
   return harness.query(
     `SELECT r.reference_id

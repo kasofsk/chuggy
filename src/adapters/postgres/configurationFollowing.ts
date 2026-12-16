@@ -1,9 +1,3 @@
-/**
- * The importer's two doors for following a repository head: the candidates it
- * reads, and the move of one ticket, each a function 102 granted to it alone.
- * What the doors answer is decoded here and decided on nowhere else.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
@@ -47,7 +41,6 @@ interface ConfigurationFollowingCandidateRow {
   readonly authoring: string | null;
 }
 
-/** A column every candidate row carries, refusing the null a function's table types every column with. */
 function configurationFollowingColumn(
   value: string | null,
   what: string,
@@ -59,7 +52,6 @@ function configurationFollowingColumn(
   return value;
 }
 
-/** One row as the candidate it is, keeping the canonical it carries where it is the first naming its revision. */
 function configurationFollowingCandidateOf(
   row: ConfigurationFollowingCandidateRow,
   canonicals: Map<ConfigurationRevisionId, CanonicalConfiguration>,
@@ -96,7 +88,6 @@ function configurationFollowingCandidateOf(
   };
 }
 
-/** The door's answer as what became of the move, refusing an answer no roster here holds. */
 function configurationFollowingMovedOf(row: {
   readonly result: string | null;
   readonly operation: string | null;
@@ -118,7 +109,6 @@ function configurationFollowingMovedOf(row: {
   return { moved: "Refused", answer };
 }
 
-/** Answers the sweep's port through the importer's own credential, under its authority and the mailbox's bounds. */
 export function postgresConfigurationFollowing(
   pool: pg.Pool,
   authority: Authority,

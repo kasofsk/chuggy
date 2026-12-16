@@ -1,41 +1,3 @@
-/**
- * What every scheduler case in this directory needs of a real PostgreSQL: a
- * store connected as the role that will actually run it, a project whose
- * dispatch left a spawn request to register, and the capacity it draws on.
- *
- * THE STORE RUNS AS `chuggy_scheduler` AND NOT AS THE MIGRATION OWNER. Every
- * grant migration twelve writes is a claim about what that role may do, and a
- * suite driving the adapter as the owner would prove the SQL parses rather than
- * that the deployment can run it — a column grant that covers a write and not
- * the read beside it is invisible to any other kind of test. The role is
- * `NOLOGIN`, so the pool asks for it as a startup option on a session the owner
- * opened, which is the same authority a `SET ROLE` gives and survives being
- * pooled.
- *
- * THE FIXTURES ARE WRITTEN BY THE PARTS THAT OWN THEM. The project, its
- * journal and its spawn request come from the real writer through the real
- * decision transaction, so a registration is registering work a decision
- * actually authorized. Only capacity is written by hand, because capacity policy
- * has no adapter in this slice and belongs to nobody the suite can drive.
- *
- * EACH CASE GETS ITS OWN CLUSTER unless it asks to share one. What a cluster and
- * an account report is a fact about every project drawing on them, so cases
- * sharing one by accident would be counting each other's registrations — and the
- * cases that are about borrowing across accounts need to share one on purpose.
- *
- * A BLOCKADE CAN KILL WHAT IT STALLED, which is how a crash reaches these cases
- * without a second process. `pg_terminate_backend` ends a real backend in the
- * middle of a real transaction and the server rolls it back exactly as it rolls
- * back a client that died, so what a case reads afterwards is what survives a
- * crash rather than what an adapter believes it would have written.
- *
- * THE BLOCKADE READS A CLUSTER-WIDE VIEW THROUGH A DATABASE-SCOPED FILTER.
- * `pg_stat_activity` sees every backend in the server, so both the wait and the
- * kill are narrowed to this run's own database. Two runs of the gate against one
- * reused container would still observe each other, which is why the gate runs
- * its cases one at a time and says so.
- */
-
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -105,15 +67,12 @@ import {
   type PostgresHarness,
 } from "./harness.ts";
 
-/** Every read a briefing is gathered from, over one pool, as the scheduler's root composes them. */
 export const schedulerBriefingReads = composeSchedulerBriefingReads;
 
-/** A pool whose every session runs as the execution scheduler's own role. */
 export function schedulerRolePool(): pg.Pool {
   return postgresHarnessRolePool(schedulerRole);
 }
 
-/** One opened subject: the owner's harness, the scheduler's pool, and the store over it. */
 export interface SchedulerRig {
   readonly harness: PostgresHarness;
   readonly pool: pg.Pool;
@@ -121,7 +80,6 @@ export interface SchedulerRig {
   readonly close: () => Promise<void>;
 }
 
-/** Opens a migrated database, a scheduler-role pool over it and the store it answers. */
 export async function schedulerRigOpen(): Promise<SchedulerRig> {
   const harness = await postgresHarnessOpen();
   const pool = schedulerRolePool();
@@ -136,12 +94,10 @@ export async function schedulerRigOpen(): Promise<SchedulerRig> {
   };
 }
 
-/** A scheduler process identity no other case is using. */
 export function schedulerOwner(label: string): SchedulerOwnerId {
   return asSchedulerOwnerId(`scheduler-${label}-${randomUUID()}`);
 }
 
-/** How wide a case's own cluster is, and what its account may reserve and borrow up to. */
 export interface SchedulerCapacity {
   readonly cluster?: ClusterId;
   readonly slotsMax?: number;
@@ -150,7 +106,6 @@ export interface SchedulerCapacity {
   readonly tasks?: number;
 }
 
-/** One case's registered project: the request it draws work from and the capacity behind it. */
 export interface SchedulerProject {
   readonly partition: Partition;
   readonly cluster: ClusterId;
@@ -161,7 +116,6 @@ export interface SchedulerProject {
   readonly memory: ProjectMemory;
 }
 
-/** The spawn request a released and dispatched ticket leaves behind. */
 async function schedulerSpawnRequest(
   rig: SchedulerRig,
   partition: Partition,
@@ -178,7 +132,6 @@ async function schedulerSpawnRequest(
   return row;
 }
 
-/** Widens the request's declared work to the number of logical tasks a case needs. */
 async function schedulerWidenTasks(
   rig: SchedulerRig,
   partition: Partition,
@@ -202,7 +155,6 @@ async function schedulerWidenTasks(
   return Math.max(already, tasks);
 }
 
-/** Points the project's provisioned account at this case's cluster, with this case's entitlement. */
 async function schedulerCapacityFor(
   rig: SchedulerRig,
   partition: Partition,
@@ -236,13 +188,6 @@ async function schedulerCapacityFor(
   return cluster;
 }
 
-/**
- * A project with one dispatched ticket, a spawn request to register, and
- * capacity behind it. It is made in the partition a case names, which is how
- * two projects share a name, and released under the configuration a case
- * names, with the program and under the writer's bounds a case names,
- * because what a ticket runs at is resolved by its release.
- */
 export async function schedulerProject(
   rig: SchedulerRig,
   label: string,
@@ -285,7 +230,6 @@ export async function schedulerProject(
   };
 }
 
-/** Accepts one submission and decides it through the real writer. */
 async function schedulerDecided(
   rig: SchedulerRig,
   partition: Partition,
@@ -315,7 +259,6 @@ async function schedulerDecided(
   return decided.memory;
 }
 
-/** A further ticket in the same project: what it left to register, and the state after it. */
 export interface SchedulerFurtherTicket {
   readonly request: string;
   readonly ticket: number;
@@ -323,12 +266,6 @@ export interface SchedulerFurtherTicket {
   readonly memory: ProjectMemory;
 }
 
-/**
- * Releases and dispatches another ticket in the project through the real
- * writer, so it leaves a spawn request of its own. The fixture journal releases
- * one ticket, and a case about how one project's executions order across
- * tickets needs more than one.
- */
 export async function schedulerFurtherTicket(
   rig: SchedulerRig,
   project: SchedulerProject,
@@ -390,11 +327,6 @@ export async function schedulerFurtherTicket(
   };
 }
 
-/**
- * Decides a revocation for the project's ticket through the real writer, which
- * is what leaves a cancellation request authorized by a later sequence than the
- * spawn it retires.
- */
 export async function schedulerRevoke(
   rig: SchedulerRig,
   project: SchedulerProject,
@@ -444,7 +376,6 @@ export async function schedulerRevoke(
   return row.request;
 }
 
-/** Every registration this project holds, in the order they were registered. */
 export async function schedulerExecutions(
   rig: SchedulerRig,
   partition: Partition,
@@ -456,7 +387,6 @@ export async function schedulerExecutions(
   )) as readonly { execution: string; task: string; status: string }[];
 }
 
-/** What one project's delivery states currently are, which is what a race case reads. */
 export async function schedulerRequestStates(
   rig: SchedulerRig,
   partition: Partition,
@@ -468,12 +398,10 @@ export async function schedulerRequestStates(
   return Object.fromEntries(rows.map((row) => [row.request, row.state]));
 }
 
-/** The digest a manifest is sealed under, which is the control plane's and never a worker's. */
 export function schedulerDigest(canonical: CanonicalManifest): string {
   return createHash("sha256").update(canonical).digest("hex");
 }
 
-/** One reported artifact, whose digest is a real hash of the text a case names it by. */
 export function schedulerArtifact(
   path: string,
   bytes = 1,
@@ -489,10 +417,8 @@ export function schedulerArtifact(
   };
 }
 
-/** The commit every harness ticket is dispatched at, which its work runs on and lands from. */
 export const schedulerHarnessCommit = "a".repeat(40);
 
-/** What a worker declares it worked at: the ticket's own branch, at the commit it was dispatched at. */
 export interface SchedulerDeclaredSource {
   readonly repository: string;
   readonly ref: string;
@@ -500,7 +426,6 @@ export interface SchedulerDeclaredSource {
   readonly base: string;
 }
 
-/** The source the harness ticket's work runs at, which is what a passing result declares. */
 export function schedulerDeclaredSource(
   attempt: FencedAttempt,
 ): SchedulerDeclaredSource {
@@ -512,11 +437,6 @@ export function schedulerDeclaredSource(
   };
 }
 
-/**
- * The source a manifest declares by default: one on a clean pass, because the
- * harness ticket names a repository and the door refuses a passed work result
- * that records none, and none otherwise, which the manifest schema requires.
- */
 function schedulerDeclaredWhenSourced(
   attempt: FencedAttempt,
   verdict: "Pass" | "Fail",
@@ -527,11 +447,6 @@ function schedulerDeclaredWhenSourced(
     : undefined;
 }
 
-/**
- * The report one worker sends: the fenced identity its credential was issued
- * under and a manifest sealed by the same acceptance a real ingress applies, so
- * a case cannot offer the store a result that skipped validation.
- */
 export function schedulerReport(
   attempt: FencedAttempt & Partial<Pick<PhysicalAttempt, "capability">>,
   verdict: "Pass" | "Fail",
@@ -565,11 +480,6 @@ export function schedulerReport(
   return { ...attempt, manifest: accepted.manifest };
 }
 
-/**
- * The claim a scheduler would be holding for one named request, built rather
- * than drawn because `claimRequests` is installation-wide and the cases share
- * one database. The cases that are about the lease itself draw for real.
- */
 export async function schedulerClaimFor(
   rig: SchedulerRig,
   partition: Partition,
@@ -602,10 +512,6 @@ export async function schedulerClaimFor(
   };
 }
 
-/**
- * One admitted execution's attempt, opened and placed: what a case that is
- * about what an attempt may write starts from rather than assembling.
- */
 export async function schedulerPlacedAttempt(
   rig: SchedulerRig,
   project: SchedulerProject,
@@ -618,7 +524,6 @@ export async function schedulerPlacedAttempt(
   return opened;
 }
 
-/** The project's next execution admitted and its first attempt opened, which no fabric has placed. */
 export async function schedulerOpenedAttempt(
   rig: SchedulerRig,
   project: SchedulerProject,
@@ -641,10 +546,8 @@ export async function schedulerOpenedAttempt(
   return { execution: admitted.execution, attempt: opened.attempt };
 }
 
-/** The runtime every attempt a case opens keeps, which is the scheduler's own digest-pinned one. */
 export const schedulerRuntime = `registry.chuggy.internal/chuggy/worker-runtime@sha256:${"e".repeat(64)}`;
 
-/** An invocation as the scheduler records one, for a case that only needs one recorded. */
 export const schedulerInvocation: WorkTaskInvocation = {
   profile: { profile: "standard", runtimeVersion: "1" },
   briefing: { templateVersion: 1, purpose: "Work", text: "Do the work." },
@@ -657,13 +560,11 @@ export const schedulerInvocation: WorkTaskInvocation = {
   },
 };
 
-/** The routes a case registers with when it is not about routing. */
 export const schedulerInCluster: ExecutionRoutes = {
   Work: "InCluster",
   Evaluation: "InCluster",
 };
 
-/** The partition's newest open spawn request of `kind`, registered in cluster through the real store. */
 export async function schedulerSpawnRegistered(
   rig: SchedulerRig,
   partition: Partition,
@@ -692,26 +593,20 @@ export async function schedulerSpawnRegistered(
     throw new Error(`scheduler harness: ${kind} was ${registered.registered}`);
 }
 
-/** A policy's routing that sends every project's work one way. */
 export function schedulerRouting(
   routes: ExecutionRoutes = schedulerInCluster,
 ): ExecutionRouting {
   return { routes, projectRoutes: new Map() };
 }
 
-/** How long a placed attempt's lease runs for, past any case's own duration. */
 const schedulerPlacedLeaseSecs = 300;
 
-/** How many retries a placed attempt is opened with, past any case's own. */
 const schedulerPlacedRetriesMax = 3;
 
-/** How long a case waits for calls it did not await to reach the lock that stalls them. */
 const schedulerStallWaitMsMax = 5_000;
 
-/** How often that wait asks, which is what bounds the loop asking. */
 const schedulerStallAskMs = 25;
 
-/** A lock held on a connection of its own: what has stalled behind it, and how it ends. */
 export interface SchedulerBlockade {
   readonly stalled: (backends: number) => Promise<void>;
   readonly stalledHolds: (relation: string, mode: string) => Promise<boolean>;
@@ -720,13 +615,6 @@ export interface SchedulerBlockade {
   readonly release: () => Promise<void>;
 }
 
-/**
- * Holds one lock on a connection of its own, so a case can stall a store call
- * that borrows from the store's pool without starving the pool the rest of the
- * case draws from. It can also kill what it stalled, or change the row under it
- * and commit — which is the only way to give a stalled caller a different answer
- * than the one it read before it queued.
- */
 export async function schedulerBlockade(
   sql: string,
   values: readonly unknown[],
@@ -771,15 +659,6 @@ export async function schedulerBlockade(
   }
 }
 
-/**
- * Whether the backend stalled behind this blockade already holds `relation` in
- * `mode`. It is how a case says where in its transaction the stalled call had
- * got to, which is the difference between a claim about an interleaving and a
- * claim about a transaction that had done nothing yet: what a case reads after
- * killing a backend at its first statement is equally true of a transaction
- * that was never entered, and what it reads about lock order is equally true of
- * a caller that takes no lock at all.
- */
 async function schedulerStalledHolds(
   blockade: pg.Pool,
   relation: string,
@@ -795,7 +674,6 @@ async function schedulerStalledHolds(
   return (held.rows[0]?.held ?? 0) > 0;
 }
 
-/** Resolves once that many backends are waiting on a lock in this database. */
 async function schedulerStalled(
   blockade: pg.Pool,
   backends: number,
@@ -817,7 +695,6 @@ async function schedulerStalled(
   );
 }
 
-/** A store call's outcome as a value, so a case can hold a doomed one without its rejection escaping. */
 export function schedulerOutcome<Result>(
   running: Promise<Result>,
 ): Promise<Result | string> {
@@ -828,7 +705,6 @@ export function schedulerOutcome<Result>(
   );
 }
 
-/** The evaluation identity a request task row carries, as the columns spell it. */
 export interface EvaluationIdentityColumns {
   readonly cycle: number;
   readonly stage: number;
@@ -836,12 +712,6 @@ export interface EvaluationIdentityColumns {
   readonly evaluator: number;
 }
 
-/**
- * An evaluation spawn request for the ticket, declaring one logical task
- * numbered after the work tasks so it conflicts with nothing, under the
- * identity the caller names. It is how a read is shown the columns and not a
- * fixture whose every counter is one.
- */
 export async function schedulerEvaluationRequest(
   rig: SchedulerRig,
   project: SchedulerProject,
@@ -885,12 +755,6 @@ export async function schedulerEvaluationRequest(
   return request;
 }
 
-/**
- * A second spawn request for the same ticket, declaring the same first logical
- * task. It is what makes a contradictory registration reachable: two requests
- * cannot both own one logical task, and no legitimate path produces that, so a
- * case writes the row a writer would have to have written wrongly.
- */
 export async function schedulerRivalRequest(
   rig: SchedulerRig,
   project: SchedulerProject,
@@ -924,7 +788,6 @@ export async function schedulerRivalRequest(
   return request;
 }
 
-/** A pool whose every session runs as the authenticated web application's role. */
 export function schedulerIngressPool(): pg.Pool {
   return postgresHarnessRolePool(apiRole);
 }

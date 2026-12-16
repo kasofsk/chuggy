@@ -1,10 +1,3 @@
-/**
- * Who holds a workspace's permissions and the site's, and what the reader may
- * do on the site, read as three resources of the workspace. A holder added or
- * removed on either level's page may change all three, the reader's abilities
- * in the workspace and its people, so all of them are read again together.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 
 import type {
@@ -27,14 +20,12 @@ export function useTenantAuthorities(
   return usePanelState(tenantPermissionsQuery(tenant));
 }
 
-/** The site's list, held under the workspace whose page reads it. */
 export function useSiteAuthorities(
   tenant: string,
 ): PanelState<AccessSiteAuthorities> {
   return usePanelState(sitePermissionsQuery(tenant));
 }
 
-/** What the reader may do on the site, held under the workspace whose settings read it. */
 export function useSiteAbilities(
   tenant: string,
 ): PanelState<AccessSiteAbilities> {

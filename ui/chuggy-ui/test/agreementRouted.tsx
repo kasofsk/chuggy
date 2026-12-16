@@ -1,11 +1,3 @@
-/**
- * What a case's mock of the router draws in its place: one read and one
- * write, each through the ports the screens make, and the read's content, so
- * a case can see a refused read asked again and a refused write left alone.
- * The read is kept for ever once it has landed, as a streamed one is, so
- * nothing but its being marked asks it again on a mount.
- */
-
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 

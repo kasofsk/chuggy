@@ -1,13 +1,3 @@
-/**
- * What a session identity may be, and what the two bearer languages are, which
- * together are the whole of what this module decides.
- *
- * THE JWS HERE IS SIGNED RATHER THAN SHAPED. A hand-written string with dots in
- * it would prove the pattern rejects that string; a real compact serialization
- * is what an issuer actually presents, and the disjointness the API routes on is
- * a claim about those, not about a plausible-looking literal.
- */
-
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -40,7 +30,6 @@ import { asPrincipal } from "../../src/interpreter/principal.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
 import { populated } from "./roster.ts";
 
-/** Every brander, beside the subject its refusal has to name. */
 const branders: readonly {
   readonly what: string;
   readonly brand: (value: string) => string;
@@ -53,15 +42,12 @@ const branders: readonly {
   { what: "store stream", brand: asSessionStoreStream },
 ];
 
-/** One unpaired surrogate, which every UTF-8 encoding folds to one replacement. */
 const unpaired = `lead${String.fromCharCode(0xd800)}`;
 
-/** A secret minted the way the scheduler mints one, which is what the pattern is for. */
 function mintedSecret(): string {
   return `${sessionBearerPrefix}${randomUUID()}${randomUUID()}`;
 }
 
-/** A real compact JWS, signed, so the disjointness claim is about the thing an issuer presents. */
 function compactJws(): string {
   const header = Buffer.from(
     JSON.stringify({ alg: "HS256", typ: "JWT" }),

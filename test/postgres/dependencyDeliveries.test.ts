@@ -1,15 +1,3 @@
-/**
- * What a ticket's dependencies delivered, pinned by a real dispatch and read
- * back by the scheduler's own role for every briefing of the dependent.
- *
- * EACH DEPENDENCY IS DONE BY REAL DECISIONS. Its work and evaluation pass, its
- * landing concludes through the finalizer's door, and its passing work result
- * is written beside the reference the journal accepted, as the scheduler
- * would have written it. The dependent is released and dispatched through the
- * writer, which reads its dependencies' rows as the ticket service; the one
- * remote question a dispatch asks is answered by the case.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -96,7 +84,6 @@ after(async () => {
   await rig.close();
 });
 
-/** The writer every decision here is made by: the harness's, with the dispatch's one remote question answered by `answer` and recorded. */
 function dependencyWriter(
   asked: CommitAncestryQuestion[],
   answer: (question: CommitAncestryQuestion) => CommitAncestry,
@@ -118,7 +105,6 @@ function dependencyWriter(
   };
 }
 
-/** Accepts one submission and decides everything it enqueues through `writer`, refusing a decision that did not commit. */
 async function decided(
   writer: ProjectTicketWriter,
   partition: Partition,
@@ -145,7 +131,6 @@ async function decided(
   }
 }
 
-/** Releases a ticket drawing on `deps` and dispatches it through `writer`, answering the ticket and the memory after. */
 async function dispatched(
   writer: ProjectTicketWriter,
   project: FinalizerProject,
@@ -188,7 +173,6 @@ async function dispatched(
   };
 }
 
-/** Accepts one task's completion and decides it, answering the memory after. */
 async function completed(
   project: FinalizerProject,
   memory: ProjectMemory,
@@ -212,7 +196,6 @@ async function completed(
 const pullRequest = "https://forge.example/acme/atlas/pull/9";
 const headRef = "refs/heads/chuggy/ticket";
 
-/** What a forge said of a proposal, as its evidence is stored. */
 function forgeSaid(status: string): string {
   return JSON.stringify({
     title: "ticket: land it",
@@ -222,16 +205,10 @@ function forgeSaid(status: string): string {
   });
 }
 
-/** How one dependency's landing went: merged at a commit, or a pull request left open. */
 type Landed =
   | { readonly landed: "Merged"; readonly merge: string }
   | { readonly landed: "Proposed" };
 
-/**
- * Opens the pull request a promoted attempt's landing proposes, merged at
- * `how`'s commit where it says so, as the finalizer records it. It answers the
- * head the pull request is from.
- */
 async function proposed(
   at: FinalizerProject,
   attempt: string,
@@ -276,10 +253,6 @@ async function proposed(
   return head;
 }
 
-/**
- * Writes the passing work result a done ticket's journal accepted, at `head`
- * and with the report `report` names, as the scheduler would have written it.
- */
 async function acceptedWork(
   at: FinalizerProject,
   memory: ProjectMemory,
@@ -307,12 +280,6 @@ async function acceptedWork(
     );
 }
 
-/**
- * Lands the finalizing ticket `at` names as `how` says, through the
- * finalizer's door and the decision that answers it, and writes the passing
- * work result its journal accepted. It answers the memory after and the head
- * the landing's pull request was from.
- */
 async function landed(
   at: FinalizerProject,
   memory: ProjectMemory,
@@ -344,7 +311,6 @@ async function landed(
   return { memory: drained.memory, head };
 }
 
-/** An execution of the ticket's latest request of `kind`, registered by hand as the scheduler would, answering its identity. */
 async function registered(
   project: FinalizerProject,
   ticket: number,
@@ -379,7 +345,6 @@ async function registered(
   return execution;
 }
 
-/** What the scheduler's own role reads of what an execution's dependencies delivered. */
 function deliveriesOf(project: FinalizerProject, execution: string) {
   return dependencyDeliveriesRead({
     pinned: postgresDependencyPins(schedulerPool),
@@ -387,11 +352,6 @@ function deliveriesOf(project: FinalizerProject, execution: string) {
     briefs: postgresTicketBrief(schedulerPool),
   }).deliveries(project.partition, asExecutionId(execution));
 }
-/**
- * A project whose ticket landed as `how` says, reporting `report` where it
- * names one, and whose second ticket waits on it and was dispatched, the
- * dispatch's one remote question answered `answer` and recorded in `asked`.
- */
 async function dependentOf(
   label: string,
   how: Landed,
@@ -418,7 +378,6 @@ async function dependentOf(
   return { project, dependent, head: dependency.head, asked };
 }
 
-/** The one question a dispatch asked, as the repository, the change's commit and the dispatched commit. */
 function questionsOf(
   asked: readonly CommitAncestryQuestion[],
 ): readonly (readonly string[])[] {

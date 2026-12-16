@@ -1,10 +1,3 @@
-/**
- * What a set of runs adds up to, and the words the figures are read in.
- *
- * The quiet failure here is a sum that skips the runs that ended badly — the
- * ones a reader most wants counted.
- */
-
 import { expect, test } from "vitest";
 
 import type { RunTotals } from "../../../src/contract/responses.ts";
@@ -92,8 +85,6 @@ test("every run's figures are summed and the per-model rows merged", () => {
   ]);
 });
 
-/** The label names one run's outcome, so a sum that carried one would be
- * naming a run it is not about. */
 test("a sum carries no run's own outcome labels", () => {
   const summed = runTotalsSummed([
     totals({ resultSubtype: "success", stopReason: "end_turn" }),

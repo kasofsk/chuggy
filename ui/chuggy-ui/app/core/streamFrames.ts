@@ -1,13 +1,3 @@
-/**
- * The server-sent-events wire, decoded from bytes into whole frames.
- *
- * A transport hands over chunks that fall wherever the network put them, so
- * this holds a bounded buffer and answers only with frames whose terminator has
- * arrived; all three line endings the format allows are accepted. The buffer is
- * capped because a server that never terminates a frame would otherwise grow
- * one string until the tab dies.
- */
-
 export const streamFrameBytesMax = 262_144;
 export const streamFrameEventDefault = "message";
 
@@ -18,7 +8,6 @@ export interface StreamFrame {
 }
 
 export interface StreamDecoder {
-  /** The frames this chunk completed, in the order the server sent them. */
   push(chunk: Uint8Array): readonly StreamFrame[];
 }
 

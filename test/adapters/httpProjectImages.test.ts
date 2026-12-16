@@ -1,10 +1,3 @@
-/**
- * A project's icon and banner as their routes answer them, over the service
- * the API composes: read by a reader, named and cleared by an administrator
- * alone, each refusal answered with its own code, and every body refused that
- * carries a field its schema does not name.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -45,7 +38,6 @@ const bannerPath = atlasPath(nativeHttpRoutes.projectImage, "banner");
 const icon = projectImagesArtifact("image/png", "mark");
 const banner = projectImagesArtifact("image/webp", "wide");
 
-/** A fixture whose project holds `icon` and `banner`, each within its role's bound. */
 function projectImagesHttpFixture() {
   const fixture = projectImagesFixture();
   projectImagesStored(fixture.held, atlas, icon, 16);

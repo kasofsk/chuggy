@@ -1,8 +1,3 @@
-/**
- * An Azure connector's adaptor: a token Microsoft Entra ID exchanges as a
- * federated credential, delivered as the variables its SDKs read.
- */
-
 import type { Connector } from "../contract/connectors.ts";
 import type { WorkerHeldCredentialBundle } from "../contract/workerPlane.ts";
 import {
@@ -13,13 +8,10 @@ import type { JobIdentityTarget } from "./jobIdentityToken.ts";
 
 export type AzureConnector = Extract<Connector, { readonly kind: "Azure" }>;
 
-/** The audience Entra ID requires of a federated credential's token. */
 export const azureTokenAudience = "api://AzureADTokenExchange";
 
-/** Entra ID's documented limit on a federated credential's subject. */
 export const azureSubjectBytesMax = 600;
 
-/** The Entra ID authority of Azure's public cloud. */
 export const azureAuthorityHost = "https://login.microsoftonline.com/";
 
 export function azureTokenTarget(): JobIdentityTarget {

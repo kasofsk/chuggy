@@ -1,53 +1,3 @@
-/**
- * The box a member types into, which knows nothing of the API: the page it is
- * mounted on owns the send, the turn identity and what a refusal means.
- *
- * A REFUSED SEND HANDS THE TEXT BACK, AND THE IMAGES WITH IT. The composer
- * clears at dispatch and the page's answer arrives after that, so a page that
- * could not take the message says `Kept` and the characters and the images
- * are put back in the box the reader is still looking at. A box that was not
- * drawn when the answer came is handed them as `back` when it next is.
- *
- * AN IMAGE PASTED, DROPPED OR PICKED IS HELD, NOT SENT. The box holds its
- * bytes over the field, each with its own control to remove it, and hands them
- * up with the text at a press; the page owns the upload. A page that takes no
- * images hands no `attaches`, and its box offers nothing that looks as though
- * it would take one: no paperclip either, since a picker on such a page would
- * hand up what nothing takes.
- *
- * THE PICKER IS EMPTIED AFTER EACH PICK. A file input that still holds what was
- * picked fires no change for the same file again, so a screenshot picked,
- * removed and picked once more would attach nothing; two picks of one file are
- * two attachments, as two pastes of it are.
- *
- * SEND IS ALWAYS THERE, AND WHILE A TURN CAN BE STOPPED STOP STANDS BESIDE
- * IT. Send stays where it is and takes a message whatever is out, by a click as
- * by Enter, so a message typed under an answer being written queues behind it.
- * Escape stops nothing: a stop is one press of the one control that says so.
- *
- * THE BOX HOLDS THE TEXT ALONE, and its controls are a row beneath it: the
- * paperclip at the start, and Stop then Send at the end.
- *
- * WHAT THE PAGE SAYS OF A PRESS IS SAID OVER EVERYTHING ELSE. The composer is
- * held to the foot of its pane, so a line over it takes its room from the
- * column and the box and its controls stay where they are as it comes and goes.
- *
- * A PRESS OF STOP THE SURFACE SAYS TO IGNORE DOES NOTHING, AND STOP SAYS SO.
- * Stop is asked at each press, so one too close behind the last does not stop
- * the turn behind. For that long it is drawn as a button that takes no press,
- * and it stays one a press can land on, so the pointer and the caret are where
- * they were when it ends.
- *
- * A `/` COMMAND IS THE PAGE'S, AND WHAT IT SAYS STANDS OVER THE BOX UNTIL IT
- * IS DISMISSED. The list offers what the page hands as `commands`, a pick is
- * handed up by name, and the page's answer is drawn as a line of this box
- * rather than as a turn: nothing of it was sent, and nothing of it is kept.
- *
- * A POINTER'S PRESS OF A CONTROL LEAVES THE CARET IN THE BOX. Stop goes
- * inert under the pointer or goes from under it, and focus it had taken would
- * fall to the page, where what a member types next goes nowhere.
- */
-
 import { ComposerPrimitive, useAuiState } from "@assistant-ui/react";
 import { useRef } from "react";
 import type {
@@ -76,70 +26,39 @@ import { ConversationMentions } from "./ConversationMentions.tsx";
 
 import "./conversation.css";
 
-/** Whether the page took the message, or handed it back. */
 export type ConversationSent = "Sent" | "Kept";
 
-/** The `/` commands a page runs for its box, and what the last one said. */
 export interface ConversationCommands {
   readonly offered: readonly ConversationCommandName[];
   readonly onCommand: (name: ConversationCommandName) => void;
-  /** What the last command said, drawn over the box; nothing once dismissed. */
   readonly said: ReactNode;
   readonly onDismiss: () => void;
 }
 
 export interface ConversationComposerProps {
-  /** Whether the door still takes messages, so a closed thread is not a box a
-   * member types into to learn that from the refusal. */
   readonly takes: boolean;
   readonly charsMax: number;
-  /** What the page takes as images with a message. Absent where it takes
-   * none, and the box then takes no paste or drop of one. */
   readonly attaches?: ConversationAttaches;
   readonly onSend: (
     text: string,
     attached: readonly ConversationAttachment[],
   ) => Promise<ConversationSent>;
-  /** Stops the turn named, on a page that can stop one, and answers once the
-   * page's door has, whatever it said. */
   readonly onStop?: (turn: string) => Promise<void>;
-  /** The one line the last press is reported as, worded by the page. */
   readonly note?: ReactNode;
-  /** Whether a box the door takes nothing more from stays drawn, read-only,
-   * because a refusal handed text back into it; the note beneath says why.
-   * Otherwise such a box is `Closed` and the note. */
   readonly holds?: boolean;
-  /** Called with the text when the reader changes it, so the page can drop a
-   * note about a press this text has since moved past. Fired on the box's own
-   * change event, not on a programmatic restore of a kept message. */
   readonly onEdit?: (text: string) => void;
-  /** A message the page handed back while this box was not drawn, which goes
-   * in the box as a refused send's does; `taken` is called once it has. */
   readonly back?: {
     readonly text: string;
     readonly attached?: readonly ConversationAttachment[];
     readonly taken: () => void;
   };
-  /** Whether this box takes the caret as it mounts, which is for a thread the
-   * reader just named — one they started, or picked out of the history. A box
-   * that took focus on every mount would take it from the page on the first
-   * paint, which nobody asked it to. */
   readonly focusOnMount?: boolean;
-  /** The tickets the `@` list offers, which the page reads and this only shows
-   * — the box knows nothing of the API, and a list it fetched for itself would
-   * be the box knowing. Absent where the page offers none, and the list is then
-   * never opened. */
   readonly mentions?: readonly ConversationMentionItem[];
-  /** The commands the `/` list offers, which the page runs. Absent where the
-   * page runs none, and a `/` is then text like any other. */
   readonly commands?: ConversationCommands;
 }
 
-/** The most rows the box grows to before it scrolls itself. */
 const conversationRowsMax = 8;
 
-/** The share of the bound past which the counter appears: a member typing a
- * sentence is answering, not spending a budget. */
 const conversationCounterShare = 0.8;
 
 function ConversationSendGlyph(): ReactNode {
@@ -180,36 +99,26 @@ function ConversationAttachGlyph(): ReactNode {
   );
 }
 
-/** What the surface asks of the composer's buttons beyond what a page does. */
 interface ConversationComposerSurface {
   readonly busy: boolean;
-  /** Whether a turn the page can stop is the thing moving, and Stop is drawn. */
   readonly stops: boolean;
-  /** Whether a press of Stop now is one to do nothing for. */
   readonly stopIgnores: () => boolean;
-  /** Whether Stop is drawn as one whose press does nothing. */
   readonly stopRests: boolean;
 }
 
-/** What the surface holds of the images for the message being written. */
 export interface ConversationComposerAttached {
   readonly attached: readonly ConversationAttachment[];
-  /** Why the last paste took less than it held, until the next. */
   readonly attachRefused: ConversationAttachRefusal | undefined;
   readonly onAttach: (files: readonly File[]) => void;
   readonly onDetach: (attachment: ConversationAttachment) => void;
 }
 
-/** The images of a paste, a drop or a pick, which is every file it carries
- * that says it is one: the page's own types are the surface's to hold it to. */
 function conversationFilesImages(files: FileList | undefined): File[] {
   return Array.from(files ?? []).filter((file) =>
     file.type.startsWith("image/"),
   );
 }
 
-/** The images held for the message, over the box, each removable, and how
- * many of the page's bound they are. */
 function ConversationAttachments(props: {
   readonly attaches: ConversationAttaches | undefined;
   readonly attached: readonly ConversationAttachment[];
@@ -260,13 +169,10 @@ function ConversationAttachments(props: {
   );
 }
 
-/** A pointer's press of a button takes no focus, so the caret stays in the box. */
 function conversationCaretKept(event: MouseEvent<HTMLButtonElement>): void {
   event.preventDefault();
 }
 
-/** Stop, which hands the page the turn that moves, or does nothing where the
- * surface says to ignore the press. */
 function ConversationComposerStop(props: {
   readonly ignores: () => boolean;
   readonly rests: boolean;
@@ -291,7 +197,6 @@ function ConversationComposerStop(props: {
   );
 }
 
-/** Send, at the end of the row whatever is out. */
 function ConversationComposerSend(props: {
   readonly busy: boolean;
 }): ReactNode {
@@ -312,8 +217,6 @@ function ConversationComposerSend(props: {
   );
 }
 
-/** The paperclip, which opens a picker of the types the page takes and hands
- * what was picked up as a paste's images are. */
 function ConversationAttachPicker(props: {
   readonly attaches: ConversationAttaches;
   readonly onPick: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -348,7 +251,6 @@ function ConversationAttachPicker(props: {
   );
 }
 
-/** What the last command said, with the control that puts it away. */
 function ConversationCommandSaid(props: {
   readonly commands: ConversationCommands;
 }): ReactNode {
@@ -373,8 +275,6 @@ function ConversationCommandSaid(props: {
   );
 }
 
-/** What the page offers over the box: the `@` list, the `/` list, and what
- * the last command said. */
 function ConversationComposerOffers(props: {
   readonly mentions: readonly ConversationMentionItem[] | undefined;
   readonly commands: ConversationCommands | undefined;
@@ -398,8 +298,6 @@ function ConversationComposerOffers(props: {
   );
 }
 
-/** The line over the box: what the page says of the last press, why the last
- * paste took less than it held, and the count once it is near the bound. */
 function ConversationComposerNote(props: {
   readonly note: ReactNode;
   readonly attaches: ConversationAttaches | undefined;
@@ -428,10 +326,6 @@ function ConversationComposerNote(props: {
   );
 }
 
-/** What the box does with a paste, a drop or a pick: hands the images it
- * carries up, as an edit of the box, where the page takes images and the box
- * takes messages; and nothing otherwise, so the browser's own handling stands,
- * and no picker is offered. A removal is an edit of the box too. */
 function conversationComposerTaken(
   props: ConversationComposerProps & ConversationComposerAttached,
   written: string,
@@ -484,8 +378,6 @@ function conversationComposerTaken(
   };
 }
 
-/** The row under the box: the paperclip where the box takes images, Stop
- * while a turn can be stopped, and Send. */
 function ConversationComposerControls(
   props: ConversationComposerSurface & {
     readonly attaches?: ConversationAttaches;

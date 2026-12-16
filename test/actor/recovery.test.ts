@@ -1,15 +1,3 @@
-/**
- * The disciplined machine walked with a crash at every observable seam,
- * mirroring the model's refinement witness suite: one ticket through release,
- * dispatch, an eval failure's rework and the finalizer's report, with the
- * domain bundle and every refinement obligation asserted after every single
- * step.
- *
- * The seams are the model's: post-journal pre-emission at the dispatch, the
- * rework and the completion; total cursor loss with every re-emission absorbed
- * by decision identity; and a final full-loss recovery at rest.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -55,7 +43,6 @@ import {
 
 const config = refinementInstance;
 
-/** The release is durable the instant it journals, and the dispatch survives its seam. */
 function phaseDispatchSurvives(): ActorState {
   let state = journalStep(
     config,
@@ -93,7 +80,6 @@ function phaseDispatchSurvives(): ActorState {
   return state;
 }
 
-/** The rework survives total cursor loss, and the whole re-emitted prefix absorbs. */
 function phaseReworkSurvivesCursorLoss(state: ActorState): ActorState {
   const work = workTaskIdentity(1, 1);
   state = stepEmit(
@@ -152,7 +138,6 @@ function phaseReworkSurvivesCursorLoss(state: ActorState): ActorState {
   return state;
 }
 
-/** The completion decision is durable before it is told, and the ticket lands exactly once. */
 function phaseCompletionLandsOnce(state: ActorState): void {
   const rework = workTaskIdentity(1, 2);
   state = stepEmit(

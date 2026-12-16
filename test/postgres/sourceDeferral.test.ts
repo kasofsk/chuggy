@@ -1,9 +1,3 @@
-/**
- * A dispatch whose source a remote keeps answering transiently: each pass
- * defers it and counts, and the pass that finds the count spent refuses it, so
- * the operation is answered and the project's queue moves on.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -34,7 +28,6 @@ after(async () => {
   await harness.close();
 });
 
-/** A released ticket with its dispatch accepted and not yet decided. */
 async function dispatchWaiting(
   label: string,
 ): Promise<{ partition: Partition; memory: ProjectMemory; operation: string }> {
@@ -49,7 +42,6 @@ async function dispatchWaiting(
   return { partition, memory, operation: dispatch.operation };
 }
 
-/** More passes than the bound allows, so a writer with no bound is seen never to answer. */
 const passesMax = sourceDeferralPassesMax + 2;
 
 test("a remote that stays transient is refused once its deferrals are spent, and journals nothing", async () => {
@@ -98,10 +90,6 @@ test("a remote that stays transient is refused once its deferrals are spent, and
   );
 });
 
-/**
- * Aged past every class, an ordinary input outranks a fresh safety one; spent,
- * it does not, because the writer would only refuse it.
- */
 test("an input whose deferrals are spent is not promoted by age", async () => {
   for (const [passes, first] of [
     [0, "Ordinary"],

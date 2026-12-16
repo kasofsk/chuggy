@@ -1,19 +1,3 @@
-/**
- * A text long enough to be parted, read as it is written.
- *
- * `markdownReading.ts` keeps the blocks of every piece another has begun
- * after and never reads them again, so it leans on one thing: a place a piece
- * was ended at is where it ends however the text goes on. The texts here are
- * drawn from a seed out of the lines a model writes, said over until they
- * cross what one run and one call may cost, and each is walked a few
- * characters or a few hundred at a time.
- *
- * At every step: every place a piece began at is one still, every block kept
- * is the block the whole text reads in its place, and now and then the reading
- * is what one made fresh comes to. At the end what was heard is what the
- * stored text reads as, and a piece drawn as its characters has lost none.
- */
-
 import { describe, expect, test } from "vitest";
 
 import { markdownPiecesFrom } from "../app/browser/ui/markdownPieces.ts";
@@ -30,7 +14,6 @@ import {
 } from "../app/browser/ui/markdownTree.ts";
 import { drawn, shape } from "./markdownShape.ts";
 
-/** A generator the suite can run again and get the same texts from. */
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -39,7 +22,6 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** The lines and marks a text is made of. */
 const lines: readonly string[] = [
   "- item with `code_name` and words\n",
   "1. step with **bold** words\n",
@@ -64,7 +46,6 @@ const lines: readonly string[] = [
   ...["1. - > a\n", "\t- tabbed\n", " \n", "\r\n", "x\ry\n"],
 ];
 
-/** What stands between two stretches of them. */
 const breaks: readonly string[] = [
   ...["", "\n", "\n", "\n\n", "\n\n", "```\n", "```ts\n", "~~~\n"],
   ...["   ```\n", "   ```python\n", "  ```\n", "> ```\n", "````\n"],
@@ -80,8 +61,6 @@ function drawnFrom<Item>(random: () => number, from: readonly Item[]): Item {
   return item;
 }
 
-/** A text of a few stretches, each a few kinds of line said over to a length
- * that may be short or longer than one run. */
 function parted(random: () => number): string {
   const parts: string[] = [];
   const stretches = 2 + Math.floor(random() * 7);
@@ -96,7 +75,6 @@ function parted(random: () => number): string {
   return parts.join("").slice(0, textCharsMax);
 }
 
-/** How many times in one walk a reading is held against one made fresh. */
 const freshMax = 4;
 
 function shapeOf(reading: MarkdownReading): string {
@@ -107,7 +85,6 @@ function squeezed(text: string): string {
   return text.replace(/\s+/gu, "");
 }
 
-/** A piece drawn as its characters that drew others than it holds. */
 function lost(text: string): number | undefined {
   const read = markdownNormalised(text);
   return markdownPiecesFrom(read, 0, 0).find((piece) => {
@@ -118,8 +95,6 @@ function lost(text: string): number | undefined {
   })?.start;
 }
 
-/** What is wrong with a text read in steps of lengths drawn as it goes, or
- * nothing. `from` is how much of it the first reading is handed. */
 function strayed(
   text: string,
   random: () => number,
@@ -158,7 +133,6 @@ function strayed(
   return undefined;
 }
 
-/** The text a seed writes, and the walk of it the same seed goes on to. */
 function walk(seed: number): string | undefined {
   const random = seeded(seed * 104_729);
   const text = parted(random);

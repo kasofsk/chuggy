@@ -4,7 +4,6 @@ import type pg from "pg";
 import { asInstallationId } from "../../domain/ids.ts";
 import type { InstallationAuthorityRead } from "../../interpreter/installationAuthority.ts";
 
-/** Reads the singleton authority generated when this journal was initialized. */
 export function postgresInstallationAuthority(
   pool: pg.Pool,
 ): InstallationAuthorityRead {

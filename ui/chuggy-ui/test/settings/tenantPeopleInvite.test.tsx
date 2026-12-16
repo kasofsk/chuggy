@@ -1,12 +1,3 @@
-/**
- * Inviting a person from the workspace's people page: a dialog named for the
- * workspace that says it joins the person to it and where a workspace of
- * their own comes from instead, the roles and projects the reader may grant offered, the fields
- * sent as the contract states them, a field's fault under it before anything
- * is sent, each refusal's line with the dialog left as it was, and a created
- * or found person closing it.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -314,8 +305,6 @@ test("a reader who may grant on one project of two is offered that project alone
   expect(projectsOffered(dialog())).toStrictEqual(["beacon-api"]);
 });
 
-/** The role's word each of a project's cells draws in its card, in the
- * roles' order, and an empty word for a cell the card leaves out. */
 function roleWords(project: string): readonly string[] {
   const row = within(dialog()).getByRole("row", {
     name: new RegExp(`^${project}`, "u"),
@@ -329,7 +318,6 @@ function roleWords(project: string): readonly string[] {
     );
 }
 
-/** The reader may grant Viewer alone on atlas and every role on beacon. */
 function invitedGrantingViewerOnAtlas(): Promise<DrawnStrict> {
   const every = peopleAbilitiesAll();
   return invitedWith({

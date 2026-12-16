@@ -1,14 +1,3 @@
-/**
- * One run's own page under the ticket's Runs tab: the rail of the ticket's
- * runs with this one marked, its heading and figures, and its Summary,
- * Transcript, Details, for a command run that wrote some, Output, and for an
- * agent's run, Context, each at an address of its own.
- *
- * A run is found by its task's number in the page the ticket already holds,
- * and its execution is read under the key every row reads it by, so nothing
- * here asks the server for anything a ticket page did not already ask.
- */
-
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -74,7 +63,6 @@ import type { Copy } from "../../core/copy.ts";
 
 import "./ticket.css";
 
-/** The way back to the Runs tab, above every run and the landing. */
 export function TicketRunsBack(props: {
   readonly held: TicketPageHeld;
 }): ReactNode {
@@ -91,8 +79,6 @@ export function TicketRunsBack(props: {
   );
 }
 
-/** A page of the Runs tab under the tab's heading: the rail, and beside it
- * the page itself. */
 export function TicketRunsFrame(props: {
   readonly held: TicketPageHeld;
   readonly current: TicketRunsRailCurrent;
@@ -122,8 +108,6 @@ export function TicketRunsFrame(props: {
   );
 }
 
-/** What a run an earlier verdict settled says in place of its time and
- * spend: the cycle it was reused from, as a link to that cycle's run. */
 function TicketRunReusedFrom(props: {
   readonly held: TicketPageHeld;
   readonly carried: NonNullable<ExecutionResponse["carriedFrom"]>;
@@ -148,8 +132,6 @@ function TicketRunReusedFrom(props: {
   );
 }
 
-/** What a run says beside its name: the cycle it was reused from where an
- * earlier verdict settled it, and otherwise its time and spend. */
 function TicketRunMeta(props: {
   readonly held: TicketPageHeld;
   readonly step: TicketRunStep;
@@ -235,7 +217,6 @@ function TicketRunHead(props: {
   );
 }
 
-/** The sub-tabs a run offers, read off its result and its execution. */
 function ticketRunViewsOfRead(
   opened: RunResultOpened | undefined,
   read: ExecutionResponse,
@@ -249,7 +230,6 @@ function ticketRunViewsOfRead(
   });
 }
 
-/** A run's sub-tab, in the word its own link says. */
 function ticketRunViewLabel(view: TicketRunView): Copy {
   switch (view) {
     case "Summary":
@@ -296,7 +276,6 @@ function TicketRunViewTabs(props: {
   );
 }
 
-/** What the run said of itself: its report, or why it ended without one. */
 function TicketRunSummary(props: {
   readonly partition: PartitionIdentity;
   readonly read: ExecutionResponse;
@@ -358,7 +337,6 @@ function TicketRunTranscript(props: {
   );
 }
 
-/** What the run spent, from its model to its tokens. */
 function TicketRunDetailsSpent(props: {
   readonly details: TicketRunDetailsFacts;
 }): ReactNode {
@@ -462,8 +440,6 @@ function TicketRunDetails(props: {
   );
 }
 
-/** A call the Context tab names, as a link to the run's transcript opened at
- * the step its tool call is in. */
 function TicketRunCallLink(props: {
   readonly held: TicketPageHeld;
   readonly task: number;
@@ -494,7 +470,6 @@ function TicketRunViewBody(props: {
   readonly read: ExecutionResponse;
   readonly opened: RunResultOpened | undefined;
   readonly shown: TicketRunView;
-  /** The tool call its transcript is opened at, where the address names one. */
   readonly step: string | undefined;
   readonly live: boolean;
   readonly approval: boolean;
@@ -635,8 +610,6 @@ function TicketRunOf(props: {
   );
 }
 
-/** The run a task's number names, on the sub-tab asked for where it offers
- * it, beside the rail of every run the ticket holds. */
 export function TicketRunAt(props: {
   readonly task: number | undefined;
   readonly asked: TicketRunQuery;
@@ -652,7 +625,6 @@ export function TicketRunAt(props: {
   );
 }
 
-/** The run its address names, at the sub-tab its query names. */
 export function TicketRunTab(): ReactNode {
   const params = useParams({
     from: "/$tenant/$project/tickets/$ticket/runs/$task",

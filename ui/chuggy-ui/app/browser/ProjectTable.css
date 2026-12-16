@@ -1,14 +1,3 @@
-/* The ticket list's own parts on the shared record list: each state's count
-   at the bar's start, its badge holding its figure as the button that filters
-   to it, ringed in its tone while it is the filter and quiet while another
-   is; the number and the meta in each row's line, and what it waits on at its
-   end; and the foot, whose state stands in a slot as wide on every row, which
-   on a ready row is the button that dispatches it. Where the list is narrow
-   the creator and an owner beside the meta move to the start of the foot,
-   opposite the state, each name shortened on its own so neither is cut away;
-   on a phone the controls stack full width and what a row waits on wraps at
-   its line's end. */
-
 @layer page {
   .ticket-list-page {
     container-type: inline-size;
@@ -17,9 +6,6 @@
     min-width: 0;
   }
 
-  /* The counts take the room the controls leave, in one row that scrolls
-     sideways where it does not fit, inset by as much as a ring or the focus
-     indicator stands outside a count, so the scroller clips neither. */
   .ticket-list-counts {
     --ticket-list-counts-inset: calc(var(--focus-width) + var(--focus-offset));
     flex: 1 1 0;
@@ -77,9 +63,6 @@
       0 0 0 calc(3 * var(--hairline)) var(--status-badge-ink);
   }
 
-  /* Dimmed, a count's word and figure are quiet ink on a plain surface, which
-     clear the contrast a live control's text needs, until it is hovered or
-     focused. */
   button.ticket-state-count[data-dimmed]:not(:hover, :focus-visible)
     .status-badge {
     --status-badge-ink: var(--ink-3);
@@ -112,7 +95,6 @@
     margin: 0;
   }
 
-  /* A step further from the meta than the meta's parts are from each other. */
   .ticket-list-number {
     flex: none;
     margin-inline-end: var(--space-1);
@@ -130,7 +112,6 @@
     vertical-align: bottom;
   }
 
-  /* What the row waits on and its epics, at the end of its line. */
   .ticket-list-trail,
   .ticket-list-dependencies {
     display: flex;
@@ -162,7 +143,6 @@
     min-width: 0;
   }
 
-  /* The row's place in its landing queue stands just before its state. */
   .ticket-list-foot-standing {
     display: inline-flex;
     flex: none;
@@ -171,10 +151,6 @@
     margin-inline-start: auto;
   }
 
-  /* The row's state label sits at the end of a slot as wide and as tall on
-     every row whatever it says, so the column lines up and the row keeps its
-     height, which the foot holds where a row has no slot; a ready row's slot
-     is the button that dispatches it. */
   .ticket-list-standing {
     display: inline-flex;
     flex: none;
@@ -241,8 +217,6 @@
   }
 
   @container (max-width: 40em) {
-    /* Narrow, a count is its mark and its figure, a finger's height and never
-       narrower, and the counts give the row to an open search. */
     button.ticket-state-count .status-badge {
       justify-content: center;
       min-width: var(--control-height);
@@ -253,9 +227,6 @@
       display: none;
     }
 
-    /* On a phone every control a row draws is a finger's height, and the
-       mark for what it waits on as wide; the text of each keeps its line,
-       centred in that height. */
     .ticket-list-repository,
     .ticket-list-foot-creator > .identity {
       line-height: var(--height-touch);
@@ -273,8 +244,6 @@
       height: var(--height-touch);
     }
 
-    /* A dependency keeps its drawn size and is pressed through a box a
-       finger's height, centred on it, as a checkbox is. */
     .ticket-dependency {
       position: relative;
     }
@@ -289,8 +258,6 @@
       translate: -50% -50%;
     }
 
-    /* On a phone what a row waits on wraps within the end of its line rather
-       than running past the screen's edge. */
     .ticket-list-trail,
     .ticket-list-dependencies {
       flex: 0 1 auto;

@@ -1,19 +1,3 @@
-/**
- * The Kubernetes worker-launch adapter: what one scheduled attempt is
- * translated into, what each answer of the cluster API means for it, and what
- * the namespace probe says before any of it is attempted.
- *
- * THE REQUEST IS ASSERTED AS A WHOLE rather than field by field, because the
- * claim being made is that a worker is told what the port supplied and nothing
- * else — a claim a per-field assertion cannot make, since the field nobody
- * thought to assert is exactly the one that leaks.
- *
- * THE NEGATIVE SPACE IS HALF THE POINT. A native requirement no container
- * backend can serve, a refused create, an unreachable cluster and an unreadable
- * credential must each be the arm 006 gives it: a definitive inability retires
- * the execution, and a temporary one holds it.
- */
-
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -111,10 +95,8 @@ const token = "cluster-token-value";
 const tokenFile = join(root, "token");
 writeFileSync(tokenFile, `${token}\n`);
 
-/** The image this suite's placement requires, which is the one a container runs. */
 const workerImage = "registry.invalid/worker:1";
 
-/** The image this suite's site copies its runtime from. */
 const runtimeImage = `registry.invalid/runtime@sha256:${"e".repeat(64)}`;
 
 const workspaceCredentialMount = {
@@ -123,7 +105,6 @@ const workspaceCredentialMount = {
   mountPath: "/run/chuggy/credentials/workspace",
 } as const;
 
-/** A sidecar unlike the golden's: a port for its probe and no arguments. */
 const workerSidecar: KubernetesSidecar = {
   name: "cache",
   image: "registry.invalid/cache:7",
@@ -208,7 +189,6 @@ const configuration: PinnedTaskConfiguration = {
   review: { instructions: ["Walk the call paths the change reaches."] },
 };
 
-/** The invocation a configuration listing every credential of this grant composes to. */
 function taskInvocation(
   authorityGrant: PolicyAuthorityGrant = grant,
 ): AttemptPlacement["invocation"] {
@@ -262,7 +242,6 @@ const placement: AttemptPlacement = {
   },
 };
 
-/** One request this adapter made, kept as text so the whole body can be asserted. */
 interface ClusterReached {
   readonly url: string;
   readonly method: string;
@@ -271,7 +250,6 @@ interface ClusterReached {
   readonly body: string | undefined;
 }
 
-/** A cluster that records what it was asked and answers what a case is about. */
 function recordingCluster(
   reached: ClusterReached[],
   answer: (request: ClusterReached) => Response,
@@ -319,7 +297,6 @@ function answering(status: number): () => Response {
   return () => new Response(null, { status });
 }
 
-/** The whole task this placement hands its worker, which is the container's one variable. */
 function expectedTask(): string {
   return JSON.stringify({
     tenant: "tenant",
@@ -354,7 +331,6 @@ function expectedTask(): string {
   });
 }
 
-/** The whole worker container, including every site value and mounted capability. */
 function expectedContainer(): unknown {
   return {
     name: kubernetesWorkerContainerName,
@@ -416,7 +392,6 @@ function expectedContainer(): unknown {
   };
 }
 
-/** The copy of the site's runtime, which runs to completion before the sidecar starts. */
 function expectedRuntimeContainer(): unknown {
   return {
     name: "chuggy-runtime",
@@ -438,7 +413,6 @@ function expectedRuntimeContainer(): unknown {
   };
 }
 
-/** The site's sidecar, started before the worker and gone with it, and with no arguments to write. */
 function expectedSidecarContainer(): unknown {
   return {
     name: "cache",
@@ -469,7 +443,6 @@ function expectedSidecarContainer(): unknown {
   };
 }
 
-/** Every volume the pod carries, in the order the document writes them. */
 function expectedVolumes(name: string): unknown {
   return [
     {
@@ -504,7 +477,6 @@ function expectedVolumes(name: string): unknown {
   ];
 }
 
-/** The whole pod this placement is, so the assertion is the document and not a sample of it. */
 function expectedPod(name: string): unknown {
   return {
     apiVersion: "v1",
@@ -548,7 +520,6 @@ function expectedPod(name: string): unknown {
   };
 }
 
-/** The text one variable carries, which a variable naming a Secret does not have. */
 function suppliedValue(pod: KubernetesPod, name: string): string {
   const variable = pod.spec.containers[0]?.env.find(
     (entry) => entry.name === name,
@@ -557,12 +528,6 @@ function suppliedValue(pod: KubernetesPod, name: string): string {
   return variable.value;
 }
 
-/**
- * The pair a pod resolves its repository from, each as the contract states it:
- * the site's map, carried as the site wrote it, and every credential the pod's
- * own grant names at the path it is mounted. The worker core's
- * `repository.test.mjs` resolves a repository against the same two schemas.
- */
 test("the pod carries the site's repository map and the path each credential it names is mounted at", () => {
   const requested = kubernetesWorkerPodRequest(config, placement);
   assert.equal(requested.requested, "Pod");
@@ -581,10 +546,6 @@ test("the pod carries the site's repository map and the path each credential it 
   );
 });
 
-/**
- * The image writes a minted token to a path the pod document has to mount, and
- * only a memory volume keeps it off the node's disk.
- */
 test("the pod mounts memory where the image writes a minted credential", () => {
   const requested = kubernetesWorkerPodRequest(config, placement);
   assert.equal(requested.requested, "Pod");
@@ -600,7 +561,6 @@ test("the pod mounts memory where the image writes a minted credential", () => {
   );
 });
 
-/** The worker container's requests and limits for one placement. */
 function workerResources(
   sized: AttemptPlacement,
 ): KubernetesContainer["resources"] | undefined {
@@ -827,7 +787,6 @@ test("a worker is handed the resolved authority and never the policy grant", asy
   assert.equal(task.authority.mayCompleteTask, false);
 });
 
-/** Catches the launcher writing a field the contract's document does not name, at any depth. */
 test("every worker configuration reaches a document the contract names in full", () => {
   const preparation = {
     setup: ["npm ci"],
@@ -922,7 +881,6 @@ test("idempotent absence is accepted but a refused deletion remains unavailable"
   }
 });
 
-/** A requirement stated as capabilities, which this backend runs only on an image policy resolved for it. */
 const unresolvedRequirement = {
   mode: "Capability",
   operatingSystem: "MacOS",
@@ -1191,11 +1149,6 @@ test("a deployment that cannot address a cluster is refused where it is composed
   );
 });
 
-/**
- * Whatever image the requirement names, the worker in it is the site's: the
- * contract's command, run over the runtime the copy wrote, which the job can
- * read and cannot change.
- */
 test("a worker starts through the contract's command over the site's runtime, mounted read-only", () => {
   const requested = kubernetesWorkerPodRequest(config, placement);
   assert.ok(requested.requested === "Pod");
@@ -1338,7 +1291,6 @@ test("two credentials cannot project to the same final file", () => {
   );
 });
 
-/** A configuration whose every authored list is at the maximum the briefing rule admits. */
 function maximalConfiguration(): PinnedTaskConfiguration {
   const list = Array.from({ length: briefingLinesMax }, () =>
     "x".repeat(briefingLineCharsMax),
@@ -1357,7 +1309,6 @@ function maximalConfiguration(): PinnedTaskConfiguration {
   };
 }
 
-/** The heaviest invocation composition still admits, found by adding one report until it refuses. */
 function heaviestTaskInvocation(): TaskInvocation | undefined {
   const longest = "x".repeat(briefingLineCharsMax);
   const maximal = maximalConfiguration();
@@ -1417,7 +1368,6 @@ test("the heaviest task a composition admits still fits the pod env that carries
   );
 });
 
-/** One pod document a kubelet reported, by its fixture's name. */
 function capturedPod(name: string): unknown {
   return JSON.parse(
     readFileSync(
@@ -1427,7 +1377,6 @@ function capturedPod(name: string): unknown {
   );
 }
 
-/** What observing the suite's attempt answers when its pod reads as `answer` does, at the time `now` gives. */
 async function observedWith(
   answer: (request: ClusterReached) => Response,
   reached: ClusterReached[] = [],
@@ -1440,7 +1389,6 @@ async function observedWith(
   ).observe(placement);
 }
 
-/** The text an observation carries, or nothing where it carries none. */
 function observedText(observed: unknown): string | undefined {
   return typeof observed === "object" &&
     observed !== null &&
@@ -1568,7 +1516,6 @@ test("a pod that is not there, not shown or not reachable is unfaulted", async (
   });
 });
 
-/** A cluster holding the suite's attempt's bearer Secret, and a worker plane answering `planeStatus`. */
 function errorSite(
   planeStatus: number,
   secret: Readonly<Record<string, string>> = {

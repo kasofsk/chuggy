@@ -1,22 +1,3 @@
-/**
- * The scheduler vocabulary's own refusals: the bounds a configuration must
- * satisfy before a pass runs on it, and the account lookup that has no answer
- * for an account the current policy revision does not cover.
- *
- * `./capacity.test.ts` holds the arithmetic to `model/capacity.qnt`. What is
- * left here is what the model has no opinion about, which is every operational
- * bound a deployment chooses.
- *
- * ONE OF THOSE BOUNDS IS NOT THE SCHEDULER'S ALONE. A project backlog ceiling
- * is a promise about the mailbox the completions it authorizes will land in, so
- * the cases below drive it against the ticket-service configuration it has to
- * reserve room within rather than against itself.
- *
- * NOR IS IT THE ONLY CLAIM ON THAT ROOM. The finalizer's claimed requests submit
- * completions into the same room, so a case that varies the finalizer's claim
- * ceiling alone must move the same verdict a case varying the backlog does.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -46,12 +27,10 @@ import {
 } from "../../src/interpreter/ticketService.ts";
 import { assertBoundsAreRefused } from "./configBounds.ts";
 
-/** Every bound a deployment names, read from the defaults so a field added later is covered. */
 const bounds = Object.keys(
   executionSchedulerDefaults,
 ) as readonly (keyof ExecutionSchedulerConfig)[];
 
-/** The defaults with one bound replaced, which is how a case varies one thing. */
 function configWith(
   name: keyof ExecutionSchedulerConfig,
   value: number,
@@ -59,7 +38,6 @@ function configWith(
   return { ...executionSchedulerDefaults, [name]: value };
 }
 
-/** The checker under the ticket-service and finalizer configurations a case holds still. */
 function checkedAgainstDefaults(
   config: ExecutionSchedulerConfig,
 ): ExecutionSchedulerConfig {
@@ -74,7 +52,6 @@ const entitlements: ReadonlyMap<string, Entitlement> = new Map([
   ["known", { reserved: 1, maximum: 2 }],
 ]);
 
-/** One registration drawing on the named account. */
 function registration(account: string): CapacityExecution {
   return {
     project: "project",

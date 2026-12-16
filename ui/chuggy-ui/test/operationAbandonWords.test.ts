@@ -1,9 +1,3 @@
-/**
- * What an abandoned follow says: one word for each cause, drawn the same in
- * every place that draws a follow, and never a term of the machinery behind
- * it. A refusal keeps the code it was answered with, for its hover.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpMediaType } from "../../../src/contract/http.ts";
@@ -46,8 +40,6 @@ const failures: readonly ApiFailure[] = [
   { outcome: "Unreadable", reason: "the actor's answer would not parse" },
 ];
 
-/** One of every cause, keyed by its type so that a cause gained is a cause
- * this table does not compile without. */
 const causeOfEveryType = {
   Deferred: { type: "Deferred" },
   Pending: { type: "Pending" },
@@ -79,8 +71,6 @@ function repeated(
   return step;
 }
 
-/** A submission the API never names, made again at every poll until the
- * budget runs out. */
 function neverAccepted(): OperationStep {
   let step = operationFollowing("op-1");
   for (
@@ -102,7 +92,6 @@ const confirming: OperationStep = {
   attempts: 0,
 };
 
-/** Every abandonment the machine reaches by its own steps. */
 const abandonedByTheMachine: readonly OperationStep[] = [
   repeated(
     operationSubmitting(),
@@ -136,7 +125,6 @@ const abandonedSteps: readonly OperationStep[] = [
   ...causes.map((cause) => operationAbandoned(cause)),
 ];
 
-/** Every line drawn for a step, in every place that draws one. */
 function linesDrawn(step: OperationStep): readonly string[] {
   return [
     copyTextEn(operationStepLabel(step, "Resume").text),

@@ -1,5 +1,3 @@
-/** The reader's own agent accounts, as the Usage page reads them. */
-
 import type { QueryClient } from "@tanstack/react-query";
 
 import type { AgentAccountsResponse } from "../../../../src/contract/responses.ts";

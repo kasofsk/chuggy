@@ -1,12 +1,3 @@
-/**
- * The two things a promotion adapter needs before it can serve any work, each
- * asked as the verdict a runtime reports rather than as an exception.
- *
- * A GIT THAT IS NOT THERE IS UNMET AND NOT A CRASH, which is the whole reason
- * these exist beside `scratchOpen`'s refusal; the environment naming an empty
- * path is how a deployment without git is reached with no git uninstalled.
- */
-
 import assert from "node:assert/strict";
 import {
   runtimePreconditionUndecided,

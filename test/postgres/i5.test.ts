@@ -105,7 +105,6 @@ test("a proposal carrying the current strict view dispatches", async () => {
   }
 });
 
-/** A dispatch proposal fenced on a version its ticket does not stand at, accepted and awaiting the writer. */
 async function i5StaleProposal(
   partition: Partition,
   page: Extract<
@@ -132,13 +131,6 @@ async function i5StaleProposal(
   return input;
 }
 
-/**
- * The change-driven runtime gives a project a turn only where its notification
- * log moved past the cursor its last turn stood on, so a decision whose every
- * dispatch the writer refuses must leave a row there or the project is never
- * decided again. It does, because a refused operation is settled and published in the
- * deciding transaction exactly as a journaled one is.
- */
 test("a refused proposal moves the log the project's next decision waits on", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -269,7 +261,6 @@ test("manual and agentic dispatch race by ordinary journal order", async () => {
   }
 });
 
-/** Releases a second independent ticket, so one observed page carries two candidates. */
 async function i5TwoReleased(
   partition: Partition,
   label: string,

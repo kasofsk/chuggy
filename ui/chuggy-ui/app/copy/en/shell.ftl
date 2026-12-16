@@ -1,5 +1,3 @@
-## The bar above every page, the bar along a phone's foot, its account menu and its project switcher.
-
 shell-nav = Console
 shell-nav-tickets = { -ticket(case: "upper", form: "plural") }
 shell-nav-epics = { -epic(case: "upper", form: "plural") }
@@ -29,9 +27,6 @@ shell-projects-loading = Loading…
 shell-page-failed = Page failed
 shell-page-reload = Reload
 shell-page-absent = Not found
-
-## The welcome page a reader with no project lands on: who they are signed in
-## as, where they stand, the setup prompt for their agent, and where to get it.
 
 shell-welcome-title = Welcome to { -brand-name }
 shell-welcome-account = Signed in as { $login } on { -github }

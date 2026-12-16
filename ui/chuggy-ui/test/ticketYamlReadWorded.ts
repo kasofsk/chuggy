@@ -1,8 +1,3 @@
-/**
- * A ticket's text read as the YAML screen reads it, each problem in the words
- * the screen draws, so a suite asserts the English a reader sees.
- */
-
 import { ticketYamlRead } from "../app/browser/editor/ticketYaml.ts";
 import type { TicketYamlReading } from "../app/browser/editor/ticketYaml.ts";
 import { copyTextEn } from "../app/copy/catalog.ts";

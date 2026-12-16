@@ -55,7 +55,6 @@ import {
 import { workerContractPeerNaming } from "./workerContractPeerFixture.ts";
 import { workerPoolAssignmentsIdle as idle } from "./workerPoolFixture.ts";
 
-/** A member's personal runner, whose candidates span its allowlist. */
 const runner: PoolPlaneIdentity = {
   kind: "Personal",
   tenant: asTenantId("tenant"),
@@ -63,7 +62,6 @@ const runner: PoolPlaneIdentity = {
   principal: asPrincipal("chuggy-personal-one"),
 };
 
-/** The same member's chat host, whose candidates span every project of the tenant. */
 const host: PoolPlaneIdentity = {
   kind: "ChatHost",
   tenant: asTenantId("tenant"),
@@ -71,7 +69,6 @@ const host: PoolPlaneIdentity = {
   principal: asPrincipal("chuggy-chat-host-one"),
 };
 
-/** An authority answering every project read for whoever asks. */
 const reading: ProjectAccess = {
   authorize: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeTenant: () => Promise.resolve(undefined),
@@ -85,7 +82,6 @@ const container: ExecutionRequirement = {
   image: `registry.invalid/worker@sha256:${"a".repeat(64)}`,
 };
 
-/** A plane's settings naming no API a session could reach. */
 const unaddressed: WorkerPoolPollSettings = {
   leaseSecs: 30,
   cpuMillis: 500,
@@ -135,7 +131,6 @@ const launch: SessionLaunchFacts = {
   placementBackoffSecs: 7,
 };
 
-/** A session store holding no session attempt and offering none, under a published launch. */
 const noSessions: WorkerPoolSessions = {
   launch: () => Promise.resolve(launch),
   threadsClosed: () => Promise.resolve([]),
@@ -151,7 +146,6 @@ const noSessions: WorkerPoolSessions = {
   unlistedEnded: () => Promise.resolve(0),
 };
 
-/** Where no runner a poll names is kept. */
 const unkept: WorkerPoolRunners = { named: () => Promise.resolve() };
 
 function ports(
@@ -196,7 +190,6 @@ function ports(
   };
 }
 
-/** What a caller asks with, holding nothing and wanting nothing unless told. */
 function asked(over: Partial<WorkerPoolAsked> = {}): WorkerPoolAsked {
   return {
     held: [],
@@ -208,13 +201,11 @@ function asked(over: Partial<WorkerPoolAsked> = {}): WorkerPoolAsked {
 
 const nothingHeld = { jobs: [], sessions: [] };
 
-/** A durable side holding nothing, its runner allowlisting `project`. */
 const allowlisting: WorkerPoolAssignments = {
   ...idle,
   allowlisted: () => Promise.resolve([asProjectId("project")]),
 };
 
-/** What a runner's claim of `requirement` in `project` answers. */
 function claimedThere(
   requirement: ExecutionRequirement,
   claimed: Omit<WorkerPoolClaimed, "requirement"> = {},
@@ -293,11 +284,6 @@ test("a runner wanting more than the plane allows is claimed the plane's bound",
   assert.equal(room.assignments.length, settings.heldMax - 1);
 });
 
-/**
- * The one assignment a runner's poll hands out when the durable side claims
- * `requirement`, beside the runtime and the size `claimed` names; and the
- * terms the claim was held to.
- */
 async function reconciledOne(
   requirement: ExecutionRequirement,
   polled: WorkerPoolPollSettings = settings,
@@ -360,7 +346,6 @@ test("an image pinned on a published host is handed out under the public host, i
   assert.equal(unpublished.assignment["image"], internal.image);
 });
 
-/** The runtime an attempt kept, on the host the plane publishes under its public one. */
 const runtime = `registry.chuggy.internal/chuggy/worker-runtime@sha256:${"e".repeat(64)}`;
 
 test("a runner that reads a runtime is handed its attempt's, under the public host, beside the image and beside none", async () => {
@@ -467,7 +452,6 @@ test("a room, a memory ceiling, a memory room or a wait that is not a whole coun
       );
 });
 
-/** A session store whose `among` names `sessions` as its own. */
 function holdingSessions(
   sessions: readonly string[],
   over: Partial<WorkerPoolSessions> = {},
@@ -591,7 +575,6 @@ const candidate: WorkerPoolSessionCandidate = {
   agentReference: "runtime-one",
 };
 
-/** A store offering `offered` and opening each as `answers` says in turn, recording what it was asked to open. */
 function offering(
   offered: readonly WorkerPoolSessionCandidate[],
   answers: readonly WorkerPoolSessionOpened[] = [],
@@ -1137,7 +1120,6 @@ test("a poll naming a memory ceiling keeps it before anything is claimed, and ev
   }
 });
 
-/** A durable side holding jobs of `sizes` in MiB, or naming none, each claimed oldest first by a runner in its one project where it fits the room the claim is given; and what it was asked. */
 function sized(sizes: readonly (number | undefined)[]): {
   readonly reached: unknown[];
   readonly assignments: WorkerPoolAssignments;
@@ -1178,10 +1160,8 @@ function sized(sizes: readonly (number | undefined)[]): {
   };
 }
 
-/** The size an execution naming no memory is claimed at. */
 const unsized = settings.memoryMib;
 
-/** Jobs of each size, a room, and the sizes claimed, the claims and probe asked and the answer whether one more is waiting, for a poll wanting two. */
 const roomCases = [
   [
     [3_000, 3_000],
@@ -1717,7 +1697,6 @@ test("a personal runner claims only in the projects it allowlists that its owner
 });
 
 test("a personal runner's job names its own attempt's project to a poll whose release reads one, and an earlier release's poll none", async () => {
-  /** What each poll's claims and sessions name of a project, by the release it offered. */
   const named = async (
     caller: PoolPlaneIdentity,
     contract: string | undefined,
@@ -1763,7 +1742,6 @@ test("a personal runner's job names its own attempt's project to a poll whose re
     assert.deepEqual(await named(runner, contract), ["none", "none"]);
 });
 
-/** A durable side whose held jobs `live` alone renews, answering an outcome for each stopped job `outcomes` names, and recording what each claim and lookup was asked. */
 function benching(outcomes: readonly WorkerPoolCredentialOutcome[]) {
   const reached: unknown[] = [];
   const assignments: WorkerPoolAssignments = {
@@ -1786,16 +1764,13 @@ const benchedOutcomes: readonly WorkerPoolCredentialOutcome[] = [
   { assignment: "empty", outcome: "CreditsExhausted" },
 ];
 
-/** The jobs a runner holds in `benching`'s durable side: one live, two stopped under an outcome and one stopped under none. */
 const benchedHolding = {
   jobs: ["live", "limited", "empty", "failed"],
   sessions: [],
 };
 
-/** A plane's settings whose held bound leaves `benchedHolding` room for one more job. */
 const benchedSettings: WorkerPoolPollSettings = { ...settings, heldMax: 5 };
 
-/** The terms a claim by `benchedSettings` is held to, as `claimPersonal` is asked them. */
 const benchedTerms = {
   leaseSecs: benchedSettings.leaseSecs,
   heldMax: benchedSettings.heldMax,

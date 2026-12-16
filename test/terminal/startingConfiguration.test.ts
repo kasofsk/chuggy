@@ -1,9 +1,3 @@
-/**
- * The starting configuration the setup program writes, against the import
- * itself: refused while a field it leaves blank is blank, and imported once
- * each is filled in.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

@@ -1,17 +1,3 @@
-/**
- * The worker catalog: what a scheduler publishes of its own offered-images
- * list at boot, and what a read decorates an image with afterwards. It labels
- * an image and admits none: `admitted_worker` is only the table's name.
- *
- * A PUBLICATION IS ONE STATEMENT AND IT DELETES NOTHING. Every entry is
- * written by image in a single insert, so a boot either publishes the whole
- * list or none of it, and an image this release no longer offers keeps the row
- * it was last published under, `published_at` and all.
- *
- * THE LIST BOUND IS REFUSED AT COMPOSITION rather than inside the check, which
- * a started runtime turns into a bare could-not-run with the reason dropped.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -28,7 +14,6 @@ interface AdmittedWorkerRow {
   readonly version: string;
 }
 
-/** The label each named image is catalogued under, absent where none is. */
 export async function postgresWorkerCatalog(
   pool: pg.Pool,
   images: readonly string[],
@@ -46,7 +31,6 @@ export async function postgresWorkerCatalog(
   );
 }
 
-/** Publishes this deployment's offered images before its loop reads anything. */
 export function postgresWorkerCatalogPrecondition(
   pool: pg.Pool,
   workers: readonly OfferedWorker[],

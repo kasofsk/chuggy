@@ -1,12 +1,3 @@
-/**
- * The table primitive's two answers to a narrow container: a stacked table,
- * whose rows become cards titled by what names the row and ending in its
- * actions, every other cell of which carries its column's label, and which
- * keeps a table's roles; and a table that stays one, whose scroller is
- * a keyboard stop with a fade on the side it has more on only while it has
- * and is not focused, since the fade would cut its focus ring away.
- */
-
 import {
   cleanup,
   fireEvent,
@@ -513,8 +504,6 @@ test("a scroller with more to show is a named keyboard stop that fades the side 
   expect(sheetDeclared(rules, scroller, "mask-image")).toContain("to right");
 });
 
-/** Whether jsdom counts a focus as a keyboard's depends on what an earlier case
- * pressed, so the focus is named by an attribute the sheet is read with. */
 test("an overflowing scroller focused by keyboard drops the fade that would cut its ring away", () => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(900);

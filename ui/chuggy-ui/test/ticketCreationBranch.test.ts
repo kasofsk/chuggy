@@ -1,12 +1,3 @@
-/**
- * The branch a creation proposes for a pull request: the name a title
- * becomes, when a form proposes it, and that a body carries it only for a box
- * left empty.
- *
- * The assembly an edit shares is checked unmoved beside it, so the proposal
- * is seen to be the creation's own step and not the form's.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -72,8 +63,6 @@ test.each(names)("a title of %s becomes its name", (_kind, title, name) => {
   expect(creationBranchNameOf(title)).toBe(name);
 });
 
-/** Letters and digits in runs joined by single hyphens is inside what git
- * admits of a reference name, whatever the title held. */
 test.each(names)(
   "the name of a title of %s is one git admits",
   (_kind, title) => {
@@ -87,8 +76,6 @@ function wordsOf(word: string, count: number): string {
   return Array.from({ length: count }, () => word).join(" ");
 }
 
-/** A word the bound falls inside is dropped whole, so the name ends on the
- * last word that fits. */
 test("a long title is cut at the end of the last word that fits", () => {
   const name = creationBranchNameOf(wordsOf("seven77", 20));
   expect(name).toBe(wordsOf("seven77", 6).replaceAll(" ", "-"));
@@ -112,8 +99,6 @@ test("a title of one long word is cut at the bound", () => {
   );
 });
 
-/** The bound counts characters and not the units a string stores them in, so
- * a letter stored as two is never cut in half. */
 test("a long title of letters outside the basic plane is cut between letters", () => {
   const letter = "𠮷";
   expect(letter.length).toBe(2);
@@ -182,7 +167,6 @@ test.each(["", "   ", "!!!", "🚀"])(
   },
 );
 
-/** What a creation's Form side submits: the form with its proposal in it. */
 function sent(form: TicketCreationForm): CreationAssembly {
   return creationBodyFrom(creationOffers, creationFormProposed(form), []);
 }
@@ -240,8 +224,6 @@ test("a pasted reference is refused for its prefix, not replaced", () => {
   ).toStrictEqual([`branch: ${copyTextEn(creationBranchPrefixedSentence)}`]);
 });
 
-/** A proposal that is the target's own name is a pull request into itself,
- * which the pairing refuses at the target as it does a typed one. */
 test("a proposal naming the target branch is refused at the target", () => {
   const assembled = sent(proposing({ targetBranchName: named }));
   expect(
@@ -251,7 +233,6 @@ test("a proposal naming the target branch is refused at the target", () => {
   ).toStrictEqual(["target"]);
 });
 
-/** An edit assembles its revision with this, over the form as it is held. */
 test("the assembly itself proposes nothing: the same form is refused unproposed", () => {
   expect(
     refusals(creationBodyFrom(creationOffers, proposing(), [])),

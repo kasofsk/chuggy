@@ -1,14 +1,3 @@
-/**
- * The `/` list over the composer, driven through the box a member types in.
- *
- * WHAT IS BEING PROVED IS THE WIRING. The matching has its own cases in
- * `conversationCommand.test.ts`, and the keyboard is the library's. What no
- * other case can settle is that the trigger is registered beside the `@` one,
- * that a pick runs on the page and sends nothing, that Enter over a box that is
- * a command runs it whether or not the list is open, and that a `/` which is no
- * command still reaches the agent.
- */
-
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Mock } from "vitest";

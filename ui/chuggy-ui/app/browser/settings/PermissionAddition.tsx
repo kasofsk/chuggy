@@ -1,11 +1,3 @@
-/**
- * Adding one holder to one permission: a dialog offering what the row is
- * given, one choice at a time, and for a person a roster of the people given
- * to choose among, one to a line. What adding does is its caller's; the dialog
- * holds the choice, closes on an addition the plane took, and leaves a
- * refusal's one line beside its actions.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -30,7 +22,6 @@ import { EmptyState } from "../ui/EmptyState.tsx";
 import { RadioGroup } from "../ui/RadioGroup.tsx";
 import { SearchableRoster } from "../ui/SearchableRoster.tsx";
 
-/** One press of a row's holder: the row, and the holder it sends. */
 export interface PermissionHolderPressed<
   Authority extends PermissionAuthority,
 > {
@@ -38,8 +29,6 @@ export interface PermissionHolderPressed<
   readonly holder: PermissionHolder;
 }
 
-/** Whether a row may be given a holder, what it offers, the people to choose
- * among, and the write that adds one to it. */
 export interface PermissionsAddition<Authority extends PermissionAuthority> {
   readonly addable: (row: PermissionRow<Authority>) => boolean;
   readonly choices: (
@@ -53,8 +42,6 @@ export interface PermissionsAddition<Authority extends PermissionAuthority> {
   ) => ConsoleWrite<PermissionHolderPressed<Authority>, undefined>;
 }
 
-/** A person's name as a permission draws it: their address, or their subject
- * in the face an identity is drawn in. */
 export function PermissionPersonName(props: {
   readonly person: AccessAuthorityPerson;
 }): ReactNode {
@@ -62,8 +49,6 @@ export function PermissionPersonName(props: {
   return named.subject ? <code>{named.name}</code> : named.name;
 }
 
-/** One person the roster offers on one line: their name and their login,
- * each clipping, then what stands after them and the button that chooses. */
 function PermissionAdditionChoice(props: {
   readonly person: AccessAuthorityPerson;
   readonly chosen: boolean;
@@ -127,7 +112,6 @@ function PermissionAdditionPerson(props: {
   );
 }
 
-/** What the dialog has chosen so far, forgotten each time it opens. */
 function usePermissionDraft(): {
   readonly choice: PermissionChoice | undefined;
   readonly person: AccessAuthorityPerson | undefined;

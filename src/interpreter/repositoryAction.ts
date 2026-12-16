@@ -1,25 +1,3 @@
-/**
- * The actions a repository declares: what one commit's documents read as, and
- * the import that stores them through ports this module only declares.
- *
- * AN ACTION BELONGS TO THE REPOSITORY ITS DOCUMENT IS READ FROM, as a
- * configuration belongs to the repository it was imported from. A document
- * names no repository, so what one repository's tree declares never speaks for
- * another repository's commits.
- *
- * ONE REFUSED DOCUMENT REFUSES THE COMMIT, exactly as one refused configuration
- * declaration does, so a caller is never handed part of what a commit declares.
- *
- * WHAT A REPOSITORY DECLARES IS WHAT ITS NEWEST IMPORTED HEAD DECLARES. An
- * import replaces the set whole, so a document a head no longer holds is no
- * longer declared, and a tree holding no action directory declares nothing:
- * that is a set to store like any other and not a repository to pass over.
- *
- * AN IDENTITY IS THE PROJECT'S, exactly as written. Two repositories of one
- * project may not both declare one, so the repository that holds it keeps it
- * and the other's import is refused whole.
- */
-
 import { actionDocumentSchema } from "../contract/actionDocument.ts";
 import { assertNever } from "../domain/assertNever.ts";
 import type {
@@ -45,17 +23,14 @@ declare const repositoryActionIdBrand: unique symbol;
 declare const repositoryActionNameBrand: unique symbol;
 declare const repositoryActionPathBrand: unique symbol;
 
-/** An action's identity, the same at every commit that declares it. */
 export type RepositoryActionId = string & {
   readonly [repositoryActionIdBrand]: true;
 };
 
-/** What a reader is shown for an action: one printable line, as a ticket's title is. */
 export type RepositoryActionName = string & {
   readonly [repositoryActionNameBrand]: true;
 };
 
-/** Where one action document sits in its tree: a JSON file directly in the action directory. */
 export type RepositoryActionPath = string & {
   readonly [repositoryActionPathBrand]: true;
 };
@@ -103,7 +78,6 @@ function asRepositoryActionPath(
     : undefined;
 }
 
-/** Brands a name by the rule a ticket's title is branded by: something other than blanks, on a line that prints. */
 function asRepositoryActionName(
   value: string,
 ): RepositoryActionName | undefined {
@@ -136,7 +110,6 @@ function repositoryActionDeclaration(
   };
 }
 
-/** Reads one commit's action documents atomically into ready declarations or refusals. */
 export function repositoryActionImportReadiness(input: {
   readonly repository: RepositoryId;
   readonly commit: GitObjectId;
@@ -178,25 +151,18 @@ export function repositoryActionImportReadiness(input: {
     : { readiness: "Refused", faults };
 }
 
-/** Reads the action documents a repository's tree holds at exactly the commit named. */
 export interface RepositoryActionSnapshotPort {
   actionSnapshot(
     request: RepositoryDeclarationSnapshotRequest,
   ): Promise<RepositoryDeclarationSnapshotRead>;
 }
 
-/**
- * What storing one commit's declarations came to. `IdentityConflict` is an
- * identity another repository of the project holds, and `StaleBinding` a
- * binding that is no longer the one the caller read; neither changes a row.
- */
 export type RepositoryActionsImported =
   | { readonly imported: "Imported" }
   | { readonly imported: "IdentityConflict" }
   | { readonly imported: "StaleBinding" };
 
 export interface RepositoryActionStore {
-  /** Replaces what one bound repository declares with one commit's declarations, wholly or not at all. */
   importRepositoryActions(input: {
     readonly binding: RepositoryBinding;
     readonly commit: GitObjectId;
@@ -221,7 +187,6 @@ export type RepositoryActionImportOutcome =
   | { readonly result: "StaleBinding" }
   | { readonly result: "Imported"; readonly declarations: number };
 
-/** Replaces what one bound repository declares with what its tree declares at one exact commit. */
 export async function importRepositoryActions(input: {
   readonly binding: RepositoryBinding;
   readonly commit: GitObjectId;
@@ -245,7 +210,6 @@ export async function importRepositoryActions(input: {
   }
 }
 
-/** One snapshot's files, stored where every one of them is read and nowhere otherwise. */
 async function importRepositoryActionsStored(
   input: Parameters<typeof importRepositoryActions>[0],
   files: readonly RepositoryDeclarationFile[],

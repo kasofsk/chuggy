@@ -1,20 +1,3 @@
-/**
- * The coded values the wire sends a person, as the short labels a ledger page
- * draws them in: descriptors, whose words are `codes.ftl`'s.
- *
- * Each switch is total over the roster it speaks for, so a member the wire
- * gains stops compiling here rather than reaching a reader as an unexplained
- * word. Where a code belongs to no roster the fallback names itself as one, so
- * a reader is told the console has nothing for it.
- *
- * WHY THIS IS NOT `codeSentences.ts`. That module answers the same rosters in
- * the console's older voice, and the pages still drawing that voice read it
- * unchanged; this one is the ledger page's, where a label is a noun and a
- * status is one or two words. The two are a migration in progress and not a
- * pair to keep: when the last page leaves the sentences, the sentences go, and
- * the one path that still reaches a reader through them is kasofsk/chuggy#460.
- */
-
 import {
   blockedReasons,
   operationBoundaryRefusalCodes,
@@ -70,7 +53,6 @@ import type { ClosedSet, StageNames } from "./ticketLedger.ts";
 import { stageLabel } from "./ticketLedger.ts";
 import type { TicketActionName } from "./ticketActions.ts";
 
-/** Which agent an account is lent for, by its maker's name. */
 export function accountAgentLabel(agent: AccountAgent): Copy {
   switch (agent) {
     case "Claude":
@@ -80,7 +62,6 @@ export function accountAgentLabel(agent: AccountAgent): Copy {
   }
 }
 
-/** Which wall the ticket hit, as the noun the reader scans for. */
 export function escalationKindLabel(kind: EscalationKind): Copy {
   switch (kind) {
     case "WorkFailureEscalated":
@@ -96,12 +77,6 @@ export function escalationKindLabel(kind: EscalationKind): Copy {
   }
 }
 
-/**
- * Which wall the fabric hit, off the escalation's evidence when it is a
- * `BlockedReason`: the noun the reader scans for where `escalationKindLabel`'s
- * arm for `WorkExecutionUnavailableEscalated` or `EvaluationBlockedEscalated`
- * names only that a wall happened and not which one.
- */
 export function blockedReasonLabel(reason: BlockedReason): Copy {
   switch (reason) {
     case "ExecutionPolicyDenied":
@@ -121,11 +96,6 @@ export function blockedReasonLabel(reason: BlockedReason): Copy {
   }
 }
 
-/**
- * Which git act failed, off the escalation's evidence when it is a
- * `GitEvidenceLabel`: a rework whose source could not be read before any
- * execution row existed to carry a `BlockedReason`.
- */
 export function gitEvidenceLabel(evidence: GitEvidenceLabel): Copy {
   switch (evidence) {
     case "RemoteUnreachable":
@@ -147,12 +117,6 @@ export function gitEvidenceLabel(evidence: GitEvidenceLabel): Copy {
   }
 }
 
-/**
- * Which hold the finalizer is stuck on, off the escalation's evidence when it
- * is a `FinalizationUnavailableKind`: present only while the kind is
- * `FinalizationUnavailableEscalated`, one short label per member of
- * `finalizationUnavailableKinds`.
- */
 export function finalizationUnavailableKindLabel(
   kind: FinalizationUnavailableKind,
 ): Copy {
@@ -200,7 +164,6 @@ export function finalizationUnavailableKindLabel(
   }
 }
 
-/** Where one landing stands, as the one word its badge says. */
 export function ticketLandingStateLabel(state: TicketLandingState): Copy {
   switch (state) {
     case "Running":
@@ -222,7 +185,6 @@ export function ticketLandingStateLabel(state: TicketLandingState): Copy {
   }
 }
 
-/** Why one finalization attempt failed. */
 export function finalizationFailureKindLabel(
   kind: (typeof finalizationFailureKinds)[number],
 ): Copy {
@@ -240,7 +202,6 @@ export function finalizationFailureKindLabel(
   }
 }
 
-/** Why one finalization attempt was sent back to re-check. */
 export function finalizationRecheckReasonLabel(
   reason: (typeof finalizationRecheckReasons)[number],
 ): Copy {
@@ -254,7 +215,6 @@ export function finalizationRecheckReasonLabel(
   }
 }
 
-/** Why a work cycle was evaluated unstacked. */
 export function evaluationUnstackedReasonLabel(
   reason: (typeof evaluationUnstackedReasons)[number],
 ): Copy {
@@ -268,7 +228,6 @@ export function evaluationUnstackedReasonLabel(
   }
 }
 
-/** What opening a landing's pull request came to. */
 export function changeProposalCreationLabel(
   creation: (typeof changeProposalCreations)[number],
 ): Copy {
@@ -286,7 +245,6 @@ export function changeProposalCreationLabel(
   }
 }
 
-/** What merging a landing's pull request came to. */
 export function changeProposalMergeLabel(
   merge: (typeof changeProposalMerges)[number],
 ): Copy {
@@ -300,7 +258,6 @@ export function changeProposalMergeLabel(
   }
 }
 
-/** Why a landing's pull request was not merged. */
 export function changeProposalMergeReasonLabel(
   reason: (typeof changeProposalMergeReasons)[number],
 ): Copy {
@@ -310,7 +267,6 @@ export function changeProposalMergeReasonLabel(
   }
 }
 
-/** What the forge last said of a pull request itself. */
 export function changeProposalStatusLabel(
   status: (typeof changeProposalStatuses)[number],
 ): Copy {
@@ -326,7 +282,6 @@ export function changeProposalStatusLabel(
   }
 }
 
-/** What a landing's merge waits on at the forge. */
 export function changeProposalMergeWaitLabel(
   wait: (typeof changeProposalMergeWaits)[number],
 ): Copy {
@@ -340,7 +295,6 @@ export function changeProposalMergeWaitLabel(
   }
 }
 
-/** What the forge last said of whether a pull request can merge. */
 export function changeProposalMergeabilityLabel(
   mergeability: (typeof changeProposalMergeabilities)[number],
 ): Copy {
@@ -366,11 +320,6 @@ function isGitEvidence(value: string): value is GitEvidenceLabel {
   return (gitEvidences as readonly string[]).includes(value);
 }
 
-/**
- * The evidence's own label, off whichever of the three disjoint rosters it
- * was drawn from: the wire names no roster beside the value itself, so this is
- * where a reader finds out which one it is.
- */
 export function escalationEvidenceLabel(
   evidence: NonNullable<TicketEscalation["evidence"]>,
 ): Copy {
@@ -379,7 +328,6 @@ export function escalationEvidenceLabel(
   return finalizationUnavailableKindLabel(evidence);
 }
 
-/** The runner a job was lost on: its pool's name, or the member whose own runner it is. */
 export function runnerLossDetail(lost: RunnerLoss): Copy {
   return lost.runner.kind === "Pool"
     ? { id: "codes-runner-lost-pool", args: { pool: lost.runner.pool } }
@@ -389,7 +337,6 @@ export function runnerLossDetail(lost: RunnerLoss): Copy {
       };
 }
 
-/** How often the job was lost where it stands, and how many of those the scheduler resumed by itself. */
 export function runnerLossLine(lost: RunnerLoss): Copy {
   return {
     id: "codes-runner-losses",
@@ -397,9 +344,6 @@ export function runnerLossLine(lost: RunnerLoss): Copy {
   };
 }
 
-/** That the scheduler resumes the escalation by itself, and when the latest
- * pause holding it ends where one still does, in the reader's own zone, or
- * that credentials turned off hold it, which it never resumes past by itself. */
 export function usageResumeLine(
   usageResume: NonNullable<TicketEscalation["usageResume"]>,
   nowMs: number,
@@ -414,7 +358,6 @@ export function usageResumeLine(
     : { id: "codes-usage-resumes" };
 }
 
-/** The step a run stopped at. */
 export function runStepLabel(step: RunStepEvidence): Copy {
   switch (step) {
     case "RunCloneFailed":
@@ -434,7 +377,6 @@ export function runStepLabel(step: RunStepEvidence): Copy {
   }
 }
 
-/** Where a failed setup's fix goes, for a reader the card offers the ticket's setup lines to change, what a runner whose disk ran low needs, and what to change for a credential not delivered where the failure names it. */
 export function runStepLine(
   failed: RunStepFailure,
   setupOverridable: boolean,
@@ -456,7 +398,6 @@ export function runStepLine(
   }
 }
 
-/** What to change for a credential a run's job lists that was not delivered, by why it was not. */
 function runStepLineAbsent(
   absent: NonNullable<RunStepFailure["absent"]>,
 ): Copy {
@@ -475,13 +416,6 @@ function runStepLineAbsent(
   }
 }
 
-/**
- * The one line beside the escalation: the runner a job was lost on where it
- * was, the step a run stopped at where it stopped at one, the wall's own label
- * where the escalation carries evidence, the kind's own generic word otherwise
- * — a work failure and a rework wall explain themselves, so neither ever
- * carries one.
- */
 export function escalationDetail(escalation: TicketEscalation): Copy {
   if (escalation.lost !== undefined) return runnerLossDetail(escalation.lost);
   if (escalation.failed !== undefined)
@@ -491,13 +425,8 @@ export function escalationDetail(escalation: TicketEscalation): Copy {
     : escalationEvidenceLabel(escalation.evidence);
 }
 
-/** Where the way past an escalation is, for one whose line can name a page. */
 export type EscalationStep = "Runners" | "Repositories";
 
-/** The page an escalation's one line leads to: where the project's work runs,
- * for a wall that is nothing being there to run it or nothing large enough, or
- * a pool that lost it, and where a repository's Workflow files are set, for a
- * push refused for them. */
 export function escalationStep(
   escalation: TicketEscalation,
 ): EscalationStep | undefined {
@@ -512,9 +441,6 @@ export function escalationStep(
     : undefined;
 }
 
-/** What has to change before a resume gets a push past, for an escalation
- * whose evidence is a declined push or a push whose branch would not read,
- * and the landing by hand a resume finds for a target no run may merge in. */
 export function escalationEvidenceLine(
   evidence: TicketEscalation["evidence"],
 ): Copy | undefined {
@@ -529,7 +455,6 @@ export function escalationEvidenceLine(
   return undefined;
 }
 
-/** What the page knows about the wall, which is what the second line can name. */
 export interface WallFacts {
   readonly lastSet: ClosedSet | undefined;
   readonly names: StageNames;
@@ -542,7 +467,6 @@ function walledStageLabel(facts: WallFacts): CopyOrData | undefined {
   return stageLabel(set.stage, facts.names);
 }
 
-/** The stage the wall interrupted, said as the thing that happened to it. */
 function walledStageFailed(facts: WallFacts): Copy | undefined {
   const stage = walledStageLabel(facts);
   return stage === undefined
@@ -550,13 +474,6 @@ function walledStageFailed(facts: WallFacts): Copy | undefined {
     : { id: "codes-stage-failed", args: { stage } };
 }
 
-/**
- * The one optional line under the wall, from the facts the page already holds.
- * The work-cancelled and evaluation-blocked lines need no fact from the page —
- * a resume drains no sibling and cancels nothing, so the second names what a
- * resume does rather than a loss — and the stage line still needs the last
- * set to say which.
- */
 export function escalationDetailLine(
   kind: EscalationKind,
   facts: WallFacts,
@@ -575,7 +492,6 @@ export function escalationDetailLine(
   }
 }
 
-/** Where the ticket is, as the phase's own message in `standing.ftl` says it. */
 export function phaseLabel(phase: TicketPhase): Copy {
   switch (phase) {
     case "Pending":
@@ -595,8 +511,6 @@ export function phaseLabel(phase: TicketPhase): Copy {
   }
 }
 
-/** What an open native action is asking, as the line a card answering it
- * leads with. */
 export function nativeActionKindLabel(kind: NativeActionKind): Copy {
   switch (kind) {
     case "TicketEscalation":
@@ -606,12 +520,6 @@ export function nativeActionKindLabel(kind: NativeActionKind): Copy {
   }
 }
 
-/**
- * The one line a Pending ticket names when a dependency it waits on was
- * revoked: nothing will ever complete that dependency, so the wait ends only
- * when an edit drops it or this ticket is revoked too. Absent for every ticket
- * the read lists none for.
- */
 export function revokedDependencyLine(
   revokedDependencies: readonly number[],
 ): Copy | undefined {
@@ -625,7 +533,6 @@ export function revokedDependencyLine(
   };
 }
 
-/** How a finished ticket is finalized, by its kind, in the word the choice is made by. */
 export function finalizationKindLabel(kind: BriefFinalizationKind): Copy {
   switch (kind) {
     case "GitMerge":
@@ -637,8 +544,6 @@ export function finalizationKindLabel(kind: BriefFinalizationKind): Copy {
   }
 }
 
-/** What choosing that kind does to the branch the work lands on, `None`
- * touching no remote at all. */
 export function finalizationKindEffect(kind: BriefFinalizationKind): Copy {
   switch (kind) {
     case "GitMerge":
@@ -650,7 +555,6 @@ export function finalizationKindEffect(kind: BriefFinalizationKind): Copy {
   }
 }
 
-/** How a git merge advances its target branch, in the word the choice is made by. */
 export function gitMergeModeLabel(mode: BriefGitMergeMode): Copy {
   switch (mode) {
     case "Push":
@@ -660,7 +564,6 @@ export function gitMergeModeLabel(mode: BriefGitMergeMode): Copy {
   }
 }
 
-/** What choosing that mode does to the target branch. */
 export function gitMergeModeEffect(mode: BriefGitMergeMode): Copy {
   switch (mode) {
     case "Push":
@@ -670,7 +573,6 @@ export function gitMergeModeEffect(mode: BriefGitMergeMode): Copy {
   }
 }
 
-/** How a git merge is ordered against the others on its reference, in the word the choice is made by. */
 export function gitMergePolicyLabel(policy: BriefGitMergePolicy): Copy {
   switch (policy) {
     case "Direct":
@@ -682,7 +584,6 @@ export function gitMergePolicyLabel(policy: BriefGitMergePolicy): Copy {
   }
 }
 
-/** What choosing that policy does to the merge. */
 export function gitMergePolicyEffect(policy: BriefGitMergePolicy): Copy {
   switch (policy) {
     case "Direct":
@@ -694,10 +595,8 @@ export function gitMergePolicyEffect(policy: BriefGitMergePolicy): Copy {
   }
 }
 
-/** A finalization by its kind, over any spelling of its target. */
 type FinalizationOfTarget = BriefFinalizationOf<string | undefined>;
 
-/** How a finalization reaches its target: a git merge by its mode, and a pull request by its kind. */
 export function finalizationMethodLabel(
   finalization: FinalizationOfTarget,
 ): Copy {
@@ -706,13 +605,6 @@ export function finalizationMethodLabel(
     : finalizationKindLabel(finalization.kind);
 }
 
-/**
- * A finalization read back: how it reaches its reference, and that reference.
- * A push naming none lands on the branch the work happened on, which is a mode
- * and no reference; a proposal naming none opens into the repository's
- * default; and `None` names no reference at all, having nothing to advance
- * onto.
- */
 export function finalizationLine(finalization: FinalizationOfTarget): Copy {
   const method = finalizationMethodLabel(finalization);
   if (finalization.kind === "None") return method;
@@ -736,12 +628,6 @@ export function finalizationLine(finalization: FinalizationOfTarget): Copy {
   };
 }
 
-/**
- * What a mutation does and at most one consequence that matters. `offered` is
- * false only where the machine admits no such answer at all, and
- * `refusedBecause` is the other shape, an answer that exists beside a screen
- * that cannot offer it yet.
- */
 export interface ActionEffect {
   readonly effect: Copy;
   readonly more?: Copy;
@@ -749,18 +635,10 @@ export interface ActionEffect {
   readonly refusedBecause?: string;
 }
 
-/**
- * What a resume would do: `retryableIn` (`model/domain.qnt`) wants a parked
- * phase, which is `hasOpenHumanTask` and free on the sum's every variant, so
- * a ticket read carries the point the moment it carries an escalation at all.
- * `NoPoint` is a ticket that is not parked: the read carries no escalation,
- * so a resume has nowhere to go.
- */
 export type ResumeOffer =
   | { readonly kind: "Offered"; readonly point: ResumePoint }
   | { readonly kind: "NoPoint" };
 
-/** The answers a wall leaves when the resume is not one of them. */
 export type WallExits = readonly TicketActionName[];
 
 function resumeEffect(point: ResumePoint): Copy {
@@ -776,17 +654,10 @@ function resumeEffect(point: ResumePoint): Copy {
   }
 }
 
-/** An answer the machine admits, which is every one but a resume with no point. */
 function offered(effect: Copy): ActionEffect {
   return { effect, offered: true };
 }
 
-/**
- * What is left at a wall the resume is not an answer to, named from the answers
- * the page is drawing beside it rather than assumed: `revocableIn` decides
- * which phases offer Revoke, so the exit named here is always one the ticket's
- * own read admits.
- */
 export function wallExitLine(exits: WallExits): Copy | undefined {
   const [action, other, ...more] = exits.filter((exit) => exit !== "Resume");
   if (action === undefined || more.length > 0) return undefined;
@@ -801,7 +672,6 @@ export function wallExitLine(exits: WallExits): Copy | undefined {
       };
 }
 
-/** The wall's own exit, said the way §1.2 joins it to what cannot be done. */
 function resumeRefused(effect: Copy, exits: WallExits): ActionEffect {
   const more = wallExitLine(exits);
   return {
@@ -811,7 +681,6 @@ function resumeRefused(effect: Copy, exits: WallExits): ActionEffect {
   };
 }
 
-/** What a resume would do. */
 export function resumeActionEffect(
   offer: ResumeOffer,
   exits: WallExits,
@@ -824,7 +693,6 @@ export function resumeActionEffect(
   }
 }
 
-/** An answer a ticket offers, in the word its button says. */
 export function ticketActionLabel(action: TicketActionName): Copy {
   switch (action) {
     case "Dispatch":
@@ -842,11 +710,6 @@ export function ticketActionLabel(action: TicketActionName): Copy {
   }
 }
 
-/**
- * What answering the action does to the ticket. A resume is named by the point
- * the machine stamped, which is why it takes the offer rather than the word
- * alone.
- */
 export function ticketActionEffect(
   action: TicketActionName,
   resume: ResumeOffer,
@@ -868,7 +731,6 @@ export function ticketActionEffect(
   }
 }
 
-/** What the actor did with the submission, before any refusal code refines it. */
 export function operationStateLabel(state: OperationState): Copy {
   switch (state) {
     case "Pending":
@@ -884,14 +746,12 @@ export function operationStateLabel(state: OperationState): Copy {
   }
 }
 
-/** Whether a refusal is one the boundary decided rather than the machine. */
 function operationRefusalIsBoundary(
   code: OperationRefusalCode,
 ): code is OperationBoundaryRefusalCode {
   return operationBoundaryRefusalCodes.some((known) => known === code);
 }
 
-/** Why the actor declined the mutation, as the fragment that goes after it. */
 export function operationRefusalLabel(code: OperationRefusalCode): Copy {
   if (operationRefusalIsBoundary(code))
     return operationRefusalBoundaryLabel(code);
@@ -929,7 +789,6 @@ export function operationRefusalLabel(code: OperationRefusalCode): Copy {
   }
 }
 
-/** Why the boundary declined the mutation, as `operationRefusalLabel` words it. */
 function operationRefusalBoundaryLabel(
   code: OperationBoundaryRefusalCode,
 ): Copy {
@@ -987,7 +846,6 @@ function operationRefusalBoundaryLabel(
   }
 }
 
-/** Why the boundary would not carry the request to the actor at all. */
 export function mutationRefusalLabel(code: MutationRefusalCode): Copy {
   switch (code) {
     case "IdempotencyConflict":
@@ -1021,7 +879,6 @@ function mutationDeferralCodeOf(
   return mutationDeferralCodes.find((known) => known === code);
 }
 
-/** Why the boundary asked for the same request again, each meaning try later. */
 export function mutationDeferralLabel(code: string): Copy {
   switch (mutationDeferralCodeOf(code)) {
     case "DispatchBacklog":
@@ -1041,7 +898,6 @@ function mutationRefusalCodeOf(code: string): MutationRefusalCode | undefined {
   return mutationRefusalCodes.find((known) => known === code);
 }
 
-/** What went wrong, named thing first and cause second, as fragments. */
 export function operationFailureLabel(failure: ApiFailure): Copy {
   switch (failure.outcome) {
     case "Unauthenticated":
@@ -1073,17 +929,11 @@ export function operationFailureLabel(failure: ApiFailure): Copy {
   }
 }
 
-/** The word an abandoned follow is drawn as, and what is said after it. */
 export interface AbandonWords {
   readonly word: Copy;
   readonly detail?: CopyOrData;
 }
 
-/**
- * The word an abandoned follow is drawn as, and the detail a reader reporting
- * it reads after the word. The switch is total over the cause, so a cause gained
- * does not compile until it has a word.
- */
 export function operationAbandonWords(
   cause: OperationAbandonCause,
 ): AbandonWords {
@@ -1111,7 +961,6 @@ export function operationAbandonWords(
   }
 }
 
-/** What a submission came to, said after the answer it was. */
 function operationSettledLabel(state: OperationState, action: Copy): Copy {
   switch (state) {
     case "Pending":
@@ -1127,7 +976,6 @@ function operationSettledLabel(state: OperationState, action: Copy): Copy {
   }
 }
 
-/** How far a submission has got, and whether that is a state to stop on. */
 export interface StepLabel {
   readonly text: Copy;
   readonly detail?: CopyOrData;
@@ -1135,11 +983,6 @@ export interface StepLabel {
   readonly wrong: boolean;
 }
 
-/**
- * Every step a follow passes through, as the one line the page draws for it.
- * The settled line names the action, because by then the button it came from
- * may no longer be on screen.
- */
 export function operationStepLabel(
   step: OperationStep,
   action: TicketActionName,

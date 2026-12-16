@@ -1,14 +1,3 @@
-/**
- * A thread's own page at a phone's width and the desk's, the phone's under a
- * coarse pointer with a home indicator along its foot: the title is the
- * page's one top heading, the conversation fills the page under the head with
- * its composer in view, at least the touch height and clear of the screen's
- * unsafe foot, and its column no wider than the reading measure.
- * Nothing scrolls the page sideways, every control of the head is at least
- * the touch height on the phone, the document asks a keyboard to resize the
- * page rather than cover it, and every read is one the stub answers.
- */
-
 import { threadResponseSchema } from "../../../../src/contract/responses.ts";
 
 import {
@@ -34,7 +23,6 @@ const threadPageSession = "thread-rendered";
 
 const threadPageTitle = "Why is the first ticket still pending";
 
-/** The member's own open thread, which has reported no store yet. */
 const threadPageRead = stubApiRead(
   `/api/v1/tenants/${stubApiTenant}/projects/${stubApiProject}/threads/${threadPageSession}`,
   threadResponseSchema,
@@ -52,7 +40,6 @@ const threadPageRead = stubApiRead(
   },
 );
 
-/** The home indicator a phone reports along its foot. */
 const threadPageInsetBottom = 34;
 
 for (const viewport of threadPageViewports)

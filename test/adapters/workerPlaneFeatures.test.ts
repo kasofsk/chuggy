@@ -1,10 +1,3 @@
-/**
- * The job and session planes asked by feature. Each gate is driven by a
- * request whose features header lists its feature, lists every other, or is
- * not sent, and one sending none is answered by its release exactly as
- * `contractVersionAccepted` answers for that feature's range.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -65,10 +58,8 @@ import {
   inertWorkerPlane,
 } from "./workerPlaneFixtures.ts";
 
-/** The headers a probe sends beside its bearer, one of them sent more than once where its value is a list. */
 type WorkerPlaneFeatureHeaders = Readonly<Record<string, string | string[]>>;
 
-/** A feature that first shipped in a version, which a peer listing none is read by. */
 type WorkerPlaneFeatureVersioned = {
   [
     Feature in WorkerContractFeature
@@ -77,7 +68,6 @@ type WorkerPlaneFeatureVersioned = {
     : Feature;
 }[WorkerContractFeature];
 
-/** One gate: the feature it asks for, the range whose floor is that feature's version, and whether a request sending `headers` was given what the feature carries. */
 interface WorkerPlaneFeatureGate {
   readonly feature: WorkerPlaneFeatureVersioned;
   readonly range: WorkerContractRange;
@@ -173,7 +163,6 @@ const sessionLaunch: SessionTaskLaunch = {
   model: "model",
 };
 
-/** The plane over a live attempt, every port but those `over` names answering the least it can. */
 function workerPlaneFeatureAttempt(over: Partial<WorkerPlaneServerService>) {
   return createWorkerPlaneApp({
     ...inertWorkerPlane(64),
@@ -182,7 +171,6 @@ function workerPlaneFeatureAttempt(over: Partial<WorkerPlaneServerService>) {
   });
 }
 
-/** The plane over a live session `identity` names, every session port but those `over` names answering the least it can. */
 function workerPlaneFeatureSession(
   over: Partial<SessionPlaneService> = {},
   identity: Partial<SessionPlaneIdentity> = {},
@@ -199,7 +187,6 @@ function workerPlaneFeatureSession(
   });
 }
 
-/** The answer `app` gives one request, the app closed after it. */
 async function workerPlaneFeatureAsked(
   app: ReturnType<typeof createWorkerPlaneApp>,
   request: {
@@ -214,7 +201,6 @@ async function workerPlaneFeatureAsked(
   return answered;
 }
 
-/** Whether a session holding `capability` is told it in its facts. */
 function workerPlaneFeatureCapabilityNamed(
   capability: SessionCapability,
 ): WorkerPlaneFeatureGate["given"] {
@@ -413,7 +399,6 @@ const workerPlaneFeatureGates: readonly WorkerPlaneFeatureGate[] = [
   },
 ];
 
-/** A gate on a feature that shipped with no version, which only a peer's list names. */
 interface WorkerPlaneFeatureListedGate {
   readonly feature: Exclude<WorkerContractFeature, WorkerPlaneFeatureVersioned>;
   readonly given: (headers: WorkerPlaneFeatureHeaders) => Promise<boolean>;
@@ -458,7 +443,6 @@ const workerPlaneFeaturesAll = Object.keys(
   workerContractFeatures,
 ) as WorkerContractFeature[];
 
-/** The release a version names, patch zero. */
 function workerPlaneFeatureRelease(version: {
   readonly major: number;
   readonly minor: number;
@@ -524,7 +508,6 @@ for (const { feature, range, given } of workerPlaneFeatureGates) {
   });
 }
 
-/** The task a read naming its target ref and the paths its push may not change is answered with to a request sending `headers`. */
 async function workerPlaneFeaturePushPathsTask(
   headers: WorkerPlaneFeatureHeaders,
 ): Promise<Record<string, unknown>> {
@@ -549,7 +532,6 @@ async function workerPlaneFeaturePushPathsTask(
   return answered.json<Record<string, unknown>>();
 }
 
-/** Whether that task names the paths, which it names only as they were read. */
 async function workerPlaneFeaturePushPathsGiven(
   headers: WorkerPlaneFeatureHeaders,
 ): Promise<boolean> {
@@ -559,7 +541,6 @@ async function workerPlaneFeaturePushPathsGiven(
   return true;
 }
 
-/** Whether a task recorded with the files it hands back names them to a request sending `headers`, which it does only as they were recorded. */
 async function workerPlaneFeatureHandoffPathsGiven(
   headers: WorkerPlaneFeatureHeaders,
 ): Promise<boolean> {

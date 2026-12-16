@@ -1,28 +1,3 @@
-/**
- * The durable side of every assignment a personal runner or a chat host holds,
- * all of it reachable without one line of the ticket machine.
- *
- * NO RUNNER SECRET IS STORED HERE AT ALL. The digest this module writes is one
- * attempt bearer's, written by a claim.
- *
- * A CLAIM TAKES AN ATTEMPT THE SCHEDULER OPENED AND DID NOT PLACE. Opening one
- * needs the pinned revision, the briefing and the retry budget, all of which
- * are the scheduler's; what a runner adds is the placement. So the predicate
- * reads `placement = 'Pool'` and an attempt no runner holds yet, and it rebinds
- * `capability_secret_digest` to the bearer the assignment carries — the secret
- * the scheduler minted went to an in-cluster pod that was never launched, and
- * an attempt whose bearer nobody holds is an attempt nothing can report. The
- * attempt waited with no lease, and the claim leases it and stamps
- * `claimed_at`, which is how a reader that may not read `pool` tells a claimed
- * attempt from a waiting one. The claim and every call that holds and settles
- * it are a personal runner's, in `./personalExecutions.ts`.
- *
- * AN ATTEMPT A CLAIM HANDS OUT IS ONE THE SITE ADMITTED. A claim sees an
- * attempt only once its invocation is recorded, and the scheduler records one
- * only after `schedulerPrepare` resolved the execution's profile, which refuses
- * a pinned image for an agent chuggy's runtime does not provide as
- * `ExecutionPolicyDenied`.
- */
 import { sql } from "@ts-safeql/sql-tag";
 import { createHash } from "node:crypto";
 import type pg from "pg";
@@ -56,12 +31,10 @@ import {
 } from "./personalExecutions.ts";
 import { postgresTransaction } from "./pool.ts";
 
-/** The digest one attempt bearer is stored as, which is the only secret this module handles. */
 function workerPoolDigest(bearer: string): string {
   return createHash("sha256").update(bearer, "utf8").digest("hex");
 }
 
-/** The runner a row keeps, which its constraints keep whole or absent. */
 export function workerPoolRunnerKept(row: {
   readonly runner_package: string | null;
   readonly runner_version: string | null;
@@ -73,12 +46,10 @@ export function workerPoolRunnerKept(row: {
       };
 }
 
-/** A memory ceiling as its row keeps it, a count the poll's header bounded to what a number holds exactly, or none where no poll named one. */
 function workerPoolCeilingRead(kept: string | null): number | undefined {
   return kept === null ? undefined : Number(kept);
 }
 
-/** What a chat host's newest poll named, on its row under its current registration, written only where it differs from what is kept. */
 async function postgresChatHostNamed(
   pool: pg.Pool,
   identity: ChatHostIdentity,
@@ -104,16 +75,6 @@ async function postgresChatHostNamed(
           ${credentialsNamed}::jsonb,${hosted}::text[],${ticketWakes}::text)`);
 }
 
-/**
- * The runner, capabilities and memory ceiling each caller's newest poll named,
- * whether a personal runner's advertises its agents, and the credentials it
- * named, on its own row and under its current
- * registration, written as one statement and only where it differs from what
- * is kept, so a poll that names what it named before writes nothing;
- * capabilities or a ceiling named as none keep what is recorded, and
- * credentials, or a chat host's session capabilities or ticket wakes, named as
- * none clear what is.
- */
 export function postgresWorkerPoolRunners(pool: pg.Pool): WorkerPoolRunners {
   return {
     named: async (
@@ -168,10 +129,6 @@ export function postgresWorkerPoolRunners(pool: pg.Pool): WorkerPoolRunners {
   };
 }
 
-/**
- * A member's personal runners in the project's tenant over a scheduler-role
- * pool, each with every project its owner's allowlist names.
- */
 export function postgresWorkerPoolRoster(pool: pg.Pool): WorkerPoolRoster {
   return {
     personal: async (partition, owner) => {
@@ -201,7 +158,6 @@ export function postgresWorkerPoolRoster(pool: pg.Pool): WorkerPoolRoster {
   };
 }
 
-/** A claim's terms, each a positive whole number and its room a whole number, checked before anything is locked. */
 function workerPoolClaimTermsChecked(terms: WorkerPoolClaimTerms): void {
   if (!Number.isSafeInteger(terms.leaseSecs) || terms.leaseSecs < 1)
     throw new RangeError("invalid worker pool lease");
@@ -221,7 +177,6 @@ function workerPoolClaimTermsChecked(terms: WorkerPoolClaimTerms): void {
     throw new RangeError("invalid worker pool jobs left");
 }
 
-/** A chat host's execution holds, which are none: it never claims an execution, so whatever it names as one is not its own. */
 const chatHostExecutionHolds: WorkerPoolExecutionHolds<ChatHostIdentity> = {
   renew: () => Promise.resolve(false),
   refuse: () => Promise.resolve(false),
@@ -230,7 +185,6 @@ const chatHostExecutionHolds: WorkerPoolExecutionHolds<ChatHostIdentity> = {
   heldImages: () => Promise.resolve([]),
 };
 
-/** The execution holds of whichever side `identity` holds through. */
 function executionHoldsRouted<Answer>(
   identity: PoolPlaneIdentity,
   sides: {
@@ -250,7 +204,6 @@ function executionHoldsRouted<Answer>(
   }
 }
 
-/** Each holding call of a runner or a chat host, routed to the side the caller holds through. */
 function postgresExecutionHoldsRouted(
   pool: pg.Pool,
 ): WorkerPoolExecutionHolds<PoolPlaneIdentity> {
@@ -282,7 +235,6 @@ function postgresExecutionHoldsRouted(
   };
 }
 
-/** Each of `credentials` that is paused for the account a caller's work spends, which is its owner's. */
 async function workerPoolCredentialPauses(
   pool: pg.Pool,
   identity: PoolPlaneIdentity,
@@ -292,11 +244,6 @@ async function workerPoolCredentialPauses(
   return workerPoolCredentialPausesOf(pool, identity.owner, credentials);
 }
 
-/**
- * Each of `credentials` that is paused for `account` now, by agent and name,
- * and when that pause ends, in whole Unix seconds rounded up so a runner told
- * it is never early.
- */
 async function workerPoolCredentialPausesOf(
   pool: pg.Pool,
   account: Principal,
@@ -317,7 +264,6 @@ async function workerPoolCredentialPausesOf(
   return found.rows.map(workerPoolCredentialPauseRow);
 }
 
-/** The pause one row of `workerPoolCredentialPausesOf` names. */
 function workerPoolCredentialPauseRow(row: {
   readonly agent: string | null;
   readonly credential: string | null;
@@ -339,7 +285,6 @@ function workerPoolCredentialPauseRow(row: {
   };
 }
 
-/** Every caller's assignments behind one port, each holding call routed by who is asking. */
 export function postgresWorkerPoolAssignments(
   pool: pg.Pool,
 ): WorkerPoolAssignments {

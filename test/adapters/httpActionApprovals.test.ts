@@ -1,9 +1,3 @@
-/**
- * The approvals route over a double of its service: what of a request reaches
- * the service, and what each of its answers is sent as. It reads no bearer of
- * the server's own, so the authentication hook is never asked.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -20,7 +14,6 @@ import { actionApprovalsApp } from "./actionReportFixtures.ts";
 const commit = "c".repeat(40);
 const approvalsPath = `/api/v1/tenants/acme/projects/atlas/actions/build/approvals/${commit}`;
 
-/** The app with the approvals route over a service answering as told, every request it was asked and every other port reached recorded. */
 function approvalsApp(
   calls: string[],
   asked: ActionApprovalsRequest[],

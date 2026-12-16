@@ -1,9 +1,3 @@
-/**
- * Where a person stands on a site described by the shared model, read as the
- * setup program reads it: the reads go through ports that answer from the
- * model, so a case states a site and gets the standing the program would.
- */
-
 import type { ApiPorts } from "../app/core/apiRequest.ts";
 import { setupAnswersNone } from "../app/core/setupArguments.ts";
 import type { SetupAnswers } from "../app/core/setupArguments.ts";
@@ -25,21 +19,14 @@ export const stoodSite = "https://chuggy.example";
 
 export interface Asking {
   readonly answers?: Partial<SetupAnswers>;
-  /** The address the folder's `origin` names, where the folder has one. */
   readonly remote?: string;
-  /** Every request sent, as its method and its path with its query. */
   readonly sent?: string[];
-  /** What stands between the run and the site's answers, where a case answers a read its own way. */
   readonly through?: (ports: ApiPorts) => ApiPorts;
-  /** Whether the agent's configuration here names chuggy's server for the project, which it does unless a case says not. */
   readonly named?: boolean;
-  /** How Claude Code here has chuggy's plugin, which is on unless a case says otherwise. */
   readonly plugin?: SetupPluginHere;
-  /** What the merge offer turns on beyond the reads, which is a history git could not read unless a case says otherwise. */
   readonly merge?: SetupMergeSeen;
 }
 
-/** Ports that answer from `site` by path, as the ports a session is opened with are asked, and fail whatever it has no answer for. */
 export function sitePorts(site: SetupSite, sent: string[] = []): ApiPorts {
   return {
     fetch: (target, init) => {
@@ -87,7 +74,6 @@ export async function stood(
   );
 }
 
-/** The next thing for a site, as a run given `asking` would name it. */
 export async function nextOf(
   site: SetupSite,
   asking: Asking = {},

@@ -1,26 +1,3 @@
-/**
- * The whole console over a fake network: the real route tree, shell, query
- * defaults and stream, mounted as `main.tsx` mounts them, with the ports that
- * reach the network answered by one site a suite drives on a fake clock.
- *
- * EVERY READ IS ANSWERED FROM A FIXTURE AND PARSED BY ITS ROUTE'S SCHEMA as
- * it is sent, and a fixture that has drifted from the contract is remembered
- * by its address and why, so a suite fails on it by name rather than drawing
- * an unreadable panel nobody looks at. A read the table has no route for is
- * answered not found and remembered, so a suite can say every read a screen
- * made was one it answered.
- *
- * THE SITE IS UP OR DOWN, AND ONE ROUTE MAY FAIL ALONE. Down answers every
- * read and every stream open `503`, as a deploy does; a failing route answers
- * a fault until it heals. The stream is `streamDouble.ts`'s, answered by what
- * the site is at each open, and the site sends a heartbeat down it on the
- * server's cadence, so a connection is cut only when a case cuts it.
- *
- * REACT'S ACCOUNT OF A STATE SET DURING ANOTHER COMPONENT'S RENDER IS
- * REMEMBERED as a drifted fixture is, because React says it once and only on
- * the console, where a suite that passes is never read.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import type { RouterHistory } from "@tanstack/react-router";
@@ -172,13 +149,10 @@ import { ConsoleStoreProvided } from "./consoleStoreProvided.tsx";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import { executionPlacementBody } from "./workRunnerFixture.ts";
 
-/** The one project every screen of the site is in. */
 export const consolePartition = creationPartition;
 
-/** The repository the project has bound, which its own page is addressed by. */
 export const consoleRepository = "https://forge.test/kasofsk/chuggy";
 
-/** The one epic the project holds, with the ticket the site holds in it. */
 const consoleEpic = {
   number: 7,
   revision: 1,
@@ -202,7 +176,6 @@ const consoleEpic = {
   waitingOnOutside: [],
 } as const;
 
-/** The tenant's forge installations, each account named as the id it is. */
 const consoleInstallations = {
   ...forgeInstallationsFixture,
   installations: forgeInstallationsFixture.installations.map(
@@ -213,8 +186,6 @@ const consoleInstallations = {
   ),
 };
 
-/** What each parameter a route declares is filled with, so a route is
- * visited at an address its fixtures answer. */
 export const consoleRouteParameters: Readonly<Record<string, string>> = {
   tenant: consolePartition.tenant,
   project: consolePartition.project,
@@ -225,7 +196,6 @@ export const consoleRouteParameters: Readonly<Record<string, string>> = {
   epic: String(consoleEpic.number),
 };
 
-/** The one entry the inbox holds, which offers no answer. */
 export const consoleInboxTicket = 42;
 
 const consoleInbox: InboxResponse = {
@@ -243,8 +213,6 @@ const consoleInbox: InboxResponse = {
   more: false,
 };
 
-/** One read the site answers: the paths it is asked on, the schema the
- * console parses it with, and the fixture it is answered with. */
 interface ConsoleRead {
   readonly path: RegExp;
   readonly schema: z.ZodType;
@@ -256,12 +224,10 @@ const projectPath = `${tenantPath}/projects/${consolePartition.project}`;
 const accessTenantPath = `/access/v1/tenants/${consolePartition.tenant}`;
 const ticketPath = `${projectPath}/tickets/`;
 
-/** The ticket a path under `/tickets/` names. */
 function consoleTicketOf(url: URL): number {
   return Number(url.pathname.slice(ticketPath.length).split("/")[0]);
 }
 
-/** The paths `path` begins, with `rest` the pattern of what follows it. */
 function consoleReadUnder(path: string, rest: string): RegExp {
   return new RegExp(
     `^${path.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}${rest}$`,
@@ -757,44 +723,23 @@ const consoleReads: readonly ConsoleRead[] = [
 ];
 
 export interface ConsoleSite extends ConsoleNetwork {
-  /** Down answers every read and every open `503`, as a deploy does. */
   up: boolean;
-  /** A route that answers a fault until it is cleared. */
   failing: RegExp | undefined;
-  /** Every read the console sent, by its path and query. */
   readonly reads: string[];
-  /** Every request the table had no route for. */
   readonly unrouted: string[];
-  /** Every fixture its route's schema refused, with why. */
   readonly drifted: string[];
-  /** Every string a read answered with but the codes its schema fixes: the
-   * data a screen may draw. */
   readonly served: string[];
-  /** Every component whose state was set while a different one rendered,
-   * with the one rendering. */
   readonly updatesInRender: string[];
-  /** Every open that asked for no replay after the stream had handed over a
-   * frame with an id, by the newest id it had handed over: what the gap held
-   * is lost to that console. */
   readonly cursorsDropped: number[];
   readonly stream: StreamServer;
-  /** When the stream last stopped carrying, by the site's own account: a
-   * connection it closed, cut or refused, and nothing once one carries. */
   readonly carryingLostAtMs: () => number | undefined;
-  /** A change frame logged under the next id, sent down the connection that
-   * carries and replayed to an open that asks from before it. */
   readonly emit: (event: string, data: unknown) => void;
-  /** The connection that is open closed, as the server does at an open's age. */
   readonly close: () => void;
-  /** The connection that is open reset, as a network that drops it does. */
   readonly cut: () => void;
 }
 
-/** What a deploy answers with: busy, for a few seconds. */
 const consoleSiteBusySeconds = "5";
 
-/** How long every answer takes on the fake clock, so a reopen has a moment
- * in which the console is between connections, as it has on a network. */
 const consoleSiteLatencyMs = 50;
 
 function consoleSiteLate<T>(answered: () => T | Promise<T>): Promise<T> {
@@ -805,8 +750,6 @@ function consoleSiteLate<T>(answered: () => T | Promise<T>): Promise<T> {
   });
 }
 
-/** Every string a schema fixes, as an enumerated or constant value: a code,
- * which a screen draws through its label and never as it is. */
 function consoleSiteCodes(schema: z.ZodType): ReadonlySet<string> {
   const codes = new Set<string>();
   const walked = (node: unknown): void => {
@@ -828,7 +771,6 @@ function consoleSiteCodes(schema: z.ZodType): ReadonlySet<string> {
   return codes;
 }
 
-/** Every string in a body its schema answered with, but the codes it fixes. */
 export function consoleSiteServedOf(
   schema: z.ZodType,
   body: unknown,
@@ -879,24 +821,18 @@ function consoleSiteAnswered(
   return consoleSiteRead(site, url);
 }
 
-/** One change frame the site has logged. */
 interface ConsoleSiteLogged {
   readonly id: number;
   readonly chunk: string;
 }
 
-/** What the site's stream holds across its opens. */
 interface ConsoleSiteStream {
   readonly logged: ConsoleSiteLogged[];
   nextId: number;
-  /** The newest id handed over on a connection, where any was. */
   deliveredId: number | undefined;
-  /** Since when no connection has carried, as `carryingLostAtMs` says. */
   lostAtMs: number | undefined;
 }
 
-/** What one open is answered with after `ready` and `source`: the log after
- * the id it asks from, and nothing where it asks from nowhere. */
 function consoleSiteReplayed(
   held: ConsoleSiteStream,
   site: ConsoleSite,
@@ -914,11 +850,6 @@ function consoleSiteReplayed(
   return replayed.map((logged) => logged.chunk);
 }
 
-/**
- * The site at its start: up, every route answering, and a stream that opens
- * live. A heartbeat goes down whatever connection is open on the server's
- * cadence, on the clock the suite fakes.
- */
 export function consoleSiteOpened(): ConsoleSite {
   const held: ConsoleSiteStream = {
     logged: [],
@@ -983,8 +914,6 @@ export function consoleSiteOpened(): ConsoleSite {
   return site;
 }
 
-/** A signed-in session whose token is renewed every `renewEveryMs`, by the
- * console's own timer, and each renewal is a new generation and bearer. */
 export interface ConsoleSession {
   readonly holder: SessionHolder;
   readonly renewals: () => number;
@@ -1028,8 +957,6 @@ export function consoleSession(renewEveryMs?: number): ConsoleSession {
   return { holder, renewals: () => generation - 1 };
 }
 
-/** What `App` draws once signed in, with the router handed in rather than
- * the browser's, and the renewal timer `App` runs. */
 function ConsoleSignedIn(props: {
   readonly history: RouterHistory;
   readonly client: QueryClient;
@@ -1045,8 +972,6 @@ function ConsoleSignedIn(props: {
   );
 }
 
-/** The browser the console is mounted in: a desk-wide viewport that lays
- * nothing out, scrolls nothing and observes nothing. */
 function consoleBrowserStubbed(): void {
   resizeObserverStubbed();
   elementScrollToStubbed();
@@ -1058,12 +983,8 @@ function consoleBrowserStubbed(): void {
   Element.prototype.releasePointerCapture = () => undefined;
 }
 
-/** What React logs, in its own words, for a state set while a different
- * component renders. */
 const consoleUpdateInRenderSaid = "while rendering a different component";
 
-/** React's log heard, and each state it says was set during another
- * component's render remembered on the site, the log still passed on. */
 function consoleUpdatesInRenderHeard(site: ConsoleSite): void {
   const logged = console.error.bind(console);
   vi.spyOn(console, "error").mockImplementation((...said: unknown[]) => {
@@ -1079,18 +1000,12 @@ function consoleUpdatesInRenderHeard(site: ConsoleSite): void {
   });
 }
 
-/** What every case over the site ends by holding: every read was one the site
- * has a route and a true fixture for, and no state was set during another
- * component's render. */
 export function consoleSiteClean(site: ConsoleSite): void {
   expect(site.unrouted, "reads with no route").toEqual([]);
   expect(site.drifted, "fixtures the contract refuses").toEqual([]);
   expect(site.updatesInRender, "states set in another's render").toEqual([]);
 }
 
-/** A site made for each case of a file, on a fake clock and in a browser
- * stubbed as the console needs, and taken away after it; `made` is told each
- * one. The file's own `vi.mock` of `ports.ts` is what reaches it. */
 export function consoleSiteEachCase(made: (site: ConsoleSite) => void): void {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -1110,11 +1025,6 @@ export function consoleSiteEachCase(made: (site: ConsoleSite) => void): void {
   });
 }
 
-/** The console mounted at `path` over the site, as `main.tsx` mounts it —
- * under `StrictMode` unless `strict` is false, which mounts the tree once as a
- * production build does, so a case can count what one mount reads — on a
- * history at `path`, or the one a case hands in to move through itself, and in
- * the base language unless a case names another wording. */
 export function consoleMounted(
   path: string,
   session: ConsoleSession = consoleSession(),
@@ -1136,8 +1046,6 @@ export function consoleMounted(
   renderCopied(strict ? <StrictMode>{tree}</StrictMode> : tree, { wording });
 }
 
-/** The fake clock moved on by `ms`, every timer and read it releases run and
- * drawn. */
 export async function consoleAdvanced(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);

@@ -1,9 +1,3 @@
-/**
- * A tenant's display name changed over an authority held in memory: who may
- * change it, what a caller the tenant's list does not answer is told, and a
- * plane with no store.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -20,7 +14,6 @@ import {
 
 const acme = asTenantId("acme");
 
-/** An authority where ada administers acme and mo may only manage who grants its roles. */
 async function given() {
   const memory = accessMemory();
   await memory.grants.write(

@@ -1,22 +1,3 @@
-/**
- * The live stream, wired to the query cache.
- *
- * A change frame is written into the cache under the key its kind and resource
- * name, and lists take the same representation through registrations this
- * provider holds — folded in where the frame carries the entry, read again
- * where it only says the entry is stale. The stream is reopened when the
- * partition changes and when the session's token generation does, because both
- * make the connection in flight the wrong one.
- *
- * ONE GRACE IS READ ON BOTH SIDES OF A STREAM THAT STOPS CARRYING: the banner
- * draws nothing and the fallback reads nothing until it has not carried for
- * `streamGraceMs`, so a reopen the server asked for is seen by neither.
- *
- * THE WIRING AND THE STATUS ARE TWO CONTEXTS. Every list holder reads the
- * wiring, which never changes under a partition, so a frame or a status that
- * changes draws only what reads the status.
- */
-
 import { hashKey, useQueryClient } from "@tanstack/react-query";
 import type { Query, QueryClient } from "@tanstack/react-query";
 import {
@@ -66,24 +47,17 @@ import { useConsoleDispatch } from "./store.ts";
 export const projectListFoldsMax = 32;
 export const streamGraceMs = 10_000;
 
-/**
- * One mounted list, with its entry's type erased because the registry holds
- * every kind at once. The refresh is reached through a call rather than held,
- * so a rerendered screen's own closures are the ones a frame runs.
- */
 interface ProjectListRegistration {
   readonly kind: ProjectChangeKind;
   readonly key: ProjectQueryKey;
   readonly refresh: () => ProjectListRefresh<unknown>;
 }
 
-/** What a partition's stream is reached through, constant under it. */
 interface ProjectStreamWiring {
   readonly ports: StreamPorts;
   readonly folds: Set<ProjectListRegistration>;
 }
 
-/** What a partition's stream is saying, and whether the grace has run out. */
 interface ProjectStreamSaying {
   readonly status: ProjectStreamStatus;
   readonly lapsed: boolean;
@@ -105,13 +79,6 @@ const ProjectStreamSayingContext = createContext<
   ProjectStreamSaying | undefined
 >(undefined);
 
-/**
- * THE REREAD KEEPS `cancelRefetch`'S DEFAULT, which restarts the read in
- * flight. Joining it instead issues no request and clears the invalidation on
- * settling, so a frame arriving mid-read is swallowed and the entry keeps an
- * answer the server gave before that frame's change existed
- * (kasofsk/chuggy#443 carries what restarting costs).
- */
 function applyListRefresh(
   client: QueryClient,
   registered: ProjectListRegistration,
@@ -151,8 +118,6 @@ function applyListRefresh(
   }
 }
 
-/** What an arrival does to its key, whether a frame or a screen's own
- * confirmation brought it. */
 export function applyResourceArrival(
   client: QueryClient,
   key: ProjectQueryKey,
@@ -170,9 +135,6 @@ export function applyResourceArrival(
   }
 }
 
-/** A frame reaches each list once, however many components draw it: every
- * registration under one key reads the same entry, and a second reread would
- * restart the first. */
 function applyCommand(
   client: QueryClient,
   folds: ReadonlySet<ProjectListRegistration>,
@@ -227,13 +189,6 @@ function useStreamConnection(
     useState<ProjectStreamStatus>(streamStatusInitial);
   const { tenant, project } = partition;
 
-  /**
-   * What this console has learnt about this partition's stream, which outlives
-   * any one run of it: a token renewal replaces the run under a reader who has
-   * gone nowhere, and the next run replays from its cursor and knows it is not
-   * a first open. A different project is a first open of its own, and this
-   * effect is declared before the one below so the forgetting happens first.
-   */
   const held = useRef<ProjectStreamHeld>(projectStreamHeldInitial());
   useEffect(() => {
     held.current = projectStreamHeldInitial();
@@ -268,11 +223,6 @@ function useStreamConnection(
   return status;
 }
 
-/**
- * Whether the stream has not carried for the grace. `projectStreamCarrying` is
- * false through `Opening` and `Waiting` alike, so this stays constant across a
- * whole reopen ladder rather than restarting its wait at every rung.
- */
 function useStreamLapsed(
   partition: PartitionIdentity,
   carrying: boolean,
@@ -296,7 +246,6 @@ function useStreamLapsed(
   return lapsed;
 }
 
-/** What one tick's reads came to: failed where every query it read failed. */
 function streamFallbackTick(queries: readonly Query[]): ProjectFallbackTick {
   return queries.length > 0 &&
     queries.every((query) => query.state.status === "error")
@@ -304,7 +253,6 @@ function streamFallbackTick(queries: readonly Query[]): ProjectFallbackTick {
     : "Read";
 }
 
-/** The bounded stand-in for a stream that has not carried for the grace. */
 function useStreamFallback(
   partition: PartitionIdentity,
   lapsed: boolean,
@@ -336,10 +284,6 @@ function useStreamFallback(
   return exhausted;
 }
 
-/**
- * A stream that carries again after a gap has replayed what the gap held, so
- * what is healthy is left alone and only what failed in the gap is read again.
- */
 function useStreamRecovered(
   partition: PartitionIdentity,
   carrying: boolean,
@@ -361,7 +305,6 @@ function useStreamRecovered(
   }, [client, carrying, tenant, project]);
 }
 
-/** The one transport and bearer a stream is opened through. */
 function useStreamPortsMade(
   transport: StreamPorts["fetch"] | undefined,
 ): StreamPorts {
@@ -379,7 +322,6 @@ function useStreamPortsMade(
   );
 }
 
-/** The transport is a parameter so a suite can drive the provider with a double. */
 export function ProjectStreamProvider(props: {
   readonly partition: PartitionIdentity;
   readonly transport?: StreamPorts["fetch"];
@@ -420,31 +362,23 @@ export function useProjectStreamStatus(): ProjectStreamStatus {
   return useProjectStreamSaying().status;
 }
 
-/** Whether the partition's stream holds a position, which no stream does where
- * there is no provider to hold one. */
 export function useProjectStreamHolding(): boolean {
   const saying = useContext(ProjectStreamSayingContext);
   return saying !== undefined && projectStreamHolding(saying.status);
 }
 
-/** `useProjectStreamHolding`, heard only where `asked`, so a screen that does
- * not ask is not drawn again whenever the stream's status moves. */
 export function useProjectStreamHoldingAsked(asked: boolean): boolean {
   if (!asked) return false;
   const saying = use(ProjectStreamSayingContext);
   return saying !== undefined && projectStreamHolding(saying.status);
 }
 
-/** Whether the stream has not carried for the grace. */
 export function useProjectStreamLapsed(): boolean {
   return useProjectStreamSaying().lapsed;
 }
 
 const StreamPortsContext = createContext<StreamPorts | undefined>(undefined);
 
-/** What a stream is opened through on a screen outside every project, which
- * holds no project's stream to take them from. The transport is a parameter
- * so a suite can drive the provider with a double. */
 export function StreamPortsProvider(props: {
   readonly transport?: StreamPorts["fetch"];
   readonly children: ReactNode;
@@ -457,8 +391,6 @@ export function StreamPortsProvider(props: {
   );
 }
 
-/** What a stream beside the project's own is opened through, so every stream
- * this console holds reaches the network by one transport and one bearer. */
 export function useStreamPorts(): StreamPorts {
   const project = useContext(ProjectStreamContext);
   const outside = useContext(StreamPortsContext);
@@ -472,7 +404,6 @@ export function useProjectFallbackExhausted(): boolean {
   return useProjectStreamSaying().fallbackExhausted;
 }
 
-/** A list's own refresh, over an entry whose type the registry has erased. */
 function projectListRefreshErased<T>(
   current: ProjectListRefresh<T>,
 ): ProjectListRefresh<unknown> {
@@ -502,16 +433,6 @@ function projectListRefreshErased<T>(
   }
 }
 
-/**
- * A list's refresh, and one for each kind alongside it, registered for as
- * long as the screen is mounted — past the registration budget too, with the
- * overrun logged, because the budget only makes a leak visible and a screen
- * that stopped drawing would be worse; a read that is no list registers
- * nothing, and needs no stream to read under.
- * `usePanelState` is the caller that matters: this is exported for the suite
- * that drives the registry with no panel under it, and a registration with no
- * query beneath it refreshes nothing.
- */
 export function useProjectListRefresh<T>(
   list: ProjectList<T> | undefined,
 ): void {
@@ -559,8 +480,6 @@ export function useProjectListRefresh<T>(
   }, [folds, kind, named, alongside]);
 }
 
-/** A refresh the screen holds now, and one that leaves the entry as it is
- * where the screen no longer holds one for that kind. */
 function projectListRefreshHeld<T>(
   refresh: ProjectListRefresh<T> | undefined,
 ): ProjectListRefresh<unknown> {

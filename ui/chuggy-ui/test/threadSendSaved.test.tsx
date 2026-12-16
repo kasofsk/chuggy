@@ -1,9 +1,3 @@
-/**
- * A project thread's press saves the draft a form beside it holds edits of
- * before it sends, and sends nothing, keeping what was typed, where that save
- * is refused. A member's own chat asks for no save.
- */
-
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -30,9 +24,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Every write the page sent, as its method and the end of its address, in
- * the order it sent them; a revision is answered as the draft refuses or
- * takes it. */
 function writesServed(revision: "Taken" | "Refused"): string[] {
   const writes: string[] = [];
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
@@ -57,7 +48,6 @@ function writesServed(revision: "Taken" | "Refused"): string[] {
   return writes;
 }
 
-/** A form holding edits of draft 12, beside the composer the hook makes. */
 function FormBeside(): null {
   useDraftSaveOffered({
     ports: useApiPorts(),

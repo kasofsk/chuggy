@@ -1,25 +1,3 @@
-/**
- * Who holds each authority of the site, a tenant or a project, listed to a
- * caller the authority says may manage that level's.
- *
- * EVERY NAME AN ANSWER CARRIES PASSES THROUGH ONE RECORD. An authority is
- * asked as the relation its level's record names, and a subject set is a group
- * only where it is the set `accessGroupSubject` makes of that group where the
- * list is asked, which is also the set a holder would be written as. A set no
- * group is, and a principal derived under another issuer, is counted as
- * unnamed rather than dropped. On the site's list the administrators of a
- * tenant are named by the tenant instead.
- *
- * A GROUP IS NAMED WHETHER OR NOT THE MODEL DECLARES IT THERE. Keto stores any
- * tuple, so a holder written by hand that a roster can name is shown, and one
- * it cannot is counted.
- *
- * EACH AUTHORITY IS READ AS ITS OWN RELATION, under one budget per answer as a
- * people list is, so no other tuple on the object takes a holder's place. A
- * holder stored in several rows is answered once, and who a person is is asked
- * of the directory once per answer.
- */
-
 import {
   accessProjectAuthorities,
   accessProjectGroups,
@@ -75,7 +53,6 @@ export interface AccessAuthoritiesPorts {
   readonly directory?: AccessDirectory | undefined;
 }
 
-/** The issuer every subject is derived under, and what one answer may read. */
 export interface AccessAuthoritiesSettings {
   readonly issuer: string;
   readonly bounds: AccessPlaneBounds;
@@ -95,7 +72,6 @@ export interface AccessAuthorities {
   ): Promise<AccessProjectAuthorities | undefined>;
 }
 
-/** The relation each of the site's authorities is. */
 export const accessSiteAuthorityRelations: Readonly<
   Record<AccessSiteAuthority, SiteAuthorityRelation>
 > = {
@@ -104,7 +80,6 @@ export const accessSiteAuthorityRelations: Readonly<
   AuthorityManagers: "authority_managers",
 };
 
-/** The relation each of a tenant's authorities is. */
 export const accessTenantAuthorityRelations: Readonly<
   Record<AccessTenantAuthority, TenantAuthorityRelation>
 > = {
@@ -116,7 +91,6 @@ export const accessTenantAuthorityRelations: Readonly<
   AuthorityManagers: "authority_managers",
 };
 
-/** The relation each of a project's authorities is. */
 export const accessProjectAuthorityRelations: Readonly<
   Record<AccessProjectAuthority, ProjectAuthorityRelation>
 > = {
@@ -127,7 +101,6 @@ export const accessProjectAuthorityRelations: Readonly<
   AuthorityManagers: "authority_managers",
 };
 
-/** The role each group holds, and the namespace of the object it holds it on. */
 export const accessGroupHolders: Readonly<
   Record<
     AccessGroup,
@@ -150,7 +123,6 @@ export const accessGroupHolders: Readonly<
   },
 };
 
-/** Where a list is asked: the object of each namespace its groups are named on. */
 export type AccessAuthorityPlace = Readonly<Record<string, string>>;
 
 type AccessSetSubject = Extract<
@@ -158,7 +130,6 @@ type AccessSetSubject = Extract<
   { readonly subject: "Set" }
 >;
 
-/** The holder `group` is written as where `place` names its namespace's object. */
 export function accessGroupHolder(
   place: AccessAuthorityPlace,
   group: AccessGroup,
@@ -170,7 +141,6 @@ export function accessGroupHolder(
   return { subject: "Holders", namespace, object, relation };
 }
 
-/** The subject set `group` is where `place` names its namespace's object. */
 export function accessGroupSubject(
   place: AccessAuthorityPlace,
   group: AccessGroup,
@@ -178,7 +148,6 @@ export function accessGroupSubject(
   return { ...accessGroupHolder(place, group), subject: "Set" };
 }
 
-/** One list's level: the object its authorities are relations of, its rosters and where its groups are named. */
 interface AccessAuthorityLevel<
   Authority extends string,
   Group extends AccessGroup,
@@ -191,7 +160,6 @@ interface AccessAuthorityLevel<
   readonly place: AccessAuthorityPlace;
 }
 
-/** Who holds one authority, each person named and each set no group is left to its level. */
 interface AccessAuthorityRead<
   Authority extends string,
   Group extends AccessGroup,
@@ -207,7 +175,6 @@ function accessSetKey(set: AccessSetSubject): string {
   return JSON.stringify([set.namespace, set.object, set.relation]);
 }
 
-/** Each distinct principal and each distinct subject set the tuples name. */
 export function accessAuthorityHolders(tuples: readonly AccessTuple[]): {
   readonly principals: readonly string[];
   readonly sets: ReadonlyMap<string, AccessSetSubject>;
@@ -220,7 +187,6 @@ export function accessAuthorityHolders(tuples: readonly AccessTuple[]): {
   return { principals: [...principals].sort(), sets };
 }
 
-/** The holders of one authority, named against `level`, before the directory is asked. */
 function accessAuthorityNamed<
   Authority extends string,
   Group extends AccessGroup,
@@ -251,7 +217,6 @@ function accessAuthorityNamed<
   };
 }
 
-/** The person `principal` is under `issuer`, the caller's marked, or nothing where it is derived under another issuer. */
 export function accessAuthorityPerson(
   issuer: string,
   caller: Principal,
@@ -263,7 +228,6 @@ export function accessAuthorityPerson(
     : { subject, mine: principal === caller };
 }
 
-/** Each list's people marked with who the directory says they are, asked once for every list. */
 export async function accessAuthorityPeopleAccounts(
   directory: AccessDirectory | undefined,
   lists: readonly (readonly AccessAuthorityPerson[])[],
@@ -281,7 +245,6 @@ export async function accessAuthorityPeopleAccounts(
   );
 }
 
-/** Who holds each of `level`'s authorities, in roster order, and whether a bound cut the answer. */
 async function accessAuthoritiesRead<
   Authority extends string,
   Group extends AccessGroup,
@@ -325,7 +288,6 @@ async function accessAuthoritiesRead<
   };
 }
 
-/** One authority's holders as a tenant's or a project's list answers them, every set no group is counted. */
 function accessAuthorityAnswered<
   Authority extends string,
   Group extends AccessGroup,
@@ -338,7 +300,6 @@ function accessAuthorityAnswered<
   };
 }
 
-/** The tenant whose administrators `set` is, or nothing where it is no tenant's administrators. */
 export function accessSiteHeldTenant(
   set: AccessSetSubject,
 ): TenantId | undefined {
@@ -454,7 +415,6 @@ async function accessProjectAuthoritiesRead(
   };
 }
 
-/** Whether `caller` is answered the site's list. */
 export async function accessSiteAuthoritiesListed(
   access: ProjectAccess,
   caller: Principal,
@@ -464,7 +424,6 @@ export async function accessSiteAuthoritiesListed(
   );
 }
 
-/** Whether `caller` is answered the tenant's list. */
 export async function accessTenantAuthoritiesListed(
   access: ProjectAccess,
   caller: Principal,
@@ -486,7 +445,6 @@ export async function accessTenantAuthoritiesListed(
   );
 }
 
-/** Whether `caller` is answered the project's list. */
 export function accessProjectAuthoritiesListed(
   access: ProjectAccess,
   caller: Principal,

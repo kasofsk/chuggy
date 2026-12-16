@@ -1,5 +1,3 @@
-/** Where a case's threads run, fixed rather than resolved, for the suites about what a route decides. */
-
 import type { PlacementRoute } from "../../src/contract/rosters.ts";
 import type {
   SessionRouteKind,
@@ -7,7 +5,6 @@ import type {
   SessionRunners,
 } from "../../src/interpreter/sessionPlacement.ts";
 
-/** Routes fixed per routed kind, and the runners a thread would run on. */
 export function sessionRoutesAt(
   routes: Partial<Record<SessionRouteKind, PlacementRoute>> = {},
   runners: SessionRunners = {
@@ -25,10 +22,6 @@ export function sessionRoutesAt(
   };
 }
 
-/**
- * Routes that answer `first` on the first read and alternate after, so a case
- * can tell the route a door checked from one it read again before stamping.
- */
 export function sessionRoutesFlipping(
   first: PlacementRoute,
   runners: SessionRunners,

@@ -1,11 +1,3 @@
-/**
- * A site that refuses the person until they agree to its policies: whichever
- * request of a run it refuses so, the run says the one stop that sends the
- * person to the site to agree, after what `runner` and `chat-host` had found
- * and done, sends nothing after it, and asks nothing of the agreement plane.
- * A 403 that carries another code, or none, is a refusal like any other.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -58,14 +50,12 @@ const ticket = [
   "Node",
 ];
 
-/** Every request of the API a run sent, by method and path, but those the access plane answers. */
 function apiSent(machine: SetupMachine): readonly string[] {
   return machine.sent
     .map((sent) => sent.replace(machineSite, ""))
     .filter((sent) => !sent.includes(" /access/v1/"));
 }
 
-/** Has the API refuse each request `from` picks, and every one after the first, as the person's agreement waited on; answers each it refused. */
 function refusing(
   machine: SetupMachine,
   from: (sent: string) => boolean,
@@ -80,7 +70,6 @@ function refusing(
   return refused;
 }
 
-/** The stop a run the site asked the person's agreement of ends on, naming `again` to run once they say they have agreed. */
 function unagreedLines(again: readonly string[]): readonly string[] {
   const command = setupCommandLine([
     "node",
@@ -99,12 +88,6 @@ function unagreedLines(again: readonly string[]): readonly string[] {
   ];
 }
 
-/**
- * That a run ended on the stop, and only it: after what it had found and
- * done where it is `runner` or `chat-host`, exiting 0, with the site's own
- * message nowhere, no step said, no project offered, one request refused and
- * none sent after it, and nothing asked of the agreement plane.
- */
 function heldTo(
   machine: SetupMachine,
   report: SetupReport,
@@ -151,7 +134,6 @@ test.each([
   },
 );
 
-/** A machine signed in to a site set up as far as `stage`, as each command's own suite meets it. */
 function signedIn(
   world: SetupSite,
   served = true,
@@ -177,7 +159,6 @@ test.each([
   },
 );
 
-/** A site whose first ticket's pull request stands unmerged on the bootstrap, and merges into an import. */
 function unmerged(): SetupSite {
   const site = setupSiteBootstrap(setupSiteAt("Landed"));
   site.projects[0]?.landings.set(1, [
@@ -191,7 +172,6 @@ function unmerged(): SetupSite {
   return site;
 }
 
-/** A site whose apps are both installed, granted the folder's repository or not. */
 function connected(granted: boolean): SetupSite {
   const site = setupSiteAt("Apps");
   site.grants.set(`${setupSiteAccount}-portal`, [setupSiteRepositoryAddress]);
@@ -202,7 +182,6 @@ function connected(granted: boolean): SetupSite {
   return site;
 }
 
-/** A machine whose folder is the checkout of the project's repository. */
 function inFolder(world: SetupSite): () => Promise<SetupMachine> {
   return async () => {
     const machine = await machineSignedIn(world);
@@ -212,7 +191,6 @@ function inFolder(world: SetupSite): () => Promise<SetupMachine> {
   };
 }
 
-/** A personal runner of the person's, live and not given the project, whose chats run on the cluster. */
 function serving(): SetupSite {
   const site = setupSiteAt("Configured");
   const [held] = site.projects;
@@ -221,7 +199,6 @@ function serving(): SetupSite {
   return site;
 }
 
-/** Each command that writes: how it is run, what it names again, the machine it writes on, and its writes. */
 const writing: readonly (readonly [
   string,
   readonly string[],
@@ -317,7 +294,6 @@ test.each(
   },
 );
 
-/** Each command that looks again while it waits, on a site it would wait on. */
 const waiting: readonly (readonly [string, () => Promise<SetupMachine>])[] = [
   ["bind", inFolder(connected(false))],
   ["merge", signedIn(unmerged())],

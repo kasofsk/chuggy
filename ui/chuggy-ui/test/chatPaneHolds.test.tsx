@@ -1,11 +1,3 @@
-/**
- * The thread the pane holds for a reader who picked none: decided by the
- * listing's first answer and held from then, so the box under it keeps what is
- * being typed while another of their threads moves or a listing read fails,
- * and moved on only once that thread closes. And the listing is read again on
- * a thread's frames.
- */
-
 import { fireEvent, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -41,16 +33,11 @@ const typed = "where does 41 stand";
 
 interface Pane extends StageDoors {
   readonly server: StreamServer;
-  /** The listing as the next read of it answers. */
   readonly entries: ThreadEntryResponse[];
-  /** Whether the next read of the listing fails. */
   readonly failing: { now: boolean };
-  /** How many times the listing has been read. */
   readonly listed: () => number;
 }
 
-/** The pane of a reader with two open threads of their own, `held` having
- * moved last. */
 async function paneOpened(): Promise<Pane> {
   const doors: StageDoors = { batches: [[]], sends: [], stops: [] };
   const entries = [
@@ -87,7 +74,6 @@ async function paneOpened(): Promise<Pane> {
 
 let frameId = 0;
 
-/** A `Session` frame for `session`, and the pane left to settle. */
 async function heard(pane: Pane, session: string): Promise<void> {
   frameId += 1;
   await turned(() => {
@@ -102,7 +88,6 @@ async function heard(pane: Pane, session: string): Promise<void> {
   await settled();
 }
 
-/** The held thread drawn, and its box typed in. */
 async function typedIn(): Promise<void> {
   expect(await screen.findByText("held")).toBeDefined();
   fireEvent.change(stageBox(), { target: { value: typed } });
@@ -111,7 +96,6 @@ async function typedIn(): Promise<void> {
   });
 }
 
-/** Enter pressed in the box, and the thread the message went to. */
 async function sentTo(pane: Pane): Promise<string | undefined> {
   await turned(() => {
     fireEvent.keyDown(stageBox(), { key: "Enter" });

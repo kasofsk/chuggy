@@ -1,30 +1,3 @@
-/**
- * The cases a worker pool's assignment guard is held to, restated from
- * `model/tests/runner_test.qnt` for a pool: every run there that exercises
- * `canAssign`, `placementOutcome`, `inventoryMatches`, `sizeFits`,
- * `agentOffered` or `policyAllows`, and
- * for each term those guards conjoin a case in which that term refuses the
- * assignment.
- *
- * ONE TABLE FOR EVERY STATEMENT OF THE GUARD. It is a module of its own rather
- * than part of `test/interpreter/runner.test.ts` so that any statement of the
- * guard — the decider, or the claim a pool makes against PostgreSQL — can be
- * driven over the same rows, and a term one of them drops is a case that
- * statement gets wrong.
- *
- * EVERY CASE NAMES THE TERMS IT MAKES FALSE, in the model's own words, so a
- * statement with no column for some term — the policy the registry does not
- * carry — can select the cases it can express rather than skip the table.
- *
- * AN EXECUTION'S AGENT IS CLAUDE unless a case names another or none, as an
- * execution's attempt runs one; no pool advertises its agents unless a case
- * says so.
- *
- * A CONTAINER MATCHES A CAPABILITY SUBSET VACUOUSLY, since it carries no
- * capabilities. So the table refuses a container to a pool that declares
- * nothing.
- */
-
 import {
   workerPoolDemandRouted,
   workerPoolPolicyRegistered,
@@ -42,10 +15,8 @@ import {
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
 
-/** One case: a pool, the poll it is making if any, an execution routed to pools, and what the model says of them. */
 export interface RunnerCase {
   readonly name: string;
-  /** The run of `model/tests/runner_test.qnt` this restates, where it restates one. */
   readonly model?: string;
   readonly falsifies: readonly string[];
   readonly placement: WorkerPoolPlacement;
@@ -56,10 +27,8 @@ export interface RunnerCase {
   readonly placementOutcome: WorkerPoolPlacementOutcome;
 }
 
-/** The assignment identity every case asks to bind. */
 export const runnerCaseAssignment = "assignment-one";
 
-/** Each term the model's guards conjoin, as `model/runner.qnt` writes it, qualified by its arm where it sits in one. */
 export const runnerTerm = {
   session: "s.sessions.keys().contains(rid)",
   launching: "e.status == Launching",
@@ -109,7 +78,6 @@ const container: ContainerExecutionRequirement = {
   image: `registry.invalid/worker@sha256:${"a".repeat(64)}`,
 };
 
-/** `owner`'s container, pinned the way every routed execution is. */
 const placement: WorkerPoolPlacement = {
   partition,
   status: "Launching",
@@ -121,7 +89,6 @@ const placement: WorkerPoolPlacement = {
   agent: "Claude",
 };
 
-/** `owner`'s pool, registered allowlisting the case's partition. */
 const pool: WorkerPoolRunner = {
   partition,
   pool: "pool-one",
@@ -145,7 +112,6 @@ const session: WorkerPoolSession = {
   heldMax: 1,
 };
 
-/** What every case is a variation on: the owner's pool polling with room, and the owner's container on a platform it declares. */
 const assignable: Omit<RunnerCase, "name"> = {
   falsifies: [],
   placement,
@@ -176,7 +142,6 @@ function demanding(demand: Partial<WorkerPoolDemand>): WorkerPoolPlacement {
   return { ...placement, demand: { ...placement.demand, ...demand } };
 }
 
-/** `owner`'s pool advertising `agents` as the ones it takes, beside its platform. */
 function advertising(agents: readonly string[]): WorkerPoolRunner {
   return {
     ...pool,
@@ -612,7 +577,6 @@ const refusedByInventory: readonly RunnerCase[] = [
   ),
 ];
 
-/** Every case, the assigned ones first. */
 export const runnerCases: readonly RunnerCase[] = [
   ...assigned,
   ...assignedByAgent,

@@ -1,14 +1,3 @@
-/**
- * The draw sets, which the golden replay does not reach and cannot.
- *
- * A replayer rebuilds the command the trace recorded and asks `decide`; it
- * never asks which commands the machine would have drawn, because the golden's
- * existence is that guarantee. So every one of these sets is unexercised by the
- * corpus, and the mutant they exist to catch — a set that drifted from the one
- * the machine draws from — is invisible to it. This suite is the whole of
- * their evidence.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -80,35 +69,28 @@ import {
 const config = modelInstance;
 const plan = defaultPlan(config);
 
-/** A ticket running its first cycle, behind the ids given. */
 function working(...deps: number[]): Ticket {
   const ticket = ticketOn(config, { dependencies: depsOf(...deps) });
   return { ...ticket, workCyclesStarted: 1, state: workState(ticket) };
 }
 
-/** A ticket parked at the work wall after its first cycle failed. */
 const parked: Ticket = { ...working(), state: workEscalatedState(working()) };
 
-/** A ticket running the finalizer its first cycle's judgement opened. */
 const finalizing: Ticket = ticketOn(config, {
   workCyclesStarted: 1,
   state: finalizationState(judgedInstance(1, 1, plan)),
 });
 
-/** A ticket that completed its first cycle. */
 const done: Ticket = ticketOn(config, { workCyclesStarted: 1, state: "Done" });
 
-/** The release rule `decide` takes a create under: well-formed, and inside the deployment's bounds. */
 const releasedTicketValid = (
   bounds: typeof config,
   definition: ReleasedTicket,
 ): boolean => commandTaken(bounds, { type: "CreateTicket", value: definition });
 
-/** An artifact mark, as a ticket that ran carries one. */
 const produced = (value: number) =>
   ({ type: "ProducedArtifact", value }) as const;
 
-/** A fleet under the sparse ids a release actually draws, which dense fixtures never build. */
 function sparseGraph(entries: readonly [number, Ticket][]): TicketGraph {
   return { tickets: new Map(entries.map(([at, t]) => [id(at), t])) };
 }
@@ -349,16 +331,13 @@ test("the refused draw is exactly the probes decide refuses", () => {
   );
 });
 
-/** A release of ticket one under the default plan, which each case below varies. */
 const releaseOfOne = releasedTicketOf(1, depsOf(), defaultPlan(config));
 
-/** The same release, carrying the plan given. */
 const stagedAs = (stages: readonly StageDefinition[]): ReleasedTicket => ({
   ...releaseOfOne,
   evaluationPlan: { stages },
 });
 
-/** One evaluator of the default plan, which a plan case repeats or rewrites. */
 const anEvaluator = evaluatorOf(1);
 
 test("a release draws every value it froze from a universe, and is refused outside one", () => {
@@ -377,14 +356,6 @@ test("a release draws every value it froze from a universe, and is refused outsi
   );
 });
 
-/**
- * The rest of the rule, conjunct by conjunct, because it is weighed nowhere
- * else: the released record is authored input, and a conjunct no case refutes
- * is one that could be deleted with every suite still green. The model's twin
- * refuses whole events, where the id and the dependency draw are dominated by
- * the guards in front of them; here the rule is a function, so nothing stands
- * in front of it.
- */
 test("every remaining conjunct of the release rule refuses on its own", () => {
   assert.ok(!releasedTicketValid(config, { ...releaseOfOne, id: 0 }));
   assert.ok(

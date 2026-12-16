@@ -1,9 +1,3 @@
-/**
- * The one function that applies a ticket's overrides to the configuration it
- * names: a field the override names replaces the configuration's whole, and a
- * field it does not name is the configuration's, down to a catalog workload's.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -291,11 +285,6 @@ test("an override naming an image keeps the catalog workload's route, and one na
   });
 });
 
-/**
- * A prompt override is text a ticket carries rather than a file an import
- * read, so no file's cap reaches it, and a configuration may now be longer
- * than one prompt may.
- */
 test("a prompt override longer than one prompt may be is refused, at any length a configuration may be", () => {
   const over = "p".repeat(configurationPromptTextCharsMax + 1);
   assert.ok(over.length < configurationCanonicalCharsMax);

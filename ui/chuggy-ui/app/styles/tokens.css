@@ -1,19 +1,3 @@
-/* Every value the console draws with, named once and defined for both themes
- * in the same line. Nothing outside this file states a raw colour or size, and
- * `.chug/tasks/check-console-sheets.sh` is what holds the rest of the console
- * to that.
- *
- * Breakpoints (a media query cannot read a custom property, so they are stated
- * here and used verbatim): 40em narrow, 60em two-column, 80em desk.
- *
- * The cascade order below is asserted over the stylesheet the build emits, by
- * `scripts/console-policy.ts`: the minifier drops a statement whenever the
- * order it emits the blocks in already satisfies it, so the order is a
- * property of the build and is read there. `properties` is Tailwind's, holding
- * the `@supports` fallback that sets its own `--tw-*` to `initial` on `*`; it
- * is ordered first because the utilities layer is what sets those, and above
- * them the fallback wins. */
-
 @layer properties, tokens, base, ui, page, utilities;
 
 @layer tokens {
@@ -21,33 +5,24 @@
     color-scheme: light dark;
     font-size: var(--text-root);
 
-    /* surfaces — levels, not shadows */
-    --surface-0: light-dark(#edf0ea, #0e1210); /* the page */
-    --surface-1: light-dark(#f7f8f5, #151a17); /* a panel */
-    --surface-2: light-dark(#e2e6de, #0a0d0b); /* inset: code */
-    --surface-inverse: light-dark(#151a17, #eef2ee); /* a filled control */
-    --bubble: light-dark(#dfe5da, #1b221d); /* the member's own message */
+    --surface-0: light-dark(#edf0ea, #0e1210);
+    --surface-1: light-dark(#f7f8f5, #151a17);
+    --surface-2: light-dark(#e2e6de, #0a0d0b);
+    --surface-inverse: light-dark(#151a17, #eef2ee);
+    --bubble: light-dark(#dfe5da, #1b221d);
 
-    /* ink */
-    --ink-1: light-dark(#151a17, #eef2ee); /* headings, values, figures */
-    --ink-2: light-dark(#2b332e, #c9d1cb); /* lines */
-    --ink-3: light-dark(#5b665f, #8a948c); /* keys, meta, retired */
+    --ink-1: light-dark(#151a17, #eef2ee);
+    --ink-2: light-dark(#2b332e, #c9d1cb);
+    --ink-3: light-dark(#5b665f, #8a948c);
     --ink-inverse: light-dark(#f7f8f5, #0e1210);
 
-    /* edges */
-    --edge: light-dark(#cdd4ca, #262d28); /* hairlines: panels, rows */
-    --edge-strong: light-dark(
-      #848c85,
-      #5f6761
-    ); /* a divider a reader must see */
-    --edge-control: light-dark(#6f7a72, #66716a); /* the border of a control */
+    --edge: light-dark(#cdd4ca, #262d28);
+    --edge-strong: light-dark(#848c85, #5f6761);
+    --edge-control: light-dark(#6f7a72, #66716a);
 
-    /* accent — the colour that says "this project", the inverse surface until a
-       theme sets it */
     --accent: light-dark(#151a17, #eef2ee);
     --ink-on-accent: light-dark(#f7f8f5, #0e1210);
 
-    /* tones — the machine's states, and nothing else */
     --tone-pass: light-dark(#27743f, #79c68f);
     --tone-fail: light-dark(#b3342c, #f08880);
     --tone-live: light-dark(#1b65a0, #74b7f0);
@@ -58,14 +33,11 @@
     --tone-retired: var(--ink-3);
     --tone-on-danger: light-dark(#ffffff, #0e1210);
 
-    /* syntax — the ticket editor's YAML, the only text the console colours by meaning */
     --syntax-key: light-dark(#3658c7, #93a9f2);
     --syntax-string: light-dark(#25664b, #6fbf95);
     --syntax-value: light-dark(#80489b, #c79ae0);
     --syntax-note: var(--ink-3);
 
-    /* the locomotive — the favicon's own pixels, one value in both schemes
-       because the mark is the same drawing on either page */
     --locomotive-ink: #1b1530;
     --locomotive-body: #e0413f;
     --locomotive-body-light: #ff8c86;
@@ -78,26 +50,19 @@
     --locomotive-lamp: #f5c542;
     --locomotive-lamp-shadow: #b8860b;
 
-    /* categories — the parts of an agent's context, told apart by hue alone;
-       slots and not the machine's tones, since none of them is a state */
-    --slot-1: light-dark(#6a4fd0, #a593f2); /* system prompt */
-    --slot-2: light-dark(#17936a, #58c79b); /* system tools */
-    --slot-3: light-dark(#d18d00, #f0bd4f); /* memory files */
-    --slot-4: light-dark(#d4578a, #f08fb4); /* skills */
-    --slot-5: light-dark(#2a6fd6, #6ea6f2); /* messages */
-    --slot-6: light-dark(#0b839e, #5cc2d8); /* MCP tools */
-    --slot-7: light-dark(#8a5a2b, #c99a6a); /* custom agents */
-    --slot-8: light-dark(#6b7280, #a3a9b3); /* a category no slot names */
-    --slot-subagent: light-dark(#d9581f, #f29a66); /* a subagent's own calls */
-    /* used, where nothing split it */
+    --slot-1: light-dark(#6a4fd0, #a593f2);
+    --slot-2: light-dark(#17936a, #58c79b);
+    --slot-3: light-dark(#d18d00, #f0bd4f);
+    --slot-4: light-dark(#d4578a, #f08fb4);
+    --slot-5: light-dark(#2a6fd6, #6ea6f2);
+    --slot-6: light-dark(#0b839e, #5cc2d8);
+    --slot-7: light-dark(#8a5a2b, #c99a6a);
+    --slot-8: light-dark(#6b7280, #a3a9b3);
+    --slot-subagent: light-dark(#d9581f, #f29a66);
     --slot-used: light-dark(#59625c, #8a948c);
-    /* the room left: a hairline halfway to the panel */
     --slot-free: color-mix(in srgb, var(--edge) 50%, var(--surface-1));
-    /* under the context's line */
     --slot-area: color-mix(in srgb, var(--slot-5) 14%, transparent);
 
-    /* a project's mark where it names no icon: its initial in the first ink
-       on a slot's hue at background strength, which its name picks */
     --mark-tint: 24%;
     --mark-tint-1: color-mix(
       in srgb,
@@ -130,7 +95,6 @@
       var(--surface-1)
     );
 
-    /* washes — a tone at background strength, for notices */
     --wash: 10%;
     --wash-pass: color-mix(
       in srgb,
@@ -168,12 +132,8 @@
       var(--tone-queued) var(--wash),
       var(--surface-1)
     );
-    /* fainter than a tone's, since an accent may be as dark or as light as the
-       inverse surface, and the faintest ink still reads on it */
     --wash-accent: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
 
-    /* fills — a tone as the ground under inverse ink, mixed with the page in
-       the dark theme so its edge is not harsh */
     --fill-dark: 78%;
     --fill-pass: light-dark(
       var(--tone-pass),
@@ -203,31 +163,22 @@
       var(--tone-parked),
       color-mix(in srgb, var(--tone-parked) var(--fill-dark), var(--surface-0))
     );
-    /* the faintest tone, so less of the page goes into it than into the
-       others' fills, for the inverse ink to read on it */
     --fill-retired: light-dark(
       var(--tone-retired),
       color-mix(in srgb, var(--tone-retired) 84%, var(--surface-0))
     );
 
-    /* the page dimmed behind a drawer, which is the one colour that is not a
-       level: it has to let the level under it through */
     --scrim: color-mix(in srgb, var(--surface-0) 70%, transparent);
 
-    /* focus — an outline, which forced colours keep where they drop a shadow */
     --focus: var(--ink-1);
     --focus-width: 2px;
-    --focus-offset: 2px; /* the gap between a control and its outline */
-    /* the outline drawn inside a box that would clip it */
+    --focus-offset: 2px;
     --focus-inset: calc(-1 * var(--focus-width));
 
-    /* forced colours — the system's own, for what a user's palette must keep */
-    --forced-ink: CanvasText; /* a mark whose presence is what it says */
-    --forced-current: Highlight; /* focus, and what is selected or current */
-    --forced-quiet: GrayText; /* a mark on what cannot be chosen */
+    --forced-ink: CanvasText;
+    --forced-current: Highlight;
+    --forced-quiet: GrayText;
 
-    /* type — the operator's own faces, because the policy admits no font; a
-       theme puts one of the three stacks under prose */
     --font-prose-system:
       system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
       sans-serif;
@@ -240,28 +191,25 @@
     --font-mono:
       ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo,
       Consolas, "Liberation Mono", monospace;
-    /* the root's size, which a theme's text-size step sets and every rem
-       scales with; a length in px does not */
     --text-root: 100%;
-    --mono-optical: 0.93em; /* mono set inside prose, matched by x-height */
-    --text-xs: 0.6875rem; /* meta, eyebrows, freshness */
-    --text-sm: 0.75rem; /* badges, table heads, notes */
-    --text-md: 0.875rem; /* body, rows, keys */
-    --text-lg: 1rem; /* a panel title that leads a region */
-    --text-xl: 1.25rem; /* the page title */
-    --text-2xl: 1.625rem; /* one figure a page is about */
-    --text-unzoomed: 16px; /* the least a phone types a field in without zooming */
+    --mono-optical: 0.93em;
+    --text-xs: 0.6875rem;
+    --text-sm: 0.75rem;
+    --text-md: 0.875rem;
+    --text-lg: 1rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.625rem;
+    --text-unzoomed: 16px;
     --weight-regular: 400;
     --weight-medium: 500;
     --weight-strong: 600;
     --leading-tight: 1.25;
-    --leading-dense: 1.4; /* rows, badges, tables */
+    --leading-dense: 1.4;
     --leading-prose: 1.55;
-    --leading-reading: 1.7; /* a conversation given the whole frame */
+    --leading-reading: 1.7;
     --tracking-label: 0.06em;
-    --measure: 66ch; /* nothing runs wider than this */
+    --measure: 66ch;
 
-    /* space */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -270,103 +218,92 @@
     --space-6: 2rem;
     --space-7: 3rem;
 
-    /* shape and lines */
-    --radius-1: 2px; /* the focus ring */
-    --radius-2: 4px; /* inputs, the identity block, quoted text */
-    --radius-3: 1.125rem; /* bubbles, work cards, the composer */
-    --radius-circle: 50%; /* a square drawn round: a dot, a mark, a monogram */
+    --radius-1: 2px;
+    --radius-2: 4px;
+    --radius-3: 1.125rem;
+    --radius-circle: 50%;
     --hairline: 1px;
-    --rail: 2px; /* the standing rail of a ledger group */
-    --height-clip: 24em; /* the tallest a quoted block stands before it scrolls */
-    --height-preview: 24rem; /* the tallest a run's output stands before it scrolls */
-    --height-run-conversation: 70vh; /* a run's conversation, which scrolls itself */
-    --height-image-opened: 70dvh; /* an image opened over the page, under its title */
-    --height-touch: 44px; /* the least a finger is given to press */
-    /* a control's height, at least the touch height under a coarse pointer */
+    --rail: 2px;
+    --height-clip: 24em;
+    --height-preview: 24rem;
+    --height-run-conversation: 70vh;
+    --height-image-opened: 70dvh;
+    --height-touch: 44px;
     --height-control: var(--height-icon);
-    --height-icon: 2rem; /* a control that is only its glyph */
-    --height-chat-strip: 2.5rem; /* the chat pane collapsed to its strip */
+    --height-icon: 2rem;
+    --height-chat-strip: 2.5rem;
 
-    /* stacking — the band a Radix portal draws in, above every page layer's
-       own z-index. Each overlay builds on it, lowest first: a toast, a
-       dialog's scrim, its frame, then a menu, a picker or a tooltip, which
-       draw on top because one can be anchored to a control inside a dialog. */
     --z-overlay: 10;
 
-    /* motion */
-    --duration-1: 120ms; /* hover, focus, toggles */
-    --duration-2: 240ms; /* a disclosure opening */
-    --duration-pulse: 1200ms; /* the live mark */
-    --duration-spin: 1000ms; /* one turn of a moving state's mark */
-    --duration-travel: 800ms; /* one tile of the locomotive's ground */
-    --duration-waiting-travel: 12000ms; /* one crossing of the waiting strip */
-    --duration-chug: 800ms; /* one full cycle of the locomotive's sprite */
-    /* a word for waiting coming in: a fade, which reduced motion keeps */
+    --duration-1: 120ms;
+    --duration-2: 240ms;
+    --duration-pulse: 1200ms;
+    --duration-spin: 1000ms;
+    --duration-travel: 800ms;
+    --duration-waiting-travel: 12000ms;
+    --duration-chug: 800ms;
     --duration-word: 2000ms;
-    --duration-epic-graph-in: 700ms; /* an epic graph's lines for a new look */
-    --duration-epic-graph-out: 250ms; /* the lines that look replaced */
-    --duration-epic-graph-sheet: 360ms; /* an epic graph's sheet rising on a phone */
-    /* a success's toast before it closes itself: a time to read, not motion */
+    --duration-epic-graph-in: 700ms;
+    --duration-epic-graph-out: 250ms;
+    --duration-epic-graph-sheet: 360ms;
     --duration-toast-read: 6000ms;
     --ease-out: cubic-bezier(0.2, 0, 0, 1);
-    /* late, for what comes in unhurried */
     --ease-in: cubic-bezier(0.7, 0, 1, 1);
 
-    /* layout */
     --width-page: 96rem;
-    --width-rail: 16rem; /* the shell's navigation */
-    --width-column: 64rem; /* a conversation's reading column */
-    --width-reading: 48rem; /* that column where the conversation has the frame */
-    --width-settings: 56rem; /* a settings page: form rows, not prose */
-    --width-settings-list: 28rem; /* a wide settings page's list, beside the record a row opens */
-    --width-settings-nav: 13rem; /* the settings' own navigation, beside its page */
-    --width-aside: 22rem; /* the details beside a page */
-    --width-panel-named: 12rem; /* a panel's names, before its meta wraps under them */
-    --width-record-row-meta: 6rem; /* a compact row's meta, before it goes under the title */
-    --col-label: 8.5rem; /* ledger: the row's label */
-    --col-identity: 8rem; /* ledger: the identity chip */
-    --col-pill: 7rem; /* ledger: the verdict */
-    --col-when: 10rem; /* ledger: the row's start and how long it took */
-    --col-spent: 11rem; /* ledger: the row's cost and tokens */
-    --col-field-label: 10rem; /* a form row's label, beside its field */
-    --width-runs-rail: 13rem; /* a run page's list of the ticket's runs */
-    --width-ticket-sidebar: 15rem; /* a ticket's properties, beside its overview */
-    --col-run-name: 7rem; /* runs: the step's name */
-    --col-run-time: 5.5rem; /* runs: how long the run took */
-    --col-run-cost: 4.5rem; /* runs: what the run cost */
-    --col-step-name: 8rem; /* configuration: the step's name */
-    --col-step-model: 5rem; /* configuration: the step's model */
-    --col-step-overrides: 7rem; /* configuration: what the ticket overrode */
-    --width-usage-tile: 10rem; /* usage: a tile, before the row of them wraps */
-    --width-context-legend: 30rem; /* context: the window's legend table */
-    --width-context-panel: 24rem; /* context: the panel beside a conversation */
-    --col-context-label: 7rem; /* context: an input's name, beside its value */
-    --width-context-tile: 8rem; /* context: a figure tile, two to a phone's row */
-    --height-context-bar: 1.75rem; /* context: the window's bar */
-    --height-context-bar-compact: 1.25rem; /* context: a session's window bar */
-    --height-context-brief: 6.2em; /* context: a folded brief, before it fades */
-    --size-context-swatch: 0.625rem; /* context: a category's key */
-    --height-progress: 0.375rem; /* epic: the progress bar */
-    --width-progress-row: 15rem; /* epic: that bar in a list's row */
-    --width-epic-history-revision: 8rem; /* epic: a history row's revision, before what changed */
-    --size-progress-swatch: 0.5rem; /* epic: a group's key under the bar */
-    --width-epic-graph-side: 17rem; /* epic: the selected ticket beside its graph */
-    --width-epic-graph-sheet-heading: 6.5rem; /* epic: a row's heading in the phone's sheet */
-    --width-epic-graph-card: 12rem; /* epic: a card on the graph, before its layer wraps */
-    --width-epic-graph-card-least: 10rem; /* epic: the narrowest that card is drawn */
-    --width-epic-graph-goal: 38rem; /* epic: the goal, across the foot of the graph */
-    --width-epic-graph-gutter: 2.5rem; /* epic: a layer's number and count, beside its cards */
-    --size-epic-graph-port: 0.375rem; /* epic: a dependency's dot along a card's top */
-    --size-epic-graph-step: 1.25rem; /* epic: a card's step on the longest chain */
-    --width-epic-graph-line: 1.5px; /* epic: a strong line under the cards */
-    --width-epic-overview-aside: 16rem; /* epic: what is running and next, beside the description */
-    --width-theme-card: 8rem; /* preferences: a theme's card, before the row of them wraps */
-    --height-theme-swatch: 2.5rem; /* preferences: a theme's colours on its card */
-    --size-mark-sm: 1rem; /* a project's mark beside its name */
-    --size-mark-md: 1.25rem; /* a project's mark standing for its name */
-    --height-project-banner: 7.5rem; /* a project's banner, the band above its tickets */
-    --width-preview-phone: 22.5rem; /* appearance: a phone's width, which a preview is drawn at */
-    --width-epic-chip-title: 24ch; /* epic: a chip's title, before it is cut */
+    --width-rail: 16rem;
+    --width-column: 64rem;
+    --width-reading: 48rem;
+    --width-settings: 56rem;
+    --width-settings-list: 28rem;
+    --width-settings-nav: 13rem;
+    --width-aside: 22rem;
+    --width-panel-named: 12rem;
+    --width-record-row-meta: 6rem;
+    --col-label: 8.5rem;
+    --col-identity: 8rem;
+    --col-pill: 7rem;
+    --col-when: 10rem;
+    --col-spent: 11rem;
+    --col-field-label: 10rem;
+    --width-runs-rail: 13rem;
+    --width-ticket-sidebar: 15rem;
+    --col-run-name: 7rem;
+    --col-run-time: 5.5rem;
+    --col-run-cost: 4.5rem;
+    --col-step-name: 8rem;
+    --col-step-model: 5rem;
+    --col-step-overrides: 7rem;
+    --width-usage-tile: 10rem;
+    --width-context-legend: 30rem;
+    --width-context-panel: 24rem;
+    --col-context-label: 7rem;
+    --width-context-tile: 8rem;
+    --height-context-bar: 1.75rem;
+    --height-context-bar-compact: 1.25rem;
+    --height-context-brief: 6.2em;
+    --size-context-swatch: 0.625rem;
+    --height-progress: 0.375rem;
+    --width-progress-row: 15rem;
+    --width-epic-history-revision: 8rem;
+    --size-progress-swatch: 0.5rem;
+    --width-epic-graph-side: 17rem;
+    --width-epic-graph-sheet-heading: 6.5rem;
+    --width-epic-graph-card: 12rem;
+    --width-epic-graph-card-least: 10rem;
+    --width-epic-graph-goal: 38rem;
+    --width-epic-graph-gutter: 2.5rem;
+    --size-epic-graph-port: 0.375rem;
+    --size-epic-graph-step: 1.25rem;
+    --width-epic-graph-line: 1.5px;
+    --width-epic-overview-aside: 16rem;
+    --width-theme-card: 8rem;
+    --height-theme-swatch: 2.5rem;
+    --size-mark-sm: 1rem;
+    --size-mark-md: 1.25rem;
+    --height-project-banner: 7.5rem;
+    --width-preview-phone: 22.5rem;
+    --width-epic-chip-title: 24ch;
   }
 
   :root[data-theme="light"] {

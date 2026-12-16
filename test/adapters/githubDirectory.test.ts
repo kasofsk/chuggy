@@ -1,33 +1,3 @@
-/**
- * What GitHub tells this app about itself, about its installation on one
- * account, and about what an installation grants.
- *
- * THE SECOND READ OF THE APP MAKES NO REQUEST, which is the whole point of
- * holding it: a route every authenticated reader may call would otherwise spend
- * this deployment's rate limit once per caller. The recorded calls are what
- * proves it, so an implementation that cached the value and asked anyway fails
- * here.
- *
- * AN OUTAGE IS NOT HELD. A process that could not reach the forge once must ask
- * again, so the case that observes the hold also observes that a failure was
- * not the thing held.
- *
- * THE INSTALLATION OF ANOTHER APP IS THE ONE THAT LOOKS FINE. The forge answers
- * 200 with a complete installation whose `app_id` is somebody else's, which is
- * the only way the second term of that comparison can be shown to matter.
- * Which account it stands on is the interpreter's to compare, so the account's
- * number is read and answered rather than judged here.
- *
- * THE APP'S PERMISSIONS ARE ASKED FOR AT EVERY COMPARISON, and the case that
- * compares twice answers the second with a set the app added to, so a held set
- * would answer the first comparison again.
- *
- * THE PAGING IS DRIVEN BY WHAT THE FORGE SAYS AND BY THE BOUND, and the two are
- * asserted apart: a listing that ends because a short page arrived, one that
- * ends because the bound was reached, and one whose total exceeds what was
- * collected are three different cases.
- */
-
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -66,7 +36,6 @@ const fixtureApiUrl = "https://forge.invalid";
 const fixtureInstallationId = asForgeInstallationId("156333284");
 const fixtureToken = "ghs-listing-w7e8r9";
 
-/** The app's key pair, generated once because generating one is the slow part. */
 const fixtureKeyPair = generateKeyPairSync("rsa", { modulusLength: 2048 });
 
 const fixtureInstallation: ForgeInstallation = {
@@ -102,7 +71,6 @@ function fixtureAnswer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
-/** The app as the forge describes it, with whichever address the case is about. */
 function fixtureApp(htmlUrl: string): Response {
   return fixtureAnswer(200, {
     id: Number(fixtureAppId),
@@ -112,7 +80,6 @@ function fixtureApp(htmlUrl: string): Response {
   });
 }
 
-/** One account's installation as the forge describes it, under whichever app the case is about. */
 function fixtureInstallationAnswer(appId: string): Response {
   return fixtureAnswer(200, {
     id: Number(fixtureInstallationId),
@@ -126,17 +93,10 @@ const fixtureOrganization = {
   accountKind: "Organization",
 } as const;
 
-/**
- * How many rows a full page holds, which is what tells the adapter to ask for
- * another. It is the adapter's own page size, and a case naming fewer would
- * observe a short page rather than the paging.
- */
 const fixturePageSize = 100;
 
-/** The number of the account the fixture installation's repositories stand on. */
 const fixtureOwnerId = 1342004;
 
-/** One page of a listing: `count` rows named apart, out of `total` in all. */
 function fixturePage(
   from: number,
   count: number,
@@ -158,7 +118,6 @@ function fixturePage(
   });
 }
 
-/** The mint the listing pages under, recording what it was asked for. */
 function fixtureTokens(
   minted: ForgeTokenMinted,
   asked: ForgeTokenRequest[] = [],
@@ -309,11 +268,9 @@ test("an account without the app is missing and an outage is not", async (t) => 
   );
 });
 
-/** The forge's own page for the fixture installation. */
 const fixtureSettingsUrl =
   "https://github.com/organizations/kasofsk/settings/installations/156333284";
 
-/** The app's own permissions, as the forge answers `GET /app`. */
 function fixtureAppPermissions(permissions: Record<string, string>): Response {
   return fixtureAnswer(200, {
     id: Number(fixtureAppId),
@@ -322,7 +279,6 @@ function fixtureAppPermissions(permissions: Record<string, string>): Response {
   });
 }
 
-/** One installation by its number, with what it has accepted. */
 function fixtureInstallationPermissions(
   permissions: Record<string, string>,
   fields: Record<string, unknown> = {},
@@ -336,7 +292,6 @@ function fixtureInstallationPermissions(
   });
 }
 
-/** What comparing the fixture installation came to, against whatever the case scripted. */
 async function fixturePermissionsRead(
   t: TestContext,
   answers: readonly (Response | Error)[],
@@ -531,11 +486,6 @@ test("the listing mints for the whole installation, unheld, and names no reposit
   );
 });
 
-/**
- * The listing and the mint it pages under are both the real adapters here: the
- * listing asking for an unheld mint and the mint honouring it are two halves,
- * and a double standing in for either would pass with the other one missing.
- */
 test("a repository granted after one listing is in the next", async (t) => {
   const forge = fixtureGrantingForge(fixtureInstallation.account);
   forge.grant("chuggy");

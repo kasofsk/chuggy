@@ -1,13 +1,3 @@
-/**
- * Which configuration a ticket is drawn under: what a project offers out of
- * its listing, what each offer is called, what a form starts on, and what a
- * form naming one — or none — becomes.
- *
- * The listings are written newest first and, inside one commit, by name
- * descending, which is the order the API answers in and the order that made a
- * form taking the first ready row take the name sorting last.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -40,7 +30,6 @@ const scratch = "https://forge.test/gdoteof/scratch";
 const older = "0b5c1d0e9a7f4c3b2a1908f7e6d5c4b3a2f1e0d9";
 const retired = "2026-09-14T00:00:00Z";
 
-/** A binding whose repository declared names into the project. */
 function imported(repository: string, retiredAt?: string) {
   return creationListed(
     creationBinding(repository, "Push", retiredAt),
@@ -48,7 +37,6 @@ function imported(repository: string, retiredAt?: string) {
   );
 }
 
-/** A binding whose repository declares nothing, the project holding a bootstrap. */
 function bootstrapped(repository: string, retiredAt?: string) {
   return creationListed(
     creationBinding(repository, "Push", retiredAt),
@@ -56,15 +44,12 @@ function bootstrapped(repository: string, retiredAt?: string) {
   );
 }
 
-/** A binding the project holds nothing for. */
 function unheld(repository: string) {
   return creationListed(creationBinding(repository));
 }
 
 const bound = [imported(chuggy)];
 
-/** One repository's listing across two imports, the older declaring a name
- * the newer dropped. */
 const listing = [
   declared("n-sonnet", chuggy, "development-sonnet"),
   declared("n-development", chuggy, "development"),
@@ -83,7 +68,6 @@ function names(
   );
 }
 
-/** The revision each offer's initialization is read by. */
 function revisions(
   configurations: readonly ConfigurationSummary[],
   repositories: readonly ProjectRepositoryListedResponse[] = bound,
@@ -110,8 +94,6 @@ test("a name the newest commit dropped is not offered, though older commits list
   expect(names(listing)).not.toContain("development-opus");
 });
 
-/** A ticket cannot name a retired binding's repository, so a configuration
- * only that repository declares is one no ticket could be released under. */
 test("nothing a retired binding declared is offered beside what a live one declares", () => {
   const declaredByEach = [
     declared("s-scratch", scratch, "scratch"),
@@ -121,8 +103,6 @@ test("nothing a retired binding declared is offered beside what a live one decla
   expect(names(declaredByEach, repositories)).toStrictEqual(["chuggy"]);
 });
 
-/** The listing of a project where one repository declares, as far as a walk
- * of it reads: the bootstrap is no row of it. */
 const mixed = [
   declared("n-sonnet", chuggy, "development-sonnet"),
   declared("n-development", chuggy, "development"),
@@ -130,11 +110,6 @@ const mixed = [
 ];
 const both = [imported(chuggy), bootstrapped(scratch)];
 
-/**
- * A declared revision releases for its own repository alone, so without the
- * bootstrap no ticket for the second repository could be drawn at all. The
- * listing of bindings names it, and no row of the configurations stands for it.
- */
 test("a binding that declares nothing is offered the bootstrap the project holds for it", () => {
   expect(names(mixed, both)).toStrictEqual([
     "bootstrap",
@@ -169,10 +144,6 @@ test("the bootstrap offered is the revision the binding's answer names, once how
   ]);
 });
 
-/**
- * Each binding declaring nothing holds the bootstrap authored for it, and a
- * ticket releases under that one alone, so each is offered by its repository.
- */
 test("bindings declaring nothing are each offered their own bootstrap, told apart by their repositories", () => {
   const fabric = "https://forge.test/kasofsk/chuggy-fabric";
   const mirror = "https://mirror.test/gdoteof/scratch";
@@ -210,11 +181,6 @@ test("the bootstrap is not offered where no live binding holds one", () => {
   );
 });
 
-/**
- * A repository may declare a configuration under the bootstrap's own name. It
- * releases for that repository alone, so it is never the project's: beside the
- * project's it goes by its repository, and without one it is the row it is.
- */
 test("a declared configuration named bootstrap is never taken for the project's own", () => {
   const row = declared("repository:0a1b2c3:bootstrap", chuggy, "bootstrap");
   const seeded = [row, ...mixed];
@@ -245,16 +211,11 @@ const authored = [
   creationSummary("bootstrap", "Ready"),
 ];
 
-/** What a repository declaring nothing is released under is the bootstrap, so
- * a newer revision of anything in the listing is not what it is offered. */
 test("a project whose live bindings all declare nothing is offered the bootstrap alone", () => {
   expect(names(authored, [bootstrapped(scratch)])).toStrictEqual(["bootstrap"]);
   expect(names(listing, [bootstrapped(scratch)])).toStrictEqual(["bootstrap"]);
 });
 
-/** A bootstrap releases only in the repository it was authored for, and the
- * project's one from before each repository had its own in none, so neither
- * is offered where no live binding holds it. */
 test("a project whose live bindings hold nothing is never offered a bootstrap", () => {
   const legacy = [creationSummary("bootstrap", "Ready"), ...authored];
   expect(names(legacy, [unheld(chuggy)])).toStrictEqual(["r9"]);
@@ -280,8 +241,6 @@ test("a project whose live bindings hold nothing is offered its newest ready rev
   ]);
 });
 
-/** Falling back to an older ready row here would be the guess among names
- * this rule exists to stop. */
 test("a newest commit with nothing ready offers nothing, not an older commit's revision", () => {
   const unready = [
     declared("n-development", chuggy, "development", "Incomplete"),
@@ -322,11 +281,6 @@ test("two repositories that shorten alike are told apart by their whole address"
   ]);
 });
 
-/**
- * A walk stops at the first page that decides the offer, and a page ending
- * inside the newest commit has not: the rest of its declarations are on the
- * next one.
- */
 test("a listing decides the offer once a row follows the newest commit's", () => {
   expect(creationConfigurationsDecided(listing.slice(0, 2), bound)).toBe(false);
   expect(creationConfigurationsDecided(listing.slice(0, 3), bound)).toBe(false);
@@ -352,11 +306,6 @@ test("every live binding that declares holds the walk open until its own rows ar
   ).toBe(true);
 });
 
-/**
- * The listing of bindings says which of them declare nothing, so none of
- * those is waited on, however long ago it was bound: the walk is as long as
- * the declaring binding's newest commit and no longer.
- */
 test("a binding that declares nothing never holds the walk open", () => {
   for (const quiet of [bootstrapped(scratch), unheld(scratch)]) {
     const repositories = [imported(chuggy), quiet];
@@ -369,8 +318,6 @@ test("a binding that declares nothing never holds the walk open", () => {
   }
 });
 
-/** Where a binding declares, the offer is its rows and the bootstrap, so no
- * ready row further on would change it. */
 test("a project where a binding declares is decided by its rows, ready or not", () => {
   const unready = [
     declared("n-development", chuggy, "development", "Incomplete"),
@@ -426,8 +373,6 @@ test("a form starts on the sole offer, and among several on the last choice or o
   expect(creationConfigurationStart(several, undefined)).toBe("");
 });
 
-/** One offer of a read that may have missed others is not known to be the
- * only one, so it is taken where the reader chose it and nowhere else. */
 test("a sole offer is not started on where the read may have missed others", () => {
   expect(creationConfigurationStart([development], undefined, true)).toBe("");
   expect(creationConfigurationStart([development], "gone", true)).toBe("");

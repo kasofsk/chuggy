@@ -1,16 +1,3 @@
-/**
- * The gate a signed-in session passes before the router is drawn: the opening
- * card while the standing is unread where the deployment asks for agreement to
- * its policies, the page listing what is still to be agreed, the page saying
- * the standing could not be read, or the router. Where the deployment does not
- * ask, the gate stands passed from the first draw, and the page takes the
- * router's place only once the API refuses the person for want of agreement.
- *
- * Which of them is drawn, and what each says, is `core/agreementGate.ts`'s;
- * the read and the send are the store's, in `agreementGate.ts`. It reads no
- * router, being drawn before there is one, so its links are `ExternalLink`s.
- */
-
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
@@ -37,8 +24,6 @@ import { CenteredPage } from "./ui/CenteredPage.tsx";
 import { ExternalLink } from "./ui/ExternalLink.tsx";
 import { Notice } from "./ui/Notice.tsx";
 
-/** The quiet sign-out both pages offer beside their action, ending the
- * session as the account menu's does. */
 function AgreementSignOut(): ReactNode {
   const holder = useSessionHolder();
   const text = useCopyText();
@@ -54,7 +39,6 @@ function AgreementSignOut(): ReactNode {
   );
 }
 
-/** Each policy as a link to its text, its version beside it. */
 function AgreementPolicies(props: {
   readonly policies: readonly AgreementStandingEntry[];
 }): ReactNode {
@@ -138,8 +122,6 @@ function AgreementNotRead(props: { readonly busy: boolean }): ReactNode {
   );
 }
 
-/** `children`, the router, once the standing says every policy is agreed, or
- * at once where the deployment has not `asked`. */
 export function AgreementGate(props: {
   readonly asked: boolean;
   readonly children: ReactNode;

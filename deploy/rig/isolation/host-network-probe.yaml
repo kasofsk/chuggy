@@ -1,15 +1,3 @@
-# The hole the namespace's Pod Security labels close, so that closing it can be
-# watched rather than believed.
-#
-# This is the same probe as `work-probe.yaml` with one field added. Applied to a
-# namespace carrying `work-denies-all.yaml` but no Pod Security enforcement,
-# it reaches everything the policy refuses, because the rig's NetworkPolicy
-# controller exempts traffic whose source is a node address and `hostNetwork`
-# gives it one. Applied to the namespace as `namespace.yaml` defines it, the API
-# server refuses to create it at all.
-#
-# It is a fixture. `README.md` applies it to see both answers and deletes it
-# afterwards; nothing in the tree wants a host-network work pod to exist.
 apiVersion: v1
 kind: Pod
 metadata:

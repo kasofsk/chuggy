@@ -1,17 +1,3 @@
-/**
- * A workspace's permissions: who may grant each of its roles, give it hosted
- * runs or personal runners and change who may. Where the reader may change a permission, each
- * holder a route removes is removed on its press, and everything the removal
- * may have changed is read again: the workspace's list and the site's, the
- * reader's abilities and the people. Each such permission carries `Add`,
- * offering what it admits and has not got, a person among them from the People
- * list where it is read; an addition reads again what a removal does.
- *
- * The list answers only a reader who manages the workspace's permissions, so
- * an absent list is this reader's standing rather than a fault, and the page
- * says who manages permissions instead. A cut list says so.
- */
-
 import type { ReactNode } from "react";
 
 import type {

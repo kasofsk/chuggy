@@ -1,13 +1,3 @@
-/**
- * The Connectors page, mounted over a double that keeps the project's
- * connectors and their history as the API does: the empty line and the list,
- * one connector of each kind added with its optional settings left out and
- * filled in, a change made against the revision read, a removal only once it
- * is confirmed, the history a page at a time, an AWS connector's session tags
- * either way, a reader who may not administer offered no write, and each
- * refusal from the body the API answers it with.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -80,7 +70,6 @@ const build: ConnectorStandingResponse = {
   settings: { projectNumber: "1234", pool: "ci", provider: "chuggy" },
 };
 
-/** What a write or removal answers in place of landing, by its status. */
 interface ConnectorsRefusing {
   readonly status: number;
   readonly body: unknown;
@@ -89,11 +78,8 @@ interface ConnectorsRefusing {
 interface ConnectorsServed {
   readonly abilities?: ProjectAbilitiesResponse;
   readonly connectors?: readonly ConnectorStandingResponse[];
-  /** Each history page, by the cursor it answers; the newest under none. */
   readonly history?: ReadonlyMap<number | undefined, ConnectorHistoryResponse>;
-  /** The next write's refusal, once; each write after it lands. */
   readonly writeRefused?: ConnectorsRefusing;
-  /** What the list reads as once a refused write has been answered. */
   readonly afterRefusal?: readonly ConnectorStandingResponse[];
   readonly removalRefused?: ConnectorsRefusing;
   readonly copied?: CopyWrite;
@@ -108,7 +94,6 @@ interface ConnectorsDrawn {
 
 const connectorsAt = /\/connectors(?:\/([^/?]+))?(?:\?(.*))?$/u;
 
-/** The API's connectors over `served`, keeping what each write that lands makes. */
 function connectorsServer(
   served: ConnectorsServed,
 ): (request: SentRequest) => Response {
@@ -205,7 +190,6 @@ function cardOf(name: string): HTMLElement {
   return card;
 }
 
-/** What a card says of its settings, label then value. */
 function settingsOf(name: string): readonly (readonly [string, string])[] {
   return within(cardOf(name))
     .getAllByRole("term")
@@ -229,7 +213,6 @@ async function chosen(kind: string): Promise<void> {
   });
 }
 
-/** The text fields the open dialog draws, by their labels. */
 function fieldLabels(): readonly string[] {
   return within(dialog())
     .getAllByRole("textbox")
@@ -241,7 +224,6 @@ function labelOf(field: HTMLElement): string {
   return labelled?.textContent ?? "";
 }
 
-/** The line drawn beside a field, read as what the field is described by. */
 function faultBeside(label: string | RegExp): string {
   const field = within(dialog()).getByRole("textbox", { name: label });
   return field.getAttribute("aria-description") ?? describedText(field);
@@ -299,7 +281,6 @@ test("the list draws each connector's name, kind and settings, and its credentia
   expect(copied).toHaveBeenCalledWith("chuggy.connector.deploy");
 });
 
-/** One connector of each kind, as typed and as the write must carry it. */
 const connectorsEachKind: readonly {
   readonly kind: string;
   readonly fields: readonly string[];
@@ -652,7 +633,6 @@ test("a change the connector moved under reads the list again, says so, and keep
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-/** A new AWS connector typed in full and sent. */
 async function addedAws(name: string): Promise<void> {
   await press("Add connector");
   await typed("Name", name);

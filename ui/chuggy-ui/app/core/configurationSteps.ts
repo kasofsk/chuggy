@@ -1,18 +1,3 @@
-/**
- * A configuration as the steps a ticket runs under it, grouped by the phase
- * each runs in: the work, each evaluation stage in plan order, and the
- * landing.
- *
- * A ROW IS WHAT RUNS AT ONE STEP: who runs it and from what, its model, the
- * details it opens onto, and the values the ticket overrode of it. A catalog
- * stage of several evaluators is a row holding a row per evaluator.
- *
- * AN OVERRIDE IS MARKED ON THE VALUE IT CHANGED, compared with the pinned
- * document's, so an override that writes the value already there marks
- * nothing. Where the selection took its catalog's default, the group says so
- * once.
- */
-
 import { configurationWithOverrides } from "../../../../src/contract/configurationOverrides.ts";
 import type { ConfigurationOverrides } from "../../../../src/contract/configurationOverrides.ts";
 import type { BriefFinalizationOf } from "../../../../src/contract/brief.ts";
@@ -51,7 +36,6 @@ import type { Copy, CopyOrData } from "./copy.ts";
 
 export type ConfigurationStepPhase = "Work" | "Evaluation" | "Finalization";
 
-/** One value a step opens onto, one line per entry. */
 export interface ConfigurationStepDetail {
   readonly name: Copy;
   readonly lines: readonly CopyOrData[];
@@ -59,40 +43,32 @@ export interface ConfigurationStepDetail {
   readonly overridden: boolean;
 }
 
-/** One part of a step's prompt, under the heading it is briefed with. */
 export interface ConfigurationStepPrompt {
   readonly heading: CopyOrData | undefined;
   readonly lines: readonly string[];
   readonly overridden: boolean;
 }
 
-/** Who runs a step, and the file or first line it runs from. */
 export interface ConfigurationStepRuns {
   readonly by: CopyOrData;
   readonly from: string | undefined;
-  /** How many more lines follow the first. */
   readonly more: number;
 }
 
 export interface ConfigurationStepRow {
   readonly step: CopyOrData;
-  /** The workload it runs, where its name is not the step's. */
   readonly workload: string | undefined;
   readonly runs: ConfigurationStepRuns | undefined;
   readonly model: CopyOrData | undefined;
-  /** Each value the ticket changed, as its column names it. */
   readonly overrides: readonly CopyOrData[];
   readonly details: readonly ConfigurationStepDetail[];
   readonly prompt: readonly ConfigurationStepPrompt[];
-  /** What the YAML view writes out; absent where there is none. */
   readonly definition: unknown;
-  /** A stage's evaluators, where it runs several side by side. */
   readonly evaluators: readonly ConfigurationStepRow[];
 }
 
 export interface ConfigurationStepGroup {
   readonly phase: ConfigurationStepPhase;
-  /** What the selection took here, and whether it was the default. */
   readonly note: Copy | undefined;
   readonly rows: readonly ConfigurationStepRow[];
 }
@@ -102,7 +78,6 @@ export interface ConfigurationSteps {
   readonly groups: readonly ConfigurationStepGroup[];
 }
 
-/** The finalization a ticket's brief or its finalizer names. */
 type StepsFinalization = BriefFinalizationOf<string | undefined>;
 
 type StepsRecord = Readonly<Record<string, unknown>>;
@@ -123,22 +98,18 @@ function stepsString(value: unknown): readonly string[] {
   return typeof value === "string" ? [value] : [];
 }
 
-/** A list read as one line, none where it holds nothing. */
 function stepsJoined(items: readonly string[] | undefined): readonly string[] {
   return items === undefined || items.length === 0 ? [] : [items.join(" · ")];
 }
 
-/** Practice identities as the one line of words they name. */
 function stepsPractices(practices: readonly string[] | undefined) {
   return stepsJoined(practices?.map(practiceLabel));
 }
 
-/** A model as its column draws it, and none named as its agent's default. */
 function stepsModel(label: string | undefined): CopyOrData {
   return label ?? { id: "configuration-steps-model-default" };
 }
 
-/** A following as its chip draws it. */
 export function configurationFollowingWord(
   following: ConfigurationFollowing,
 ): Copy {
@@ -167,7 +138,6 @@ function stepsRow(
   };
 }
 
-/** Who runs commands: the first of them, and how many follow it. */
 function stepsCommandsRuns(commands: readonly string[]): ConfigurationStepRuns {
   return {
     by: { id: "configuration-steps-commands" },
@@ -176,15 +146,12 @@ function stepsCommandsRuns(commands: readonly string[]): ConfigurationStepRuns {
   };
 }
 
-/** One value a workload is read for, the field of it that holds the value,
- * and what its override is named in the Overrides column. */
 interface CatalogDetailRead {
   readonly name: Copy;
   readonly field: string;
   readonly code: boolean;
   readonly read: (workload: StepsRecord) => readonly CopyOrData[];
   readonly word?: (workload: StepsRecord) => Copy;
-  /** What an override is compared on, where it holds more than is drawn. */
   readonly compared?: (workload: StepsRecord) => unknown;
 }
 
@@ -192,7 +159,6 @@ function catalogMode(workload: StepsRecord): StepsRecord {
   return stepsRecord(stepsRecord(workload["worker"])["mode"]);
 }
 
-/** A mode's arguments as the one line the agent is started with. */
 function catalogArguments(workload: StepsRecord): readonly string[] {
   const held = stepsStrings(catalogMode(workload)["arguments"]);
   return held.length === 0 ? [] : [held.join(" ")];
@@ -219,7 +185,6 @@ function catalogFiles(workload: StepsRecord): readonly unknown[] {
   return Array.isArray(files) ? files : [];
 }
 
-/** Who may answer an approval workload, none for any other. */
 function catalogApprovers(workload: StepsRecord): readonly CopyOrData[] {
   if (workload["runner"] !== "Approval") return [];
   const approvers = workload["approvers"] ?? "Developer";
@@ -229,7 +194,6 @@ function catalogApprovers(workload: StepsRecord): readonly CopyOrData[] {
   return principals.length === 0 ? [] : [catalogApproversLine(principals)];
 }
 
-/** The values a catalog workload opens onto, in the order they are drawn. */
 const catalogDetailReads: readonly CatalogDetailRead[] = [
   {
     name: { id: "configuration-steps-approvers" },
@@ -311,8 +275,6 @@ const catalogDetailReads: readonly CatalogDetailRead[] = [
   },
 ];
 
-/** The fields of a workload an override may name that no detail above
- * reads, each by the name it is drawn under. */
 const catalogFieldNames: Readonly<Record<string, Copy>> = {
   runner: { id: "configuration-steps-runner" },
   purpose: { id: "configuration-steps-purpose" },
@@ -323,16 +285,12 @@ const catalogFieldNames: Readonly<Record<string, Copy>> = {
   executionRequirement: { id: "configuration-steps-run-requirement" },
 };
 
-/** One workload as the ticket runs it beside the catalog's own, with what
- * the ticket wrote over it. */
 interface CatalogHeld {
   readonly effective: StepsRecord;
   readonly pinned: StepsRecord;
   readonly override: StepsRecord | undefined;
 }
 
-/** Whether the ticket's override of a field left it other than the pinned
- * workload holds it. */
 function catalogFieldChanged(held: CatalogHeld, field: string): boolean {
   return (
     held.override?.[field] !== undefined &&
@@ -340,9 +298,6 @@ function catalogFieldChanged(held: CatalogHeld, field: string): boolean {
   );
 }
 
-/** What a workload's mode changed of the pinned one. The model is carried
- * by the arguments where either side names it there and the arguments
- * changed, and is then marked on those arguments rather than on its own. */
 interface StepsModeChange {
   readonly agent: boolean;
   readonly model: boolean;
@@ -366,8 +321,6 @@ function stepsModeChangeOf(
   };
 }
 
-/** The agent and the model it runs, each drawn as a detail of its own
- * only where it differs from the pinned, since its cell already holds it. */
 function stepsModeDetailsOf(
   effective: StepsRecord,
   change: StepsModeChange,
@@ -399,8 +352,6 @@ function stepsModeDetailsOf(
   ];
 }
 
-/** What the Overrides column names of each marked detail, arguments that
- * carry a changed model named as the model. */
 function stepsOverrideWordsOf(
   effective: StepsRecord,
   change: StepsModeChange,
@@ -418,8 +369,6 @@ function stepsOverrideWordsOf(
     });
 }
 
-/** The details a catalog workload opens onto, each it overrode marked, and
- * an override no detail reads drawn as one of its own. */
 function catalogDetailsOf(
   held: CatalogHeld,
 ): readonly ConfigurationStepDetail[] {
@@ -455,7 +404,6 @@ function catalogDetailsOf(
   ];
 }
 
-/** What the Overrides column names of one catalog workload. */
 function catalogOverridesOf(
   held: CatalogHeld,
   details: readonly ConfigurationStepDetail[],
@@ -472,7 +420,6 @@ function catalogOverridesOf(
   ];
 }
 
-/** The pinned and the effective raw workloads, by name. */
 interface CatalogDocuments {
   readonly catalog: ConfigurationCatalog;
   readonly effective: StepsRecord;
@@ -499,8 +446,6 @@ function catalogDocumentsOf(
   };
 }
 
-/** Who runs one catalog workload: its agent and prompt file, its commands,
- * a person, or the runner it names where the console knows none. */
 function catalogRunsOf(
   workload: CatalogWorkload,
 ): ConfigurationStepRuns | undefined {
@@ -521,7 +466,6 @@ function catalogRunsOf(
   }
 }
 
-/** One catalog workload run as one step. */
 function catalogRowOf(
   documents: CatalogDocuments,
   step: CopyOrData,
@@ -559,8 +503,6 @@ function catalogRowOf(
   });
 }
 
-/** A plan stage: its evaluator's row under the stage's name, or a row
- * holding one per evaluator where it runs several. */
 function catalogStageRowOf(
   documents: CatalogDocuments,
   stage: CatalogPlanStage,
@@ -584,7 +526,6 @@ function catalogStageRowOf(
   });
 }
 
-/** The landing: how the work is finalized, and its policy. */
 function stepsLandingOf(
   finalization: StepsFinalization | undefined,
 ): ConfigurationStepRow {
@@ -613,7 +554,6 @@ function stepsLandingOf(
   });
 }
 
-/** What a selection took, and that it is the default where it is. */
 function stepsChosen(name: string, defaulted: string | undefined): CopyOrData {
   return name === defaulted
     ? { id: "configuration-steps-chosen-default", args: { name } }
@@ -668,7 +608,6 @@ function catalogStepsOf(
   };
 }
 
-/** A version 1 document as the ticket runs it, and which fields it overrode. */
 interface LegacyHeld {
   readonly view: ConfigurationView;
   readonly document: StepsRecord;
@@ -714,7 +653,6 @@ function legacyDetail(
     : [{ name, lines: held, code, overridden }];
 }
 
-/** The agent a version 1 document's worker names, as its mode writes it. */
 function legacyAgentOf(document: StepsRecord): CopyOrData {
   const agent = catalogMode(document)["agent"];
   return typeof agent === "string"
@@ -798,7 +736,6 @@ function stepsYesNo(value: boolean | undefined): readonly Copy[] {
   ];
 }
 
-/** The work's prompt: the shared brief, then its own instructions. */
 function legacyWorkPromptOf(
   held: LegacyHeld,
 ): readonly ConfigurationStepPrompt[] {
@@ -836,7 +773,6 @@ function legacyWorkPromptOf(
   );
 }
 
-/** The fields of a version 1 document its work's details mark. */
 const legacyDetailFields: ReadonlySet<OverrideField> = new Set([
   "worker.mode",
   "worker.setup",
@@ -844,8 +780,6 @@ const legacyDetailFields: ReadonlySet<OverrideField> = new Set([
   "practices",
 ]);
 
-/** What the Overrides column names of the work: each marked detail as the
- * catalog's steps name it, then each prompt part by its field. */
 function legacyOverridesOf(
   held: LegacyHeld,
   details: readonly ConfigurationStepDetail[],
@@ -891,7 +825,6 @@ function legacyWorkRowOf(held: LegacyHeld): ConfigurationStepRow {
   });
 }
 
-/** A reviewer's instructions as its prompt, which no ticket overrides. */
 function legacyPromptOf(
   instructions: readonly string[] | undefined,
 ): readonly ConfigurationStepPrompt[] {
@@ -900,8 +833,6 @@ function legacyPromptOf(
     : [{ heading: undefined, lines: instructions, overridden: false }];
 }
 
-/** A version 1 document's evaluation: its stages, each by its place, or the
- * review block where it declares none. */
 function legacyEvaluationRowsOf(
   held: LegacyHeld,
 ): readonly ConfigurationStepRow[] {
@@ -980,11 +911,6 @@ function legacyStepsOf(
   return { following: configurationFollowingOf(selection, undefined), groups };
 }
 
-/**
- * The steps a configuration runs, as a ticket with these overrides and this
- * selection runs them. The finalization is the brief's, which a catalog
- * ticket takes before its finalizer's.
- */
 export function configurationStepsOf(props: {
   readonly canonical: string;
   readonly overrides: ConfigurationOverrides | undefined;

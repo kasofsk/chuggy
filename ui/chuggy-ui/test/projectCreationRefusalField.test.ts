@@ -1,6 +1,3 @@
-/** Which field a refused creation is drawn under: the one the refusal is
- * about, or none, beside the submit. */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpError } from "../../../src/contract/http.ts";

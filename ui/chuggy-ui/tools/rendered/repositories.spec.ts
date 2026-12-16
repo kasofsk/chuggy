@@ -1,17 +1,3 @@
-/**
- * The repositories list and one repository's page at a phone's width and the
- * desk's. The list holds a repository whose name runs past a phone, its marks
- * and its Unbind, and the page is that repository's own, with its sections
- * and its configurations. No state scrolls the page sideways, on the phone
- * every control each draws is at least the touch height, and every read is
- * one the stub answers. The shell around the page is not this page's, so the
- * touch height is held under the page's own column, the element its head is
- * in.
- *
- * The reader here administers the project, so every press a row offers is
- * drawn.
- */
-
 import { projectAbilitiesResponseSchema } from "../../../../src/contract/responses.ts";
 
 import {
@@ -39,7 +25,6 @@ const repositoriesViewports: readonly RenderedViewport[] = ["phone", "desk"];
 
 const repositoriesPath = `/${stubApiTenant}/${stubApiProject}/settings/repositories`;
 
-/** The site, answering this reader as one who administers the project. */
 async function repositoriesServed(): Promise<Served> {
   return servedOpen({
     root: renderedDist,

@@ -1,12 +1,3 @@
-/**
- * The request bodies whose rule is the body's own rather than a field's: a
- * repository's landing default, the write that moves it, and the pairing a
- * draft's authoring and its brief have to stand in.
- *
- * The brief's own bounds are `brief.test.ts`; what is here is what neither
- * schema inside a draft body can state about the other.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { z } from "zod";
@@ -161,10 +152,6 @@ test("a mode alone names the kind of its name, a git merge's ordered Direct", ()
   );
 });
 
-/**
- * The same authoring and brief as each door writes them, so a landing is judged
- * on both bodies that carry one.
- */
 function draftBodiesBySchema(
   finalization: { readonly mode: string; readonly target?: string } | undefined,
 ): readonly (readonly [z.ZodType, Record<string, unknown>])[] {
@@ -198,10 +185,6 @@ function draftBodiesBySchema(
   ];
 }
 
-/**
- * Both doors take every landing the roster holds, because nothing in an
- * authoring answers where its ticket lands any more.
- */
 test("a draft body takes any landing its brief names, and none at all", () => {
   for (const finalization of [
     undefined,
@@ -218,10 +201,6 @@ test("a draft body takes any landing its brief names, and none at all", () => {
       );
 });
 
-/**
- * A draft may replace how its work is done and nothing else: the image, every
- * authority, the review block and the evaluation list stay the configuration's.
- */
 test("a draft body takes overrides of how the work is done, and refuses any other field", () => {
   const accepted = {
     worker: {

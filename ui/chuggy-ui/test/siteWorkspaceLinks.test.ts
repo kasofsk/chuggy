@@ -1,9 +1,3 @@
-/**
- * The site's workspace links, decided with no renderer: what a note may be
- * before it is sent, what a link is sent as, the line a refused one leaves,
- * and which links a reader may revoke.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -26,7 +20,6 @@ import { siteWorkspaceRefusal } from "../app/core/siteWorkspaces.ts";
 
 const atBound = "n".repeat(accessWorkspaceLinkNoteCharsMax);
 
-/** Why a note cannot be sent, in the base language's words. */
 function noteFault(note: string): string | undefined {
   const fault = siteWorkspaceLinkNoteFault(note);
   return fault === undefined ? undefined : copyTextEn(fault);

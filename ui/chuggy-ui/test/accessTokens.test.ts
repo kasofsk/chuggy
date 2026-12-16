@@ -1,9 +1,3 @@
-/**
- * A project's access tokens decided with no renderer: where a token stands at
- * an instant a case names, the days it has left while it nears its end, what a
- * mint's form sends, and the line each refusal is drawn as.
- */
-
 import { expect, test } from "vitest";
 
 import {

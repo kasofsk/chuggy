@@ -1,23 +1,3 @@
-/**
- * The one record a tab keeps of each ticket's submission the API has not yet
- * answered for, and the whole of when that record goes away. The ticket page
- * and the inbox both press through `ticketAttemptPressed`, so one intent is one
- * identity wherever it was pressed. What each action does to the records is
- * `core/ticketActions.ts`'s.
- *
- * THE MUTATION CACHE DOES NOT KEEP THIS. A write that settled is never run
- * again and is collected once no screen observes it, so what a follow left
- * unanswered would be forgotten, and the next press would draw a second
- * identity for one intent.
- *
- * WHAT ENDS A RECORD IS THE API ANSWERING, AND NOTHING ELSE DOES: an operation
- * settled, or a submission the API declined to make. A browser that lost the
- * answer has learnt nothing about what the machine did, so a record that
- * stands is resolved by asking again, on a mount or a press, and is held for
- * as long as the tab lives where the API never answers. A tab holds at most
- * one per ticket.
- */
-
 import { createSlice } from "@reduxjs/toolkit";
 import type {
   PayloadAction,
@@ -45,7 +25,6 @@ import type {
 } from "../core/ticketActions.ts";
 import { drawBytes } from "./ports.ts";
 
-/** Which ticket of which project a record is about. */
 interface TicketAttemptAt {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
@@ -90,19 +69,11 @@ export const { ticketAttemptHeldAt, ticketAttemptDroppedAt } =
 
 export const { ticketAttemptAt } = ticketAttempts.selectors;
 
-/** What a press follows, and the step its follow starts from. */
 export interface TicketAttemptPress {
   readonly held: TicketAttempt;
   readonly startedFrom: OperationStep;
 }
 
-/**
- * ONE INTENT IS ONE IDENTITY: a press draws one only where nothing is held, and
- * otherwise polls what is held, even where the press names another action,
- * because what stands is a submission the machine may be working on. A drawn
- * identity is held before the submission is made, because an acceptance no
- * screen saw is still an acceptance.
- */
 export function ticketAttemptPressed(
   partition: PartitionIdentity,
   ticket: number,

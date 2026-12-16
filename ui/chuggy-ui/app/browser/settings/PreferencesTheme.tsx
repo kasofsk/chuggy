@@ -1,24 +1,3 @@
-/**
- * The reader's theme, chosen in the Appearance section: their global theme,
- * and inside a project the row saying which theme applies there and why, with
- * their own choice for the project.
- *
- * A CHOICE IS WORN AS IT IS PRESSED. The reads the worn theme follows are
- * written with what the choice resolves to before the write is sent, so the
- * page repaints and the picker moves at once; a refused write puts back what
- * they held, which puts the picker and the page back, and its sentence is
- * drawn under the picker. A landed write reads them all again.
- *
- * THE LAST PRESS IS THE ONE KEPT. Theme writes, from either picker, are sent
- * one at a time in the order pressed, so the server keeps the last; a press
- * whose turn comes after a later one to the same write was made is not sent,
- * so one write is in flight and one waits for each of the two, however fast
- * the presses come.
- * Only the last press's answer reads again or puts back, and what it puts back
- * is what the server holds: the reads as the first press found them, with each
- * landed write's choice resolved on them in turn.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useId, useState } from "react";
@@ -69,7 +48,6 @@ import type { ThemeEditorOpening } from "./ThemeEditor.tsx";
 import { ThemePicker } from "./ThemePicker.tsx";
 import type { ThemePickerCard } from "./ThemePicker.tsx";
 
-/** What the worn theme is read from, as it stood before a choice was worn. */
 interface ThemeHeld {
   readonly choice: ThemeChoiceResponse | undefined;
   readonly appearance: ProjectAppearanceResponse | undefined;
@@ -102,9 +80,6 @@ function themeHeldPut(
     );
 }
 
-/** The theme writes of one client: the presses not yet answered, chained in
- * the order pressed, the last press to each write not yet answered, and what
- * the server held as the last answered left it. */
 interface ThemeTurn {
   pressed: number;
   readonly pressedLast: Map<string, number>;
@@ -142,15 +117,8 @@ function themeReadKeys(
   ];
 }
 
-/** A press's answer where a later press to the same write replaced it before
- * it was sent: that one's answer reads again or puts back, so this one does
- * neither. */
 const themeReplaced: ApiResult<undefined> = { outcome: "Ok", value: undefined };
 
-/** The write under `mutationKey` sent with the reads `chosen` resolves put on
- * them first, after every earlier press's write has answered, and not sent
- * where a later press to the same write was made by then; where it is refused
- * and no press followed it, the reads are put back to what the server holds. */
 async function themeHeldWhile(
   client: QueryClient,
   partition: PartitionIdentity | undefined,
@@ -195,8 +163,6 @@ async function themeHeldWhile(
   }
 }
 
-/** The reads again, once no later press is still unanswered: that press's
- * answer reads them again, and a read of this one would undo its wearing. */
 async function themeReread(
   client: QueryClient,
   partition: PartitionIdentity | undefined,
@@ -293,8 +259,6 @@ function ThemeRefused(props: {
   );
 }
 
-/** The row for the project the reader is in: which theme applies and why,
- * and their own choice for it, or the project's default. */
 function PreferencesThemeHere(props: {
   readonly partition: PartitionIdentity;
   readonly chosen: string;
@@ -387,8 +351,6 @@ function PreferencesThemeGlobal(props: {
   );
 }
 
-/** The quiet actions beside the picker: a new theme from the one in use, and
- * that one changed where it is the reader's own. */
 function PreferencesThemeMaking(props: {
   readonly partition: PartitionIdentity | undefined;
   readonly inUse: ReturnType<typeof themeInUseOf>;
@@ -484,7 +446,6 @@ function PreferencesThemeOfProject(props: {
   );
 }
 
-/** The global picker everywhere, and the project's row while one is open. */
 export function PreferencesTheme(): ReactNode {
   const partition = themeScopeOf(useParams({ strict: false }));
   return partition === undefined ? (

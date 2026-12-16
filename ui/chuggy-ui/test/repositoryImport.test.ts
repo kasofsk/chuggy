@@ -1,8 +1,3 @@
-/**
- * A repository's last import as its line says it, and what an Import now's
- * answer leaves to be said, for every way either can come out.
- */
-
 import { expect, test } from "vitest";
 
 import type { RepositoryConfigurationImportAttemptResponse } from "../../../src/contract/responses.ts";
@@ -26,7 +21,6 @@ import { copiedWords } from "./copiedWords.ts";
 const commit = "cfaca0a0f14ec03845a4e01458ac6c3a56d52a23";
 const attemptedAt = "2026-10-17T09:30:00.000000Z";
 
-/** Every outcome a kept attempt can carry, each with a commit read and with none. */
 const outcomes: readonly RepositoryConfigurationImportAttemptResponse["outcome"][] =
   repositoryConfigurationImportResults.flatMap(
     (result): RepositoryConfigurationImportAttemptResponse["outcome"][] =>
@@ -90,10 +84,8 @@ test("a line names when and at which commit, and a repository never attempted sa
   expect(repositoryImportTone("Never")).toBe("neutral");
 });
 
-/** A line holding no attempt, as one a press was made over and nothing was kept since. */
 const unchanged = repositoryImportLine(undefined);
 
-/** Each refusal the route answers with a code of its own is the word the line draws the attempt it kept in. */
 test.each([
   [{ outcome: "Ok", value: { imported: true } }, undefined],
   [
@@ -140,7 +132,6 @@ test.each([
   ).toBe(note);
 });
 
-/** Declaring nothing is no fault, so a refusal naming it says nothing whatever the line holds. */
 test("an import refused for declaring nothing leaves nothing to be said", () => {
   const answered = {
     outcome: "Rejected",
@@ -153,10 +144,6 @@ test("an import refused for declaring nothing leaves nothing to be said", () => 
   ).toBe(undefined);
 });
 
-/**
- * A miss is an empty repository only where the line holds an attempt the
- * press was not made over; one the line has held all along is some other miss.
- */
 test("a miss beside a new attempt the line draws as no fault leaves nothing to be said, and beside the old one says Not found", () => {
   const answered = { outcome: "Absent" } as const;
   const empty = repositoryImportLine({

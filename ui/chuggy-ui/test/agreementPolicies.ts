@@ -1,8 +1,3 @@
-/**
- * Two policies as a deployment names them, for the suites of the agreement
- * gate and of the invite card's lines.
- */
-
 import type { AgreementPolicyEntry } from "../../../src/contract/agreementPlane.ts";
 
 export const agreementTerms: AgreementPolicyEntry = {

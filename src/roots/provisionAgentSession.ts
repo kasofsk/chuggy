@@ -1,32 +1,3 @@
-/**
- * The administrative command that opens an agent session, gives it a turn and
- * closes it.
- *
- * NO RUNTIME ROLE MAY OPEN A SESSION, and that is deliberate: a session is an
- * authority to act as a principal, so minting one is provisioning rather than
- * work. This connects as the identity that owns the boundary — the same one
- * that migrates — exactly as `./provisionProjectAccess.ts` does, and the
- * precondition is checked as a privilege rather than as a role name, because a
- * deployment answering it with some other identity is answering it correctly.
- *
- * THE ACCOUNT AND CLUSTER ARE NOT ARGUMENTS. The server draws them from the
- * project's own capacity account, so this command cannot name another
- * project's entitlement for a session to spend.
- *
- * THE ISSUER IS THE SERVER'S OWN VARIABLE, `CHUG_API_OIDC_ISSUER`, which is
- * what `./provisionProjectAccess.ts` reads and what the API validates: a
- * session and the membership authorizing it must derive one principal, and two
- * variable names for one issuer is the one-character difference this derived
- * form exists to close.
- *
- * A ROSTER IS RECONFIGURED HERE AND NOWHERE ELSE. `open_member_thread` writes
- * the installation's default and takes no roster, so the only way one thread's
- * roster moves is `capabilities` below, run by an administrator against the
- * identity that owns the boundary. A per-project default and a console control
- * are the follow-ups; a runtime role that could widen the session it acts
- * through is not.
- */
-
 import { postgresAgentSessions } from "../adapters/postgres/agentSession.ts";
 import { postgresPool } from "../adapters/postgres/pool.ts";
 import type {
@@ -66,7 +37,6 @@ const variables = {
   input: "CHUG_PROVISION_SESSION_INPUT",
 } as const;
 
-/** The four things this command does, one of which every run names. */
 const actions = ["open", "enqueue", "capabilities", "close"] as const;
 type ProvisionSessionAction = (typeof actions)[number];
 
@@ -84,7 +54,6 @@ function required(
   return value;
 }
 
-/** Narrows an offered value to a roster, naming the variable that carried it. */
 function member<Member extends string>(
   roster: readonly Member[],
   value: string,
@@ -106,7 +75,6 @@ function provisionAction(
   );
 }
 
-/** The capability roster a session is opened with, bounded as the row is. */
 function provisionCapabilities(
   environment: ProvisionSessionEnvironment,
 ): readonly SessionCapability[] {
@@ -126,7 +94,6 @@ function provisionCapabilities(
   );
 }
 
-/** Whether a variable was given a value, which an exported empty one was not. */
 function given(
   environment: ProvisionSessionEnvironment,
   name: string,
@@ -135,12 +102,6 @@ function given(
   return value !== undefined && value.length > 0;
 }
 
-/**
- * Whose authority the session acts under, derived from the issuer the API
- * validates and a subject or given already encoded — because a typed principal
- * one character from the derived one authenticates and is then refused
- * `NotFound` on every project call, with nothing saying why.
- */
 function provisionPrincipal(environment: ProvisionSessionEnvironment) {
   const derived =
     given(environment, variables.issuer) ||
@@ -163,7 +124,6 @@ function provisionPartition(environment: ProvisionSessionEnvironment) {
   };
 }
 
-/** The kind a session is opened as. */
 function provisionKind(environment: ProvisionSessionEnvironment): SessionKind {
   return member<SessionKind>(
     allSessionKinds,
@@ -205,7 +165,6 @@ export function provisionSessionOffering(
   };
 }
 
-/** Refuses an identity that cannot open a session, naming what a deployment must supply. */
 async function provisionPrecondition(store: AgentSessionStore): Promise<void> {
   const writer = await store.writer();
   if (!writer.canExecute)

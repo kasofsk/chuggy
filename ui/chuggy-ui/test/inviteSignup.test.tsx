@@ -1,10 +1,3 @@
-/**
- * A signup link, on the page it is opened at: a reader whose token crossed a
- * sign-in is asked nothing, the token is sent alone, once however often the
- * page mounts, and the workspace it made sends them to the welcome page with
- * the cookie ended.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 

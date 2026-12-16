@@ -1,8 +1,3 @@
-/* RadioGroup: the ring an option is chosen in, the mark that fills it, an
-   option drawn but not choosable, and the described option's two rows. Under
-   a coarse pointer the ring keeps its drawn size and is pressed through a
-   square a control's height, centred on it. */
-
 @layer ui {
   .radio-option {
     display: grid;

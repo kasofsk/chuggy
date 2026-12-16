@@ -1,20 +1,3 @@
-/**
- * The middle of the shell: the page scrolling in its own region, and what a
- * page says about itself beside it. Where the pages' column holds a page and
- * the details side by side, the details are an aside; under that there is room
- * for one, so the toggle swaps the middle rather than squeezing it.
- *
- * The page's region is the container a page's sheets query, not the viewport,
- * so a page the chat pane narrows lays itself out as narrow. It is named
- * `page`, so a sheet can ask it past any container nearer its element. A page that takes
- * the page width marks itself `data-fills-width`: centred at its content's
- * width, a page whose content is the page width could never be narrower.
- *
- * The middle is the document's `main`, focusable by script alone so the shell
- * can move a reader to it, and named by `label` where it is given: an address
- * spelled as the trail spells it, so marked as no words to translate.
- */
-
 import { Separator } from "radix-ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -46,7 +29,6 @@ export function DetailsToggle(): ReactNode {
   );
 }
 
-/** The `id` of the middle, which the shell's skip link points at. */
 export const detailsPaneMainId = "shell-main";
 
 export function DetailsPane(props: {

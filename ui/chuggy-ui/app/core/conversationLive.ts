@@ -1,75 +1,3 @@
-/**
- * A session's turn as it is being written, laid over the conversation its
- * transcript draws.
- *
- * THE STORE IS THE TRUTH AND WHAT IS HEARD IS A PREVIEW. A block is drawn from
- * what was heard only until the transcript holds it. The entries of one model
- * message share its id and are written one block each in the message's own
- * order, so the transcript holds a heard block once it holds more blocks of
- * that message than the block's index. A block the page was never handed is
- * missing from that count and not from the message, and the text after it
- * would be drawn twice; so where the message was heard from its first block,
- * a block is also held once the transcript holds as many of that message's
- * blocks of its kind as were heard up to it. The store being written in
- * order, every block heard before one it holds is held too.
- *
- * THE TWO PATHS ARRIVE IN EITHER ORDER, so more is held here than the wire's
- * own fold holds: a message another followed, or whose turn ended, is kept
- * until the transcript has it. What is kept is bounded. A message that leaves
- * at the bound is remembered as heard and as nothing more, so it is not taken
- * for one nobody heard; that memory is bounded too, and a message that leaves
- * it is forgotten.
- *
- * WHAT IS OVER IS FORGOTTEN, NOT HIDDEN. A turn the mailbox has settled is let
- * go of the first time the walk has nothing left to read, so text its store
- * never came to hold cannot return when the walk next falls behind.
- *
- * A TURN A MEMBER STOPPED IS THE ONE KEPT. Its store holds whatever the
- * runtime had written when it was interrupted, which need not be the message
- * that was being written, so what was heard of it stays for as long as the
- * page lives. Its messages are held to a bound of their own, so a later turn
- * setting many aside does not push them out, and only a later message of the
- * stopped turn itself says one of them was abandoned: the next turn's being
- * stored says nothing about it. Nor need the store hold all of a text it does
- * hold, so a text of such a turn heard past where its store ends is read as it
- * was heard: a stop takes nothing a member had read. What the store holds
- * past what was heard is not left out here: the page that watched the turn
- * stop does that, over what this hands it.
- *
- * AND WHAT IS OVER IS NOT HEARD AGAIN. A runner whose turn failed sends the
- * turn's last words after it has settled it, and the hub goes on holding a
- * session's last message until its next turn begins, so a frame or a snapshot
- * naming a settled turn is an ordinary thing to hear. It is turned away where
- * it arrives: nothing of it is held, so nothing of it can be drawn, and it
- * cannot be taken for another turn being written, which would say the turn
- * that is being written had ended.
- *
- * A TURN THAT IS WAITING AGAIN HOLDS NOTHING HEARD. Its attempt ended without
- * settling it and the next one writes it from the start, so what was heard of
- * the first is let go of when a turn the mailbox said a runner held is said to
- * be waiting. A turn never seen held keeps what is heard of it: the mailbox
- * read can be behind the stream, and that is a turn being written.
- *
- * A MESSAGE THE MODEL ABANDONED IS TOLD BY WHAT REPLACED IT, AND ONLY WHERE
- * NOTHING BEFORE IT CAN HAVE GONE UNHEARD. A message is marked with how much
- * the transcript held the first time the page had read all of it with the
- * message held. A message nobody heard that its own turn came to store past
- * that mark is later than it only for a reader who heard everything the turn
- * wrote before it. A reader who joined while the message was being written,
- * or whose stream was opened again in the middle of the turn, may have missed
- * an earlier one, and the store catching up with that one says nothing about
- * this: such a message is never marked, and only a marked message can be told
- * abandoned this way. A reader whose first opening found the turn taken and
- * the hub holding nothing is taken to have missed nothing, which is the one
- * case here that is assumed. A page lets the stream go when its newest turn
- * settles, so the first opening is the first of each turn.
- *
- * AN END IS HEARD AND NEVER GUESSED. The hub tells a reader it holds nothing
- * whenever it forgets a session, which it does in the middle of a long tool as
- * readily as at a turn's end, so only an `End`, or another turn being written,
- * says a turn's last message is whole.
- */
-
 import { threadLiveHeard } from "../../../../src/contract/threadLive.ts";
 import type {
   ThreadLiveBlock,
@@ -89,37 +17,20 @@ import type {
   ConversationTurn,
 } from "./conversation.ts";
 
-/**
- * How many messages the transcript held the first time a page had read all of
- * it with a message held. A message the transcript comes to hold past that
- * count arrived after this one began, which is the only thing that places a
- * message nobody heard after one nobody stored.
- */
 export type ConversationLiveKnown = number | undefined;
 
-/** The most messages kept for the transcript to catch up with, past which the
- * oldest leaves. */
 export const conversationLiveMessagesMax = 8;
 
-/** The most messages remembered as heard once they are kept no longer. */
 export const conversationLiveLeftMax = 64;
 
-/** The most messages kept of turns a member stopped, past which the oldest
- * of those leaves. */
 export const conversationLiveStoppedMax = 32;
 
-/** The most turns remembered as ones the stream was opened in the middle of:
- * one for each message kept, and the one being written. */
 export const conversationLiveRejoinedMax = conversationLiveMessagesMax + 1;
 
-/** One block as it was heard. `stopped` is a block a gap has since been heard
- * in: what is held of it is all that will be until the transcript has it. */
 export interface ConversationLiveBlock extends ThreadLiveBlock {
   readonly stopped?: boolean;
 }
 
-/** One message as it was heard. `kept` is a message of a turn a member
- * stopped, which the transcript may never come to hold. */
 export interface ConversationLiveMessage {
   readonly turn: string;
   readonly message: string;
@@ -128,41 +39,25 @@ export interface ConversationLiveMessage {
   readonly kept?: true;
 }
 
-/** A message heard that is kept no longer. */
 export interface ConversationLiveLeft {
   readonly turn: string;
   readonly message: string;
 }
 
-/** One block of one message, by its place. */
 export interface ConversationLiveJoined {
   readonly message: string;
   readonly index: number;
 }
 
-/** What a page holds of what it heard. */
 export interface ConversationLiveHeld {
-  /** The message being written, as the wire's own fold holds it. */
   readonly writing: ThreadLiveHeld;
-  /** The mark of the message being written, once it has one. */
   readonly known?: number;
-  /** Messages set aside for the transcript to catch up with, oldest first. */
   readonly written: readonly ConversationLiveMessage[];
-  /** The messages that left `written` at its bound, oldest first. */
   readonly left?: readonly ConversationLiveLeft[];
-  /** The turn whose last message is whole. */
   readonly ended?: string;
-  /** The turns the stream was opened in the middle of, whose messages are
-   * never marked. */
   readonly rejoined?: readonly string[];
-  /** The turn the mailbox last said a runner holds, which is how one said to
-   * be waiting afterwards is known to be waiting again. */
   readonly taken?: string;
-  /** Whether a snapshot has been heard, which makes the next one a stream
-   * opened again. */
   readonly opened?: true;
-  /** The block a snapshot found under way that the page had heard nothing of,
-   * which is one it did not hear begin. */
   readonly joined?: ConversationLiveJoined;
 }
 
@@ -184,11 +79,6 @@ function conversationLiveMessageOf(
   };
 }
 
-/**
- * Two hearings of one message as one. A later hearing of a block replaces an
- * earlier one unless it is gapped, so a message heard twice is drawn once and
- * a gap never takes away text heard before it — it stops it.
- */
 function conversationLiveBlocksMerged(
   earlier: readonly ConversationLiveBlock[],
   later: readonly ConversationLiveBlock[],
@@ -212,8 +102,6 @@ function conversationLiveBlocksMerged(
   return [...kept, ...added].sort((left, right) => left.index - right.index);
 }
 
-/** The messages with one more among them, joined to an earlier hearing of
- * itself where there is one. */
 function conversationLiveMessagesWith(
   messages: readonly ConversationLiveMessage[],
   heard: ConversationLiveMessage,
@@ -231,11 +119,6 @@ function conversationLiveMessagesWith(
   );
 }
 
-/**
- * Whether the fold went on with what it held: the same message, with no block
- * of it lost to a gap. Anything else leaves the fold holding less than was
- * heard, and what was heard is set aside first.
- */
 function conversationLiveContinued(
   was: ThreadLiveHeld,
   now: ThreadLiveHeld,
@@ -248,14 +131,11 @@ function conversationLiveContinued(
   );
 }
 
-/** The messages set aside and the ones remembered as having left them. */
 interface ConversationLiveAside {
   readonly written: readonly ConversationLiveMessage[];
   readonly left: readonly ConversationLiveLeft[];
 }
 
-/** The messages past their bound, oldest first: those of stopped turns past
- * the bound on those, and the others past the bound on what is set aside. */
 function conversationLiveLeaving(
   all: readonly ConversationLiveMessage[],
 ): readonly ConversationLiveMessage[] {
@@ -271,7 +151,6 @@ function conversationLiveLeaving(
   return all.filter((message) => leaving.has(message));
 }
 
-/** The messages held to their bounds, those that leave remembered as heard. */
 function conversationLiveBounded(
   all: readonly ConversationLiveMessage[],
   left: readonly ConversationLiveLeft[],
@@ -288,8 +167,6 @@ function conversationLiveBounded(
   };
 }
 
-/** What is set aside with the message being written among it, the oldest
- * past the bound leaving to be remembered as heard. */
 function conversationLiveSetAside(
   held: ConversationLiveHeld,
 ): ConversationLiveAside {
@@ -302,12 +179,6 @@ function conversationLiveSetAside(
   );
 }
 
-/**
- * The turn whose last message is whole: an `End` says so, and so does another
- * turn being written. Nothing held says nothing, more heard of that turn takes
- * the word back, and the end of another turn never takes it from the turn a
- * runner holds.
- */
 function conversationLiveEnded(
   held: ConversationLiveHeld,
   heard: ThreadLiveStreamEvent,
@@ -331,8 +202,6 @@ function conversationTurnSettled(
   return state !== undefined && state !== "Queued" && state !== "Claimed";
 }
 
-/** The turns the mailbox has settled, which is what a frame is asked at the
- * door. */
 export function conversationTurnsSettled(
   turns: readonly ConversationTurn[],
 ): ReadonlySet<string> {
@@ -343,8 +212,6 @@ export function conversationTurnsSettled(
   );
 }
 
-/** The turns a member stopped, which are the ones whose heard words a page
- * keeps. */
 function conversationTurnsStopped(
   turns: readonly ConversationTurn[],
 ): ReadonlySet<string> {
@@ -355,9 +222,6 @@ function conversationTurnsStopped(
 
 const conversationTurnsNone: ReadonlySet<string> = new Set();
 
-/** The turns the stream was opened in the middle of, with the one a snapshot
- * is heard in: the one whose message it holds, else the one a runner held when
- * the stream was opened again, else the one being written. */
 function conversationLiveRejoined(
   held: ConversationLiveHeld,
   snapshot: ThreadLiveHeld,
@@ -371,9 +235,6 @@ function conversationLiveRejoined(
   return [...before, turn].slice(-conversationLiveRejoinedMax);
 }
 
-/** The block a snapshot finds under way where the page did not hear it begin:
- * its last, unless the page held that block before, and the one already noted
- * where it holds none. */
 function conversationLiveJoined(
   held: ConversationLiveHeld,
   snapshot: ThreadLiveHeld,
@@ -391,14 +252,6 @@ function conversationLiveJoined(
   return heard ? undefined : { message, index };
 }
 
-/**
- * What is held once one frame of the stream is heard, where its turn is not in
- * `settled`: a snapshot replaces the fold's account of the message being
- * written and an event is folded by the wire's fold. What was heard before is
- * set aside rather than dropped wherever the fold is left holding less than
- * was heard, and an event the fold says changed nothing hands back what was
- * held itself.
- */
 export function conversationLiveHeard(
   held: ConversationLiveHeld,
   heard: ThreadLiveStreamEvent,
@@ -438,11 +291,6 @@ export function conversationLiveHeard(
   };
 }
 
-/**
- * What is held less everything heard of the turns `gone` names, and less the
- * word that a turn ended or was held by a runner where it is `waiting`. It is
- * handed back itself where nothing is forgotten.
- */
 function conversationLiveForgotten(
   held: ConversationLiveHeld,
   gone: (turn: string | undefined) => boolean,
@@ -468,8 +316,6 @@ function conversationLiveForgotten(
   };
 }
 
-/** What is held with the turn the mailbox says a runner holds noted, handed
- * back itself where that is the turn already noted or there is none. */
 function conversationLiveTaken(
   held: ConversationLiveHeld,
   turns: readonly ConversationTurn[],
@@ -480,9 +326,6 @@ function conversationLiveTaken(
     : { ...held, taken };
 }
 
-/** What is held less the word that a snapshot was heard, once the newest turn
- * the mailbox lists is settled: a page lets the stream go there, so the next
- * snapshot is the first opening of the turn after. */
 function conversationLiveLetGo(
   held: ConversationLiveHeld,
   turns: readonly ConversationTurn[],
@@ -497,9 +340,6 @@ function conversationLiveLetGo(
   return conversationTurnSettled(newest?.state) ? rest : held;
 }
 
-/** What is held with each message not yet marked given `known` for its mark,
- * but for those of a turn the stream was opened in the middle of. It is handed
- * back itself where none is owed one. */
 function conversationLiveMarked(
   held: ConversationLiveHeld,
   known: number,
@@ -522,12 +362,6 @@ function conversationLiveMarked(
   };
 }
 
-/**
- * What is held with every message of the turns `stopped` names kept: the one
- * being written is set aside, since nothing more of it will be heard, and each
- * is held to the bound on stopped turns' messages from then. It is handed back
- * itself where every one of them is kept already.
- */
 function conversationLiveStoppedKept(
   held: ConversationLiveHeld,
   stopped: ReadonlySet<string>,
@@ -556,14 +390,6 @@ function conversationLiveStoppedKept(
   };
 }
 
-/**
- * What is held once what the mailbox says is over is forgotten: everything
- * heard of a turn it has settled other than one a member stopped, once
- * `reached` — the walk has nothing left to read — and of a turn it said a
- * runner held that is waiting again, at once. A message not yet marked is
- * marked with `known` where the page gives one, which it does once it has read
- * everything, and what is held is handed back itself where nothing changed.
- */
 export function conversationLiveKept(
   held: ConversationLiveHeld,
   turns: readonly ConversationTurn[],
@@ -593,8 +419,6 @@ export function conversationLiveKept(
   return known === undefined ? kept : conversationLiveMarked(kept, known);
 }
 
-/** How many blocks of one message the transcript holds: of each kind a page
- * hears, and of every kind, with those an entry was cut of counted in. */
 export interface ConversationStoredKinds {
   readonly Text: number;
   readonly Thinking: number;
@@ -602,12 +426,9 @@ export interface ConversationStoredKinds {
   readonly all: number;
 }
 
-/** What the transcript holds of the model's messages. */
 export interface ConversationStored {
   readonly blocks: ReadonlyMap<string, ConversationStoredKinds>;
-  /** The messages in the order it came to hold them. */
   readonly messages: readonly string[];
-  /** The exchange each message falls in, by the entry that opened it. */
   readonly exchanges: ReadonlyMap<string, string>;
 }
 
@@ -663,25 +484,16 @@ export function conversationStoredBlocks(
   return { blocks, messages: [...blocks.keys()], exchanges };
 }
 
-/** One message's blocks still to draw. */
 export interface ConversationLiveRun {
-  /** The blocks the transcript does not hold yet, in the order written. */
   readonly blocks: readonly ConversationBlock[];
-  /** Whether the last of them is one no more will be heard of. */
   readonly stopped: boolean;
-  /** Whether the last of them is one the page did not hear begin. */
   readonly joined: boolean;
-  /** The exchanges holding a stored message that, were the exchange this
-   * message's own turn's, would say the message was abandoned. */
   readonly replacedIn: readonly string[];
 }
 
-/** What is still to draw of one turn from what was heard of it. */
 export interface ConversationLiveTurn {
   readonly turn: string;
-  /** What the transcript does not hold yet, message by message as heard. */
   readonly runs: readonly ConversationLiveRun[];
-  /** Whether the turn's last message is whole. */
   readonly ended: boolean;
 }
 
@@ -701,13 +513,10 @@ function conversationLiveBlockOf(block: ThreadLiveBlock): ConversationBlock {
   }
 }
 
-/** Whether a block heard is one to draw: a gapped block never is, and a text
- * block nothing has been heard of yet is not there to draw. */
 function conversationLiveBlockDrawn(block: ThreadLiveBlock): boolean {
   return !block.gapped && (block.kind !== "Text" || block.text.length > 0);
 }
 
-/** Every message held, in the order they were heard, each once. */
 function conversationLiveMessages(
   held: ConversationLiveHeld,
 ): readonly ConversationLiveMessage[] {
@@ -717,8 +526,6 @@ function conversationLiveMessages(
     : conversationLiveMessagesWith(held.written, writing);
 }
 
-/** The messages heard of the turns a member stopped: those the mailbox says
- * were, and those of `stopping`, which it is still to say it of. */
 export function conversationLiveStoppedHeard(
   held: Pick<ConversationLiveHeld, "writing" | "written">,
   stopping: ReadonlySet<string>,
@@ -733,7 +540,6 @@ export function conversationLiveStoppedHeard(
   );
 }
 
-/** The texts heard of each message, by the place of each in it. */
 function conversationLiveTexts(
   heard: readonly ConversationLiveMessage[],
 ): ReadonlyMap<string, ReadonlyMap<number, string>> {
@@ -748,8 +554,6 @@ function conversationLiveTexts(
   return texts;
 }
 
-/** One stored block as it is read: a text the page heard more of, where what
- * is stored is how that began, is the text as it was heard. */
 function conversationBlockHeard(
   block: ConversationBlock,
   heard: string | undefined,
@@ -762,12 +566,6 @@ function conversationBlockHeard(
   return longer ? { ...block, text: heard } : block;
 }
 
-/**
- * The transcript as a page that heard `heard` reads it: each text of those
- * messages the store holds less of than was heard is the text heard. A block's
- * place is counted as the stored blocks are, and the items are handed back
- * themselves where the store holds no less.
- */
 export function conversationItemsHeard(
   items: readonly ConversationItem[],
   heard: readonly ConversationLiveMessage[],
@@ -796,8 +594,6 @@ export function conversationItemsHeard(
   return longer ? read : items;
 }
 
-/** The turn each message heard was heard under, kept or remembered, which is
- * what tells a page's pairing that a stored message is a turn's own. */
 export function conversationLiveHeardUnder(
   held: ConversationLiveHeld,
 ): readonly (readonly [message: string, turn: string])[] {
@@ -806,13 +602,6 @@ export function conversationLiveHeardUnder(
   );
 }
 
-/**
- * The index the transcript holds a message heard up to, every block at or
- * before it being held: the count of all its stored blocks reaches one, and so
- * does a block the transcript holds as many of its kind as were heard up to
- * it. The second is asked only of blocks heard with every block before them,
- * since a block's place among its kind is known of no other.
- */
 function conversationLiveHeldTo(
   message: ConversationLiveMessage,
   kinds: ConversationStoredKinds | undefined,
@@ -832,8 +621,6 @@ function conversationLiveHeldTo(
   return heldTo;
 }
 
-/** Whether the transcript holds, after a message it holds, another in the
- * same exchange, which is another of the same turn. */
 function conversationStoredFollowed(
   stored: ConversationStored,
   message: string,
@@ -844,13 +631,6 @@ function conversationStoredFollowed(
     .some((later) => stored.exchanges.get(later) === exchange);
 }
 
-/**
- * Whether the transcript holds a block of a message later than the one heard
- * at this place, which makes it a message the transcript will hold no more of:
- * the store is written in order, and a message the model abandoned is never
- * finished. A later message is one the transcript holds after this one, or one
- * heard after it; of a turn a member stopped, only a later one of that turn.
- */
 function conversationLiveOver(
   heard: readonly ConversationLiveMessage[],
   at: number,
@@ -872,14 +652,6 @@ function conversationLiveOver(
     );
 }
 
-/**
- * The exchanges of the stored messages that would say the message heard at
- * this place was abandoned: those nobody heard before it, `left` being the
- * ones heard and kept no longer, that the transcript came to hold after its
- * mark. Only a marked message has any, and whether one of them is its own
- * turn's is for the pairing to say, which is why the exchange is named and
- * nothing is decided here.
- */
 function conversationLiveReplacedIn(
   heard: readonly ConversationLiveMessage[],
   at: number,
@@ -900,8 +672,6 @@ function conversationLiveReplacedIn(
   );
 }
 
-/** The messages of one turn with blocks the transcript does not hold and is
- * still to, or may never where a member stopped the turn. */
 function conversationLiveTurnRuns(
   held: ConversationLiveHeld,
   turn: string,
@@ -949,7 +719,6 @@ function conversationLiveTurnNames(
   return [...new Set(named)];
 }
 
-/** What a page draws from what it holds of what it heard, turn by turn. */
 export function conversationLiveTurns(
   held: ConversationLiveHeld,
   stored: ConversationStored,
@@ -961,8 +730,6 @@ export function conversationLiveTurns(
   });
 }
 
-/** The turns something heard is still to be drawn for, which is what keeps an
- * answered one's exchange standing until the transcript's own arrives. */
 export function conversationLiveTurnsHeard(
   live: readonly ConversationLiveTurn[],
 ): readonly string[] {
@@ -971,8 +738,6 @@ export function conversationLiveTurnsHeard(
 
 const conversationLiveUnheard = { joined: true } as const;
 
-/** What the last block heard of a turn says it is doing, a step being one the
- * page did not hear begin where it is `joined`. */
 function conversationLiveBlockActivity(
   block: ConversationBlock | undefined,
   joined: boolean,
@@ -985,13 +750,6 @@ function conversationLiveBlockActivity(
   return undefined;
 }
 
-/**
- * What an exchange a runner has taken is doing: its last message is whole, or
- * what the last block heard of it is, or — where nothing heard is left to
- * draw — the call its transcript holds no result for, which nothing heard
- * says the beginning of. Nothing is said where none of them knows, nor of a
- * turn that is waiting.
- */
 function conversationLiveActivity(
   exchange: ConversationExchange,
   ended: boolean,
@@ -1014,8 +772,6 @@ function conversationLiveActivity(
     : undefined;
 }
 
-/** The runs of a turn its own exchange does not say were abandoned: one is,
- * where the exchange holds a stored message that would have replaced it. */
 function conversationLiveRunsDrawn(
   exchange: ConversationExchange,
   live: ConversationLiveTurn | undefined,
@@ -1025,8 +781,6 @@ function conversationLiveRunsDrawn(
   );
 }
 
-/** A heard block is a text, a thought or a call, and nothing else of a
- * thought or a call is heard than its kind and its name. */
 function conversationLiveBlockSame(
   left: ConversationBlock,
   right: ConversationBlock | undefined,
@@ -1053,7 +807,6 @@ function conversationLiveRunSame(
   );
 }
 
-/** An exchange as it was last drawn over what was heard of its turn. */
 interface ConversationLiveMade {
   readonly runs: readonly ConversationLiveRun[];
   readonly ended: boolean;
@@ -1065,8 +818,6 @@ const conversationLiveMade = new WeakMap<
   ConversationLiveMade
 >();
 
-/** An exchange with what was heard of its turn read after what it holds, the
- * same exchange each time while the same is heard of it. */
 function conversationExchangeLive(
   exchange: ConversationExchange,
   live: ConversationLiveTurn | undefined,
@@ -1090,12 +841,6 @@ function conversationExchangeLive(
   return made;
 }
 
-/**
- * The exchanges as a page that follows its turns draws them: what was heard of
- * a turn read after everything its transcript holds, by the fold a stored
- * block takes. An exchange nothing was heard of and no turn is running in is
- * handed back as it came.
- */
 export function conversationExchangesLive(
   exchanges: readonly ConversationExchange[],
   live: readonly ConversationLiveTurn[],

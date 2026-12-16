@@ -1,10 +1,3 @@
-/**
- * The identity as the decision writer spells it into `execution_request_task`.
- * Every fixture that drives the writer carries counters that are all one, so
- * a column swapped for its neighbour would pass the relation's CHECK and every
- * suite; this holds each counter to its own column.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

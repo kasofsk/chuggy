@@ -1,10 +1,3 @@
-/**
- * The draft each creation form's last submit left held, kept in the console's
- * store so that a reader who leaves the form and comes back still submits to
- * it rather than filing a second draft. What each action does to a record is
- * `core/ticketCreationRun.ts`'s.
- */
-
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 

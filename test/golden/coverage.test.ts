@@ -1,13 +1,3 @@
-/**
- * The corpus carries every event and every refusal the model declares, the
- * decisions whose obligations are the point of their event, and in each row
- * what its manifest row says it was aimed at.
- *
- * This fails the corpus rather than reporting on it. An event no golden
- * carries is an edge of the machine nothing replays, which is the same as an
- * edge the implementation is free to get wrong.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -80,14 +70,12 @@ test("every refusal the model declares is carried somewhere in the corpus", () =
   );
 });
 
-/** The obligation arms a decision owes, in order. */
 function owed(
   decision: SuccessfulTicketDecision,
 ): readonly Obligation["type"][] {
   return decision.obligations.map((obligation) => obligation.type);
 }
 
-/** Whether some decision in the corpus took this event and owed exactly these arms. */
 function carries(
   event: SuccessfulTicketDecision["event"]["type"],
   holds: (arms: readonly Obligation["type"][]) => boolean,
@@ -179,13 +167,6 @@ test("every golden's step count matches what its manifest row records", () => {
   }
 });
 
-/**
- * An aim is `lastEvent != "x"`, `not(lastEvent == "x" and ...)` or
- * `lastRefusal != "x"`; each is refuted only by a decision taking event `x` or
- * answering refusal `x`, so a trace that reaches neither has drifted from its
- * row. Any other shape is refused rather than
- * skipped: an aim this test cannot read is an aim nothing checks.
- */
 test("an aimed golden actually contains what it was aimed at", () => {
   for (const row of corpus.rows) {
     if (row.invariant === "") continue;
@@ -205,7 +186,6 @@ test("an aimed golden actually contains what it was aimed at", () => {
 });
 
 test("the corpus is small enough that a reviewer can read a regeneration diff", () => {
-  /** A review budget rather than a measurement, so raising it is a decision rather than a fix. */
   const totalSteps = corpus.rows.reduce((n, r) => n + r.steps, 0);
   assert.ok(
     corpus.rows.length <= 24,

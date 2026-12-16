@@ -1,10 +1,3 @@
-/**
- * The Overview's steps block over the current cycle: three phase columns
- * every ticket has, the evaluation one a box per stage of the plan in its
- * order, each box marked and saying how long it ran or what will run, and
- * each column's edge toned once it has run.
- */
-
 import { expect, test } from "vitest";
 
 import { ticketLandingOf } from "../app/core/ticketLandings.ts";
@@ -27,8 +20,6 @@ const program = [
   { key: 2, evaluators: [{ key: 1 }, { key: 2 }] },
 ];
 
-/** Checks, then a review run by two evaluators side by side, landing by a
- * pull request it merges. */
 const plan: TicketPlan = {
   work: "Claude · Opus",
   stages: [
@@ -78,7 +69,6 @@ function stepsOf(
   );
 }
 
-/** Each column as its phase, its edge, and each box's name, mark and line. */
 function said(steps: TicketSteps) {
   return steps.columns.map((column) => [
     column.phase,

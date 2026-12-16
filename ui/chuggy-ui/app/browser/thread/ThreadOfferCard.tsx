@@ -1,38 +1,3 @@
-/**
- * An offer the reader's own project thread made them, drawn as a card under
- * the call that made it: what it offers, the draft or the ticket it offers it
- * of wherever the card read that, and Confirm and Decline while it is open.
- *
- * WHAT IS CONFIRMED IS THE READER'S OWN OPERATION. Confirm submits the release
- * or the revocation as the reader, at the version offered, and follows it to
- * settlement; Decline submits nothing. Either way the reply goes into the
- * thread's mailbox as an `OfferReply` turn naming the call, and that turn is
- * what draws the card settled from then on, on this page and every other. A
- * card whose reply could be older than the mailbox page the read holds is
- * drawn with neither.
- *
- * A CARD WHOSE SUBJECT MOVED IS NOT CONFIRMED. The draft or the ticket is read
- * as the project's stream keeps it, and one past the version offered, or no
- * longer one the action applies to, is drawn without Confirm. A revocation is
- * also fenced to the revision offered, so a ticket that moves after the card
- * was drawn is refused rather than revoked.
- *
- * A RELEASE WAITS ON ITS DRAFT DEPENDENCIES. Each dependency the draft names
- * is read from the same stream as a draft, and while any is still one the card
- * names them and draws Decline without Confirm, a release of it being refused
- * until they are released; one not read yet draws the card as its unread
- * subject would be.
- *
- * A REPLY THE MAILBOX REFUSED IS SENT AGAIN, NOT LOST. The reply is kept in
- * this browser until the mailbox takes it, and a card holding one draws it
- * with Send reply whatever its subject now says.
- *
- * The press is a console write under the call's own key, so it outlives the
- * card and a card drawn again while it runs draws it running. The reply's
- * turn is derived from the call, so a reply sent again, from this tab or
- * another, is the one already in the mailbox.
- */
-
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
@@ -101,8 +66,6 @@ import {
 import { useCopyText } from "../../copy/CopyProvider.tsx";
 import type { CopyText } from "../../core/copy.ts";
 
-/** One press of a card: a decline, a confirmation and what it submits, or a
- * reply the mailbox did not take, sent again. */
 type ThreadOfferPressed =
   | { readonly decision: "Declined" }
   | {
@@ -114,14 +77,10 @@ type ThreadOfferPressed =
 
 type ThreadOfferWriting = ConsoleWriting<ThreadOfferPressed, ThreadOfferReply>;
 
-/** The turn a call's reply goes into the mailbox as. */
 export function threadOfferReplyTurn(call: string): string {
   return `offer-reply-${call}`;
 }
 
-/** The reply one press makes. A confirmation is kept as unsettled before its
- * operation is submitted, so a tab closed while following it leaves a reply
- * behind to send. */
 async function threadOfferWriteReply(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -182,7 +141,6 @@ function threadOfferWrite(
   };
 }
 
-/** A card as it is drawn: what it offers, and what stands under that. */
 function ThreadOfferShell(props: {
   readonly offer: ThreadOfferCall;
   readonly children: ReactNode;
@@ -210,7 +168,6 @@ function ThreadOfferRefused(props: {
   );
 }
 
-/** A reply the mailbox did not take, and the press that sends it again. */
 function ThreadOfferResend(props: {
   readonly offer: ThreadOfferCall;
   readonly reply: ThreadOfferReply;
@@ -244,7 +201,6 @@ function ThreadOfferResend(props: {
   );
 }
 
-/** The dependencies a waiting card names, in one line. */
 function ThreadOfferWaiting(props: {
   readonly tickets: readonly number[];
 }): ReactNode {
@@ -277,9 +233,6 @@ function ThreadOfferDecline(props: {
   );
 }
 
-/** What a card offers once its subject is read: the presses where it is
- * open, Decline alone where it waits on its dependencies, and why there are
- * none where it is neither. */
 function ThreadOfferOpen(props: {
   readonly writing: ThreadOfferWriting;
   readonly standing: ThreadOfferStanding;
@@ -333,8 +286,6 @@ function ThreadOfferOpen(props: {
   );
 }
 
-/** What an unsettled release card offers, against its draft and each
- * dependency that draft names, read as a draft. */
 function ThreadOfferReleaseOpen(props: {
   readonly partition: PartitionIdentity;
   readonly offer: Extract<ThreadOfferCall, { readonly offer: "Release" }>;
@@ -358,8 +309,6 @@ function ThreadOfferReleaseOpen(props: {
   );
 }
 
-/** A release card against its draft: the draft once read, and under it the
- * reply this tab settled it with or else what the card offers. */
 function ThreadOfferRelease(props: {
   readonly partition: PartitionIdentity;
   readonly offer: Extract<ThreadOfferCall, { readonly offer: "Release" }>;
@@ -385,7 +334,6 @@ function ThreadOfferRelease(props: {
   );
 }
 
-/** A revoke card against its ticket, drawn as a release card is. */
 function ThreadOfferRevoke(props: {
   readonly partition: PartitionIdentity;
   readonly offer: Extract<ThreadOfferCall, { readonly offer: "Revoke" }>;
@@ -410,11 +358,6 @@ function ThreadOfferRevoke(props: {
   );
 }
 
-/**
- * A card the mailbox holds no reply for: offering to send again a reply this
- * browser holds unsent, and otherwise drawn against its subject as the
- * project keeps it, settled by the reply this tab just sent where it sent one.
- */
 function ThreadOfferUnanswered(props: {
   readonly partition: PartitionIdentity;
   readonly session: string;
@@ -457,9 +400,6 @@ function ThreadOfferUnanswered(props: {
   );
 }
 
-/** One offer's card: settled by the reply the mailbox holds for it, open to
- * nothing where its reply could be in a page the read does not hold, and
- * otherwise drawn against its subject as the project keeps it. */
 export function ThreadOfferCard(props: {
   readonly partition: PartitionIdentity;
   readonly session: string;
@@ -487,9 +427,6 @@ export function ThreadOfferCard(props: {
   );
 }
 
-/** How the reader's own project thread draws what its steps offer: a card for
- * each offer, answered as its mailbox page answers it. Another member's
- * thread draws none, the offer being theirs to answer. */
 export function useThreadOfferDrawn(
   partition: PartitionIdentity,
   thread: ThreadResponse,

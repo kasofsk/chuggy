@@ -1,12 +1,3 @@
-/**
- * A project's permissions, a workspace's and the site's as the access plane
- * answers them, and each level's page drawn against a plane a case scripts:
- * each list and the reader's abilities and people at their own paths, and
- * every removal and every addition answered by the case. What a case does to
- * a section and its `Add` dialog is here too, so every level's suite asks it
- * the same way.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "../copied.tsx";
@@ -46,7 +37,6 @@ import {
 import type { DrawnStrict, SentRequest } from "../screenHarness.tsx";
 import { tableText } from "../tableText.ts";
 
-/** What a drawn page sent, every level's drawing carrying it. */
 interface PermissionsSent {
   readonly sent: readonly SentRequest[];
 }
@@ -59,7 +49,6 @@ export const siteAuthoritiesPath = "/access/v1/site/authorities";
 
 export const siteAbilitiesPath = "/access/v1/site/abilities";
 
-/** A reader the site answers, and lets do nothing. */
 export const siteAbilitiesNone: AccessSiteAbilities = {
   administer: false,
   createAccount: false,
@@ -71,7 +60,6 @@ export const permissionsAbilitiesPath = `/access/v1/tenants/${permissionsTenant}
 
 export const permissionsPeoplePath = `/access/v1/tenants/${permissionsTenant}/people`;
 
-/** The People list: one person with an account, one without. */
 export const permissionsPeopleListed: AccessTenantPeople = {
   tenant: permissionsTenant,
   projects: [],
@@ -103,7 +91,6 @@ export const permissionsPeopleListed: AccessTenantPeople = {
   truncated: false,
 };
 
-/** A reader who may change the workspace's own permissions, and not the one the site holds over it. */
 export const permissionsAbilitiesTenant: AccessTenantAbilities = {
   tenant: permissionsTenant,
   roles: [],
@@ -118,7 +105,6 @@ export const permissionsAbilitiesTenant: AccessTenantAbilities = {
   truncated: false,
 };
 
-/** A reader who may change only the permission the site holds over the workspace. */
 export const permissionsAbilitiesSite: AccessTenantAbilities = {
   ...permissionsAbilitiesTenant,
   manageAuthorities: false,
@@ -130,7 +116,6 @@ export const permissionsAbilitiesNone: AccessTenantAbilities = {
   manageAuthorities: false,
 };
 
-/** The holders a workspace starts with. */
 export const tenantAuthoritiesStarting: AccessTenantAuthorities = {
   tenant: permissionsTenant,
   authorities: [
@@ -162,9 +147,6 @@ export const tenantAuthoritiesStarting: AccessTenantAuthorities = {
   truncated: false,
 };
 
-/** Account creation held by the site's admins and two workspaces' admins,
- * workspace creation by the site's admins, and permission changes by nobody
- * the list names. */
 export const siteAuthoritiesStarting: AccessSiteAuthorities = {
   authorities: [
     {
@@ -192,8 +174,6 @@ export const siteAuthoritiesStarting: AccessSiteAuthorities = {
   truncated: false,
 };
 
-/** The site's permission changes held by a workspace's admins, a person and
- * two holders the list does not name, beside its standing admins. */
 export const siteAuthoritiesHeld: AccessSiteAuthorities = {
   ...siteAuthoritiesStarting,
   authorities: [
@@ -223,7 +203,6 @@ export const projectAuthoritiesPath = `/access/v1/tenants/${permissionsTenant}/p
 
 export const projectPeoplePath = `/access/v1/tenants/${permissionsTenant}/projects/${permissionsProject}/people`;
 
-/** The holders a project starts with. */
 export const projectAuthoritiesStarting: AccessProjectAuthorities = {
   tenant: permissionsTenant,
   project: permissionsProject,
@@ -244,7 +223,6 @@ export const projectAuthoritiesStarting: AccessProjectAuthorities = {
   truncated: false,
 };
 
-/** The project's people: one person with an account, one without. */
 export const projectPeopleListed: AccessProjectPeople = {
   tenant: permissionsTenant,
   project: permissionsProject,
@@ -261,7 +239,6 @@ export const projectPeopleListed: AccessProjectPeople = {
   truncated: false,
 };
 
-/** A read that never answers. */
 export function unanswered(): Promise<Response> {
   return new Promise<Response>(() => undefined);
 }
@@ -271,9 +248,7 @@ export interface PermissionsDrawing {
   readonly site?: () => Response | Promise<Response>;
   readonly abilities?: () => Response;
   readonly people?: () => Response;
-  /** What a removal is answered with. */
   readonly removed?: () => Response;
-  /** What an addition is answered with. */
   readonly added?: () => Response | Promise<Response>;
 }
 
@@ -299,14 +274,12 @@ function permissionsPageDrawn(
   });
 }
 
-/** The workspace's page drawn, the site's list, the abilities and the People list absent unless a case answers them. */
 export function drawPermissions(
   drawing: PermissionsDrawing = {},
 ): Promise<DrawnStrict> {
   return permissionsPageDrawn(<TenantPermissionsPage />, drawing);
 }
 
-/** The site's page drawn against the same plane, its list answered as it starts unless a case says otherwise. */
 export function drawSitePermissions(
   drawing: PermissionsDrawing = {},
 ): Promise<DrawnStrict> {
@@ -316,7 +289,6 @@ export function drawSitePermissions(
   });
 }
 
-/** A change on the workspace's page or the site's reads again every resource either page, the People page and the navigation hold of the workspace. */
 export function expectPermissionsReread(
   invalidated: MockInstance<QueryClient["invalidateQueries"]>,
 ): void {
@@ -332,14 +304,12 @@ export function expectPermissionsReread(
     });
 }
 
-/** A node's words less those of every button in it. */
 function permissionsDrawnWords(node: Node): string {
   if (node instanceof HTMLButtonElement) return "";
   if (!(node instanceof Element)) return node.textContent ?? "";
   return [...node.childNodes].map(permissionsDrawnWords).join("");
 }
 
-/** Each permission a section draws, by name, and the words of every holder in it, less its remove button. */
 export function permissionsDrawn(
   title: string,
 ): readonly { readonly name: string; readonly holders: readonly string[] }[] {
@@ -354,12 +324,10 @@ export function permissionsDrawn(
     }));
 }
 
-/** Every removal the page sent. */
 export function removalsSent(drawn: PermissionsSent): readonly SentRequest[] {
   return drawn.sent.filter((request) => request.method === "DELETE");
 }
 
-/** Every addition the page sent. */
 export function additionsSent(drawn: PermissionsSent): readonly SentRequest[] {
   return drawn.sent.filter((request) => request.method === "POST");
 }
@@ -368,14 +336,12 @@ export function readsOf(drawn: PermissionsSent, path: string): number {
   return drawn.sent.filter((request) => request.url === path).length;
 }
 
-/** The accessible name of every remove button a section draws. */
 export function removeButtons(title: string): readonly string[] {
   return within(sectionOf(title))
     .queryAllByRole("button", { name: /^Remove / })
     .map((button) => button.textContent);
 }
 
-/** The words a permission's cell draws when it holds no list. */
 export function permissionCell(title: string, name: string): string {
   const row = within(sectionOf(title))
     .getByRole("rowheader", { name })
@@ -394,13 +360,10 @@ export function sectionDrawn(title: string): boolean {
 export interface ProjectPermissionsDrawing {
   readonly authorities?: () => Response | Promise<Response>;
   readonly people?: () => Response;
-  /** What a removal is answered with. */
   readonly removed?: () => Response;
-  /** What an addition is answered with. */
   readonly added?: () => Response | Promise<Response>;
 }
 
-/** The project's page drawn in the project's frame, its list and its people answered unless a case says otherwise. */
 export async function drawProjectPermissions(
   drawing: ProjectPermissionsDrawing = {},
 ): Promise<PermissionsSent> {
@@ -432,14 +395,12 @@ export async function drawProjectPermissions(
   return { sent: scripted.sent };
 }
 
-/** The accessible name of every add button a section draws. */
 export function addButtons(title: string): readonly string[] {
   return within(sectionOf(title))
     .queryAllByRole("button", { name: /^Add to / })
     .map((button) => button.textContent);
 }
 
-/** One section's add button pressed, its dialog opened. */
 export async function opened(title: string, permission: string): Promise<void> {
   await turned(() => {
     fireEvent.click(

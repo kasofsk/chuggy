@@ -1,12 +1,3 @@
-/**
- * The ticket page's tabs as drawn through `TabNav`: the same four whatever
- * the ticket's state, Runs carrying the primitive's count once the page holds
- * a run, and Runs current on a page under it as well as on its own address.
- *
- * The router is stubbed, as the primitive's suite stubs it, so the links are
- * drawn with no provider around them.
- */
-
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -39,7 +30,6 @@ function ticketTabsDrawn(drawn: {
   return screen.getByRole("navigation", { name: "Ticket" });
 }
 
-/** Each tab's label and the count beside it, as the primitive draws one. */
 function ticketTabsRead(
   nav: HTMLElement,
 ): readonly (readonly [string, string | undefined])[] {

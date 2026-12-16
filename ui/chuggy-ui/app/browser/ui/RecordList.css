@@ -1,11 +1,3 @@
-/* RecordList: the rows joined into one column under the bar that heads them,
-   its bottom corners rounded, then "show more". A row is its head — the
-   title, then the meta line with its trailing slot — over its foot; the meta
-   line and the foot hold their height empty, so the rows are one height.
-   Where the list is wide the foot moves beside the head and the title keeps
-   to one line; on a phone the rows run edge to edge. The list's frame is the
-   container its layout is measured against. */
-
 @layer ui {
   .record-list-frame {
     container-type: inline-size;
@@ -74,8 +66,6 @@
     text-decoration: underline;
   }
 
-  /* As tall as a chip on every row, so a row whose line is empty is no
-     shorter than one whose line holds one. */
   .record-row-line {
     display: flex;
     align-items: center;
@@ -128,8 +118,6 @@
     min-height: var(--record-row-foot-height);
   }
 
-  /* A bone is one line of the type it stands in for, so a skeleton row is
-     the height of the row it is read into. */
   .record-row[data-skeleton] .record-row-title {
     display: block;
   }
@@ -203,10 +191,6 @@
       gap: var(--space-2);
     }
 
-    /* Narrow, the title's link is a finger's height and its words keep the
-       title's clamp inside it, so a third line is not drawn in the height the
-       link adds; any link a row's line or foot carries is a finger's height
-       too. */
     .record-row-title a {
       display: flex;
       align-items: center;
@@ -220,7 +204,6 @@
       overflow: hidden;
     }
 
-    /* A skeleton's title is as tall as a row's link. */
     .record-row[data-skeleton] .record-row-title {
       display: flex;
       align-items: center;
@@ -237,19 +220,10 @@
     }
   }
 
-  /* Compact: a row is one line at the touch height, pressed anywhere through
-     its title's link: the title, then the meta in what the title leaves,
-     cut at its end, then the trailing slot. Where the title leaves the meta
-     too little, the meta and the slot go under it. The row is the touch
-     height at every width, so the narrow sizes above are undone for it, and
-     it runs edge to edge only where the page is a phone's: a narrow column
-     beside what a row opens is not one. */
   .record-list-frame[data-compact] :is(.record-list, .record-list-item) {
     min-width: 0;
   }
 
-  /* The touch height is the row's inside its lines, since the whole row is
-     the link's to press. */
   .record-list-frame[data-compact] .record-row {
     position: relative;
     display: flex;
@@ -292,8 +266,6 @@
     max-width: none;
   }
 
-  /* What the meta or the trailing slot holds that is pressed on its own
-     stands over the row's link. */
   .record-list-frame[data-compact]
     :is(.record-row-meta, .record-row-trailing)
     :is(a[href], button, [tabindex]) {

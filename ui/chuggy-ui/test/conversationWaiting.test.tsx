@@ -1,14 +1,3 @@
-/**
- * The engine, mounted with no provider as `conversationSurface.test.tsx`
- * mounts the rest of the surface: it runs in the answer of a turn that is out
- * with nothing drawn of it yet, on the line the first of the answer will take,
- * and at the foot of the column for a send no exchange stands for; it is gone
- * once anything of the turn is drawn or the turn settles, it holds no place
- * while it is not drawn, it is never drawn where there is no composer, and the
- * sprite states neither a colour nor a style of its own so the theme and the
- * served policy both hold.
- */
-
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";

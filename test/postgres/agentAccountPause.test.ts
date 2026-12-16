@@ -1,14 +1,3 @@
-/**
- * The rule an account's agent is paused by, asked of `agent_account_pause` at
- * its edges against a real server and under the pool plane's role, which is
- * the role every claim asks it as.
- *
- * EACH CASE PLANTS AND ASKS IN ONE TRANSACTION, so `now()` is one instant
- * across both and an edge stated as an offset from it is the edge asked.
- * Nothing a case plants is kept, but for the one asking the API and the
- * metrics plane too, which commits under an account of its own.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -45,7 +34,6 @@ after(async () => {
   await harness.close();
 });
 
-/** What the rule answers: how long from now the pause lasts, or none, each reason, and whether a press lets a claim through. */
 interface Paused {
   readonly untilSecs: number | null;
   readonly reasons: readonly string[];
@@ -58,7 +46,6 @@ const unpaused: Paused = {
   admittedByPress: false,
 };
 
-/** The rule's answer for `asked` of `agent` once `state` is planted for a fresh account's Claude, the account asked being that one unless named. */
 async function pausedFor(
   state: AgentAccountHarnessState,
   agent: AgentAccountHarnessAgent | null = "Claude",
@@ -409,7 +396,6 @@ test("the defaults are the person's settings while they wrote none", async () =>
   });
 });
 
-/** A weekly reading of `credential` at `utilization`, resetting `resetsSecs` from now. */
 function weekly(
   credential: string,
   utilization: number,
@@ -418,7 +404,6 @@ function weekly(
   return { ...reading("seven_day", utilization, resetsSecs), credential };
 }
 
-/** A runner of `kind` naming `credentials` of Claude, last polling `polledSecs` from now. */
 function runner(
   credentials: readonly string[],
   kind: AgentAccountHarnessRunner["kind"] = "Personal",

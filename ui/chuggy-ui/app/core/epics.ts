@@ -1,13 +1,3 @@
-/**
- * A project's epics as the console reads and writes them: the reads, the words
- * a status is drawn in, the state each ticket of an epic's graph stands in and
- * the ticket its Graph tab's address selects, and the form an epic is edited
- * through.
- *
- * Progress and status are the API's, derived from the members' phases; nothing
- * here recomputes them. What is decided here is how they are said and drawn.
- */
-
 import type { QueryClient } from "@tanstack/query-core";
 
 import {
@@ -46,20 +36,15 @@ import { epicStatusTone, phaseTone, type Tone } from "./tones.ts";
 
 export type EpicStatusWord = EpicSummaryResponse["status"];
 
-/** How many epics a page of the list asks for. */
 export const epicsPageSize = 20;
 
-/** How many epics a page of the creation form's picker reads. */
 export const epicPickerMax = 50;
 
-/** An epic the creation form's picker was chosen from. */
 export interface EpicPicked {
   readonly number: number;
   readonly title: string;
 }
 
-/** The picker's epics: the page shown, and the one chosen where the page does
- * not hold it, so the trigger still names it once another page is shown. */
 export function epicPickerOptions(
   epics: readonly EpicPicked[],
   chosen: EpicPicked | undefined,
@@ -76,7 +61,6 @@ export function epicPickerOptions(
 
 const epicResourcePrefix = "epic";
 
-/** The list under its filters and the cursor it resumes from. */
 export function epicsQuery(partition: PartitionIdentity, page: EpicsPage) {
   const named = JSON.stringify([
     page.search ?? "",
@@ -122,9 +106,6 @@ export function epicGraphQuery(partition: PartitionIdentity, epic: number) {
   );
 }
 
-/** Where a node stands where the ticket list holds no row of it: its phase,
- * a Pending one ready once every dependency the graph holds of it is Done;
- * a draft never released has none. */
 export function epicGraphStandingOf(
   node: EpicGraphResponse["nodes"][number],
   graph: EpicGraphResponse,
@@ -142,8 +123,6 @@ export function epicGraphStandingOf(
     : "Blocked";
 }
 
-/** Each ticket the graph names once, in the state the ticket list's row says
- * where it holds one, and otherwise the graph's. */
 export function epicGraphTicketsOf(
   graph: EpicGraphResponse,
   rows: ReadonlyMap<number, ProjectTableRow>,
@@ -161,14 +140,10 @@ export function epicGraphTicketsOf(
   return tickets;
 }
 
-/** What of the Graph tab its address holds: the ticket selected. */
 export interface EpicGraphAddress {
   readonly ticket?: number;
 }
 
-/** The selection an address names, read off the query the router parsed,
- * which hands a number back as one and a quoted one as text; anything but a
- * ticket number is none. */
 export function epicGraphAddressOf(
   search: Readonly<Record<string, unknown>>,
 ): EpicGraphAddress {
@@ -182,7 +157,6 @@ export function epicGraphAddressOf(
     : {};
 }
 
-/** Every epic read of a project read again, which any write to an epic leaves stale. */
 export async function epicsInvalidated(
   client: QueryClient,
   partition: PartitionIdentity,
@@ -208,7 +182,6 @@ const epicStatusWords: Readonly<Record<EpicStatusWord, Copy>> = {
   done: { id: "epics-status-done" },
 };
 
-/** The word and the hue a status is drawn in. */
 export function epicStatusLook(status: EpicStatusWord): {
   readonly word: Copy;
   readonly tone: Tone;
@@ -218,7 +191,6 @@ export function epicStatusLook(status: EpicStatusWord): {
 
 type EpicProgress = EpicSummaryResponse["progress"];
 
-/** The groups an epic's progress is drawn in, in the order its bar runs. */
 export const epicProgressGroups = [
   "Done",
   "Running",
@@ -228,9 +200,6 @@ export const epicProgressGroups = [
 
 export type EpicProgressGroup = (typeof epicProgressGroups)[number];
 
-/** How many members a group holds: Running is every phase that moves on its
- * own, and Pending holds the drafts with the released Pending ones. Revoked
- * is in none, as the total leaves it out. */
 function epicProgressGroupCount(
   progress: EpicProgress,
   group: EpicProgressGroup,
@@ -248,8 +217,6 @@ function epicProgressGroupCount(
   }
 }
 
-/** The tone a group's segment is drawn in, the phase's own where it has one;
- * Pending is the bar's track. */
 export function epicProgressGroupTone(
   group: EpicProgressGroup,
 ): Tone | "Track" {
@@ -272,8 +239,6 @@ const epicProgressGroupWords: Readonly<Record<EpicProgressGroup, Copy>> = {
   Pending: { id: "epics-progress-pending" },
 };
 
-/** One segment of the bar: a group with members, how many, and where it
- * starts and how much of the bar it takes, each in percent of the total. */
 export interface EpicProgressSegment {
   readonly group: EpicProgressGroup;
   readonly count: number;
@@ -283,7 +248,6 @@ export interface EpicProgressSegment {
   readonly sharePercent: number;
 }
 
-/** Each group with members, in the bar's order; none for an empty epic. */
 export function epicProgressSegments(
   progress: EpicProgress,
 ): readonly EpicProgressSegment[] {
@@ -306,9 +270,6 @@ export function epicProgressSegments(
   });
 }
 
-/** What an epic's progress says: what is done of what there is, then how
- * many run and how many are escalated where any are, or that it holds
- * nothing. */
 export function epicProgressSaid(progress: EpicProgress): readonly Copy[] {
   if (progress.total === 0) return [{ id: "epics-progress-none" }];
   const running = epicProgressGroupCount(progress, "Running");
@@ -353,18 +314,14 @@ export type EpicVisibilityChoice =
   (typeof epicVisibilityChoices)[number]["value"];
 export type EpicSort = (typeof epicSortChoices)[number]["value"];
 
-/** What of the list the page's address holds. */
 export interface EpicsQuery {
   readonly q?: string;
   readonly visibility?: EpicVisibilityChoice;
   readonly sort?: EpicSort;
 }
 
-/** How long a search stands before it is asked of the API. */
 export const epicsSearchWaitMs = 250;
 
-/** The view an address names, its search cut to the server's bound; a value
- * it does not understand is none. */
 export function epicsQueryOf(
   search: Readonly<Record<string, unknown>>,
 ): EpicsQuery {
@@ -388,7 +345,6 @@ export function epicsQueryOf(
   };
 }
 
-/** The address with one of its parts replaced, the defaults written as none. */
 export function epicsQueryWith(
   query: EpicsQuery,
   change: Partial<Record<keyof EpicsQuery, string | undefined>>,
@@ -396,7 +352,6 @@ export function epicsQueryWith(
   return epicsQueryOf({ ...query, ...change });
 }
 
-/** What the list asks of the API under an address. */
 export function epicsAskOf(query: EpicsQuery): EpicsPage {
   return {
     search: query.q,
@@ -406,13 +361,11 @@ export function epicsAskOf(query: EpicsQuery): EpicsPage {
   };
 }
 
-/** What the edit form holds: the content as the reader types it. */
 export interface EpicForm {
   readonly title: string;
   readonly summary: string;
   readonly description: string;
   readonly visibility: "Active" | "Archived";
-  /** Ticket numbers, as typed, separated by commas or spaces. */
   readonly tickets: string;
 }
 
@@ -426,7 +379,6 @@ export function epicFormFrom(view: EpicViewResponse): EpicForm {
   };
 }
 
-/** The ticket numbers a text names, or the words that are not one. */
 export function epicTicketsParsed(
   text: string,
 ):
@@ -441,7 +393,6 @@ export function epicTicketsParsed(
   return { parsed: "Tickets", tickets: words.map(Number) };
 }
 
-/** The faults a form has before it is sent, none where it may be. */
 export function epicFormFaults(form: EpicForm): readonly Copy[] {
   const faults: Copy[] = [];
   if (form.title.trim() === "") faults.push({ id: "epics-fault-title-empty" });
@@ -458,7 +409,6 @@ export function epicFormFaults(form: EpicForm): readonly Copy[] {
   return faults;
 }
 
-/** The fields of the edit form a fault can be about. */
 export type EpicFormField = "title" | "summary";
 
 const epicFormFieldsFaulted: Readonly<Record<string, EpicFormField>> = {
@@ -467,13 +417,10 @@ const epicFormFieldsFaulted: Readonly<Record<string, EpicFormField>> = {
   "epics-fault-summary-long": "summary",
 };
 
-/** The field a fault or a refusal is about, none where it is about the whole
- * epic. */
 export function epicFormFieldOf(said: Copy): EpicFormField | undefined {
   return epicFormFieldsFaulted[said.id];
 }
 
-/** Whether what is typed differs from the epic as it was read. */
 export function epicFormChanged(read: EpicForm, typed: EpicForm): boolean {
   return (
     read.title !== typed.title ||
@@ -484,7 +431,6 @@ export function epicFormChanged(read: EpicForm, typed: EpicForm): boolean {
   );
 }
 
-/** The request a form is sent as, a creation or a revision at the revision read. */
 export function epicWriteFrom(
   form: EpicForm,
   held: { readonly epic: number; readonly revision: number } | undefined,
@@ -518,7 +464,6 @@ const epicRefusalWords: Readonly<Record<string, Copy>> = {
   LargeContent: { id: "epics-refusal-large" },
 };
 
-/** The sentence a refused epic write is drawn as. */
 export function epicWriteRefusal(failure: ApiFailure): Copy {
   if (failure.outcome === "Absent") return { id: "epics-refusal-absent" };
   if (failure.outcome === "Conflict") {
@@ -546,9 +491,6 @@ function unknownTicketsOf(body: unknown): readonly number[] {
     : [];
 }
 
-/** The write of an epic: the request, the sentence its refusal is drawn as,
- * and the reads it leaves stale. It says no line of its landing: the form that
- * sends a revision does, and the Tickets tab draws the members it changed. */
 export function epicWrite(
   partition: PartitionIdentity,
 ): ConsoleWrite<
@@ -563,9 +505,6 @@ export function epicWrite(
   };
 }
 
-/** The write a revision of an epic is sent from its form through, which
- * says once it landed, since the form is left for the page it was opened
- * from. */
 export function epicRevisionWrite(
   partition: PartitionIdentity,
 ): ReturnType<typeof epicWrite> {
@@ -578,10 +517,6 @@ export function epicRevisionWrite(
   };
 }
 
-/** The write that archives an epic or makes it active again: an epic's
- * write under a key of its own, so the form revising the same epic and the
- * press that archives it each draw only their own answer. It says which it
- * did once it landed, since the menu and the question that sent it close. */
 export function epicVisibilityWrite(
   partition: PartitionIdentity,
 ): ReturnType<typeof epicWrite> {

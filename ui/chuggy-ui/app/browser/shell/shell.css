@@ -1,36 +1,3 @@
-/* The banner spans the frame rather than a reading measure, which is the one
-   thing about the shell a utility on the shell cannot state: the width and the
-   corners belong to the notice inside it. The thread the chat pane holds is
-   marked in its history by a slow wash and an outline rather than a mark
-   beside it; with motion reduced the wash holds still. A pane given the whole
-   frame, and a thread's own page, set the conversation as a column to read —
-   narrower than the frame, in larger text on a taller line — and beside the
-   pages the pane leaves the conversation the console's own. A chat's own page
-   insets its head as a page's column is, and where no shell draws it, keeps
-   inside the screen's safe edges itself.
-
-   The edge between the pages and the pane is a hairline a reader drags, drawn
-   over both so its ring is not cut by either; the library dividing the frame
-   says whether it is hovered or held, and the stronger edge says so to the
-   reader. A drag held into the strip gives the open pane the strip's width
-   before the pane becomes the strip, and the pane draws nothing in it.
-
-   The bar is two rows wider than a phone: the project and the account menu,
-   then the screens, which a frame too narrow to divide gives to a pane it
-   opens. A screen's entry is its glyph and its name, and the screen the reader
-   is on is marked three ways at once — its ink, a wash, and a bar along the
-   header's foot — so it reads from across the room. On a phone the screens
-   are a bar along the frame's foot instead, its items sharing the width, each
-   its glyph over its name and a finger's height, the one the reader is on
-   marked the same three ways with its bar along the item's head; the bar
-   keeps clear of the screen's unsafe edges, and the project's name gives way,
-   cut short, before the account menu does.
-
-   The link past the bar is clipped to nothing until it holds focus, and then
-   stands over the bar's corner, above the frame's other layers and under the
-   overlay band. The page it moves the reader to is a region
-   rather than a control, so it wears no ring of its own. */
-
 @layer page {
   .shell-skip {
     position: absolute;
@@ -52,8 +19,6 @@
     outline: none;
   }
 
-  /* A chat's own page: its head inset as any page's column is, over the
-     conversation that fills the rest of it. */
   .chat-page-head {
     display: flex;
     flex-direction: column;
@@ -61,8 +26,6 @@
     padding: var(--space-4) var(--space-4) 0;
   }
 
-  /* A frame no shell draws keeps the page inside the screen's safe edges
-     itself, since no bar along its foot does. */
   .chat-page {
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
       env(safe-area-inset-left);
@@ -107,10 +70,6 @@
     writing-mode: horizontal-tb;
   }
 
-  /* Expanding and collapsing glide; a drag, which sets the size each frame,
-   * does not. Where the frame does not divide, the open pane slides over the
-   * pages and the bar's rows instead, from the strip and back into it, which
-   * is the strip's height short of the frame under the project's row. */
   @media (prefers-reduced-motion: no-preference) {
     [data-group]:has(> .chat-separator):not(
         :has(> .chat-separator[data-separator="active"])
@@ -144,10 +103,6 @@
     }
   }
 
-  /* The header's controls sit together at the end of its row, leaving the
-   * rest to the title, which is cut short to fit. A coarse pointer is given
-   * the touch height at any width, and so is Back, the one control with a
-   * word on its face. */
   .chat-icons {
     gap: var(--space-1);
   }
@@ -190,10 +145,6 @@
     border-radius: 0;
   }
 
-  /* Beside the pages, a panel under the pane's least width is one a held drag
-   * has taken to the strip's. The least is stated in the root's type and read
-   * here in the pane's, which is smaller, so a pane laid at its least, short of
-   * it by what the library rounds, still draws. */
   @container (max-width: 20em) {
     [data-group]:has(> .chat-separator[aria-orientation="vertical"])
       .chat-open
@@ -244,8 +195,6 @@
     padding: var(--space-2) var(--topbar-inline);
   }
 
-  /* The screens sit as far under the first row as the bar's gap, which the
-   * bar's own foot would otherwise double. */
   .topbar-rows {
     min-width: 0;
     margin-top: calc(-1 * var(--space-1));
@@ -333,8 +282,6 @@
     color: var(--ink-1);
   }
 
-  /* An edge rather than an underline: the link holds an icon, no text. Off
-   * while focused, so the focus outline is the one drawn. */
   @media (forced-colors: active) {
     .topbar-inbox[aria-current="page"]:not(:focus-visible) {
       outline: var(--hairline) solid var(--forced-current);
@@ -507,8 +454,6 @@
     min-height: var(--height-touch);
   }
 
-  /* The account menu: who the reader is, set in as far as its items are,
-     and on a phone every item a finger's height. */
   .account-menu-who {
     display: grid;
     padding: var(--space-1) var(--space-3);

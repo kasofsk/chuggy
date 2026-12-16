@@ -1,13 +1,3 @@
-/**
- * The one property the inbox screen owns that no pure function can express: an
- * answered item stays until the project says it moved.
- *
- * The core has no seam for the answer path — the click, the follow and the
- * cache are shell code by construction — so this is the lowest tier that can
- * express it, and the providers are `screenHarness.tsx`'s. The operation stays
- * pending, so the item is looked at while its answer is still in flight.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -49,7 +39,6 @@ import {
 } from "./repositoryImportFixture.ts";
 import { projectPartition } from "./projectFixture.ts";
 
-/** Whether the wait between polls ever ends: held, a follow stays in flight. */
 const waiting = vi.hoisted(() => ({ held: false }));
 
 vi.mock("../app/browser/ports.ts", async (importOriginal) =>
@@ -65,9 +54,6 @@ vi.mock("@tanstack/react-router", async () =>
 
 beforeEach(resizeObserverStubbed);
 
-/** The stubbed global goes back whatever a case did with it, including a case
- * that stops partway; the rendered tree is torn down here rather than by the
- * library's own hook, which this runner has no global `afterEach` for. */
 afterEach(() => {
   cleanup();
   waiting.held = false;
@@ -90,8 +76,6 @@ const working: ProjectTicket = {
   ...ticketInstants,
 };
 
-/** The inbox holding one escalated ticket, nothing else open and nothing that
- * has run, or the tickets a case names in its place. */
 function served(
   url: string,
   tickets: readonly ProjectTicket[] = [escalated],
@@ -104,8 +88,6 @@ function served(
   );
 }
 
-/** The inbox over the routes a case names, the abilities read answering as
- * those routes do unless the case hands a `fetch` of its own over them. */
 function drawInbox(
   route: (url: string) => Response,
   over: (served: typeof fetch) => typeof fetch = (served) => served,
@@ -126,7 +108,6 @@ function drawInbox(
   return api;
 }
 
-/** The inbox over `api`, and the stream its frames are pushed down. */
 function drawInboxOver(api: ApiDouble): ReturnType<typeof openedStream> {
   vi.stubGlobal("fetch", api.fetch);
   const server = openedStream();
@@ -185,9 +166,6 @@ test("an answered row stays until a Ticket frame moves it out of the section", a
   expect(screen.getByText("Inbox is clear")).toBeDefined();
 });
 
-/** Revoke ends the ticket for good, so an item asks in a dialog before it
- * sends one: the press and Cancel send nothing, and once the dialog's own
- * button has sent it no answer of the item can be pressed again. */
 test("revoke asks in a dialog before it is sent, and only the dialog's own button sends it", async () => {
   waiting.held = true;
   const api = drawInbox(served);
@@ -224,8 +202,6 @@ test("revoke asks in a dialog before it is sent, and only the dialog's own butto
     );
 });
 
-/** The bar's current entry already says Inbox and how many it holds, so the
- * page draws no row of its own saying either. */
 test("the inbox names itself only for a reader who does not see the bar", async () => {
   drawInbox(served);
   await settled();
@@ -234,9 +210,6 @@ test("the inbox names itself only for a reader who does not see the bar", async 
   expect(heading.nextElementSibling?.textContent).not.toBe("1");
 });
 
-/** The served policy refuses `style-src` but `'self'`, so nothing this screen
- * draws — the Revoke dialog open included — may append a runtime style
- * element. */
 test("nothing the inbox screen draws is a runtime style element", async () => {
   drawInbox(served);
   await settled();
@@ -248,7 +221,6 @@ test("nothing the inbox screen draws is a runtime style element", async () => {
   expect(document.querySelectorAll("style").length).toBe(0);
 });
 
-/** The run the escalated ticket last held, which has ended in a failure. */
 const failedRun = {
   execution: "e4",
   ticket: 4,
@@ -274,7 +246,6 @@ const failedRun = {
   terminalAt: "2026-08-26T10:30:00.000Z",
 };
 
-/** The inbox above, its escalated ticket carrying `run` as its latest. */
 function servedCarrying(run: unknown): (url: string) => Response {
   const carrying = {
     ...escalated,
@@ -294,8 +265,6 @@ test("a row says how its last run ended, and never Terminal", async () => {
   expect(document.body.textContent).not.toContain("Terminal");
 });
 
-/** The escalated ticket's run admitted again and not yet begun, which its
- * ticket page draws as Starting rather than as the status the wire sends. */
 const admittedRun = {
   ...failedRun,
   status: "Admitted",
@@ -330,8 +299,6 @@ test("opening the inbox issues no executions read", async () => {
   expect(asked.filter((url) => url.includes("/executions"))).toStrictEqual([]);
 });
 
-/** The frame carries no latest execution, so the row it brings in is the one
- * the inbox's read answers, which does. */
 test("a ticket escalating while the inbox is open draws how its last run ended", async () => {
   let tickets: readonly ProjectTicket[] = [];
   const api = apiDouble({
@@ -383,7 +350,6 @@ test.each(abilitiesUnrefusing)(
   },
 );
 
-/** The notice a refused import raises over the rows, as a reader reads it. */
 function importRefusedNotice(): string | null {
   return screen.queryByText(/^Import refused/u)?.textContent ?? null;
 }
@@ -420,7 +386,6 @@ test("a retired binding's refused import raises no notice", async () => {
   expect(importRefusedNotice()).toBeNull();
 });
 
-/** A frame of each kind that can move a ticket into or out of the inbox, and one that cannot. */
 const inboxFrames: readonly (readonly [string, string, number])[] = [
   [
     "an open action",
@@ -483,18 +448,12 @@ test.each(inboxFrames)(
   },
 );
 
-/** A second escalated ticket, which the inbox's second page holds. */
 const escalatedLater: ProjectTicket = {
   ...escalated,
   ticket: 5,
   title: "Serve the second reason",
 };
 
-/** The inbox answered in two pages, the first carrying `first` and naming a
- * cursor to the second, which holds the later escalation; every other route
- * answers as `served` does. Each inbox read is recorded by the cursor it
- * asked from, and a read of the first page while `holding` answers once its
- * held answer is released. */
 function drawInboxPaged(first: () => ProjectTicket) {
   const asked: (string | null)[] = [];
   const holds: ReturnType<typeof heldAnswer>[] = [];
@@ -588,7 +547,6 @@ test("a more pressed while no read of the inbox is running starts none", async (
   expect(drawn.asked.slice(pressedAt)).toStrictEqual(["inbox-2"]);
 });
 
-/** Every operation identity a request names, submitted or polled. */
 function inboxIdentityNamed(
   url: string,
   init?: RequestInit,
@@ -604,11 +562,6 @@ function inboxIdentityNamed(
     : undefined;
 }
 
-/**
- * A submission whose answer was lost may still have been taken, so a press of
- * the row after it, on an inbox drawn again, asks about that submission rather
- * than drawing a second identity for the one intent.
- */
 test("an inbox press after a lost answer sends the same operation identity as the first press", async () => {
   const api = apiDouble({ operation: operationAt("Pending"), route: served });
   const named: string[] = [];

@@ -1,9 +1,3 @@
-/**
- * The rows of a ticket whose evaluation is abandoned twice, once by a command
- * and once by a failing verdict the policy takes back to work, decided by the
- * deciders themselves so the journal is one `decide` could have written.
- */
-
 import {
   createTicketCommand,
   dispatchTicketCommand,
@@ -26,7 +20,6 @@ import {
   producedReport,
 } from "../domain/fixtures.ts";
 
-/** Every row the invalidating walk journals, in order. */
 export function invalidationEntries(): readonly Entry[] {
   let held: Replayed = { graph: genesis, ledgers: genesisLedgers };
   const entries: Entry[] = [];

@@ -1,20 +1,3 @@
-/**
- * Starting a thread from the chat pane, which the header's New control and the
- * composer's `/clear` share one write of: a start on its way is busy for both,
- * and what refused an open is said once, under the header.
- *
- * NEW OPENS ANOTHER THREAD BESIDE THE READER'S AND CLOSES NONE. Each open is
- * asked under the key the project's record holds until an open answers, so a
- * press after one that failed reaches the thread that one may have opened.
- *
- * `/clear` CLOSES THE THREAD IT IS TYPED IN, THEN OPENS ANOTHER as New does,
- * in the same write and only once the close has answered `Ok`: a close
- * refused opens nothing, and its refusal is the command's to say.
- *
- * Whether a press is on its way is held in a ref as well as in the write, so a
- * second press in the same render as the first finds it busy.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 
@@ -42,25 +25,17 @@ import type { ConsoleDispatch } from "../store.ts";
 import { threadDoorGranted, threadDoorOpened } from "../thread/threadSends.ts";
 import { chatPaneOpenedAt, chatPaneOpenPressed } from "./chatPanes.ts";
 
-/** One press of the pane's start: the open key it asks under, and for
- * `/clear` the thread it closes first. */
 interface ChatPaneOpenPress {
   readonly key: string;
   readonly closing?: string;
 }
 
-/** What a press answered that the pane acts on: the thread it opened, the door
- * it met, counting the placement reads before a refusal over the hosted
- * grant, or the close `/clear` asked first refused, so nothing opened. */
 type ChatPaneOpened =
   | { readonly opened: "Opened"; readonly session: string }
   | { readonly opened: "Unhosted"; readonly readsAt: number }
   | { readonly opened: "NoRunner" }
   | { readonly opened: "CloseRefused"; readonly failure: ApiFailure };
 
-/** What an open changed of the door's reads: a refusal over the grant writes
- * it ungranted, either refusal reads the placement again, and an open on a
- * route read as hosted writes the grant given. */
 async function chatPaneOpenLanded(
   client: QueryClient,
   partition: PartitionIdentity,
@@ -83,7 +58,6 @@ async function chatPaneOpenLanded(
   }
 }
 
-/** One open, as the door answered it. */
 async function chatPaneOpenAnswered(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -105,10 +79,6 @@ async function chatPaneOpenAnswered(
   };
 }
 
-/** One press of the pane's start, under the key the project's record holds,
- * an open's refusal said as the header's row says it. The thread it opened is
- * picked and the key spent in the store, which outlives the pane, whether or
- * not the pane is still drawn. */
 function chatPaneOpenWrite(
   partition: PartitionIdentity,
   dispatch: ConsoleDispatch,
@@ -149,22 +119,15 @@ function chatPaneOpenWrite(
 
 export interface ChatPaneStarting {
   readonly busy: boolean;
-  /** Why the last open was refused, which the header draws. */
   readonly refused: ConsoleWriteRefused | null;
-  /** Opens another thread; a press already on its way is the one this asks
-   * for, so it asks again for nothing. */
   readonly started: () => void;
-  /** Closes the thread `session` names and then opens another; a press
-   * already on its way leaves both alone. */
   readonly cleared: (session: string) => Promise<ThreadCleared>;
 }
 
 export function useChatPaneStart(props: {
   readonly partition: PartitionIdentity;
-  /** Whether the header that draws an open's refusal is drawn. */
   readonly drawn: boolean;
   readonly onOpened: (session: string) => void;
-  /** What the door met, newer than the reads of it. */
   readonly onRefused: (refusal: ThreadSend) => void;
 }): ChatPaneStarting {
   const { partition } = props;

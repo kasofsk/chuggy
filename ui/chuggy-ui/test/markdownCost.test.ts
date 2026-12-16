@@ -1,49 +1,3 @@
-/**
- * What reading a text costs, held to bounds: whole, a piece at a time, as one
- * line, and at each call while it is written.
- *
- * The texts are `markdownCostTexts.ts`'s. Each of the hostile ones cost the
- * parser seconds before `markdownGuard.ts` reckoned it, and the bar is that
- * none now costs much more than a list of its length, at any length.
- *
- * WHAT THE GUARD RECKONED IS ASSERTED BEFORE ANYTHING IS TIMED, and against
- * ceilings written out here rather than read from the guard. Every piece the
- * parser is handed is reckoned within what its length allows, so a ceiling
- * that moves fails a case, and a guard that stops saying plain fails one at
- * once instead of handing the parser a text it reads for minutes.
- *
- * WHAT THE GUARD DECIDES IS HELD TO VALUES WRITTEN OUT HERE: how much of a
- * thing said over, or left to nested items, one section takes, how many
- * sections of each text are read and how many are plain, and which words a
- * text being written may end in before its section is plain. A guard that
- * takes more as one section than it did has made its reader dearer, and that
- * fails a case by a count, whatever the box is doing.
- *
- * TIME IS COUNTED IN READINGS OF A YARDSTICK. Other work shares the box, and
- * on a busy one the same reading costs several times what it does alone, so
- * a bound in milliseconds is either wide enough to pass a text that is too
- * dear or fails with nothing wrong. The yardstick is one list of a fixed size
- * handed to the parser as a section, which no weight of the guard makes
- * cheaper or dearer, and where a reading is taken again it is taken beside
- * it: as many times over in one take as the bound is yardsticks, because a
- * long reading on a busy box is slowed by more than a short one is.
- *
- * A TIMED READING FAILS ONLY SEVERAL TIMES PAST ITS BOUND. Where a box
- * rations processor time the yardstick is not slowed as a reading is: a
- * whole text read at once is held back with the collector's helper threads,
- * and one stall is most of a frame, while the yardstick, short and the least
- * of a few takes, is seldom slowed by either. So a reading a few times past
- * its bound is one a healthy reader takes there, and the clock does not tell
- * it from a reader the guard has let become that much dearer: the values
- * written out tell that, with no clock. The clock is left for what they do
- * not see, a reader that takes longer over the same sections, as one reading
- * again what it has read does, and it sees only one many times dearer. A
- * reading several times past is taken again, beside a yardstick taken then,
- * and fails where the lesser take is still several times past by that
- * yardstick. After it nothing more is timed: every later case fails at once,
- * so such a reader fails here in the time of two readings.
- */
-
 import { beforeAll, describe, expect, test } from "vitest";
 
 import {
@@ -85,36 +39,24 @@ import {
   costWords,
 } from "./markdownCostTexts.ts";
 
-/** What one call of the parser may be reckoned at: a floor and a rate for
- * each character under a ceiling, and the call itself. */
 const workFloor = 1_000_000;
 const workPerChar = 5_000;
 const workMax = 32_000_000;
 const workCall = 40_000;
 
-/** What words read as one line, and the sections of one text between them,
- * may be reckoned at. */
 const wordsWorkMax = 8_000_000;
 const textWorkMax = 160_000_000;
 
-/** The yardstick: a list of one letter an item, as long as one run may be. */
 const yardItems = 1_023;
 const yardText = "- a\n".repeat(yardItems);
 
-/** What a reading is bound to, in readings of the yardstick: one call of
- * the parser or one frame of a text being written, a whole text, and words
- * read as one line or scanned as they are written. */
 const callYardsMax = 3;
 const wholeYardsMax = 12;
 const wordsYardsMax = 1;
 
-/** How many times the yardstick is taken for its least, and how many times
- * its bound a reading fails at. */
 const yardTakes = 3;
 const severalTimes = 4;
 
-/** The least the yardstick has taken, and the reading that ended the timing
- * by being several times past its bound. */
 const bench = { yard: Infinity, spent: "" };
 
 function timed(run: () => unknown): number {
@@ -123,8 +65,6 @@ function timed(run: () => unknown): number {
   return performance.now() - from;
 }
 
-/** The yardstick read now, `times` over in each take: the least of a few
- * takes, in milliseconds for one reading of it. */
 function yardNow(times = 1): number {
   let least = Infinity;
   for (let take = 0; take < yardTakes; take += 1) {
@@ -137,14 +77,6 @@ function yardNow(times = 1): number {
   return least;
 }
 
-/**
- * How many yardsticks a reading took, `cost` being one take of it in
- * milliseconds and `within` its bound: a take under several times the bound
- * is the answer, by the least the yardstick has taken, which is the one
- * taken before any case until a reading has been taken again. One past that
- * is taken again, and the lesser of the two is held to a yardstick taken
- * between them, over a take as long as the bound.
- */
 function yards(name: string, cost: () => number, within: number): number {
   if (bench.spent !== "")
     throw new Error(`not timed: ${bench.spent} was several times past`);
@@ -156,8 +88,6 @@ function yards(name: string, cost: () => number, within: number): number {
   return least / yard;
 }
 
-/** The pieces of a text, each one the parser is handed held to what its
- * length allows, and all of them to what one text may be reckoned at. */
 function reckoned(text: string): {
   readonly read: string;
   readonly pieces: readonly MarkdownPiece[];
@@ -177,7 +107,6 @@ function reckoned(text: string): {
   return { read, pieces };
 }
 
-/** The dearest piece of a text, in yardsticks. */
 function dearest(name: string, text: string): number {
   const { read, pieces } = reckoned(text);
   let most = 0;
@@ -189,14 +118,6 @@ function dearest(name: string, text: string): number {
   return most;
 }
 
-/**
- * A text written a stride at a time under the clock a page reads it by: how
- * many times its bound the dearest of its dearest frame, its frames between
- * them and the reading at its stop took, in milliseconds a yardstick of the
- * bound. The frames between them are held to what the text read whole is,
- * which a reader that reads it again at every stride is many times past
- * though no frame of its costs more than the text read whole does.
- */
 function written(text: string, stride: number): number {
   const clock = (): number => performance.now();
   let reading: MarkdownReading | undefined;
@@ -239,7 +160,6 @@ describe("the yardstick", () => {
   });
 });
 
-/** The reckoned work of the dearest piece a text is read in. */
 function dearestWork(text: string): number {
   return Math.max(0, ...reckoned(text).pieces.map((piece) => piece.work));
 }
@@ -308,8 +228,6 @@ describe("what one call may be reckoned at", () => {
   });
 });
 
-/** The most of a shape one section takes: the greatest count the text built
- * of is still read as one piece at. */
 function most(build: (count: number) => string): number {
   const one = (count: number): boolean => {
     const text = build(count);
@@ -327,7 +245,6 @@ function most(build: (count: number) => string): number {
   return low;
 }
 
-/** What list items nested so deep may be left holding, by how many. */
 function heldShapes(
   depth: number,
 ): Readonly<Record<string, (count: number) => string>> {
@@ -347,8 +264,6 @@ function heldShapes(
   };
 }
 
-/** The depths list items are nested to, and how many of each thing one
- * section takes them left holding at each. */
 const heldDepths = [1, 4, 16, 32, 60, 100];
 const heldMost: Readonly<Record<string, readonly number[]>> = {
   "blank lines": [12_046, 7_678, 427, 405, 491, 53],
@@ -392,8 +307,6 @@ describe("list items nested deep, holding all one section takes", () => {
   });
 });
 
-/** One thing said over on one line, by how many times it is said, and how
- * many times one section takes it said. */
 const saidOver: Readonly<
   Record<string, readonly [(count: number) => string, number]>
 > = {
@@ -466,7 +379,6 @@ describe("what a line and a whole text may be reckoned at", () => {
   });
 });
 
-/** How many sections of a text are read, fenced and plain. */
 function sections(text: string): string {
   const all = kinds(text);
   return ["read", "fence", "plain"]
@@ -476,7 +388,6 @@ function sections(text: string): string {
     .join(", ");
 }
 
-/** The sections each text is read in. */
 const textSections: Readonly<Record<string, string>> = {
   stars: "1 plain",
   "stars apart": "1 plain",
@@ -706,8 +617,6 @@ describe("a text being written", () => {
   });
 });
 
-/** The words whose section is plain where a text being written ends in
- * them, as no other's is. */
 const endsPlain: readonly string[] = [
   "stars",
   "word then star",

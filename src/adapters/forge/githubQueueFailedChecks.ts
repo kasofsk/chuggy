@@ -1,27 +1,3 @@
-/**
- * The adapter behind `QueueFailedChecksPort` for GitHub: the check runs and
- * the statuses of one commit a merge queue built, read for the names of those
- * that failed.
- *
- * EACH ENDPOINT IS READ ONLY WHERE ITS TOKEN WAS GRANTED IT, AND STANDS ALONE.
- * The token is minted for `readChecks`, which asks the installation for check
- * runs and statuses each only as far as its owner has accepted them, and
- * answers which it was given; an endpoint not granted is not asked. One that
- * is refused, fails or answers what this side cannot read keeps nothing of its
- * own and leaves the other's names standing, and a refused mint keeps nothing
- * at all.
- *
- * A CHECK RUN FAILED WHERE ITS CONCLUSION SAYS SO, AND A STATUS BY ITS OWN
- * STATE. A run concluded `failure`, `timed_out`, `cancelled` or
- * `action_required` failed; a status failed at `failure` or `error`. The
- * commit's combined state is never read, because it is `pending` where the
- * commit carries no status at all.
- *
- * BOTH ARE PAGED UNDER `githubQueueFailedChecksPagesMax`, a page being the
- * forge's largest, and a read that stops at that bound before the forge's own
- * count says it was cut.
- */
-
 import { z } from "zod";
 
 import type { ForgeRepositoryTokens } from "../../interpreter/forgeInstallation.ts";
@@ -42,22 +18,17 @@ import {
   type GithubRequestOptions,
 } from "./githubAppRequest.ts";
 
-/** Everything the adapter is composed with: where the forge is, and what mints a credential for one repository on it. */
 export interface GithubQueueFailedChecksOptions extends GithubRequestOptions {
   readonly tokens: ForgeRepositoryTokens;
   readonly repositoryHost?: string;
 }
 
-/** The most entries the forge's `per_page` is honoured for on either endpoint. */
 export const githubQueueFailedChecksPerPage = 100;
 
-/** The most pages either endpoint is read for, each of `githubQueueFailedChecksPerPage` entries. */
 export const githubQueueFailedChecksPagesMax = 3;
 
-/** The status both endpoints answer with. */
 const githubQueueFailedChecksStatus = 200;
 
-/** The conclusions a check run failed at. */
 const githubCheckRunFailedConclusions: readonly string[] = [
   "failure",
   "timed_out",
@@ -65,10 +36,8 @@ const githubCheckRunFailedConclusions: readonly string[] = [
   "action_required",
 ];
 
-/** The states a status failed at. */
 const githubStatusFailedStates: readonly string[] = ["failure", "error"];
 
-/** The fields of a page of check runs this tree reads. */
 const githubCheckRunsSchema = z.object({
   total_count: z.number().int().nonnegative(),
   check_runs: z.array(
@@ -76,13 +45,11 @@ const githubCheckRunsSchema = z.object({
   ),
 });
 
-/** The fields of a page of a commit's statuses this tree reads, its combined state not among them. */
 const githubStatusesSchema = z.object({
   total_count: z.number().int().nonnegative(),
   statuses: z.array(z.object({ context: z.string(), state: z.string() })),
 });
 
-/** One endpoint: where it stands under the commit, how a page is read, and which of its entries failed. */
 interface GithubQueueFailedChecksEndpoint<Page> {
   readonly path: string;
   readonly schema: z.ZodType<Page>;
@@ -121,13 +88,11 @@ const githubStatusesEndpoint: GithubQueueFailedChecksEndpoint<
       .map((status) => status.context),
 };
 
-/** What one endpoint's read found: the failed names, and whether the page bound stopped it before the forge's count. */
 interface GithubQueueFailedChecksFound {
   readonly names: readonly string[];
   readonly cut: boolean;
 }
 
-/** One page of one endpoint under the commit. */
 function githubQueueFailedChecksUrl(
   bounds: GithubRequestBounds,
   commitPath: string,
@@ -140,7 +105,6 @@ function githubQueueFailedChecksUrl(
   return url;
 }
 
-/** Pages one endpoint under the bearer, nothing where any page was not answered as this side reads it. */
 async function githubQueueFailedChecksPaged<Page>(
   bounds: GithubRequestBounds,
   commitPath: string,
@@ -184,7 +148,6 @@ async function githubQueueFailedChecksPaged<Page>(
   return { names, cut: seen < total };
 }
 
-/** The adapter over its options, refusing at construction a bound it could never serve. */
 export function githubQueueFailedChecks(
   options: GithubQueueFailedChecksOptions,
 ): QueueFailedChecksPort {

@@ -1,15 +1,3 @@
-/**
- * The credential source against real files: what a configured repository
- * resolves to, what an unconfigured one does, and the difference between a
- * denial and an outage.
- *
- * THE NEGATIVE SPACE IS HALF THE POINT. A resolution must carry no message that
- * could quote a secret, a repository this deployment names no file for must be
- * denied rather than reported unreachable, a file bigger than a credential may
- * be must be refused rather than truncated into a different one, and a value
- * must be read afresh for every act rather than remembered from the first.
- */
-
 import assert from "node:assert/strict";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -213,7 +201,6 @@ test("a mapping that answers one repository two ways is refused at construction"
   );
 });
 
-/** One forge binding this deployment names, over the file a case writes for it. */
 function forgeBinding(path: string, reference = "forge-alpha-proposals") {
   return {
     forge: asForgeBindingId("forge-alpha"),
@@ -224,7 +211,6 @@ function forgeBinding(path: string, reference = "forge-alpha-proposals") {
   };
 }
 
-/** One proposal's ask, the partition and the repository being the minting source's and not this one's. */
 function forgeRequest(reference: string): ChangeProposalCredentialRequest {
   return {
     binding: {

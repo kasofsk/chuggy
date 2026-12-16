@@ -1,17 +1,3 @@
-/**
- * The decider arms the golden corpus does not reach, and `evolve` on the
- * events nothing owes.
- *
- * THE REPLAY IS THE STRONGER EVIDENCE AND THIS SUITE IS NOT A SECOND COPY OF
- * IT. Every shape the corpus does reach is already pinned by exact equality on
- * the whole decision and the whole post-state, so restating one here would be
- * a weaker assertion about the same step. What is left over is the arms no
- * committed trace fires — a wall in the phase with no resume, a revoke inside
- * a dependency chain the corpus never builds — and the one property no trace
- * can carry: an event applied to a state that no longer owes it changes
- * nothing.
- */
-
 import type {
   Escalation,
   EvaluationFailureDisposition,
@@ -103,14 +89,12 @@ const config = modelInstance;
 const plan = defaultPlan(config);
 const roster = rosterOf(plan);
 
-/** A decision, and the state and ledgers its event evolves the ones it was taken at into. */
 interface Taken {
   readonly decision: SuccessfulTicketDecision;
   readonly post: TicketGraph;
   readonly ledgers: Ledgers;
 }
 
-/** Decide, then evolve: the machine's step, the ledgers folded beside it. */
 function take(
   pre: TicketGraph,
   decision: TicketDecision,
@@ -124,34 +108,27 @@ function take(
   };
 }
 
-/** The state a step left, as a world the next step is taken at. */
 const worldAfter = (taken: Taken): World => ({
   graph: taken.post,
   ledgers: taken.ledgers,
 });
 
-/** Ticket one's ledger after a step. */
 const ledgerOne = (taken: Taken): TicketLedger => ledgerAt(taken.ledgers, 1);
 
-/** What the ticket is owed, which is exactly what a completion may name. */
 const owed = (graph: TicketGraph, at: TicketId): readonly TaskIdentity[] =>
   liveTasks(ticketAt(graph, at));
 
-/** The phase ticket `at` is in. */
 const phaseAt = (graph: TicketGraph, at: TicketId) =>
   phaseOf(ticketAt(graph, at).state);
 
-/** The wall a ticket is parked at, if it is parked. */
 const wallOf = (ticket: Ticket): Escalation["type"] | undefined =>
   typeof ticket.state !== "string" && ticket.state.type === "Escalated"
     ? ticket.state.value.type
     : undefined;
 
-/** The arms a decision owes, in order. */
 const arms = (taken: Taken): readonly Obligation["type"][] =>
   taken.decision.obligations.map((obligation) => obligation.type);
 
-/** A completion's decision under the policy that takes one edge whatever failed. */
 function reported(
   pre: TicketGraph,
   report: TaskTerminalReport,
@@ -160,7 +137,6 @@ function reported(
   return decideTaskTerminal(pre, report, alwaysPolicy(disposition));
 }
 
-/** The same, taken. */
 function completed(
   pre: TicketGraph,
   report: TaskTerminalReport,
@@ -170,13 +146,11 @@ function completed(
   return take(pre, reported(pre, report, disposition), preLedgers);
 }
 
-/** The refusal a report for `task` meets on ticket 1 when nothing owes it. */
 const notCurrent = (task: TaskIdentity): TicketDecision => ({
   type: "TicketRefused",
   value: { type: "TaskNotCurrent", value: { ticket: 1, task } },
 });
 
-/** The work obligation the ticket's `cycle` is asked under, as an ExecuteTask. */
 const executeWorkOf = (graph: TicketGraph, cycle: number): Obligation => {
   const ticket = ticketAt(graph, id(1));
   return {
@@ -188,7 +162,6 @@ const executeWorkOf = (graph: TicketGraph, cycle: number): Obligation => {
   };
 };
 
-/** The definition a release freezes, every value on it drawn from a universe. */
 const definition = releasedTicketOf(5, depsOf(), defaultPlan(config));
 
 test("a release arrives already Pending, having spawned nothing", () => {
@@ -236,7 +209,6 @@ test("a dispatch owes the cycle's one work task, at the source it observed", () 
   assert.deepEqual(owed(dispatched.post, id(1)), [workTaskIdentity(1, 1)]);
 });
 
-/** A ticket judging its first cycle, no evaluator yet answered. */
 const judgingFirst = (): TicketGraph =>
   graphOf([
     ticketOn(config, {
@@ -280,13 +252,11 @@ test("first write wins, and an identity nothing is waiting on moves nothing", ()
   );
 });
 
-/** A ticket working its first cycle, dispatched at a source. */
 const workingFirst = (): TicketGraph => {
   const ticket = ticketOn(config, { workCyclesStarted: 1 });
   return graphOf([{ ...ticket, state: workState(ticket, aDispatchSource) }]);
 };
 
-/** The instance a state holds open, which a step that opens one must have. */
 function heldBy(ticket: Ticket): EvaluationInstance {
   const [held] = heldInstances(ticket.state);
   if (held === undefined) throw new Error("the ticket holds no judgement");
@@ -368,11 +338,6 @@ test("a failed work task parks resumable at Work in the same step", () => {
   assert.equal(artifactOf(parked, ledgerOne(failed)), "NoArtifact");
 });
 
-/**
- * THE PACKAGE'S `evolve` DOES NOT ASK WHICH TASK FAILED, only that the ticket
- * is in Work, so a failure naming a cycle a resume replaced would park the
- * current one. The decider's refusal is what keeps it out of the journal.
- */
 test("a work failure naming a cycle before the current one is refused, whatever its kind", () => {
   const failed = completed(
     workingFirst(),
@@ -417,13 +382,11 @@ test("a work failure naming a cycle before the current one is refused, whatever 
   }
 });
 
-/** A ticket whose stage has heard from evaluator one and still owes evaluator two. */
 const halfJudged = (first: "EvaluatorPass" | "EvaluatorFail"): TicketGraph => {
   const judging = evaluationTaskOf(1, 1, 1, 1, 1);
   return completed(judgingFirst(), judgedReport(judging, first)).post;
 };
 
-/** The second evaluator answering, which is the step that concludes the stage. */
 const concluding = (
   at: TicketGraph,
   second: "EvaluatorPass" | "EvaluatorFail",
@@ -522,7 +485,6 @@ test("one failing stage, two edges, and the policy is the whole difference", () 
   );
 });
 
-/** A ticket running its finalizer, its judgement passed, on its first attempt. */
 const finalizing = (): World =>
   worldAfter(
     concluding(
@@ -532,7 +494,6 @@ const finalizing = (): World =>
     ),
   );
 
-/** The finalizer's report on the attempt the ticket is on. */
 const finalized = (pre: World, result: FinalizationResult["type"]): Taken => {
   const ticket = ticketAt(pre.graph, id(1));
   return take(
@@ -667,7 +628,6 @@ test("a work task infrastructure never ran parks at once, there being no sibling
   assert.deepEqual(owed(blocked.post, id(1)), []);
 });
 
-/** The first stage with its first evaluator stopped and its second passed: parked at the blocked wall. */
 const blockedFirst = (): Taken => {
   const stopped = evaluationTaskOf(1, 1, 1, 1, 1);
   const walled = completed(
@@ -825,27 +785,19 @@ test("a resume of a ticket that was never parked is refused, naming the ticket",
   });
 });
 
-/** Pending tickets side by side, each at its first revision and depending on nothing. */
 const twoPending: TicketGraph = graphOf([ticketOn(config), ticketOn(config)]);
 
-/** Ticket one Pending, ticket two Pending on it, and ticket three revoked. */
 const tangled: TicketGraph = graphOf([
   ticketOn(config),
   ticketOn(config, { dependencies: depsOf(1) }),
   ticketOn(config, { state: "Revoked" }),
 ]);
 
-/** A ticket refused: the decision every row of an ordering table expects. */
 const refusedWith = (value: TicketRefusal): TicketDecision => ({
   type: "TicketRefused",
   value,
 });
 
-/**
- * THE UPDATE'S REFUSALS COME IN THE PACKAGE'S ORDER. Each command fails every
- * check after the one it is named for as well, so only the order decides which
- * refusal it meets; a trace carries one fault per command and cannot see it.
- */
 test("an update failing several checks is refused by the first of them", () => {
   const wrongEverything = revisedTicketOf(2, 2, depsOf(2), plan);
   const rewired = (...dependencies: number[]): ReleasedTicket =>
@@ -906,7 +858,6 @@ test("an update failing several checks is refused by the first of them", () => {
   for (const [decided, expected] of cases) assert.deepEqual(decided, expected);
 });
 
-/** Only what an update adds is weighed, so a revoked dependency it keeps and one it drops are both taken. */
 test("an update weighs only the dependencies it adds", () => {
   const stranded = graphOf([
     ticketOn(config, { state: "Revoked" }),
@@ -929,7 +880,6 @@ test("an update weighs only the dependencies it adds", () => {
   }
 });
 
-/** A release meets the same dependency checks in the same order, after its own. */
 test("a release failing several checks is refused by the first of them", () => {
   const release = (...dependencies: number[]): TicketDecision =>
     decideCreate(tangled, releasedTicketOf(4, depsOf(...dependencies), plan));
@@ -985,7 +935,6 @@ test("a revoke owes a cancellation for every task that was running", () => {
   );
 });
 
-/** A chain 1 <- 2 <- 3 under sparse, numerically reversed ids, which the corpus never builds. */
 const chain: TicketGraph = {
   tickets: new Map(
     (
@@ -1020,12 +969,6 @@ test("a revoke of the ticket in the middle leaves the one behind it waiting", ()
   assert.equal(ticketAt(settled.post, id(1)).state, "Pending");
 });
 
-/**
- * AN EVENT APPLIED TO A STATE THAT NO LONGER OWES IT IS THE IDENTITY. No golden
- * can carry this, because the machine never decides such an event; the
- * journal's legality check is what meets one, and it refuses the row because
- * this holds.
- */
 test("an event nothing owes any more falls through evolve", () => {
   const working = workingFirst();
   const work = workTaskIdentity(1, 1);

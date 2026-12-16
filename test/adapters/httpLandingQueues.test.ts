@@ -1,13 +1,3 @@
-/**
- * The landing queues route over its real service and the real project access,
- * with the store beneath them doubled: what a reader is answered, who is
- * answered nothing, and what `read_landing_queues` is answered through it.
- *
- * EVERY BODY IS READ THROUGH THE SCHEMA THE ENDPOINT PUBLISHES, and then held
- * whole, so a field the schema would let through and the route should not send
- * fails a case.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -31,7 +21,6 @@ const caller = asPrincipal("issuer geoff");
 const url = "/api/v1/tenants/acme/projects/atlas/landing-queues";
 const authorized = { authorization: "Bearer valid" };
 
-/** The instant a candidate ranked at `rank` holds from, to the microsecond as the store writes one. */
 function heldAt(rank: number): string {
   return new Date(Date.UTC(2026, 0, 1, 0, 0, rank))
     .toISOString()
@@ -56,7 +45,6 @@ function candidate(
   };
 }
 
-/** Two references: one named, held by 3 with 1 behind it, and the default, held by 2 in Work. */
 const twoReferences: LandingQueueCandidates = {
   candidates: [
     candidate(3, 10, "refs/heads/main"),
@@ -195,7 +183,6 @@ test("the route takes no write", async () => {
     );
 });
 
-/** The URL `read_landing_queues` calls in the project these cases ask about. */
 const toolUrl = chuggyToolRoutes.landingQueues.replace(
   /:([a-z]+)/gu,
   (_whole, name) => (name === "tenant" ? "acme" : "atlas"),

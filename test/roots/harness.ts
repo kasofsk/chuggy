@@ -1,25 +1,3 @@
-/**
- * Drives a command's module in a child process until it reports itself running,
- * signals it, and returns what it wrote and how it exited; and writes the wait
- * a program run in a child holds until what it reads has happened.
- *
- * A SIGNAL NEEDS A LIVE PROCESS. The handler under test is installed on
- * `process`, so a suite that called the command's loop directly would be
- * asserting against its own signal handlers rather than the command's.
- *
- * READINESS IS THE CALLER'S PREDICATE. Each command marks itself running in its
- * own way, and a fixed marker here would make this harness a second place a
- * command's output format is written down.
- *
- * A PLANE'S ROOT IS RUN TO ITS END under an environment holding none of its
- * own variables but the ones a case names, so what the suite's own environment
- * happens to carry never decides a start.
- *
- * A PROGRAM WAITS ON ITS OWN STATE. A program in a child is out of the test's
- * reach, so `programUntil` polls an expression over the program's own scope
- * and fails by the name the caller gives once its bound passes.
- */
-
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { promisify } from "node:util";
@@ -100,14 +78,9 @@ export async function signalledCommandRun(
   return { code, stdout };
 }
 
-/** How long a program run in a child waits for what it reads to have happened, and how often it asks. */
 const programWaitMsMax = 10_000;
 const programAskMs = 5;
 
-/**
- * The source of a program's wait until `reached`, an expression in the
- * program's own scope, holds, which throws `failure` once the wait runs out.
- */
 export function programUntil(reached: string, failure: string): string {
   return `
     for (const deadline = Date.now() + ${String(programWaitMsMax)}; !(${reached}); ) {
@@ -116,10 +89,6 @@ export function programUntil(reached: string, failure: string): string {
     }`;
 }
 
-/**
- * The source of a service lease this copy always holds, for a program driving a
- * leased process alone, where a lease it could lose would be a second subject.
- */
 export const programHeldLease = `{
       port: { hold: async () => true, release: async () => undefined },
       holder: 'holder',
@@ -127,7 +96,6 @@ export const programHeldLease = `{
       lost: (why) => { throw new Error(why); },
     }`;
 
-/** How a run to its end exited, and what it wrote. */
 export interface PlaneRootRun {
   readonly code: number;
   readonly stdout: string;
@@ -136,7 +104,6 @@ export interface PlaneRootRun {
 
 const executed = promisify(execFile);
 
-/** Runs `argv` to its end with no variable starting `prefix` in its environment but `named`. */
 export async function planeRootRan(
   prefix: string,
   argv: readonly string[],

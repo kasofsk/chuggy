@@ -3,12 +3,6 @@ export interface ServiceRuntimeConfig {
   readonly shutdownDrainMilliseconds: number;
 }
 
-/**
- * What one precondition answered, in the three verdicts every gate in this tree
- * also answers in. Refused and Undecided both stop a start, and a caller that
- * conflated them would report a control that could not run as a control that
- * found something.
- */
 export type RuntimePreconditionVerdict =
   | { readonly met: "Met" }
   | { readonly met: "Refused"; readonly why: string }
@@ -19,7 +13,6 @@ export interface RuntimePrecondition {
   check(signal: AbortSignal): Promise<RuntimePreconditionVerdict>;
 }
 
-/** The verdict a check with nothing but a yes or a no to report answers with. */
 export function runtimePreconditionAnswer(
   met: boolean,
   why: string,
@@ -27,10 +20,6 @@ export function runtimePreconditionAnswer(
   return met ? { met: "Met" } : { met: "Refused", why };
 }
 
-/**
- * What a raise says: its message, or, for an aggregate raised with none, the
- * messages of the errors it carries.
- */
 function runtimePreconditionUndecidedWhy(error: unknown): string {
   if (!(error instanceof Error)) return "the check raised";
   if (error.message.length > 0 || !(error instanceof AggregateError))
@@ -40,7 +29,6 @@ function runtimePreconditionUndecidedWhy(error: unknown): string {
     .join("; ");
 }
 
-/** The verdict a check that raised answers with: it reached no finding at all. */
 export function runtimePreconditionUndecided(
   error: unknown,
 ): RuntimePreconditionVerdict {
@@ -62,9 +50,7 @@ export interface RuntimeSchemaContract {
 }
 
 export interface RuntimeDeploymentSchema {
-  /** The immutable contract published with the candidate image. */
   readonly current: RuntimeSchemaContract;
-  /** The immutable contract published with the retained rollback image. */
   readonly retainedPrevious: RuntimeSchemaContract;
 }
 
@@ -96,12 +82,6 @@ export interface ServiceRuntime {
   start(): Promise<ServiceStartResult>;
   stop(): Promise<ServiceStopResult>;
   health(): ServiceHealth;
-  /**
-   * The health a started run leaves behind once its loop ends, so a root learns
-   * a dead loop rather than idling beside one. A stop that gave up on its drain
-   * settles only when the over-running quantum returns, carrying that stop's
-   * own verdict, which the root has already been given.
-   */
   settled(): Promise<ServiceHealth>;
 }
 
@@ -151,7 +131,6 @@ export function schemaContractAccepts(
   );
 }
 
-/** Requires the applied migration prefix to be accepted by this running image. */
 export function schemaCompatibilityPrecondition(
   source: RuntimeSchemaVersionSource,
   contract: RuntimeSchemaContract,
@@ -170,25 +149,14 @@ export function schemaCompatibilityPrecondition(
   };
 }
 
-/**
- * What a stored-journal scan reached: the partitions it could not replay, each
- * named beside the reason its own store gave, or why the scan could not finish.
- */
 export type RuntimeStoredJournalScan =
   | { readonly scanned: "Scanned"; readonly unreplayable: readonly string[] }
   | { readonly scanned: "Incomplete"; readonly why: string };
 
 export interface RuntimeStoredJournalSource {
-  /** Replays every stored history it can reach, naming each it could not and why. */
   scan(signal: AbortSignal): Promise<RuntimeStoredJournalScan>;
 }
 
-/**
- * Requires every stored journal to replay under the decision semantics its own
- * rows declare, naming the partitions that do not. A writer that discovers this
- * inside its loop reports a dead loop instead, so the start is stopped here and
- * a scan that could not finish is Undecided rather than a finding.
- */
 export function journalLegalityPrecondition(
   source: RuntimeStoredJournalSource,
 ): RuntimePrecondition {
@@ -213,7 +181,6 @@ export type RuntimeMigrationPlan =
     }
   | { readonly planned: "Incompatible" };
 
-/** Plans a forward migration only when both candidate and rollback images accept its target. */
 export function runtimeMigrationPlan(
   applied: readonly RuntimeSchemaMigration[],
   target: readonly RuntimeSchemaMigration[],
@@ -245,7 +212,6 @@ interface ServiceSettlement {
   readonly reach: (health: ServiceHealth) => void;
 }
 
-/** One run's end, reached at most once and replaced when the next run may begin. */
 function serviceSettlement(): ServiceSettlement {
   let reach!: (health: ServiceHealth) => void;
   const reached = new Promise<ServiceHealth>((resolve) => {
@@ -349,7 +315,6 @@ async function serviceStop(
   return { stopped: "Stopped" };
 }
 
-/** Runs one bounded application quantum at a time behind a start, stop and health contract. */
 export function serviceRuntime(
   quantum: ServiceQuantum,
   pacing: RuntimePacing,

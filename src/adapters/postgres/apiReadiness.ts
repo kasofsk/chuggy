@@ -8,14 +8,8 @@ import {
 } from "./runtimeSchema.ts";
 import { apiRole, projectThreadsReadFunction } from "./schema.ts";
 
-/** The routine whose grant stands for the API role's, in the form `to_regprocedure` resolves. */
 const apiReadinessRoutine = `${projectThreadsReadFunction}(text,text,text,bigint)`;
 
-/**
- * Whether the API pool connects as its role, may execute the thread read, and
- * carries a schema this image accepts. A database without that routine answers
- * no rather than raising, so a raise is a database this could not reach or query.
- */
 export async function postgresApiReady(pool: pg.Pool): Promise<boolean> {
   const found = await pool.query<{
     current_role: string;

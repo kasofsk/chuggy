@@ -1,10 +1,3 @@
-/**
- * A project's appearance as the service decides it: the layers taken highest
- * first, one layer at a time; a layer naming a theme no longer there resolved
- * as unset; the project's default written by an administrator alone and held
- * to the contrast rule; and an override the caller's own, under `Read`.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

@@ -1,11 +1,3 @@
-/**
- * PostgreSQL reads for a project's landing queues, through the API's one door
- * onto that project's queue candidates. A candidate holding no rank is in no
- * queue, so only ranked ones are read, earliest first, one past the bound so
- * a cut is told from a project that has exactly as many. Each carries the
- * door's `holder_since`, which the read answers for a queue's holder alone.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 

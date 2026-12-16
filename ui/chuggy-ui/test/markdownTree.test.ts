@@ -1,14 +1,3 @@
-/**
- * What a model's text reads into, whole: every construct a model writes as
- * the block or the mark it is, and the three places this reader departs from
- * the grammar on purpose — an underscore that is a name's own, a link nobody
- * could be sent down, and markup meant for a browser.
- *
- * A ticket named in the prose is not the grammar's to read. It stays the
- * characters it was written in, in one run, so the report can split it where
- * it draws words and nowhere else.
- */
-
 import { describe, expect, test } from "vitest";
 
 import {

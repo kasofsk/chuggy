@@ -1,4 +1,3 @@
-/** The rows a fresh installation starts with, its identity drawn and its times stamped by the column defaults. */
 export const baselineSeed: readonly string[] = [
   `INSERT INTO public.execution_cluster VALUES ('default', 64, 1);`,
   `INSERT INTO public.installation_authority DEFAULT VALUES;`,

@@ -1,10 +1,3 @@
-/**
- * What the sheets say of a conversation's sizes, matched against what it
- * draws: the text a phone reads and types at, what a finger is given to press,
- * the composer's box and the row of controls under it, and the column a pane given the whole frame reads
- * in. The sizes themselves are a browser's to measure.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -37,7 +30,6 @@ afterEach(cleanup);
 const sheets = [tokenSheet, buttonSheet, conversationSheet, shellSheet];
 
 const rulesWide = sheets.flatMap((sheet) => sheetRules(sheet, []));
-/** A phone is both narrow and pressed by a finger. */
 const rulesPhone = sheets.flatMap((sheet) =>
   sheetRules(sheet, [sheetNarrowCondition, sheetCoarseCondition]),
 );
@@ -154,8 +146,6 @@ test("the way back to the foot is the least a finger is given on a phone, and po
   expect(wide(control, "position")).toBe("");
 });
 
-/** What the phone's sheet lays over an element for a press: what its rules
- * declare for the element's `::after`. */
 function phoneOver(element: Element, property: string): string {
   const after = "::after";
   let declared = "";
@@ -282,9 +272,6 @@ test("a pane given the whole frame sets the conversation as a column to read, an
     );
 });
 
-/** A pane is as narrow as the reader leaves it on any screen, so the
- * composer's inset narrows with the pane it stands in and not with the
- * screen. */
 test("the composer's inset narrows with the pane it stands in, not the screen", () => {
   const { root } = drawn("chat-pane");
   const foot = root.querySelector(".conversation-foot");

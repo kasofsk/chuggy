@@ -1,23 +1,3 @@
-/**
- * The parse at the store boundary: what it accepts, what it refuses, and that
- * it refuses by returning rather than by throwing.
- *
- * The tampering cases are the point of the file. A store that handed back the
- * object it was given would pass every round-trip here and refuse nothing, so
- * each case edits stored text the way something outside this process would and
- * asks what comes back.
- *
- * The constructor rosters are walked against `ticketEventTags` and
- * `ticketCommandTags` rather than against lists written here, because an event
- * or a command with no schema arm is exactly the drift a hand-written roster hides.
- *
- * THE ROUND TRIP IS THE ENCODE DIRECTION'S ONLY CHECK. The codec is generated
- * from the model, so nothing in this tree states the schema twice; what a
- * generator cannot say is that the bytes read back as the entry that was
- * written, a release's dependency set included, and that is what the round trip
- * here holds.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -70,7 +50,6 @@ import {
 
 const config = refinementInstance;
 
-/** One ticket command per constructor, keyed by its own tag so the roster can be checked against the vocabulary. */
 const oneOfEach: Readonly<Record<TicketCommand["type"], TicketCommand>> = {
   CreateTicket: createTicketCommand(plainDefinitionOf(1, new Set([2]))),
   UpdateTicket: updateTicketCommand(
@@ -104,7 +83,6 @@ const workFailure = {
 };
 const finalized = { ticket: 1, workCycle: 1, generation: 1, evidence: 1 };
 
-/** One ticket event per constructor, which is every arm a journal row can carry. */
 const eventOfEach: Readonly<Record<TicketEvent["type"], TicketEvent>> = {
   TicketCreated: { type: "TicketCreated", value: plainDefinitionOf(1) },
   TicketUpdated: {
@@ -177,12 +155,10 @@ const eventOfEach: Readonly<Record<TicketEvent["type"], TicketEvent>> = {
   },
 };
 
-/** Through the wire and back, which is the only route a stored entry ever takes. */
 function reread(entry: Entry): Parsed<Entry> {
   return parseEntry(JSON.parse(encodeEntry(entry)) as unknown);
 }
 
-/** The parsed value, or a failure naming the refusal, so a case reads as one assertion. */
 function accepted(parsed: Parsed<Entry>): Entry {
   assert.equal(
     parsed.parsed,
@@ -193,7 +169,6 @@ function accepted(parsed: Parsed<Entry>): Entry {
   return parsed.value;
 }
 
-/** The one honest entry every store case below stores. */
 function journaledRelease(): Entry {
   const state = journalStep(
     config,
@@ -372,7 +347,6 @@ test("the finalizer's own envelope is read only by the parse a writer reads its 
   }
 });
 
-/** The evaluation task a stored completion's report names, and the report. */
 const storedTask = {
   type: "EvaluationTask",
   value: { ticket: 1, workCycle: 1, stage: 1, generation: 1, evaluator: 1 },
@@ -386,7 +360,6 @@ const storedReport = {
   },
 };
 
-/** The scheduler's envelope around one report, as the store holds it. */
 function storedCompletion(report: unknown): string {
   return JSON.stringify({
     version: 1,
@@ -395,11 +368,6 @@ function storedCompletion(report: unknown): string {
   });
 }
 
-/**
- * The scheduler's own envelope: `submit_task_completion` writes the report
- * the task terminated under, and it comes back as the generated decoder reads
- * it, its ticket in the arm.
- */
 test("a stored completion carries the report it terminated under", () => {
   const task = {
     type: "EvaluationTask",
@@ -433,7 +401,6 @@ test("a stored completion carries the report it terminated under", () => {
   assert.equal(parseProjectCommand(text).parsed, "Refused");
 });
 
-/** The boundary writes the envelope and the report, so bytes carrying more were not written by it. */
 test("a stored completion is refused for every field the boundary cannot have written", () => {
   for (const [why, text] of [
     [
@@ -504,11 +471,6 @@ test("a stored completion is refused for every field the boundary cannot have wr
   }
 });
 
-/**
- * The hold kind is the evidence the escalation records, and the mailbox names
- * it exactly when the outcome is the one it explains, so a submission pairing
- * the two any other way is not one the boundary could have written.
- */
 test("a submission carries its hold kind exactly when it reports one", () => {
   const held = {
     version: 1,

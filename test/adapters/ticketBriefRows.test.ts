@@ -1,19 +1,3 @@
-/**
- * What a stored brief's landing reads back as, and the columns a brief's
- * finalization is written to.
- *
- * A ROW IS NOT ASKED WHAT THE BRIEF SAID. The door resolves the landing a
- * brief left unsaid against the repository it names and stores what it
- * resolved, so a target-less `GitMerge` is a landing that was decided rather
- * than a landing nobody named. Reading it back as none would answer a
- * repository's own default as the brief's silence, and the finalizer would
- * then land by the tree's default instead of the project's.
- *
- * A NULL KIND IS A ROW THAT JOINED NO BRIEF. Every brief row names a kind, the
- * one that lands nothing among them, so the null is read back as no landing
- * rather than defended against.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -28,7 +12,6 @@ import {
   type BriefFinalization,
 } from "../../src/interpreter/ticketBrief.ts";
 
-/** Each kind's row beside the finalization it reads back as. */
 const storedFinalizations: readonly (readonly [
   {
     readonly finalization_kind: string;
@@ -165,11 +148,6 @@ test("a row whose columns no kind carries is refused rather than read", () => {
     assert.throws(() => draftBriefFinalizationOf(row), refusal);
 });
 
-/**
- * What release reads. The miss it has to tell apart from a landing-less brief
- * is a row that joined nothing at all, and only a column every brief row
- * carries can say which of the two a null kind is.
- */
 test("a ticket that lands nothing still has a brief for release to read", () => {
   const unlanded = {
     finalization_kind: null,

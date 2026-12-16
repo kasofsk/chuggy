@@ -1,17 +1,3 @@
-/**
- * The process that serves chuggy's tools to a remote MCP client, such as
- * Claude's apps, over Streamable HTTP at one public origin.
- *
- * IT IS A CLIENT OF THE API AND HOLDS NO DATABASE. Every tool call is the
- * API's to answer under the caller's own bearer, so `.dependency-cruiser.cjs`
- * holds this root clear of every PostgreSQL adapter, and of every other root
- * reaching the core it serves the tools from.
- *
- * IT STARTS FROM ITS VARIABLES ALONE. Each is read and checked before the
- * process listens, and the issuer is discovered at the first request that
- * needs it. The composition is exported taking the issuer, which is what lets
- * a suite start it without one.
- */
 import { pathToFileURL } from "node:url";
 
 import {
@@ -40,7 +26,6 @@ import {
 } from "./planeEnvironment.ts";
 import { planeStopping } from "./planeStopping.ts";
 
-/** Everything the server is composed from, read before anything is reached. */
 export interface ToolServerEnvironment {
   readonly origin: string;
   readonly apiUrl: string;
@@ -55,7 +40,6 @@ const originVariable = "CHUG_TOOL_SERVER_PUBLIC_ORIGIN";
 const apiUrlVariable = "CHUG_TOOL_SERVER_API_URL";
 const clientsVariable = "CHUG_TOOL_SERVER_CLIENTS";
 
-/** The public origin, which must be HTTPS with nothing after it. */
 function toolServerOrigin(): string {
   const value = planeEnvironmentRequired(originVariable);
   const url = URL.parse(value);
@@ -66,7 +50,6 @@ function toolServerOrigin(): string {
   return url.origin;
 }
 
-/** The API's base URL, HTTP or HTTPS and carrying no credentials. */
 function toolServerApiUrl(): string {
   const value = planeEnvironmentRequired(apiUrlVariable);
   const url = URL.parse(value);
@@ -82,7 +65,6 @@ function toolServerApiUrl(): string {
   return url.href;
 }
 
-/** The OAuth clients `/authorize` answers, none of them empty. */
 function toolServerClients(): ReadonlySet<string> {
   const clients = planeEnvironmentRequired(clientsVariable)
     .split(",")
@@ -119,7 +101,6 @@ export function toolServerEnvironment(): ToolServerEnvironment {
   };
 }
 
-/** The server `environment` names, its issuer `issuer` and each request's tools the core's under that request's bearer. */
 export function toolServerComposed(
   environment: ToolServerEnvironment,
   issuer: () => Promise<ToolServerIssuer> = toolServerIssuerOnce(() =>

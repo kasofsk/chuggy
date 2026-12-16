@@ -1,10 +1,3 @@
-/**
- * A project's connectors as the service decides them: who may read and who may
- * change them, decided by the permits a repository's settings are, the
- * authority each change is recorded under, and the cursor a history page
- * answers.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -49,7 +42,6 @@ function change(number: number): ProjectConnectorChange {
   };
 }
 
-/** A store answering as a case scripts it, keeping what each door was handed. */
 function scriptedStore(answers: {
   readonly written?: ProjectConnectorWriteOutcome;
   readonly removed?: ProjectConnectorRemoveOutcome;

@@ -1,17 +1,3 @@
-/**
- * The registry a member's chat host is known by, over the API's pool, and the
- * lookup a poll resolves one by, over the pool plane's.
- *
- * A MEMBER'S CHAT HOST IS WRITTEN UNDER ONE LOCK. Registering one and removing
- * it each take an advisory lock per member and tenant, so a registration reads
- * the row it replaces with no other registration between its read and its
- * write.
- *
- * REPLACING OR REMOVING A HOST FENCES WHAT IT HELD. A session attempt a chat
- * host claimed records its owner and the principal that claimed, so the write
- * ends, in the same transaction, every live attempt of the owner's host whose
- * principal is not the host's now.
- */
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -32,7 +18,6 @@ import { workerPoolRunnerKept } from "./workerPool.ts";
 
 const foreignKeyViolation = "23503";
 
-/** Whether `failure` is the host's foreign key refusing a row whose tenant is not a row. */
 function tenantAbsent(failure: unknown): boolean {
   return (
     typeof failure === "object" &&
@@ -44,7 +29,6 @@ function tenantAbsent(failure: unknown): boolean {
   );
 }
 
-/** The lock every write to one member's chat host takes, held to the end of its transaction. */
 async function chatHostLocked(
   client: pg.PoolClient,
   key: ChatHostKey,
@@ -55,7 +39,6 @@ async function chatHostLocked(
   );
 }
 
-/** Every live attempt of the member's host whose principal is not its current one, ended. */
 async function chatHostFenced(
   client: pg.PoolClient,
   key: ChatHostKey,
@@ -65,7 +48,6 @@ async function chatHostFenced(
   );
 }
 
-/** The member's host written in place of any other, what the replaced one held fenced. */
 async function chatHostReplaced(
   client: pg.PoolClient,
   registration: ChatHostRegistration,
@@ -88,7 +70,6 @@ async function chatHostReplaced(
     : { written: "Registered", replaced: previous };
 }
 
-/** The member's host naming `clientId` deleted, and what it held fenced. */
 async function chatHostDeleted(
   client: pg.PoolClient,
   key: ChatHostKey,
@@ -103,7 +84,6 @@ async function chatHostDeleted(
   return true;
 }
 
-/** The member's host with its newest poll and the runner and threads' capabilities that poll named. */
 async function chatHostRead(
   pool: pg.Pool,
   key: ChatHostKey,
@@ -167,7 +147,6 @@ export function postgresChatHostRegistry(pool: pg.Pool): ChatHostRegistry {
   };
 }
 
-/** The chat host a poll's principal resolves to, read over the pool plane's pool. */
 export function postgresChatHostPlaneRegistry(
   pool: pg.Pool,
 ): ChatHostPlaneRegistry {

@@ -1,8 +1,3 @@
-/**
- * An Anthropic connector's adaptor: a token Anthropic's workload identity
- * federation exchanges, delivered as the variables its SDKs read.
- */
-
 import type { Connector } from "../contract/connectors.ts";
 import type {
   HeldCredentialBundleVariable,
@@ -19,10 +14,8 @@ export type AnthropicConnector = Extract<
   { readonly kind: "Anthropic" }
 >;
 
-/** The audience Anthropic requires of a federated token. */
 export const anthropicTokenAudience = "https://api.anthropic.com";
 
-/** Anthropic documents no limit on a subject, so this is AWS's. */
 export const anthropicSubjectBytesMax = 255;
 
 export function anthropicTokenTarget(): JobIdentityTarget {

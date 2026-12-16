@@ -1,25 +1,3 @@
-/**
- * What a ticket's page draws of its landings: one row a landing under the
- * cycle it belongs to, and a fragment on that cycle's header.
- *
- * THE RESPONSE'S FIELDS ARE READ HERE AND NOWHERE ELSE. Every part of the page
- * is handed `TicketLanding`s, so a field the read renames or drops is one
- * module's change; the states are worded in `codeLabels.ts` and toned in
- * `tones.ts`, where every roster of the wire's is.
- *
- * A LANDING IS NEVER A CYCLE. The ledger's cycles are derived from executions
- * alone, and a landing is joined to one by the cycle it names; a landing whose
- * cycle the ledger does not hold is drawn apart from them, so the current
- * cycle and every count read off the ledger stay what the executions say.
- *
- * A LINK IS OFFERED ONLY FOR AN ADDRESS THAT PARSES AS HTTPS, whatever the
- * contract admits, and an address that does not parse is no link rather than
- * a throw.
- *
- * THE READ IS ASKED AGAIN ON A CLOCK AND ON EVERY FRAME NAMING THE TICKET, and
- * its last answer stands across a read that failed.
- */
-
 import type {
   TicketEscalation,
   TicketLandingsResponse,
@@ -53,27 +31,17 @@ import type { Tone } from "./tones.ts";
 
 type TicketLandingRead = TicketLandingsResponse["landings"][number];
 
-/**
- * How often the read is asked again while a page draws it. With the slowest
- * answer one request can take it stays inside the console's staleness rule.
- */
 export const ticketLandingsPolledMs = 30_000;
 
-/** The list entry the read is kept at, which a frame naming the ticket stales. */
 export function ticketLandingsListName(ticket: number): string {
   return `landings:${String(ticket)}`;
 }
 
-/**
- * The head the forge merged and the one this landing evaluated, named both
- * only where they differ.
- */
 export interface TicketLandingHeads {
   readonly merged: Label;
   readonly evaluated: Label;
 }
 
-/** The pull request a landing opened, as its detail draws it. */
 export interface TicketLandingProposal {
   readonly head: string;
   readonly base: string;
@@ -82,22 +50,16 @@ export interface TicketLandingProposal {
   readonly merge: string | undefined;
   readonly mergeReason: string | undefined;
   readonly mergeability: string | undefined;
-  /** The forge's own word for where the merge stands, as it said it. */
   readonly mergeState: string | undefined;
   readonly mergeCommit: Label | undefined;
   readonly heads: TicketLandingHeads | undefined;
 }
 
-/**
- * Why a landing's newest attempt was sent back to re-check, and the branch
- * of the base it was checked against where it names one.
- */
 export interface TicketLandingRecheck {
   readonly reason: string;
   readonly base: string | undefined;
 }
 
-/** What a landing's detail holds beyond its row. */
 export interface TicketLandingDetail {
   readonly targetRef: string | undefined;
   readonly targetCommit: Label | undefined;
@@ -108,17 +70,9 @@ export interface TicketLandingDetail {
   readonly conflictsCut: boolean;
   readonly proposal: TicketLandingProposal | undefined;
   readonly recheck: TicketLandingRecheck | undefined;
-  /** When the forge was last asked about a merge that waits on it. */
   readonly checkedAt: string | undefined;
 }
 
-/**
- * The hold a landing waits on or escalated from, and since when, with the
- * forge's reason and who removed its pull request where it escalates a removal
- * from a merge queue, and the files no run may push that the target changed
- * where it names them, a cut list ending in an ellipsis, and so the checks a
- * merge queue failed where a spent rework names them.
- */
 export interface TicketLandingHold {
   readonly kind: FinalizationUnavailableKind;
   readonly label: string;
@@ -128,29 +82,21 @@ export interface TicketLandingHold {
   readonly failedChecks: string | undefined;
 }
 
-/**
- * What a landing's merge waits on at the forge, what the forge said, and when
- * it was asked.
- */
 export interface TicketLandingWait {
   readonly label: string;
   readonly mergeState: string | undefined;
   readonly checkedAt: string;
 }
 
-/** One landing as every part of the page draws it. */
 export interface TicketLanding {
   readonly key: string;
   readonly cycle: number;
   readonly state: TicketLandingState;
   readonly word: string;
-  /** What a cycle's header says of it, where it is the cycle's newest. */
   readonly summary: string;
   readonly tone: Tone;
-  /** Why it failed, where it is a failure that names one. */
   readonly failure: string | undefined;
   readonly conflictCount: number;
-  /** The checks a merge queue failed, where the attempt names them, a cut list ending in an ellipsis. */
   readonly failedChecks: string | undefined;
   readonly hold: TicketLandingHold | undefined;
   readonly wait: TicketLandingWait | undefined;
@@ -159,10 +105,8 @@ export interface TicketLanding {
   readonly detail: TicketLandingDetail;
 }
 
-/** The read's state with its answer turned into the landings the page draws. */
 export type TicketLandingsState = PanelState<readonly TicketLanding[]>;
 
-/** A link where the address parses as https, and none otherwise. */
 export function ticketLandingLink(
   url: string | undefined,
 ): TicketDeliveryLink | undefined {
@@ -173,10 +117,6 @@ export function ticketLandingLink(
     : { href: parsed.href, host: parsed.host };
 }
 
-/**
- * The two heads a pull request names, where the forge merged one other than
- * the one it was opened at.
- */
 function ticketLandingHeads(
   proposal: TicketLandingRead["proposal"],
 ): TicketLandingHeads | undefined {
@@ -188,12 +128,6 @@ function ticketLandingHeads(
       };
 }
 
-/**
- * A landing's pull request as its detail draws it: its merge commit is the one
- * the landing landed at wherever the finalizer did not make the merge itself,
- * and the forge's word on it is drawn only while nothing has settled the
- * landing, after which no reading keeps that word current.
- */
 function ticketLandingProposal(
   read: TicketLandingRead,
   text: CopyText,
@@ -237,7 +171,6 @@ type TicketLandingHoldRead = NonNullable<
   Extract<TicketLandingRead, { state: "Held" | "Unavailable" }>["hold"]
 >;
 
-/** The checks a merge queue failed as one list, a cut one ending in an ellipsis. */
 function ticketLandingFailedChecksText(
   failed:
     | { readonly names: readonly string[]; readonly truncated: boolean }
@@ -248,7 +181,6 @@ function ticketLandingFailedChecksText(
     : [...failed.names, ...(failed.truncated ? ["…"] : [])].join(", ");
 }
 
-/** The forge's reason for a removal from a merge queue, and who removed the pull request where it names them. */
 function ticketLandingRemovalText(
   removal: NonNullable<TicketLandingHoldRead["removal"]>,
   text: CopyText,
@@ -261,11 +193,6 @@ function ticketLandingRemovalText(
       });
 }
 
-/**
- * The hold a landing is held at or escalated from: labelled as its kind, a
- * pull request the forge last read as closed being called that, and one a
- * merge queue removed naming the forge's reason and who removed it.
- */
 function ticketLandingHoldOf(
   read: TicketLandingRead,
   text: CopyText,
@@ -319,10 +246,6 @@ function ticketLandingRecheckOf(
       };
 }
 
-/**
- * Why a landing failed: a re-check by the reason it was sent back for where
- * the attempt recorded one, and otherwise by its kind alone.
- */
 function ticketLandingFailureOf(
   read: TicketLandingRead,
   text: CopyText,
@@ -363,8 +286,6 @@ function ticketLandingDetail(
   };
 }
 
-/** One landing of the read, as the page draws it, in the words `text` gives
- * its codes. */
 export function ticketLandingOf(
   read: TicketLandingRead,
   text: CopyText,
@@ -395,7 +316,6 @@ export function ticketLandingOf(
   };
 }
 
-/** The read's state with its answer turned into the landings the page draws. */
 export function ticketLandingsRead(
   state: PanelState<TicketLandingsResponse>,
   text: CopyText,
@@ -412,17 +332,11 @@ type TicketLandingStackRead = NonNullable<
   TicketLandingsResponse["stacks"]
 >["cycles"][number];
 
-/** A ticket beneath a stack, and the commit of its own the stack lands. */
 export interface TicketLandingStackBeneath {
   readonly ticket: number;
   readonly commit: Label;
 }
 
-/**
- * What one work cycle's evaluation was prepared over: the tickets beneath it,
- * bottom first, and the reference and tip they were stacked on; or why it was
- * evaluated without them.
- */
 export type TicketLandingStack =
   | {
       readonly prepared: "Stacked";
@@ -432,7 +346,6 @@ export type TicketLandingStack =
     }
   | { readonly prepared: "Unstacked"; readonly reason: string };
 
-/** Each work cycle's stack the read answers, by its cycle. */
 export type TicketLandingStacks = ReadonlyMap<number, TicketLandingStack>;
 
 function ticketLandingStackOf(
@@ -455,10 +368,6 @@ function ticketLandingStackOf(
       };
 }
 
-/**
- * The stacks of the read's answer by cycle, none while it has never answered
- * or where it answers none, which a ticket that is not Stacked never does.
- */
 export function ticketLandingStacksRead(
   state: PanelState<TicketLandingsResponse>,
   text: CopyText,
@@ -472,14 +381,12 @@ export function ticketLandingStacksRead(
   );
 }
 
-/** The landings to draw, which is none while the read has never answered. */
 export function ticketLandingsHeld(
   state: TicketLandingsState,
 ): readonly TicketLanding[] {
   return state.state === "Ready" ? state.value : [];
 }
 
-/** How long a held landing has been held, in the age every page reads. */
 function ticketLandingHeldFor(hold: TicketLandingHold, nowMs: number): Copy {
   const sinceMs = Date.parse(hold.since);
   return Number.isFinite(sinceMs)
@@ -490,10 +397,6 @@ function ticketLandingHeldFor(hold: TicketLandingHold, nowMs: number): Copy {
     : { id: "ticket-finalization-held", args: { hold: hold.label } };
 }
 
-/**
- * What a landing's merge waits on, the forge's own word where it adds to it,
- * and how long ago the forge was asked.
- */
 function ticketLandingWaitText(
   wait: TicketLandingWait,
   nowMs: number,
@@ -521,16 +424,11 @@ function ticketLandingWaitText(
     : waits;
 }
 
-/** The commit a fragment names, under a noun where the row qualifies it. */
 export interface TicketLandingCommit {
   readonly name: Copy | undefined;
   readonly label: Label;
 }
 
-/**
- * What a landing's row says beside its badge: text, a link, the commit it
- * landed at, and what a reader must not miss about that commit.
- */
 export interface TicketLandingFragment {
   readonly text: CopyOrData | undefined;
   readonly link: TicketDeliveryLink | undefined;
@@ -538,11 +436,6 @@ export interface TicketLandingFragment {
   readonly caveat: Copy | undefined;
 }
 
-/**
- * The commit a row says its landing landed at, and, where the forge merged a
- * head other than the one evaluated, that it says so, since the commit alone
- * reads as the evaluated work landing.
- */
 function ticketLandingLandedAt(
   landing: TicketLanding,
 ): Pick<TicketLandingFragment, "commit" | "caveat"> {
@@ -562,7 +455,6 @@ function ticketLandingLandedAt(
       };
 }
 
-/** Why a failed landing failed, with the checks a merge queue failed or the files it conflicted on where it names them. */
 function ticketLandingFailedText(
   landing: TicketLanding,
 ): CopyOrData | undefined {
@@ -592,7 +484,6 @@ function ticketLandingFailedText(
       };
 }
 
-/** The one short fragment a landing's row carries. */
 export function ticketLandingFragment(
   landing: TicketLanding,
   nowMs: number,
@@ -650,7 +541,6 @@ export function ticketLandingFragment(
   }
 }
 
-/** Whether a fragment says anything at all. */
 export function ticketLandingFragmentSays(
   fragment: TicketLandingFragment,
 ): boolean {
@@ -661,7 +551,6 @@ export function ticketLandingFragmentSays(
   );
 }
 
-/** What a cycle's header says of its newest landing. */
 export function ticketLandingSummary(landing: TicketLanding): string {
   return landing.summary;
 }
@@ -687,11 +576,6 @@ function ticketLandingSummaryLabel(state: TicketLandingState): Copy {
   }
 }
 
-/**
- * Who removed the pull request from its base's merge queue and why, and the
- * checks it failed, for an escalation at the hold the newest landing escalated
- * from where that hold names either.
- */
 export function ticketLandingEscalatedRemoval(
   landings: readonly TicketLanding[],
   evidence: TicketEscalation["evidence"],
@@ -718,11 +602,6 @@ export function ticketLandingEscalatedRemoval(
       };
 }
 
-/**
- * The files no run may push that the target changed, and the landing by hand
- * a resume finds, for an escalation at the hold the newest landing escalated
- * from where that hold names them.
- */
 export function ticketLandingEscalatedRefused(
   landings: readonly TicketLanding[],
   evidence: TicketEscalation["evidence"],
@@ -737,13 +616,11 @@ export function ticketLandingEscalatedRefused(
       };
 }
 
-/** The landings joined to the cycles the ledger holds, and those it does not. */
 export interface TicketLandingsJoined {
   readonly byCycle: ReadonlyMap<number, readonly TicketLanding[]>;
   readonly unheld: readonly TicketLanding[];
 }
 
-/** Each landing under the cycle it names where the ledger holds that cycle, in the read's order. */
 export function ticketLandingsJoined(
   landings: readonly TicketLanding[],
   cycles: readonly number[],
@@ -764,7 +641,6 @@ export function ticketLandingsJoined(
   return { byCycle, unheld };
 }
 
-/** Whether a landing in `state` is still live: running, held or waiting. */
 function ticketLandingLive(state: TicketLandingState): boolean {
   switch (state) {
     case "Running":
@@ -780,8 +656,6 @@ function ticketLandingLive(state: TicketLandingState): boolean {
   }
 }
 
-/** A pull request as a short label: its number where a forge's `…/pull/<n>`
- * address names it, and its host otherwise. */
 export function ticketLandingPullLabel(
   link: TicketDeliveryLink,
   text: CopyText,
@@ -795,8 +669,6 @@ export function ticketLandingPullLabel(
       });
 }
 
-/** A pull request's address as a forge names it, `owner/repository#number`,
- * and its host where the address has no such shape. */
 export function ticketLandingLinkLabel(link: TicketDeliveryLink): string {
   const named = /^\/([^/]+)\/([^/]+)\/pulls?\/([0-9]+)/u.exec(
     new URL(link.href).pathname,

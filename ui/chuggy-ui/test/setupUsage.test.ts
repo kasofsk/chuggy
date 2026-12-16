@@ -1,13 +1,3 @@
-/**
- * The person's own usage before their first ticket and while it waits: a
- * window at or over its threshold is told with the threshold offered in its
- * place, and `usage` raises it on their yes; a window too near its whole, or
- * the provider's own limit, is told without an offer, and as lifting by
- * itself only where nothing else holds the work; their no is said once
- * and never asked again; and a person under both thresholds, or with no
- * reading, is told nothing.
- */
-
 import { expect, test } from "vitest";
 
 import type { AgentAccount } from "../../../src/contract/responses.ts";
@@ -62,7 +52,6 @@ function lines(report: SetupReport): readonly string[] {
   return setupReportLines(report, machineScript, copyTextEn, machineServing);
 }
 
-/** What a run says after its steps: the ticket step and whatever follows it. */
 function after(report: SetupReport): readonly string[] {
   const said = lines(report);
   return said.slice(
@@ -70,7 +59,6 @@ function after(report: SetupReport): readonly string[] {
   );
 }
 
-/** A site with a live runner and its first ticket due, the person's Claude account held as `held` says. */
 function due(held: Partial<Omit<AgentAccount, "agent">> = {}): SetupSite {
   return setupSiteClaude(setupSiteAt("Live"), held);
 }
@@ -356,7 +344,6 @@ test("on a no, the person is told once that the ticket waits, and the run that c
 
 type Pause = NonNullable<AgentAccount["pause"]>;
 
-/** A site whose first ticket waits on the person's live runner, held by a pause of their account for `reasons`, with `readings` read of it. */
 function waiting(
   reasons: Pause["reasons"] = ["five_hour"],
   readings: readonly Reading[] = [reading("five_hour", 0.83)],

@@ -1,10 +1,3 @@
-/**
- * Each tenant's display name against a real PostgreSQL, driven as the access
- * plane's own role: a rename of a tenant with a row and of one with none, the
- * names read back only for the tenants asked, the row's bound, and that the
- * role moves the display name and nothing else of a tenant.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";

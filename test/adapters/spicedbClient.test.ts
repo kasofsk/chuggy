@@ -19,16 +19,13 @@ import { asPrincipal } from "../../src/interpreter/principal.ts";
 import { projectTenantGrant } from "../../src/interpreter/projectGrant.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
 
-/** The bound every call here runs under. */
 const requestTimeoutMs = 250;
 
-/** How long past its bound a call may take to fail before the case says it has no deadline. */
 const deadlineSlackMs = 5_000;
 
 const partition = { tenant: asTenantId("acme"), project: asProjectId("web") };
 const principal = asPrincipal("20:https://issuer.test/alice");
 
-/** A socket that accepts every connection and never says anything on it, until the suite ends and refuses the rest. */
 let silent: Server;
 const held: Socket[] = [];
 let silentEnded = false;
@@ -54,7 +51,6 @@ after(async () => {
   await closed;
 });
 
-/** `call`'s failure, or a failure of the case where it has not failed once its bound and slack are past. */
 async function spicedbClientFailure(
   call: Promise<unknown>,
 ): Promise<{ readonly failure: unknown }> {

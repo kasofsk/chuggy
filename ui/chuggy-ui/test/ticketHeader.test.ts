@@ -1,9 +1,3 @@
-/**
- * What the ticket page's header says and offers: the label every state is
- * drawn as, the one fragment beside it or none where no fact backs one, and
- * which offered actions lead.
- */
-
 import { expect, test } from "vitest";
 
 import type { TicketResponse } from "../../../src/contract/responses.ts";
@@ -213,7 +207,6 @@ test("a done ticket says where it merged and links its pull request by number, a
   });
 });
 
-/** An action by its name alone, which is all the header lays out by. */
 function action(name: TicketAction["action"]): TicketAction {
   return {
     action: name,

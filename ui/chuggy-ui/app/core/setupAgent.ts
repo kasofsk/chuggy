@@ -1,30 +1,3 @@
-/**
- * The MCP step and `mcp`, the command that does it: chuggy's MCP server, the
- * runner package's own `mcp` command for one project, named in the
- * configuration of the person's agent, Claude Code, for the folder the program
- * was run in.
- *
- * The server signs in through the store the worker contract's
- * `signInStore.ts` defines, which is where this program keeps its own
- * sign-in, so a person this program signed in is signed in for the server
- * too and nothing here signs in at all. `mcp` installs the platform's runner
- * package where none that a later step can use is found, which is why
- * `runner` finds it installed, and then has Claude Code's own
- * `claude mcp add` name the server in the folder's local configuration,
- * removing first one of the same name there that names something else. Both
- * change the machine, so `mcp` is offered and never run unasked.
- *
- * The configuration is read and never written here: Claude Code keeps a
- * folder's local servers and the person's own in one file, under the folder
- * git names as the checkout's top where it is in one, and a checkout's shared
- * servers in a file at that top. A server named in the local configuration is
- * the one the agent runs over one of the same name in either other, and one
- * shared with the checkout over the person's own. The step is done where the
- * server the agent would run names this project of this site, run by the
- * program of the package `mcp` installs, which is the platform's own: each
- * keeps its sign-ins in the store.
- */
-
 import { z } from "zod";
 
 import { runnerPackages } from "./runners.ts";
@@ -48,21 +21,13 @@ import type { SetupRunnerNote, SetupServerEnded } from "./setupRunnerSaid.ts";
 import { setupSessionSite } from "./setupStore.ts";
 import { setupFlat } from "./setupText.ts";
 
-/** The first chuggy-darwin whose `mcp` keeps its sign-ins in the store. */
 const setupDarwinStoreLeast = "0.23.0";
 
-/** A runner package `mcp` installs and runs the server with, and the oldest of it `mcp` leaves a machine on. */
 export interface SetupServerPackage {
   readonly offered: RunnerPackage;
   readonly least: string;
 }
 
-/**
- * The package `mcp` installs on each platform. Each least is at least the
- * oldest any later step's command can use, so `runner` and `chat-host` find
- * it installed; a Mac's is also at least the first chuggy-darwin whose `mcp`
- * keeps its sign-ins in the store.
- */
 export const setupServerPackages: Readonly<
   Record<SetupPlatform, SetupServerPackage>
 > = {
@@ -80,20 +45,16 @@ function setupServerPackage(ports: SetupPorts): SetupServerPackage {
   return setupServerPackages[setupPlatformOf(ports.surroundings)];
 }
 
-/** The name the server is given in the agent's configuration. */
 export const setupServerName = "chuggy";
 
-/** Past any configuration Claude Code keeps for a person. */
 export const setupAgentConfigBytesMax = 67_108_864;
 
-/** The project the server is for, at the site it signs in to. */
 export interface SetupServerFor {
   readonly site: string;
   readonly workspace: string;
   readonly project: string;
 }
 
-/** What the server is run with, after the program that runs it. */
 export function setupServerArguments(at: SetupServerFor): readonly string[] {
   return [
     "mcp",
@@ -106,7 +67,6 @@ export function setupServerArguments(at: SetupServerFor): readonly string[] {
   ];
 }
 
-/** Claude Code's own command that names the server in the folder's local configuration, run as `command`. */
 export function setupServerAddCommand(
   command: string,
   at: SetupServerFor,
@@ -124,7 +84,6 @@ export function setupServerAddCommand(
   ];
 }
 
-/** Claude Code's own command that removes the server of that name from the folder's local configuration. */
 export const setupServerRemoveCommand: readonly string[] = [
   "claude",
   "mcp",
@@ -134,7 +93,6 @@ export const setupServerRemoveCommand: readonly string[] = [
   setupServerName,
 ];
 
-/** What git is asked of the folder: the top of the checkout it is in. */
 export const setupCheckoutTopCommand: readonly string[] = [
   "git",
   "rev-parse",
@@ -160,13 +118,9 @@ const setupServerSchema = z.looseObject({
   args: z.array(z.string()).optional(),
 });
 
-/** Where the agent's configuration was read, and what it says of the server. */
 export interface SetupAgentRead {
-  /** The file the folder's local configuration is kept in. */
   readonly path: string;
-  /** Whether the server the agent would run is chuggy's for the project. */
   readonly named: boolean;
-  /** Whether the folder's local configuration names a server of that name at all. */
   readonly local: boolean;
 }
 
@@ -179,7 +133,6 @@ function setupAgentJson(text: string | undefined): unknown {
   }
 }
 
-/** The folder Claude Code keeps a folder's configuration under: the checkout's top where git names one, and the folder itself otherwise. */
 async function setupAgentFolder(ports: SetupPorts): Promise<string> {
   const top = (
     await ports.process.read(
@@ -193,7 +146,6 @@ async function setupAgentFolder(ports: SetupPorts): Promise<string> {
     : ports.surroundings.folder;
 }
 
-/** Whether a server as the configuration holds it is chuggy's for the project, run by the program `mcp` installs, there to run. */
 function setupServerNames(
   ports: SetupPorts,
   server: unknown,
@@ -213,7 +165,6 @@ function setupServerNames(
   );
 }
 
-/** Reads the agent's configuration for the folder, and changes nothing. */
 export async function setupAgentRead(
   ports: SetupPorts,
   at: SetupServerFor,
@@ -246,7 +197,6 @@ export async function setupAgentRead(
 
 export type SetupServerAsked = Extract<SetupAsked, { readonly asked: "Mcp" }>;
 
-/** The server named for the project, once the package is had: as it was found, or added now. */
 async function setupServerHad(
   ports: SetupPorts,
   at: SetupServerFor,
@@ -278,12 +228,10 @@ async function setupServerHad(
   return { ended: "Served" };
 }
 
-/** What `mcp` finds of the platform's runner package here: one it leaves as it is, none, or one it replaces. */
 export interface SetupMcpPackaged {
   readonly packaged: "Current" | "Absent" | "Behind";
 }
 
-/** The platform's runner package here as `mcp` would find it, looked for and not touched. */
 export async function setupMcpPackaged(
   ports: SetupPorts,
 ): Promise<SetupMcpPackaged> {
@@ -301,7 +249,6 @@ export async function setupMcpPackaged(
   return { packaged: setupPackageCurrent(found, least) ? "Current" : "Behind" };
 }
 
-/** One run of `mcp`, to its report, at the site it was given or the one remembered. */
 export async function setupServer(
   ports: SetupPorts,
   asked: SetupServerAsked,

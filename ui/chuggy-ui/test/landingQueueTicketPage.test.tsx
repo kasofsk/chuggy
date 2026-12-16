@@ -1,9 +1,3 @@
-/**
- * The ticket page's header over the project's landing queues: a queued
- * ticket's place beside its state label's fragment, none for a ticket in no
- * queue, and a queue read that fails leaving the page drawn.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -43,8 +37,6 @@ afterEach(() => {
 
 const repository = "https://github.com/acme/widgets.git";
 
-/** The page drawn once its queue read has come to `status`, so a case
- * asserting what the read drew asserts it over an answered read. */
 async function pageDrawn(
   queues: () => Response,
   status: QueryStatus,

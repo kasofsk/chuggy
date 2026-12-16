@@ -1,10 +1,3 @@
-/**
- * Whether an element is as wide as a breakpoint, which is how the shell asks
- * its pages' column whether the details fit beside a page: read when the
- * element is drawn and whenever it resizes, in the root's `em`, against a
- * threshold whose aside is the width the sheets give it.
- */
-
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -25,7 +18,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** An observer that tells what it observes only when a case says so. */
 function observerHeld(): (width: number) => void {
   const held: ResizeObserverCallback[] = [];
   vi.stubGlobal(
@@ -73,8 +65,6 @@ test("an element is measured when it is drawn and again whenever it resizes", ()
   expect(screen.getByText("wide")).toBeDefined();
 });
 
-/** An element's `em` is the root's, which a theme's text-size step scales,
- * so a larger root needs a wider element for the same answer. */
 test("the width is read in the root's em", () => {
   document.documentElement.style.fontSize = "20px";
   observerHeld();

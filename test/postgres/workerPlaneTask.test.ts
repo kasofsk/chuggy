@@ -1,9 +1,3 @@
-/**
- * The task a job attempt's worker fetches, driven against a real PostgreSQL:
- * the scheduler records what it places, the plane answers with it under the
- * worker plane's own role, and no other role reads it.
- */
-
 import { githubPipelinePaths } from "../../src/adapters/forge/githubPipelines.ts";
 import {
   workerContractFeatures,
@@ -108,7 +102,6 @@ after(async () => {
   await rig.close();
 });
 
-/** How long an attempt's lease runs for, past the duration of any case here. */
 const leaseSecs = 300;
 
 const plane = createWorkerPlaneApp({
@@ -119,7 +112,6 @@ const plane = createWorkerPlaneApp({
 
 after(() => plane.close());
 
-/** The same document with its keys ascending at every depth, which is the form a release pins. */
 function canonical(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -130,7 +122,6 @@ function canonical(value: unknown): string {
     .join(",")}}`;
 }
 
-/** The harness configuration with a worker configured, so a task carries every field one can. */
 function workerConfiguration(
   further: Readonly<Record<string, unknown>> = {},
 ): CanonicalConfiguration {
@@ -156,7 +147,6 @@ function workerConfiguration(
   );
 }
 
-/** A project whose one spawned task is admitted, which leaves one execution to launch. */
 async function admittedProject(
   label: string,
   configuration: CanonicalConfiguration = workerConfiguration(),
@@ -188,7 +178,6 @@ async function admittedProject(
   return { project, execution: admitted.execution };
 }
 
-/** One opened attempt of a fresh project, placed nowhere and invoked with nothing. */
 async function openedAttempt(label: string): Promise<PhysicalAttempt> {
   const { project, execution } = await admittedProject(label);
   const opened = await rig.store.openAttempt({
@@ -205,7 +194,6 @@ async function openedAttempt(label: string): Promise<PhysicalAttempt> {
   return opened.attempt;
 }
 
-/** What the scheduler recorded for one attempt, read as the owner. */
 async function storedInvocation(attempt: FencedAttempt): Promise<unknown> {
   const rows = (await rig.harness.query(
     `SELECT invocation FROM execution_attempt
@@ -216,7 +204,6 @@ async function storedInvocation(attempt: FencedAttempt): Promise<unknown> {
   return rows[0]?.invocation;
 }
 
-/** The task a bearer is answered with, as a pod of this release reads it. */
 const fetchedTask = (bearer: string) =>
   taskFetched(
     plane,
@@ -225,7 +212,6 @@ const fetchedTask = (bearer: string) =>
     workerContractClientFeatures,
   );
 
-/** The pod document a placement is launched with, less the plane, as the fetch answers it. */
 function pushedTask(placement: AttemptPlacement): unknown {
   const document: WorkTaskDocument = kubernetesWorkerTask(
     goldenConfig,
@@ -244,7 +230,6 @@ const placedOk: AttemptPlacementOutcome = {
   placement: asPlacementId("placement-task"),
 };
 
-/** A scheduler over the real store and read ports, placing through `place`. */
 function launching(
   place: (placement: AttemptPlacement) => Promise<AttemptPlacementOutcome>,
 ): ExecutionSchedulerService {
@@ -292,7 +277,6 @@ function launching(
   };
 }
 
-/** Launches whatever is waiting and hands back the placement this project's attempt was given. */
 async function launched(
   project: SchedulerProject,
   during: (placement: AttemptPlacement) => Promise<void> = () =>
@@ -366,7 +350,6 @@ test("an attempt of a ticket overriding the worker's mode records that mode and 
   assert.deepEqual(recorded.briefing, configured.briefing);
 });
 
-/** The escalation a parked ticket holds open, which a change and a resume both name. */
 async function openEscalationOf(
   project: SchedulerProject,
 ): Promise<{ readonly action: string; readonly authorizingSeq: number }> {
@@ -380,7 +363,6 @@ async function openEscalationOf(
   return { action: row.action, authorizingSeq: Number(row.authorizing_seq) };
 }
 
-/** What a ticket's release stored and its journal holds, which a change to its overrides leaves alone. */
 async function releasedRecord(project: SchedulerProject) {
   const [stored] = (await rig.harness.query(
     `SELECT definition, digest FROM ticket_definition
@@ -395,7 +377,6 @@ async function releasedRecord(project: SchedulerProject) {
   return { stored, events: journal.map((row) => row.event) };
 }
 
-/** A ticket whose one attempt failed its work, parked at that failure. */
 async function parkedAtWorkFailure(label: string) {
   const { project } = await admittedProject(label);
   const failed = await launched(project);
@@ -420,7 +401,6 @@ async function parkedAtWorkFailure(label: string) {
   return { project, failed, memory: parked.memory };
 }
 
-/** Accepts one submission and drains the project, answering how each input was decided. */
 async function decidedAfter(
   project: SchedulerProject,
   memory: ProjectMemory,
@@ -435,7 +415,6 @@ async function decidedAfter(
   return postgresHarnessDrain(rig.harness, project.partition, memory);
 }
 
-/** Registers, admits and launches the work a resume asked for again. */
 async function relaunched(
   project: SchedulerProject,
   label: string,
@@ -825,7 +804,6 @@ test("an attempt already placed takes no invocation", async () => {
   assert.equal(await storedInvocation(attempt), null);
 });
 
-/** An invocation whose briefing text brings its measured bytes to `bytes`. */
 function invocationOf(bytes: number): WorkTaskInvocation {
   const { profile, ...measured } = {
     ...schedulerInvocation,

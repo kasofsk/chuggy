@@ -1,12 +1,3 @@
-/**
- * Which of a project's revisions belong to one repository's page, and what each
- * row says.
- *
- * A project's listing holds every repository's revisions and every revision of
- * each name, so what is checked here is the narrowing: the page shows what this
- * repository declares now, and nothing it declared before.
- */
-
 import { expect, test } from "vitest";
 
 import { copiedWords } from "./copiedWords.ts";
@@ -33,7 +24,6 @@ const scratch = "https://forge.test/gdoteof/scratch";
 
 const older = "0b5c1d0e9a7f4c3b2a1908f7e6d5c4b3a2f1e0d9";
 
-/** Newest first, which is the order the listing answers in. */
 const listing = [
   declared("r6", chuggy, "chuggy"),
   declared("r5", scratch, "scratch"),
@@ -58,8 +48,6 @@ test("a page holds what this repository's newest commit declares, in the listing
   );
 });
 
-/** An import writes every declaration of its commit, so a name the newest
- * commit lacks is one the repository stopped declaring. */
 test("a name the newest commit no longer declares is not a row", () => {
   const held = [
     declared("r9", chuggy, "nightly"),
@@ -121,11 +109,6 @@ test("a catalog holding one workload names it in the singular", () => {
   ).toStrictEqual({ text: "build of 1 workload", title: "build" });
 });
 
-/**
- * The walk is what makes a repository's rows findable at all, and it is bounded
- * rather than run to the end of a project's history: a listing that never stops
- * paging would hang the page.
- */
 function pagingPorts(
   calls: string[],
   page: (call: number) => Record<string, unknown>,
@@ -180,10 +163,6 @@ test("a walk the cursor ended read all of it", async () => {
   expect(calls.length).toBe(2);
 });
 
-/**
- * A budget that stops over another repository's revisions reads as this one
- * declaring nothing, which is the reading the flag exists to stop.
- */
 test("a walk stopped by the budget says so, whether or not it drew rows", async () => {
   const calls: string[] = [];
   const ports = pagingPorts(calls, () => ({
@@ -220,7 +199,6 @@ test("a refused page is the answer, and no rows are drawn from a partial read", 
   expect(walked.outcome).not.toBe("Ok");
 });
 
-/** The listing a history answers, page by page and by the path asked. */
 function historyPorts(
   calls: string[],
   history: (path: string) => unknown,
@@ -250,10 +228,6 @@ test("a repository past the budget's reach of every revision is its page's rows 
   ).toStrictEqual(["d-sonnet", "d-development"]);
 });
 
-/**
- * The catalog offers older versions too, so it walks every revision as well,
- * and a configuration the walk never reached is still listed by its newest.
- */
 test("the catalog's read lists every configuration's newest after the versions the walk reached", async () => {
   const calls: string[] = [];
   const deep = creationHistoryDeep(chuggy, scratch);

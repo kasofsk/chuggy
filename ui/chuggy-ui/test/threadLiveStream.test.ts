@@ -1,18 +1,3 @@
-/**
- * A thread's live client, driven against a server made of strings.
- *
- * What is checked is that the address is the contract's own, that a refusal
- * no later open would be answered differently ends it without another ask,
- * and that everything else — a drop, a frame the contract rejects — is opened
- * again on the transport's ladder and begins from a snapshot.
- *
- * And that the ladder is the one a stream its server cuts needs: a read that
- * fails is a close and throws nothing, an open that handed a frame over is
- * never counted however often it is cut and is asked for more rarely the more
- * of them end soon, and a server with no room is asked again no sooner than
- * it said.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpRoutes } from "../../../src/contract/http.ts";
@@ -360,8 +345,6 @@ test("a server that will not hold the stream open is given up on", async () => {
   expect(run.server.liveSeen).toHaveLength(streamOpenFailuresMax);
 });
 
-/** The wait a 503 names is read only for a stream that says its server cuts
- * it, which the transport is told and does not assume. */
 test("a stream that does not say its server cuts it reads no wait from a 503", async () => {
   const server = streamServer(
     [],

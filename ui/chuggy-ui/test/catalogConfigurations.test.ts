@@ -1,8 +1,3 @@
-/**
- * The configurations the Catalog page chooses among: each name once with its
- * versions newest first, and the address read back into a choice.
- */
-
 import { expect, test } from "vitest";
 
 import type { ConfigurationSummary } from "../../../src/contract/responses.ts";

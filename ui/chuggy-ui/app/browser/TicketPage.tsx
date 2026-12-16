@@ -1,18 +1,3 @@
-/**
- * One ticket, as a header over four tabs: its title, where it stands with the
- * one fragment that says why and what may be done to it, and under the tabs
- * its overview, its runs, the configuration it runs under and its usage.
- *
- * Every read is made here, once, and handed to whichever tab is drawn, so a
- * tab switch reads nothing again. The brief, the configuration and the
- * program the ledger groups by are the ticket's own, which is what it runs,
- * and not the draft's, which a Pending ticket's author may have revised past
- * it; the draft is read for its unreleased edits alone, or, where it was
- * never released and there is no ticket, drawn in the ticket's place. One
- * clock ticks the whole page, so a running row, a cycle's open span and a
- * panel's freshness all age together.
- */
-
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -106,8 +91,6 @@ interface StandingProps {
   readonly nowMs: number;
 }
 
-/** Whether the card offers this reader the setup lines of a ticket whose run
- * stopped at its setup. */
 function setupOverridable(
   props: StandingProps,
   abilities: ProjectAbilities,
@@ -125,8 +108,6 @@ function setupOverridable(
   );
 }
 
-/** The offers, the one card the slot holds and the escalation its overrides
- * are fenced to, from what the page has read. */
 function standingOf(
   props: StandingProps,
   setupOverridable: boolean,
@@ -170,11 +151,6 @@ function standingOf(
   };
 }
 
-/**
- * The card's overrides and the Resume beside them: Resume is withheld while
- * what was typed is not what the ticket holds, or a save of it is still going,
- * so nobody resumes under settings they believed they had changed.
- */
 function useParkedStanding(
   props: StandingProps,
   fence: NativeActionResponse | undefined,
@@ -206,8 +182,6 @@ function useParkedStanding(
   };
 }
 
-/** The card's evaluation approvals, answered through the ticket's one
- * submission, and nothing where it holds none. */
 function ticketSlotApprovals(
   slot: Slot,
   props: StandingProps & { readonly acting: TicketActing },
@@ -225,7 +199,6 @@ function ticketSlotApprovals(
   );
 }
 
-/** What the header offers this reader, and the facts the tabs are handed. */
 function useTicketStanding(
   props: StandingProps & { readonly acting: TicketActing },
 ) {
@@ -302,7 +275,6 @@ function TicketStandingHeader(props: {
   );
 }
 
-/** The header, the tabs, and the tab the address names under them. */
 function TicketStanding(
   props: StandingProps & {
     readonly acting: TicketActing;
@@ -370,9 +342,6 @@ function TicketBody(props: {
   );
 }
 
-/** The draft the page draws in the ticket's place: one drawn, or released
- * while its ticket is still to be read, or deleted while this page's own
- * deletion of it is pending or has landed and is leaving for the list. */
 function ticketPageDraftOf(
   drawn: TicketPageDrawn,
   deleting: TicketDraftDeletion,
@@ -391,8 +360,6 @@ function ticketPageDraftOf(
   }
 }
 
-/** The draft drawn in the ticket's place, if any, remembering the one drawn
- * last, and its deletion, held here so that it outlives the draft's body. */
 function useTicketPageDraft(
   partition: PartitionIdentity,
   ticket: number,
@@ -413,9 +380,6 @@ function useTicketPageDraft(
   return { unreleased: ticketPageDraftOf(drawn, deletion), deletion };
 }
 
-/** The layout every tab is drawn in, handed the tab its address names, and
- * drawn afresh for each ticket it names, so that nothing it holds of one
- * ticket is drawn at another's address. */
 export function TicketPage(props: { readonly children: ReactNode }): ReactNode {
   const params = useParams({ from: "/$tenant/$project/tickets/$ticket" });
   return (

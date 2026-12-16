@@ -1,13 +1,3 @@
-/**
- * The button and what pressing it does, in every state a mutation can be
- * offered in.
- *
- * A refusal is asserted to be visible text and not a `title`, because a reason
- * a reader must hover for is a reason they will not find; and a refused or busy
- * action is asserted not to fire, because a disabled control that still submits
- * is exactly the defect the state exists to prevent.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -50,10 +40,6 @@ test("the state is read from the props, over the whole roster", () => {
   expect(actionForms).toEqual(["full", "compact"]);
 });
 
-/**
- * The state the model needs: a wall whose only exit is revoke must not be
- * given a control that submits a resume into it.
- */
 test("an answer the machine does not admit draws no button at all", () => {
   for (const variant of actionForms) {
     const chosen = vi.fn();
@@ -148,10 +134,6 @@ test("a destructive action is drawn as one", () => {
   ).toBe(true);
 });
 
-/**
- * `aria-describedby` is an id-reference list, so an action whose word carries a
- * space would split into two references naming nothing.
- */
 test("the effect's reference resolves however the action is spelled", () => {
   for (const action of ["Resume", "Open desk"]) {
     const { container } = render(

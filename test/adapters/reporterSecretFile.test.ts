@@ -1,17 +1,3 @@
-/**
- * The read every reporter scheme takes its secret through, against real
- * files: what a regular file answers, and every other thing a path can name.
- *
- * NO REAL FILE COMES BACK SHORT WHEN A CASE NEEDS IT TO. How a file's reads are
- * joined is therefore asked of a file a case scripts, which holds bytes as a
- * real one does and brings a few of them to a read.
- *
- * A PIPE IS THE CASE THAT CANNOT BE LEFT TO FAIL BY ITSELF. Opening one nobody
- * writes to waits for a writer that never comes, so the case allows the read a
- * span, and then opens the pipe's other end so that a read which did wait
- * finishes and the process ends.
- */
-
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -45,17 +31,14 @@ function directory(t: TestContext): string {
   return made;
 }
 
-/** A file holding what a case writes, in a directory of the case's own. */
 function fileHolding(t: TestContext, held: string | Uint8Array): string {
   const path = join(directory(t), "token");
   writeFileSync(path, held);
   return path;
 }
 
-/** How long a read is allowed before a case says it waited. */
 const waitedAfterMs = 5_000;
 
-/** What a read answers, or `"waited"` where it has not answered within the span. */
 async function within<Answer>(
   read: Promise<Answer>,
 ): Promise<Answer | "waited"> {
@@ -72,7 +55,6 @@ async function within<Answer>(
   }
 }
 
-/** Opens and closes a pipe's writing end, which lets through a read waiting on the pipe and is refused where none is. */
 function released(pipe: string): void {
   let writing: number;
   try {
@@ -101,7 +83,6 @@ test("a file is read to the bound and is nothing past it", async (t) => {
   );
 });
 
-/** A file holding `written` whose reads each bring at most `bytesMax` bytes of what was asked, every position asked from recorded. */
 function fileBringing(
   written: Buffer,
   bytesMax: number,
@@ -121,7 +102,6 @@ function fileBringing(
   };
 }
 
-/** Bytes that differ along their length, so a part of them is never mistaken for the whole. */
 function bytesOf(length: number): Buffer {
   return Buffer.from(Array.from({ length }, (_, index) => index % 251));
 }

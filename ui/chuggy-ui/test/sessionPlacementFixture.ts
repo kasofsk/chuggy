@@ -1,10 +1,3 @@
-/**
- * One project's session placement as the read answers it: where threads run,
- * the runners a thread would wait on, and the lead and offering it answers as
- * fixed values. Every part a case does not name runs on runners that are live,
- * so the case's own term is the one that moves what is drawn.
- */
-
 import type { SessionPlacementResponse } from "../../../src/contract/responses.ts";
 import type {
   PlacementRoute,

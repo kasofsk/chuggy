@@ -1,15 +1,3 @@
-/**
- * The grammar a ticket is named by, read from both ends: what the console
- * writes is what the splitter reads back, the loose spellings an agent may
- * write are forgiven, and everything that only looks like a reference stays the
- * text it is.
- *
- * The round trip is the case that matters most. The console serializes a
- * mention and the console draws the turn that comes back, so a serializer and a
- * splitter that disagreed would lose a reference between the member pressing
- * send and the member reading what they sent.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

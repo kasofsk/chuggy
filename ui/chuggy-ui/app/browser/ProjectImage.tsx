@@ -1,14 +1,3 @@
-/**
- * One of the project's images, drawn from the project's own read of it.
- *
- * IT IS DRAWN AS A `data:` URI BUILT FROM THE READ'S OWN BASE64. The console's
- * document admits no other image source, and the API's address is not one, so
- * nothing is fetched by the document beyond the authenticated read made here.
- * An artifact never changes once written, so the read is made once a page and
- * shared by everything drawing it, and bytes already in hand are written
- * under the same key rather than read back.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -23,13 +12,10 @@ import { usePanelState } from "./api.ts";
 import { PanelUnready } from "./DataPanel.tsx";
 import { Lightbox } from "./ui/Lightbox.tsx";
 
-/** The `data:` URI an image is drawn from, out of the project's read of it. */
 export function projectImageSource(read: ProjectArtifactResponse): string {
   return `data:${read.mediaType};base64,${read.content}`;
 }
 
-/** An image's read as the `data:` URI it is drawn from, and whether the read
- * has failed rather than not yet answered. */
 export function useProjectImageSource(
   partition: PartitionIdentity,
   artifact: string,
@@ -48,7 +34,6 @@ export function ProjectImage(props: {
   readonly artifact: string;
   readonly alt: string;
   readonly className: string;
-  /** Pressing it opens it at its own size. */
   readonly opens?: boolean;
 }): ReactNode {
   const state = usePanelState(
@@ -61,7 +46,6 @@ export function ProjectImage(props: {
   return <img className={props.className} src={src} alt={props.alt} />;
 }
 
-/** Where the bytes an upload sent are written as the read of what it answered. */
 export function useProjectImageHeld(
   partition: PartitionIdentity,
 ): (artifact: string, mediaType: ImageMediaType, content: Uint8Array) => void {

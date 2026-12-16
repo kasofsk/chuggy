@@ -1,32 +1,3 @@
-/**
- * What a member's thread puts in front of them, read off its conversation: an
- * offer of a release or a revocation, drawn as a card the member confirms or
- * declines, and a page the console moves to.
- *
- * AN OFFER IS READ AS THE CONTRACT WRITES IT. A call is an offer only where
- * its arguments are the contract's own and the image did not refuse it, so a
- * card is never drawn of a call nothing could have done.
- *
- * THE REPLY IS THE CARD'S RECORD. A member's answer goes into the mailbox as
- * an `OfferReply` turn naming the call, so a card with one is settled on every
- * page and in every tab that reads that mailbox, and nothing this browser
- * keeps is asked. A read holds only the mailbox's newest turns, and a reply
- * is a later turn than the offer's, so a card whose own turn is not among
- * them cannot be told unanswered and offers nothing.
- *
- * A REPLY IS KEPT UNTIL THE MAILBOX TAKES IT. A confirmation's operation
- * settles before its reply is sent, and once it has the card's subject no
- * longer stands open; so the reply is kept in this browser as soon as there
- * is one, and let go only once the mailbox took it, and a card holding one
- * offers to send it again whatever its subject now says.
- *
- * A PAGE IS FOLLOWED ONCE, AND ONLY FROM WHERE IT WAS ASKED. A `navigate` in
- * the reader's own thread moves the console only while it is in the newest
- * exchange and the console still stands on the page the message it answers
- * was sent from; what this browser remembers is the calls it already followed,
- * so a reload or a second tab does not follow one again.
- */
-
 import { z } from "zod";
 
 import { consolePageSchema } from "../../../../src/contract/consolePage.ts";
@@ -55,7 +26,6 @@ import type { OperationStep } from "./operationFollow.ts";
 import type { KeyValuePort } from "./sessionHolder.ts";
 import { ticketRevocable } from "./ticketActions.ts";
 
-/** One offer a call made, by the call's identity. */
 export type ThreadOfferCall =
   | {
       readonly offer: "Release";
@@ -70,7 +40,6 @@ export type ThreadOfferCall =
       readonly revision: number;
     };
 
-/** A call the image took, which is one it has not answered or answered without refusing. */
 function threadOfferCallTaken(
   step: ConversationStep,
 ): Extract<ConversationStep, { readonly step: "ToolCall" }> | undefined {
@@ -78,7 +47,6 @@ function threadOfferCallTaken(
   return step.result?.isError === true ? undefined : step;
 }
 
-/** The offer one step made, where it is one. */
 export function threadOfferOf(
   step: ConversationStep,
 ): ThreadOfferCall | undefined {
@@ -99,7 +67,6 @@ export function threadOfferOf(
   return undefined;
 }
 
-/** The page one step asked the console to move to, where it is a `navigate` the image answered without refusing. */
 export function threadNavigateOf(
   step: ConversationStep,
 ): { readonly call: string; readonly page: ConsolePage } | undefined {
@@ -114,8 +81,6 @@ export function threadNavigateOf(
   return read.success ? { call: taken.id, page: read.data } : undefined;
 }
 
-/** The replies a mailbox page holds, by the call each answers; the first a
- * call was given stands. */
 export function threadOfferReplies(
   turns: readonly {
     readonly inputKind: SessionTurnInputKind;
@@ -132,16 +97,11 @@ export function threadOfferReplies(
   return replies;
 }
 
-/** What a mailbox page says of one offer's reply: the reply it holds, none
- * where every turn after the offer's is on the page, and `Unread` where the
- * reply could be in an older page this one does not hold. */
 export type ThreadOfferAnswer =
   | { readonly answer: "Replied"; readonly reply: ThreadOfferReply }
   | { readonly answer: "Unreplied" }
   | { readonly answer: "Unread" };
 
-/** The answer a mailbox page gives one offer, made in the turn `turn` where
- * the page names the exchange's turn. */
 export function threadOfferAnswerOf(
   page: {
     readonly turns: readonly { readonly turn: string }[];
@@ -158,12 +118,6 @@ export function threadOfferAnswerOf(
     : { answer: "Unread" };
 }
 
-/**
- * Where one unanswered card stands against its subject: moved past the
- * version it was offered at, no longer one the action applies to, waiting on
- * dependencies still drafts to be released first, held on a dependency the
- * console has not read yet, or open to a confirmation.
- */
 export type ThreadOfferStanding =
   | { readonly standing: "Superseded" }
   | { readonly standing: "Closed"; readonly why: Copy }
@@ -177,14 +131,6 @@ export type ThreadOfferStanding =
     }
   | { readonly standing: "Open" };
 
-/**
- * A release offer against the draft as the project's cache holds it, and
- * each of its dependencies as the same cache holds that one's draft, in the
- * order the draft names them. A dependency whose draft is still a draft holds
- * the card waiting; one released, deleted or never a draft does not, its
- * phase and a revocation being the server's to judge; one not read yet holds
- * the card unread before any holds it waiting.
- */
 export function threadOfferReleaseStanding(
   offer: Extract<ThreadOfferCall, { readonly offer: "Release" }>,
   draft: DraftResponse,
@@ -217,7 +163,6 @@ export function threadOfferReleaseStanding(
     : { standing: "Waiting", tickets };
 }
 
-/** A revoke offer against the ticket as the project's cache holds it. */
 export function threadOfferRevokeStanding(
   offer: Extract<ThreadOfferCall, { readonly offer: "Revoke" }>,
   ticket: TicketResponse,
@@ -238,8 +183,6 @@ export function threadOfferRevokeStanding(
     : { standing: "Superseded" };
 }
 
-/** The member's own operation a confirmation runs: the release of exactly the
- * authoring version offered, under the configuration the draft names. */
 export function threadOfferReleaseMutation(
   offer: Extract<ThreadOfferCall, { readonly offer: "Release" }>,
   draft: DraftResponse,
@@ -254,9 +197,6 @@ export function threadOfferReleaseMutation(
   };
 }
 
-/** The member's own operation a confirmation runs: the revocation of the
- * ticket offered, refused by the writer once it moved past the revision
- * offered. */
 export function threadOfferRevokeMutation(
   offer: Extract<ThreadOfferCall, { readonly offer: "Revoke" }>,
 ): PublicMutation {
@@ -267,18 +207,12 @@ export function threadOfferRevokeMutation(
   };
 }
 
-/** What a reply carries of a code: one in the contract's spelling, or none. */
 function threadOfferRefusalCode(code: string | undefined): string | undefined {
   return code !== undefined && /^[A-Za-z]{1,64}$/u.test(code)
     ? code
     : undefined;
 }
 
-/**
- * The confirmation's reply, from where following its operation ended: settled
- * as done, settled or declined by the API as refused, with the code it was
- * refused under, and any other ending as given up on.
- */
 export function threadOfferConfirmed(
   call: string,
   step: OperationStep,
@@ -310,7 +244,6 @@ export function threadOfferConfirmed(
   return { call, decision: "Confirmed", outcome: "Unsettled" };
 }
 
-/** What a card says it offers. */
 export function threadOfferSentence(offer: ThreadOfferCall): Copy {
   const ticket = String(offer.ticket);
   return offer.offer === "Release"
@@ -324,16 +257,12 @@ export function threadOfferSentence(offer: ThreadOfferCall): Copy {
       };
 }
 
-/** The code a refused confirmation was refused under, in its label where the
- * operation door's roster carries it and as the code the server sent where it
- * does not. */
 function threadOfferRefusalWord(code: string | undefined): CopyOrData {
   if (code === undefined) return { id: "chat-offer-refused" };
   const known = operationRefusalCodes.find((held) => held === code);
   return known === undefined ? code : operationRefusalLabel(known);
 }
 
-/** What a settled card says became of it. */
 export function threadOfferSettledSentence(
   offer: ThreadOfferCall,
   reply: ThreadOfferReply,
@@ -364,10 +293,8 @@ export const threadOfferSupersededSentence: Copy = {
 
 export const threadOfferUnreadSentence: Copy = { id: "chat-offer-unread" };
 
-/** What a card waiting on its dependencies says before naming them. */
 export const threadOfferWaitingSentence: Copy = { id: "chat-offer-waiting" };
 
-/** Whether two pages are the same page. */
 function threadNavigatePagesAgree(a: ConsolePage, b: ConsolePage): boolean {
   return (
     JSON.stringify(a, Object.keys(a).sort()) ===
@@ -375,15 +302,8 @@ function threadNavigatePagesAgree(a: ConsolePage, b: ConsolePage): boolean {
   );
 }
 
-/** How many followed calls this browser remembers, the oldest let go first. */
 export const threadNavigateAppliedMax = 64;
 
-/**
- * The page the console moves to now, where one is due: the last `navigate`
- * of the newest exchange of the reader's own thread, not followed before,
- * while the console stands on the page the message that exchange answers was
- * sent from.
- */
 export function threadNavigateDue(input: {
   readonly mine: boolean;
   readonly exchanges: readonly ConversationExchange[];
@@ -406,7 +326,6 @@ export function threadNavigateDue(input: {
   return threadNavigatePagesAgree(last.page, page) ? undefined : last;
 }
 
-/** The calls followed, this one among them, the oldest let go past the bound. */
 export function threadNavigateAppliedWith(
   applied: readonly string[],
   call: string,
@@ -415,11 +334,8 @@ export function threadNavigateAppliedWith(
   return kept.slice(-threadNavigateAppliedMax);
 }
 
-/** Where this browser keeps the calls it followed, shared by its tabs. */
 export const threadNavigateAppliedKey = "chuggy.threadNavigateApplied";
 
-/** The calls this browser followed, none where what is kept is not a list
- * of them. */
 export function threadNavigateAppliedRead(
   store: KeyValuePort,
 ): readonly string[] {
@@ -444,26 +360,19 @@ export function threadNavigateAppliedWrite(
   store.write(threadNavigateAppliedKey, JSON.stringify(applied));
 }
 
-/** A reply this browser has and the mailbox has not yet taken, by the thread
- * it answers in. */
 export interface ThreadOfferUnsent {
   readonly session: string;
   readonly reply: ThreadOfferReply;
 }
 
-/** How many unsent replies this browser keeps, the oldest let go first. */
 export const threadOfferUnsentMax = 32;
 
-/** Where this browser keeps the replies the mailbox has not taken, shared by
- * its tabs. */
 export const threadOfferUnsentKey = "chuggy.threadOfferUnsent";
 
 const threadOfferUnsentSchema = z.array(
   z.strictObject({ session: z.string().min(1), reply: threadOfferReplySchema }),
 );
 
-/** The unsent replies this browser keeps, none where what is kept is not a
- * list of them. */
 export function threadOfferUnsentRead(
   store: KeyValuePort,
 ): readonly ThreadOfferUnsent[] {
@@ -477,7 +386,6 @@ export function threadOfferUnsentRead(
   }
 }
 
-/** The unsent reply this browser keeps for one call of one thread. */
 export function threadOfferUnsentOf(
   store: KeyValuePort,
   session: string,
@@ -488,7 +396,6 @@ export function threadOfferUnsentOf(
   )?.reply;
 }
 
-/** Keeps one reply as unsent, in place of any its call had. */
 export function threadOfferUnsentKept(
   store: KeyValuePort,
   session: string,
@@ -506,7 +413,6 @@ export function threadOfferUnsentKept(
   );
 }
 
-/** Lets go of one call's unsent reply, which the mailbox took. */
 export function threadOfferUnsentLetGo(
   store: KeyValuePort,
   session: string,

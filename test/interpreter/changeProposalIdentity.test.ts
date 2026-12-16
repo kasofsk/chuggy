@@ -1,20 +1,3 @@
-/**
- * The proposal's identity, pinned as bytes.
- *
- * WIDENING THE CREDENTIAL PORT MUST NOT MOVE A PROPOSAL. A finalizer that mints
- * its forge credential has to hand the minting source a partition and a
- * repository, so `ChangeProposalRequest` now carries both. The identity a
- * proposal is opened and found again under is taken over the finalization claim
- * and never over that request, and a run that re-prepared one ticket after this
- * change must ask the forge for the proposal it already opened rather than a
- * second one beside it.
- *
- * THE GOLDEN STRING IS THE WHOLE OF THE PROOF. A case that recomputed the
- * canonical bytes from the same function it is checking would agree with any
- * construction, this one included; a literal written down before the widening
- * disagrees with every construction but the one that stood.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -40,11 +23,6 @@ import {
   asTenantId,
 } from "../../src/interpreter/projectStore.ts";
 
-/**
- * The claim one ticket's proposal is identified by, whatever the request beside
- * it carries. Only four of its fields reach the canonical bytes, which is what
- * every other field being a fixture value here says.
- */
 const claim: FinalizationClaim = {
   partition: { tenant: asTenantId("acme"), project: asProjectId("atlas") },
   ticket: asTicketId(7),
@@ -58,11 +36,9 @@ const claim: FinalizationClaim = {
   owner: asFinalizerOwnerId("finalizer-1"),
 };
 
-/** The bytes this construction produced before `ChangeProposalRequest` carried a partition. */
 const goldenCanonical =
   "22:chuggy:finalization:v18:proposal4:acme5:atlas1:714:request-a1b2c3";
 
-/** The sha256 of those bytes, which is the identity a proposal is opened under. */
 const goldenDigest =
   "6c146b9cd3c5694499df4d7273bbedddbf91c6690471b49ed3cd55d4b1f1f0ae";
 

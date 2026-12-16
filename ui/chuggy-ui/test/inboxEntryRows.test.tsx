@@ -1,9 +1,3 @@
-/**
- * An item whatever put its ticket in the inbox — an open action or its phase
- * alone — drawn from the row its entry carries: its number and title, and its
- * last execution where one ran, with no read of the ticket on its own.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -44,7 +38,6 @@ beforeEach(resizeObserverStubbed);
 
 screenCleanedEach();
 
-/** The run a ticket last held, which ended in a failure. */
 const failedRun = ticketLatestExecutionSchema.parse({
   execution: "e11",
   ticket: 11,
@@ -97,7 +90,6 @@ const escalation: ProjectNativeActionResponse = {
   answerable: true,
 };
 
-/** The inbox holding `entries`, every address it reads kept. */
 function drawInbox(entries: readonly InboxEntryResponse[]): {
   readonly read: readonly string[];
 } {
@@ -124,7 +116,6 @@ function drawInbox(entries: readonly InboxEntryResponse[]): {
   return { read };
 }
 
-/** How an item says its ticket's last run ended, where it says so. */
 function lastRun(ticket: number): string | undefined {
   return (
     within(inboxItemOf(ticket)).queryByText("last run")?.textContent ??

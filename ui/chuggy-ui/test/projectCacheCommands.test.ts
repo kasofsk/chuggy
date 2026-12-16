@@ -1,13 +1,3 @@
-/**
- * What a stream event does to the cache, one case per event the contract can
- * send.
- *
- * Every event is decoded from a frame by the contract's own parser rather than
- * built by hand, so a case cannot assert over a shape the wire would refuse.
- * The tombstone is the one the console gets wrong quietly: it leaves a deleted
- * resource on the screen.
- */
-
 import { expect, test } from "vitest";
 
 import { parseProjectStreamEvent } from "../../../src/contract/events.ts";
@@ -86,10 +76,6 @@ test("a change writes the representation and offers it to the lists", () => {
   });
 });
 
-/**
- * A ticket's key has a second writer, the page's own confirmation, so the frame
- * is written by the rule both share — here, over what that key could hold.
- */
 test("a ticket frame is written by the rule the page's confirmations share", () => {
   const commands = projectCacheCommands(
     partition,
@@ -144,10 +130,6 @@ test("a null representation has the entry read again rather than left stale", ()
   });
 });
 
-/**
- * An execution's frame carries the list's row, which is less than its key
- * holds, so the key is read again rather than written over with the row.
- */
 test("an execution frame has its key read again and offers its row to the lists", () => {
   const commands = projectCacheCommands(
     partition,
@@ -199,7 +181,6 @@ test("a Project tombstone invalidates too, and drops nothing by hand", () => {
   ]);
 });
 
-/** The wire refuses it, so no cache decision is ever taken over one. */
 test("a representation the kind's schema rejects never becomes an event", () => {
   expect(() =>
     decoded({
@@ -210,10 +191,6 @@ test("a representation the kind's schema rejects never becomes an event", () => 
   ).toThrow();
 });
 
-/**
- * A session names itself, which is what makes a thread's head and its
- * transcript move without a poll behind them.
- */
 test("a session names itself", () => {
   const named = sessionChangeResource(threadMineSession, "turn-7");
   const session = projectCacheCommands(
@@ -232,8 +209,6 @@ test("a session names itself", () => {
   });
 });
 
-/** The wire refuses a body its kind's schema rejects, so no cache decision is
- * taken over one. */
 test("a body the wire would not send never becomes an event", () => {
   expect(() =>
     decoded({

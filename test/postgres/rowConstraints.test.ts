@@ -1,9 +1,3 @@
-/**
- * Rows the installed schema refuses by its own constraints and triggers, each
- * written directly rather than through a door, so that no door declining to
- * write one is what holds the refusal.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -110,7 +104,6 @@ test("a project's placement names who set it whole, or names nobody", async () =
   });
 });
 
-/** A thread of project-5, on a cluster account of its own. */
 const sessionSeed = `${deletionPartition}
   INSERT INTO execution_cluster(cluster,slots_max,policy_revision)
   VALUES('cluster-5',1,1);
@@ -180,7 +173,6 @@ test("a project's session names a project there is", async () => {
   });
 });
 
-/** Writes one revision of a canonical that many characters long, answering the refusal where there is one. */
 function revisionWritten(
   subject: pg.Pool,
   revision: string,
@@ -223,7 +215,6 @@ test("a configuration revision is as long as a configuration may be and no longe
   });
 });
 
-/** A link's insert, `extra` the columns past the ones every link names. */
 function linkInsert(
   link: string,
   digest: string,
@@ -330,7 +321,6 @@ test("an attempt ended for a credential not delivered keeps exactly the reasons 
   });
 });
 
-/** Writes `assignment` over the one execution or attempt `relation` holds, answering the refusal where there is one. */
 function rowWritten(
   subject: pg.Pool,
   relation: "execution" | "execution_attempt",
@@ -442,11 +432,6 @@ test("a member's runner names its package and release in the header's grammar", 
 
 test("a ticket's phase, a finalization's kind and a desk task's answer each refuse a name off their rosters", async () => {
   await migratedDatabase("ticket_rosters", async (subject) => {
-    /**
-     * The pairing trigger runs before the row is checked and refuses an
-     * answer its task does not offer first, so it stands aside for the
-     * constraint.
-     */
     await subject.query(
       `ALTER TABLE native_action_resolution
        DISABLE TRIGGER native_action_resolution_pairs_with_its_kind`,
@@ -564,7 +549,6 @@ test("a project's image names a role the contract lists, and an artifact of one 
   });
 });
 
-/** A theme `principal` owns, by the number the relation gave it. */
 async function rowConstraintsOwnedTheme(
   subject: pg.Pool,
   principal: string,

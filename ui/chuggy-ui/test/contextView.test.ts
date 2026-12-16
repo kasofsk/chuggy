@@ -1,11 +1,3 @@
-/**
- * The window's bar and legend, and the growth chart's geometry: a held
- * category is never drawn too thin to see, a deferred one is listed and not
- * drawn, a window no reading split says its categories were not recorded,
- * and the chart breaks its line at each compaction and keeps a subagent's
- * calls apart.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -130,7 +122,6 @@ test("the main line breaks at a compaction, and a subagent's calls run apart fro
   expect(chart.threshold?.y).toBeLessThan(chart.plot.bottom);
 });
 
-/** The x of a path's vertices, from its `M` and `L` commands. */
 function contextPathXs(path: string | undefined): readonly number[] {
   return [...(path ?? "").matchAll(/[ML](-?[\d.]+) /gu)].map((match) =>
     Number(match[1]),

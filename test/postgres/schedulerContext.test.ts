@@ -1,14 +1,3 @@
-/**
- * The hard backlog guard the rest of the installation consults, driven as the
- * role that will actually ask: that it names the ceiling that stopped a
- * dispatch, and that the same credential reads nothing behind it.
- *
- * THE INGRESS ROLE HOLDS NOTHING BEHIND THE FUNCTIONS. The last case is what
- * makes the others mean anything: the same credential that may ask cannot
- * read `execution` or capacity policy at all, so the function's return type is
- * the whole of what crosses the boundary.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -46,7 +35,6 @@ after(async () => {
   await rig.close();
 });
 
-/** Registers every logical task one project's spawn request authorizes. */
 async function registerAll(project: SchedulerProject, label: string) {
   return rig.store.registerSpawn(
     await schedulerClaimFor(

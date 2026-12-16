@@ -1,13 +1,3 @@
-/**
- * The frame: the chat pane beside the pages, under them or over them, the bar a
- * page fills, the details beside the page or instead of it, and the slot under
- * it.
- *
- * Every case ends by asserting `styleless()`, because the served policy refuses
- * a `<style>` element: a primitive that appends a sheet passes every other
- * assertion here and is refused by the browser.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import {
   act,
@@ -90,7 +80,6 @@ import type * as RouterModule from "@tanstack/react-router";
 
 let pageDrawn: () => ReactNode = () => null;
 
-/** Called each time the chat pane is drawn, so a case can count its draws. */
 let paneDrawn: () => void = () => undefined;
 
 vi.mock("../app/browser/ports.ts", async (importOriginal) =>
@@ -129,8 +118,6 @@ async function tooltipNamed(name: string): Promise<void> {
   fireEvent.blur(button);
 }
 
-/** At the two-column width its default share is narrower than a pane is ever
- * drawn, so it starts at its narrowest instead. */
 test("the chat pane sits beside the pages at the two-column width, no narrower than its least", async () => {
   await mounted(viewportTwoColumnEm);
   expect(chatDrawn()).not.toBeNull();
@@ -151,9 +138,6 @@ test("at the desk width the pane starts at its default share", async () => {
   styleless();
 });
 
-/** The bar reaches every screen and the banner speaks for all of them, so a
- * bar inside the column the pane divides would give a quarter of itself to a
- * pane that has nothing to do with it. */
 test("the bar spans the frame rather than sharing the row with the pane", async () => {
   await mounted(viewportDeskEm);
   const nav = navDrawn();
@@ -169,9 +153,6 @@ test("the bar spans the frame rather than sharing the row with the pane", async 
   styleless();
 });
 
-/** A docked pane under the pages takes a share of every page's height, so a
- * narrow viewport draws the chat as the strip under the pages or over the body
- * under the bar, and never stores either. */
 test("under that width it starts as the strip under the pages, and expanding it takes the whole body with no full-screen control", async () => {
   await mounted(viewportTwoColumnEm - 1);
   expect(chatDrawn()).toBeNull();
@@ -193,9 +174,6 @@ test("under that width it starts as the strip under the pages, and expanding it 
   styleless();
 });
 
-/** What a desk stored is kept for the desk: a narrow viewport opens the pane
- * as the strip however it was left, writes nothing over it, and a desk draws
- * it as stored again. */
 test("under that width a stored pane opens as the strip whatever it is, and widened is drawn as stored", async () => {
   for (const presentation of ["Docked", "Collapsed", "Full"]) {
     const stored = JSON.stringify({ placement: "Left", presentation });
@@ -215,8 +193,6 @@ test("under that width a stored pane opens as the strip whatever it is, and wide
   styleless();
 });
 
-/** The pane over the whole body is expanded for the page's life only, so a
- * reload opens it as the strip again. */
 test("under that width a reload after an expand opens the pane as the strip", async () => {
   await mounted(viewportTwoColumnEm - 1);
   await pressed("Expand chat");
@@ -228,8 +204,6 @@ test("under that width a reload after an expand opens the pane as the strip", as
   styleless();
 });
 
-/** The strip's glyph follows where it is drawn, which on a narrow viewport is
- * under the pages whatever placement the reader stored. */
 test("under that width the strip draws a vertical glyph, and is named Chat", async () => {
   await mounted(viewportTwoColumnEm - 1);
   const glyph = Array.from(
@@ -245,9 +219,6 @@ test("under that width the strip draws a vertical glyph, and is named Chat", asy
   styleless();
 });
 
-/** Each icon control's hidden name is also what a pointer or a keyboard focus
- * reveals, so a reader who does not use a screen reader learns what New,
- * Collapse and the menu do before pressing them. */
 test("the pane's icon controls name themselves again on focus", async () => {
   await mounted(viewportDeskEm);
   await tooltipNamed("New");
@@ -270,9 +241,6 @@ test("collapsing leaves a strip whose own control expands it again", async () =>
   styleless();
 });
 
-/** Leaving a full screen is not collapsing it: the pages come back beside the
- * pane, which is the whole difference between the two controls. The bar stands
- * through both, so every screen is one press away from a filled chat. */
 test("full screen takes the body under the bar, and exiting puts the pages back", async () => {
   await mounted(viewportDeskEm);
   await chatPaneMenuChosen("Full screen");
@@ -298,8 +266,6 @@ test("a collapsed pane goes straight to full screen and back to its column", asy
   styleless();
 });
 
-/** The edge across the frame dragged this far, in the root `em` the frame is
- * stated in. */
 async function edgeDragged(byEm: number): Promise<void> {
   await edgePulled(byEm * 16, false);
 }
@@ -326,8 +292,6 @@ test("the edge is a separator a keyboard moves, and a reload draws it where the 
   styleless();
 });
 
-/** The library says whether the edge is hovered or held, and the sheet says
- * it to the reader. */
 test("the edge is a hairline in the edge's colour, and the stronger one while hovered or held", async () => {
   await mounted(viewportDeskEm);
   const rules = sheetRules(shellSheet, []);
@@ -341,8 +305,6 @@ test("the edge is a hairline in the edge's colour, and the stronger one while ho
   styleless();
 });
 
-/** The screens sit the bar's gap under its first row, as they did inside it:
- * the bar's foot and the rows' rise between them come to that gap. */
 test("the screens sit the bar's gap under its first row", async () => {
   await mounted(viewportDeskEm);
   const rules = sheetRules(shellSheet, []);
@@ -369,9 +331,6 @@ test("the edge under the pages is a hairline across the frame", async () => {
   styleless();
 });
 
-/** The edge is drawn over both panels, so the ring a keyboard's focus gives it
- * is cut by neither. Whether jsdom counts a focus as a keyboard's depends on
- * what an earlier case pressed, so the ring is read from its own rule. */
 test("the edge is drawn over both panels, and a keyboard's focus rings it", async () => {
   await mounted(viewportDeskEm);
   const rules = sheetRules(shellSheet, []);
@@ -387,9 +346,6 @@ test("the edge is drawn over both panels, and a keyboard's focus rings it", asyn
   styleless();
 });
 
-/** What the sheet gives each part of the open pane for its visibility while
- * the panel is under the pane's least width, at the least's own number and in
- * any container query. */
 function paneUnderLeast(): readonly (readonly string[])[] {
   const least = Number.parseFloat(chatPaneSizes.horizontal.chatMin);
   const queried = sheetRules(shellSheet, [`(max-width: ${least}em)`]);
@@ -401,8 +357,6 @@ function paneUnderLeast(): readonly (readonly string[])[] {
   );
 }
 
-/** Beside the pages the panel is under the pane's least only while a drag
- * into the strip is held; over the whole body no edge is drawn to hold. */
 test("beside the pages a panel under the pane's least draws none of it, and over the whole body it does", async () => {
   paneDocked();
   const frame = await mounted(viewportDeskEm);
@@ -423,8 +377,6 @@ test("beside the pages a panel under the pane's least draws none of it, and over
   styleless();
 });
 
-/** The pane's sheets read its width rather than the screen's: the rule above
- * and the composer's inset both ask the panel the pane is drawn in. */
 test("the pane is drawn in a container, so its sheets lay out at the pane's width", async () => {
   await mounted(viewportDeskEm);
   expect(chatDrawn()?.parentElement?.classList.contains("@container")).toBe(
@@ -433,8 +385,6 @@ test("the pane is drawn in a container, so its sheets lay out at the pane's widt
   styleless();
 });
 
-/** The edge is named for the pane it sizes, as the preferences name where it sits,
- * and says the pane's own share wherever the pane sits. */
 test("the edge is named for the pane it sizes, and says the pane's share", async () => {
   await mounted(viewportDeskEm, undefined, undefined, {
     heightEm: frameTallEm,
@@ -466,8 +416,6 @@ test("a drag widens the pane, and the edge says how far it went", async () => {
   styleless();
 });
 
-/** The group tells the shell each layout as it lays it, so the edge says the
- * pane's share while the pointer still holds it and not only once let go. */
 test("the edge says the pane's share while a drag is held", async () => {
   await mounted(viewportDeskEm);
   const edge = edgeDrawn();
@@ -497,9 +445,6 @@ test("the edge says the pane's share while a drag is held", async () => {
   styleless();
 });
 
-/** A drag moves the presentation when it is let go, so a drag held into the
- * strip leaves the pane there, still docked, and nothing puts it back open
- * while the pointer holds it. */
 test("a drag held into the strip leaves the pane there, docked, until it is let go", async () => {
   paneDocked();
   await mounted(viewportDeskEm);
@@ -529,8 +474,6 @@ test("a drag held into the strip leaves the pane there, docked, until it is let 
   styleless();
 });
 
-/** The library would size the pane back to its default on a double click,
- * and store nothing of it; the reader's width is what the edge holds. */
 test("a double click on the edge leaves the pane at the width the reader dragged it to", async () => {
   await mounted(viewportDeskEm);
   await edgeDragged(-8);
@@ -547,9 +490,6 @@ test("a double click on the edge leaves the pane at the width the reader dragged
   styleless();
 });
 
-/** What the reader dragged is kept for the page's life even where the browser
- * keeps nothing, so the control collapsing the pane and expanding it again
- * gives back their width after a move to the other side and back. */
 test("a store the browser refuses still expands the pane to the width dragged on the page", async () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
     throw new Error("refused");
@@ -568,8 +508,6 @@ test("a store the browser refuses still expands the pane to the width dragged on
   styleless();
 });
 
-/** A width stored on a wide window can be under the threshold the library
- * collapses at on a narrow one, and a docked pane is never left at the strip. */
 test("a stored width the window has grown too narrow for expands the pane to its least", async () => {
   const wide = 200;
   const frame = await mounted(wide);
@@ -588,8 +526,6 @@ test("a stored width the window has grown too narrow for expands the pane to its
   styleless();
 });
 
-/** The library refuses a layout for panels it is not dividing, so one stored
- * under these panels' name that divides others is read as none stored. */
 test("a layout stored for other panels expands the pane to its default", async () => {
   await mounted(viewportDeskEm);
   await edgeDragged(-8);
@@ -609,9 +545,6 @@ test("a layout stored for other panels expands the pane to its default", async (
   styleless();
 });
 
-/** Neither panel is handed anything a drag changes, so neither the page nor
- * the conversation is drawn again while the edge moves; the column left stays
- * wide enough that the details have no reason to redraw the page either. */
 test("a drag draws neither the page nor the conversation again", async () => {
   const drawn = { page: 0, pane: 0 };
   pageDrawn = () => {
@@ -630,8 +563,6 @@ test("a drag draws neither the page nor the conversation again", async () => {
   styleless();
 });
 
-/** The library holds a default narrower than the least at the least, and the
- * pane's own control expands it there too. */
 test("a pane whose default is narrower than its least opens and expands at its least", async () => {
   const viewportEm = 64;
   await mounted(viewportEm);
@@ -647,8 +578,6 @@ test("a pane whose default is narrower than its least opens and expands at its l
   styleless();
 });
 
-/** The strip is what the pane's own control leaves, so a drag that leaves the
- * same is the same move, and the stored presentation says so. */
 test("a drag past the pane's narrowest collapses it to the strip, and dragging the strip out expands it", async () => {
   await mounted(viewportDeskEm);
   await edgeDragged(15);
@@ -673,8 +602,6 @@ test("the keyboard collapses the pane at the edge's end and expands it from the 
   styleless();
 });
 
-/** The pane takes the frame only by Full screen, so the edge moved as far as
- * it goes toward the pages leaves them their least. */
 test("the edge moved all the way toward the pages leaves them their least", async () => {
   await mounted(viewportDeskEm);
   await edgeKeyed("Home");
@@ -685,8 +612,6 @@ test("the edge moved all the way toward the pages leaves them their least", asyn
   styleless();
 });
 
-/** A layout is stored only when the reader makes it, so collapsing by the
- * control leaves the width they dragged to be expanded to after a reload. */
 test("after a reload Expand restores the width the reader dragged before collapsing by the control", async () => {
   await mounted(viewportDeskEm);
   await edgeDragged(-10);
@@ -700,8 +625,6 @@ test("after a reload Expand restores the width the reader dragged before collaps
   styleless();
 });
 
-/** The pane is as wide as the reader left it, so a window made wider gives
- * the pages the difference. */
 test("a window resized leaves the pane its width and gives the pages the difference", async () => {
   await mounted(viewportDeskEm);
   const pane =
@@ -713,8 +636,6 @@ test("a window resized leaves the pane its width and gives the pages the differe
   styleless();
 });
 
-/** A reload draws what was stored, and a stored strip is the strip whatever
- * width the layout was last left at. */
 test("a pane stored collapsed is drawn as the strip, and expanding it restores a share", async () => {
   localStorage.setItem(
     chatPaneStoreKey,
@@ -729,8 +650,6 @@ test("a pane stored collapsed is drawn as the strip, and expanding it restores a
   styleless();
 });
 
-/** A browser that refuses the store is drawn the default, as a reader who
- * never moved the edge is. */
 test("a store the browser refuses still draws the pane at its default share", async () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
     throw new Error("refused");
@@ -746,8 +665,6 @@ test("a store the browser refuses still draws the pane at its default share", as
   styleless();
 });
 
-/** The page under the pane is not drawn again when the pane is put away and
- * brought back, so what the reader typed into it is still there. */
 test("collapsing and expanding the pane, by its control or a drag, leaves the page as the reader left it", async () => {
   pageDrawn = () => <input aria-label="Draft" />;
   await mounted(viewportDeskEm);
@@ -764,8 +681,6 @@ test("collapsing and expanding the pane, by its control or a drag, leaves the pa
   styleless();
 });
 
-/** The pane outlives the pages leaving and returning, so what the reader was
- * writing in it outlives a full screen. */
 test("filling the frame and leaving it keeps the pane and what is typed in it", async () => {
   await mounted(viewportDeskEm);
   const pane = chatDrawn();
@@ -778,8 +693,6 @@ test("filling the frame and leaving it keeps the pane and what is typed in it", 
   styleless();
 });
 
-/** The pane is keyed by what it is, not by where it sits, so moving it to the
- * other side and under the pages leaves it mounted, holding what was typed. */
 test("moving the pane to the other side and under the pages keeps it and what is typed in it", async () => {
   await mounted(viewportDeskEm, undefined, undefined, {
     heightEm: frameTallEm,
@@ -794,9 +707,6 @@ test("moving the pane to the other side and under the pages keeps it and what is
   styleless();
 });
 
-/** The column the pane leaves is what the details ask, so the same viewport
- * draws them as the middle beside a docked pane and as an aside once the pane
- * is put away. */
 test("the details read the column the pane leaves, not the viewport", async () => {
   pageDrawn = () => (
     <>
@@ -815,8 +725,6 @@ test("the details read the column the pane leaves, not the viewport", async () =
   styleless();
 });
 
-/** A reader pressing for a screen is asking to see it, and a pane still over
- * the whole body would answer by drawing the chat again. */
 test("pressing a screen puts a filled pane back beside the pages", async () => {
   await mounted(viewportDeskEm);
   await chatPaneMenuChosen("Full screen");
@@ -829,8 +737,6 @@ test("pressing a screen puts a filled pane back beside the pages", async () => {
   styleless();
 });
 
-/** A pane the reader put away stays away: that press was theirs too, and a
- * screen they asked for is not a reason to hand the chat back. */
 test("pressing a screen leaves a collapsed pane collapsed", async () => {
   await mounted(viewportDeskEm);
   await pressed("Collapse");
@@ -850,10 +756,6 @@ function paneDocked(): void {
   );
 }
 
-/** On a phone the chat starts as the strip under the page, and expanded over
- * the whole body the bar's first row stays over it and the places' bar under
- * it, so the inbox is still one press away and the strip one more from every
- * screen. */
 test("on a phone the pane opens as the strip under the page, expanded keeps the banner, the project's row and the places' bar, and pressing the inbox draws it", async () => {
   pageDrawn = () => <p>the screen</p>;
   paneDocked();
@@ -884,9 +786,6 @@ test("on a phone the pane opens as the strip under the page, expanded keeps the 
   styleless();
 });
 
-/** A phone cannot spare the nav's row and the page's over a pane given the
- * whole body; the strip gives them back, and a frame that divides has the
- * room for both whatever the pane does. */
 test("below two columns an open pane takes the nav's row and the page's, and the strip and two columns draw them", async () => {
   pageDrawn = () => (
     <TopBarSlot>
@@ -914,16 +813,12 @@ test("below two columns an open pane takes the nav's row and the page's, and the
   styleless();
 });
 
-/** The open pane's slide, as the element it is drawn over names it. */
 function slideDrawn(): string | null | undefined {
   return document
     .querySelector(".shell-under")
     ?.getAttribute("data-chat-slide");
 }
 
-/** An animation of the pane's panel ending, as the sheet's does in a browser.
- * The document has no `AnimationEvent`, so React listens for the end under its
- * prefixed name. */
 async function slideEnded(animationName: string): Promise<void> {
   const panel = chatDrawn()?.closest(".chat-panel");
   if (panel === null || panel === undefined)
@@ -936,9 +831,6 @@ async function slideEnded(animationName: string): Promise<void> {
   await settled();
 }
 
-/** Below two columns the strip and the open pane are different panels, so
- * the frame lays the strip beside the page and the bar's rows while the open
- * pane slides over them, and lays the end only once the slide has ended. */
 test("below two columns the pane slides up from the strip over the page and the nav, and back down into it", async () => {
   pageDrawn = () => <input aria-label="Draft" />;
   await mounted(viewportTwoColumnEm - 1, undefined, undefined, {
@@ -992,9 +884,6 @@ test("a reader who takes less motion gets the open pane and the strip at once, a
   styleless();
 });
 
-/** The sheet slides the pane only for a reader who takes motion, and from the
- * strip's own height, which the pane states for the library dividing the
- * frame and the tokens state for the sheets. */
 test("the sheet slides the pane from the strip's height, and only for a reader who takes motion", () => {
   const under = document.createElement("div");
   under.className = "shell-under";
@@ -1031,8 +920,6 @@ test("the sheet slides the pane from the strip's height, and only for a reader w
   under.remove();
 });
 
-/** A pane with the frame sets its conversation as a column to read, which the
- * sheet does for the class the pane carries then and not beside the pages. */
 test("a pane given the whole frame is marked as one to read, and beside the pages it is not", async () => {
   await mounted(viewportDeskEm);
   expect(chatDrawn()?.classList.contains("chat-reading")).toBe(false);
@@ -1043,8 +930,6 @@ test("a pane given the whole frame is marked as one to read, and beside the page
   styleless();
 });
 
-/** Where the pane sits is set once, so it lives in the preferences rather
- * than in the pane's own header. */
 test("repositioning the pane divides the frame the other way and is remembered", async () => {
   await mounted(viewportDeskEm);
   await panePlaced("Left");
@@ -1054,7 +939,6 @@ test("repositioning the pane divides the frame the other way and is remembered",
   styleless();
 });
 
-/** Where the pane sits is a choice of side, not of whether it is put away. */
 test("repositioning a collapsed pane keeps it the strip", async () => {
   localStorage.setItem(
     chatPaneStoreKey,
@@ -1070,8 +954,6 @@ test("repositioning a collapsed pane keeps it the strip", async () => {
   styleless();
 });
 
-/** The pane's panel is named for the side it sits on, so each side keeps the
- * width the reader left it at there. */
 test("each side the pane sits on keeps its own width", async () => {
   await mounted(viewportDeskEm);
   await edgeDragged(-10);
@@ -1085,8 +967,6 @@ test("each side the pane sits on keeps its own width", async () => {
   styleless();
 });
 
-/** The pages are keyed by what they are, not where they sit, so the pane moving
- * to the other side of them leaves the page drawn once. */
 test("a page outlives the pane moving to the other side of it and back", async () => {
   pageDrawn = () => <input aria-label="Draft" />;
   await mounted(viewportDeskEm);
@@ -1104,15 +984,10 @@ test("a page outlives the pane moving to the other side of it and back", async (
   styleless();
 });
 
-/** The share of the frame's height the pages keep above a pane at its
- * default height. */
 function pagesOverDefaultShare(): number {
   return 100 - (emOf(chatPaneSizes.vertical.chatDefault) / frameTallEm) * 100;
 }
 
-/** A share of the width says nothing about a share of the height, so a pane
- * moved under the pages takes its own height there, and back beside them its
- * own width; the page between is drawn once through both. */
 test("a pane moved under the pages takes its own height there, and its own width back beside them", async () => {
   pageDrawn = () => <input aria-label="Draft" />;
   await mounted(viewportDeskEm, undefined, undefined, {
@@ -1149,10 +1024,6 @@ test("a pane moved back under the pages takes the height the reader left it at t
   styleless();
 });
 
-/** Under the pages the pane's bounds are shares, so it keeps its share as the
- * frame's height changes: a frame grown taller does not carry a pane near its
- * least under it into the strip, and one grown shorter does not crowd the
- * pages. */
 test("a pane under the pages keeps its share, open, as the frame grows taller and shorter again", async () => {
   const frame = await mounted(viewportDeskEm, undefined, undefined, {
     heightEm: frameShortEm,
@@ -1175,9 +1046,6 @@ test("a pane under the pages keeps its share, open, as the frame grows taller an
   styleless();
 });
 
-/** A pane on the right and one under the pages draw their panels in the same
- * order, and the pane's is named for where it sits, so what the group keeps
- * for the one is not laid for the other. */
 test("a pane moved under the pages, then left, then back right keeps its right width", async () => {
   await mounted(viewportDeskEm, undefined, undefined, {
     heightEm: frameTallEm,
@@ -1199,8 +1067,6 @@ test("a pane moved under the pages, then left, then back right keeps its right w
   styleless();
 });
 
-/** Each place the pane sits stores its own layout, so a height dragged under
- * the pages is not what a reload draws beside them. */
 test("a width dragged beside the pages and a height dragged under them are each drawn again after a reload", async () => {
   const frame = { heightEm: frameTallEm };
   await mounted(viewportDeskEm, undefined, undefined, frame);
@@ -1218,8 +1084,6 @@ test("a width dragged beside the pages and a height dragged under them are each 
   styleless();
 });
 
-/** A viewport narrowing past the two-column width stacks the strip the reader
- * left there under the pages, and draws the page once through it. */
 test("a page outlives the viewport narrowing past the two-column width", async () => {
   paneDocked();
   pageDrawn = () => <input aria-label="Draft" />;
@@ -1241,9 +1105,6 @@ test("a page outlives the viewport narrowing past the two-column width", async (
   styleless();
 });
 
-/** The pages drawn alone on a thread's own page divide nothing, so a viewport
- * widened there leaves the strip under the pages to be laid beside them on the
- * way back. */
 test("a viewport widened on a thread's own page lays the pane beside the pages on the way back", async () => {
   paneDocked();
   const frame = await mounted(viewportTwoColumnEm - 1, undefined, undefined, {
@@ -1268,12 +1129,8 @@ const draggedAcross: ChatPaneMove = { move: "Dragged", share: 46.875 };
 const shortened: ChatPaneMove = { move: "Resized", heightEm: frameShortEm };
 const heightened: ChatPaneMove = { move: "Resized", heightEm: frameTallEm };
 
-/** A frame short enough that the strip under the pages is over the pane's
- * least. */
 const shortenedPastLeast: ChatPaneMove = { move: "Resized", heightEm: 7 };
 
-/** Paths that once drew the pane other than the trail says, each named for
- * what it does. */
 test.each([
   [
     "placed under the pages, on the left and back on the right, then filled and restored",
@@ -1441,9 +1298,6 @@ test.each([
   },
 );
 
-/** The bar carries the project's screens and one account menu; the
- * settings, the preferences and signing out are rarer moves, so they sit
- * behind it, and no choice of the reader's preferences is made there. */
 test("the bar draws the screens and an account menu, which holds the settings, the preferences and signing out", async () => {
   await mounted(viewportDeskEm);
   const nav = navDrawn();
@@ -1463,8 +1317,6 @@ test("the bar draws the screens and an account menu, which holds the settings, t
   styleless();
 });
 
-/** The thread is the page at its own address, so however the reader left the
- * pane it is not drawn there, nor its strip. */
 test.each(["Docked", "Collapsed", "Full"] as const)(
   "on a thread's own page the pages are drawn alone under the bar, with the pane left %s",
   async (presentation) => {
@@ -1486,8 +1338,6 @@ test.each(["Docked", "Collapsed", "Full"] as const)(
   },
 );
 
-/** Below two columns the pane is the whole body or the strip under the pages
- * wherever it sits, so the preferences offer no placement there. */
 test("below two columns the preferences offer no placement", async () => {
   await mounted(viewportNarrowEm - 1);
   expect(
@@ -1497,7 +1347,6 @@ test("below two columns the preferences offer no placement", async () => {
   styleless();
 });
 
-/** The reader's own thread and another member's, each read as itself. */
 function twoThreadsServed(): typeof fetch {
   return ((url: string) => {
     for (const session of [threadMineSession, threadOtherSession]) {
@@ -1532,9 +1381,6 @@ function twoThreadsServed(): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
-/** No pane is drawn on a thread's own page, so the pick is the frame's to
- * hold: coming back draws the pane holding what the reader left it holding,
- * rather than their own thread again. */
 test("a thread picked in History is held again after a trip to a thread's own page", async () => {
   const frame = await mounted(viewportDeskEm, twoThreadsServed());
   const held = (): string | undefined =>
@@ -1558,9 +1404,6 @@ test("a thread picked in History is held again after a trip to a thread's own pa
 
 const openedSession = "thread-new";
 
-/** A server that opens one thread of the reader's own and answers reads of it,
- * with `listed` standing for what the listing carries before the frame that
- * stales it arrives. */
 function threadServed(listed: readonly unknown[]): typeof fetch {
   return ((url: string, init?: { readonly method?: string }) => {
     if (init?.method === "POST")
@@ -1586,8 +1429,6 @@ function composerDrawn(): HTMLTextAreaElement {
   return screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
 }
 
-/** A server holding the reader's own thread with a turn the mailbox has not
- * settled. */
 function answeringThreadServed(): typeof fetch {
   return ((url: string) => {
     if (url.includes(`/threads/${threadMineSession}/transcript`))
@@ -1617,8 +1458,6 @@ function answeringThreadServed(): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
-/** New closes nothing, so a thread still answering is no reason to withhold
- * it. */
 test("New is offered beside a thread of the reader's own that is still answering", async () => {
   await mounted(viewportDeskEm, answeringThreadServed());
   const button = screen.getByRole("button", { name: "New" });
@@ -1627,12 +1466,6 @@ test("New is offered beside a thread of the reader's own that is still answering
   styleless();
 });
 
-/**
- * A thread just opened is not in the listing yet: the `Session` frame that
- * stales it has not arrived. So the pane holds what the open answered rather
- * than waiting to be told, which is the difference between a reader typing
- * straight away and a reader looking at an empty pane.
- */
 test("starting a thread holds it at once, and the box takes the caret", async () => {
   await mounted(viewportDeskEm, threadServed([]));
   await pressed("New");
@@ -1644,7 +1477,6 @@ test("starting a thread holds it at once, and the box takes the caret", async ()
   styleless();
 });
 
-/** The item of the pane's header an element stands in. */
 function headerItem(element: HTMLElement): Element | null {
   const header = chatDrawn()?.querySelector("header");
   let item: Element | null = element;
@@ -1653,10 +1485,6 @@ function headerItem(element: HTMLElement): Element | null {
   return item;
 }
 
-/** The header is one row in a region named for the pane: the thread's title,
- * then New, Collapse and the menu, each an item of the same row, and the title
- * the one item that gives way where the row is short. How tall that row is
- * drawn is a browser's to say. */
 test("the pane's title and every control of it stand in the header's one row", async () => {
   await mounted(
     viewportDeskEm,
@@ -1700,9 +1528,6 @@ test("the pane's title and every control of it stand in the header's one row", a
   styleless();
 });
 
-/** The caret is for a thread the reader named, and arriving at the one they
- * already had is not naming it: a pane that grabbed focus on the first paint
- * would take it from whatever page the reader actually opened. */
 test("a thread the reader arrived at leaves the caret where it was", async () => {
   await mounted(
     viewportDeskEm,
@@ -1715,8 +1540,6 @@ test("a thread the reader arrived at leaves the caret where it was", async () =>
   styleless();
 });
 
-/** A first message the door refused leaves the reader where they typed it,
- * and New is still theirs to press: the thread it opens is the one drawn. */
 test("New after a refused first message holds the thread it opens", async () => {
   const read: string[] = [];
   const served = threadServed([]);
@@ -1744,7 +1567,6 @@ test("New after a refused first message holds the thread it opens", async () => 
   styleless();
 });
 
-/** One answer a case holds back until it lets it go. */
 function heldBack(): {
   readonly let: Promise<void>;
   readonly go: () => void;
@@ -1761,8 +1583,6 @@ function heldBack(): {
   };
 }
 
-/** An open outlives the pane that pressed New, and the thread it opened is
- * picked in the store, so the pane brought back holds it. */
 test("a thread opened while the pane was collapsed is the one the pane holds when expanded", async () => {
   const opening = heldBack();
   const read: string[] = [];
@@ -1788,16 +1608,12 @@ test("a thread opened while the pane was collapsed is the one the pane holds whe
   styleless();
 });
 
-/** The asks the pane draws that say "hello". */
 function helloAsks(): readonly Element[] {
   return Array.from(
     chatDrawn()?.querySelectorAll('[data-message-id$="-ask"]') ?? [],
   ).filter((ask) => ask.textContent === "hello");
 }
 
-/** A reader with no thread sees their first message from the press: through
- * the open, the door taking it, and the read of the thread it opened, each
- * held back in turn, with no line saying the pane is loading in its place. */
 test("a first message is drawn once from the press until its thread is read, and no loading line stands in for it", async () => {
   const opening = heldBack();
   const taking = heldBack();
@@ -1845,7 +1661,6 @@ test("a first message is drawn once from the press until its thread is read, and
   styleless();
 });
 
-/** A server whose thread door refuses every open for the hosted grant. */
 function unhostedServed(): typeof fetch {
   const served = threadServed([]);
   return ((url: string, init?: { readonly method?: string }) =>
@@ -1856,14 +1671,10 @@ function unhostedServed(): typeof fetch {
       : served(url, init)) as unknown as typeof fetch;
 }
 
-/** The box a refused message was typed in, which keeps it to be read and
- * copied and takes nothing more. */
 function heldBox(): HTMLTextAreaElement {
   return screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
 }
 
-/** No thread the reader opens could run, so the box takes no more presses and
- * keeps the message it handed back, with what refused it beneath. */
 test("a first message the hosted grant refuses stays in the box, read-only, over the refusal", async () => {
   await mounted(viewportDeskEm, unhostedServed());
   fireEvent.change(composerDrawn(), { target: { value: "hello" } });
@@ -1889,14 +1700,10 @@ test("New the hosted grant refuses puts the refusal where the composer was", asy
   styleless();
 });
 
-/** The thread posts a server saw, in order, each named by what it asked for. */
 function postsNamed(posts: readonly string[]): readonly string[] {
   return posts.map((url) => (url.endsWith("/close") ? "close" : "open"));
 }
 
-/** A server holding the reader's own idle thread, recording every thread post
- * and the key each open was asked under, and answering an open as `open`
- * names. */
 function heldThreadServed(
   posts: string[],
   open: () => Promise<unknown>,
@@ -1918,7 +1725,6 @@ function heldThreadServed(
   }) as unknown as typeof fetch;
 }
 
-/** An open the door answers with another thread of the reader's own. */
 function anotherOpened(): Promise<unknown> {
   return Promise.resolve(
     answer(threadEntry({ session: openedSession, owner: "geoff", mine: true })),
@@ -1933,9 +1739,6 @@ test("New beside a thread of the reader's own opens another and closes none", as
   styleless();
 });
 
-/** A press after one the door did not answer may be reaching the thread that
- * one opened, so it asks under the same key; one after an open that answered
- * is a thread of its own. */
 test("New pressed again after a failed open asks under the same key, and after an opened one under another", async () => {
   const posts: string[] = [];
   const keys: string[] = [];
@@ -1963,8 +1766,6 @@ test("New pressed again after a failed open asks under the same key, and after a
   styleless();
 });
 
-/** New's key is held beside the pane rather than in it, so a press after a
- * lost answer asks under it again though the pane was put away between. */
 test("New pressed after a lost answer, with the pane collapsed and expanded between, asks under the same key", async () => {
   const posts: string[] = [];
   const keys: string[] = [];
@@ -1988,9 +1789,6 @@ test("New pressed after a lost answer, with the pane collapsed and expanded betw
   styleless();
 });
 
-/** An open that answers with no pane drawn is still the one that spends its
- * key, so the thread it opened is held and the next New is an open of its
- * own. */
 test("an open that answers while the pane is collapsed is drawn when expanded, and the next New asks under another key", async () => {
   const opening = heldBack();
   const keys: string[] = [];
@@ -2021,8 +1819,6 @@ test("an open that answers while the pane is collapsed is drawn when expanded, a
   styleless();
 });
 
-/** The limit is the reader's to act on, by closing a thread, so it is said in
- * words of its own rather than as the conflict it arrives as. */
 test("New the door refuses at the reader's thread limit says so", async () => {
   const posts: string[] = [];
   await mounted(
@@ -2039,8 +1835,6 @@ test("New the door refuses at the reader's thread limit says so", async () => {
   styleless();
 });
 
-/** A reader the hosted grant refuses keeps the thread they hold, and is told
- * what New met. */
 test("New the hosted grant refuses closes nothing, and the refusal is drawn", async () => {
   const posts: string[] = [];
   await mounted(
@@ -2055,8 +1849,6 @@ test("New the hosted grant refuses closes nothing, and the refusal is drawn", as
   styleless();
 });
 
-/** A command typed into the pane's box and sent with Enter, and the turns that
- * follow flushed. */
 async function commanded(text: string): Promise<void> {
   const box = composerDrawn();
   fireEvent.change(box, { target: { value: text } });
@@ -2069,7 +1861,6 @@ async function commanded(text: string): Promise<void> {
   await settled();
 }
 
-/** What the last command said over the box. */
 function commandSaid(): string {
   const said = within(conversationRegion())
     .getAllByRole("status")
@@ -2078,8 +1869,6 @@ function commandSaid(): string {
   return said.textContent ?? "";
 }
 
-/** The reader's own idle thread as `heldThreadServed` serves it, its close
- * recorded among the posts and answered as `close` names. */
 function heldClosedServed(
   posts: string[],
   open: () => Promise<unknown>,
@@ -2094,7 +1883,6 @@ function heldClosedServed(
   }) as unknown as typeof fetch;
 }
 
-/** A close the door answers with the reader's thread, closed. */
 function closeDone(): Promise<unknown> {
   return Promise.resolve(
     answer(
@@ -2143,9 +1931,6 @@ test("/clear whose close is refused opens nothing, and says the refusal over the
   styleless();
 });
 
-/** The thread posts a server saw when `first` starts a thread whose open is
- * held back and /clear follows it, before the open is let go and after; the
- * /clear that follows says a start is on its way. */
 async function clearedWhileOpening(
   first: () => Promise<void>,
 ): Promise<readonly (readonly string[])[]> {
@@ -2180,8 +1965,6 @@ test("/clear while New's start is on its way closes and opens nothing", async ()
   styleless();
 });
 
-/** The shell mounted over `served`, with the address of every post it is
- * sent recorded. */
 async function mountedPostsRecorded(
   served: typeof fetch,
 ): Promise<readonly string[]> {
@@ -2212,8 +1995,6 @@ test("/clear while the reader's thread answers closes nothing, and says why", as
   styleless();
 });
 
-/** The reader's held thread over two pages of its mailbox, each turn measured
- * alike, with the placement read answering runners. */
 function pagedThreadServed(): typeof fetch {
   const served = placedServed(
     threadServed([
@@ -2276,8 +2057,6 @@ test("/usage sums every page of the thread's turns", async () => {
   styleless();
 });
 
-/** A server whose thread door refuses every open for the hosted grant until
- * the case grants it. */
 function grantedLaterServed(listed: readonly unknown[]): {
   readonly served: typeof fetch;
   readonly grant: () => void;
@@ -2297,8 +2076,6 @@ function grantedLaterServed(listed: readonly unknown[]): {
   };
 }
 
-/** A thread that opens where the route is read as hosted answers the refusal
- * New met before it, so none stands once the grant is given. */
 async function grantedAfterRefusal(listed: readonly unknown[]): Promise<void> {
   const server = grantedLaterServed(listed);
   await mounted(
@@ -2323,8 +2100,6 @@ test("New after the grant is given leaves no refusal standing, with a thread hel
   ]);
 });
 
-/** A grant withdrawn after the thread opened refuses its next message, and the
- * box keeps that message while taking no more. */
 test("a message to a held thread the hosted grant refuses stays in the box, read-only, over the refusal", async () => {
   const served = threadServed([
     threadEntry({ session: openedSession, owner: "geoff", mine: true }),
@@ -2358,8 +2133,6 @@ test("a message to a held thread the hosted grant refuses stays in the box, read
   styleless();
 });
 
-/** The bar draws the project's primary places and nothing a reader visits
- * rarely: those are settings sections, reached from the account menu. */
 test("the bar's places are Tickets and Epics, with the Inbox beside the account menu", async () => {
   await mounted(viewportDeskEm);
   const bar = navDrawn() ?? document.body;
@@ -2372,8 +2145,6 @@ test("the bar's places are Tickets and Epics, with the Inbox beside the account 
   styleless();
 });
 
-/** A server whose grant read answers as `granted` says, holding `listed`, and
- * answering the held thread's own read in the standing `state` names. */
 function grantReadServed(
   granted: boolean,
   listed: readonly unknown[],
@@ -2416,8 +2187,6 @@ test("a reader the tenant grants hosted runs is offered the composer", async () 
   styleless();
 });
 
-/** The box is the one place a held thread says it, so the bar beside New does
- * not say it a second time. */
 test("a held thread's box takes nothing where the grant is read as not given, and says so once", async () => {
   await mounted(
     viewportDeskEm,
@@ -2435,8 +2204,6 @@ test("a held thread's box takes nothing where the grant is read as not given, an
   styleless();
 });
 
-/** A thread that takes no messages draws `Closed` where the box would be, so
- * the grant is said beside New, which is what it would refuse. */
 test("a held thread that takes no messages has the grant said beside New", async () => {
   await mounted(
     viewportDeskEm,
@@ -2462,7 +2229,6 @@ test("a held thread that takes no messages has the grant said beside New", async
   styleless();
 });
 
-/** `served`, with the session placement read answering `placement`. */
 function placedServed(
   served: typeof fetch,
   placement: Parameters<typeof sessionPlacementBody>[0],
@@ -2477,7 +2243,6 @@ function conversationRegion(): HTMLElement {
   return screen.getByRole("region", { name: "Conversation" });
 }
 
-/** On runners the door asks no grant, so a reader without one types as any. */
 test("a reader without the hosted grant is offered the composer where threads run on runners", async () => {
   await mounted(
     viewportDeskEm,
@@ -2500,8 +2265,6 @@ test("a reader without the hosted grant is told so where threads run hosted", as
   styleless();
 });
 
-/** The composer stays the reader's whatever their runner, and says, beneath,
- * only what stands in a turn's way. */
 test.each([
   ["Unregistered", "No chat host"],
   ["Offline", "Chat host offline"],
@@ -2518,7 +2281,6 @@ test.each([
   },
 );
 
-/** A thread runs only on its member's chat host, so it is added on their own page. */
 test("a reader with no chat host is pointed at their own runners' page", async () => {
   await mounted(
     viewportDeskEm,
@@ -2535,7 +2297,6 @@ test("a reader with no chat host is pointed at their own runners' page", async (
   styleless();
 });
 
-/** Beside New too, where a held thread takes no messages, the way to a runner is the reader's own page. */
 test("a held thread that takes no messages points a reader with no runner at their own runner's page", async () => {
   await mounted(
     viewportDeskEm,
@@ -2572,9 +2333,6 @@ test("a reader whose runner is live is told nothing about it", async () => {
   styleless();
 });
 
-/** "hello" sent from a pane whose read says the reader's runner is live, to a
- * door that refuses `door`'s every post for no runner: the open where the
- * reader has no thread, or the message where they have one. */
 async function sentRefusedNoRunner(
   door: "/threads" | "/messages",
 ): Promise<void> {
@@ -2596,7 +2354,6 @@ async function sentRefusedNoRunner(
   await helloSent();
 }
 
-/** "hello" typed into the box and sent. */
 async function helloSent(): Promise<void> {
   fireEvent.change(composerDrawn(), { target: { value: "hello" } });
   await turned(() => {
@@ -2605,8 +2362,6 @@ async function helloSent(): Promise<void> {
   await settled();
 }
 
-/** A runner withdrawn after the read refuses the send, and the box keeps the
- * message and takes it again once the reader has one. */
 test("a message the door refuses for no runner stays in the box, which still takes text", async () => {
   await sentRefusedNoRunner("/messages");
   expect(heldBox().value).toBe("hello");
@@ -2615,8 +2370,6 @@ test("a message the door refuses for no runner stays in the box, which still tak
   styleless();
 });
 
-/** A reader whose runner went since the pane read it keeps the thread they
- * hold, and the box under it says what New met. */
 test("New the door refuses for no runner closes nothing, and the box says so", async () => {
   const posts: string[] = [];
   let mine: "Live" | "Unregistered" = "Live";
@@ -2639,7 +2392,6 @@ test("New the door refuses for no runner closes nothing, and the box says so", a
   styleless();
 });
 
-/** Reads the session placement again, as its poll would. */
 async function placementReread(client: QueryClient): Promise<void> {
   await turned(() => {
     void client.invalidateQueries({
@@ -2649,8 +2401,6 @@ async function placementReread(client: QueryClient): Promise<void> {
   await settled();
 }
 
-/** What a case moves under the pane: the route the placement answers, or a
- * failed read where none, and the post the grant refuses, if any. */
 interface PaneMoving {
   thread: "Pool" | "InCluster" | undefined;
   refusing: "/threads" | "/messages" | undefined;
@@ -2676,9 +2426,6 @@ function movingServed(moving: PaneMoving, served: typeof fetch): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
-/** A route moved to hosted under the reader refuses the send for the grant,
- * which every screen then reads as withheld, and the box holds the message
- * until the route is read as runners again. */
 test("a message the hosted grant refuses where the read said runners is held until runners are read again", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -2711,8 +2458,6 @@ test("a message the hosted grant refuses where the read said runners is held unt
   styleless();
 });
 
-/** The open refused for the grant is newer than the read that said runners,
- * so the box holds the message rather than taking it back at once. */
 test("a first message the hosted grant refuses where the read said runners stays held", async () => {
   const moving: PaneMoving = { thread: "Pool", refusing: "/threads" };
   await mounted(
@@ -2729,8 +2474,6 @@ test("a first message the hosted grant refuses where the read said runners stays
   styleless();
 });
 
-/** A refusal is newer than the read it met, and a read that fails after it
- * says nothing newer, so the box holds until a read answers runners. */
 test.each([
   ["a message", "/messages", true],
   ["a first message", "/threads", false],
@@ -2760,15 +2503,12 @@ test.each([
   },
 );
 
-/** The reader's own thread where `held`, and none otherwise. */
 function ownThread(held: boolean): readonly unknown[] {
   return held
     ? [threadEntry({ session: openedSession, owner: "geoff", mine: true })]
     : [];
 }
 
-/** A pane over `moving` for a reader the grant is read as not given, with
- * their own thread where `held`, and "hello" typed into its box. */
 async function typedUnhosted(
   held: boolean,
   moving: PaneMoving,
@@ -2785,8 +2525,6 @@ async function typedUnhosted(
   return client;
 }
 
-/** A poll is asked on a clock, so one that fails says nothing of the route:
- * a reader on runners without the grant keeps the box and what is in it. */
 test.each([
   ["with a thread", true],
   ["before a thread", false],
@@ -2804,8 +2542,6 @@ test.each([
   },
 );
 
-/** A route moved to hosted under a reader without the grant holds what they
- * typed, read-only, whether or not they have a thread yet. */
 test.each([
   ["with a thread", true],
   ["before a thread", false],
@@ -2825,8 +2561,6 @@ test.each([
   },
 );
 
-/** A poll that lands while a press is out is older than the refusal the press
- * meets, so a re-read that fails after it does not clear that refusal. */
 test.each([
   ["a message", "/messages", true],
   ["a first message", "/threads", false],
@@ -2868,8 +2602,6 @@ test.each([
   },
 );
 
-/** The re-read a refusal asks is after it, so where that read says runners
- * the box takes the message back at once. */
 test.each([
   ["a message", "/messages", true],
   ["a first message", "/threads", false],
@@ -2888,8 +2620,6 @@ test.each([
   },
 );
 
-/** The open's refusal is the newest word on the grant, wherever its read
- * stands. */
 test("a first message the hosted grant refuses has every screen read the grant as withheld", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -2903,8 +2633,6 @@ test("a first message the hosted grant refuses has every screen read the grant a
   styleless();
 });
 
-/** New's refusal is newer than every read, so while the reads fail the pane
- * says the grant it met, with or without a thread drawn. */
 test.each([
   ["with a thread", true],
   ["before a thread", false],
@@ -2931,8 +2659,6 @@ test.each([
   },
 );
 
-/** A New that opens is newer than the refusal an earlier one met, so the pane
- * stops saying the grant even while the reads still fail. */
 test("New that opens after one refused for the grant drops what that one met", async () => {
   const moving: PaneMoving = { thread: "Pool", refusing: "/threads" };
   await mounted(
@@ -2948,8 +2674,6 @@ test("New that opens after one refused for the grant drops what that one met", a
   styleless();
 });
 
-/** A box emptied again holds nothing, so the pane says the grant where the
- * box would be, as it does before typing. */
 test("a route read as hosted under an emptied box draws the grant in its place", async () => {
   const moving: PaneMoving = { thread: "Pool", refusing: undefined };
   const client = await typedUnhosted(false, moving);
@@ -2963,8 +2687,6 @@ test("a route read as hosted under an emptied box draws the grant in its place",
   styleless();
 });
 
-/** New refused for the grant is newer than the read that said runners, so the
- * placement is read again rather than at the next poll. */
 test("New the hosted grant refuses where the read said runners reads the placement again", async () => {
   let thread: "Pool" | "InCluster" = "Pool";
   const served = heldThreadServed([], () =>
@@ -2988,7 +2710,6 @@ test("New the hosted grant refuses where the read said runners reads the placeme
   styleless();
 });
 
-/** The word under the last answer of the conversation. */
 function lastWord(): string | undefined {
   return Array.from(
     conversationRegion().querySelectorAll(".conversation-meta p [data-word]"),
@@ -2996,16 +2717,11 @@ function lastWord(): string | undefined {
   ).at(-1);
 }
 
-/** The word a waiting turn says once the wait has outlasted a glance. The
- * clock is driven so the case does not wait it out. */
 async function waitedWord(): Promise<string | undefined> {
   await act(() => vi.advanceTimersByTimeAsync(conversationWaitWordAfterMs));
   return lastWord();
 }
 
-/** The reader's own queued turn on runners their runner cannot take now says
- * it is waiting rather than queued, and says so at once; a turn that is only
- * queued says so once that has lasted. The train runs in its answer's place. */
 test.each([
   ["Offline", "Pool", "Waiting", "Waiting"],
   ["Unregistered", "Pool", "Waiting", "Waiting"],
@@ -3028,8 +2744,6 @@ test.each([
   },
 );
 
-/** No read says how another member's runner stands, so their queued turn is
- * queued whatever the reader's own runner is doing. */
 test("another member's queued turn reads Queued whatever the reader's runner", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await mounted(
@@ -3066,8 +2780,6 @@ test("another member's queued turn reads Queued whatever the reader's runner", a
   styleless();
 });
 
-/** The first press opens the thread, and an open refused for no runner keeps
- * the message in a box that still takes text. */
 test("a first message whose open the door refuses for no runner stays in the box, which says so", async () => {
   await sentRefusedNoRunner("/threads");
   expect(heldBox().value).toBe("hello");
@@ -3077,8 +2789,6 @@ test("a first message whose open the door refuses for no runner stays in the box
   styleless();
 });
 
-/** The refusal answered the message as it was, so a corrected one is a press
- * of its own and the word goes with the text it was about. */
 test("editing a message the door refused for no runner takes the refusal away", async () => {
   await sentRefusedNoRunner("/messages");
   expect(within(conversationRegion()).getByText("No chat host")).toBeTruthy();
@@ -3089,11 +2799,6 @@ test("editing a message the door refused for no runner takes the refusal away", 
   styleless();
 });
 
-/** An open the door took says the grant only where the route was read as
- * hosted: on runners, or before the route is read, it asked none, so a refusal
- * learnt before it still stands once the route is read as hosted. The grant's
- * own read is still in flight here, so what the doors said is all the pane
- * knows. */
 test.each([
   ["on runners", "Pool"],
   ["before the route is read", undefined],
@@ -3150,12 +2855,6 @@ test("a page that hands the shell no details gets no toggle", async () => {
   styleless();
 });
 
-/** A page's own middle row pins a composer to its foot with `flex-1` and
- * gives up the wrapper's reading measure and padding to its own scroller —
- * both only when the page marks a region `data-fills-page`, so a plain listing
- * keeps its own height and inset, and so does a page whose disclosures are
- * regions of their own. jsdom draws no boxes; this reads the declaration, not
- * the effect. */
 test("the page column only stretches its wrapper for a page that fills it", async () => {
   pageDrawn = () => <p>page</p>;
   await mounted(viewportDeskEm);
@@ -3183,8 +2882,6 @@ test("the details are a container, so a sheet in them lays out at the aside's wi
   styleless();
 });
 
-/** What decides is the column the pane leaves the pages, so a viewport under
- * the desk width with the column wide enough still opens them beside it. */
 test("where the pages' column holds the details beside the page they open there", async () => {
   pageDrawn = () => (
     <>
@@ -3227,8 +2924,6 @@ test("where the pages' column cannot hold them the details take the middle from 
   styleless();
 });
 
-/** The details open first once, where the column first holds them; after that
- * they are the reader's, whatever the edge does to the column. */
 test("details the reader closed stay closed through a drag that narrows the column and widens it again", async () => {
   pageDrawn = () => (
     <>
@@ -3256,8 +2951,6 @@ const heldOwn = threadEntry({
   title: "held",
 });
 
-/** What the frame offers a reader to change: the pane's New, what its menu
- * offers to do to a held thread, and the box. */
 async function offeredToChange(): Promise<Record<string, boolean>> {
   const named = (role: string, name: string): boolean =>
     screen.queryByRole(role, { name }) !== null;
@@ -3348,8 +3041,6 @@ test.each(abilitiesUnrefusing)(
   },
 );
 
-/** One line where the box would be: a reader who could not send with the
- * grant is not told about the grant. */
 test("View only stands in place of the hosted grant's line, not beside it", async () => {
   await mounted(
     viewportDeskEm,

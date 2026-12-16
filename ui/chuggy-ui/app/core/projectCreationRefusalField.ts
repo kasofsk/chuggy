@@ -1,12 +1,3 @@
-/**
- * Which of the form's fields a refused creation is about, so the refusal is
- * drawn under that field: the workspace for a workspace taken, reserved,
- * misnamed or not the reader's to make, the project's address for one that
- * exists or is misnamed, and its name for one the wire refuses. A refusal
- * about none, or a creation that was never answered, names no field and is
- * drawn beside the submit.
- */
-
 import type { ApiFailure } from "./apiRequest.ts";
 import type { ProjectCreationForm } from "./projectCreation.ts";
 

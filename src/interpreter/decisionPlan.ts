@@ -1,23 +1,3 @@
-/**
- * Every durable consequence of one pure decision, derived from the event it
- * journals, the obligations it owes and the two `TicketGraph`s it stands
- * between.
- *
- * AN OPEN ACTION ADMITS THE ANSWERS THE ACTOR WILL ACCEPT, not a part of them.
- * `decide` refuses a resume only at a ticket parked at no wall, and every wall
- * the machine parks a ticket at has a resume. A raise is on a parked ticket,
- * so the resume and the revoke (refused only outside the phases a revocation
- * is allowed in) are both accepted at it, and offering fewer would hand a
- * person a shorter list than the actor accepts.
- *
- * THE SET IS DECIDED AT THE RAISE, AND THAT IS ENOUGH BECAUSE NOTHING A
- * PARKED TICKET ADMITS CAN MOVE WHILE IT IS PARKED. Both answers are enabled
- * on the phase, and the only steps that leave it are the two this action
- * offers. So a set that is right when the action opens stays right for as long
- * as there is anyone to serve it to, which is why `nativeActionAdmits` reading
- * the stored row back is sound.
- */
-
 import type { Entry, Replayed } from "../actor/journal.ts";
 import { runningStageIndex } from "../domain/deciders.ts";
 import { eventTicket } from "../domain/evolve.ts";
@@ -49,10 +29,6 @@ import {
   type TicketSourceRecord,
 } from "./projectDecision.ts";
 
-/**
- * A durable row's name: the decision's sequence, the index of the obligation
- * the row answers, and that obligation's kind. Nothing parses one back.
- */
 function identity(
   entry: Entry,
   index: number,
@@ -61,11 +37,6 @@ function identity(
   return `${String(entry.seq)}:${String(index)}:${kind}`;
 }
 
-/**
- * The obligations of one kind a decision owes, each at its index in the
- * decision's list. A decision concerns the one ticket its event names, so an
- * obligation naming another is a decision contradicting itself.
- */
 function obligationsOf<Kind extends Obligation["type"]>(
   entry: Entry,
   obligations: readonly Obligation[],
@@ -94,12 +65,6 @@ function obligationsOf<Kind extends Obligation["type"]>(
   });
 }
 
-/**
- * The slots the ticket's newest spawn claimed, and the position each of them
- * is numbered at. A work cycle claims one; an evaluation run claims the whole
- * roster of the stage it is running, whether or not every evaluator in it was
- * asked, which is what the ledger's `slotsClaimed` counts.
- */
 function liveSlotRoster(ticket: Ticket): readonly number[] {
   const state = ticket.state;
   if (typeof state === "string" || state.type !== "Evaluation") return [0];
@@ -110,19 +75,6 @@ function liveSlotRoster(ticket: Ticket): readonly number[] {
   return stage.evaluators.map((entry) => entry.key);
 }
 
-/**
- * THE WIRE'S NAME FOR EACH TASK, MINTED HERE AND NOWHERE ELSE, beside the
- * identity the machine knows it by: a spawn's numbers continue the ticket's
- * spawn count and a task takes the position its evaluator holds in the stage
- * its run is running, so what a ticket hands out is injective and ascending
- * over its whole history and a cancellation naming part of a run names it by
- * the numbers its spawn minted. THE BASE MOVES BY THE WHOLE ROSTER AND NOT BY
- * WHAT WAS ASKED, because a resume re-asks only the evaluators a wall stopped
- * and claims the roster again — numbering by the tasks dispatched would
- * restart the second generation inside the first's numbers and re-mint one,
- * which `execution_names_one_logical_task` absorbs as a silent no-op insert
- * under `ON CONFLICT`.
- */
 function requestTasks(
   at: Replayed,
   ticket: TicketId,
@@ -141,24 +93,11 @@ function requestTasks(
   });
 }
 
-/**
- * The events that send a ticket back to work over a candidate that has not
- * changed, an evaluation abandoned because its stack stopped standing. The
- * cycle's source is the work that evaluation accepted, so its spawn re-checks
- * that commit rather than redoing it.
- */
 const executionRequestRecheckEvents: readonly Entry["event"]["type"][] = [
   "TicketEvaluationInvalidated",
   "TicketEvaluationFailureInvalidated",
 ];
 
-/**
- * The bundle a spawn pins, carrying the evidence of the finalization that
- * caused it where one did. A bundle built from evidence pins no source of its
- * own, because the evidence carries the failed attempt's whole bundle forward
- * and names the commit its work starts from, and a second one under that kind
- * leaves a worker two answers to what its work is based on.
- */
 function executionRequestBundle(
   input: DecisionInput,
   entry: Entry,
@@ -204,12 +143,6 @@ function executionRequestBundle(
   };
 }
 
-/**
- * A decision's `ExecuteTask`s as the one request they run as: one bundle, one
- * capacity account, one configuration pin, numbered at the index of the first.
- * The request's kind is the scheduler's own word for which phase the tasks
- * run in, read off the identities they carry.
- */
 function executeRequest(
   input: DecisionInput,
   entry: Entry,
@@ -239,11 +172,6 @@ function executeRequest(
   ];
 }
 
-/**
- * A decision's `CancelTask`s as the one request that retires them, numbered
- * off the ticket as it stood before the decision, which is the spawn that
- * minted them. A cancellation authorizes no work and pins no bundle.
- */
 function cancelRequest(
   entry: Entry,
   obligations: readonly Obligation[],
@@ -269,7 +197,6 @@ function cancelRequest(
   ];
 }
 
-/** A decision's `FinalizeTicket`, as the request the finalizer claims. */
 function finalizationRequests(
   entry: Entry,
   obligations: readonly Obligation[],
@@ -296,11 +223,6 @@ function finalizationRequests(
   );
 }
 
-/**
- * The desk a decision opens, which no obligation names: a ticket the decision
- * moved into `Escalated` is asked of a person, and one decision escalates at
- * most the one ticket it is about.
- */
 function nativeActions(
   entry: Entry,
   pre: TicketGraph,
@@ -328,12 +250,6 @@ function nativeActions(
   ];
 }
 
-/**
- * The commit a failed finalization's rework starts from: the attempt's target,
- * except where a merge queue's failed checks are re-checked, whose head
- * already contains that target, so the base the queue failed it on is what
- * the re-check brings in.
- */
 function inputBundleEvidenceTarget(
   evidence: NonNullable<ExecutionRequestBundle["evidence"]>,
 ): string {
@@ -349,13 +265,6 @@ function inputBundleEvidenceTarget(
   return evidence.proposalBase;
 }
 
-/**
- * What a failed finalization's evidence pins: the identities it named, the
- * commit the rework starts from, where the change starts again — the base the
- * proposal failed on where the attempt recorded one, since the rework is told
- * to bring it in, and the target's commit otherwise — and the accepted commit
- * a re-check, a re-stack or a queue's failed checks report again.
- */
 function inputBundleEvidenceReferences(
   evidence: NonNullable<ExecutionRequestBundle["evidence"]>,
 ): readonly InputBundleReference[] {
@@ -391,7 +300,6 @@ function inputBundleEvidenceReferences(
   ];
 }
 
-/** What a spawn's own source pins: its repository and commit, and whatever of the change and the work its observation knew. */
 function inputBundleSourceReferences(
   source: NonNullable<ExecutionRequestBundle["source"]>,
 ): readonly InputBundleReference[] {
@@ -435,7 +343,6 @@ function inputBundleSourceReferences(
   ];
 }
 
-/** What a dispatch pins of its ticket's dependencies: each accepted result, and the commits found in the dispatched history or not. */
 function inputBundleDependencyReferences(
   dependencies: DependencyPins,
 ): readonly InputBundleReference[] {
@@ -455,13 +362,6 @@ function inputBundleDependencyReferences(
   ];
 }
 
-/**
- * The references one spawn's bundle pins, in the order a holder reads them and
- * with no reference declared twice. A failed finalization contributes the exact
- * immutable identities its evidence named, so a worker forms its reconciliation
- * objective from the bundle rather than from whatever a ref holds now, and
- * where the change starts again, since its rework holds none of the change.
- */
 export function inputBundleReferencesOf(
   configuration: ConfigurationPin,
   bundle: ExecutionRequestBundle,
@@ -502,24 +402,11 @@ export function inputBundleReferencesOf(
   return references;
 }
 
-/**
- * The phases this plan withdraws an open native action for: `Escalated`'s desk
- * task, one open row per ticket, which a ticket leaving the phase must take with
- * it or the next cannot open, and `Finalization`, where none stands but a stored
- * journal derives the withdrawal it always did. An evaluation approval stands in
- * `Evaluation` and the trigger
- * `ticket_leaving_evaluation_closes_its_approvals` withdraws it in the database.
- */
 const materializationActionablePhases: readonly Phase[] = [
   "Escalated",
   "Finalization",
 ];
 
-/**
- * The tickets whose open action this decision leaves standing on a question
- * nobody is being asked any more. An answer withdraws nothing, because the
- * resolution it carries is the same row's own fence.
- */
 function materializationWithdrawals(
   input: DecisionInput,
   entry: Entry,
@@ -538,36 +425,20 @@ function materializationWithdrawals(
     : [];
 }
 
-/**
- * What a decision's spawns run against: the source the requests are built from,
- * and the row a dispatch's own observation adds to the ticket's sources. Only a
- * dispatch carries the second, every other spawn running at a source some
- * earlier decision already wrote down.
- */
 export interface SpawnSources {
   readonly source?: ExecutionSourceObservation;
   readonly pinned?: TicketSourceRecord;
-  /** Set where the spawn's evaluation waits for a stack the finalizer has yet to prepare. */
   readonly stackPending?: true;
-  /** The ticket's own brief images, read at the same gather and carried onto every spawn's bundle alike. */
   readonly images?: readonly BriefImageReference[];
-  /** What a dispatch pins of its ticket's dependencies, which only a dispatch carries. */
   readonly dependencies?: DependencyPins;
 }
 
-/** The event arms a finalizer's result is journalled at, each of which fulfils the request it answered. */
 const finalizationAnsweredEvents: readonly Entry["event"]["type"][] = [
   "TicketFinalizationSucceeded",
   "TicketFinalizationNeedsWork",
   "TicketFinalizationUnavailable",
 ];
 
-/**
- * Derives the durable consequences of one decision from the event it
- * journals, the obligations it owes and the two replayed states, graphs and
- * ledgers, it stands between. The database derives one more: a trigger
- * withdraws a ticket's evaluation approvals when it leaves `Evaluation`.
- */
 export function materializationOf(
   input: DecisionInput,
   pre: Replayed,

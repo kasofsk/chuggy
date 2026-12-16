@@ -1,21 +1,3 @@
-/**
- * Every command `mcp` and `runner` run on a machine, stood in for by one
- * script: the package manager, the runner package, Claude Code, the service
- * manager, the login manager, a container engine, git, and the commands that
- * would ask for a password.
- *
- * It is run as whichever of them a wrapper names, writes down the words it
- * was run with, what it was given to read and whether it leads a session of
- * its own, and then answers as the real one was found to: the runner
- * package's own lines, the files it writes under the home it is run in, the
- * servers Claude Code names in the configuration under that home, chuggy's
- * plugin in Claude Code installed and on, and a
- * registration, with `--personal` the person's own runner's or with `--chat`
- * their chat host's, redeemed at the site it is pointed to. It answers from what a
- * case told the machine, and keeps what it changed beside the home. Nothing
- * here reaches anything of the machine it runs on.
- */
-
 import {
   appendFileSync,
   existsSync,
@@ -55,7 +37,6 @@ const config = set.startsWith("/") ? set : join(home, ".config");
 const settings = join(config, "chuggy-linux", "runner.json");
 const login = join(config, "chuggy-linux", "claude", "token");
 
-/** Whether this process was started in a session of its own, which is one with no terminal to ask anyone anything on. */
 function leads(): boolean {
   const stat = readFileSync("/proc/self/stat", "utf8");
   const session = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[3];
@@ -78,13 +59,11 @@ function said(exit: number, out = "", aside = ""): number {
   return exit;
 }
 
-/** A word as a program that wraps what it prints says it back: in two halves. */
 function halved(word: string): string {
   const cut = Math.floor(word.length / 2);
   return `${word.slice(0, cut)} ${word.slice(cut)}`;
 }
 
-/** What a case has this act fail with, or nothing where it is to do what the real one does. */
 function failing(act: MachineAct): number | undefined {
   const failure = knobs.fails[act];
   if (failure === undefined) return undefined;
@@ -121,7 +100,6 @@ function npm(): number {
   return said(0, "\nadded 12 packages in 3s\n");
 }
 
-/** The person's Claude Code configuration, where Claude Code keeps it. */
 const claudeConfig = join(
   process.env["CLAUDE_CONFIG_DIR"] ?? home,
   ".claude.json",
@@ -133,7 +111,6 @@ interface ClaudeConfig {
   >;
 }
 
-/** `claude mcp add|remove --scope local`, as Claude Code does them for the folder it is run in: a server named there, a name already there refused, and one removed only where it is there; and `claude plugin list --json`, which has chuggy's plugin installed and on. */
 function claude(): number {
   if (argv.join(" ") === "plugin list --json")
     return said(
@@ -188,7 +165,6 @@ function unitOf(file: string): string {
 const units = join(config, "systemd", "user");
 const requestMsMax = 10_000;
 
-/** The file the package keeps a registration's credentials in: the person's own runner's named for the workspace and the member, and their chat host's likewise with `.chat.host`. */
 function fileOf(held: {
   readonly kind?: string;
   readonly tenant: string;
@@ -200,7 +176,6 @@ function fileOf(held: {
   return join(config, "chuggy", "pools", name);
 }
 
-/** Whether the package this was run from knows `--chat`, which its manifest says by its version. */
 function takesChat(): boolean {
   const prefix = dirname(dirname(process.env[machineRunAs] ?? ""));
   const manifest = join(
@@ -215,7 +190,6 @@ function takesChat(): boolean {
   return Number(version?.[1] ?? 0) > 0 || Number(version?.[2] ?? 0) >= 35;
 }
 
-/** A registration, with `--personal` the person's own runner's or with `--chat` their chat host's: the token redeemed at the site it names, where a member's runner's is, and the credentials kept in the file the package names for them. A bare `register` sends nothing and is refused as an unknown token is. */
 async function register(): Promise<number> {
   const personal = argv[1] === "--personal";
   const chat = argv.at(-1) === "--chat";
@@ -288,7 +262,6 @@ function doctor(file: string): number {
     : said(knobs.doctor.exit, `${ok[0] ?? ""}\n`, knobs.doctor.aside);
 }
 
-/** The service of a file, run by this copy of the package, written over a unit of its name that serves the same file; one that serves another, or whose `ExecStart` cannot be read back, is refused. */
 function service(file: string): number {
   const unit = unitOf(file);
   const path = join(units, unit);
@@ -338,7 +311,6 @@ function kept(change: (state: MachineState) => MachineState): void {
   );
 }
 
-/** A unit brought up, which stays up or not as the case says. */
 function up(unit: string, enable: boolean): number {
   if (!existsSync(join(units, unit)))
     return said(1, "", `Failed: Unit file ${unit} does not exist.\n`);
@@ -362,7 +334,6 @@ function unitSaid(unit: string, asks: "enabled" | "active"): number {
   return said(is === true ? 0 : 3, is === true ? "active\n" : "inactive\n");
 }
 
-/** How systemd shows a unit's state, its main process and the status that last exited with, where the case has none exit. */
 function unitShown(unit: string): number {
   const is = held<MachineState>(machineFiles.state).units[unit]?.active;
   return said(
@@ -416,7 +387,6 @@ function loginctl(): number {
   return said(0);
 }
 
-/** What `info` prints of an engine that answers, which runs no container: docker's memory at the top, podman's under its host. */
 function engineInfo(): string {
   const info =
     name === "podman"

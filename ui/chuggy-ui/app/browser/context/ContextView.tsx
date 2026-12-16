@@ -1,12 +1,3 @@
-/**
- * The Context view: what an agent's model held, drawn the same for a run's tab
- * and a session's panel from the shapes `app/core` derives for either.
- *
- * A run's is the full form — its window, its growth per call with tiles, its
- * inputs and its heaviest results. A session's is the compact form beside a
- * conversation: its window, its growth per turn, and its inputs.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";

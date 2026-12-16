@@ -1,18 +1,3 @@
-/**
- * The metrics plane's ticket families against a real server, read as the
- * plane's own role: every journal entry counted by its event and the stage its
- * report names, a landed ticket's lead and run times, its reworks, its time in
- * each phase and its work cycles, every ended work and evaluation cycle, an
- * ended ticket's settled cost, each ended escalation by who ended it, each
- * claimed attempt's wait, and the tickets where they stand, each under the
- * member who first wrote the ticket's draft and the repository its brief names.
- *
- * THE ROWS ARE WRITTEN DIRECTLY, AS THE OWNER, WITH REFERENTIAL CHECKS AND
- * TRIGGERS SET ASIDE FOR THE SEEDING TRANSACTION, as the plane's other suite
- * writes them. An entry carries its event's arm and the parts of its value
- * the plane reads, in the shape the model's types give them.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -40,7 +25,6 @@ const alice = oidcPrincipal(issuer, "alice-id");
 const bob = oidcPrincipal(issuer, "bob-id");
 const dana = oidcPrincipal(issuer, "dana-id");
 
-/** A catalog whose plan lints, then judges. */
 const plan = {
   version: 2,
   image: "worker:v2",
@@ -83,20 +67,15 @@ const two: TicketsPartition = {
   revision: "revision-authored",
 };
 
-/** The repositories project one's first two tickets' released briefs name; its third's names none, and project two's tickets have no brief. */
 const webRepository = "https://github.com/tickets/web.git";
 const docsRepository = "https://github.com/tickets/docs.git";
-/** The repository project one's first ticket's draft was revised to name after its release, and that it never ran in. */
 const revisedRepository = "https://github.com/tickets/revised.git";
 
-/** Seconds since the epoch at the start of the first of January, when every dated entry is committed from. */
 const baseSecs = 1_767_225_600;
 
-/** When an entry was committed: that many seconds past the base, or that many before the scrape. */
 type TicketsAt =
   { readonly past: number } | { readonly beforeScrapeSecs: number };
 
-/** One entry: its partition, ticket, event, what caused it, and when. */
 interface TicketsEntry {
   readonly partition: TicketsPartition;
   readonly ticket: number;
@@ -105,7 +84,6 @@ interface TicketsEntry {
   readonly operation?: string;
 }
 
-/** An evaluation task of `ticket` at a 1-based `stage`, as a report names it. */
 function ticketsEvaluationTask(ticket: number, stage: number) {
   return {
     type: "EvaluationTask",
@@ -113,7 +91,6 @@ function ticketsEvaluationTask(ticket: number, stage: number) {
   };
 }
 
-/** A report-carrying evaluation event of `type` at `stage`, its report a result. */
 function ticketsEvaluated(type: string, ticket: number, stage: number) {
   return {
     type,
@@ -138,7 +115,6 @@ function ticketsEvaluated(type: string, ticket: number, stage: number) {
   };
 }
 
-/** An event whose value is its ticket alone, or whose value names it. */
 function ticketsEvent(type: string, ticket: number) {
   switch (type) {
     case "TicketCreated":
@@ -151,7 +127,6 @@ function ticketsEvent(type: string, ticket: number) {
   }
 }
 
-/** The first ticket of project one: sent back by lint, failed and resumed by the scheduler, escalated by judge and resumed by a member, sent back by landing, landed. */
 const landedEntries: readonly TicketsEntry[] = [
   ["TicketCreated", 0],
   ["TicketDispatched", 60],
@@ -180,7 +155,6 @@ const landedEntries: readonly TicketsEntry[] = [
   ...(operation === undefined ? {} : { operation: operation as string }),
 }));
 
-/** The rest: project one's ticket still escalated and its ticket whose creator owns no execution, project two's revoked tickets, one revoked moments before the scrape, and its ticket landed without escalating. */
 const otherEntries: readonly TicketsEntry[] = [
   {
     partition: one,
@@ -312,7 +286,6 @@ type TicketsQuery = (
   values?: readonly unknown[],
 ) => Promise<unknown>;
 
-/** Every entry, in the order they were committed, each partition's sequence counting from one. */
 async function ticketsJournalled(query: TicketsQuery): Promise<void> {
   const nowSecs = Date.now() / 1_000;
   const atSecs = (at: TicketsAt) =>
@@ -343,7 +316,6 @@ async function ticketsJournalled(query: TicketsQuery): Promise<void> {
   }
 }
 
-/** One execution of `ticket`'s `task` and its one attempt, ended `endedSecs` past the base and costing `costMicros`, claimed as it ended after waiting `waitSecs` or claimed by nothing. */
 async function ticketsRun(
   query: TicketsQuery,
   partition: TicketsPartition,
@@ -387,12 +359,6 @@ async function ticketsRun(
   );
 }
 
-/**
- * Project one's released briefs: its first two tickets each in a repository of
- * their own, its third in none. The first's draft has since been revised to
- * name another, which no update followed, so the brief it runs still names its
- * own.
- */
 async function ticketsBriefed(query: TicketsQuery): Promise<void> {
   for (const [ticket, repository] of [
     [1, webRepository],
@@ -477,7 +443,6 @@ async function ticketsSeeded(query: TicketsQuery): Promise<void> {
   );
 }
 
-/** Every sample line of the page the plane serves, in the format `accept` asks for. */
 async function ticketsSamples(accept?: string): Promise<readonly string[]> {
   const app = createMetricsPlaneApp({
     scrape: metricsPlane(postgresMetricsPlaneReads(plane, 10_000), {
@@ -501,7 +466,6 @@ async function ticketsSamples(accept?: string): Promise<readonly string[]> {
   }
 }
 
-/** The sample lines of the family `name`, sorted. */
 async function ticketsFamily(name: string): Promise<readonly string[]> {
   return (await ticketsSamples())
     .filter((line) =>
@@ -510,7 +474,6 @@ async function ticketsFamily(name: string): Promise<readonly string[]> {
     .toSorted();
 }
 
-/** A histogram's lines under `labels`: the cumulative count at or below each of `bounds`, then its sum and count. */
 function ticketsHistogram(
   name: string,
   labels: string,

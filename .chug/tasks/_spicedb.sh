@@ -1,50 +1,11 @@
-# A SpiceDB for a gate to run against: the `spicedb` on PATH, started for the
-# run as `serve-testing` and stopped by `spicedb_release`.
-#
-# Contract for a sourcing gate (source as "$here/_spicedb.sh" via a $here
-# resolved from $0 before any cd, as `_postgres.sh` prescribes; the sourcing
-# gate sets its own shell options):
-#   call      spicedb_acquire <message prefix>
-#   provides  $spicedb_endpoint           the gRPC endpoint that writes
-#             $spicedb_readonly_endpoint  the read-only gRPC endpoint
-#             $spicedb_subject            what the verdict line should name
-#             spicedb_release             for the caller's EXIT trap, set
-#                                         before the call
-#   exits     2 through the caller's shell when no server can be had
-#   claims    its working names — $spicedb_port, $spicedb_readonly_port,
-#             $spicedb_ready_secs, $spicedb_log_lines, $spicedb_prefix,
-#             $spicedb_binary, $spicedb_version, $spicedb_pinned,
-#             $spicedb_port_asked, $spicedb_waited, $spicedb_exit,
-#             $spicedb_pid, $spicedb_log — in the sourcing gate's namespace
-#
-# `serve-testing` holds everything in memory and keeps a datastore per token,
-# so a suite under a token of its own sees nothing another wrote.
-#
-# BOTH ENDPOINTS ARE BOUND TO LOOPBACK, because `serve-testing` binds every
-# interface unless told otherwise, and each has a port of its own below the
-# range the kernel hands to outgoing connections, for the reason `_keto.sh`
-# gives. It is started in an environment holding nothing, since SpiceDB reads
-# a flag from a `SPICEDB_` variable as readily as from its command line.
-#
-# A PORT SOMETHING ALREADY ANSWERS ON IS A COULD-NOT-RUN, SAID BEFORE THE
-# START, because the wait would be answered by whoever holds it. A port
-# SpiceDB cannot bind ends the process, and the wait reports its exit.
-#
-# Env:
-#   CHUG_SPICEDB_PORT          the port of the writing endpoint
-#   CHUG_SPICEDB_READONLY_PORT the port of the read-only endpoint
-#   CHUG_SPICEDB_READY_SECS    how long to wait for both to answer
-
 spicedb_port="${CHUG_SPICEDB_PORT:-25051}"
 spicedb_readonly_port="${CHUG_SPICEDB_READONLY_PORT:-25052}"
 spicedb_ready_secs="${CHUG_SPICEDB_READY_SECS:-30}"
-# How much of what the process said is printed when it never answers.
 spicedb_log_lines=5
 spicedb_pid=""
 spicedb_log=""
 
-# Whether something accepts a connection on a loopback port.
-spicedb_answers() { # <port>
+spicedb_answers() {
 	node -e '
 const socket = require("node:net").connect(Number(process.argv[1]), "127.0.0.1");
 socket.setTimeout(2000, () => process.exit(1));
@@ -53,9 +14,7 @@ socket.on("error", () => process.exit(1));
 ' "$1" 2>/dev/null
 }
 
-# Stops the process this run started and removes its log; told `said`, prints
-# the end of that log first, which is complete only once the process is gone.
-spicedb_release() { # [said]
+spicedb_release() {
 	[ -n "$spicedb_pid" ] || return 0
 	kill "$spicedb_pid" 2>/dev/null || true
 	wait "$spicedb_pid" 2>/dev/null || true
@@ -67,13 +26,13 @@ spicedb_release() { # [said]
 	spicedb_pid=""
 }
 
-spicedb_fail() { # <reason>
+spicedb_fail() {
 	echo "$spicedb_prefix: LINTER ERROR — $1"
 	spicedb_release said
 	exit 2
 }
 
-spicedb_acquire() { # <message prefix>
+spicedb_acquire() {
 	spicedb_prefix="$1"
 
 	if ! command -v node >/dev/null 2>&1; then

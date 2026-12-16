@@ -1,10 +1,3 @@
-/**
- * What the finalizer prepares for a Stacked ticket's accepted work, over fakes
- * of what it reads and mints: a stack is chosen and minted, anything that keeps
- * one from being minted is a decision to evaluate unstacked with its reason,
- * and what cannot be asked about is left for the next pass.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -68,11 +61,9 @@ interface Over {
   observed?: TargetObserved;
   minted?: StackMinted;
   queueFails?: boolean;
-  /** How the brief lands its work, a push naming no reference where absent. */
   landing?: { branch: string; finalization: { mode: string; target?: string } };
 }
 
-/** The store a case reads, noting each read in `reads`. */
 function storeOf(
   over: Over,
   reads: string[],
@@ -88,7 +79,6 @@ function storeOf(
   } satisfies Pick<EvaluationStackStore, "queue" | "stackFailures">;
 }
 
-/** The ports over a queue, a brief policy and a mint, each recording that it was asked. */
 function caseOf(over: Over = {}): Case {
   const mints: StackMinting[] = [];
   const reads: string[] = [];

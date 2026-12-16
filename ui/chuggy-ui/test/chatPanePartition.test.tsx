@@ -1,12 +1,3 @@
-/**
- * The pane's first composer across a project switch: a thread one project's
- * press opened, and the text that press kept, stay in that project, so a press
- * in the next one opens a thread of its own, a first message still waited
- * on there keeps no thread of the next one off the screen, and one answered
- * after the switch draws nothing of its thread in the next. What New met in
- * one project's door is not said in the next.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -49,9 +40,6 @@ const other: PartitionIdentity = { tenant: "acme", project: "borealis" };
 
 const otherHeld = "thread-borealis";
 
-/** Each project's open answers a thread named for that project, and the
- * listing of the first holds none, and of the other `listed`. Every path
- * anything but a send asked for is kept in `asked`. */
 function doorsStubbed(listed: readonly string[] = []): StageDoors & {
   readonly opens: string[];
   readonly asked: string[];
@@ -174,8 +162,6 @@ test("a first message answered after a project switch reads nothing of its threa
   expect(stageBox().value).toBe("");
 });
 
-/** Two threads of the reader's own in each project, the first having moved
- * last, each read as idle. */
 function picksStubbed(): void {
   const doors: StageDoors = { batches: [[]], sends: [], stops: [] };
   const sessions = (borealis: boolean): readonly string[] =>
@@ -204,7 +190,6 @@ function picksStubbed(): void {
   );
 }
 
-/** The thread titled `title` picked out of the history. */
 async function pickedOutOfHistory(title: string): Promise<void> {
   await chatPaneHistoryChosen(new RegExp(`^${title},`, "u"));
 }

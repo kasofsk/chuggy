@@ -1,11 +1,3 @@
-/**
- * Whether a project's work has a runner to go to, over every answer its reads
- * can give: hosted work and work not known to be the reader's are clear, the
- * reader's own work has no runner only where their personal runners serve the
- * project none, a read that settles the question alone is not waited on, and a
- * read that failed decides nothing.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -51,8 +43,6 @@ test("the reader's own work is clear on a personal runner of theirs that serves 
   expect(workRunner(toRunners, personal("Offline"), "Reader")).toBe("Clear");
 });
 
-/** Another member's runners are not the reader's to read, so whatever came of
- * the reader's own says nothing of that member's work. */
 test("work not known to be the reader's is clear whatever their own runners", () => {
   for (const mine of [workRunnerNoPersonal, workRunnerUnread, workRunnerFailed])
     expect(workRunner(toRunners, mine, "Unknown")).toBe("Clear");
@@ -66,7 +56,6 @@ test("hosted work waits on no runner, whatever the reader's own", () => {
     expect(workRunner(hosted, mine, "Reader")).toBe("Clear");
 });
 
-/** Evaluation's route is not work's, and a start starts work. */
 test("it is where work runs that is read, and not where evaluation does", () => {
   const hostedWork: Placement = workRunnerAnswered({
     ...executionPlacementBody("InCluster"),
@@ -106,8 +95,6 @@ const failures: readonly (readonly [string, WorkRunnerRead<never>])[] = [
   ["failed and is asked again", workRunnerRetried],
 ];
 
-/** The other half says no runner as loudly as it can in each case, so what is
- * read is that the failure alone clears it. */
 test.each(failures)(
   "a read that %s decides nothing, whichever of the two it is",
   (_failure, failed) => {

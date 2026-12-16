@@ -1,15 +1,3 @@
-/**
- * Which console page a reader is on, read off the route the router matched
- * last: the page the contract names for it, with the ticket, the repository,
- * the epic or the settings section its address carries, the words a message sent from
- * it names it by, and the address it is at, which the console moves to where
- * the reader's thread names a page.
- *
- * A PAGE THE CONTRACT WOULD REFUSE IS NO PAGE. An address naming a ticket that
- * is not a number, or a route this table does not know, answers nothing, so a
- * message sent from it goes without a page rather than being refused for one.
- */
-
 import { consolePageSchema } from "../../../../src/contract/consolePage.ts";
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type {
@@ -22,16 +10,12 @@ import { settingsGroupLabels, settingsSection } from "./settingsNav.ts";
 import type { SettingsSectionId } from "./settingsNav.ts";
 import { ticketCreationQueryOf } from "./ticketCreationQuery.ts";
 
-/** The route a router matched, as plain data: its identity, the parameters
- * its address carries, and the query it was given. */
 export interface ConsolePageMatch {
   readonly routeId: string;
   readonly params: Readonly<Record<string, unknown>>;
   readonly search: Readonly<Record<string, unknown>>;
 }
 
-/** The ticket an address segment names, read as the ticket routes read it, so
- * the page names the ticket they draw. */
 function consolePageTicketOf(match: ConsolePageMatch): number {
   return Number(match.params["ticket"]);
 }
@@ -45,13 +29,10 @@ function consolePageSettings(
   });
 }
 
-/** A new ticket, as its route reads the address: the draft it names where it
- * names one, which wins over the ticket it would otherwise duplicate. */
 function consolePageTicketNew(match: ConsolePageMatch): unknown {
   return { page: "TicketNew", ...ticketCreationQueryOf(match.search) };
 }
 
-/** The pages that name nothing on them, by where under the project each is. */
 const consolePagePlainPaths = {
   Tickets: "",
   Inbox: "inbox",
@@ -62,21 +43,15 @@ const consolePagePlainPaths = {
 
 type ConsolePagePlain = keyof typeof consolePagePlainPaths;
 
-/** Where a page the contract still names as Runners is, an address that only
- * redirects and so is no page this table reads a match as. */
 const consolePageRunnersPath = "runners";
 
-/** A settings section the contract still names as ProjectPools, which no
- * console names any more and so is the settings' own address and words. */
 type ConsolePageSettingsRetired = "ProjectPools";
 
-/** A settings section the console draws a page for. */
 type ConsolePageSettingsDrawn = Exclude<
   ConsolePageSettingsSection,
   ConsolePageSettingsRetired
 >;
 
-/** Each settings section, by where under the project its page is. */
 const consolePageSettingsPaths: Readonly<
   Record<ConsolePageSettingsDrawn, string>
 > = {
@@ -93,8 +68,6 @@ const consolePageSettingsPaths: Readonly<
   SitePermissions: "settings/site/permissions",
 };
 
-/** The ticket page and each of its tabs, by where under the ticket each is:
- * every one is the ticket's page. */
 const consolePageTicketTabs = [
   "",
   "/",
@@ -105,8 +78,6 @@ const consolePageTicketTabs = [
   "/usage",
 ] as const;
 
-/** The epic page, each of its tabs and its edit page: every one is the
- * epic's page. */
 const consolePageEpicTabs = [
   "",
   "/",
@@ -116,15 +87,10 @@ const consolePageEpicTabs = [
   "/edit",
 ] as const;
 
-/** The router's identity of a route under a project, by where it is. */
 function consolePageRouteId(path: string): string {
   return `/$tenant/$project/${path}`;
 }
 
-/** Each route under a project, by the identity the router gives it, and the
- * page it is. A settings address that only redirects names no section, and
- * nor do the reader's preferences or the project's appearance, which the
- * contract names none for. */
 const consolePageRoutes: ReadonlyMap<
   string,
   (match: ConsolePageMatch) => unknown
@@ -176,7 +142,6 @@ const consolePageRoutes: ReadonlyMap<
   ),
 ]);
 
-/** Where under the project one page is, with the query it is opened with. */
 function consolePagePathOf(page: ConsolePage): string {
   switch (page.page) {
     case "Tickets":
@@ -207,8 +172,6 @@ function consolePagePathOf(page: ConsolePage): string {
   }
 }
 
-/** The address one page of a project is at, which a match of it reads back
- * as the same page. */
 export function consolePageHref(
   partition: PartitionIdentity,
   page: ConsolePage,
@@ -218,8 +181,6 @@ export function consolePageHref(
   return path === "" ? project : `${project}/${path}`;
 }
 
-/** The page a matched route is, or nothing where it is none the contract
- * names. */
 export function consolePageOf(
   match: ConsolePageMatch | undefined,
 ): ConsolePage | undefined {
@@ -231,7 +192,6 @@ export function consolePageOf(
   return parsed.success ? parsed.data : undefined;
 }
 
-/** Each section the console draws, by the settings roster's section it is. */
 const consolePageSectionIds: Readonly<
   Record<ConsolePageSettingsDrawn, SettingsSectionId>
 > = {
@@ -262,13 +222,10 @@ const consolePageListWords: Readonly<
   Epics: { id: "pages-epics" },
 };
 
-/** A ticket number as the console writes it everywhere. */
 function consolePageTicketWord(ticket: number): string {
   return `#${String(ticket)}`;
 }
 
-/** The words a page is named by where a message says it was sent from it, in
- * the console's own words for each page. */
 export function consolePageLabel(page: ConsolePage): Copy {
   switch (page.page) {
     case "Tickets":

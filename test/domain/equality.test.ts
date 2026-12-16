@@ -1,22 +1,3 @@
-/**
- * The structural equalities held to the shapes they claim to compare: one
- * roster per product type, typed `Record<keyof Shape, ...>`, and every field in
- * it shown to change the answer.
- *
- * A HAND-ROLLED EQUALITY FAILS BY OMISSION, and the omission is silent: the
- * conjunction still compiles, still returns a boolean, and answers `true` on
- * two values that differ in the field nobody added a conjunct for. Downstream
- * that is `recoveryComplete` green on a state the journal cannot rebuild and
- * `journalLegalOn` accepting a row that moved nothing — so the roster's type is what
- * makes a field added to a domain type a compile error here, and the loop below
- * is what makes a field named in the roster but unread by the conjunction a
- * failure.
- *
- * `ticketEqualsStage` is not exported, so its roster is lifted into the
- * exported comparison that reaches it — a stage inside a ticket's plan — as
- * are the protocol's own shapes inside the instance the ticket carries.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -56,22 +37,18 @@ import type {
   WorkInput,
 } from "../../src/domain/generated/modelTypes.ts";
 
-/** A one-stage plan with one evaluator, the smallest a release accepts. */
 const flatPlan: readonly StageDefinition[] = [
   { key: 1, evaluators: [evaluatorOf(1)] },
 ];
 
-/** What a release freezes when a suite does not care which values it froze. */
 const plainDefinition: ReleasedTicket = releasedTicketOf(
   1,
   new Set<number>(),
   flatPlan,
 );
 
-/** One mutation per declared field of a shape; a roster short a field does not compile. */
 type FieldMutants<Shape> = Record<keyof Shape, (value: Shape) => Shape>;
 
-/** The base value is equal to itself, and every field the roster declares changes that answer. */
 function assertDiscriminates<Shape>(
   base: Shape,
   equals: (left: Shape, right: Shape) => boolean,
@@ -92,10 +69,8 @@ const baseTicket: Ticket = ticketOn(modelInstance, {
   definition: plainDefinition,
 });
 
-/** A judgement of one cycle, which is the smallest instance a ticket can carry. */
 const judged: EvaluationInstance = judgedInstance(1, 1, flatPlan);
 
-/** A ticket carrying this definition, which is how a definition is compared at all. */
 const carrying = (definition: ReleasedTicket): Ticket => ({
   ...baseTicket,
   definition,
@@ -138,7 +113,6 @@ const ledgerMutants: FieldMutants<TicketLedger> = {
   completions: (l) => ({ ...l, completions: l.completions + 1 }),
 };
 
-/** The work state a cycle runs in, which is where a work input is compared. */
 function workExecutionOf(state: TicketState): WorkExecution {
   if (typeof state === "string" || state.type !== "Work")
     throw new Error("equality: not a work state");
@@ -161,7 +135,6 @@ const workInputMutants: FieldMutants<WorkInput> = {
   retryEvidence: (w) => ({ ...w, retryEvidence: [1] }),
 };
 
-/** The work wall's payload, which is where a work escalation is compared. */
 function workWallOf(state: TicketState): WorkEscalation {
   if (
     typeof state === "string" ||
@@ -183,7 +156,6 @@ const wallMutants: FieldMutants<WorkEscalation> = {
   evidence: (w) => ({ ...w, evidence: w.evidence + 1 }),
 };
 
-/** The attempt a finalizing state runs, which is where an attempt is compared. */
 function attemptOf(state: TicketState): FinalizationOperation {
   if (typeof state === "string" || state.type !== "Finalization")
     throw new Error("equality: not a finalization state");
@@ -254,7 +226,6 @@ const progressMutants: FieldMutants<EvaluationProgress> = {
   stage: (p) => ({ ...p, stage: runMutants.generation(baseRun) }),
 };
 
-/** The instance in the state that carries a progress, which is how a run is reached. */
 function running(progress: EvaluationProgress): EvaluationInstance {
   return { ...judged, state: { type: "Running", value: progress } };
 }

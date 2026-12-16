@@ -1,11 +1,3 @@
-/**
- * The server's half of the public contract: it turns a parsed wire value into
- * the interpreter's own types, and a cursor payload into base64url.
- *
- * The wire itself — routes, bounds, request schemas and the document that
- * describes them — is `src/contract/`, which the browser imports too.
- */
-
 import {
   epicHistoryQueryParse,
   epicListQueryParse,
@@ -126,10 +118,6 @@ import {
   type RepositoryFinalization,
 } from "../../interpreter/repositoryBinding.ts";
 
-/**
- * What a cursor carries once decoded. The reader is always the server that
- * issued it, which is why the shape is here and not in the contract.
- */
 const inventoryCursorSchema = z.strictObject({
   version: z.literal(nativeHttpVersion),
   tenant: z.string(),
@@ -185,10 +173,6 @@ export interface ParsedRepositoryConfigurationImport {
   readonly repository: RepositoryId;
 }
 
-/**
- * What an owner asks a registration token for, its ignored capabilities
- * dropped here so nothing past the boundary reads them.
- */
 export function parseRegistrationTokenRequest(
   body: unknown,
 ): RegistrationTokenRequest {
@@ -209,14 +193,12 @@ export function parseRepositoryConfigurationImport(
   return { repository: asRepositoryId(parsed.repository) };
 }
 
-/** The repository a head read names, from the query that names it. */
 export function parseRepositoryConfigurationHead(query: unknown): RepositoryId {
   return asRepositoryId(
     nativeHttpEndpoints.configurationHead.query.parse(query).repository,
   );
 }
 
-/** One minting request as the wire carries it, both fields already narrowed. */
 export function parseForgeCredentialRequest(
   body: unknown,
 ): ForgeCredentialRequest {
@@ -227,7 +209,6 @@ export function parseForgeCredentialRequest(
   };
 }
 
-/** One authorization as the wire carries it, every field already narrowed. */
 export function parseForgeAuthorization(
   body: unknown,
 ): ForgeAuthorizationRequest {
@@ -240,12 +221,10 @@ export function parseForgeAuthorization(
   };
 }
 
-/** One installation identity out of a path segment. */
 export function parseForgeInstallationId(value: string): ForgeInstallationId {
   return asForgeInstallationId(value);
 }
 
-/** One creation as the wire carries it, the identity coming from the header and no name yet held to its rule. */
 export function parseProjectCreation(
   body: unknown,
   operation: string,
@@ -259,7 +238,6 @@ export function parseProjectCreation(
   };
 }
 
-/** One binding as the wire carries it, the identity coming from the header rather than the body. */
 export function parseProjectRepositoryBind(
   body: unknown,
   operation: string,
@@ -271,7 +249,6 @@ export function parseProjectRepositoryBind(
   };
 }
 
-/** One write of a binding's settings as the wire carries it: the binding, and each setting as read and as wanted. */
 export function parseProjectRepositoryLanding(
   body: unknown,
 ): ProjectRepositoryLandingWrite {
@@ -287,7 +264,6 @@ export function parseProjectRepositoryLanding(
   };
 }
 
-/** One repository's landing default as a write names it, by its kind or by its mode alone. */
 function parseRepositoryFinalization(
   written: z.output<typeof projectRepositoryLandingSchema>["landing"],
 ): RepositoryFinalization {
@@ -296,13 +272,11 @@ function parseRepositoryFinalization(
   );
 }
 
-/** One placement as the wire carries it, keyed by the task kind each route is for. */
 export function parseExecutionPlacement(body: unknown): ExecutionRoutes {
   const parsed = executionPlacementSchema.parse(body);
   return { Work: parsed.work, Evaluation: parsed.evaluation };
 }
 
-/** The priority an allowlist write names, or none where it came with no body. */
 export function parsePersonalRunnerProject(
   body: unknown,
 ): PersonalRunnerPriority | undefined {
@@ -311,19 +285,16 @@ export function parsePersonalRunnerProject(
     : personalRunnerProjectSchema.parse(body).priority;
 }
 
-/** One session placement as the wire carries it, keeping only the thread's route: the lead and its offering an older client names are ignored. */
 export function parseSessionPlacement(body: unknown): SessionPlacementChoice {
   return { Thread: sessionPlacementSchema.parse(body).thread };
 }
 
-/** One retirement as the wire carries it, which is the binding and nothing else. */
 export function parseProjectRepositoryRetirement(body: unknown): RepositoryId {
   return asRepositoryId(
     projectRepositoryRetirementSchema.parse(body).repository,
   );
 }
 
-/** One configuration step asked for as the wire carries it, which is the binding and nothing else. */
 export function parseProjectRepositoryConfigure(body: unknown): RepositoryId {
   return asRepositoryId(
     projectRepositoryConfigureSchema.parse(body).repository,
@@ -357,7 +328,6 @@ function releaseAuthoring(value: ReleaseAuthoringBody): ReleaseAuthoring {
   };
 }
 
-/** The brief beside it, branded through the rules the interpreter states once. */
 function releaseBrief(value: TicketBriefBody): DraftBrief {
   return asDraftBrief({
     ...(value.title === undefined ? {} : { title: value.title }),
@@ -374,10 +344,6 @@ function releaseBrief(value: TicketBriefBody): DraftBrief {
   });
 }
 
-/**
- * Drops the keys the parsed body carries as undefined, because an optional
- * override the interpreter holds is absent rather than present-and-undefined.
- */
 function withoutAbsentFields<T extends object>(
   value: T,
 ): Partial<{ [Key in keyof T]: Exclude<T[Key], undefined> }> {
@@ -386,7 +352,6 @@ function withoutAbsentFields<T extends object>(
   ) as Partial<{ [Key in keyof T]: Exclude<T[Key], undefined> }>;
 }
 
-/** The whole override set and the revision it was read at, as the interpreter takes them. */
 export function parseSelectorProjectSettings(body: unknown): {
   readonly expectedRevision: number;
   readonly overrides: SelectorProjectOverrides;
@@ -398,7 +363,6 @@ export function parseSelectorProjectSettings(body: unknown): {
   };
 }
 
-/** The catalog entries a draft initialization is asked for, by the query naming them. */
 export function parseConfigurationSelection(
   query: Readonly<Record<string, unknown>>,
 ): ConfigurationSelection {
@@ -441,7 +405,6 @@ export interface ParsedSubmission {
   readonly command: NativeSubmittedCommand;
 }
 
-/** Encodes only the fields selected by a cursor's payload projection. */
 function cursorEncoded(partition: Partition, payload: object = {}): string {
   return Buffer.from(
     JSON.stringify({
@@ -466,7 +429,6 @@ function cursorDecoded(value: string, what: string): unknown {
   }
 }
 
-/** A project cursor binds its payload to the issuing partition and exact wire bytes. */
 function projectCursorCodec<
   Payload extends { tenant: string; project: string },
   Value,
@@ -507,7 +469,6 @@ export const {
   (cursor) => ({ sequence: cursor.sequence, ticket: cursor.ticket }),
 );
 
-/** A position by ticket number, which names its order, so the other order refuses it. */
 export const {
   encode: encodeTicketNumberCursor,
   parse: parseTicketNumberCursor,
@@ -558,15 +519,10 @@ export const {
   }),
 );
 
-/** Where a ticket's action history resumes, and the ticket that position is in. */
 export interface NativeActionHistoryPosition extends NativeActionPosition {
   readonly ticket: TicketId;
 }
 
-/**
- * A position in one ticket's action history, which names the ticket, so the
- * history of another ticket and the project's open actions refuse it.
- */
 export const {
   encode: encodeNativeActionHistoryCursor,
   parse: parseNativeActionHistoryCursor,
@@ -618,14 +574,12 @@ export function parseInventoryCursor(value: string): Partition {
   return partition;
 }
 
-/** A partition the wire names, which is never a member's own: a project identity beginning `@` is reserved for theirs. */
 export function parsePartition(tenant: string, project: string): Partition {
   if (project.startsWith("@"))
     throw new RangeError("project id: an identity beginning @ is reserved");
   return { tenant: asTenantId(tenant), project: asProjectId(project) };
 }
 
-/** An escalated ticket's overrides change, fenced as an answer to its escalation is. */
 function publicMutationOverridesCommand(
   mutation: Extract<PublicMutation, { mutation: "ChangeTicketOverrides" }>,
 ): NativeSubmittedCommand {
@@ -639,7 +593,6 @@ function publicMutationOverridesCommand(
   };
 }
 
-/** An answer to an open native action, with what the person said of the work where they said anything. */
 function publicMutationAnswerCommand(
   mutation: Extract<PublicMutation, { mutation: "ResolveNativeAction" }>,
 ): NativeSubmittedCommand {
@@ -719,12 +672,6 @@ export function parseSubmission(
   };
 }
 
-/**
- * What a member put in their own thread: the turn identity they minted, the
- * text they typed, and the images it names and the page it was sent from,
- * where it names them. The turn is the idempotency, exactly as `operation` is
- * on a submission, so a retried post answers the ordinal it already has.
- */
 export function parseThreadMessage(body: unknown): {
   readonly turn: SessionTurnId;
   readonly message: string;
@@ -740,8 +687,6 @@ export function parseThreadMessage(body: unknown): {
   };
 }
 
-/** A member's reply to an offer of their thread's: the turn identity they
- * minted, for the reason a message's is, and the reply. */
 export function parseThreadOfferReply(body: unknown): {
   readonly turn: SessionTurnId;
   readonly reply: ThreadOfferReply;
@@ -750,11 +695,6 @@ export function parseThreadOfferReply(body: unknown): {
   return { turn: asSessionTurnId(value.turn), reply: value.reply };
 }
 
-/**
- * What a member put in their own chat thread: a project thread's message less
- * the page, which the schema is strict against, so a body naming one is an
- * `InvalidRequest` rather than a page nothing reads.
- */
 export function parseChatThreadMessage(body: unknown): {
   readonly turn: SessionTurnId;
   readonly message: string;
@@ -768,51 +708,38 @@ export function parseChatThreadMessage(body: unknown): {
   };
 }
 
-/** The agent a route names of the caller's own account, or none where it names one no account lends. */
 export function parseAccountAgent(value: string): AccountAgent | undefined {
   return accountAgents.find((agent) => agent === value);
 }
 
-/** One agent's settings as the caller writes them whole. */
 export function parseAgentAccountSettings(body: unknown): AgentAccountSettings {
   return agentAccountSettingsSchema.parse(body);
 }
 
-/** How many threads one member may hold open, as an administrator writes it whole. */
 export function parseThreadLimit(body: unknown): number {
   return threadLimitSchema.parse(body).threadsMax;
 }
 
-/** The key a member's client opens a thread under, which the door is idempotent on. */
 export function parseThreadOpen(body: unknown): ThreadOpenKey {
   return asThreadOpenKey(nativeHttpEndpoints.openThread.body.parse(body).key);
 }
 
-/**
- * What a member called their own thread. The schema is strict, so a body
- * carrying anything but `title` is an `InvalidRequest` rather than a rename
- * that quietly ignored half of what was sent.
- */
 export function parseThreadRename(body: unknown): { readonly title: string } {
   return { title: nativeHttpEndpoints.renameThread.body.parse(body).title };
 }
 
-/** Which side of its owner's rail this thread is on, strictly as `hidden`. */
 export function parseThreadHide(body: unknown): { readonly hidden: boolean } {
   return { hidden: nativeHttpEndpoints.hideThread.body.parse(body).hidden };
 }
 
-/** A write's body: a create or a revision, whole. */
 export function parseEpicWrite(body: unknown): EpicWriteRequest {
   return epicWriteRequestParse(body);
 }
 
-/** A list's filters, its sort and its page. */
 export function parseEpicList(query: unknown): EpicListQuery {
   return epicListQueryParse(query);
 }
 
-/** A history's page. */
 export function parseEpicHistory(query: unknown): EpicHistoryQuery {
   return epicHistoryQueryParse(query);
 }

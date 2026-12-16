@@ -1,25 +1,3 @@
-/**
- * The wire: how one journal entry is written to a store and read back.
- *
- * THE SCHEMA IS NOT WRITTEN HERE. The model's own types compile to a schema
- * and a codec pair, and this module uses them — so a constructor added to the
- * model reaches the wire without anyone editing this file, and cannot reach
- * the wire in a shape the model does not have. A hand-written schema beside a
- * generated one is two statements of the same thing, and the hand-written one
- * is the one that goes stale.
- *
- * WHAT THIS MODULE STILL OWNS is the JSON seam either side of that codec: the
- * text a store keeps, and the refusal a bad row earns. A refusal is returned
- * rather than thrown, because a caller that must handle it is a caller the
- * compiler can insist on.
- *
- * NOTHING IS LIFTED HERE. Every stored row this seam can reach was written by
- * this image — the store's reader refuses a row declaring any other decision
- * semantics, and the deployment that collapsed the desk walls wiped its
- * journal rather than carry a lift for rows nobody wanted — so bytes that do
- * not decode are corrupt rather than old, and they are refused.
- */
-
 import { isDeepStrictEqual } from "node:util";
 
 import {
@@ -61,27 +39,19 @@ import {
 } from "../contract/http.ts";
 import { asTicketId } from "../domain/ids.ts";
 
-/** Writes one `Entry` as the text a store keeps. */
 export function encodeEntry(entry: Entry): string {
   return JSON.stringify(encodeEntryValue(entry));
 }
 
-/** What a parse answers: the value, or the reason it was refused. */
 export type Parsed<Value> =
   | { readonly parsed: "Ok"; readonly value: Value }
   | { readonly parsed: "Refused"; readonly why: string };
 
-/** Renders the codec's complaint as one line, so the library's own error type stops at this module. */
 function parseRefusal(error: unknown): string {
   if (error instanceof Error) return error.message.replaceAll("\n", " ");
   return String(error);
 }
 
-/**
- * Reads one wire row into an `Entry`, refusing anything the model does not
- * describe. A row a store holds is read the same way: every one this image can
- * reach was written by it, so there is nothing to lift on the way in.
- */
 export function parseEntry(raw: unknown): Parsed<Entry> {
   try {
     return { parsed: "Ok", value: decodeEntry(raw) };
@@ -90,12 +60,6 @@ export function parseEntry(raw: unknown): Parsed<Entry> {
   }
 }
 
-/**
- * The refusal a refused input keeps beside its code, in the codec's spelling:
- * the machine's own refusal, and nothing for a code the boundary decided,
- * which carries no more than its name. A store keeps it as text and the
- * operation resource as the value.
- */
 export function encodeRefusalValue(refusal: Refusal): unknown {
   return isTicketRefusal(refusal) ? encodeTicketRefusal(refusal) : undefined;
 }
@@ -106,11 +70,6 @@ export function encodeRefusalText(refusal: Refusal): string | null {
     : null;
 }
 
-/**
- * Reads a code and the refusal beside it back, refusing a pair that
- * disagrees: a boundary code with a refusal beside it, or a machine refusal
- * whose tag is not its code.
- */
 export function parseRefusalValue(
   code: string,
   value: unknown,
@@ -212,15 +171,10 @@ function parsedDispatchCommand(
   return record as ProjectCommand;
 }
 
-/** Whether a count field is a positive safe integer, which every counter an envelope names is. */
 function parsedDraftCommandCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
 }
 
-/**
- * Whether a record is a release or an update of a draft: the draft revision
- * both pin, and for an update the ticket revision its author read.
- */
 function parsedDraftCommand(record: Record<string, unknown>): boolean {
   const revision = record["configurationRevision"];
   return (
@@ -234,12 +188,6 @@ function parsedDraftCommand(record: Record<string, unknown>): boolean {
   );
 }
 
-/**
- * An escalated ticket's overrides change, refused unless its fence is whole
- * and its overrides are ones the contract's schema admits. The overrides are
- * read back through that schema, so what a writer weighs is what ingress
- * judged.
- */
 function parsedOverridesChange(
   record: Record<string, unknown>,
 ): ProjectCommand | undefined {
@@ -265,10 +213,6 @@ function parsedOverridesChange(
   };
 }
 
-/**
- * A `Decide` envelope, whose revision fence only a revocation may carry: a
- * fence on any other command is one the writer would not hold it to.
- */
 function parsedDecideCommand(
   record: Record<string, unknown>,
 ): Parsed<ProjectCommand> {
@@ -292,7 +236,6 @@ function parsedDecideCommand(
   };
 }
 
-/** The fields an overrides change carries, and the only ones. */
 const storedOverridesChangeFields = [
   "version",
   "command",
@@ -341,13 +284,6 @@ export function parseProjectCommand(text: string): Parsed<ProjectCommand> {
   }
 }
 
-/**
- * Reads the fields of the finalizer's envelope, refusing one whose fences are
- * not whole. The hold kind is held to the outcome it explains, as the mailbox
- * holds it: the escalation this submission parks a ticket at records the kind
- * as its evidence, and an envelope naming one for any other outcome names it
- * for an escalation that will not happen.
- */
 function checkedFinalizationSubmission(
   record: Record<string, unknown>,
 ): FinalizationSubmission {
@@ -376,7 +312,6 @@ function checkedFinalizationSubmission(
   return { ...record, outcome } as unknown as FinalizationSubmission;
 }
 
-/** The fields `submit_stack_invalidation` writes into its envelope, and the only ones. */
 const storedInvalidationFields = [
   "version",
   "command",
@@ -385,7 +320,6 @@ const storedInvalidationFields = [
   "evidence",
 ] as const;
 
-/** Reads the finalizer's stack invalidation, refusing a field it does not write. */
 function checkedStackInvalidation(
   record: Record<string, unknown>,
 ): StackInvalidationSubmission {
@@ -413,11 +347,6 @@ function checkedStackInvalidation(
   };
 }
 
-/**
- * Whether a stored envelope claims to be the scheduler's completion, read off
- * the undecoded command so an ordinary one is not decoded twice on the way to
- * the parser that owns it.
- */
 function claimsCompletion(
   record: Record<string, unknown> | undefined,
 ): boolean {
@@ -428,10 +357,8 @@ function claimsCompletion(
   return completionCommandTypes.some((known) => known === type);
 }
 
-/** The fields `submit_task_completion` writes into its envelope, and the only ones. */
 const storedCompletionFields = ["version", "command", "ticketCommand"] as const;
 
-/** Whether a record carries a field its writer does not write. */
 function carriesUnwrittenField(
   record: Record<string, unknown>,
   written: readonly string[],
@@ -441,14 +368,6 @@ function carriesUnwrittenField(
   );
 }
 
-/**
- * The scheduler boundary's stored envelope, refused by the ingress parser by
- * design and read here. The report goes through the model's own decoder, so
- * what a completion may say about a task and its report is the generated
- * codec's answer and not a second one, and a field the boundary does not
- * write is refused rather than ignored: the decoder drops one, so a command
- * that does not encode back to the bytes it was read from carried one.
- */
 function storedSchedulerCompletion(
   record: Record<string, unknown>,
 ): SchedulerCompletion {
@@ -473,12 +392,6 @@ function storedSchedulerCompletion(
   return { version: 1, command: "Decide", ticketCommand };
 }
 
-/**
- * Reads one stored command, which is either a public envelope or one a boundary
- * wrote. Only a writer reading its inbox calls this; ingress parses the public
- * set alone, which is why the two boundary envelopes are readable here and
- * unspellable there.
- */
 export function parseStoredProjectCommand(
   text: string,
 ): Parsed<StoredProjectCommand> {
@@ -503,7 +416,6 @@ export function parseStoredProjectCommand(
   }
 }
 
-/** Reads a whole stored journal, refusing the lot when any row is not one this machine writes. */
 export function parseJournal(raw: unknown): Parsed<readonly Entry[]> {
   if (!Array.isArray(raw)) {
     return { parsed: "Refused", why: "$: a journal is an array of entries" };

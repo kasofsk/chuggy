@@ -1,12 +1,3 @@
-/**
- * PostgreSQL side of a runner-held session: the launch the scheduler publishes,
- * and the definer functions the pool plane claims, renews and settles a
- * session attempt through. The pool plane holds no privilege on a session
- * relation, so every move here is a definer function, scoped as an
- * execution's assignment is to the registration that claimed it: a chat
- * host's by its tenant, its owner and its principal.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 import { z } from "zod";
@@ -36,7 +27,6 @@ import {
   sessionRowText,
 } from "./sessionRows.ts";
 
-/** Publishes what this scheduler launches a session with, before its loop reads anything, so a chat host's claim launches the same. */
 export function postgresSessionLaunchPrecondition(
   pool: pg.Pool,
   launch: SessionLaunchFacts,
@@ -66,7 +56,6 @@ export function postgresSessionLaunchPrecondition(
   };
 }
 
-/** The published launch's documents, held to the shapes a session's task names them in. */
 const sessionLaunchDocumentsSchema = z.strictObject({
   authority: sessionTaskDocumentSchema.shape.authority,
   mirrors: z.record(z.string(), z.string()),
@@ -119,14 +108,12 @@ async function sessionLaunch(
   };
 }
 
-/** A bound a statement is asked with, refused before anything is locked. */
 function workerPoolSessionBound(value: number, what: string): number {
   if (!Number.isSafeInteger(value) || value < 1)
     throw new RangeError(`invalid pool session ${what}`);
   return value;
 }
 
-/** The assignments among `found` a statement answered, its nulls dropped. */
 function sessionAssignmentsAnswered(
   found: pg.QueryResult<{ assignment: string | null }>,
 ): ReadonlySet<string> {
@@ -137,7 +124,6 @@ function sessionAssignmentsAnswered(
   );
 }
 
-/** The candidates a statement read as waiting, each in the project it names. */
 function sessionCandidatesOf(
   rows: readonly {
     project: string | null;
@@ -158,7 +144,6 @@ function sessionCandidatesOf(
   }));
 }
 
-/** What either side opens an attempt with beyond who claims it, each bound refused before anything is locked. */
 function sessionOpeningTerms(opening: WorkerPoolSessionOpening): {
   readonly capabilities: string[];
   readonly agentReference: string | null;
@@ -189,33 +174,28 @@ function sessionOpenedOf(
   );
 }
 
-/** One of the boolean doors a held assignment is renewed, held, refused or released through. */
 function sessionAnswered(
   found: pg.QueryResult<{ answered: boolean | null }>,
 ): boolean {
   return found.rows[0]?.answered === true;
 }
 
-/** The images a statement answered, its nulls dropped. */
 function sessionImagesOf(
   found: pg.QueryResult<{ image: string | null }>,
 ): readonly string[] {
   return found.rows.flatMap((row) => (row.image === null ? [] : [row.image]));
 }
 
-/** The calls a poll claims a session through. */
 type SessionClaimRows<Identity> = Pick<
   WorkerPoolSessionRows<Identity>,
   "among" | "awaiting" | "open"
 >;
 
-/** The calls a poll holds and settles a claimed session through. */
 type SessionHoldRows<Identity> = Omit<
   WorkerPoolSessionRows<Identity>,
   keyof SessionClaimRows<Identity>
 >;
 
-/** A chat host's claims: every call keyed by its tenant, its owner and the registration that claimed, across every project of its tenant. */
 function postgresChatHostSessionClaims(
   pool: pg.Pool,
 ): SessionClaimRows<ChatHostIdentity> {
@@ -278,7 +258,6 @@ function postgresChatHostSessionClaims(
   };
 }
 
-/** The threads a chat host last ran that have since closed, as its answer names them. */
 async function chatHostThreadsClosed(
   pool: pg.Pool,
   identity: ChatHostIdentity,
@@ -298,7 +277,6 @@ async function chatHostThreadsClosed(
   }));
 }
 
-/** Ends the attempts a chat host's registration holds that its poll did not list. */
 async function chatHostUnlistedEnded(
   pool: pg.Pool,
   identity: ChatHostIdentity,
@@ -317,7 +295,6 @@ async function chatHostUnlistedEnded(
   );
 }
 
-/** What a chat host holds, through the registration that claimed it. */
 function postgresChatHostSessionHolds(
   pool: pg.Pool,
 ): SessionHoldRows<ChatHostIdentity> {
@@ -373,7 +350,6 @@ function postgresChatHostSessionHolds(
   };
 }
 
-/** A chat host's side behind one port, the only claimant that holds a session. */
 export function postgresWorkerPoolSessions(pool: pg.Pool): WorkerPoolSessions {
   return {
     launch: () => sessionLaunch(pool),

@@ -1,15 +1,3 @@
-/**
- * The releases of the worker contract a suite replays against this server, and
- * how it reads one. They are the releases on either side of each feature's
- * first version, the last the history records, and the packages listed as
- * deployed, each where a plane's range accepts the release its contract names.
- * The history is a frozen record of the releases published while a package's
- * label was the release its contract named. Each replayed is installed as a devDependency named for its
- * release, from the asset its tag was published with, and is read through its
- * own emitted modules rather than this tree's sources. A body one of its schemas
- * builds is walked through every roster value that schema names.
- */
-
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,7 +36,6 @@ const workerContractHistorySchema = z
   .min(1);
 export type WorkerContractHistory = z.infer<typeof workerContractHistorySchema>;
 
-/** The history as this tree holds it, one entry per release it records, its files as `workerContractFilesDigest` reads them. */
 export function workerContractHistory(): WorkerContractHistory {
   return workerContractHistorySchema.parse(
     JSON.parse(
@@ -60,13 +47,11 @@ export function workerContractHistory(): WorkerContractHistory {
   );
 }
 
-/** One published package: the label it was published under, and the release its contract names in the header. */
 export interface WorkerContractPackage {
   readonly label: string;
   readonly wire: string;
 }
 
-/** Every plane a harness speaks, and the range of versions the server serves on it. */
 export const workerContractPlanes = {
   job: workerContractAccepted,
   session: workerContractAccepted,
@@ -74,11 +59,6 @@ export const workerContractPlanes = {
 } as const satisfies Readonly<Record<string, WorkerContractRange>>;
 export type WorkerContractPlane = keyof typeof workerContractPlanes;
 
-/**
- * The packages replayed because something deployed installs one, by label.
- * What puts a label here is a pin in a harness's own repository, which this
- * tree holds only for the worker image's core.
- */
 export const workerContractFieldReleases: readonly string[] = [
   "1.77.0",
   "1.78.0",
@@ -91,7 +71,6 @@ export const workerContractFieldReleases: readonly string[] = [
   "1.160.0",
 ];
 
-/** Where the version `release` speaks sits against `version`: below it, at it, or past it. */
 function workerContractReleaseAgainst(
   release: string,
   version: WorkerContractVersion,
@@ -103,13 +82,6 @@ function workerContractReleaseAgainst(
     : Math.sign(spoken.major - version.major);
 }
 
-/**
- * The labels replayed where `range` accepts the release each one's contract
- * names: for each version in `features` the first of `history` at it and the
- * last below it, the last of `history`, and every one of `field`. A release
- * the history records names itself, and they come in the history's order, then
- * any the history does not record.
- */
 export function workerContractBaselines(
   history: readonly Pick<WorkerContractHistory[number], "release">[],
   features: readonly WorkerContractVersion[],
@@ -141,11 +113,6 @@ export function workerContractBaselines(
   ];
 }
 
-/**
- * Why a package is not one `range` is replayed with, or nothing where it is. A
- * label `history` records names itself in the header, and any other names a
- * release `range` accepts.
- */
 export function workerContractPackageRefusal(
   history: readonly Pick<WorkerContractHistory[number], "release">[],
   range: WorkerContractRange,
@@ -160,23 +127,19 @@ export function workerContractPackageRefusal(
     : `${label}'s contract names ${wire}, which the plane refuses`;
 }
 
-/** The name an older release is installed under. */
 export function workerContractAlias(release: string): string {
   return `${manifest.name}-${release}`;
 }
 
-/** Where an installed release's files are. */
 export function workerContractInstalled(release: string): string {
   return join(root, "node_modules", workerContractAlias(release));
 }
 
-/** The asset a release was published as, named as `npm pack` names a scoped package's tarball. */
 export function workerContractAsset(release: string): string {
   const tarball = `${manifest.name.replace(/^@/u, "").replace("/", "-")}-${release}.tgz`;
   return `https://github.com/kasofsk/chuggy/releases/download/${workerContractTag(release)}/${tarball}`;
 }
 
-/** Every older release this tree installs, by the specifier its manifest names each with. */
 export function workerContractAliases(): ReadonlyMap<string, string> {
   const installed = z
     .object({ devDependencies: z.record(z.string(), z.string()) })
@@ -188,7 +151,6 @@ export function workerContractAliases(): ReadonlyMap<string, string> {
   );
 }
 
-/** The release each installed package's own contract names in the header, by the name it is installed under. */
 const workerContractWires: ReadonlyMap<string, string> = new Map(
   await Promise.all(
     [...workerContractAliases().keys()].map(
@@ -204,7 +166,6 @@ const workerContractWires: ReadonlyMap<string, string> = new Map(
   ),
 );
 
-/** The release the package installed as `label` names in the header, which is what a plane reads of it. */
 export function workerContractWireOf(label: string): string {
   const wire = workerContractWires.get(workerContractAlias(label));
   if (wire === undefined)
@@ -212,7 +173,6 @@ export function workerContractWireOf(label: string): string {
   return wire;
 }
 
-/** The labels replayed on `plane`. */
 export function workerContractReplayed(
   plane: WorkerContractPlane,
 ): readonly string[] {
@@ -229,7 +189,6 @@ export function workerContractReplayed(
   );
 }
 
-/** Every export of one entry of an older release, read from the release's own emitted module. */
 async function workerContractReleaseEntry(
   release: string,
   entry: string,
@@ -239,7 +198,6 @@ async function workerContractReleaseEntry(
   >;
 }
 
-/** One export of one entry of an older release, refused where the release does not export it as `schema` reads it. */
 export async function workerContractReleaseExport<Value>(
   release: string,
   entry: string,
@@ -255,7 +213,6 @@ export async function workerContractReleaseExport<Value>(
   return read.data;
 }
 
-/** A schema as an older release built it, which is this tree's zod, the package's peer. */
 export const workerContractReleaseSchema = z.custom<z.ZodType>(
   (value) => value instanceof z.ZodType,
 );
@@ -280,11 +237,9 @@ const workerContractReleaseAnswers = z.record(
   ),
 );
 
-/** One plane as an older release's pod speaks it: the routes it calls, how it reads each answer, and the schemas its entry exports. */
 export interface WorkerContractReleasePlane {
   readonly release: string;
 
-  /** The release its contract names in the header. */
   readonly wire: string;
   readonly routes: Readonly<Record<string, WorkerPlaneRoute>>;
   readonly answers: Readonly<
@@ -293,7 +248,6 @@ export interface WorkerContractReleasePlane {
   readonly schemas: Readonly<Record<string, z.ZodType>>;
 }
 
-/** The entry each plane a pod speaks is published in, and the names its routes and answers are exported under. */
 const workerContractReleaseEntries = {
   job: {
     entry: "workerPlane",
@@ -309,7 +263,6 @@ const workerContractReleaseEntries = {
   Record<WorkerContractPlane, Readonly<Record<string, string>>>
 >;
 
-/** `plane` as `release` speaks it. */
 export async function workerContractReleasePlane(
   release: string,
   plane: keyof typeof workerContractReleaseEntries,
@@ -339,25 +292,20 @@ export async function workerContractReleasePlane(
   };
 }
 
-/** The pool plane as an older release's pool speaks it: where it polls and under which names, where it settles, and the schemas it reads and builds with. */
 export interface WorkerContractReleasePool {
   readonly release: string;
 
-  /** The release its contract names in the header. */
   readonly wire: string;
   readonly pollRoute: string;
 
-  /** The names the release's poll goes under. */
   readonly pollQuery: {
     readonly held: string;
     readonly wanted: string;
     readonly wantedSessions: string;
   };
 
-  /** The header the release's poll names its runner in, where it names one. */
   readonly runnerHeader: string | undefined;
 
-  /** The header the release's poll names its memory room in, where it names one. */
   readonly memoryRoomHeader: string | undefined;
   readonly settlementRoutes: Readonly<Record<string, string>>;
   readonly settlementPath: (outcome: string, assignment: string) => string;
@@ -365,7 +313,6 @@ export interface WorkerContractReleasePool {
   readonly outcome: z.ZodType;
 }
 
-/** The pool plane as `release` speaks it. */
 export async function workerContractReleasePool(
   release: string,
 ): Promise<WorkerContractReleasePool> {
@@ -406,11 +353,6 @@ export async function workerContractReleasePool(
   };
 }
 
-/**
- * Hands `visit` every schema that reads `value` along the way, with the path to
- * it and what the value holds there, a field left out included. A union is
- * followed down the member that reads the value, which its parse answers with.
- */
 function workerContractVisited(
   schema: z.ZodType,
   value: unknown,
@@ -449,7 +391,6 @@ function workerContractVisited(
   }
 }
 
-/** Marks every optional field `schema` names along `value` as present or absent under its path. */
 export function workerContractOptionalsSeen(
   schema: z.ZodType,
   value: unknown,
@@ -462,7 +403,6 @@ export function workerContractOptionalsSeen(
   });
 }
 
-/** Marks each roster value `value` holds where `schema` reads a roster, under that roster's path. */
 export function workerContractEnumsSeen(
   schema: z.ZodType,
   value: unknown,
@@ -475,14 +415,6 @@ export function workerContractEnumsSeen(
   });
 }
 
-/**
- * `body` first, then again for each other value of each enum `schema` reads in
- * it, the rest held, so a roster is offered whole wherever the body offers one
- * member. A union is followed down the member that reads the body, and an
- * object's variant its own refinement refuses is left out, being no body a
- * release builds: a value it ties to another field is offered by a body that
- * carries that field.
- */
 export function workerContractEnumsWalked(
   schema: z.ZodType,
   body: unknown,

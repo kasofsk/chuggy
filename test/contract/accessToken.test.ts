@@ -1,8 +1,3 @@
-/**
- * An access token's secret is admitted by its pattern alone, and what a mint
- * asks for and a list answers are refused one past each bound.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

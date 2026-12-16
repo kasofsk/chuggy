@@ -1,14 +1,3 @@
-/**
- * What a live `Execution` frame does to the page of executions a ticket screen
- * is holding.
- *
- * The two quiet failures are here: a frame appended rather than replaced, which
- * shows one execution twice, and a frame written into a page it does not belong
- * to, which shows another ticket's work under this one. The stage breakdown is
- * a grouping of the same page, so it is held here beside the fold that keeps
- * that page live.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -20,7 +9,6 @@ import { ticketExecutionsFolded } from "../app/core/ticketExecutions.ts";
 
 const digest = "a".repeat(64);
 
-/** A work task's identity, in the cycle a case names. */
 function workIdentity(cycle: number): TaskIdentity {
   return { type: "WorkTask", value: { ticket: 7, cycle } };
 }
@@ -111,8 +99,6 @@ test("a frame whose carry names no source run is not folded over the listed row"
   expect(folded).toBe(held);
 });
 
-/** The identities sort against the tasks here, so a fold in either order is
- * distinguishable from a fold in the other. */
 test("a frame for an execution nobody listed lands in task order", () => {
   const held = page([execution("e1", 1), execution("e10", 10)]);
   const folded = ticketExecutionsFolded(7, held, {
@@ -173,8 +159,6 @@ test("a page nothing has read stays unread rather than being invented", () => {
   ).toBeUndefined();
 });
 
-/** The row names this ticket, so the schema is the only thing left that can
- * reject it. */
 test("a representation this console cannot read leaves the page alone", () => {
   const held = page([execution("e1", 1)]);
   expect(

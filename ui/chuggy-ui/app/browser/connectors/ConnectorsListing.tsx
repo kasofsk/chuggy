@@ -1,14 +1,3 @@
-/**
- * A project's connectors, one card each: its name, its kind, its settings and
- * the credential a configuration names it by, ready to copy. To a reader the
- * abilities read does not refuse `administer`, each also offers Change and
- * Remove, and Remove asks in place, naming what fails once it is gone.
- *
- * A removal is fenced on the revision the card was drawn from. One already
- * gone is read again and nothing is said; any other refusal is one line on
- * its card, and one the connector moved under has read the list again.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -36,7 +25,6 @@ import { Field, Fields } from "../ui/Fields.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { ConnectorWrite } from "./ConnectorWrite.tsx";
 
-/** One connector removed, over once the list has answered again. */
 function connectorRemovalWrite(
   partition: PartitionIdentity,
   text: CopyText,
@@ -66,10 +54,8 @@ function connectorRemovalWrite(
 }
 
 interface ConnectorRemoving {
-  /** The connector whose removal is asked and not yet sent or answered. */
   readonly asking: string | undefined;
   readonly busy: boolean;
-  /** The line the last refused removal left, and the connector it was of. */
   readonly note: { readonly name: string; readonly words: string } | undefined;
   readonly press: (name: string) => void;
   readonly cancel: () => void;
@@ -135,7 +121,6 @@ function ConnectorSettings(props: {
   );
 }
 
-/** Under a card: the line a refused removal left, and the Confirm a removal waits on. */
 function ConnectorRemovalAsked(props: {
   readonly connector: ConnectorStandingResponse;
   readonly removing: ConnectorRemoving;
@@ -178,7 +163,6 @@ function ConnectorRemovalAsked(props: {
 function ConnectorCard(props: {
   readonly partition: PartitionIdentity;
   readonly connector: ConnectorStandingResponse;
-  /** The removal every card shares, where the reader may remove. */
   readonly removing: ConnectorRemoving | undefined;
 }): ReactNode {
   const text = useCopyText();
@@ -228,11 +212,9 @@ function ConnectorCard(props: {
   );
 }
 
-/** Drawn only where the project holds a connector. */
 export function ConnectorsListing(props: {
   readonly partition: PartitionIdentity;
   readonly connectors: readonly ConnectorStandingResponse[];
-  /** Whether the reader is offered Change and Remove. */
   readonly administer: boolean;
 }): ReactNode {
   const text = useCopyText();

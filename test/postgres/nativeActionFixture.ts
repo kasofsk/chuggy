@@ -1,18 +1,3 @@
-/**
- * One open desk task, seeded through the real chain, for the cases that need a
- * question standing without driving a ticket to the wall that raises one.
- *
- * IT IS SHARED RATHER THAN RESTATED because two suites now need it — the public
- * read's, and the discovery that turns an answer into a domain command — and two
- * copies of a seeding this long drift apart the first time the desk's rows gain
- * a column.
- *
- * NOTHING HERE ROUTES AROUND THE SERVER. The action's fence is a journal entry,
- * that entry decided an operation the real inbox accepted, and every row is
- * written through the ordinary tables — so a seed the server's own constraints
- * refuse is refused here too.
- */
-
 import type { EscalationKind } from "../../src/contract/rosters.ts";
 import type { Partition } from "../../src/interpreter/projectStore.ts";
 import type { NativeActionResolution } from "../../src/interpreter/projectCommand.ts";
@@ -22,7 +7,6 @@ import {
   type PostgresTransaction,
 } from "./harness.ts";
 
-/** One escalation to seed, at the journal sequence its answer has to name. */
 export interface SeededAction {
   readonly ticket: number;
   readonly sequence: number;
@@ -40,13 +24,8 @@ async function seededEpoch(harness: PostgresHarness): Promise<string> {
   return epoch;
 }
 
-/** The event a seeded entry carries where a case names none, because no case here replays one. */
 const seededEvent: unknown = { type: "TicketRevoked", value: 1 };
 
-/**
- * Settles the operation the inbox accepted and journals the entry that decided
- * it, carrying `event`, which is the fence the action is raised at.
- */
 async function seededFence(
   seeding: PostgresTransaction,
   partition: Partition,
@@ -79,7 +58,6 @@ async function seededFence(
   );
 }
 
-/** One journal entry at `sequence` carrying `event`, deciding an operation the real inbox accepted, for a row a case dates by it. */
 export async function seedJournalEntry(
   harness: PostgresHarness,
   partition: Partition,
@@ -103,7 +81,6 @@ export async function seedJournalEntry(
   await seeding.commit();
 }
 
-/** Seeds one open action and answers the identity a case answers it at. */
 export async function seedOpenAction(
   harness: PostgresHarness,
   partition: Partition,

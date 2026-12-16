@@ -1,13 +1,3 @@
-/**
- * The thread pages' decisions, with no renderer: where a thread stands, which
- * turn identity a press posts under, and what a document that is not a wake
- * reads as.
- *
- * Every roster the pages draw a word from is walked here, because a page that
- * draws one state and is asserted on that state alone says nothing about the
- * one nobody wrote a case for.
- */
-
 import { describe, expect, test } from "vitest";
 
 import {
@@ -75,15 +65,12 @@ import type {
 } from "../app/core/threads.ts";
 import { threadEntry, threadWakeInput } from "./threadFixture.ts";
 
-/** A line as the base language draws it. */
 function lineSaid(line: CopyOrData): string;
 function lineSaid(line: CopyOrData | undefined): string | undefined;
 function lineSaid(line: CopyOrData | undefined): string | undefined {
   return line === undefined ? undefined : copyOrDataText(copyTextEn, line);
 }
 
-/** A press's answer with the words it carries as the base language draws
- * them. */
 function sendSaid<T extends object>(
   answer: T,
 ): { readonly [K in keyof T]: K extends "why" | "cause" ? string : T[K] } {
@@ -110,8 +97,6 @@ function turnOf(turn: Partial<ThreadTurnResponse>): ThreadTurnResponse {
 }
 
 describe("where a thread stands", () => {
-  /** Only an open thread takes a message, and a composer offered on either of
-   * the others is a box a member types into to earn a refusal. */
   test("an open thread takes messages and no other standing does", () => {
     for (const state of threadStandings)
       expect(threadTakesMessages({ state })).toBe(state === "Open");
@@ -446,9 +431,6 @@ describe("what a press ended as", () => {
     ).toStrictEqual({ send: "Sent", ordinal: 4 });
   });
 
-  /** A conflict is the end of the composer whichever refusal it is, and the
-   * envelope's code is what says which — so a sixth the door grows draws its
-   * own name rather than the one word a console roster happened to hold. */
   test("every conflict the door states ends the composer and says which", () => {
     expect(
       sendSaid(
@@ -470,10 +452,6 @@ describe("what a press ended as", () => {
     ).toStrictEqual({ send: "Ended", why: "Whatever" });
   });
 
-  /**
-   * `classify` answers `Retryable` for a 503 as well as a 429, so a wait drawn
-   * as one fixed word would report an outage as a mailbox that is full.
-   */
   test("a wait says which wait it is", () => {
     expect(
       sendSaid(
@@ -527,8 +505,6 @@ describe("what a rejected press ended as", () => {
 });
 
 describe("an open the door answers", () => {
-  /** The key is what a retried open is answered the same thread by, so it is
-   * spelled in the characters the door takes one in and fits its bound. */
   test("a minted key is one the door takes", () => {
     const key = threadOpenKeyMinted(new Uint8Array(threadOpenKeyBytesCount));
     expect(threadOpenKeyPattern.test(key)).toBe(true);
@@ -565,12 +541,6 @@ describe("an open the door answers", () => {
 });
 
 describe("the door's own vocabulary", () => {
-  /**
-   * THE WORDS ARE A SWITCH TOTAL OVER THE ROSTER, so a code the roster renames
-   * stops the module compiling — and one it grows has no word until somebody
-   * writes it. The case names each word, because a roster walk asserting only
-   * that a word exists would pass over two codes drawn as one noun.
-   */
   test("every code the roster carries is drawn as its own word", () => {
     const said = threadMessageRefusalCodes.map((code) => [
       code,
@@ -594,8 +564,6 @@ describe("the door's own vocabulary", () => {
       expect(threadRefusalCode(code)).toBe(code);
   });
 
-  /** A code the roster does not carry is one this console neither acts on nor
-   * has a noun for, so it is drawn as the name the server sent. */
   test("a code outside the roster is its own word and narrows to nothing", () => {
     for (const code of ["ThreadNotYours", "ThreadRetired"]) {
       expect(threadRefusalCode(code)).toBeUndefined();
@@ -603,8 +571,6 @@ describe("the door's own vocabulary", () => {
     }
   });
 
-  /** A door that renamed the code answers a rejection this console reports
-   * rather than settles, which is the arm it must not silently take. */
   test("a rejection whose code the roster lacks is refused, not unsettled", () => {
     expect(
       sendSaid(
@@ -865,12 +831,6 @@ function door(
   return { route, granted, runner, reads };
 }
 
-/**
- * A grant read as withheld is said before a press, on a box that would take
- * one, where the route asks it; a grant not yet read, or given, or a route on
- * runners, says nothing; and a press's own answer is never written over by the
- * read.
- */
 test("a composer is held for the grant only before a press, where it takes messages, the route asks it and the read said no", () => {
   const idle = { send: "Idle" } as const;
   expect(
@@ -897,11 +857,6 @@ test("a composer is held for the grant only before a press, where it takes messa
   ).toStrictEqual(waiting);
 });
 
-/**
- * On runners the reader's own runner is said by its standing, before a press
- * and after one that landed, since a sent turn waits on it too; any other
- * press's answer stands, and a box that takes nothing says nothing.
- */
 test("a composer on runners says the reader's runner where it cannot take a turn now", () => {
   const idle = { send: "Idle" } as const;
   const sent = { send: "Sent", ordinal: 2 } as const;
@@ -926,8 +881,6 @@ test("a composer on runners says the reader's runner where it cannot take a turn
   ).toStrictEqual(refused);
 });
 
-/** A press refused for the grant gives way to a read after the one it met
- * that says runners, and never to that read, however often it is drawn. */
 test("a press refused for the grant gives way once a later read says runners", () => {
   const unhosted = { send: "Unhosted", readsAt: 1 } as const;
   expect(

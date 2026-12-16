@@ -1,20 +1,3 @@
-/**
- * The head of a page: a back link, the title with its number, the description
- * under it and the line naming what the page belongs to, the status mark on a row with the actions, and whatever else the
- * page draws under them.
- * Once the header has scrolled out of view, a thin bar holding the status, the
- * title and the primary action sticks to the top of the page in its place.
- * A list's `controls` are drawn after the header rather than in it, so they
- * stick for the whole page as the tickets list's do; where they are given they
- * are what sticks, and the header draws no bar of its own to stand over them.
- *
- * The actions are values rather than elements, so the header is what draws
- * them: `primary` is one action or none, and `secondary` are drawn in the
- * default variant whatever the caller wanted, so of the actions the header
- * draws, at most one is primary. `overflow`, `status` and `children` are
- * slots, and what a page puts in them is its own.
- */
-
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { LinkOptions } from "@tanstack/react-router";
@@ -25,7 +8,6 @@ import type { ButtonSize, ButtonVariant } from "./Button.tsx";
 
 import "./PageHeader.css";
 
-/** An action the header draws: a press, or a route it navigates to. */
 export type PageHeaderAction =
   | {
       readonly label: string;
@@ -40,8 +22,6 @@ export interface PageHeaderBack {
   readonly link: LinkOptions;
 }
 
-/** Whether the element is out of view, which nothing says until it has been
- * observed and a browser without the observer never says. */
 function usePageHeaderScrolledAway(
   ref: RefObject<HTMLElement | null>,
 ): boolean {
@@ -104,7 +84,6 @@ function PageHeaderTitle(props: {
   );
 }
 
-/** What the header offers, as the caller handed it. */
 interface PageHeaderOffered {
   readonly primary?: PageHeaderAction | undefined;
   readonly secondary?: readonly PageHeaderAction[] | undefined;
@@ -143,7 +122,6 @@ function PageHeaderActions(props: PageHeaderOffered): ReactNode {
   );
 }
 
-/** The row under the title: the status, and the actions at its far end. */
 function PageHeaderStanding(
   props: PageHeaderOffered & { readonly status?: ReactNode },
 ): ReactNode {
@@ -159,7 +137,6 @@ function PageHeaderStanding(
   );
 }
 
-/** The bar that stands in for the header once it is out of view. */
 function PageHeaderBar(props: {
   readonly away: boolean;
   readonly title: string;
@@ -191,13 +168,9 @@ export function PageHeader(
     readonly number?: number;
     readonly back?: PageHeaderBack;
     readonly status?: ReactNode;
-    /** The status as the condensed bar draws it, where it is drawn smaller. */
     readonly statusCondensed?: ReactNode;
     readonly description?: string;
-    /** What the page belongs to, as a line under the title that may link
-     * there. */
     readonly meta?: ReactNode;
-    /** The list's `ListControls`, drawn after the header. */
     readonly controls?: ReactNode;
     readonly children?: ReactNode;
   },

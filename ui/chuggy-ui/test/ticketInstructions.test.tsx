@@ -1,9 +1,3 @@
-/**
- * The Instructions block folds the intent only where it overflows. Layout is
- * the browser's, so the decision is tested apart and the block is driven by an
- * injected measurement.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

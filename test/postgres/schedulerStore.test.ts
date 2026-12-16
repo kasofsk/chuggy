@@ -1,20 +1,3 @@
-/**
- * The durable execution scheduler against a real server: that it registers the
- * work a decision authorized, admits it against the arithmetic the model
- * proves, runs attempts under a fence, and settles each logical task exactly
- * once through the one completion boundary.
- *
- * IT IS DRIVEN AS `chuggy_scheduler` THROUGHOUT. The store is opened on a pool
- * whose sessions run as that role, so every case is also a claim about the
- * grants: a statement the deployment could not run is a red case here rather
- * than a surprise in production. That is what makes the manifest-counter case
- * below worth writing at all.
- *
- * THE REFUSALS ARE DRIVEN RATHER THAN LOOKED UP. A case that asserted the
- * adapter's intent would be agreeing with the adapter; each of these puts the
- * store in the state the rule is about and reads back what the server holds.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -81,7 +64,6 @@ after(async () => {
   await rig.close();
 });
 
-/** The attempt bounds a case works within when it is not about a bound. */
 const attemptBounds = {
   leaseSecs: 300,
   retriesMax: 3,
@@ -89,7 +71,6 @@ const attemptBounds = {
   runtime: schedulerRuntime,
 };
 
-/** The escalation a parked ticket opened, which is what a resume answers. */
 async function openEscalation(
   project: SchedulerProject,
 ): Promise<{ action: string; authorizingSeq: number }> {
@@ -108,7 +89,6 @@ async function openEscalation(
   };
 }
 
-/** Registers every logical task one project's spawn request authorizes. */
 async function registerAll(project: SchedulerProject, label: string) {
   return rig.store.registerSpawn(
     await schedulerClaimFor(
@@ -122,7 +102,6 @@ async function registerAll(project: SchedulerProject, label: string) {
   );
 }
 
-/** Admits and launches one registration, and hands back the attempt that was opened. */
 async function placedAttempt(
   project: SchedulerProject,
   label: string,
@@ -147,7 +126,6 @@ async function placedAttempt(
   return opened.attempt;
 }
 
-/** The row the completion boundary wrote for one settled execution. */
 async function completionOf(project: SchedulerProject, operation: string) {
   const found = (await rig.harness.query(
     `SELECT o.authority_kind, o.authority_subject, o.admission, o.command_tag,
@@ -300,11 +278,6 @@ test("registering creates one execution per declared task, pinned to its request
   }
 });
 
-/**
- * The revision rewritten behind a release: a platform default of another
- * version, naming a capability the authored worker states, which is the shape
- * a materializer accepts and a release that ran now would resolve instead.
- */
 const rewrittenConfiguration = JSON.stringify({
   brief: {
     acceptanceCriteria: ["The ticket is complete."],
@@ -332,13 +305,6 @@ const rewrittenConfiguration = JSON.stringify({
   },
 });
 
-/**
- * A ticket runs at what its release resolved, which is why the material is
- * stored rather than re-derived. This rewrites the pinned revision behind the
- * release — a platform default of another version, which is how a requirement
- * moves between images — and registers afterwards: a registration that
- * materialized from the configuration would copy the rewrite.
- */
 test("a registration runs the requirement the release resolved, not the one the revision now says", async () => {
   const project = await schedulerProject(rig, "released-requirement");
   const [stored] = (await rig.harness.query(
@@ -373,7 +339,6 @@ test("a registration runs the requirement the release resolved, not the one the 
   }
 });
 
-/** The harness configuration naming a size for every task and a larger one for its work. */
 const sizedConfiguration: CanonicalConfiguration = canonicalConfigurationOf({
   ...(JSON.parse(String(postgresHarnessConfiguration)) as Record<
     string,
@@ -386,7 +351,6 @@ const sizedConfiguration: CanonicalConfiguration = canonicalConfigurationOf({
   },
 });
 
-/** Each execution's size, by the kind of its task. */
 async function executionSizes(project: SchedulerProject) {
   return rig.harness.query(
     `SELECT DISTINCT t.kind, e.cpu_millis, e.memory_mib
@@ -418,11 +382,6 @@ test("an execution registered under a configuration naming no size carries none,
   assert.equal("resources" in execution, false);
 });
 
-/**
- * THE SIZE IS THE RELEASE'S, like the requirement beside it: the revision is
- * rewritten to name no size after the ticket is released, and the execution a
- * later registration makes still asks for the one the release pinned.
- */
 test("a released ticket keeps the size it was released with after its configuration names another", async () => {
   const project = await schedulerProject(
     rig,
@@ -471,7 +430,6 @@ test("a released ticket keeps the size it was released with after its configurat
   ]);
 });
 
-/** A container requirement naming one image, in the shape a configuration states it. */
 const container = (image: string) => ({
   architecture: "Amd64",
   image,
@@ -479,12 +437,6 @@ const container = (image: string) => ({
   operatingSystem: "Linux",
 });
 
-/**
- * A configuration whose evaluation stage runs under a requirement of its own.
- * Every other fixture resolves one requirement for both kinds, under which a
- * registration reading the work task's key for an evaluator copies the right
- * value by accident.
- */
 const stagedRequirements: CanonicalConfiguration = canonicalConfigurationOf({
   ...(JSON.parse(String(postgresHarnessConfiguration)) as Record<
     string,
@@ -498,7 +450,6 @@ const stagedRequirements: CanonicalConfiguration = canonicalConfigurationOf({
   },
 });
 
-/** What the release resolved for each task key, by the digest it stored. */
 async function storedRequirements(
   project: SchedulerProject,
 ): Promise<Readonly<Record<string, string>>> {
@@ -513,12 +464,6 @@ async function storedRequirements(
   return Object.fromEntries(rows.map((row) => [row.key, row.digest]));
 }
 
-/**
- * THE KEY A REGISTRATION READS IS THE TASK'S OWN. The requirement is copied
- * out of the stored material at the key the request's kind and stage name, so
- * an evaluator of stage one runs what that stage was released with and not
- * what the work task was.
- */
 test("an evaluation registration copies its own stage's requirement, not the work task's", async () => {
   const project = await schedulerProject(
     rig,
@@ -980,14 +925,6 @@ test("an exhausted retry budget settles a dead process under an empty manifest",
   );
 });
 
-/**
- * The empty manifest a spent budget seals carries a failed verdict, which for
- * an evaluator would read as the judgement it never reached. The submission
- * names the death instead, so the report is the process failure and the stage
- * parks to be re-asked rather than concluding against the ticket — and the
- * row records that name too, which is where a reader of the execution alone
- * tells the two apart.
- */
 test("an evaluator whose budget ran out reports a dead process, not a verdict", async () => {
   const project = await schedulerProject(rig, "exhausted-eval", { tasks: 1 });
   const request = await schedulerEvaluationRequest(
@@ -1088,7 +1025,6 @@ test("a definitive inability blocks one execution and releases its slot", async 
   );
 });
 
-/** The attempts a sweep offers for observation, kept to one case's own partition. */
 async function awaitingObservation(
   project: SchedulerProject,
   epoch = project.epoch,
@@ -1102,7 +1038,6 @@ async function awaitingObservation(
   );
 }
 
-/** A bound no case's sweep reaches, so what one leaves out is the predicate's doing. */
 const observationBoundless = 1_000_000;
 
 test("observation offers a placed in-cluster attempt of this epoch and nothing else", async () => {
@@ -1193,11 +1128,6 @@ test("an image fault blocks its execution as incompatible, keeps its label and s
   );
 });
 
-/**
- * The wall a block recorded, from the boundary that wrote it to the page that
- * shows it. The report names the kind alone, so the writer reads the wall off
- * the execution the completion settled and puts it on the projection.
- */
 test("a blocked ticket escalates at the one wall and records what it hit", async () => {
   for (const wall of [
     "RuntimeVersionUnsupported",
@@ -1242,12 +1172,6 @@ test("a blocked ticket escalates at the one wall and records what it hit", async
   }
 });
 
-/**
- * A fan-out is blocked one execution at a time, so a parked ticket can have
- * several. The first block parks it and the desk keeps that block's wall; the
- * second reaches a ticket in no task phase and is refused, an already-parked
- * ticket having nowhere further to be parked.
- */
 test("a ticket blocked twice keeps the wall of the block that parked it", async () => {
   const project = await schedulerProject(rig, "wall-latest", { tasks: 2 });
   await registerAll(project, "wall-latest");
@@ -1277,12 +1201,6 @@ test("a ticket blocked twice keeps the wall of the block that parked it", async 
   assert.equal(read?.escalation?.evidence, "ExecutionProfileUnavailable");
 });
 
-/**
- * A resume puts the ticket back to work and leaves the blocked execution where
- * it is, that row being the history of an execution rather than of where the
- * ticket stands. The desk reads the wall off the projection, which the resume
- * cleared, so a resumed ticket names none though one is still there to find.
- */
 test("a resumed ticket names no wall, though its blocked execution is still there", async () => {
   const project = await schedulerProject(rig, "wall-resumed", { tasks: 1 });
   await registerAll(project, "wall-resumed");
@@ -1456,7 +1374,6 @@ test("a manifest bound to another execution settles nothing and is an incident",
   );
 });
 
-/** What this project's boundary recorded as an impossible state, and why. */
 async function incidentsOf(
   project: SchedulerProject,
 ): Promise<readonly Record<string, unknown>[]> {
@@ -1467,14 +1384,6 @@ async function incidentsOf(
   );
 }
 
-/**
- * THE DOOR'S TWO NEW REFUSALS ARE TOLD APART. Both settle nothing and both are
- * recorded as an impossible state, so the evidence string is the whole of what
- * a reader is left with: a pass whose commit no source row records is a
- * different missing row from an evaluator judging a cycle that recorded no
- * passed work result, and one named for the other sends an operator to the
- * wrong table.
- */
 test("a passed work result whose commit no source row records names that row", async () => {
   const project = await schedulerProject(rig, "unsourced", { tasks: 1 });
   await registerAll(project, "unsourced");

@@ -1,9 +1,3 @@
-/**
- * What the shell says of the page a reader is on: the document's title, the
- * page first and the project last, read from the bar's trail; and whether a
- * move takes the reader's focus to the page.
- */
-
 import { expect, test } from "vitest";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
@@ -14,7 +8,6 @@ import { workspaceNames } from "../app/core/workspaceNames.ts";
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-/** Lists that have not answered, so the project is named by its address. */
 const unnamed: ShellCrumbNames = {
   workspace: workspaceNames({ state: "Pending" }),
   project: (partition) => projectNamed(undefined, partition),

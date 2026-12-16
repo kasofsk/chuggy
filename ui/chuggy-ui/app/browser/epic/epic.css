@@ -1,10 +1,4 @@
-/* The notes under the epic page's header, and the bar of where an epic's
-   tickets stand, which the epics list draws too: one segment a group, in the
-   group's tone, Pending in the track's, each named in a key or in words
-   beside it. */
-
 @layer page {
-  /* The notes under the bar, wrapping; a header with none draws no row. */
   .epic-header-notes {
     display: flex;
     flex-wrap: wrap;
@@ -28,7 +22,6 @@
     min-width: 0;
   }
 
-  /* One line of a row, the bar and its words each narrowing to fit it. */
   .epic-progress[data-size="row"] {
     display: flex;
     align-items: center;
@@ -55,7 +48,6 @@
     background: var(--edge);
   }
 
-  /* A hairline of the page between two segments, so each reads as its own. */
   .epic-progress-segment {
     stroke: var(--surface-0);
     stroke-width: 1;
@@ -110,8 +102,6 @@
     stroke-width: 1;
   }
 
-  /* A segment is told from its key by its tone alone, so forced colours keep
-     the tones. */
   @media (forced-colors: active) {
     .epic-progress-track,
     .epic-progress-swatch {

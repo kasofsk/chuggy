@@ -1,16 +1,3 @@
-/**
- * An epic's graph on its Graph tab: its layers and the cards in each, what a
- * card says and its ports, the goal, the ticket in focus and what it dims,
- * when a pointer or the keyboard previews one and when touch does not, the
- * lines and the ports they light, when the cards are measured and which are
- * written, the longest chain and its toggle, the ticket selected and how it is
- * cleared, the side panel with a ticket and without one, its dispatch and the
- * question it asks, the sheet in its place on a phone with its pills, the room it leaves and the
- * scroll a pill makes, the key, the toggle for the tickets outside the epic,
- * the way to the same tickets as a list, the states before and without a
- * graph, and the reads that draw it again.
- */
-
 import { onlineManager } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -55,8 +42,6 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-/** The tab under an address that starts at the ticket given, and is written
- * where a selection asks, as the route writes its search. */
 function EpicGraphTabAddressed(props: {
   readonly ticket?: number;
   readonly written?: (number | undefined)[];
@@ -134,7 +119,6 @@ function pressed(): readonly number[] {
   );
 }
 
-/** Each layer's cards, top to bottom, by the name each list is read by. */
 function layers(): readonly (readonly [string, readonly number[]])[] {
   return [...document.querySelectorAll<HTMLElement>(".epic-graph-cards")].map(
     (list) => [
@@ -146,8 +130,6 @@ function layers(): readonly (readonly [string, readonly number[]])[] {
   );
 }
 
-/** A chain 4 → 5 → 6 → 7 with a branch 5 → 8, ticket 2 outside the epic
- * that 5 waits on, and member 9 that touches nothing. */
 const chained = {
   nodes: [
     { ticket: 2, title: "Schema", phase: "Work", member: false },
@@ -330,14 +312,12 @@ test("a title's label is a kicker, unless more than half the cards carry the sam
   expect(cardButton(4).getAttribute("aria-label")).toMatch(/^#4 API: Charge:/u);
 });
 
-/** A pointer of the kind given coming onto a card's button, or leaving it. */
 function pointed(ticket: number, onto: boolean, pointerType = "mouse"): void {
   (onto ? fireEvent.pointerEnter : fireEvent.pointerLeave)(cardButton(ticket), {
     pointerType,
   });
 }
 
-/** The clock moved on by a span, with what it brings drawn. */
 function waited(ms: number): void {
   act(() => {
     vi.advanceTimersByTime(ms);
@@ -419,8 +399,6 @@ test("touch never previews, and a tap selects", async () => {
   expect(dimmed()).toStrictEqual([]);
 });
 
-/** The kinds of line each layer of lines draws, behind first, and which
- * layer is shown. */
 function lined(): readonly (readonly [boolean, readonly string[]])[] {
   return [...document.querySelectorAll(".epic-graph-lines-look")].map(
     (layer) => [
@@ -477,8 +455,6 @@ test("at rest the longest chain is drawn, and a ticket in focus draws its lines 
 const largeFirst = 520;
 const largeMembers = 61;
 
-/** An epic shaped like a large one: members whose numbers rise along every
- * edge, and a goal that waits on every other member. */
 function largeServed(): number {
   const goal = largeFirst + largeMembers - 1;
   const tickets = Array.from(
@@ -878,7 +854,6 @@ test("the side panel's dispatch asks first, an escape keeps the ticket selected 
   ]);
 });
 
-/** A phone's viewport, narrower than the console's narrow breakpoint. */
 const phoneEm = 24;
 
 function sheet(): HTMLElement {
@@ -1007,8 +982,6 @@ test("dispatch is offered in the sheet where the side panel offers it", async ()
   ).toBeNull();
 });
 
-/** Observers that hear only what a case says: the sheet's size, as a browser
- * reports it once the sheet is drawn and again when it resizes. */
 function sheetObserved(): (height: number) => void {
   const held: { callback: ResizeObserverCallback; targets: Element[] }[] = [];
   vi.stubGlobal(
@@ -1263,7 +1236,6 @@ test("a graph that cannot be read says so where the graph would be", async () =>
   expect(screen.getByText("The graph could not be read.")).toBeTruthy();
 });
 
-/** Every read but the graph's made again, as another's write would leave them. */
 async function refetchedButGraph(client: QueryClient): Promise<void> {
   const graphKey = JSON.stringify(epicGraphQuery(projectPartition, 7).queryKey);
   await client.refetchQueries({

@@ -1,13 +1,3 @@
-/**
- * The short labels the ledger page draws the wire's codes in.
- *
- * Every roster is walked, and each answer is held to the copy standard the
- * page is written to: a label is a noun phrase, a status is one or two words,
- * and nothing but a brief runs past the budget. A fallback is checked as a
- * fallback, because a code the console does not know must read as unknown
- * rather than as an explanation.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -98,10 +88,8 @@ const ticketActionNames: readonly TicketActionName[] = [
   "Release",
 ];
 
-/** §1.1 rule 7: no string the console draws runs past this, except the brief. */
 const copyBudgetChars = 60;
 
-/** A line's words, or nothing where there is no line. */
 function textOf(copy: Copy | undefined): string | undefined {
   return copy === undefined ? undefined : copyTextEn(copy);
 }
@@ -195,10 +183,6 @@ test("a detail line names only the facts the page holds, a stage by its plan's n
   ).toBe(undefined);
 });
 
-/**
- * A cancelled work execution's line names the phase the kind itself
- * interrupted, with no fact from the page.
- */
 test("a cancelled work execution's line names the phase its own kind interrupted", () => {
   const bare = { lastSet: undefined, names: undefined };
   expect(
@@ -206,11 +190,6 @@ test("a cancelled work execution's line names the phase its own kind interrupted
   ).toBe("Work cancelled");
 });
 
-/**
- * An evaluation block retires one execution and says nothing about its
- * siblings, and a resume keeps every pass it already holds — so the line
- * names what a resume does, never a cancellation that did not happen.
- */
 test("an evaluation block's line names what a resume does, not a cancellation", () => {
   const bare = { lastSet: undefined, names: undefined };
   expect(textOf(escalationDetailLine("EvaluationBlockedEscalated", bare))).toBe(
@@ -218,11 +197,6 @@ test("an evaluation block's line names what a resume does, not a cancellation", 
   );
 });
 
-/**
- * The wall's own label where the read carries evidence, the kind's generic
- * word where it does not — the continuation path with no execution row to
- * read a wall off.
- */
 test("the escalation's one line names the wall where the read carries evidence", () => {
   expect(
     copyTextEn(
@@ -243,11 +217,6 @@ test("the escalation's one line names the wall where the read carries evidence",
   ).toBe("Run unavailable");
 });
 
-/**
- * The wall covers a project with no runner, a runner that refused the work and
- * a hosted route with nothing admitted for it, so its line says what is true
- * of all three and names no runner.
- */
 test("the wall that is nothing to run the work says so in a reader's words", () => {
   expect(copyTextEn(blockedReasonLabel("RequiredCapabilityUnavailable"))).toBe(
     "Nowhere to run this work",
@@ -288,8 +257,6 @@ test("the wall that is an evaluation of another tree says so in a reader's words
   );
 });
 
-/** Every evidence of every roster is walked, so a wall added to one leads
- * nowhere until this says where. */
 test("only nothing to run the work, or nothing large enough, leads to Runners, and only refused workflow files to Repositories", () => {
   const evidences = [
     ...blockedReasons,
@@ -339,10 +306,6 @@ const lostOnPool = {
   resumed: 2,
 };
 
-/**
- * A job lost on its runner is said as that, never as the work or the
- * evaluation failing, whichever wall the machine parked it at.
- */
 test("a job lost on its runner names the runner and how often it was resumed", () => {
   for (const kind of [
     "WorkFailureEscalated",
@@ -387,13 +350,6 @@ test("a job lost on its runner names the runner and how often it was resumed", (
   }
 });
 
-/**
- * A run stopped at a failed step is said as that step, whichever wall the
- * machine parked it at, and leads to no page; setup alone is fixed through the
- * ticket's own overrides, so its line says so to a reader offered them and to
- * no other, and a runner whose disk ran low needs room on that runner, which
- * its line says to every reader.
- */
 test("a run stopped at a failed step names the step, and setup says where its fix goes to a reader who can make it", () => {
   const labels = new Set<string>();
   for (const evidence of runStepEvidences) {
@@ -453,11 +409,6 @@ test("a run stopped at a failed step names the step, and setup says where its fi
   ]);
 });
 
-/**
- * A run ended for a credential not delivered names that credential and says
- * what to change, a sentence of its own for every reason the contract gives,
- * to any reader; one that names no credential is said by its label alone.
- */
 test("a credential not delivered names the credential and what to change for each reason", () => {
   const lines = new Map<string, string | undefined>();
   for (const reason of workerHeldCredentialAbsences) {
@@ -498,8 +449,6 @@ test("a credential not delivered names the credential and what to change for eac
   ).toBe("Credential missing");
 });
 
-/** The continuation path's evidence is drawn from the git roster, the third
- * and disjoint one the same one line reads from. */
 test("the escalation's one line reads the continuation path's own evidence", () => {
   expect(
     copyTextEn(
@@ -515,11 +464,6 @@ test("the escalation's one line reads the continuation path's own evidence", () 
   );
 });
 
-/**
- * Same rule for the finalizer's own wall: the hold's label where the
- * evidence carries one, the kind's generic word where the ticket parked with
- * no hold recorded to read it off.
- */
 test("the escalation's one line names the finalization wall where the read carries evidence", () => {
   expect(
     copyTextEn(
@@ -540,12 +484,6 @@ test("the escalation's one line names the finalization wall where the read carri
   ).toBe("Finalization unavailable");
 });
 
-/**
- * A push the repository declined clears only once something there changes, so
- * its hold says what, and a workflow refusal names the settings the
- * Repositories page holds; a target no run may merge in clears once a person
- * lands the branch; every other hold is said by its label alone.
- */
 test("a declined push, an unread one and a target no run may merge in say what to change before a resume, and no other hold does", () => {
   expect(
     copyTextEn(finalizationUnavailableKindLabel("PromotionDeclined")),
@@ -608,10 +546,6 @@ test("a ticket that is not parked offers no resume and says which exit is left",
   expect(effect.offered).toBe(false);
 });
 
-/**
- * The exit named is always what the page's own read admits, never assumed
- * from the wall — nothing at all where the page draws no other answer.
- */
 test("a wall names the exits the page draws, and none where it draws none", () => {
   expect(textOf(wallExitLine(["Resume", "Revoke"]))).toBe(
     "only Revoke exits this wall",
@@ -632,10 +566,6 @@ test("a wall names the exits the page draws, and none where it draws none", () =
   ).toBe("only Revoke exits this wall");
 });
 
-/**
- * Every point the machine can stamp draws the effect its own decider gives it
- * (`model/domain.qnt`): both work resumes respawn the work set.
- */
 test("every resume point draws the effect the machine gives it", () => {
   const drawn = resumePoints.map((point) => {
     const effect = resumeActionEffect({ kind: "Offered", point }, []);
@@ -649,7 +579,6 @@ test("every resume point draws the effect the machine gives it", () => {
   ]);
 });
 
-/** A resume is offered only where the read carries a point to resume at. */
 test("every action the phase enables is offered, except a resume with no point", () => {
   const resume = { kind: "Offered", point: "ResumeEvaluation" } as const;
   for (const action of ticketActionNames)
@@ -774,11 +703,6 @@ test("every finalization and approval label is inside the budget", () => {
   }
 });
 
-/**
- * The choice is made by the label and understood by the line under it, so both
- * are pinned: a kind, mode or policy renamed on the wire must not silently
- * rename the choice a person already made.
- */
 test("a finalization's kind, a git merge's mode and its policy are each named as a noun and explained as what it does", () => {
   expect(
     briefFinalizationKinds.map((each) =>
@@ -815,10 +739,6 @@ test("a finalization's kind, a git merge's mode and its policy are each named as
   ]);
 });
 
-/** A push with no target lands on the branch the work was done on, which is a
- * mode and no reference rather than a reference the page invents. A proposal
- * with none opens into the branch the repository defaults to, which is where
- * the reader would otherwise have to know it goes. */
 test("a finalization read back names its reference, and a proposal names the default", () => {
   const target = "refs/heads/main";
   const push = { kind: "GitMerge", mode: "Push", policy: "Direct" } as const;
@@ -897,7 +817,6 @@ test("no two git evidences are drawn with the same label", () => {
   expect(new Set(drawn).size).toBe(drawn.length);
 });
 
-/** The clock face is the reader's own, so the instants are built in it. */
 test("an escalation the scheduler resumes once its usage pauses end says so, and when where a pause still holds it", () => {
   const nowMs = new Date(2026, 9, 3, 9, 0).getTime();
   const until = new Date(2026, 9, 3, 14, 5).toISOString();
@@ -923,9 +842,6 @@ test("an escalation credentials turned off hold says so, and never that it resum
   expect(said).not.toMatch(/automatically/iu);
 });
 
-/** Each switch over a roster, walked whole, and whether each member has a
- * message of its own: a landing's two waits are one word to a reader, and
- * nothing else is. */
 const codeSwitches: readonly (readonly [string, readonly Copy[], boolean])[] = [
   ["escalation kinds", escalationKinds.map(escalationKindLabel), true],
   ["blocked reasons", blockedReasons.map(blockedReasonLabel), true],
@@ -1023,7 +939,6 @@ test.each(codeSwitches)(
   },
 );
 
-/** The lines a reader is shown name no part of the machine they cannot see. */
 test("a follow under way names no actor, mailbox or sequence", () => {
   const steps = [
     operationStepLabel(

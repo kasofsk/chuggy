@@ -1,11 +1,3 @@
-/**
- * What a release resolved, read back off the row it wrote. THE ROW IS THE
- * WHOLE OF IT: the journal carries references folded from this material and
- * folding gives nothing back, so a ticket whose definition row is wrong runs
- * the wrong image at a requirement nobody authored, and no later read can
- * tell.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -37,7 +29,6 @@ after(async () => {
   await harness.close();
 });
 
-/** The harness configuration with another image, which is another release's material. */
 function imaged(image: string): ReturnType<typeof asCanonicalConfiguration> {
   return asCanonicalConfiguration(
     JSON.stringify({
@@ -50,7 +41,6 @@ function imaged(image: string): ReturnType<typeof asCanonicalConfiguration> {
   );
 }
 
-/** The one definition row a released ticket has, as its own material and digest. */
 async function definitionOf(
   partition: Partition,
   ticket: number,
@@ -66,7 +56,6 @@ async function definitionOf(
   return row;
 }
 
-/** Releases this project's one fixture ticket under the configuration given. */
 async function released(
   label: string,
   canonical: CanonicalConfiguration,
@@ -87,16 +76,9 @@ async function released(
   return { partition, ticket: 1, memory };
 }
 
-/**
- * The two blocks this fixture's stages brief from, which differ: a release
- * resolves one definition per stage key, and a stage given the work task's
- * material or its neighbour's would read the same everywhere if every block
- * were the fixture's one empty roster.
- */
 const workBlock = { instructions: ["Do the work."] };
 const evaluationBlock = { instructions: ["Review it."], practices: [] };
 
-/** The harness configuration briefing its one evaluation stage from its own block. */
 const staged: CanonicalConfiguration = canonicalConfigurationOf({
   ...(JSON.parse(String(postgresHarnessConfiguration)) as Record<
     string,
@@ -150,13 +132,6 @@ test("a release under another revision stores another definition", async () => {
   );
 });
 
-/**
- * ONE DEFINITION PER STAGE KEY, EACH FROM ITS OWN BLOCK. The stored row is
- * what a dispatch reads the material from and the journal's released record is
- * what carries the references folded from it, so both are read back here: a
- * stage resolved from the work task's block, or from the block beside it,
- * stores a digest no reader could tell from the right one.
- */
 test("a release resolves each task's material from the block its own key names", async () => {
   const { partition, ticket, memory } = await released(
     "definition-staged",

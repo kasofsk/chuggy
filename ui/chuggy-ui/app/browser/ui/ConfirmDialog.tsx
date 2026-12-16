@@ -1,23 +1,13 @@
-/**
- * The question an action that cannot be taken back is asked before it is
- * sent, in a dialog over the page: what it does, then Cancel and the button
- * that sends it. A reversible end to one row is asked in place, by `Confirm`.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
 import { Button } from "./Button.tsx";
 import { Dialog } from "./Dialog.tsx";
 
-/** An action that cannot be taken back: destructive where it is `danger`,
- * irreversible otherwise. */
 export interface ConfirmDialogProps {
   readonly title: string;
   readonly confirm: string;
-  /** It destroys what it acts on, and its button is drawn as danger. */
   readonly danger?: boolean;
-  /** Its button is not offered, as while what it would send cannot be sent. */
   readonly confirmOffered?: boolean;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;

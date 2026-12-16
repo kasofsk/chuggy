@@ -1,12 +1,3 @@
-/**
- * What the conversation surface draws again when one exchange of several
- * changes: that one, and no other.
- *
- * The report is counted as it is drawn, which is the only place a redraw of an
- * exchange that did not change can be seen: the document it leaves is the same
- * either way.
- */
-
 import { cleanup } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";

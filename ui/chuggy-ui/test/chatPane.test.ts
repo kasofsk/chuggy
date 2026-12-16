@@ -1,13 +1,3 @@
-/**
- * The chat pane's own decisions: what a store gives back, what a viewport too
- * narrow to divide draws instead, what each control and each drag moves the
- * pane to, how the frame is divided and stored, and which thread the pane
- * holds.
- *
- * None of it renders, which is the point: where the pane sits is a value the
- * shell reads rather than a shape only a mounted frame could be asked about.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -126,9 +116,6 @@ test("a pane nobody moved is docked where the viewport divides and the strip und
   );
 });
 
-/** Docked under the pages the pane takes a share of every page, and over the
- * whole body it hides the page, so a phone opens it as the strip whatever a
- * desk stored. */
 test("below two columns the pane opens as the strip whatever is stored, and at two columns what is stored wins", () => {
   for (const presentation of chatPanePresentations) {
     const stored = { placement: "Left", presentation } as const;
@@ -183,8 +170,6 @@ test("pressing for a screen puts a full pane beside the pages at two columns and
       expect(chatPaneYielded(state, twoColumn)).toBe(state);
 });
 
-/** The width the reader leaves the pane at is kept as a layout of its own and
- * not in this state, so a state that once carried one still reads back. */
 test("a stored state carrying a width this console no longer keeps still reads", () => {
   const held = {
     [chatPaneStoreKey]: JSON.stringify({
@@ -239,8 +224,6 @@ test("the three ways the pane takes the frame, and what each control moves it to
   expect(chatPaneFilled(collapsed).presentation).toBe("Full");
 });
 
-/** Leaving a full screen is not collapsing it: the pages come back beside the
- * pane, which is the whole difference between the two controls. */
 test("a pane that filled the frame is restored beside the pages", () => {
   const restored = chatPaneRestored(chatPaneFilled(chatPaneDefault));
   expect(chatPaneContentDrawn(restored)).toBe(true);
@@ -326,9 +309,6 @@ test("the panels are named in the order drawn: the pages alone, the pane alone, 
   expect(chatPaneLayoutPanels(bottomFull)).toStrictEqual([chat.Bottom]);
 });
 
-/** The library remembers a layout for each set of panels it is handed, so a
- * pane on the right and one under the pages, drawn in the same order, are
- * still different sets. */
 test("each place the pane sits divides the frame among panels of its own", () => {
   const drawn = chatPanePlacements.flatMap((placement) =>
     chatPanePresentations.map((presentation) =>
@@ -341,8 +321,6 @@ test("each place the pane sits divides the frame among panels of its own", () =>
   );
 });
 
-/** The library keys what it restores on the list it is handed, so the same
- * panels are the same list rather than an equal one built again. */
 test("the same panels are named by the same list every time", () => {
   expect(chatPaneLayoutPanels(chatPaneDefault)).toBe(
     chatPaneLayoutPanels(chatPaneToggled(chatPaneDefault)),
@@ -358,8 +336,6 @@ test("the layouts are stored beside the pane's own state", () => {
   expect(chatPaneLayoutId).not.toBe(chatPaneStoreKey);
 });
 
-/** The library refuses a layout for panels it is not dividing, so a stored
- * one is handed to it only where it names exactly the panels drawn. */
 test("a stored layout is kept only for the panels it names", () => {
   const { pages, chat } = chatPanePanels;
   const stored = { [pages]: 60, [chat.Right]: 40 };
@@ -386,8 +362,6 @@ test("the edge says the pane's own share wherever it sits, rounded, and nothing 
   expect(chatPaneShareText(undefined)).toBeUndefined();
 });
 
-/** The library parses what it reads with nothing around it, so what the store
- * hands back is a layout or nothing. */
 test("the layout store reads back a layout and nothing else", () => {
   const held: Record<string, string> = {};
   const layouts = chatPaneLayoutStore(storeDouble(held));
@@ -408,8 +382,6 @@ test("the layout store reads back a layout and nothing else", () => {
   }
 });
 
-/** A browser that keeps nothing still has the layout it was handed read back
- * while the page is loaded, and one that keeps it is read first. */
 test("the layout store reads back what it was handed where the store keeps nothing", () => {
   const refusing: KeyValuePort = {
     read: () => null,
@@ -429,8 +401,6 @@ test("the layout store reads back what it was handed where the store keeps nothi
   expect(keeping.getItem("dragged")).toBe(held["dragged"]);
 });
 
-/** A drag across the collapse threshold is the pane's own control, pressed by
- * dragging, and a drag that crosses nothing moves nothing. */
 test("a drag past the threshold collapses the pane, back out docks it, and one that crosses nothing is the same state", () => {
   const left = chatPaneRepositioned(chatPaneDefault, "Left");
   expect(chatPaneDragged(left, true)).toStrictEqual(chatPaneToggled(left));
@@ -446,8 +416,6 @@ test("a pane over the whole frame is not moved by what its panel measures", () =
   expect(chatPaneDragged(full, false)).toBe(full);
 });
 
-/** A desk's frame, a width too narrow to divide that keeps the bar, and a
- * height and one half of it. */
 const trailFrame = { wideEm: 80, narrowEm: 50, heightEm: 50 };
 
 function trailWalked(...moves: readonly ChatPaneMove[]): ChatPaneTrail {
@@ -473,8 +441,6 @@ test("a trail starts docked on the right at the default share, and the strip is 
   expect(trailShare(collapsed, expanded)).toBe(25);
 });
 
-/** The control collapsed and expanded gives back the width the pane had,
- * whatever was drawn between: another side, a thread, a reload. */
 test("expanding after the control collapsed the pane gives back the width it was dragged to, on every path", () => {
   for (const between of [
     [placedLeft, placedRight],
@@ -498,8 +464,6 @@ test("a drag into the strip collapses the pane and leaves the stored share to ex
   expect(chatPaneTrailDrawn(out).share).toBe(40);
 });
 
-/** A frame whose default share is narrower than the least starts the pane at
- * the least, and expands it there again. */
 test("a pane whose default is narrower than its least is drawn at its least", () => {
   const narrow = chatPaneTrailStarted({ ...trailFrame, wideEm: 64 });
   expect(chatPaneTrailDrawn(narrow).share).toBe(31.25);
@@ -516,8 +480,6 @@ test("a drag past either bound is held at it, along the axis the pane is drawn a
   expect(trailShare(bottom, collapsed)).toBe(5);
 });
 
-/** Each set of panels keeps its own share, so another side or the place under
- * the pages starts at its default and hands the first side back its own. */
 test("each place the pane sits keeps its own share, and a full screen keeps it too", () => {
   const bottom: ChatPaneMove = { move: "Placed", placement: "Bottom" };
   expect(trailShare(draggedHalf, placedLeft)).toBe(25);
@@ -532,9 +494,6 @@ test("each place the pane sits keeps its own share, and a full screen keeps it t
   ).toBe("Collapsed");
 });
 
-/** Under the pages the bounds are shares, so the frame's height moves no share
- * laid there; only the strip, which is a height of type, and the default an
- * unlaid pane starts at are taken again at the height now. */
 test("under the pages the pane keeps the share it was laid at as the frame's height changes", () => {
   const bottom: ChatPaneMove = { move: "Placed", placement: "Bottom" };
   const shortened: ChatPaneMove = { move: "Resized", heightEm: 25 };
@@ -558,8 +517,6 @@ test("under the pages the pane keeps the share it was laid at as the frame's hei
   expect(trailShare(bottom, tiny, { move: "Dragged", share: 40 })).toBe(40);
 });
 
-/** A reader who never chose is drawn the default the width decides, and a
- * drag that moves no presentation is not a choice. */
 test("narrowed before the reader chose, the pane is the strip under the pages, and docked again widened", () => {
   const narrowed = trailWalked(draggedHalf, { move: "Narrowed" });
   expect(narrowed.hold.stored).toBeUndefined();
@@ -595,8 +552,6 @@ test("a trail offers the controls the pane draws as presented, and the edge only
   );
 });
 
-/** Below two columns the pane is the whole body or the strip, so a trail
- * there offers no placement or full-screen control and never draws it docked. */
 test("below two columns a trail offers no placement or full screen and draws no pane under the pages", () => {
   const always = ["Widened", "Resized", "Visited", "Reloaded"];
   const narrowed: ChatPaneMove = { move: "Narrowed" };
@@ -634,9 +589,6 @@ test("a trail refuses a move the frame does not offer", () => {
   expect(() => trailWalked(placedRight)).toThrow(/already/u);
 });
 
-/** The pane is only ever docked beside the pages from the two-column width up,
- * so both its least and the pages' least fit there, with the strip narrower
- * than either. */
 test("both sides of the edge fit at their least where the frame first divides, and the strip is narrower than either", () => {
   const remOf = (size: string): number => {
     expect(size).toMatch(/^[0-9.]+rem$/u);
@@ -657,10 +609,6 @@ test("both sides of the edge fit at their least where the frame first divides, a
   );
 });
 
-/** A pane kept in one unit and held to a size in another is carried past it
- * by a frame resized: a strip kept as a share is laid open, and an open pane
- * kept in pixels falls under a least of shares, which the library takes for
- * a move no reader made. */
 test("the pane is kept in the unit of the size it is held to: the strip's, else its least's", () => {
   expect(chatPaneSizeStrip).toMatch(/rem$/u);
   for (const sizes of Object.values(chatPaneSizes)) {
@@ -679,8 +627,6 @@ test("the pane is kept in the unit of the size it is held to: the strip's, else 
   );
 });
 
-/** The thread is the page at its own address, so no presentation of the pane
- * is drawn beside it, and every other address draws the pane as stored. */
 test("a thread's own page draws no pane however it was left, and every other page draws it as it was", () => {
   const partition: {
     readonly tenant: string;
@@ -704,9 +650,6 @@ test("a thread's own page draws no pane however it was left, and every other pag
   }
 });
 
-/** Each project has a record of its own, and an open answered in one spends
- * that project's key alone, keeping the thread held for a reader who picked
- * none. */
 test("a record is a project's own, and an open answered picks its thread and spends the key", () => {
   const atlas = { tenant: "acme", project: "atlas" };
   const beta = { ...atlas, project: "beta" };
@@ -800,8 +743,6 @@ test("a closed thread of the reader's own is not the one the pane holds", () => 
   ).toBeUndefined();
 });
 
-/** The history reaches every thread the listing carries, so a reader can read
- * one that is closed or another member's. */
 test("a thread picked out of the history is the one the pane holds", () => {
   const threads = [
     threadEntry({ session: "other", mine: false }),
@@ -812,9 +753,6 @@ test("a thread picked out of the history is the one the pane holds", () => {
   expect(chatPaneHolding(threads, "old", "mine")).toBe("old");
 });
 
-/** A thread just started is not in the listing yet — the frame that stales it
- * has not arrived — so the pane holds what the reader named and lets the read
- * of that thread say whether it is there. */
 test("a thread the reader named is held before the listing carries it", () => {
   expect(
     chatPaneHolding(
@@ -828,9 +766,6 @@ test("a thread the reader named is held before the listing carries it", () => {
   );
 });
 
-/** The box under the pane belongs to the thread it draws, so another of the
- * reader's threads moving does not move the pane, nor does a listing that did
- * not answer. */
 test("the thread the pane holds for the reader stays held while it is listed open", () => {
   const threads = [
     threadEntry({ session: "held", mine: true }),
@@ -884,9 +819,6 @@ function door(
   return { route, granted, runner, reads };
 }
 
-/** The header is the one place left to say the grant is withheld where a
- * thread is drawn whose composer would not; nowhere says it before the read,
- * nor where the thread's turns go to runners, which ask no grant. */
 test("the header says the grant is withheld only beside a drawn thread that takes no messages", () => {
   const open = threadEntry({ session: "thread-open", state: "Open" });
   const closed = threadEntry({ session: "thread-closed", state: "Closed" });
@@ -901,8 +833,6 @@ test("the header says the grant is withheld only beside a drawn thread that take
   expect(unhostedSaid(door("InCluster", undefined), true, closed)).toBe(false);
 });
 
-/** New's own refusal is newer than the read a drawn thread's box reads, so the
- * header says it beside that thread until a later read says runners. */
 test("the header says the grant New met beside a drawn thread until a later read says runners", () => {
   const open = threadEntry({ session: "thread-open", state: "Open" });
   const met = { send: "Unhosted", readsAt: 1 } as const;
@@ -914,7 +844,6 @@ test("the header says the grant New met beside a drawn thread until a later read
   expect(unhostedSaid(door("Pool", false), false, open, met)).toBe(false);
 });
 
-/** The runner is said where the grant would be. */
 test("the header says the reader's runner only beside a drawn thread that takes no messages", () => {
   const open = threadEntry({ session: "thread-open", state: "Open" });
   const closed = threadEntry({ session: "thread-closed", state: "Closed" });

@@ -1,9 +1,3 @@
-/**
- * The offer arguments and the reply document, held at the contract: what the
- * image validates an offer by is what the console reads one by, and what the
- * server writes as an `OfferReply` turn is what the console reads back.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

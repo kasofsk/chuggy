@@ -1,65 +1,3 @@
-/**
- * What a run of the setup program was asked to do, read from its arguments.
- *
- * The grammar is closed: at most one command, then flags that each take one
- * value, written `--name value` or `--name=value`, each at most once. Anything
- * else is asked wrongly, and which way is all that is kept of it, so nothing a
- * person typed is ever printed back. `listen` is the command a sign-in starts
- * for itself and no person runs. `project` makes a project in a workspace
- * named whole, called what `--name` says, at the address `--project` gives or
- * else the one the name makes. `mcp`, `runner` and `chat-host` are the
- * commands that change the machine, so `mcp` and `runner` are run for a
- * project named whole and `chat-host` for a workspace named whole, never for
- * one the program would have to choose. `--workspace` and `--project` say which project a run is
- * about where more than one could be meant; every command the program prints
- * carries them, so the conversation holds that choice and no file does.
- * `--name` is carried only by `project`, which is what it is read for.
- * `--replace` is the person's yes to `chat-host` registering this machine in
- * place of the chat host of theirs it names. `--chat-host` is the person's
- * answer to `runner` making this machine their chat host too, which it does
- * only on `yes`. `--claude-token-file` or `--anthropic-api-key-file` names
- * the file of a token `claude setup-token` made or of an Anthropic API key,
- * which `runner` copies to where the runner package keeps its credential
- * where it has none yet; the two are never given together.
- * `configuration` writes a starting
- * configuration into the checkout, its check running the command `--test`
- * gives where it gives one; `check` judges the checkout's configuration as an
- * import would; neither asks the site anything. `import` asks the site to
- * import the repository the checklist means, and reads the checklist again.
- * `bind` waits, for as long as `--wait-secs` gives it, while the checklist's
- * next thing waits on GitHub, then asks the site to add the folder's
- * repository to the project where that is the next thing, and reads the
- * checklist again. `--opened github` says a `bind` before it already opened
- * the page that connects GitHub, so this one opens none.
- * `merge`, on the person's yes, has the site merge the pull request the
- * checklist offers, then waits as `bind` does for the repository's own
- * configuration to be imported, and reads the checklist again.
- * `serve`, for a project named whole, has the person's own runners take its
- * work, where that is the checklist's next thing, and reads the checklist
- * again.
- * `ticket` files the project's first ticket, titled what `--title` says and
- * asking what `--intent` says, or else the end-to-end check setup announces,
- * naming the worker image `--image` says for the toolchains `--toolchains`
- * says, under the configuration `--configuration` names where the project
- * offers more than one, where that is the checklist's next thing, and reads
- * the checklist again. None of them is ever printed back. `watch` waits, as
- * `bind` does, while the checklist's next thing is that ticket on its way to
- * its landing, and reads the checklist again. `plugin` installs chuggy's
- * Claude Code plugin, or updates or enables it. `--plugin skip` is the way
- * past the plugin step without it, and every command the program prints
- * carries it as it carries the workspace and project. `usage`, on the
- * person's yes, writes their own settings for the agent their runner works
- * as with each threshold `--five-hour-percent` or `--seven-day-percent`
- * gives, and reads the checklist again. `--usage keep` is the person's no to
- * raising one, and every command the program prints carries it as it carries
- * `--plugin`. `--start yes` is the
- * person's yes to setup itself, read only by the bare command and carried
- * only by it. `--more`, read only by the bare command and carried by none,
- * is which of the offers after setup's last step the person took: the offer
- * itself, more runners, their configuration, the review of what else is set,
- * or none.
- */
-
 import type { RunUsageWindow } from "../../../../src/contract/rosters.ts";
 
 import { setupLoopbackHost } from "./setupProgram.ts";
@@ -68,29 +6,22 @@ import { setupSayable } from "./setupText.ts";
 export const setupWaitSecsDefault = 90;
 export const setupWaitSecsMax = 600;
 
-/** The flag `project` is told what the project is called in. */
 export const setupNameFlag = "--name";
 
-/** The flag `configuration` is told the repository's test command in. */
 export const setupTestFlag = "--test";
 
-/** The flags `ticket` is told the ticket's title, what is wanted done, and the configuration chosen in. */
 export const setupTitleFlag = "--title";
 export const setupIntentFlag = "--intent";
 export const setupConfigurationFlag = "--configuration";
 
-/** The flags `ticket` is told the worker image recommended and the toolchains the repository's work needs in. */
 export const setupImageFlag = "--image";
 export const setupToolchainsFlag = "--toolchains";
 
-/** The flag a `bind` is told the page connecting GitHub is already open in, and the one value it takes. */
 export const setupOpenedFlag = "--opened";
 export const setupOpenedGithub = "github";
 
-/** How long a sign-in page stays answerable where the command starting it names no other life. */
 export const setupListenSecsDefault = 600;
 
-/** Which part of the arguments could not be read. */
 export type SetupAskFault =
   | "Command"
   | "Flag"
@@ -113,7 +44,6 @@ export type SetupAskFault =
   | "Percent"
   | "More";
 
-/** The commands a person or an agent runs, as a report names them. */
 export type SetupCommand =
   | "Status"
   | "SignIn"
@@ -133,39 +63,29 @@ export type SetupCommand =
   | "Plugin"
   | "Usage";
 
-/** Which workspace and project a run is about, as far as its arguments named them, what `project` was asked to call the one it makes, and whether the plugin step is passed over. */
 export interface SetupAnswers {
   readonly workspace: string | undefined;
   readonly project: string | undefined;
   readonly name?: string | undefined;
   readonly plugin?: SetupPluginAnswer;
-  /** The person's no to raising a threshold their usage is over, so nothing asks it again. */
   readonly usage?: SetupUsageAnswer;
-  /** The person's yes to setup itself, which a bare run is given once they have said it. */
   readonly start?: SetupStartAnswer;
-  /** What `runner` was told of making this machine the person's chat host too, carried into every `runner` printed again. */
   readonly chatHost?: SetupChatHostAnswer;
-  /** Which offer after setup's last step the person took, which only the bare command reads. */
   readonly more?: SetupMoreAnswer;
 }
 
-/** The one value `--plugin` takes: the plugin step passed over without the plugin. */
 export const setupPluginSkip = "skip";
 
 export type SetupPluginAnswer = typeof setupPluginSkip;
 
-/** The flag the plugin step is passed over with. */
 export const setupPluginFlag = "--plugin";
 
-/** The one value `--usage` takes: the person's no to raising a threshold. */
 export const setupUsageKeep = "keep";
 
 export type SetupUsageAnswer = typeof setupUsageKeep;
 
-/** The flag the person's no to raising a threshold is carried in. */
 export const setupUsageFlag = "--usage";
 
-/** The flags `usage` is told each window's new threshold in, as a whole percentage, by their names. */
 const setupUsagePercentNames = {
   five_hour: "five-hour-percent",
   seven_day: "seven-day-percent",
@@ -175,12 +95,10 @@ export function setupUsagePercentFlag(window: RunUsageWindow): string {
   return `--${setupUsagePercentNames[window]}`;
 }
 
-/** The threshold `usage` writes for each window it was given one for. */
 export type SetupUsageRaised = Readonly<
   Partial<Record<RunUsageWindow, number>>
 >;
 
-/** The answers every command carries, where they were given, to be kept in answers made anew: the plugin step passed over, and the person's no to raising a threshold. */
 export function setupAnswersCarried(
   answers: SetupAnswers,
 ): Pick<SetupAnswers, "plugin" | "usage"> {
@@ -190,7 +108,6 @@ export function setupAnswersCarried(
   };
 }
 
-/** The flag the bare command is told in which offer after setup's last step the person took, and the values it takes: the offer itself, each of the three, and none of them. */
 export const setupMoreFlag = "--more";
 export const setupMoreAnswers = [
   "offer",
@@ -202,23 +119,19 @@ export const setupMoreAnswers = [
 
 export type SetupMoreAnswer = (typeof setupMoreAnswers)[number];
 
-/** The flag the bare command is told the person's yes to setup in, and the one value it takes. */
 export const setupStartFlag = "--start";
 export const setupStartYes = "yes";
 
 export type SetupStartAnswer = typeof setupStartYes;
 
-/** The flag `runner` is told in whether to make this machine the person's chat host too, and the answers it takes. */
 export const setupChatHostFlag = "--chat-host";
 export const setupChatHostAnswers = ["yes", "no"] as const;
 
 export type SetupChatHostAnswer = (typeof setupChatHostAnswers)[number];
 
-/** The flags `runner` is told in where the person's Claude credential is, a token `claude setup-token` made or an Anthropic API key, each a file. */
 export const setupTokenFileFlag = "--claude-token-file";
 export const setupApiKeyFileFlag = "--anthropic-api-key-file";
 
-/** The file the person named as their Claude credential, and which kind they named it as. */
 export interface SetupCredentialGiven {
   readonly kind: "Subscription" | "ApiKey";
   readonly path: string;
@@ -250,16 +163,13 @@ export type SetupAsked =
       readonly asked: "Project";
       readonly site: string | undefined;
       readonly answers: SetupAnswers;
-      /** The workspace the project is made in, which the command is not run without. */
       readonly workspace: string;
-      /** What the project is called, which the command is not run without. */
       readonly name: string;
     }
   | {
       readonly asked: "Mcp";
       readonly site: string | undefined;
       readonly answers: SetupAnswers;
-      /** The project the agent's server is for, which the command is not run without. */
       readonly workspace: string;
       readonly project: string;
     }
@@ -268,12 +178,9 @@ export type SetupAsked =
       readonly site: string | undefined;
       readonly waitSecs: number;
       readonly answers: SetupAnswers;
-      /** The project the runner is for, which the command is not run without. */
       readonly workspace: string;
       readonly project: string;
-      /** Whether this machine is made the person's chat host too, where the person was asked. */
       readonly chatHost: SetupChatHostAnswer | undefined;
-      /** The file the person named as their Claude credential, to be copied into place where the runner has none. */
       readonly credential: SetupCredentialGiven | undefined;
     }
   | {
@@ -281,16 +188,13 @@ export type SetupAsked =
       readonly site: string | undefined;
       readonly waitSecs: number;
       readonly answers: SetupAnswers;
-      /** The workspace the chat host is for, which the command is not run without. */
       readonly workspace: string;
-      /** The short id of the chat host this machine is to be registered in place of, where the person said one. */
       readonly replace: string | undefined;
     }
   | {
       readonly asked: "Configuration";
       readonly site: undefined;
       readonly answers: SetupAnswers;
-      /** The command that runs the repository's tests, where the agent said one. */
       readonly test: string | undefined;
     }
   | {
@@ -308,7 +212,6 @@ export type SetupAsked =
       readonly site: string | undefined;
       readonly waitSecs: number;
       readonly answers: SetupAnswers;
-      /** Whether a `bind` before this one opened the page connecting GitHub, so this one opens none. */
       readonly opened: boolean;
     }
   | {
@@ -321,7 +224,6 @@ export type SetupAsked =
       readonly asked: "Serve";
       readonly site: string | undefined;
       readonly answers: SetupAnswers;
-      /** The project the person's runners are to take the work of, which the command is not run without. */
       readonly workspace: string;
       readonly project: string;
     }
@@ -329,11 +231,8 @@ export type SetupAsked =
       readonly asked: "Ticket";
       readonly site: string | undefined;
       readonly answers: SetupAnswers;
-      /** What the ticket is called and what the person wants done, where they asked for something of their own. */
       readonly said: SetupTicketSaid | undefined;
-      /** The worker image recommended and the toolchains it was recommended for, where they were given. */
       readonly worker: SetupTicketWorker | undefined;
-      /** The configuration the person chose, where they named one. */
       readonly configuration: string | undefined;
     }
   | {
@@ -351,7 +250,6 @@ export type SetupAsked =
       readonly asked: "Usage";
       readonly site: string | undefined;
       readonly answers: SetupAnswers;
-      /** Each window's new threshold, of one window at least. */
       readonly raised: SetupUsageRaised;
     }
   | {
@@ -361,13 +259,11 @@ export type SetupAsked =
     }
   | { readonly asked: "Wrongly"; readonly fault: SetupAskFault };
 
-/** What a person asked a ticket to do in place of the end-to-end check: what it is called and what they want done. */
 export interface SetupTicketSaid {
   readonly title: string;
   readonly intent: string;
 }
 
-/** The worker image the first ticket's configuration is to name, and the toolchains the repository's work needs of it. */
 export interface SetupTicketWorker {
   readonly image: string;
   readonly toolchains: string;
@@ -425,7 +321,6 @@ const setupFlags = [
 
 type SetupFlag = (typeof setupFlags)[number];
 
-/** The flags each command reads; one it does not read is asked wrongly. */
 const setupFlagsRead: Readonly<Record<SetupRun, readonly SetupFlag[]>> = {
   Status: ["site", "workspace", "project", "plugin", "usage", "start", "more"],
   SignIn: ["site", "wait-secs", "workspace", "project", "plugin", "usage"],
@@ -484,10 +379,6 @@ const setupFlagsRead: Readonly<Record<SetupRun, readonly SetupFlag[]>> = {
   Listen: ["site", "life-secs"],
 };
 
-/**
- * A site's origin from whatever address of it was given. Plain HTTP is read
- * only at this machine's own address, where a rehearsal's site answers.
- */
 export function setupSiteRead(text: string): string | undefined {
   let url: URL;
   try {
@@ -517,7 +408,6 @@ function setupFlagNamed(name: string): SetupFlag | undefined {
   return setupFlags.find((flag) => flag === name);
 }
 
-/** The command and each flag's value, or which part was not in the grammar. */
 function setupTokens(argv: readonly string[]): SetupTokens | SetupAskFault {
   let command: SetupCommandWord | undefined;
   const flags = new Map<SetupFlag, string>();
@@ -542,17 +432,14 @@ function setupTokens(argv: readonly string[]): SetupTokens | SetupAskFault {
   return { command, flags };
 }
 
-/** What an address reads as a place and not a name, so one made with either would be another address. */
 const setupPlaces: readonly string[] = [".", ".."];
 
-/** Whether a name is one a line can carry back unchanged and an address can carry as itself. */
 function setupNameWhole(name: string | undefined): boolean {
   return (
     name === undefined || (setupSayable(name) && !setupPlaces.includes(name))
   );
 }
 
-/** The names the flags gave, or nothing where one is not whole. */
 function setupAnswersRead(
   flags: ReadonlyMap<SetupFlag, string>,
 ): SetupAnswers | undefined {
@@ -578,7 +465,6 @@ function setupAnswersRead(
     : { workspace, project, name, ...plugin, ...usage, ...start, ...more };
 }
 
-/** A name is carried back in the command that retries it, so it is one a line prints as it is. */
 function setupProjectAsked(
   site: string | undefined,
   answers: SetupAnswers,
@@ -616,7 +502,6 @@ function setupChatHostRead(
   return setupChatHostAnswers.find((answer) => answer === given) ?? "Wrongly";
 }
 
-/** The credential file `runner` was named, of one kind at most. */
 function setupCredentialRead(
   flags: ReadonlyMap<SetupFlag, string>,
 ): SetupCredentialGiven | "Wrongly" | undefined {
@@ -630,7 +515,6 @@ function setupCredentialRead(
   return undefined;
 }
 
-/** A test command is carried back in the command that writes it, so it is one a line prints as it is. */
 function setupConfigurationAsked(
   answers: SetupAnswers,
   test: string | undefined,
@@ -640,7 +524,6 @@ function setupConfigurationAsked(
   return { asked: "Configuration", site: undefined, answers, test };
 }
 
-/** Two flags given together or not at all: their values, nothing, or that only one was given. */
 function setupTicketPair(
   flags: ReadonlyMap<SetupFlag, string>,
   first: SetupFlag,
@@ -652,7 +535,6 @@ function setupTicketPair(
   return one === undefined || other === undefined ? "Wrongly" : [one, other];
 }
 
-/** A ticket is filed with a title and what is wanted done together, a worker image and its toolchains together, or both; none is printed back, so none is held to a line. */
 function setupTicketAsked(
   site: string | undefined,
   answers: SetupAnswers,
@@ -677,7 +559,6 @@ function setupTicketAsked(
   };
 }
 
-/** Each window's threshold `usage` was given, as the bare digits of a whole percentage, of one window at least; whether the site takes the figure is the site's to say. */
 function setupUsageAsked(
   site: string | undefined,
   answers: SetupAnswers,
@@ -714,7 +595,6 @@ function setupBindAsked(
   };
 }
 
-/** A run of `mcp`, `serve` or `runner`, each of which names its project, and `runner` its chat host where it is given one. */
 function setupAskedOfProjectRun(
   asked: "Mcp" | "Serve" | "Runner",
   site: string | undefined,
@@ -822,7 +702,6 @@ export function setupAsked(argv: readonly string[]): SetupAsked {
   return setupAskedOf(asked, tokens.flags);
 }
 
-/** The arguments a command is run again with, which `setupAsked` reads back. */
 export function setupCommandArguments(
   command: SetupCommand,
 ): readonly string[] {
@@ -864,7 +743,6 @@ export function setupCommandArguments(
   }
 }
 
-/** The flags that name a choice again for `command`, which `setupAsked` reads back as the same choice: the name only for `project`, the one command that reads it, the yes to setup only for the bare command, and the plugin step passed over and the no to raising a threshold for every command. */
 export function setupAnswerArguments(
   answers: SetupAnswers,
   command: SetupCommand = "Status",
@@ -888,7 +766,6 @@ export function setupAnswerArguments(
   ];
 }
 
-/** The choice a run's own arguments named, and none where they were asked wrongly or start a listener. */
 export function setupAnswersAsked(argv: readonly string[]): SetupAnswers {
   const asked = setupAsked(argv);
   return asked.asked === "Wrongly" || asked.asked === "Listen"
@@ -896,7 +773,6 @@ export function setupAnswersAsked(argv: readonly string[]): SetupAnswers {
     : asked.answers;
 }
 
-/** The arguments a sign-in starts its listener with. */
 export function setupListenArguments(
   site: string,
   lifeSecs: number,

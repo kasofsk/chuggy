@@ -1,10 +1,3 @@
-/**
- * The catalog under a React tree: `CopyProvider` holds the wording a page is
- * drawn in, the base language unless it is handed another, `useCopyText`
- * formats a descriptor in it, and `useCopyWording` chooses another, drawn at
- * once.
- */
-
 import {
   LocalizationProvider,
   ReactLocalization,
@@ -26,8 +19,6 @@ import { copyWordingBundle, copyWordingsOf } from "./copyWordings.ts";
 import type { CopyVernaculars } from "./copyWordings.ts";
 import { copyVernaculars } from "./generated/vernaculars.ts";
 
-/** A message the catalog cannot format is a catalog the gate let through, so
- * it is thrown rather than drawn as its id. */
 function copyReported(error: Error): never {
   throw error;
 }
@@ -48,9 +39,7 @@ const CopyWordingContext = createContext<CopyWording | undefined>(undefined);
 
 export function CopyProvider(props: {
   readonly children: ReactNode;
-  /** The wording drawn first, which must be one the catalog holds. */
   readonly wording?: string;
-  /** Told of each wording chosen, as it is drawn. */
   readonly onWording?: (wording: string) => void;
   readonly vernaculars?: CopyVernaculars;
 }): ReactNode {
@@ -93,8 +82,6 @@ export function useCopyWording(): CopyWording {
   return held;
 }
 
-/** The same function for as long as the bundle is, so a memo it is a
- * dependency of holds. */
 export function useCopyText(): CopyText {
   const { l10n } = useLocalization();
   return useCallback(

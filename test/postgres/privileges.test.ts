@@ -74,14 +74,12 @@ const schedulerSourceInsertPrivilege = {
   columns: sourceInsertColumns,
 };
 const admittedWorkerColumns = "image,name,published_at,version";
-/** What a scheduler publishes of its routing and its session launch at boot, and all of it. */
 const executionRoutingColumns =
   "evaluation_route,project_routes,published_at,singleton,work_route";
 const sessionRoutingColumns =
   "project_routes,published_at,singleton,thread_route";
 const sessionLaunchColumns =
   "authority,backoff_secs,bounds,deadline_secs,image,mirrors,model,published_at,singleton";
-/** The relations one run's evidence lives in, named once for every case. */
 const runEvidenceRelations = [
   "execution_run",
   "execution_run_transcript_batch",
@@ -175,13 +173,6 @@ test("no runtime role but the API and the scheduler reads a project's bindings t
     );
 });
 
-/**
- * `list_repository_bindings` crosses partitions where the per-project listing
- * does not, so it is held apart from every role but the one whose job is every
- * partition's. The API is refused it by name: an API caller is always asking on
- * behalf of one project, and it already holds the per-project door that answers
- * that question.
- */
 test("only the importer lists every binding there is", async () => {
   const listing = `SELECT tenant,project,repository FROM ${repositoryBindingListAllFunction}(NULL)`;
   assert.equal(
@@ -358,12 +349,6 @@ test("the metrics plane's role reads the columns its scrape names and nothing el
     );
 });
 
-/**
- * The API holds the bind door, which is what its route drives. The door is
- * still the only way in: the operation ledger behind it stays unreadable and
- * unwritable to this role, so a bind identity cannot be spent twice by any path
- * but the one that decides the outcome.
- */
 test("the API drives the bind door and still cannot reach the rows behind it", async () => {
   const raised =
     (await harness.attemptAs(
@@ -510,19 +495,7 @@ test("a well-formed completion is refused whatever authority it claims", async (
     harness.store,
     "privilege-forged-completion",
   );
-  /**
-   * THE COMPLETION IS THE ONE THIS SCHEMA ADMITS, because a shape the
-   * validator refuses is refused before a tag is derived at all: the arm this
-   * case is about is the one that reads the tag, and a stale literal would
-   * pass the case without ever reaching it.
-   */
   const command = `{"version":1,"command":"Decide","ticketCommand":{"type":"ReportTaskTerminal","value":{"type":"TerminalFailureReport","value":{"ticket":1,"failure":{"task":{"type":"WorkTask","value":{"ticket":1,"cycle":1}},"evidence":1},"kind":"ProcessFailure"}}}}`;
-  /**
-   * The claimed kind is the caller's own text and acceptance compares it to
-   * nothing, so the boundary's own kind has to be refused exactly as a
-   * principal's is: a rule that only caught `User` would cost a forger one
-   * string.
-   */
   const kinds = ["User", "ExecutionScheduler", "Finalizer"];
   for (const kind of kinds) {
     const operation = `forged-${kind}`;
@@ -618,11 +591,6 @@ test("the API reads one repository binding only through its boundary", async () 
   );
 });
 
-/**
- * The worker plane holds a repository a pod names to its project's live
- * bindings before it mints anything for it, so it reads the binding through the
- * door that answers its retirement and holds nothing on the table.
- */
 test("the worker plane reads one repository binding only through its boundary", async () => {
   assert.equal(
     await harness.attemptAs(
@@ -657,13 +625,6 @@ test("the ticket service reads one repository binding only through its boundary"
   );
 });
 
-/**
- * A release reads the repository its configuration was imported from inside
- * the decision transaction, so the writer's own role reads the provenance
- * table directly. Writing one is still the import function's alone: a writer
- * that could would be saying a configuration came from a repository nobody
- * imported it from.
- */
 test("the ticket service reads configuration provenance and writes none", async () => {
   assert.equal(
     await harness.attemptAs(
@@ -775,7 +736,6 @@ test("the change log is written through its own boundary and read by the API alo
   );
 });
 
-/** Every runtime credential this installation deploys, none of which owns the boundary. */
 const changeLogRuntimeRoles = [
   apiRole,
   schedulerRole,
@@ -786,7 +746,6 @@ const changeLogRuntimeRoles = [
   configurationImporterRole,
 ];
 
-/** Which of those roles may execute one door, read off the catalogue by signature. */
 async function changeLogExecutors(
   signature: string,
 ): Promise<readonly string[]> {
@@ -799,14 +758,6 @@ async function changeLogExecutors(
   return held.map((row) => row.rolname);
 }
 
-/**
- * The append is split in two so that what a change row SAYS is the boundary's
- * to decide: the reading door names a reason the resource's own state supports,
- * and the reasoned door would let its caller wake a member's thread with a
- * sentence no state supports at all. `has_function_privilege` answers for a
- * grant to PUBLIC as well as to the role, so both ways of widening it are read
- * here.
- */
 test("no runtime role may name the reason a change row wakes a thread with", async () => {
   assert.deepEqual(
     await changeLogExecutors(
@@ -872,14 +823,6 @@ test("the security-definer owner is non-login and non-escalating", async () => {
   );
 });
 
-/**
- * A `SECURITY DEFINER` body runs with the privileges of the function's owner,
- * so who owns one is the whole of what it is allowed to be. The migration hands
- * every one of them to the boundary owner, and this asks the server rather than
- * the chain whether any was left behind: the identity that applied the chain is
- * whatever a deployment ran it as, and `deploy/rig/postgres/postgres-roles.sql`
- * argues from none of them being owned by it.
- */
 test("every security-definer function is owned by the boundary owner and none by whoever migrated", async () => {
   assert.deepEqual(
     await harness.query(
@@ -894,13 +837,6 @@ test("every security-definer function is owned by the boundary owner and none by
   );
 });
 
-/**
- * The other side of the same handover, which decides whether a later GRANT
- * needs the membership `deploy/rig/postgres/postgres-roles.sql` gives: the
- * migrating identity is left every relation and no function but a trigger
- * body. A CHECK helper or a `SECURITY DEFINER` body left behind turns this red
- * where the ownership case above would still pass.
- */
 test("whoever migrated keeps every relation and no body but a trigger function", async () => {
   assert.deepEqual(
     await harness.query(
@@ -928,12 +864,6 @@ test("whoever migrated keeps every relation and no body but a trigger function",
   );
 });
 
-/**
- * Ownership rather than `SECURITY DEFINER` is what decides whether a GRANT by
- * the migrating identity lands, and this is the case that separates them: the
- * boundary owner holds an ordinary body too, and granting EXECUTE on it is the
- * whole of a migration this chain carries.
- */
 test("the function a migration grants execute on is the boundary owner's and is no security definer", async () => {
   assert.deepEqual(
     await harness.query(
@@ -1244,7 +1174,6 @@ test("the scheduler cannot move an execution's route once it is registered", asy
   assert.match(refusal ?? "", postgresHarnessDenial("execution"));
 });
 
-/** Every non-SELECT grant the scheduler role holds, which is the whole of its write surface. */
 const schedulerWritePrivileges = [
   {
     table_name: "admitted_worker",
@@ -1372,7 +1301,6 @@ test("the scheduler's write surface is exactly the columns execution and capacit
   );
 });
 
-/** Every relation the scheduler is granted a column of to read. */
 const schedulerReadRelations: readonly string[] = [
   "admitted_worker",
   "capacity_account",
@@ -1486,11 +1414,6 @@ test("the scheduler is non-login and non-escalating", async () => {
   );
 });
 
-/**
- * The worker plane reaches run evidence through its functions alone and holds
- * no table privilege on the relations behind them, so a bearer that got past
- * one boundary still cannot write a row the others own.
- */
 test("run evidence is written through its boundary and read by the API alone", async () => {
   for (const named of [
     `${workerRunConfigurationFunction}('digest',1,'path','digest',1)`,
@@ -1542,11 +1465,6 @@ test("run evidence is written through its boundary and read by the API alone", a
   );
 });
 
-/**
- * The API reads which artifacts an attempt's worker uploaded, which is how a
- * run's own error text is found, and writes none: a reservation is the worker
- * plane's, made through its boundary alone.
- */
 test("the API reads a worker's artifact reservations and writes none", async () => {
   assert.equal(
     await harness.attemptAs(
@@ -1621,15 +1539,6 @@ test("the binding every evidence function opens with is nobody's to call", async
     );
 });
 
-/**
- * The two landing doors and the retirement: writing a binding's settings and
- * ending the binding are the API's questions, asked on behalf of one project by
- * routes it already gates. Reading one is the API's too, the worker plane's,
- * which holds a repository a pod names to its project's live bindings, and the
- * finalizer's, whose mints read whether a binding allows the pipeline
- * definitions; every other runtime role reads a binding as part of a row it
- * already holds a door for, so none of them holds these.
- */
 test("no runtime role but the API writes a binding's settings or retires one, and only it, the worker plane and the finalizer read one", async () => {
   const calls = [
     [
@@ -1671,7 +1580,6 @@ test("no runtime role but the API writes a binding's settings or retires one, an
   }
 });
 
-/** The two columns a binding's row lets an update move, and the one role holding them. */
 test("only the boundary owner may move the columns the doors write", async () => {
   const granted = async (role: string, column: string): Promise<unknown> =>
     (

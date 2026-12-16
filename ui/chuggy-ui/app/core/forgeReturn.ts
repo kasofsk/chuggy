@@ -1,16 +1,8 @@
-/**
- * The one word a person brings back from the forge to the page they started
- * on, where the return did not simply connect. It is held in tab storage for
- * one tenant and taken once, by the page it returns to.
- */
-
 import type { Copy } from "./copy.ts";
 import type { KeyValuePort } from "./sessionHolder.ts";
 
-/** Where the word is held, which is `sessionStorage` and not the URL. */
 export const forgeReturnKey = "chuggy.forgeReturn";
 
-/** `Uninstalled` reached no account the person owns, which only the portal app's install puts right. */
 export const forgeReturnStandings = [
   "Failed",
   "Unfinished",
@@ -19,8 +11,6 @@ export const forgeReturnStandings = [
 
 export type ForgeReturnStanding = (typeof forgeReturnStandings)[number];
 
-/** What came of the return, held as a code so the words are the catalog's
- * wherever the page that takes it draws them. */
 export const forgeReturnStatuses = [
   "Declined",
   "Partial",
@@ -45,7 +35,6 @@ export interface ForgeReturnWord {
   readonly status: ForgeReturnStatus;
 }
 
-/** A return's status in the words the page draws it in. */
 export function forgeReturnStatusLabel(status: ForgeReturnStatus): Copy {
   switch (status) {
     case "Declined":
@@ -94,7 +83,6 @@ export function forgeReturnHold(
   );
 }
 
-/** Read once and removed, and a word held for another tenant is dropped unread. */
 export function forgeReturnTake(
   store: KeyValuePort,
   tenant: string,

@@ -1,16 +1,3 @@
-/**
- * `AgreementStandings` over the agreement plane's second listener: one `GET`
- * of a person's standing, read under a byte bound by the contract's schema.
- *
- * THE LISTENER TAKES NO BEARER, so this sends none, and reach is its whole
- * control.
- *
- * EVERY OUTCOME BUT A 200 THE SCHEMA READS IS A FAULT, as
- * `../keto/request.ts` argues for the project authority: a person the plane
- * has never seen is a 200 naming no agreement, so nothing else this side
- * could be handed means "not agreed".
- */
-
 import {
   agreementPlanePersonStandingPath,
   agreementStandingSchema,
@@ -27,19 +14,15 @@ import {
 } from "../../interpreter/boundedJsonRequest.ts";
 import type { Principal } from "../../interpreter/principal.ts";
 
-/** Where the plane's second listener is and how long one ask may take. */
 export interface AgreementStandingSettings {
   readonly url: string;
   readonly requestTimeoutMs: number;
 }
 
-/** The most one answer may weigh, which a standing of the most policies fits with every text at its widest and escaped, each instant as the plane writes one. */
 export const agreementStandingBytesMax = 256 * 1024;
 
-/** The most reads one answer may take, so a trickle of empty chunks cannot hold an ask open. */
 export const agreementStandingReadsMax = 1_024;
 
-/** The address one person's standing is asked at, under any path the deployment's address carries. */
 function agreementStandingUrl(
   settings: AgreementStandingSettings,
   principal: Principal,

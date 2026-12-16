@@ -1,25 +1,4 @@
 #!/bin/sh
-# Markdown lint over every tracked `*.md`. Two checks, POSIX sh and awk only,
-# so it runs anywhere the repo is checked out:
-#
-#   1. Well-formedness — headings need a space after the `#`, and code fences
-#      must close. ERRORS. Trailing whitespace is a WARNING only.
-#   2. Intra-repo links resolve — every relative markdown link `](path)` points
-#      at something that exists. Anchors, `http(s)://` and `mailto:` targets are
-#      skipped. A dangling relative link is an ERROR.
-#
-# Whole-tree, not diff-aware: diff selection needs a base ref and a `git fetch`
-# to resolve it, and this repo's CI is local-only.
-#
-# Usage:
-#   .chug/tasks/doc-lint.sh [<file>...]
-#   .chug/tasks/doc-lint.sh --emit-links [<file>...]
-#
-# `--emit-links` is rule 2's extractor with the verdict removed: it judges
-# nothing and prints `<file><tab><line><tab><target>` for every intra-repo
-# relative link, target normalized to a repo-relative path.
-#
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -36,7 +15,6 @@ if [ "${1:-}" = "--emit-links" ]; then
 	shift
 fi
 
-# --- Select the markdown files ----------------------------------------------
 files=""
 if [ "$#" -gt 0 ]; then
 	for f in "$@"; do
@@ -50,9 +28,6 @@ else
 "
 fi
 
-# A selected doc can be missing from the worktree — deleted and not yet
-# committed, or named by a caller. The filter sits here rather than inside the
-# loops so the tally counts what this run read, not what it was handed.
 set -f
 IFS='
 '
@@ -71,9 +46,6 @@ if [ -z "$files" ]; then
 	exit 0
 fi
 
-# --- Extract structured records ---------------------------------------------
-# ERR:<line>:<msg>   WARN:<line>:<msg>   LINK:<line>:<target>
-# Fenced blocks are skipped so their contents are never linted.
 extract() {
 	awk '
 	BEGIN { fence = 0 }
@@ -92,9 +64,6 @@ extract() {
 	' "$1"
 }
 
-# The target is joined onto the linking file's directory and `.`/`..` segments
-# are collapsed, so the emitted path is the one the rest of the tree calls it
-# by. Anchor-only and off-tree targets are dropped.
 if [ "$emit_links" -eq 1 ]; then
 	IFS='
 '
@@ -146,8 +115,8 @@ for f in $files; do
 		ERR) report_err "$f:$ln: $val" ;;
 		WARN) report_warn "$f:$ln: $val" ;;
 		LINK)
-			target="${val%% *}"    # drop any `"title"` suffix
-			target="${target%%#*}" # drop any #anchor
+			target="${val%% *}"
+			target="${target%%#*}"
 			[ -n "$target" ] || continue
 			case "$target" in
 			http://* | https://* | ftp://* | mailto:* | tel:* | //* | \#*) continue ;;

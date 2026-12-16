@@ -1,15 +1,3 @@
-/**
- * The catalog of one repository an import was read from, chosen among them
- * all: the commit it was read at, the configurations that commit declares
- * with how many of each kind each holds, and every fragment those
- * configurations hold with the file it is written in and the configurations
- * holding it. The search narrows both to what it matches.
- *
- * Every configuration and fragment links to the configuration's own page,
- * which draws the entry in full. A configuration whose read failed says so in
- * its row, and the fragments are those of the configurations that were read.
- */
-
 import { useQueries } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -90,7 +78,6 @@ function catalogDeclaredOf(
   };
 }
 
-/** How many of each kind a configuration holds. */
 function CatalogConfigurationCounts(props: {
   readonly entries: CatalogEntries;
 }): ReactNode {
@@ -113,8 +100,6 @@ function CatalogConfigurationCounts(props: {
   );
 }
 
-/** What a configuration's row says under its meta line: how many of each
- * kind it holds once read, or why it says nothing of them. */
 function CatalogConfigurationFoot(props: {
   readonly summary: ConfigurationSummary;
   readonly state: PanelState<ConfigurationResponse>;
@@ -159,7 +144,6 @@ function CatalogConfigurationRow(props: {
   );
 }
 
-/** One fragment: what it is, the file it is written in, and the configurations holding it. */
 function CatalogFragmentRow(props: {
   readonly repository: string;
   readonly fragment: CatalogFragment;
@@ -215,7 +199,6 @@ function CatalogFragmentRow(props: {
   );
 }
 
-/** The repository's name, and the commit its newest import read and when. */
 function CatalogRepositoryHead(props: {
   readonly repository: CatalogRepository;
 }): ReactNode {
@@ -243,7 +226,6 @@ function CatalogRepositoryHead(props: {
   );
 }
 
-/** Each configuration's read, in the order the repository declares them. */
 function useCatalogDeclaredStates(
   partition: PartitionIdentity,
   repository: CatalogRepository,
@@ -258,8 +240,6 @@ function useCatalogDeclaredStates(
   });
 }
 
-/** The fragments of the configurations read, each kind's narrowed to those
- * the search keeps, and only the kinds it keeps any of. */
 function catalogRepositoryFragmentsKept(
   repository: CatalogRepository,
   states: readonly PanelState<ConfigurationResponse>[],
@@ -282,8 +262,6 @@ function catalogRepositoryFragmentsKept(
   });
 }
 
-/** The configurations and the fragments the search keeps, each group with
- * any row; none where it keeps nothing. */
 function CatalogRepositoryGroups(props: {
   readonly repository: CatalogRepository;
   readonly states: readonly PanelState<ConfigurationResponse>[];
@@ -352,8 +330,6 @@ function CatalogRepositoryGroups(props: {
   );
 }
 
-/** One repository's catalog: its name and commit, then its configurations
- * and the fragments they are made of. */
 export function CatalogRepositorySection(props: {
   readonly partition: PartitionIdentity;
   readonly repository: CatalogRepository;
@@ -380,8 +356,6 @@ export function CatalogRepositorySection(props: {
   );
 }
 
-/** The picker choosing which repository's catalog is drawn, which the
- * address holds. */
 export function CatalogRepositoryPicker(props: {
   readonly partition: PartitionIdentity;
   readonly repositories: readonly CatalogRepository[];
@@ -411,8 +385,6 @@ export function CatalogRepositoryPicker(props: {
   );
 }
 
-/** The repository the address names, or the one imported last where it
- * names none the listing holds. */
 export function catalogRepositoryChosen(
   repositories: readonly CatalogRepository[],
   chosen: string | undefined,

@@ -1,5 +1,3 @@
-/** PostgreSQL read of the pull request a ticket's newest successful landing opened: one call of `read_ticket_proposed_landing`. */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -33,7 +31,6 @@ interface TicketProposedLandingRow {
   readonly url: string | null;
 }
 
-/** The value a column the door always fills holds, failing the read where it holds none. */
 function filled(value: string | null, column: string): string {
   if (value === null)
     throw new Error(

@@ -1,16 +1,3 @@
-/**
- * Nothing here, in two to five words, with what to do about it if there is
- * anything.
- *
- * Total over `emptyVariants`: one retired line inside a panel, or a title, one
- * line of explanation and at most one action, centred horizontally in the
- * column a conversation would fill. The action is a way to somewhere that
- * already exists. The title is a heading only at the `level` its caller gives,
- * since the page around it owns its own heading; without one it is a
- * paragraph drawn as a title. It is for a list with no members and never for a
- * read that failed, which is a Notice and says why.
- */
-
 import type { ReactNode } from "react";
 
 import "./EmptyState.css";
@@ -39,8 +26,6 @@ function EmptyStateTitle(props: {
   }
 }
 
-/** `level`, `detail` and `action` are the page variant's; a line inside a
- * panel is its label alone. */
 export function EmptyState(props: {
   readonly label: string;
   readonly variant?: EmptyVariant;

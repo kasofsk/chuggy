@@ -1,9 +1,3 @@
-/**
- * The new-ticket address's own reader: the ticket a duplicate starts from or
- * the draft a submit releases, as the router parsed it, and nothing where the
- * address names neither or names something that is not a ticket.
- */
-
 import { expect, test } from "vitest";
 
 import { ticketCreationQueryOf } from "../app/core/ticketCreationQuery.ts";

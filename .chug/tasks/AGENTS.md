@@ -1,7 +1,8 @@
 # Gates
 
-- Each gate's header is the authoritative statement of its rule; read it before
-  changing the gate.
+- A gate's rule is its finding message and the names of its suite's cases, and
+  the argument for it is in the commit that made it; read them before changing
+  the gate.
 - Keep every gate paired with its sibling `*.test.sh`, including a fixture that
   proves the rule rejects its violation.
 - Preserve exit 0 for clean, 1 for a finding, and 2 for could-not-run where the

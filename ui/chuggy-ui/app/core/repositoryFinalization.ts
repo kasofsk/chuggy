@@ -1,18 +1,3 @@
-/**
- * A binding's settings as one section edits them: its default finalization,
- * whether its jobs may write its pipeline definitions and whether they may
- * start and read its pipeline runs, the choice a reader
- * holds, the write it becomes, and what a refusal of that write says.
- *
- * A WRITE A SETTING MOVED UNDER IS NOT RETRIED. Every write carries each
- * setting as the page read it as well as the value it wants, so two
- * administrators editing the same binding cannot cross silently; the route
- * answers `409` with the binding as it stands and the draft is rebased onto it,
- * an untouched choice taking what now stands and a touched one standing while
- * the next write fences against the arriving value. A section edits one
- * setting and writes the others as it read them.
- */
-
 import type { projectRepositoryLandingSchema } from "../../../../src/contract/requests.ts";
 import { projectRepositoryLandingConflictSchema } from "../../../../src/contract/responses.ts";
 import type {
@@ -30,7 +15,6 @@ import {
   type FinalizationChoice,
 } from "./finalizationChoice.ts";
 
-/** What the reader has chosen of each setting, beside the value the page read it against. */
 export interface RepositoryFinalizationDraft {
   readonly finalization: FinalizationChoice;
   readonly read: FinalizationChoice;
@@ -74,7 +58,6 @@ export function repositoryFinalizationRunsChosen(
   return { ...draft, pipelinesRunnable };
 }
 
-/** The draft with the reader's choices given up, which is what Cancel leaves. */
 export function repositoryFinalizationRestored(
   draft: RepositoryFinalizationDraft,
 ): RepositoryFinalizationDraft {
@@ -86,7 +69,6 @@ export function repositoryFinalizationRestored(
   };
 }
 
-/** Nothing to write where every choice is the one the page read. */
 export function repositoryFinalizationSavable(
   draft: RepositoryFinalizationDraft,
 ): boolean {
@@ -98,7 +80,6 @@ export function repositoryFinalizationSavable(
   );
 }
 
-/** The draft over the binding that now stands, which each untouched choice takes. */
 export function repositoryFinalizationRebased(
   draft: RepositoryFinalizationDraft,
   binding: ProjectRepositoryResponse,
@@ -125,8 +106,6 @@ export function repositoryFinalizationRebased(
   };
 }
 
-/** The body the route refuses a write without: the binding, and each setting
- * as the page read it and as it is wanted. */
 export function repositoryFinalizationWrite(
   draft: RepositoryFinalizationDraft,
   repository: string,
@@ -146,17 +125,12 @@ export function repositoryFinalizationWrite(
   };
 }
 
-/** The code the route names a moved setting by. The wire publishes no roster of
- * its error codes, so it is read as the string it arrives as. */
 const repositoryFinalizationMovedCode = "RepositoryLandingMoved";
 
-/** What a refusal of the write moved for says. */
 export const repositoryFinalizationMovedLine: Copy = {
   id: "repository-finalization-moved",
 };
 
-/** The binding as it stands, where the write was refused because a setting
- * moved under it. */
 export function repositoryFinalizationMoved(
   failure: ApiFailure | undefined,
 ): ProjectRepositoryResponse | undefined {
@@ -169,15 +143,12 @@ export function repositoryFinalizationMoved(
   return read.success ? read.data.repository : undefined;
 }
 
-/** The line a refused write is drawn as: a moved setting, or the failure
- * in its word. */
 export function repositoryFinalizationRefusal(failure: ApiFailure): Copy {
   return repositoryFinalizationMoved(failure) === undefined
     ? failureWords(failure).word
     : repositoryFinalizationMovedLine;
 }
 
-/** What only the listing says of a binding: what the project holds for it. */
 function projectRepositoryHolding(
   row: ProjectRepositoryListedResponse,
 ): Pick<ProjectRepositoryListedResponse, "configured" | "configurationsHeld"> {
@@ -187,12 +158,6 @@ function projectRepositoryHolding(
     : { configured, configurationsHeld };
 }
 
-/**
- * The bindings this page holds with one row's binding replaced and what only
- * the listing says of it kept. A write that landed IS the newest read of that
- * binding, and the route raises no frame, so the listing takes it rather than
- * waiting for a refetch nothing schedules.
- */
 export function projectRepositoriesWith(
   held: ProjectRepositoriesResponse,
   binding: ProjectRepositoryResponse,
@@ -207,7 +172,6 @@ export function projectRepositoriesWith(
   };
 }
 
-/** The binding this page is about, absent where the project does not bind it. */
 export function projectRepositoryBound(
   held: ProjectRepositoriesResponse,
   repository: string,

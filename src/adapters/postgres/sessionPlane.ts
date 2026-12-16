@@ -1,25 +1,3 @@
-/**
- * The bearer-scoped authority a session pod reaches through the worker plane,
- * and the one answer the API draws from the same bearer. Every port here is
- * `src/interpreter/sessionPlane.ts`'s; this module says how PostgreSQL answers
- * them and declares nothing of its own.
- *
- * THE SECRET IS DIGESTED HERE AND NEVER STORED. Every boundary below is keyed
- * by the SHA-256 of the bearer the pod holds, exactly as the attempt capability
- * is, so the durable side holds a digest and a leak of the database is not a
- * leak of a credential.
- *
- * EVERY CALL IS ONE FENCED BOUNDARY AND THIS FILE JOINS NOTHING TO IT.
- * Liveness, the session being open, the recovery epoch and the attempt's
- * generation are one `SECURITY DEFINER` function's decision; a join written
- * around one would run as the caller, which is a role that holds no privilege
- * on any relation a session lives in.
- *
- * A THREAD IS THE ONE KIND OF SESSION READ. Every read naming a session's kind
- * keeps `Thread` alone, so a bearer of a session of any kind the database still
- * holds rows of answers as a bearer naming no session.
- */
-
 import { createHash } from "node:crypto";
 
 import { sql } from "@ts-safeql/sql-tag";
@@ -80,10 +58,6 @@ import {
   threadTicketWakesOf,
 } from "./sessionRows.ts";
 
-/**
- * Everything a session pod may ask of the durable side, which is every port
- * `src/interpreter/sessionPlane.ts` declares.
- */
 export type SessionPlaneStore = SessionPlaneAuthority &
   SessionAttemptBindingPort &
   SessionAttemptHoldPort &
@@ -98,12 +72,10 @@ export type SessionPlaneStore = SessionPlaneAuthority &
   SessionStoreRecordPort &
   SessionStoreQueryPort;
 
-/** The digest a session bearer is keyed by, which is all the database holds of it. */
 export function sessionSecretDigest(secret: SessionBearerSecret): string {
   return createHash("sha256").update(secret, "utf8").digest("hex");
 }
 
-/** One `session_attempt_binding` row. */
 interface SessionIdentityRow {
   readonly tenant: string | null;
   readonly project: string | null;
@@ -112,13 +84,11 @@ interface SessionIdentityRow {
   readonly principal: string | null;
 }
 
-/** One `authenticate_session_bearer` row, which names its session's scope and capabilities as well. */
 interface SessionBearerRow extends SessionIdentityRow {
   readonly scope: string | null;
   readonly capabilities: string[] | null;
 }
 
-/** One `read_session_attempt` row, with the liveness the server computed. */
 interface SessionAuthorityRow extends SessionIdentityRow {
   readonly attempt: string | null;
   readonly generation: string | null;
@@ -132,7 +102,6 @@ interface SessionAuthorityRow extends SessionIdentityRow {
   readonly live: boolean | null;
 }
 
-/** One claimed turn as the mailbox hands it back. */
 interface ClaimedTurnRow {
   readonly turn: string | null;
   readonly ordinal: string | null;
@@ -147,7 +116,6 @@ function sessionPartitionOf(row: SessionIdentityRow): Partition {
   };
 }
 
-/** The roster columns a session identity carries, refused when the join lost one. */
 function sessionIdentityOf(
   row: SessionIdentityRow,
 ): Omit<SessionBearerIdentity, "scope" | "capabilities"> {
@@ -192,7 +160,6 @@ function sessionAuthorityOf(row: SessionAuthorityRow): SessionPlaneIdentity {
   };
 }
 
-/** Narrows one boundary's verdict to the arms it declares, refusing anything else. */
 function sessionVerdict<Arm extends string>(
   arms: readonly Arm[],
   value: string | null | undefined,
@@ -358,13 +325,6 @@ async function sessionPlaneStreams(
   }));
 }
 
-/**
- * One turn's answer, with what the pod measured of it where it measured
- * anything. The five measured parameters are passed together or all null,
- * because the row holds them together and four of them beside a null is a
- * measurement the boundary would refuse anyway; the readings cross as one
- * array, or null where the pod read none.
- */
 async function sessionPlaneAnswer(
   pool: pg.Pool,
   input: Parameters<SessionTurnSettlePort["answer"]>[0],
@@ -486,7 +446,6 @@ async function sessionPlaneTicketWakesChoose(
     : { chosen };
 }
 
-/** Everything a session pod may ask of the durable side, over the plane's own pool. */
 export function postgresSessionPlane(pool: pg.Pool): SessionPlaneStore {
   return {
     authenticate: (secret) => sessionPlaneAuthenticate(pool, secret),
@@ -569,12 +528,6 @@ export function postgresSessionPlane(pool: pg.Pool): SessionPlaneStore {
   };
 }
 
-/**
- * The API's side of the same bearer: a principal and the session it acted
- * through, or nothing at all. Nothing means the token is invalid; a raised
- * failure means the authority could not answer, and the two are different
- * statuses on the wire.
- */
 export function postgresSessionBearerAuthority(
   pool: pg.Pool,
 ): SessionBearerAuthority {

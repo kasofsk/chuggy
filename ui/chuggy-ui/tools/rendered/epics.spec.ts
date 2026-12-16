@@ -1,13 +1,3 @@
-/**
- * The epics list at a phone's width and the desk's: a page of rows, one with
- * a title and a summary that each run past a phone and one archived, and a
- * project with no epic, the phone's under a coarse pointer as a phone's is.
- * Neither scrolls the page sideways, on the phone every
- * control the page draws is at least the touch height, and every read is one
- * the stub answers. The shell around the page is not this page's, so the
- * touch height is held under the page's own section.
- */
-
 import { epicListResponseSchema } from "../../../../src/contract/responses.ts";
 
 import {

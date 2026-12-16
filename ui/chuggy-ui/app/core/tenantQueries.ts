@@ -1,10 +1,3 @@
-/**
- * The reads that belong to a tenant, to the reader, or to no partition at
- * all, and so lie outside every partition's refresh path: each is read as a
- * screen drawing it mounts, on a clock where it names one, and again where a
- * write to it invalidates it by the query's own key.
- */
-
 import type { QueryClient } from "@tanstack/query-core";
 
 import {
@@ -48,29 +41,24 @@ export function projectsInventoryQuery() {
   return consoleInventoryQuery((ports) => apiProjectInventoryAll(ports));
 }
 
-/** Which workspaces hold the reader, asked on a page that is in none yet. */
 export function callerTenantsQuery() {
   return consoleCallerQuery("access-workspaces", (ports) =>
     apiCallerTenants(ports),
   );
 }
 
-/** Who the reader is signed in as, by the directory's account of them. */
 export function callerAccountQuery() {
   return consoleCallerQuery("access-account", (ports) =>
     apiCallerAccount(ports),
   );
 }
 
-/** What the reader may do on the site, before they are in any workspace. */
 export function callerSiteAbilitiesQuery() {
   return consoleCallerQuery("access-site-abilities", (ports) =>
     apiSiteAbilities(ports),
   );
 }
 
-/** The reader's own agent accounts, polled at the pace a session's standing
- * is, since no frame says a pause began or ended. */
 export function agentAccountsQuery() {
   return consoleCallerQuery(
     "agent-accounts",
@@ -79,15 +67,12 @@ export function agentAccountsQuery() {
   );
 }
 
-/** What holds the workspace from deletion, absent to a reader who may not delete it. */
 export function tenantDeletionQuery(tenant: string) {
   return consoleTenantQuery(tenant, "deletion", (ports) =>
     apiTenantDeletion(ports, tenant),
   );
 }
 
-/** Polled at the pace a session's standing is, since no frame says a runner
- * polled. */
 export function personalRunnerQuery(tenant: string) {
   return consoleTenantQuery(
     tenant,
@@ -103,8 +88,6 @@ export function personalRunnerPermitQuery(tenant: string) {
   );
 }
 
-/** Polled at the pace a session's standing is, since no frame says a host
- * polled. */
 export function chatHostQuery(tenant: string) {
   return consoleTenantQuery(
     tenant,
@@ -120,7 +103,6 @@ export function chatAbilitiesQuery(tenant: string) {
   );
 }
 
-/** The reader's own chat listing, polled since no frame names it. */
 export function memberChatThreadsQuery(tenant: string) {
   return consoleTenantQuery(
     tenant,
@@ -130,9 +112,6 @@ export function memberChatThreadsQuery(tenant: string) {
   );
 }
 
-/** One thread of the reader's own chat, which no frame names and so is read
- * again on its own clock: briskly while its newest turn is still `writing`,
- * and otherwise at the pace a session's standing is. */
 export function memberChatThreadQuery(
   tenant: string,
   session: string,
@@ -146,8 +125,6 @@ export function memberChatThreadQuery(
   );
 }
 
-/** Reads the reader's own chat again now, its listing and the one thread a
- * change was made to, which no frame will name. */
 export async function memberChatReread(
   client: QueryClient,
   tenant: string,
@@ -187,8 +164,6 @@ export function tenantAbilitiesQuery(tenant: string) {
   );
 }
 
-/** Absent on a plane that keeps no links, and to a reader the people list is
- * not answered to. */
 export function tenantInviteLinksQuery(tenant: string) {
   return consoleTenantQuery(tenant, "access-invite-links", (ports) =>
     apiTenantInviteLinks(ports, tenant),
@@ -201,15 +176,12 @@ export function tenantPermissionsQuery(tenant: string) {
   );
 }
 
-/** The site's list, held under the workspace whose page reads it. */
 export function sitePermissionsQuery(tenant: string) {
   return consoleTenantQuery(tenant, "access-site-authorities", (ports) =>
     apiSiteAuthorities(ports),
   );
 }
 
-/** What the reader may do on the site, held under the workspace whose
- * settings read it. */
 export function siteAbilitiesQuery(tenant: string) {
   return consoleTenantQuery(tenant, "access-site-abilities", (ports) =>
     apiSiteAbilities(ports),
@@ -222,7 +194,6 @@ export function forgeInstallationsQuery(tenant: string) {
   );
 }
 
-/** Each installation's own, apart from every other's. */
 export function forgeInstallationPermissionsQuery(
   tenant: string,
   installationId: string,
@@ -240,9 +211,6 @@ export function forgeAppsQuery(tenant: string) {
   );
 }
 
-/** The repository picker's roster under the tenant's key, where nothing reads
- * it but the picker that draws it — and so read as that picker says, written
- * as it arrives and read again on the picker's own clock. */
 export function forgeReachableQuery(
   tenant: string,
   read: ConsoleRead<ForgeReachable>,
@@ -251,8 +219,6 @@ export function forgeReachableQuery(
   return consoleTenantQuery(tenant, "forge-reachable", read, polledMs);
 }
 
-/** Where each app stands on one repository, by its name in lower case, read
- * as the flow connecting it says and on its clock. */
 export function forgeRepositoryReachQuery(
   tenant: string,
   repository: string,

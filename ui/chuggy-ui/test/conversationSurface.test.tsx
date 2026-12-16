@@ -1,13 +1,3 @@
-/**
- * The conversation surface, mounted with no provider: what an exchange draws,
- * what the work disclosure hides until asked, and what one press of Send does.
- *
- * Every case asserts no style element was appended. The served policy is
- * `style-src 'self'`, so a stylesheet the library or a primitive created at run
- * time would be refused in the browser and drawn unstyled with nothing on the
- * console this suite can see.
- */
-
 import {
   act,
   cleanup,
@@ -84,9 +74,6 @@ test("an exchange draws its ask, its standing and its answer", () => {
   styleless();
 });
 
-/** The sheet caps the column, at the width its mount says and otherwise the
- * console's own, so what is asserted here is that the conversation and the
- * composer are the same column and neither states a width at its call site. */
 test("the viewport and the composer are one column, and neither states a width of its own", () => {
   const onSend = vi.fn(() => Promise.resolve<ConversationSent>("Sent"));
   const view = renderCopied(
@@ -107,8 +94,6 @@ test("the viewport and the composer are one column, and neither states a width o
   styleless();
 });
 
-/** With `mx-auto` and no width, a shrink-to-fit column resolves to its own cap
- * whatever its container is, and a pane narrower than that cap clips it. */
 test("the scroller column takes its container's width, not its own cap", () => {
   const view = renderCopied(
     <Conversation exchanges={[answered]} empty="No conversation" pane />,
@@ -118,8 +103,6 @@ test("the scroller column takes its container's width, not its own cap", () => {
   styleless();
 });
 
-/** The report's own bordered panel is a box inside a box wherever this surface
- * draws it, and width the words need more. */
 test("the report gives up its own panel on this surface", () => {
   const view = renderCopied(
     <Conversation exchanges={[answered]} empty="No conversation" pane />,
@@ -132,14 +115,6 @@ test("the report gives up its own panel on this surface", () => {
   styleless();
 });
 
-/**
- * A grid track sized `auto` grows to its content's min-content width, so a
- * report holding a wide table pushed every ancestor past the pane and no
- * `min-w-0` could hold it — that governs an element as its parent's item, never
- * its own tracks. A column flex takes its automatic minimum on the block axis
- * instead, so the same content overflows its own box and the column keeps the
- * width it was given.
- */
 test("every stack down an exchange is a column flex, so nothing widens past the pane", () => {
   const view = renderCopied(
     <Conversation exchanges={[answered]} empty="No conversation" pane />,
@@ -161,10 +136,6 @@ test("every stack down an exchange is a column flex, so nothing widens past the 
   styleless();
 });
 
-/** `overflow-y` alone makes a scroller of both axes — CSS computes the
- * `visible` half to `auto` — so a column narrow enough to overflow scrolls
- * sideways unless the other half is stated, and what is too wide to fit
- * carries its own scroller instead. */
 test("the scroller states both axes, so a narrow column never scrolls sideways", () => {
   const view = renderCopied(
     <Conversation exchanges={[answered]} empty="No conversation" pane />,
@@ -210,8 +181,6 @@ test("only a pane caller carries the pane's own inset on the column and the comp
   styleless();
 });
 
-/** A page whose exchanges are still being read says so where they will be, and
- * the composer beneath is not part of what is waited on. */
 test("exchanges still being read draw the waiting word and keep the composer", () => {
   const onSend = vi.fn(() => Promise.resolve<ConversationSent>("Sent"));
   renderCopied(
@@ -232,9 +201,6 @@ test("exchanges still being read draw the waiting word and keep the composer", (
   styleless();
 });
 
-/** The chat pane words no empty state: a thread nobody has typed in yet is an
- * empty column and a composer, which says what to do without a line saying it
- * is empty. */
 test("a caller that words no empty state draws nothing in its place", () => {
   const view = renderCopied(<Conversation exchanges={[]} />);
   expect(view.container.textContent).toBe("");
@@ -375,8 +341,6 @@ test("a tool result that failed marks the row and draws no pill", () => {
   styleless();
 });
 
-/** A window that opens partway through a run holds results whose calls it
- * never read; the row names what it is rather than the wire's call id. */
 test("a result whose call was not read is titled Result, never its id", () => {
   const orphan = exchangeOf({
     answer: "done",
@@ -396,9 +360,6 @@ test("a result whose call was not read is titled Result, never its id", () => {
   styleless();
 });
 
-/** A page that only reads the record is told of no step under way, so the
- * line of the work a running turn is at says the turn is working, and nothing
- * else on the answer says it to a reader who can see. */
 test("a running exchange's card says Working, and nothing else does", () => {
   const running = exchangeOf({
     id: "x4",
@@ -655,7 +616,6 @@ test("a running exchange still takes a message, because the mailbox queues", asy
   styleless();
 });
 
-/** The composer's buttons that are drawn, by the word each says. */
 function buttonSaid(): readonly string[] {
   return ["Stop", "Send"].filter(
     (name) => screen.queryByRole("button", { name }) !== null,
@@ -708,7 +668,6 @@ test("a stop that fails has been answered all the same, so past the beat Stop ta
   styleless();
 });
 
-/** A surface of one turn a page can stop, drawn at whatever standing it is given. */
 function oneTurnSurface(
   onStop: (turn: string) => Promise<void>,
   onSend = vi.fn(() => Promise.resolve<ConversationSent>("Sent")),
@@ -722,12 +681,10 @@ function oneTurnSurface(
   );
 }
 
-/** A clock Stop's beat is both asked against and drawn by, moved by hand. */
 function beatClock(): void {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
 }
 
-/** Whether the button named is drawn as one whose press does nothing. */
 function buttonRests(name: "Stop" | "Send"): boolean {
   const button = screen.getByRole<HTMLButtonElement>("button", { name });
   return button.getAttribute("aria-disabled") === "true";
@@ -854,7 +811,6 @@ test("a click that sent leaves Stop taking its first press at once", async () =>
   styleless();
 });
 
-/** A page whose stop door answers when a case says, and the turns it draws. */
 function heldDoors() {
   const answers: (() => void)[] = [];
   const onStop = vi.fn(

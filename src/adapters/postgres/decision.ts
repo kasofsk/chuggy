@@ -1,66 +1,3 @@
-/**
- * The decision transaction: the journal entry, the input outcome, the
- * projection and focused work, or none of them.
- *
- * THE CAUSE IS LOCKED AND READ BEFORE ANY FENCE IS CHECKED. A writer whose
- * commit was acknowledged by nobody retries with the head it held before that
- * commit, so asking the head first would answer `StaleHead` to the one caller
- * whose question is whether its own decision landed. Reading the operation
- * first is what
- * issue #180 means by resolving an
- * ambiguous commit from the durable record rather than assuming failure, and
- * a still-pending operation falls through to the fences and is decided again.
- *
- * THE PROJECT ROW IS LOCKED FIRST AND THE OPERATION SECOND, always. Acceptance
- * takes the project row and inserts an operation nobody else holds;
- * cancellation takes the operation row alone. No two of the three can wait on
- * each other in a cycle, which is what makes the order worth fixing rather
- * than the fastest order worth taking.
- *
- * A REFUSAL SETTLES AND ACKNOWLEDGES AND WRITES NOTHING ELSE. There is no
- * entry, so the head does not move and the projection is untouched; the
- * settling authority is recorded because a refusal has no entry to carry the
- * owner and the fencing epoch that produced it.
- *
- * AN ANSWERED ACTION IS THAT SAME SHAPE WITH ONE ROW MORE. An approval answer
- * names no domain command, so the transaction records which answer was given
- * and settles the input, and writes no entry, no projection and no focused work
- * — which is the whole of what keeps approval out of `TicketGraph`. It goes
- * through `answer_evaluation_approval`, which also writes that evaluator's result and submits its completion under the
- * scheduler's authority; the completion is decided as its own input, and an
- * approval a cancellation withdrew first is refused `TicketChanged`.
- *
- * AN ESCALATED TICKET'S OVERRIDES CHANGE IN THE SAME SHAPE, AND THE ACTION
- * STAYS OPEN. The change is held, in this order, to the open escalation it
- * names, to a ready configuration under the overrides offered, and to a
- * definition those resolve exactly as the held ones do; only then are they
- * stored beside the definition, and the input settles `Answered`. It answers
- * nothing, so the escalation's action is not resolved.
- *
- * THE PROJECTION IS UPSERTED BY THE ROWS THE DECISION CHANGED. Its sequence is
- * the entry's, which is what lets a read say which decision it is looking at,
- * and a ticket the decision left alone keeps the sequence that last moved it.
- *
- * A SPAWN REQUEST PINS ITS CAPACITY ACCOUNT AND CONFIGURATION HERE, in the
- * transaction that authorizes it, because issue #180 has a spawn request name
- * the stable capacity account and pinned task-configuration revision a
- * consumer needs and forbids that consumer to reconstruct historical intent
- * from a moving ticket row. The account is the project, which is that record's
- * initial choice; the revision and digest are the same pin this transaction
- * writes onto the entry and the projection, so the three cannot disagree. A
- * cancellation request carries none of them: it retires work rather than
- * authorizing any, and a column it does not need is a column a later reader
- * would have to decide the meaning of.
- *
- * AND IT PINS THE BUNDLE ITS WORKERS CONSUME, WRITTEN IN THIS SAME TRANSACTION.
- * Issue #180 has the transaction that spawns a work set materialize that set's
- * input bundle from the exact references at that decision, and a decision
- * returning a ticket to `Work` after a finalization failed adds the
- * immutable evidence that failure named. So a worker forms its reconciliation
- * objective from the bundle rather than from current refs, finalizer logs or
- * the bare outcome.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
@@ -137,7 +74,6 @@ import { schedulerRole } from "./schema.ts";
 import { projectRowCounter, projectRowStanding } from "./rows.ts";
 import { configurationRevisionDigest } from "../../interpreter/configurationDigest.ts";
 
-/** One decision-input row as the transaction reads it under its lock. */
 interface DecisionCauseRow {
   readonly state: string;
   readonly outcome_code: string | null;
@@ -145,7 +81,6 @@ interface DecisionCauseRow {
   readonly decided_seq: string | null;
 }
 
-/** What a settled input says about itself, refusing a row whose state and outcome disagree. */
 function decisionOutcomeOf(row: DecisionCauseRow): DecisionInputOutcome {
   if (row.state === "Cancelled") return { settled: "Cancelled" };
   if (row.state === "Answered") return { settled: "Answered" };
@@ -166,7 +101,6 @@ function decisionOutcomeOf(row: DecisionCauseRow): DecisionInputOutcome {
   );
 }
 
-/** Locks the cause and reads it, refusing a partition that has no such input. */
 async function decisionLockCause(
   client: pg.PoolClient,
   partition: Partition,
@@ -187,7 +121,6 @@ async function decisionLockCause(
   return row;
 }
 
-/** Settles the decision input with its terminal evidence. */
 async function decisionSettle(
   client: pg.PoolClient,
   lease: Lease,
@@ -215,12 +148,6 @@ async function decisionSettle(
   );
 }
 
-/**
- * Upserts the rows this decision moved, each carrying the sequence that moved
- * it. Every column of a row comes from the one post-state
- * `projectionChanges` read, in this transaction, so the projection cannot
- * disagree with the entry beside it.
- */
 async function decisionProject(
   client: pg.PoolClient,
   partition: Partition,
@@ -245,12 +172,6 @@ async function decisionProject(
   }
 }
 
-/**
- * The configuration an update re-pinned, moved onto the ticket's row: an
- * update is resolved at the revision its draft names, which may not be the one
- * the ticket was released at, and every later decision about the ticket reads
- * its pin from here.
- */
 async function decisionRepin(
   client: pg.PoolClient,
   partition: Partition,
@@ -395,12 +316,6 @@ async function decisionExecution(
   }
 }
 
-/**
- * One identity as the relation spells it: the kind the wire names, the cycle
- * both arms carry, and the three an evaluation adds. The `Work` arm writes
- * nulls rather than leaving them out, because `execution_request_task_check`
- * states each arm whole and half an identity is refused at the insert.
- */
 export function decisionTaskColumns(identity: TaskIdentity): {
   readonly kind: ExecutionTaskKind;
   readonly cycle: number;
@@ -453,10 +368,6 @@ async function decisionFinalization(
   }
 }
 
-/**
- * Records which of the answers an open action offered was given, at the fence
- * that authorized it. A row that stopped being open is a fence the caller lost.
- */
 async function decisionAnswerAction(
   client: pg.PoolClient,
   partition: Partition,
@@ -473,10 +384,6 @@ async function decisionAnswerAction(
     throw new Error("native action resolution fence failed");
 }
 
-/**
- * Settles an evaluation approval its stored answer resolves, through the one door that writes that answer's result and submits its completion.
- * The door reads the answer, who gave it and the fence it names from the operation, and answers `Withdrawn` where a cancellation withdrew the approval first.
- */
 async function decisionAnswerEvaluationApproval(
   client: pg.PoolClient,
   partition: Partition,
@@ -509,7 +416,6 @@ async function decisionActions(
     );
   }
   for (const action of outcome.materialization.actions) {
-    /** A desk answers no obligation, so it has no position; the column is NOT NULL for the approval rows that copy theirs. */
     await client.query(
       sql`INSERT INTO native_action
        (tenant, project, action, authorizing_seq, effect_position, ticket,
@@ -530,14 +436,6 @@ async function decisionActions(
     await decisionAnswerAction(client, partition, resolved);
 }
 
-/**
- * The source a dispatch pinned, keyed by the reference its event carries, and
- * the same relation an accepted work result writes into — so a later spawn
- * reads the ticket's current source without knowing which decision put it
- * there. A row already present is tolerated because a reference is a fold of
- * the commit it names, so a second dispatch at the same commit writes the same
- * row.
- */
 async function decisionTicketSource(
   client: pg.PoolClient,
   partition: Partition,
@@ -553,14 +451,6 @@ async function decisionTicketSource(
   );
 }
 
-/**
- * What the release resolved, written beside the entry that journalled the
- * references folded from it, with the brief and the overrides it resolved from. One row per
- * ticket: a release writes it and an update replaces it, and a ticket runs at
- * what the last of them froze, save overrides an escalation took that leave
- * the definition where it was — never at the draft, which a Pending ticket's
- * author may already have revised again.
- */
 async function decisionTicketDefinition(
   client: pg.PoolClient,
   partition: Partition,
@@ -619,16 +509,10 @@ async function publishNotification(
   );
 }
 
-/** A release or an overrides change the deciding transaction refuses for a reason `decide` does not weigh. */
 function releaseRefused(code: BoundaryRefusalCode): DecisionOutcome {
   return { outcome: "Refused", refusal: boundaryRefusal(code) };
 }
 
-/**
- * Whether the draft is still at the version the release or update read, and
- * with `commit` whether it is now marked as released there. An update's door
- * is the reopened draft's, which is why the two are distinct functions.
- */
 async function draftFenceHolds(
   client: pg.PoolClient,
   partition: Partition,
@@ -711,11 +595,6 @@ async function decisionReleaseOutcome(
   return decision.outcome;
 }
 
-/**
- * Whether the ticket is parked at the escalation the change names: `Escalated`
- * on the projection this transaction holds at its head, with that action open
- * at that fence. A change typed against one escalation lands on no later one.
- */
 async function overridesChangeFenceHolds(
   client: pg.PoolClient,
   partition: Partition,
@@ -733,12 +612,6 @@ async function overridesChangeFenceHolds(
   return found.rows.length === 1;
 }
 
-/**
- * What a parked ticket is resolved from and the overrides it holds: the
- * configuration its projection pins, the brief and overrides stored beside its
- * definition, and the authoring of the draft revision it was last released or
- * updated at.
- */
 async function overridesChangeTicket(
   client: pg.PoolClient,
   partition: Partition,
@@ -800,13 +673,6 @@ async function overridesChangeTicket(
   };
 }
 
-/**
- * The outcome an overrides change earns behind the project's lock: refused
- * `TicketChanged` off its fence, under `draftReleaseRefusalCode` where the
- * effective configuration is not ready and `OverridesMoveDefinition` where the
- * definition it resolves is not the one the ticket holds. Any other outcome
- * is answered as it came.
- */
 async function decisionOverridesOutcome(
   client: pg.PoolClient,
   partition: Partition,
@@ -827,7 +693,6 @@ async function decisionOverridesOutcome(
     : releaseRefused(verdict.code);
 }
 
-/** Stores the overrides an admitted change offered, where the ticket's release stored its own. */
 async function decisionStoreOverrides(
   client: pg.PoolClient,
   partition: Partition,
@@ -931,12 +796,6 @@ async function decisionApplyJournaled(
   return { decided: "Committed", lease: { ...lease, head: seq } };
 }
 
-/**
- * Records an answer to an open evaluation approval and settles its input, or
- * answers false having written nothing where a cancellation withdrew the
- * approval first. Only an evaluation approval is answered with no ticket
- * command, so any other kind here is a writer and this layer disagreeing.
- */
 async function decisionApplyAnswer(
   client: pg.PoolClient,
   lease: Lease,
@@ -957,7 +816,6 @@ async function decisionApplyAnswer(
   return true;
 }
 
-/** Writes everything the decision asks for, and answers with the lease its commit advanced. */
 async function decisionApply(
   client: pg.PoolClient,
   lease: Lease,
@@ -1020,7 +878,6 @@ async function decisionApply(
   }
 }
 
-/** Commits one decision under the locked partition row, or names the fence that stopped it. */
 export async function postgresDecisionCommit(
   pool: pg.Pool,
   decision: Decision,

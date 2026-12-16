@@ -1,12 +1,3 @@
-/**
- * An epic's history as its page draws it: what each revision changed, said in
- * one line, who made it, and the rows a page of revisions is drawn in, where a
- * run of one actor's small edits folds into one.
- *
- * A revision folds with its neighbours only where it does nothing but add or
- * remove tickets, and only with the neighbours on the page it arrived on.
- */
-
 import type { EpicHistoryResponse } from "../../../../src/contract/responses.ts";
 import type { EpicRevisionField } from "../../../../src/contract/epics.ts";
 import type { Copy } from "./copy.ts";
@@ -16,17 +7,13 @@ import type { Label } from "./labels.ts";
 export type EpicRevisionRead = EpicHistoryResponse["revisions"][number];
 type EpicRevisionActor = EpicRevisionRead["actor"];
 
-/** The longest gap between two neighbours of one run that still folds. */
 export const epicHistoryRunGapMsMax = 5 * 60 * 1_000;
 
-/** One row of the history: its revisions, newest first, more than one where a
- * run was folded into it. */
 export type EpicHistoryRow = readonly [
   EpicRevisionRead,
   ...(readonly EpicRevisionRead[]),
 ];
 
-/** Who made a revision, drawn as the ticket list draws a ticket's creator. */
 export function epicActorLabel(
   actor: EpicRevisionActor,
   names: ReadonlyMap<string, string>,
@@ -34,7 +21,6 @@ export function epicActorLabel(
   return creatorLabel(actor.subject, names);
 }
 
-/** Whether a revision does nothing but add or remove tickets. */
 function epicHistoryRowsFoldable(revision: EpicRevisionRead): boolean {
   const { changes } = revision;
   return (
@@ -44,7 +30,6 @@ function epicHistoryRowsFoldable(revision: EpicRevisionRead): boolean {
   );
 }
 
-/** Whether `older`, the revision under `newer` on the page, joins its run. */
 function epicHistoryRowsJoined(
   newer: EpicRevisionRead,
   older: EpicRevisionRead,
@@ -61,7 +46,6 @@ function epicHistoryRowsJoined(
   );
 }
 
-/** A page of revisions, newest first, as the rows it is drawn in. */
 export function epicHistoryRows(
   revisions: readonly EpicRevisionRead[],
 ): readonly EpicHistoryRow[] {
@@ -89,7 +73,6 @@ export function epicHistoryRows(
   });
 }
 
-/** Tickets as `#12, #432–#444`, each run of consecutive numbers as its ends. */
 export function epicTicketsRunsText(tickets: readonly number[]): string {
   const sorted = [...tickets].sort((left, right) => left - right);
   const runs: [number, number][] = [];
@@ -114,7 +97,6 @@ const epicRevisionFieldWords: Readonly<
   description: { id: "epics-history-field-description" },
 };
 
-/** Words said in order, as one line joined by `join`. */
 function epicHistoryJoined(
   said: readonly Copy[],
   join: (first: Copy, rest: Copy) => Copy,
@@ -125,8 +107,6 @@ function epicHistoryJoined(
   return after === undefined ? first : join(first, after);
 }
 
-/** What tickets a revision or a run gained and lost, and which of its fields
- * it edited, in the line that says them. */
 function epicHistoryChangesSaid(changed: {
   readonly added: readonly number[];
   readonly removed: readonly number[];
@@ -176,7 +156,6 @@ function epicHistoryChangesSaid(changed: {
   );
 }
 
-/** What one revision changed, in one short line. */
 export function epicRevisionSaid(revision: EpicRevisionRead): Copy {
   const { changes } = revision;
   if (changes.kind === "Created") return { id: "epics-history-created" };
@@ -186,11 +165,6 @@ export function epicRevisionSaid(revision: EpicRevisionRead): Copy {
   });
 }
 
-/**
- * What a row's revisions changed together: a ticket one added and a later one
- * removed is neither, and the other way round the same. A row of one revision
- * says that revision.
- */
 export function epicHistoryRowSaid(row: EpicHistoryRow): Copy {
   if (row.length === 1) return epicRevisionSaid(row[0]);
   const added = new Set<number>();

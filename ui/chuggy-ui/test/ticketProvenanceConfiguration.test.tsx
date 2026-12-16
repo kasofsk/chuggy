@@ -1,14 +1,3 @@
-/**
- * The Configuration tab over a real, non-empty canonical document: one row
- * per step under a row per phase, each opening onto its details.
- *
- * The canonical body is read from the version 1 `chuggy-development-sonnet.json`
- * this repository declared before its catalogs, so the rows are asserted
- * against a document that was really declared; the Review row, which a
- * declared document with stages never draws, is asserted over the same
- * document with its stages taken out.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -48,7 +37,6 @@ import { copyTextEn } from "../app/copy/catalog.ts";
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-/** The version 1 fixtures, read at build time by Vite rather than by Node's own `fs`. */
 const declarations = import.meta.glob<string>(
   "../../../test/fixtures/configurations/*.json",
   { query: "?raw", import: "default", eager: true, exhaustive: true },
@@ -86,8 +74,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The project's people a case's people read answers with; none leaves it
- * unanswered. */
 let peopleServed: readonly unknown[] | undefined;
 
 beforeEach(() => {
@@ -168,8 +154,6 @@ async function drawTicket(
   await settled();
 }
 
-/** The page with every row opened and every prompt shown, which the page
- * draws folded. */
 async function drawExpanded(
   ...args: Parameters<typeof drawTicket>
 ): Promise<void> {
@@ -189,7 +173,6 @@ async function drawExpanded(
   await settled();
 }
 
-/** Each phase's group, by its phase. */
 function group(phase: "Work" | "Evaluation" | "Finalization"): HTMLElement {
   const found = document.querySelector(
     `.config-steps-group[data-phase="${phase}"]`,
@@ -204,12 +187,10 @@ function groupsDrawn(): readonly string[] {
   );
 }
 
-/** What a group's own row says after its phase. */
 function groupNote(phase: "Work" | "Evaluation" | "Finalization") {
   return group(phase).querySelector(".config-steps-note")?.textContent;
 }
 
-/** The rows a part of the page draws, in order. */
 function rowsIn(within: ParentNode = document): readonly HTMLElement[] {
   return [...within.querySelectorAll<HTMLElement>(".config-step")];
 }
@@ -218,14 +199,12 @@ function stepOf(row: HTMLElement): string {
   return row.querySelector(".config-step-name > span")?.textContent ?? "";
 }
 
-/** The row of a step, by the name in its Step cell. */
 function row(step: string, within?: ParentNode): HTMLElement {
   const found = rowsIn(within).find((held) => stepOf(held) === step);
   if (found === undefined) throw new Error(`no ${step} row`);
   return found;
 }
 
-/** One cell of a row, by its column. */
 function cell(
   step: HTMLElement,
   column: "workload" | "runs" | "model" | "overrides",
@@ -233,7 +212,6 @@ function cell(
   return step.querySelector(`.config-step-${column}`)?.textContent ?? undefined;
 }
 
-/** What an opened row's details say, by the name over each. */
 function details(step: HTMLElement): ReadonlyMap<string, string> {
   return new Map(
     [...step.querySelectorAll(".config-step-detail")].map(
@@ -421,8 +399,6 @@ test("a version 1 configuration's stages read Stage N, each with what runs it", 
   expect(screen.queryByText(/^Stage \d · /u)).toBeNull();
 });
 
-/** A command is one token as often as not, and the column it stands in is as
- * narrow as the reader leaves the page. */
 test("a detail breaks inside its column rather than widening it", async () => {
   await drawExpanded();
   const value = row("Stage 1").querySelector(".config-step-detail dd");
@@ -576,7 +552,6 @@ test("the selection's default is said once, in its group's row", async () => {
   expect(groupNote("Evaluation")).toBe("plan gated");
 });
 
-/** The fixture catalog with its defaults naming the revision its tickets follow. */
 function catalogFollowing(configuration: string): string {
   const parsed = JSON.parse(creationCatalogCanonical) as {
     readonly defaults: object;
@@ -676,7 +651,6 @@ test("the rows are folded until asked for, and each opens onto a YAML view of it
   ).toBeDefined();
 });
 
-/** A brief that names how its work is finalized, and nothing else of note. */
 const briefFinalized = {
   intent: "ship it",
   links: [],
@@ -684,7 +658,6 @@ const briefFinalized = {
   finalization: { kind: "PullRequest", target: "refs/heads/release" },
 } as const;
 
-/** The landing a brief's finalization is drawn as. */
 function landing(): HTMLElement {
   return row("Finalization", group("Finalization"));
 }
@@ -721,8 +694,6 @@ test("a catalog ticket's landing is the brief's before its finalizer's", async (
   expect(details(landing())).toStrictEqual(new Map());
 });
 
-/** A policy orders a git merge alone, so it is drawn beside a git merge's
- * landing and beside no other kind's. */
 test("a git merge's landing opens onto its policy", async () => {
   const merged = {
     ...briefFinalized,

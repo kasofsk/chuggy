@@ -1,8 +1,3 @@
-/**
- * What an execution column draws: the joined execution's chip, or, with nothing
- * joined, the dash and no chip.
- */
-
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

@@ -1,11 +1,3 @@
-/**
- * The Context view's sheet as far as a suite with no layout can follow it:
- * the view draws inside the frame the page gives it rather than a second one
- * of its own, a bar span's label is shown whole or not at all, a table
- * closes up to a phone's width rather than scrolling, and a file's path
- * breaks between its names.
- */
-
 import { afterEach, expect, test } from "vitest";
 
 import contextSheet from "../app/browser/context/context.css?raw";
@@ -19,7 +11,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** One element of `className` inside another of `outer`, in the document. */
 function contextSheetPlaced(outer: string, className: string): Element {
   const frame = document.createElement("div");
   frame.className = outer;

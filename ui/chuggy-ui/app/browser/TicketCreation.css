@@ -1,9 +1,3 @@
-/* The ticket form, shared by creating and editing: one column of fields, each
-   its label over its control, the essentials first and the rest in groups
-   under the disclosure. A field takes the width its column gives it, never
-   its own default. A row of the images and the overrides is its label
-   beside its field, and under the narrow width the label stands above it. */
-
 @layer page {
   .creation {
     display: grid;
@@ -46,9 +40,6 @@
     font-weight: var(--weight-medium);
   }
 
-  /* The disclosure's trigger, the line naming the one configuration and the
-     images' picker are each pressed or focused, so each is at least a
-     control's height. */
   .creation .panel-trigger,
   .creation-sole,
   .creation-row > input[type="file"] {
@@ -67,7 +58,6 @@
     gap: var(--space-2);
   }
 
-  /* The disclosure's mark: a word, so it is read without colour. */
   .creation-more-held {
     color: var(--accent);
     font-size: var(--text-xs);
@@ -119,8 +109,6 @@
     justify-self: start;
   }
 
-  /* A link or a check has no label of its own: at every width its box takes
-     the whole field and its Remove stays beside it. */
   .creation-line {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

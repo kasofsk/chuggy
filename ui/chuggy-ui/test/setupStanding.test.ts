@@ -1,14 +1,3 @@
-/**
- * Where a person stands on each step of setup: every state of every step,
- * and what each is said as.
- *
- * A case states a site and reads it as the program does, so what is proved
- * is the reads and the standing together. The tables are products where the
- * states are: every stage of a site set up one thing at a time, and every
- * read against every way a read fails. A step is said to be done or to do
- * only on a read that was got, and the last table is that rule.
- */
-
 import { expect, test } from "vitest";
 
 import type { TicketLandingResponse } from "../../../src/contract/responses.ts";
@@ -76,14 +65,12 @@ import type {
 import { siteRead, stood } from "./setupStood.ts";
 import type { Asking } from "./setupStood.ts";
 
-/** A step with its few words as the program prints them. */
 function worded(step: SetupStep | undefined) {
   return step === undefined
     ? undefined
     : { ...step, detail: saidDetail(step.detail) };
 }
 
-/** Every step of a site past the plugin's, which is on, as it is said, in order. */
 async function column(
   site: SetupSite,
   asking: Asking = {},
@@ -128,7 +115,6 @@ test.each([
   },
 );
 
-/** The ticket step of a site whose ticket 7 is in `phase` with `executions`, its executions read meeting `fate` where a case says so. */
 async function runningStep(
   phase: SetupSiteTicket["phase"],
   executions: Parameters<SetupSiteProject["executions"]["set"]>[1],
@@ -264,7 +250,6 @@ test("a ticket being landed is done once a landing of it landed or opened a pull
   ).toEqual(["done", "ticket 6 opened a pull request"]);
 });
 
-/** A landing in `state` that opened a pull request, where the state is one that carries nothing of its own. */
 function proposedIn(
   state: Exclude<
     TicketLandingResponse["state"],
@@ -274,7 +259,6 @@ function proposedIn(
   return { ...setupSiteProposed("https://example.org/pull/1"), state };
 }
 
-/** A landing whose pull request waits on the forge's own rules to merge. */
 function proposedWaiting(): TicketLandingResponse {
   return {
     ...setupSiteProposed("https://example.org/pull/1"),
@@ -343,7 +327,6 @@ test("landings are read for a bounded few of the tickets being landed, and past 
   ]);
 });
 
-/** A site whose one workspace the person is in and does not administer, seeing its project set up to a landed ticket. */
 function joined(): SetupSite {
   const site = setupSiteAt("Landed");
   site.tenants = saidMemberSite().tenants;
@@ -504,7 +487,6 @@ test("a project read by its name is not said to be absent on its tickets alone: 
   expect((await column(site, named))[1]).toEqual(saidWidgets);
 });
 
-/** A site set up as far as its project, holding the claims a case names. */
 function claimed(
   claims: readonly (readonly [string, "portal" | "worker"])[],
   fate?: SetupSiteFate,
@@ -568,7 +550,6 @@ test("accounts sent only in part are done where the part holds an account with b
 
 const repository = "acme-org/widgets";
 
-/** A site set up to a live runner, its repository owned by `acme-org`, with the claims a case names. */
 function owned(
   claims: readonly (readonly [string, "portal" | "worker"])[],
   fate?: SetupSiteFate,
@@ -659,7 +640,6 @@ const both = [
   [setupSiteAccount, "worker"],
 ] as const;
 
-/** A site whose repository's owner holds both apps, each granted the addresses a case names, and each listing whole or cut short. */
 function granting(
   portal: readonly string[],
   worker: readonly string[],
@@ -781,7 +761,6 @@ test("a repository the forge lists under another spelling of its address is the 
   expect((await column(site))[3]).toEqual(saidGranted);
 });
 
-/** A site set up to a live runner whose project holds `repositories` and no other, with one account, `personal`, holding both apps. */
 function holding(repositories: SetupSiteProject["repositories"]): SetupSite {
   const site = owned(personal);
   site.projects[0]?.repositories.splice(0, 1, ...repositories);
@@ -864,7 +843,6 @@ test("a repository whose address names no one owner, being more than an owner an
   expect((await column(lone))[3]).toEqual(["done", "personal"]);
 });
 
-/** A read as a screen of the console holds one that came back. */
 function settled<T>(read: SetupRead<T>): WorkRunnerRead<T> {
   if (read.read !== "Got") throw new Error("the read was not got");
   return {
@@ -873,7 +851,6 @@ function settled<T>(read: SetupRead<T>): WorkRunnerRead<T> {
   };
 }
 
-/** The person's personal runners as the console's decider takes them: unregistered where none is, or the project is not given them. */
 function settledPersonal(
   read: SetupRead<SetupPersonal>,
 ): WorkRunnerRead<SessionRunnerStanding> {
@@ -886,8 +863,6 @@ function settledPersonal(
   });
 }
 
-/** The person's own personal runner as `standing` says: none, or one given
- * the project, live or not. */
 function ownRunner(site: SetupSite, standing: SessionRunnerStanding): void {
   if (standing === "Unregistered") site.personal.delete("acme");
   else
@@ -927,8 +902,6 @@ test("for every route a project's work can take and every standing the person's 
   });
 });
 
-/** A chat host runs the person's threads and takes no work, and a personal
- * runner takes only the work of the projects it is given. */
 test("neither the person's chat host nor a personal runner given only another project is the project's runner", async () => {
   for (const held of ["chat host", "another project's runner"] as const) {
     const { site } = saidRunnable();
@@ -958,8 +931,6 @@ test("the person's personal runners unread leave the runner step unread where th
   ]);
 });
 
-/** Whether the person administers the project does not change what the step
- * lacks. */
 test("the runner step lacks a runner where the person holds no personal runner and lacks it serving the project where they hold one not given it, whether or not the person administers it", async () => {
   const lacks: Record<string, unknown> = {};
   for (const held of ["none", "another project", "given"] as const)
@@ -1057,7 +1028,6 @@ test("where the person's chats run on runners the runner step is done once the p
   });
 });
 
-/** A site with GitHub connected, holding the repositories a case names. */
 function added(
   repositories: SetupSiteProject["repositories"],
   fate?: SetupSiteFate,

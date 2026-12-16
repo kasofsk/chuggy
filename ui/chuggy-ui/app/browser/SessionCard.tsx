@@ -1,20 +1,3 @@
-/**
- * The page a reader is drawn where there is no console to draw: a title, what
- * happened, what to do next where there is something to do, and at most one
- * action, which is that.
- *
- * The signed-out page is drawn by two callers, the tree's root and the invite
- * page a reader opens with no link, so it is here once. Its sign-in names the
- * page it was pressed on, because the issuer redirects to the one address this
- * client is registered with: a page reached with a query it needs — the
- * forge's setup return — would otherwise come back without it.
- *
- * A session that ended because another tab signed in is the one case with a
- * session to come back to without signing in: the browser already holds it,
- * and the document loaded again is that session's. So that page offers the
- * reload, and a sign-in pressed there would end the other tab's in its turn.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../copy/CopyProvider.tsx";
@@ -26,8 +9,6 @@ import { Button } from "./ui/Button.tsx";
 import { CenteredPage } from "./ui/CenteredPage.tsx";
 import { Locomotive } from "./ui/Locomotive.tsx";
 
-/** `notes` are drawn under the detail and what follows it, in the quieter,
- * smaller ink. */
 export function SessionCard(props: {
   readonly title: string;
   readonly detail: string;
@@ -52,7 +33,6 @@ export function SessionCard(props: {
   );
 }
 
-/** The card drawn while the console is opening. */
 export function SessionOpeningCard(): ReactNode {
   const text = useCopyText();
   return (
@@ -64,7 +44,6 @@ export function SessionOpeningCard(): ReactNode {
   );
 }
 
-/** The page of a browser that holds no session, with the reason it was ended where there is one. */
 export function SignedOutCard(): ReactNode {
   const holder = useSessionHolder();
   const snapshot = useSessionSnapshot();

@@ -115,13 +115,11 @@ const partition = {
   project: asProjectId("project"),
 };
 
-/** A work task settling with the artifact it produced, which is what a completion names. */
 function workDone(cycle: number) {
   const work = workTaskIdentity(1, cycle);
   return reportTaskTerminalCommand(producedReport(work));
 }
 
-/** One evaluator of a stage answering. */
 function judged(
   cycle: number,
   evaluator: number,
@@ -131,7 +129,6 @@ function judged(
   return reportTaskTerminalCommand(judgedReport(judge, verdict));
 }
 
-/** One command decided and journalled: the states it stands between, its entry and what it owes. */
 interface Decided {
   readonly state: ActorState;
   readonly before: Replayed;
@@ -160,7 +157,6 @@ function decidedAt(
   };
 }
 
-/** Every command of a history decided in turn, under the policy the suite is not steering. */
 function walked(
   history: readonly TicketCommand[],
   config: Config = refinementInstance,
@@ -171,7 +167,6 @@ function walked(
   );
 }
 
-/** What one decided command materializes, reached by the input it arrives in. */
 function plannedAt(decided: Decided, input: DecisionInput) {
   return materializationOf(
     input,
@@ -182,11 +177,6 @@ function plannedAt(decided: Decided, input: DecisionInput) {
   );
 }
 
-/**
- * One decision input naming the command, in the envelope that command actually
- * arrives in: a dispatch is asked for by name and carries no resolved command,
- * every other public decision carrying its own.
- */
 function input(event: TicketCommand): DecisionInput {
   const command: ProjectCommand =
     event.type === "DispatchTicket"
@@ -339,11 +329,6 @@ test("dispatch materializes exact logical work tasks from what it owes", () => {
   assert.equal(planned.execution[0]?.tasks.length, 1);
 });
 
-/**
- * How each command reaches a writer: a completion on the scheduler's
- * operation, a public command on its own. A release is left out, because it
- * owes nothing.
- */
 function plannedInput(event: TicketCommand): DecisionInput | undefined {
   if (isCompletionTicketCommand(event))
     return {
@@ -361,17 +346,12 @@ function plannedInput(event: TicketCommand): DecisionInput | undefined {
   return event.type === "CreateTicket" ? undefined : input(event);
 }
 
-/** The input a command arrives in, for a command that arrives in one. */
 function arrivedAs(event: TicketCommand): DecisionInput {
   const arrived = plannedInput(event);
   assert.ok(arrived !== undefined);
   return arrived;
 }
 
-/**
- * A work pass is one decision: the result is accepted and the first stage's
- * evaluators are owed at once, as one request named for the first of them.
- */
 test("a work pass decides once and materializes its first stage under the obligation's identity", () => {
   const dispatched = walked(
     [
@@ -412,11 +392,6 @@ test("a work pass decides once and materializes its first stage under the obliga
   assert.deepEqual(planned.finalization, []);
 });
 
-/**
- * The wire number is the ticket's own running count and the task's place in
- * its set, so an evaluation stage takes a contiguous run above the work cycle
- * it judges and a rework starts above both.
- */
 test("a ticket's task numbers ascend over its whole history and never repeat", () => {
   const history = [
     createTicketCommand(plainDefinitionOf(1)),
@@ -438,10 +413,6 @@ test("a ticket's task numbers ascend over its whole history and never repeat", (
   assert.deepEqual(minted[3]?.identity, evaluationTaskOf(1, 2, 1, 1, 1));
 });
 
-/**
- * A history minted step by step under `config`: the identities each run
- * spawns and the wire numbers the plan gave them.
- */
 function mintedUnder(
   history: readonly TicketCommand[],
   config: Config = { ...refinementInstance, nTasks: 3 },
@@ -462,17 +433,10 @@ function mintedUnder(
   return minted;
 }
 
-/** A release whose one stage lists evaluators 1 and 3 and no evaluator 2. */
 const sparseDefinition = releasedTicketOf(1, new Set<number>(), [
   { key: 1, evaluators: [evaluatorOf(1), evaluatorOf(3)] },
 ]);
 
-/**
- * The count a spawn spends is the set's size, so a sparse stage takes the two
- * numbers after the work task and the rework takes the one after those. Minted
- * by evaluator key instead, the stage would skip a number and the rework would
- * take the one the stage's second evaluator already holds.
- */
 test("a sparse stage mints consecutive numbers and the set after it repeats none", () => {
   const minted = mintedUnder([
     createTicketCommand(sparseDefinition),
@@ -496,23 +460,15 @@ test("a sparse stage mints consecutive numbers and the set after it repeats none
   );
 });
 
-/** A release whose one stage lists three evaluators, so a resume can re-ask one of them. */
 const wideDefinition = releasedTicketOf(1, new Set<number>(), [
   { key: 1, evaluators: [evaluatorOf(1), evaluatorOf(2), evaluatorOf(3)] },
 ]);
 
-/** One evaluator stopped rather than answering, which is what a resume comes back for. */
 function stopped(cycle: number, evaluator: number, kind: FailureKind) {
   const judge = evaluationTaskOf(1, cycle, 1, 1, evaluator);
   return reportTaskTerminalCommand(stoppedReport(judge, kind));
 }
 
-/**
- * The count a run spends is its whole roster, generation by generation, so the
- * re-ask takes a number above every one the first pass minted rather than one
- * of the set it is resuming. Minted off the tasks dispatched instead, the lone
- * re-ask would land back inside its own stage's first run.
- */
 test("a resume re-asks the stopped evaluator alone, at a number the first pass never held", () => {
   const minted = mintedUnder([
     createTicketCommand(wideDefinition),
@@ -530,11 +486,6 @@ test("a resume re-asks the stopped evaluator alone, at a number the first pass n
   assert.deepEqual(minted.at(-1)?.identity, evaluationTaskOf(1, 1, 1, 2, 2));
 });
 
-/**
- * A cancellation names only the tasks it retires, by the numbers their spawn
- * minted: the retired evaluator's position is counted in the whole set, not
- * among the tasks the cancellation lists.
- */
 test("a cancellation names a retired task by the number its spawn minted", () => {
   const minted = mintedUnder([
     createTicketCommand(sparseDefinition),
@@ -571,11 +522,6 @@ test("a spawn bundle pins its exact source and prior result manifests", () => {
   ]);
 });
 
-/**
- * An evaluation's bundle pins the tree its report is held to, and no bundle
- * pins one it was not given. Catches the tree dropped between the observation
- * and the references, and a tree named for a spawn that observed none.
- */
 test("a spawn bundle pins the tree its source expects, and only that", () => {
   const configuration = {
     configurationRevision: "revision",
@@ -600,11 +546,6 @@ test("a spawn bundle pins the tree its source expects, and only that", () => {
   assert.deepEqual(kinds(), []);
 });
 
-/**
- * An evaluation's bundle pins the identity of its change, and no bundle pins
- * one it was not given. Catches the identity dropped between the observation
- * and the references.
- */
 test("a spawn bundle pins the change identity its source observed, and only that", () => {
   const configuration = {
     configurationRevision: "revision",
@@ -629,11 +570,6 @@ test("a spawn bundle pins the change identity its source observed, and only that
   assert.deepEqual(kinds(), []);
 });
 
-/**
- * A bundle pins the ref its target commit is on where its source names one,
- * and no bundle pins one it was not given. Catches the ref dropped between
- * the source and the references.
- */
 test("a spawn bundle pins the ref its target commit is on, and only that", () => {
   const configuration = {
     configurationRevision: "revision",
@@ -657,7 +593,6 @@ test("a spawn bundle pins the ref its target commit is on, and only that", () =>
   assert.deepEqual(kinds(), []);
 });
 
-/** Catches a base named where nothing knew one, which a check would narrow to. */
 test("a spawn bundle whose source knows no change base names none", () => {
   const references = inputBundleReferencesOf(
     { configurationRevision: "revision", configurationDigest: "d".repeat(64) },
@@ -676,12 +611,6 @@ test("a spawn bundle whose source knows no change base names none", () => {
   );
 });
 
-/**
- * A rework after a failed landing that named no proposal base is checked out
- * at the target's commit and holds none of the change, so the change starts
- * there again. Catches the landing's rework naming no base, or the base its
- * failed change started from.
- */
 test("a failed landing's rework bundle names the target's commit as where its change starts", () => {
   const targetCommit = asGitObjectId("a".repeat(40));
   const references = inputBundleReferencesOf(
@@ -703,12 +632,6 @@ test("a failed landing's rework bundle names the target's commit as where its ch
   );
 });
 
-/**
- * A rework sent back for a queue's failed checks, or a conflict, against the
- * base its proposal failed on is told to bring that base in, so its change
- * starts there. Catches the target's commit named, under which the base's own
- * commits read as the ticket's change, and the target's commit lost.
- */
 test("a failed landing's rework bundle names the base its proposal failed on as where its change starts", () => {
   const targetCommit = asGitObjectId("a".repeat(40));
   const proposalBase = asGitObjectId("9".repeat(40));
@@ -738,11 +661,6 @@ test("a failed landing's rework bundle names the base its proposal failed on as 
   );
 });
 
-/**
- * A rework sent back for a target that moved is told which accepted commit to
- * report again. Catches the reference carried by a conflict send-back, lost
- * from a re-check, or named where the attempt recorded no commit.
- */
 test("only a re-check send-back pins the accepted commit to re-report", () => {
   const accepted = asGitObjectId("7".repeat(40));
   const recheckReferences = (
@@ -773,7 +691,6 @@ test("only a re-check send-back pins the accepted commit to re-report", () => {
   assert.deepEqual(recheckReferences("RecheckRequired"), []);
 });
 
-/** The `Recheck` and `TargetCommit` references a rework after a queue's failed checks pins, naming `recheckCommit` where the attempt recorded one. */
 function queueChecksFailedReferences(
   recheckCommit?: ReturnType<typeof asGitObjectId>,
 ): readonly { readonly kind: string; readonly reference: string }[] {
@@ -799,12 +716,6 @@ function queueChecksFailedReferences(
     .map(({ kind, reference }) => ({ kind, reference }));
 }
 
-/**
- * A queue's failed checks re-checked on the base start from the base the queue
- * failed them on, since the removed head already contains the attempt's
- * target. Catches the target pinned, under which the core finds it contained
- * and re-checks nothing, and a sendback to an agent pinned as a re-check.
- */
 test("a queue's failed checks naming a re-check commit pin it as Recheck over their proposal base, and naming none pin the target alone", () => {
   const head = asGitObjectId("7".repeat(40));
   assert.deepEqual(queueChecksFailedReferences(head), [
@@ -816,13 +727,8 @@ test("a queue's failed checks naming a re-check commit pin it as Recheck over th
   ]);
 });
 
-/** The commit a ticket's first work cycle was accepted at, which a later work spawn's source names. */
 const recheckAcceptedCommit = asGitObjectId("7".repeat(40));
 
-/**
- * The `Recheck` references the bundle of the work spawn `decided` owes pins,
- * reached by the input it arrived in and run at the accepted commit's row.
- */
 function recheckPinnedBy(decided: Decided, arrived: DecisionInput) {
   const spawn = materializationOf(
     arrived,
@@ -846,7 +752,6 @@ function recheckPinnedBy(decided: Decided, arrived: DecisionInput) {
   ).filter((reference) => reference.kind === "Recheck");
 }
 
-/** The envelope the finalizer's boundary submits a dead stack's invalidation in. */
 function stackInvalidationInput(event: TicketCommand): DecisionInput {
   assert.equal(event.type, "InvalidateEvaluation");
   return {
@@ -869,7 +774,6 @@ function stackInvalidationInput(event: TicketCommand): DecisionInput {
   };
 }
 
-/** A ticket whose first work cycle was accepted and is being evaluated. */
 function evaluatingFirstCycle(): ActorState {
   return walked([
     createTicketCommand(plainDefinitionOf(1)),
@@ -878,12 +782,6 @@ function evaluatingFirstCycle(): ActorState {
   ]);
 }
 
-/**
- * A ticket whose stack stopped standing is evaluated again, no rework, so its
- * next work cycle re-checks the commit the abandoned evaluation accepted.
- * Catches the agent run again over an unchanged candidate, for an abandonment
- * and for a failed stage taken back the same way.
- */
 test("a work cycle an invalidation entered pins exactly one re-check of the accepted commit", () => {
   const invalidation = invalidateEvaluationCommand(
     id(1),
@@ -914,7 +812,6 @@ test("a work cycle an invalidation entered pins exactly one re-check of the acce
     ]);
 });
 
-/** Catches a re-check pinned on a spawn whose work is to be done, not reported again. */
 test("an initial work cycle and an evaluation rework pin no re-check", () => {
   const dispatch = dispatchTicketCommand(id(1), aDispatchSource);
   const dispatched = decidedAt(
@@ -976,14 +873,6 @@ test("a spawn bundle built from no images pins none, identical to a bundle namin
   assert.deepEqual(withEmptyImages, withNoImages);
 });
 
-/**
- * A passed work result moves the ticket onto the source it was accepted at and
- * opens the judgement over the reference its report carried: the instance
- * answers for that source, and every evaluator is asked under that reference as
- * its context. An evaluator's obligation is what the door has to rebuild, so
- * the two references are read here rather than trusted — and neither is the
- * cycle, which is what a rebuild that derived one would produce.
- */
 test("a work pass carries its accepted source and its result into the judgement", () => {
   const passed = walked([
     createTicketCommand(plainDefinitionOf(1)),
@@ -1030,7 +919,6 @@ test("a decision leaving escalation withdraws its open native action", () => {
   assert.deepEqual(planned.execution, []);
 });
 
-/** A revoke owes a cancellation per live task, and they retire as one request named for the first. */
 test("a revoke cancels the ticket's live tasks as one request", () => {
   const config = { ...refinementInstance, nTasks: 3 };
   const judging = walked(
@@ -1069,7 +957,6 @@ test("a revoke cancels the ticket's live tasks as one request", () => {
   );
 });
 
-/** The state a ticket reaches by passing its whole program: one finalization awaiting a report. */
 function finalizing(): ActorState {
   return walked([
     createTicketCommand(plainDefinitionOf(1)),
@@ -1079,7 +966,6 @@ function finalizing(): ActorState {
   ]);
 }
 
-/** A passing judgement owes the finalization, named for its obligation. */
 test("a passing judgement materializes the finalization it owes", () => {
   const judging = walked([
     createTicketCommand(plainDefinitionOf(1)),
@@ -1103,7 +989,6 @@ test("a passing judgement materializes the finalization it owes", () => {
   assert.deepEqual(planned.execution, []);
 });
 
-/** A pass after a rework mints the finalization of the cycle that passed. */
 test("a pass in a later work cycle materializes that cycle's finalization", () => {
   const reworked = walked([
     createTicketCommand(plainDefinitionOf(1)),
@@ -1124,7 +1009,6 @@ test("a pass in a later work cycle materializes that cycle's finalization", () =
   );
 });
 
-/** The input the one finalizer door mints, which carries no public command. */
 function finalizationInput(event: TicketCommand): DecisionInput {
   const command = {
     version: 1,
@@ -1169,11 +1053,6 @@ test("a decision leaving finalization withdraws for its ticket, as a stored jour
   assert.equal(planned.execution[0]?.request, "5:0:ExecuteTask");
 });
 
-/**
- * A rework after a failed landing runs at the failed attempt's evidence rather
- * than a source of its own, and is briefed with the ticket's images all the
- * same, so its bundle pins them beside that evidence.
- */
 test("a rework a failed landing sends back pins the brief's images beside its evidence", () => {
   const before = finalizing();
   const result = reportFinalizationResultCommand(id(1), 1, 1, {
@@ -1226,7 +1105,6 @@ test("a rework a failed landing sends back pins the brief's images beside its ev
   assert.deepEqual(bundle?.images, [image]);
 });
 
-/** One ticket end to end: every command decided, and the last one fulfilling the request it concludes and owing nothing more. */
 test("a ticket runs Work, Evaluation and Done, each step decided by its command", () => {
   const dispatched = walked([
     createTicketCommand(plainDefinitionOf(1)),
@@ -1255,7 +1133,6 @@ test("a ticket runs Work, Evaluation and Done, each step decided by its command"
   assert.deepEqual(planned.finalization, []);
 });
 
-/** A judgement that parked its ticket, which owes nothing and opens the desk. */
 function parkEntry(): Entry {
   const judge = evaluationTaskOf(1, 1, 1, 1, 1);
   return {
@@ -1271,7 +1148,6 @@ function parkEntry(): Entry {
   };
 }
 
-/** A ticket one cycle in, parked at the wall named, carrying what that wall carries. */
 function parkedAt(kind: Escalation["type"]): Ticket {
   const released = ticketOn(refinementInstance, { workCyclesStarted: 1 });
   const stages = released.definition.evaluationPlan.stages;
@@ -1316,10 +1192,6 @@ function parkedAt(kind: Escalation["type"]): Ticket {
   return { ...released, state: { type: "Escalated", value: wall } };
 }
 
-/**
- * Every wall derives a resume, so enablement accepts both answers at every one
- * of them and an action offering fewer would be short of what the actor takes.
- */
 test("an open action admits exactly the answers the actor's enablement accepts", () => {
   for (const escalation of escalationTags) {
     const post = graphOf([parkedAt(escalation)]);

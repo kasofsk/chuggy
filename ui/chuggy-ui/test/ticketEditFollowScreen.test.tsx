@@ -1,13 +1,3 @@
-/**
- * The edit screen of a Pending ticket following its draft as frames revise
- * it: a form nobody touched drawn again, a touched one kept with a choice of
- * whose to keep, a revision written over the draft revision it stands on, and
- * a touched one saved to its draft before the reader's thread is sent to.
- *
- * Revisions arrive as the project stream's own `Draft` frames, so what is
- * checked is the editor over the cache those frames write.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -76,7 +66,6 @@ const ticket = {
   revision: 2,
 };
 
-/** Ticket 12's draft, released at the version it is at. */
 const released: DraftResponse = {
   ...creationDraft,
   state: "Released",
@@ -92,7 +81,6 @@ const released: DraftResponse = {
   },
 };
 
-/** The same draft as an agent revised it next, still the ticket's own. */
 function revisedBy(title: string): DraftResponse {
   return {
     ...released,
@@ -101,8 +89,6 @@ function revisedBy(title: string): DraftResponse {
   } as DraftResponse;
 }
 
-/** The project's API over ticket 12, which a revision moves on and an update
- * settles as succeeded. */
 function routed(
   revising: { readonly refused: boolean } = { refused: false },
 ): (request: SentRequest) => Response {

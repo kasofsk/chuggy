@@ -151,11 +151,6 @@ test("the ticket service refuses policy drift from the installed authority", asy
   );
 });
 
-/**
- * The row is compared as a configuration and not as text, so an installation
- * whose row says the same thing in another rendering starts rather than
- * refusing over key order.
- */
 test("a policy row rendered another way is still the one this image carries", async () => {
   await harness.query("DELETE FROM deployment_authoring_policy");
   await harness.query(
@@ -178,13 +173,6 @@ test("a policy row rendered another way is still the one this image carries", as
   );
 });
 
-/**
- * Two writers starting against an installation the policy is not installed in
- * yet, staged rather than hoped for: the winner holds its insert open, and the
- * loser is proved queued behind that row before the winner commits. The row is
- * emptied first because the harness installed it already, and the winner puts
- * it back.
- */
 test("a writer that loses the policy install is admitted by the one that won", async () => {
   await harness.query("DELETE FROM deployment_authoring_policy");
   const winner = await harness.begin();
@@ -241,12 +229,6 @@ function repositoryDeclarations(
   return ready.declarations;
 }
 
-/**
- * One draft on a revision the project already holds, its brief naming the
- * repository given whatever else it says. A release refuses a brief naming no
- * repository, so a case about anything else reaches a releasable draft here,
- * and a case about a brief without one revises what this made.
- */
 async function draftOnRevision(
   partition: Partition,
   revision: ConfigurationRevisionId,
@@ -275,7 +257,6 @@ async function draftOnRevision(
   return { partition, store, revision, repository, draft: created.draft };
 }
 
-/** The same draft over a project and a configuration of its own. */
 async function draftFixture(
   canonical = postgresHarnessConfiguration,
   brief: DraftBrief = postgresHarnessBrief,
@@ -619,7 +600,6 @@ test("repository configuration imports are idempotent and expose provenance", as
   );
 });
 
-/** A project holding a bootstrap, then two imports of one repository declaring two names, oldest first. */
 async function configurationLatestProject() {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -755,7 +735,6 @@ test("a revision whose workloads were all written inline names no file", async (
   assert.equal("workloadPaths" in read, false);
 });
 
-/** One single-name snapshot imported, and the version its revision came back with. */
 async function importedConfigurationVersion(
   partition: Partition,
   binding: Awaited<ReturnType<typeof repositoryBinding>>,
@@ -782,7 +761,6 @@ async function importedConfigurationVersion(
   return configuration?.version;
 }
 
-/** The numbers one partition's name carries, in the order they were assigned. */
 async function configurationVersionNumbers(partition: Partition) {
   return await harness.query(
     `SELECT number::text AS number FROM repository_configuration_version
@@ -1338,7 +1316,6 @@ const commandedCheckConfiguration = canonicalConfigurationOf({
   evaluations: [{ purpose: "Check", checks: [".chug/tasks/ci.sh"] }],
 });
 
-/** Accepts one release and decides it, which is the whole of what a release case drives. */
 async function releaseDecision(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   label: string,
@@ -1361,11 +1338,6 @@ async function releaseDecision(
   return { submission, result };
 }
 
-/**
- * A project's writer, held once and answered to for release after release: a
- * project has one lease, so a case driving more than one release of the same
- * project takes it once rather than racing its own tenure.
- */
 async function projectReleases(partition: Partition, label: string) {
   const writer = postgresHarnessWriter(harness);
   let memory = await projectWriterLoad(
@@ -1385,7 +1357,6 @@ async function projectReleases(partition: Partition, label: string) {
   };
 }
 
-/** What a refused release leaves behind: the reason it names and the draft, still editable. */
 async function assertRefusalLeftBehind(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   submission: Submission,
@@ -1408,10 +1379,6 @@ async function assertRefusalLeftBehind(
   );
 }
 
-/**
- * Drives one release the fence refuses, and holds the draft where a refusal
- * leaves it, which is editable.
- */
 async function assertReleaseRefused(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   label: string,
@@ -1422,7 +1389,6 @@ async function assertReleaseRefused(
   await assertRefusalLeftBehind(fixture, submission, code);
 }
 
-/** Appends one check line to a fixture's brief, as a ticket carrying one has. */
 async function appendFixtureCheck(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
 ): Promise<void> {
@@ -1452,11 +1418,6 @@ test("a configuration commanding a check stage releases a brief that appends to 
   assert.equal(result.decided.decided, "Committed");
 });
 
-/**
- * A project binding two repositories, in the order it bound them. Neither is
- * privileged, so a case that reads one of them names it rather than taking the
- * first, and a case about both puts each through the same steps.
- */
 async function twoBoundRepositories(label: string) {
   const partition = await postgresHarnessProject(harness.store, label);
   return {
@@ -1466,7 +1427,6 @@ async function twoBoundRepositories(label: string) {
   };
 }
 
-/** One configuration imported from a binding, answering the revision it landed as. */
 async function importedRevision(
   partition: Partition,
   binding: Awaited<ReturnType<typeof repositoryBinding>>,
@@ -1488,11 +1448,6 @@ async function importedRevision(
   return declaration.revision;
 }
 
-/**
- * Both authoring doors refusing a brief that names this repository, which is
- * the one answer a repository the project never bound and one it has retired
- * are each refused by.
- */
 async function assertBriefRepositoryRefused(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   repository: RepositoryId,
@@ -1545,12 +1500,6 @@ test("a brief naming a repository the project does not bind is refused", async (
   );
 });
 
-/**
- * A retired binding is one the project has stopped reading, so a brief naming
- * it is asking for the same impossible thing as a brief naming a repository the
- * project never bound, and the two are refused by the one answer. The draft the
- * refusal left still names the repository it named before.
- */
 test("a brief naming a repository the project has retired is refused the same way", async () => {
   const fixture = await draftFixture();
   assert.equal(
@@ -1765,12 +1714,6 @@ test("release acceptance rejects a revision that was never retained", async () =
   assert.equal(await harness.discovery.next(fixture.partition), undefined);
 });
 
-/**
- * What a brief reads back as. The door resolves the landing a brief left
- * unsaid — against the repository it names, and against the tree's own default
- * where it names none — and stores what it resolved, so a brief whose ticket
- * runs a finalizer carries one whether or not the caller wrote it.
- */
 function briefAsStored(brief: DraftBrief): DraftBrief {
   return brief.finalization === undefined
     ? { ...brief, finalization: briefFinalizationDefault }
@@ -2092,10 +2035,6 @@ test("the server refuses a brief that reached it around the interpreter's rules"
   );
 });
 
-/**
- * The fixture project's writer, held once: each submission handed to it is
- * accepted, decided, and answered with how it was decided.
- */
 async function fixtureWriter(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   label: string,
@@ -2117,7 +2056,6 @@ async function fixtureWriter(
   };
 }
 
-/** Releases a fixture's draft through the writer, which is what freezes its brief. */
 async function releaseFixtureDraft(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   label: string,
@@ -2130,7 +2068,6 @@ async function releaseFixtureDraft(
   );
 }
 
-/** Releases the fixture's draft at `authoringVersion` and answers the brief every dispatch then reads. */
 async function briefReleasedAt(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   authoringVersion: number,
@@ -2143,7 +2080,6 @@ async function briefReleasedAt(
   );
 }
 
-/** An update of the fixture's ticket to the draft revision `authoringVersion`, against `expectedRevision`. */
 function updateSubmission(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   expectedRevision: number,
@@ -2167,7 +2103,6 @@ function updateSubmission(
   };
 }
 
-/** A revision of the fixture's released draft, keeping its dependencies, to `brief`. */
 function reviseReleased(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   expectedVersion: number,
@@ -2188,7 +2123,6 @@ function reviseReleased(
   });
 }
 
-/** What a dispatch or a retry of the fixture's ticket reads: its released definition, digest and brief. */
 async function releasedMaterial(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
 ): Promise<unknown> {
@@ -2199,7 +2133,6 @@ async function releasedMaterial(
   );
 }
 
-/** A brief no release has named, which is what a Pending ticket's author may revise to. */
 function forgedBrief(repository: RepositoryId): DraftBrief {
   return briefAsStored({
     ...asDraftBrief({
@@ -2268,11 +2201,6 @@ test("a released update moves what the next dispatch reads, and the revision it 
   assert.equal(read?.authoringVersion, 2);
 });
 
-/**
- * The harness's domain admits one evaluator in one stage, so a revision wider
- * than that is one the door takes and no update can release: the read must
- * keep the program the release ran from while the draft holds it.
- */
 test("a ticket read carries the program it was released with, not one its draft was revised to", async (t) => {
   const fixture = await draftFixture();
   const decide = await fixtureWriter(fixture, "update-program");
@@ -2304,7 +2232,6 @@ test("a ticket read carries the program it was released with, not one its draft 
   assert.deepEqual(await program(), plainAuthoring.prog);
 });
 
-/** The configuration each place a dispatch reads it from holds for the fixture's ticket. */
 async function dispatchPins(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
 ): Promise<Record<string, unknown>> {
@@ -2332,7 +2259,6 @@ async function dispatchPins(
   };
 }
 
-/** Accepts a submission and has the writer holding `memory` decide it. */
 async function decidedBy(
   memory: ProjectMemory,
   submission: Submission,
@@ -2343,11 +2269,6 @@ async function decidedBy(
   return projectWriterDecide(postgresHarnessWriter(harness), memory, input);
 }
 
-/**
- * A second configuration in the fixture's project, differing from the first in
- * its image, and the pin each place a dispatch reads it from holds once a
- * ticket runs under it.
- */
 async function movedConfiguration(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
 ) {
@@ -2369,7 +2290,6 @@ async function movedConfiguration(
   };
 }
 
-/** A manual dispatch of the fixture's ticket at the version its writer holds. */
 function manualDispatch(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   memory: ProjectMemory,
@@ -2523,14 +2443,12 @@ test("a released draft's dependencies are revised at the door like the rest of i
   );
 });
 
-/** A brief that names itself, and an intent whose first line is not that name. */
 const titledBrief = asDraftBrief({
   title: "Serve the reason on the ticket",
   intent: "Serve the escalation reason.\nAnd on the table beside it.",
   links: [],
 });
 
-/** What the listing calls the one ticket a released fixture's project carries. */
 async function listedTitle(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
 ): Promise<string | undefined> {
@@ -2556,7 +2474,6 @@ test("a brief's title is what the listing and the ticket's own read call it", as
   );
 });
 
-/** The repository each list order and the ticket's own read carry for the fixture's one ticket. */
 async function readRepositories(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
 ): Promise<readonly (string | undefined)[]> {
@@ -2666,7 +2583,6 @@ test("the server refuses a title that reached it around the interpreter's rules"
   }
 });
 
-/** Moves what a project's one binding lands by, which only the migration owner may do directly. */
 async function landingSetTo(
   partition: Partition,
   repository: RepositoryId,
@@ -2753,13 +2669,11 @@ test("a brief naming no repository lands where the work happened", async () => {
   );
 });
 
-/** The same brief with no branch on it, which is a proposal with no head to open from. */
 function briefWithoutBranch(brief: DraftBrief): DraftBrief {
   const { branch, ...branchless } = brief;
   return branch === undefined ? brief : branchless;
 }
 
-/** One project bound to land by proposal, and the door its briefs are written by. */
 async function proposingFixture(label: string) {
   const partition = await postgresHarnessProject(harness.store, label);
   const repository = await postgresHarnessBinding(harness, partition);
@@ -2801,12 +2715,6 @@ async function proposingFixture(label: string) {
   };
 }
 
-/**
- * A repository bound to propose and a brief naming nothing to propose into,
- * which is the repository's own default branch. It is also what proves the door
- * reads the binding at all: a resolution that skipped to the tree's own default
- * would store a push here and pass.
- */
 test("a repository landing by proposal stores a brief that names no base", async () => {
   const proposing = await proposingFixture("authoring-landing-halved");
   const created = await proposing.create({
@@ -2830,11 +2738,6 @@ test("a repository landing by proposal stores a brief that names no base", async
   );
 });
 
-/**
- * The head a proposal is opened from is the brief's own branch, and the landing
- * that needs one is the repository's rather than anything the caller wrote. So
- * the door answers a refusal the caller can act on, and writes nothing.
- */
 test("a repository landing by proposal refuses a brief naming no branch", async () => {
   const proposing = await proposingFixture("authoring-landing-headless");
   const created = await proposing.create({
@@ -2852,7 +2755,6 @@ test("a repository landing by proposal refuses a brief naming no branch", async 
   );
 });
 
-/** The same refusal from the door beside it, which answers in columns of its own. */
 test("a revision that leaves a proposing brief with no branch is refused too", async () => {
   const proposing = await proposingFixture("authoring-landing-unheaded");
   const created = await proposing.create({
@@ -2880,7 +2782,6 @@ test("a revision that leaves a proposing brief with no branch is refused too", a
   );
 });
 
-/** The pairing the relaxed check still refuses: a head that is its own base. */
 test("a brief proposing from the branch it opens into is refused by the check", async () => {
   const proposing = await proposingFixture("authoring-landing-into-itself");
   const created = await proposing.create({
@@ -2903,11 +2804,6 @@ test("a brief proposing from the branch it opens into is refused by the check", 
   );
 });
 
-/**
- * A repository bound to land nothing. Every draft resolves a landing, so the
- * one that lands nothing is a landing like the others: the door resolves it
- * from the brief or from the binding, and the row holds the mode it resolved.
- */
 async function landlessFixture(
   label: string,
   landing: RepositoryFinalization = { kind: "None" },
@@ -2944,7 +2840,6 @@ async function landlessFixture(
   };
 }
 
-/** What a ticket's brief row holds for its landing, read past every mapper. */
 async function storedLanding(partition: Partition, ticket: number) {
   return (
     await harness.query(
@@ -3203,11 +3098,6 @@ test("a released ticket that lands nothing still hands release a brief", async (
   );
 });
 
-/**
- * A project beside this one in its tenant and one of its name in another
- * tenant, each holding a bootstrap and a name it imported from this repository
- * while the repository was bound there instead.
- */
 async function configurationsHeldNeighbours(
   partition: Partition,
   repository: RepositoryId,
@@ -3310,7 +3200,6 @@ test("what a project holds from the configuration step is read per repository an
   );
 });
 
-/** Work instructions an override replaces the configuration's with. */
 function instructionsOverride(line: string): ConfigurationOverrides {
   return { work: { instructions: [line] } };
 }
@@ -3382,7 +3271,6 @@ test("a release whose overrides leave its configuration unready is refused as an
   );
 });
 
-/** A catalog whose default plan reviews and whose other plan runs the tests first. */
 const catalogConfiguration = canonicalConfigurationOf({
   version: 2,
   image: "worker:v2",
@@ -3582,7 +3470,6 @@ test("a release selecting what its catalog does not hold is refused under that f
   );
 });
 
-/** The work instructions the scheduler's own read of the fixture's ticket answers. */
 async function pinnedWorkInstructions(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   scheduler: pg.Pool,
@@ -3704,7 +3591,6 @@ test("a ticket past Pending keeps the overrides it was released under", async ()
   assert.deepEqual(await releasedMaterial(fixture), material);
 });
 
-/** An epic of the project, saved as the epics door saves it. */
 async function epicOf(
   partition: Partition,
   content: Partial<EpicContent> = {},
@@ -3727,7 +3613,6 @@ async function epicOf(
   return saved.epic;
 }
 
-/** A draft created on the fixture's revision at the head it holds now, into the epic given. */
 async function draftInEpic(
   fixture: Awaited<ReturnType<typeof draftFixture>>,
   epic: number,
@@ -3752,7 +3637,6 @@ async function draftInEpic(
   });
 }
 
-/** What an epic and its project hold, to compare before and after a refusal. */
 async function epicStanding(partition: Partition, epic: number) {
   return harness.query(
     `SELECT e.revision::int AS revision,
@@ -3873,7 +3757,6 @@ test("a draft the door refuses for its own reason joins nothing", async () => {
   assert.deepEqual(await epicStanding(fixture.partition, epic), before);
 });
 
-/** The epic's saved content as `epicOf` gives it, with the members given, written over its revision `expected`. */
 function epicRevision(
   partition: Partition,
   epic: number,

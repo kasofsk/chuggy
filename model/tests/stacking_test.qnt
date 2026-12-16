@@ -1,5 +1,3 @@
-/// Scenarios of the finalization queue on one reference. Each leaves every
-/// invariant standing after every step it takes.
 module stacking_test {
   import stacking.* from "../stacking"
 
@@ -8,7 +6,6 @@ module stacking_test {
   action setup(policies: int -> Policy): bool = all { invariants(initial(policies)), st' = initial(policies) }
   action move(after: State): bool = all { invariants(after), st' = after }
   action rep(i: int): bool = all { canReport(st, i, false), move(report(st, i, false)) }
-  /// The work is reported keeping the ticket's own diff.
   action repKept(i: int): bool = all { canReport(st, i, true), move(report(st, i, true)) }
   action begin(i: int): bool = all { canStart(st, i), move(start(st, i)) }
   action pass(i: int): bool = all { canPass(st, i), move(passEvaluation(st, i)) }
@@ -17,7 +14,6 @@ module stacking_test {
   action ejectIt(i: int): bool = all { canEject(st, i), move(eject(st, i)) }
   action lands(i: int): bool = all { canLand(st, i), move(land(st, i)) }
   action restacks(i: int): bool = all { canRestack(st, i), move(restack(st, i)) }
-  /// The work is reported and its evaluation starts and passes.
   action enter(i: int): bool = rep(i).then(begin(i)).then(pass(i))
   action holds(c: bool): bool = all { c, st' = st }
 

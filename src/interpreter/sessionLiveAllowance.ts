@@ -1,25 +1,9 @@
-/**
- * What one session may publish of its turn in flight, in events over time.
- *
- * A session's bearer is held by a runner on a member's own machine, so how
- * often it posts is not trusted. Each session draws its events from an
- * allowance that refills at a steady rate up to a burst, and a post the
- * allowance does not cover whole is published not at all and answered as a
- * lane that is not there, which tells the runner to offer its events later.
- *
- * The allowance is this process's own: a plane run as several processes admits
- * the rate once in each. A session forgotten here returns with a whole burst.
- */
-
 import { sessionLiveEventsMax } from "../contract/http.ts";
 import { sessionLiveKey, type SessionLivePublishPort } from "./sessionPlane.ts";
 
 export interface SessionLiveAllowanceLimits {
-  /** The events a session's allowance regains each second. */
   readonly eventsPerSecondMax: number;
-  /** The events a session that has said nothing for a while may publish at once. */
   readonly eventsBurstMax: number;
-  /** The sessions whose allowances are remembered, the least recently seen forgotten first. */
   readonly sessionsTrackedMax: number;
 }
 
@@ -29,7 +13,6 @@ export const sessionLiveAllowanceLimitsDefault: SessionLiveAllowanceLimits = {
   sessionsTrackedMax: 4_096,
 };
 
-/** The limits, or the refusal of one no allowance could run on: a burst smaller than a post could never cover one. */
 export function checkedSessionLiveAllowanceLimits(
   limits: SessionLiveAllowanceLimits,
 ): SessionLiveAllowanceLimits {
@@ -41,7 +24,6 @@ export function checkedSessionLiveAllowanceLimits(
   return limits;
 }
 
-/** What an operator is told of posts refused for being past a session's allowance, with how many there have been. */
 export interface SessionLiveAllowanceReport {
   refused(refusedTotal: number): void;
 }
@@ -51,11 +33,6 @@ interface SessionAllowance {
   readonly atMs: number;
 }
 
-/**
- * `port` behind each session's allowance. The report hears of the first
- * refusal and then of each doubling, so a session that floods cannot fill a
- * log.
- */
 export function sessionLivePublishAllowed(
   port: SessionLivePublishPort,
   nowMs: () => number,

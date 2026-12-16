@@ -1,8 +1,3 @@
-/**
- * A session's publish allowance as a pure unit: a clock a case sets, and a
- * lane that records what reached it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -38,7 +33,6 @@ function events(count: number): SessionLiveEvent[] {
 }
 
 interface Rig {
-  /** How many events of each post reached the lane, in order. */
   readonly reached: number[];
   readonly refusals: number[];
   setNowMs(nowMs: number): void;

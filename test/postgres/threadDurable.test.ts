@@ -1,25 +1,3 @@
-/**
- * A member's thread, driven against a real PostgreSQL by the role each door is
- * granted to.
- *
- * EVERY CASE HERE IS ABOUT A CONTROL AND NOT ABOUT A SHAPE. A grant, a revoke,
- * a check, a trigger and a filter are each a claim about what the server
- * refuses, and the only way to hold one is to attempt the thing it refuses as
- * the identity that would attempt it. So the six thread doors are driven
- * through the API's role, the wake doors through the scheduler's, the
- * roster door through the identity that owns the boundary, and every other role
- * is asked for each and refused.
- *
- * THE TWO OMISSIONS ARE THE CONTROLS. `open_member_thread` takes no capability
- * roster and `enqueue_thread_message` takes no session, so the cases that
- * matter most are the catalog ones: a suite that only ever passed the right
- * arguments would be green over a door that had grown a wrong one.
- *
- * THE WAKE REASONS ARE ASSERTED AS A SET AGAINST THE ROSTER, not one by one, so
- * a reason added to `allThreadTicketWakeReasons` without an arm in the derivation is
- * a red rather than a member nothing produces.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -123,7 +101,6 @@ import {
   type ThreadRigMember,
 } from "./threadHarness.ts";
 
-/** A reader who holds no thread, so a page they read is ordered as the project's threads alone are. */
 const onlooker = asPrincipal("onlooker");
 
 let rig: ThreadRig;
@@ -140,7 +117,6 @@ function project(label: string): Promise<Partition> {
   return threadRigProject(rig, label);
 }
 
-/** One configuration a draft may be authored against, on the owner's own pool. */
 async function threadConfiguration(
   partition: Partition,
 ): Promise<ConfigurationRevisionId> {
@@ -163,7 +139,6 @@ async function threadConfiguration(
   return revision;
 }
 
-/** One open draft authored by the member named and filed from the thread named, which is what the wake join follows. */
 async function threadDraft(
   partition: Partition,
   revision: ConfigurationRevisionId,
@@ -189,7 +164,6 @@ async function threadDraft(
   return created.draft.ticket;
 }
 
-/** Every role a deployment holds, so a case can ask each for a door it is not granted. */
 const everyRuntimeRole = [
   apiRole,
   selectorServiceRole,
@@ -200,7 +174,6 @@ const everyRuntimeRole = [
   configurationImporterRole,
 ];
 
-/** Asks every role but the ones named for one statement, and refuses a role that may run it. */
 async function onlyTheseRolesMay(
   granted: readonly string[],
   what: string,
@@ -217,11 +190,6 @@ async function onlyTheseRolesMay(
   }
 }
 
-/**
- * Waits until some statement on this server is waiting on a lock, which is what
- * the losing open does while the winner's transaction is open. A case that
- * slept a fixed time instead would be asserting about the machine it ran on.
- */
 async function waitForABlockedStatement(): Promise<void> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const rows = await rig.sessions.harness.query(
@@ -301,11 +269,6 @@ test("the roster a thread is opened with is the installation's own and no argume
   );
 });
 
-/**
- * The limit is a count the open door takes under a lock rather than an index,
- * so a case drives it from both ends: the limit allows exactly its number, a
- * close frees a place, and a member nobody set a limit for holds the default.
- */
 test("a member holds as many open threads as their limit, and a closed one frees its place", async () => {
   const partition = await project("limit");
   const member = threadRigMember(rig, partition, "limit");
@@ -377,12 +340,6 @@ test("a lowered limit closes nothing and refuses the next open", async () => {
   assert.deepEqual(refused, { opened: "ThreadLimitReached", threadsMax: 1 });
 });
 
-/**
- * The close door is the API's, and it is a control in three ways at once: it
- * ends the turns the thread still held, it leaves the thread readable as what
- * it was, and it is terminal — pressing it again is answered as already done,
- * and the member's next thread is a new session rather than this one reopened.
- */
 test("a thread closes through the API's door, its waiting turns abandoned, and stays readable", async () => {
   const partition = await project("close");
   const member = threadRigMember(rig, partition, "close");
@@ -450,12 +407,6 @@ test("the close door answers a session nobody opened as no thread", async () => 
   );
 });
 
-/**
- * The listing is one bounded page and a close is terminal, so a listing that
- * answered the oldest threads first would fill with closed ones and drop the
- * live ones off its end. Open threads come first and the rest newest first,
- * which the smallest page shows: it holds the live thread and no closed one.
- */
 test("a closed thread displaces no live one from the listing", async () => {
   const partition = await project("listing-order");
   const first = threadRigMember(rig, partition, "listing-first");
@@ -483,11 +434,6 @@ test("a closed thread displaces no live one from the listing", async () => {
   );
 });
 
-/**
- * The page is one listing's worth for a whole project, so another member's
- * threads alone can fill it; the reader's own open threads lead it, which is
- * what keeps every thread they hold — and their limit counts — on it.
- */
 test("another member's open threads filling the page push none of the reader's own off it", async () => {
   const partition = await project("listing-own");
   const reader = threadRigMember(rig, partition, "listing-reader");
@@ -527,12 +473,6 @@ test("another member's open threads filling the page push none of the reader's o
   );
 });
 
-/**
- * A close with no turn waiting moves no turn and stores no batch, so without a
- * frame of its own the pages watching the thread would go on drawing it open.
- * The frame is the third shape the wire's schema admits, and it is asserted
- * through that schema so a console reads what the trigger wrote.
- */
 test("a close is a Session frame naming the state, even with nothing waiting", async () => {
   const partition = await project("close-frame");
   const member = threadRigMember(rig, partition, "close-frame");
@@ -553,12 +493,6 @@ test("a close is a Session frame naming the state, even with nothing waiting", a
   ]);
 });
 
-/**
- * A member's own name for a thread overrides the title derived from its first
- * message, and clearing it gives that derivation back. It is asserted through
- * `threadEntry` rather than off the column, because what is claimed is what a
- * rail is answered.
- */
 test("a member names their own thread, and clearing the name gives the message back", async () => {
   const partition = await project("rename");
   const member = threadRigMember(rig, partition, "rename");
@@ -602,11 +536,6 @@ test("a member names their own thread, and clearing the name gives the message b
   );
 });
 
-/**
- * A title of nothing but whitespace trims to nothing, so it clears the
- * override exactly as an empty string does rather than storing a label a rail
- * would draw blank.
- */
 test("a whitespace-only title clears the override rather than storing it", async () => {
   const partition = await project("rename-blank");
   const member = threadRigMember(rig, partition, "rename-blank");
@@ -638,11 +567,6 @@ test("a whitespace-only title clears the override rather than storing it", async
   }
 });
 
-/**
- * The column is bounded by the same ceiling the wire is, so a title past it is
- * refused by the server rather than by the schema alone — which is the half a
- * caller reaching the door directly would otherwise get past.
- */
 test("a member title past its bound is refused by the column that holds it", async () => {
   const partition = await project("rename-bound");
   const member = threadRigMember(rig, partition, "rename-bound");
@@ -668,11 +592,6 @@ test("a member title past its bound is refused by the column that holds it", asy
   );
 });
 
-/**
- * Hiding says which side of the rail the thread is on, and a second press says
- * the same and writes nothing: the instant it went off the rail is the instant
- * it first did, so a repeated press is not a thread that just moved.
- */
 test("hiding a thread toggles and is idempotent on the side it is asked for", async () => {
   const partition = await project("hide");
   const member = threadRigMember(rig, partition, "hide");
@@ -729,11 +648,6 @@ test("neither view door admits a session nobody opened", async () => {
   );
 });
 
-/**
- * A rail re-reads its listing on a `Session` frame, and neither door moves the
- * state `agent_session_move_appends_a_change` watches — so without a frame of
- * their own a rename and a hide would be invisible until something else moved.
- */
 test("naming and hiding each raise the Session frame a listing re-reads on", async () => {
   const partition = await project("view-frame");
   const member = threadRigMember(rig, partition, "view-frame");
@@ -772,11 +686,6 @@ test("naming and hiding each raise the Session frame a listing re-reads on", asy
   );
 });
 
-/**
- * The listing is grouped by activity in the console, so the order it answers is
- * the order a rail draws: a thread somebody spoke in comes before one opened
- * later and left alone, which an order on `opened_at` cannot give.
- */
 test("the listing orders open threads by when they last moved", async () => {
   const partition = await project("view-order");
   const first = threadRigMember(rig, partition, "order-first");
@@ -809,7 +718,6 @@ test("the listing orders open threads by when they last moved", async () => {
   );
 });
 
-/** When this project's one thread last moved, as the listing answers it. */
 async function threadListedActivity(partition: Partition): Promise<number> {
   const listed = await rig.threads.threads(
     partition,
@@ -819,14 +727,8 @@ async function threadListedActivity(partition: Partition): Promise<number> {
   return Date.parse(String(listed[0]?.lastActivityAt));
 }
 
-/** How many times a case reads the server's clock waiting for it to pass an instant. */
 const threadClockReadsMax = 1000;
 
-/**
- * Returns once the server's clock reads a later millisecond than an activity
- * the listing answered. A write begun after it stamps `now()` no earlier than
- * that reading, so the listing cannot answer it as the same instant.
- */
 async function threadListedActivityPassed(activity: number): Promise<void> {
   for (let read = 0; read < threadClockReadsMax; read += 1) {
     const [row] = await rig.sessions.harness.query(
@@ -838,7 +740,6 @@ async function threadListedActivityPassed(activity: number): Promise<void> {
   assert.fail("the server's clock never read past the thread's activity");
 }
 
-/** When the row says the thread closed, which the listing's activity must agree with. */
 async function threadRowClosedAt(
   partition: Partition,
   session: string,
@@ -851,11 +752,6 @@ async function threadRowClosedAt(
   return Date.parse(String(rows[0]?.["at"]));
 }
 
-/**
- * A closed thread last moved when it closed, and a rail groups it by that. The
- * case reads the two instants off the listing rather than off the row, because
- * what is claimed is what the definer derives.
- */
 test("a thread's activity is its opening, its turns and its close", async () => {
   const partition = await project("view-activity");
   const member = threadRigMember(rig, partition, "activity");
@@ -888,11 +784,6 @@ test("a thread's activity is its opening, its turns and its close", async () => 
   );
 });
 
-/**
- * A thread closed with nothing in its mailbox last moved when it closed, which
- * is the arm a thread that also holds an abandoned turn cannot settle: the
- * abandon and the close are one transaction and share an instant.
- */
 test("a thread with no turns still last moved when it closed", async () => {
   const partition = await project("view-closed-empty");
   const member = threadRigMember(rig, partition, "closed-empty");
@@ -910,7 +801,6 @@ test("a thread with no turns still last moved when it closed", async () => {
   );
 });
 
-/** Both view doors are the API's, as the close door is, and no other role's. */
 test("the two view doors are the API's alone", async () => {
   const partition = await project("view-grants");
 
@@ -926,11 +816,6 @@ test("the two view doors are the API's alone", async () => {
   );
 });
 
-/**
- * The thread's close door is held beside the door it PERFORMs: a grant on the
- * narrow door that had widened into one on `close_agent_session` would let the
- * API end a session that is no thread, which is the thing the narrowing is for.
- */
 test("the close door is the API's, and the door it performs is no runtime role's", async () => {
   const partition = await project("close-grants");
 
@@ -985,12 +870,6 @@ test("a closed thread does not block a new one", async () => {
   );
 });
 
-/**
- * Two opens racing for a member's last place. The member's advisory lock is
- * what serialises the count against the insert, so the loser waits for the
- * winner's transaction and then counts the winner's thread; without the lock
- * both would count the same number and the member would end past their limit.
- */
 test("two opens racing for the last place never take the member past their limit", async () => {
   const partition = await project("race");
   const member = threadRigMember(rig, partition, "race");
@@ -1196,15 +1075,6 @@ test("the same offer reply twice is the turn the first one enqueued", async () =
   assert.equal(standing?.turns.length, 1);
 });
 
-/**
- * The durable half of "a thread is its owner's alone to write": the door takes
- * the session the caller named and refuses it where it is another member's, so
- * no route's comparison is what keeps one member out of another's mailbox.
- *
- * A STALE LISTING IS ANSWERED BY THE THREAD IT NAMES: a member who read a
- * listing before their thread was closed names that closed thread, and gets
- * `Closed` rather than a turn in the thread they opened since.
- */
 test("a message naming a session the caller does not own is refused by the door", async () => {
   const partition = await project("named");
   const mine = threadRigMember(rig, partition, "named-mine");
@@ -1287,12 +1157,6 @@ test("two open threads of one member each hold the messages sent to them", async
   assert.deepEqual(await inputs(two.session), ["to-two", "to-two-again"]);
 });
 
-/**
- * A retried turn answers the ordinal it already has and leaves the row alone. A
- * door that refreshed the input would edit a turn a pod may already have
- * claimed, and then the transcript and the mailbox would disagree about what
- * was asked.
- */
 test("a retried turn keeps the input it was enqueued with", async () => {
   const partition = await project("retried");
   const member = threadRigMember(rig, partition, "retried");
@@ -1321,14 +1185,6 @@ test("a retried turn keeps the input it was enqueued with", async () => {
   );
 });
 
-/**
- * The twin of "a closed thread is closed before it is orphaned": a member who
- * resends is asking after the turn they already sent, so the standing-turn
- * lookup sits ahead of the backlog count. With the two the other way round a
- * retry into a full mailbox answers `Backlogged` for a turn already queued, and
- * a client that read the retry-after would wait for a turn that had never
- * needed one.
- */
 test("a retried turn is already enqueued before it is backlogged", async () => {
   const partition = await project("retryfull");
   const member = threadRigMember(rig, partition, "retryfull");
@@ -1380,11 +1236,6 @@ test("a closed thread takes no message", async () => {
   );
 });
 
-/**
- * The doors ask nothing about access, because no row here holds any. A thread
- * whose owner the project has withdrawn is listed exactly as it was, and it is
- * the route above that refuses them.
- */
 test("a thread the project no longer admits its owner to is listed unchanged", async () => {
   const partition = await project("orphan");
   const member = threadRigMember(rig, partition, "orphan");
@@ -1689,12 +1540,6 @@ test("both reads answer the first member message, seeding shed and bounded", asy
   assert.equal((await read())?.thread.firstMessage, head);
 });
 
-/**
- * Most turns already recorded predate `threadTurnBoundaryHeading` and end on
- * the standing rules' last line instead, and a turn with no seeding block in
- * front of it carries neither marker. Both are the console's own arms, and a
- * title cut before either would name the thread after the block.
- */
 test("a first message is found after the older marker and after none", async () => {
   const partition = await project("olderfirst");
   const older = threadRigMember(rig, partition, "olderfirst-older");
@@ -1811,11 +1656,6 @@ test("the store reads answer the session they were asked about and no sibling", 
   );
 });
 
-/**
- * Where the change log stands now. The cases of a suite share a database, so a
- * wake case that read from zero would be reading whatever an earlier case left
- * behind and would pass or fail on that.
- */
 async function changeLogHead(): Promise<number> {
   const rows = await rig.sessions.harness.query(
     "SELECT coalesce(max(sequence),0)::text AS head FROM project_change",
@@ -1823,7 +1663,6 @@ async function changeLogHead(): Promise<number> {
   return Number(rows[0]?.["head"]);
 }
 
-/** One ticket standing in one phase, with the change that says so. */
 function wakeTicketPhase(
   partition: Partition,
   ticket: TicketId,
@@ -1832,13 +1671,11 @@ function wakeTicketPhase(
   return threadRigTicketPhase(rig, partition, ticket, phase);
 }
 
-/** One project, one member and a change for every reason a change still carries. */
 async function wakeFixture(label: string): Promise<{
   readonly partition: Partition;
   readonly member: ThreadRigMember;
   readonly thread: string;
   readonly reasons: readonly (readonly [ThreadWakeReason, TicketId])[];
-  /** The change-log high-water before the fixture, so a case reads its own rows alone. */
   readonly after: number;
 }> {
   const partition = await project(label);
@@ -1882,7 +1719,6 @@ async function wakeFixture(label: string): Promise<{
   };
 }
 
-/** The reasons a refusal of the lead's carried, which a stored wake turn may still name and no change carries. */
 const wakeReasonsRetired: readonly ThreadWakeReason[] = [
   "TicketRefused",
   "RefusalLifted",
@@ -1917,11 +1753,6 @@ test("every reason a change still carries is a reason the join derives", async (
     );
 });
 
-/**
- * A ticket's changes are events, and a later one may not rewrite what an
- * earlier one meant. Every arm of the derivation had that defect, so each has a
- * case (kasofsk/chuggy#542).
- */
 test("a ticket's earlier moves keep their own reasons after it is revoked", async () => {
   const partition = await project("ticketreasons");
   const after = await changeLogHead();
@@ -2147,15 +1978,6 @@ test("an append whose resource is not a ticket number derives no reason and rais
     }
 });
 
-/**
- * How often one statement entered the index named and how many entries it
- * read out of it, counted by the server on the connection it ran on alone, so
- * no other connection's statistics flushed meanwhile are counted with it.
- * The transaction plans as a production-sized change log is planned, by keyed
- * lookups from each change row in the order the read joins them, because a
- * fixture this small is cheaper read whole or from its few threads; it is
- * rolled back, so the statement leaves nothing behind.
- */
 async function wakeIndexCost(
   index: string,
   statement: string,
@@ -2193,7 +2015,6 @@ async function wakeIndexCost(
   }
 }
 
-/** A project holding many drafts filed from one thread, each ticket standing in a phase, so a read keyed by the project alone would read all of them. */
 async function wakeCrowdedProject(label: string): Promise<{
   readonly partition: Partition;
   readonly tickets: readonly TicketId[];

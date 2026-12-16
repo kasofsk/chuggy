@@ -1,9 +1,3 @@
-/**
- * What the Context suites draw from: a run's rows and readings, its snapshot,
- * the lines of its transcript, and a session's readings by turn, each in the
- * shape its contract answers it.
- */
-
 import type {
   RunContextReading,
   RunContextWindow,
@@ -16,7 +10,6 @@ export type RunTurnRowFixture = RunTurnsResponse["turns"][number];
 
 export const contextRecordedAt = "2026-11-08T10:00:00.000Z";
 
-/** One recorded row of a run's series. */
 export function contextRow(
   ordinal: number,
   figures: {
@@ -41,8 +34,6 @@ export function contextRow(
   };
 }
 
-/** A window as the runtime breaks one down, its categories those the design
- * draws. */
 export function contextWindow(
   overrides: Partial<RunContextWindow> = {},
 ): RunContextWindow {
@@ -81,7 +72,6 @@ export function contextWindow(
   };
 }
 
-/** A reading taken after the row `afterTurn`. */
 export function contextReading(
   ordinal: number,
   afterTurn: number,
@@ -96,7 +86,6 @@ export function contextReading(
   };
 }
 
-/** A compaction's reading after the row `afterTurn`. */
 export function contextCompacted(
   ordinal: number,
   afterTurn: number,
@@ -116,7 +105,6 @@ export function contextCompacted(
   };
 }
 
-/** A run's snapshot with the brief, the window and the files a run has. */
 export function contextSnapshot(
   overrides: Partial<RunConfigurationSnapshot> = {},
 ): RunConfigurationSnapshot {
@@ -155,8 +143,6 @@ export function contextSnapshot(
   };
 }
 
-/** The transcript lines of one tool call and its result, billed as the call
- * whose figures they name, and made under the subagent call `parent` names. */
 export function contextToolLines(
   id: string,
   tool: string,
@@ -191,7 +177,6 @@ export function contextToolLines(
   ];
 }
 
-/** A tool's call and the screenshot it returned: an image, and no text. */
 export function contextImageLines(
   id: string,
   read: number,
@@ -222,7 +207,6 @@ export function contextImageLines(
   ];
 }
 
-/** A session's readings, one window at the end of each turn named. */
 export function contextSessionBody(
   turns: readonly { readonly ordinal: number; readonly total: number }[],
 ): SessionContextResponse {

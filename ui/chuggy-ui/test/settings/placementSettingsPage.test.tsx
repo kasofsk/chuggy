@@ -1,13 +1,3 @@
-/**
- * The placement settings page: where the project's work and sessions run and
- * what decided it, read and edited behind one Edit.
- *
- * THE HOSTED ROUTE IS THE CASE WITH TEETH. The page may offer only what the
- * read says the reader may choose, so a reader the tenant has not granted
- * hosted runs is never shown the choice, and a write the grant refuses anyway
- * is said in the section rather than drawn as written.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -49,7 +39,6 @@ const granted = {
   choices: ["InCluster", "Pool"],
 };
 
-/** Chat on runners, where the reader's own is offline, and the lead hosted. */
 const sessionsGranted = {
   thread: { route: "Pool", source: "Default" },
   lead: { route: "InCluster", source: "Override" },
@@ -61,14 +50,10 @@ const sessionsGranted = {
 
 interface Drawing {
   readonly placement?: unknown;
-  /** Read again at every read, so a case may move it under the page. */
   readonly sessions?: unknown;
-  /** What a write answers, in the order the page makes them. */
   readonly written?: readonly Response[];
   readonly client?: QueryClient;
-  /** Whether the session placement's read fails, which a case may set too. */
   readonly sessionsFailing?: boolean;
-  /** What a session placement read waits on before it answers. */
   readonly sessionsHeld?: Promise<void> | undefined;
 }
 
@@ -127,7 +112,6 @@ function placementRows(): readonly (string | null)[] {
   return within(sectionOf("Placement")).getAllByRole("row").map(tableText);
 }
 
-/** A session's runner is said only where it runs on runners. */
 test("each kind is drawn with where it runs, what decided it, and a session's runner on runners", async () => {
   await drawPage();
   expect(placementRows()).toStrictEqual([
@@ -161,7 +145,6 @@ test("each kind is a card titled by its name, where it runs and what decided it 
   ).toStrictEqual(["Work", "Evaluation"]);
 });
 
-/** Chat reads the reader's own runner, never the project's. */
 test("chat says the reader's own runner, one word", async () => {
   await drawPage({
     sessions: {
@@ -208,8 +191,6 @@ test("a reader the tenant granted hosted runs is offered both routes, and a save
   expect(placementRows()).toContain("ChatHosted runsProject");
 });
 
-/** An administrator without the grant: work hosted and evaluation on runners,
- * chat hosted, and runners the one route they may choose. */
 const grantless = {
   placement: {
     work: { route: "InCluster", source: "Project" },
@@ -237,8 +218,6 @@ function radio(kind: string, name: string): HTMLElement {
   );
 }
 
-/** A hosted kind the reader may not choose stays where it is, drawn as such,
- * and Save is not offered until something moved. */
 test("a reader without the hosted grant sees hosted kinds as they stand, and Save waits for a move", async () => {
   const sent = await drawPage(grantless);
   await press("Edit");
@@ -286,9 +265,6 @@ test("a reader without the hosted grant who moves work alone writes work's place
   expect(placementRows()).toContain("ChatHosted runsDefault");
 });
 
-/** A row storing the subsidized lead after the deployment withdrew it reads
- * `Own`, and a write naming no offering would be held to the stored one and
- * refused, so a chat move names the offering read. */
 test("a reader who moves chat alone writes the session placement alone, naming the lead's offering as read", async () => {
   const sent = await drawPage({
     written: [
@@ -312,9 +288,6 @@ test("a reader who moves chat alone writes the session placement alone, naming t
   ]);
 });
 
-/** The lead is neither drawn nor chosen here, and the session placement's
- * write still names it, so a chat move writes it, its offering included, as
- * read. */
 test("the lead is neither drawn nor offered, and a chat move writes it as read, a subsidized offering included", async () => {
   const subsidized = {
     ...sessionsGranted,
@@ -344,15 +317,12 @@ test("the lead is neither drawn nor offered, and a chat move writes it as read, 
   );
 });
 
-/** A drawing a case moves under the page while its editor is open. */
 type Moving = Drawing & {
   sessions: unknown;
   sessionsFailing: boolean;
   sessionsHeld: Promise<void> | undefined;
 };
 
-/** The page with its editor open and `chosen` chosen in it, then `move` made
- * to what the server holds and the reads taken again, as a poll would. */
 async function movedUnderEditor(
   drawing: Drawing,
   move: (moving: Moving) => void,
@@ -379,8 +349,6 @@ async function movedUnderEditor(
   return sent;
 }
 
-/** The session placement is polled, so it can move while the section is open,
- * and what the reader left alone is drawn and written as the newest read. */
 test("a session placement moved under an open editor is not written back", async () => {
   const sent = await movedUnderEditor(
     {
@@ -422,8 +390,6 @@ test("a lead moved under an open editor is written where it moved when chat move
   ]);
 });
 
-/** A reader without the grant cannot move the lead off the cluster by moving
- * chat: the write names the lead as an administrator who may set it left it. */
 test("a lead moved to hosted under a grantless editor is written hosted when chat moves", async () => {
   const before = {
     ...grantless.sessions,
@@ -452,8 +418,6 @@ test("a lead moved to hosted under a grantless editor is written hosted when cha
   ]);
 });
 
-/** A poll is asked on a clock, so one that fails says nothing of the placement
- * and the open editor keeps what the reader chose in it. */
 test("a session placement poll that fails leaves the open editor and the reader's moves", async () => {
   await movedUnderEditor(
     {},
@@ -468,8 +432,6 @@ test("a session placement poll that fails leaves the open editor and the reader'
   expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
 });
 
-/** A read asked before a save answers the placement the save replaced, so it
- * is cancelled rather than let land over the save. */
 test("a session placement read in flight at a save does not draw over it", async () => {
   let answered = (): void => undefined;
   const sent = await movedUnderEditor(
@@ -509,8 +471,6 @@ test("a write the hosted grant refuses says so and stays open", async () => {
   expect(toastsDrawn()).toStrictEqual([]);
 });
 
-/** The sessions are written second, so their refusal stops the save there,
- * and the placement written before it stands. */
 test("a session write the hosted grant refuses says so and stays open after work's landed", async () => {
   const sent = await drawPage({
     written: [

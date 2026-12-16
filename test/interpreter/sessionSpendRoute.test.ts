@@ -1,5 +1,3 @@
-/** What a turn of a member's thread may be spent on. */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -18,7 +16,6 @@ import { sessionRoutesAt } from "./sessionRoutesFixture.ts";
 const member = asPrincipal("principal-spend");
 const own = memberScopePartition(asTenantId("tenant-spend"), member);
 
-/** Access that answers nothing and records every question it was asked. */
 function refusingEverything(asked: string[]): ProjectAccess {
   return {
     authorize: (_principal, _partition, kind) => {
@@ -62,7 +59,6 @@ const project = {
   project: asProjectId("project-spend"),
 };
 
-/** Access admitting the member to the project and refusing the tenant's hosted grant, recording each tenant question. */
 function grantingNoHostedRuns(asked: string[]): ProjectAccess {
   return {
     authorize: (principal) => Promise.resolve(memberAuthority(principal)),

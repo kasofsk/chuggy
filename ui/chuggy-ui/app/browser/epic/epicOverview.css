@@ -1,8 +1,3 @@
-/* The epic page's Overview tab: the description at reading width and, beside
-   it, what is running and next, the graph in small and the details. Narrow,
-   that side comes first, its lists side by side and the graph and the details
-   each across both. */
-
 @layer page {
   .epic-overview {
     display: grid;
@@ -57,8 +52,6 @@
     list-style: none;
   }
 
-  /* The mark's column runs on under the link, so what the ticket comes
-     after lines up with its title. */
   .epic-overview-ticket {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -117,7 +110,6 @@
     border-color: var(--edge-strong);
   }
 
-  /* The drawing at its own size, centred where the link is wider. */
   .epic-overview-graph-canvas {
     display: block;
     max-width: 100%;
@@ -140,9 +132,6 @@
     stroke-width: 1;
   }
 
-  /* A tile by its group: filled where it is done, running or escalated,
-     washed and edged where it may start, and the chip's own surface with a
-     strong edge where it may not. The form, not hue alone, sets them apart. */
   .epic-overview-graph-tile rect,
   .epic-overview-graph-goal rect {
     fill: var(--surface-1);
@@ -174,7 +163,6 @@
     fill: var(--tone-pass);
   }
 
-  /* The longest chain, ringed. */
   .epic-overview-graph-tile[data-step] rect,
   .epic-overview-graph-goal[data-step] rect {
     stroke: var(--ink-1);

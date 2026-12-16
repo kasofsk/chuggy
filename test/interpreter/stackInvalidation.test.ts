@@ -1,10 +1,3 @@
-/**
- * `stackInvalidations` over the scenarios of `model/stacking.qnt`'s `sweep` that
- * concern a ticket in an evaluation: a stack that stands is left alone, one
- * whose beneath ticket landed out of order, left the queue or was reworked is
- * invalidated, and the answer depends on nothing but the data it is given.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

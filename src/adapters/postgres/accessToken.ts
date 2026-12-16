@@ -1,17 +1,3 @@
-/**
- * A project's access tokens as `access_token` keeps them, by the digest of
- * each secret and never the secret.
- *
- * A MINT COUNTS AND INSERTS UNDER ONE LOCK. The project's mints are serialized
- * on an advisory lock taken in a statement of its own, so the counts read after
- * it see every mint committed while it waited, and neither
- * `accessTokensHeldMax` nor `accessTokensProjectMax` is passed by two mints
- * racing. Expired tokens count until they are deleted.
- *
- * A PRESENTED TOKEN IS READ BY ITS DIGEST ON EVERY REQUEST, never cached, and
- * answers only while it is unexpired on the database's clock and its recovery
- * epoch is the newest, so a deletion or a restore refuses the next request.
- */
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -59,7 +45,6 @@ function accessTokenRecord(row: AccessTokenRow): AccessTokenRecord {
   };
 }
 
-/** One mint, refused where the project is not active, the maker holds the name, or either bound is reached. */
 async function accessTokenMinted(
   client: pg.PoolClient,
   partition: Partition,
@@ -143,10 +128,6 @@ interface AccessTokenBearerRow extends AccessTokenRow {
   project: string;
 }
 
-/**
- * The API's side of a presented token: its maker and project, or nothing.
- * `digest` is the one the mint keeps, which is all the row holds of a secret.
- */
 export function postgresAccessTokenBearerAuthority(
   pool: pg.Pool,
   digest: (secret: AccessTokenBearerSecret) => string,

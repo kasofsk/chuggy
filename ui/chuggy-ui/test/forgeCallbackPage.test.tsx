@@ -1,10 +1,3 @@
-/**
- * The page the forge returns an authorization to, mounted. What is asserted is
- * the traffic, because a code posted from a return this tab did not start
- * would claim someone else's accounts, and where the person goes next: on to
- * an install the answer leaves to be made, or back where they pressed.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -44,7 +37,6 @@ vi.mock("@tanstack/react-router", async () =>
   (await import("./routerStubbed.tsx")).routerSearchHeld(held),
 );
 
-/** The transaction as Connect GitHub leaves it: a press sent on to no install. */
 const transaction = {
   state: "a-state",
   verifier: "a-verifier-".padEnd(43, "v"),
@@ -53,8 +45,6 @@ const transaction = {
   installs: [] as string[],
 };
 
-/** An answer reaching one account the person owns, with what claiming the
- * worker app on it came to, and one they do not. */
 function reaching(worker: string): unknown {
   return {
     accounts: [
@@ -101,10 +91,8 @@ const worker = {
   installUrl: "https://forge.test/apps/chuggy-worker/installations/new",
 };
 
-/** Both apps this deployment holds, and the client it authorizes with. */
 const apps = { apps: [portal, worker], authorization: client };
 
-/** The stored transaction as a press that has been through these installs. */
 function through(...installs: readonly string[]): void {
   sessionStorage.setItem(
     forgeAuthorizeTransactionKey,
@@ -138,10 +126,8 @@ function posts(sent: readonly SentRequest[]): readonly SentRequest[] {
   return sent.filter((request) => request.method === "POST");
 }
 
-/** The navigation that puts the person back where they pressed Connect GitHub. */
 const returned = { href: transaction.returnPath, replace: true };
 
-/** The word held for the page returned to, or `null` where none is. */
 function heldWord(): unknown {
   return JSON.parse(sessionStorage.getItem(forgeReturnKey) ?? "null");
 }
@@ -151,14 +137,12 @@ function refusedWith(code: string, status: number): () => Response {
     answer({ error: { code, message: "The forge said no." } }, status);
 }
 
-/** The install transaction held, or `null` where none is. */
 function heldInstall(): unknown {
   return JSON.parse(
     sessionStorage.getItem(forgeInstallTransactionKey) ?? "null",
   );
 }
 
-/** The one address this page left for, and the state on it. */
 function leftFor(): { readonly address: string; readonly state: string } {
   expect(held.replaced).toHaveLength(1);
   const url = new URL(held.replaced[0] ?? "");
@@ -186,8 +170,6 @@ test("a matching state redeems the code once, for the stored tenant, with the st
   });
 });
 
-/** The accounts page returned to is what says an account connected, so this
- * page says it is connecting and nothing else. */
 test("a redeemed authorization replaces this address with where it started, drawing no account and holding no word", async () => {
   await drawCallback();
   expect(held.navigated.at(-1)).toStrictEqual(returned);
@@ -198,8 +180,6 @@ test("a redeemed authorization replaces this address with where it started, draw
   });
 });
 
-/** The install comes back through the setup landing, which matches the state on
- * the address against the transaction held, as it does for a link followed. */
 test("an authorization reaching no account goes on to the portal's install, holding its transaction and no word", async () => {
   const { sent } = await drawCallback(() => answer(nothing));
   const left = leftFor();
@@ -234,8 +214,6 @@ test("an account claimed without the worker app goes on to the worker's install"
   expect(heldWord()).toBeNull();
 });
 
-/** The setup landing matches an install by its state alone, and the forge has
- * carried the authorization's on two addresses by the time this one is drawn. */
 test("each install gone on to carries a state drawn for it, never the authorization's", async () => {
   await drawCallback(() => answer(nothing));
   const first = leftFor().state;
@@ -247,8 +225,6 @@ test("each install gone on to carries a state drawn for it, never the authorizat
   expect(leftFor().state).not.toBe(first);
 });
 
-/** The tenant's claims after the portal app was installed on kasofsk, as
- * installation 11. */
 const portalClaimed = {
   truncated: false,
   installations: [
@@ -263,7 +239,6 @@ const portalClaimed = {
   ],
 };
 
-/** What the portal installation on kasofsk was given: one chosen repository. */
 const portalGranted = {
   repositories: [
     {
@@ -280,7 +255,6 @@ const portalGranted = {
   accountId: "1342004",
 };
 
-/** Every read the callback makes, the portal's listing answered by `granted`. */
 function readingPortal(
   granted: () => Response,
 ): (request: SentRequest) => Response {
@@ -344,8 +318,6 @@ test("a press back from the portal's install goes on to the worker's, carrying b
   expect(heldInstall()).toMatchObject({ installs: ["portal", "worker"] });
 });
 
-/** Asking again would send the person round the same install, so the page they
- * left says what the forge still answers. */
 test("a press that has been through the portal's install and still reaches nothing returns with Not installed", async () => {
   through("portal");
   const { sent } = await drawCallback(() => answer(nothing));
@@ -356,7 +328,6 @@ test("a press that has been through the portal's install and still reaches nothi
   expect(heldInstall()).toBeNull();
 });
 
-/** The account's row on the page returned to is what says Missing. */
 test("a press that has been through the worker's install and still lacks it returns with no word", async () => {
   through("portal", "worker");
   await drawCallback(() => answer(workerless));
@@ -380,8 +351,6 @@ test.each([
   },
 );
 
-/** An answer that read only some accounts may have missed the one that holds
- * the portal app. */
 test("a partial answer reaching nothing installs nothing and returns with Partial", async () => {
   const { sent } = await drawCallback(() =>
     answer({ accounts: [], truncated: true }),
@@ -413,8 +382,6 @@ test("a code the forge would not redeem returns with Refused, and goes on to no 
   expect(heldWord()).toMatchObject({ standing: "Failed", status: "Refused" });
 });
 
-/** The redemption outlives the page, so where it sends the person is decided
- * by its answer and not by whether the page is still drawn. */
 test.each<readonly [string, () => Response, () => void]>([
   [
     "goes on to the install it leaves to be made",
@@ -497,8 +464,6 @@ test("a callback carrying no state redeems nothing", async () => {
   });
 });
 
-/** A reload is the same address opened a second time, with the transaction
- * already spent, so the code is not posted twice. */
 test("the transaction is spent, and the callback opened again redeems nothing", async () => {
   await drawCallback();
   expect(sessionStorage.getItem(forgeAuthorizeTransactionKey)).toBeNull();

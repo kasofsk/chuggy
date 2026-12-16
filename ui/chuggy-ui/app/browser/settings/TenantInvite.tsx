@@ -1,21 +1,3 @@
-/**
- * Inviting one person to a workspace, in a dialog: their email, their GitHub
- * username, a workspace role, and roles on the workspace's projects, each
- * offered only where the reader may grant it. Over the person's fields it says
- * that this joins them to the workspace, and that a workspace of their own
- * comes from a signup link. A reader who may not make an
- * account is told so under the GitHub field before anything is sent. Each
- * field's fault stands under it before anything is sent, a refusal is one line
- * under the form with everything typed still there, and an invitation that
- * created or found the person closes the dialog and reads the list and the
- * abilities again. Every opening starts from nothing typed.
- *
- * Where the workspace keeps invite links the same dialog makes one: the roles
- * and no person, since whoever opens the link is who it invites. A link made
- * replaces the form with its address, which only `Done` or Escape puts away,
- * because the address is shown this once.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -103,20 +85,16 @@ function TenantInviteRole(props: {
 interface TenantInviting {
   readonly form: TenantInvitationForm;
   readonly mode: InviteMode;
-  /** The link this opening made, which only the write that made it holds. */
   readonly made: AccessInviteLinkMinted | undefined;
   readonly busy: boolean;
   readonly status: string | undefined;
   readonly change: (form: TenantInvitationForm) => void;
   readonly choose: (mode: InviteMode) => void;
-  /** The dialog opening or closing: the form it starts from, a person to invite, and nothing made or said. */
   readonly begin: (form: TenantInvitationForm) => void;
   readonly invite: () => void;
   readonly mint: () => void;
 }
 
-/** One person invited, over once the list and the abilities have answered
- * again; an absent answer leaves them to be read again behind it. */
 function tenantInvitationWrite(
   tenant: string,
   text: CopyText,
@@ -138,8 +116,6 @@ function tenantInvitationWrite(
   };
 }
 
-/** One link made, over once the links have answered again; an absent answer
- * leaves them and the people to be read again behind it. */
 function tenantInviteLinkWrite(
   tenant: string,
   text: CopyText,
@@ -167,8 +143,6 @@ function tenantInviteLinkWrite(
   };
 }
 
-/** One opening of the dialog, from its start to it closing, the line a
- * refusal leaves, or the link it made. */
 function useTenantInvite(
   tenant: string,
   blank: TenantInvitationForm,
@@ -247,7 +221,6 @@ function TenantInviteProjects(props: {
   );
 }
 
-/** Who a person's invitation names, which a link's form does not hold. */
 function TenantInvitePerson(props: {
   readonly tenant: string;
   readonly abilities: AccessTenantAbilities;
@@ -321,7 +294,6 @@ function TenantInviteFields(props: {
   );
 }
 
-/** What sending the form is called in each mode, and while it is unanswered. */
 const tenantInviteSendWords: Record<InviteMode, InviteSendWords> = {
   Person: {
     idle: { id: "settings-invitation-send" },
@@ -407,13 +379,10 @@ function TenantInviteDialog(props: {
   );
 }
 
-/** Drawn only where the reader may grant some workspace role, the one the
- * form opens on. */
 export function TenantInvite(props: {
   readonly tenant: string;
   readonly projects: readonly string[];
   readonly abilities: AccessTenantAbilities;
-  /** Whether the workspace keeps invite links, which is whether one may be made here. */
   readonly links: boolean;
 }): ReactNode {
   const opening = tenantInvitationRoleOpening(props.abilities);

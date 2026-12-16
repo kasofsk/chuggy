@@ -1,16 +1,3 @@
-/**
- * Telemetry is not an authority, proved where the claim lives: in the types,
- * and in what the finalizer's own sources do with the sink.
- *
- * THE TYPE-LEVEL CASES ARE THE STRUCTURAL HALF. Each asserts an assignability
- * the compiler decides, so `tsc` and not this runner is what fails when the
- * seal is dropped or an observation is given something to answer with.
- *
- * THE SOURCE-READ CASE IS THE OTHER HALF. A declared observation nothing emits
- * is invisible to every case that drives behaviour, because a sink that is
- * never called is the one nobody notices.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -36,15 +23,12 @@ import {
   telemetryThrowing,
 } from "./telemetrySinks.ts";
 
-/** Every observation the finalizer declares, read off the sink that ignores them all. */
 const declared: readonly string[] = telemetryObservations(
   silentFinalizerMetrics,
 );
 
-/** Whether the compiler will let the first type stand where the second is wanted. */
 type Admits<Offered, Wanted> = [Offered] extends [Wanted] ? true : false;
 
-/** What each declared observation answers, which is what a branch could read. */
 type Answered = {
   [Named in keyof FinalizerMetrics]: ReturnType<FinalizerMetrics[Named]>;
 };
@@ -133,7 +117,6 @@ test("every observation the finalizer declares is emitted by something", () => {
   );
 });
 
-/** What a hold log wrote, each line with its newline taken off. */
 function holdLogLines(
   requestsMax?: number,
 ): readonly [FinalizerTelemetry, string[]] {
@@ -145,7 +128,6 @@ function holdLogLines(
   return [sealed, lines];
 }
 
-/** Advances one request as many times in a row as asked, held at one reason or moved. */
 function holdLogAdvance(
   sealed: FinalizerTelemetry,
   request: string,
@@ -208,7 +190,6 @@ test("a hold log writes nothing for any observation but an advance", () => {
   assert.deepEqual(lines, []);
 });
 
-/** What a process log wrote of the observations `record` makes, each line with its newline taken off. */
 function processLogLines(
   record: (metrics: FinalizerMetrics) => void,
 ): readonly string[] {
@@ -221,7 +202,6 @@ function processLogLines(
   return lines;
 }
 
-/** One forge act on request-one of ticket 7. */
 const processLogAct = { ticket: 7, request: "request-one" } as const;
 
 test("a process log writes one parseable line per forge act, with what the forge said where it said anything", () => {

@@ -1,104 +1,4 @@
 #!/bin/sh
-# Change selection for ci.sh, and the inputs it selects on. The caller owns
-# execution and verdicts; this library declares what each gate and shell suite
-# reads, resolves a diff, and answers whether a change touched what it reads.
-#
-# WHAT A GATE OR SUITE READS IS DECLARED ONCE, in `ci_declare`, and that one
-# declaration both selects it and keys it: ci.sh hands the same git pathspecs
-# to `track-record run --inputs`, and the same packages to the install record
-# its key holds, so a file a gate reads that the declaration misses is missed
-# by both and is fixed in one place. A gate declared `ci_tree` is the
-# exception: its pathspecs select it, and its key holds the whole tree. Under
-# a token, a pathspec that matches no tracked file is Track Record's refusal,
-# a could-not-run, so a declaration cannot go on naming a file the tree no
-# longer holds.
-#
-# THE DECLARATION IS A LIST OF READS, NOT A PROOF OF ONE. A file a gate opens
-# by a path it builds, a suite `find` lists, a module a child process imports:
-# each is in the declaration only because someone put it there. An untracked
-# file is the one case Track Record covers for it, since one within a key's
-# inputs means no lookup and no record, so a suite check-postgres or
-# check-keto finds but git does not track never earns a pass.
-#
-# A GATE WHOSE CODE IS WHAT ITS SUITES IMPORT DECLARES IT WITH `ci_imports`:
-# every tracked file its entries reach in the module graph, an import of a
-# type alone included, and every file under the directories it names that the
-# graph holds no module for, so a fixture, a deletion or a file not yet
-# resolved there still selects it. What a module reads by a path, the graph
-# cannot see, and each such path is declared beside it. A graph that cannot be
-# built or believed selects the gate on any change but a page's and keys it on
-# the whole tree. A key on the graph is reused across trees that differ only
-# outside it, so an input the declaration misses keeps vouching until the salt
-# moves or `just check-full` runs the gate. A typed tool reads too what any
-# file declares into every scope, which no import names: `ci_ambient`.
-#
-# A UNIT SUITE WHOSE GRAPH IS THE WHOLE OF WHAT IT LOADS IS DECLARED ON ITS
-# OWN. `ci_unit_partition` asks the graph over the tree in hand which of the
-# suites `check-source.sh --unit` runs are closed, as
-# `.chug/tasks/_import-graph.sh` says what that is. A closed suite,
-# `source-unit:<suite>`, reads what it reaches, where node looks from it, what
-# every suite runs under, and for a `*.linux.test.ts` the worker image's node,
-# and is selected and keyed on that; the open
-# ones are `source-unit`, selected and keyed as the stage was whole. A graph
-# that cannot be built or believed leaves every suite open.
-#
-# A PLACE A TOOL LOOKS IS AN INPUT WHILE IT HOLDS NOTHING. Prettier, ESLint,
-# Vite, PostCSS and browserslist look for their settings in each directory
-# above the files they read, npm for its own, and node for a package in each
-# `node_modules` above the module that asks and for its type in each manifest
-# above it, so a file arriving in one changes what a gate runs. `ci_probes`
-# declares each such place the gate's other inputs leave out, `ci_node_looks`
-# node's from a directory its modules sit in, and `ci_compiler_looks` Vite's:
-# a change there that git does not ignore selects the gate, and its key holds
-# what `.chug/tasks/_probed-inputs.sh` prints of it, ignored and untracked
-# files alike, since a pathspec matching no tracked file would be Track
-# Record's refusal.
-#
-# A GATE THAT READS THE TREE AS TEXT RUNS ON ANY CHANGE. Each holds the tree's
-# own files to one rule and is quick, and a cone for one is a second list of
-# what it reads that falls behind the first: a figure in a recipe, a manifest
-# only a page named. The static checks and the clone detector are the same
-# for code: they own every kind of file their tools know, a page is the one
-# kind none of them reads, and so they run on any change but a page's.
-#
-# A MARKDOWN FILE IS IN NO CODE GATE'S CONE. `ci_code` declares what a gate
-# reads as code, and a page kept there is read by none of the gates that
-# prove something of the code — the suites, the servers, the model: the gates
-# that read text hold it. A gate that takes a page as its input declares it
-# with `ci_text`, under which a page selects: the unit suites hold the
-# runbook's table of the API's variables to the root that reads them and the
-# action directory's example to the importer that reads it, and the console's
-# build takes the names of classes from every file under the console, a page
-# among them. A key holds the pages under both, since a key wider than what a
-# gate reads costs a reuse and never a verdict.
-#
-# A PATH THAT WENT AWAY IS A PATH THAT CHANGED. A change holds a deleted file
-# and both names of a renamed one, because an absence breaks what a gate
-# proves as surely as an edit does: a suite imports the file, a page names it.
-#
-# A NAME THAT IS NOT A LINE SELECTS EVERYTHING. Git writes a name holding a
-# tab, a quote, a backslash or a newline in quotes, which no pathspec here
-# reads, so a change that carries one is run in full, and so is a change git
-# cannot list. A listing that fails for one declaration selects what it
-# declares.
-#
-# THE SEQUENCER AND THIS LIBRARY SELECT EVERY GATE, and enter no gate's key:
-# they decide what runs and ask no gate anything.
-#
-# A SUITE THAT RUNS ITS GATE OVER THE TREE ITSELF DECLARES THE GATE'S INPUTS.
-# Most suites hold a gate to fixtures, and read the gate's script, the harness
-# and what else they copy. The replays', the generated API's, the golden
-# emitter's, the shell-quoting gate's and the console copy gate's run over the
-# tree's own files, so their declarations hold their gate's, and the random
-# replay's, which copies the sources and the tests, what its walk and its
-# replay import of them.
-#
-# A GATE THAT READS NAMED PACKAGES FOLLOWS THEM, NOT THE PACKAGE FILES. Quint
-# and the ticket package are all `check-model` takes from them, so the lock
-# moving selects it only where the closure `.chug/tasks/_installed-inputs.sh`
-# prints for them moved between the base and the tree, and a lock that cannot be read at either end
-# selects. A gate that reads the whole install is selected by any change to
-# the lock.
 
 ci_select_init() {
 	CI_SELECT_MODE=full
@@ -153,16 +53,14 @@ ci_select_init() {
 	fi
 }
 
-# What changed since the merge base, committed, staged, left in the tree or
-# untracked, among the paths the pathspecs match, or anywhere given none.
-ci_changed_list() { # [<pathspec>...]
+ci_changed_list() {
 	git -c core.quotePath=false diff --name-only --no-renames "$CI_MERGE_BASE" HEAD -- "$@" &&
 		git -c core.quotePath=false diff --name-only --no-renames -- "$@" &&
 		git -c core.quotePath=false diff --cached --name-only --no-renames -- "$@" &&
 		git -c core.quotePath=false ls-files --others --exclude-standard -- "$@"
 }
 
-ci_changed_within() { # <pathspec>...
+ci_changed_within() {
 	if [ "$CI_SELECT_MODE" = changed ] && ci_literal "$@"; then
 		ci_changed_among "$CI_CHANGED_FILES" "$@"
 		return
@@ -171,16 +69,13 @@ ci_changed_within() { # <pathspec>...
 	[ -n "$ci_within" ]
 }
 
-# A pathspec with no magic and no wildcard matches the path it names and what
-# is under it, so what it matches of the change already listed is what git
-# would list for it, read without asking git again.
-ci_literal() { # <pathspec>...
+ci_literal() {
 	[ "$#" -gt 0 ] || return 1
 	for ci_spec do
 		case "$ci_spec" in '' | :* | *[*?[\\]*) return 1 ;; esac
 	done
 }
-ci_changed_among() { # <paths, one a line> <literal pathspec>...
+ci_changed_among() {
 	[ -n "$1" ] || return 1
 	ci_among="$1"
 	shift
@@ -201,44 +96,32 @@ ci_changed_among() { # <paths, one a line> <literal pathspec>...
 		END { exit found ? 0 : 1 }' "$@"
 }
 
-# The declaration's verbs, each appending to what `ci_inputs` reports.
-ci_code() { # <pathspec>...
+ci_code() {
 	for ci_spec do CI_INPUTS_CODE="$CI_INPUTS_CODE$ci_spec
 "; done
 }
-ci_text() { # <pathspec>...
+ci_text() {
 	for ci_spec do CI_INPUTS_TEXT="$CI_INPUTS_TEXT$ci_spec
 "; done
 }
-ci_packages() { # <package>... — each with what it depends on, as npm installed them
+ci_packages() {
 	for ci_spec do CI_INPUTS_PACKAGES="$CI_INPUTS_PACKAGES$ci_spec
 "; done
 }
-ci_probes() { # <pathspec>... — where a tool looks for a file the tree need not hold
+ci_probes() {
 	for ci_spec do CI_INPUTS_PROBES="$CI_INPUTS_PROBES$ci_spec
 "; done
 }
-# Where node looks from a module in each directory given: the directory's
-# node_modules for a package the module asks for, and its manifest for the
-# module's type.
-ci_node_looks() { # <directory>...
+ci_node_looks() {
 	for ci_dir do ci_probes "$ci_dir/node_modules" "$ci_dir/package.json"; done
 }
-# Vite takes a module's compiler settings from the nearest tsconfig above it.
-ci_compiler_looks() { # <directory>...
+ci_compiler_looks() {
 	for ci_dir do ci_probes "$ci_dir/tsconfig.json"; done
 }
 ci_install() { CI_INPUTS_INSTALL=1; }
 ci_tree() { CI_INPUTS_TREE=1; }
 
-# Every tracked file the entries import, by any path, and every file under the
-# directories that is no module the graph holds, from the graph
-# `.chug/tasks/_import-graph.sh` builds once a run over every directory and
-# entry a declaration names, and its own inputs. A graph that cannot be built
-# or believed, or that reaches a module git does not track, leaves the
-# declaration reading the whole tree. Selecting on a change of pages alone
-# builds none, since no page selects a code gate.
-ci_imports() { # <directory>... -- <entry>...
+ci_imports() {
 	ci_imports_dirs=""
 	ci_imports_entries=""
 	ci_imports_into=dirs
@@ -254,7 +137,6 @@ ci_imports() { # <directory>... -- <entry>...
 		fi
 	done
 	set -f
-	# shellcheck disable=SC2086 # a path a word, by construction
 	ci_graph_roots_add $ci_imports_dirs $ci_imports_entries
 	set +f
 	[ "${CI_GRAPH_COLLECTING:-0}" = 1 ] && return 0
@@ -271,9 +153,6 @@ ci_imports() { # <directory>... -- <entry>...
 	fi
 }
 
-# A typed tool reads what a file declares into every other's scope: a file
-# that holds `declare global` or `declare module`, or is named `*.d.ts`, at the
-# base or now, wherever it is.
 ci_ambient() {
 	CI_INPUTS_AMBIENT=1
 	if ! ci_ambient_held="$(
@@ -290,29 +169,20 @@ ci_ambient() {
 }
 ci_ambient_declares='declare[[:space:]]+(global|module)([^[:alnum:]_$]|$)'
 
-# Every package manifest, for a gate that runs node over files below the
-# root: node takes a module's type from the nearest manifest above it, and npm
-# reads every workspace's, so one arriving between a gate's files and the root
-# changes what it runs.
 ci_manifests() { ci_code ':(glob)**/package.json'; }
 
-# The root's tools and their settings, for a gate that runs them over the tree.
 ci_toolchain() {
 	ci_code package.json package-lock.json tsconfig.json eslint.config.js \
 		.prettierrc.json .dependency-cruiser.cjs
 	ci_install
 }
 
-# What every unit suite runs under: the runner's gate, its cap, the listing,
-# the graph that says which suite is closed, the reporter that keeps each
-# suite's outcome, and the root's tools.
 ci_unit_harness() {
 	ci_code .chug/tasks/check-source.sh .chug/tasks/_test-timeout.sh .chug/tasks/_unit-suites.sh \
 		.chug/tasks/_import-graph.sh scripts/unit-outcomes.ts
 	ci_toolchain
 }
 
-# The unit suites as $unit_suites, or a failure where none can be listed.
 ci_unit_listed() {
 	[ -r ./.chug/tasks/_unit-suites.sh ] || return 1
 	. ./.chug/tasks/_unit-suites.sh
@@ -320,8 +190,6 @@ ci_unit_listed() {
 	[ -n "$unit_suites" ]
 }
 
-# The graph is built over the directory at the root that holds each unit
-# suite, or over the suite itself where the root does.
 ci_unit_roots() {
 	ci_unit_listed || return 0
 	for ci_suite in $unit_suites; do
@@ -329,10 +197,6 @@ ci_unit_roots() {
 	done
 }
 
-# The unit suites `check-source.sh --unit` runs, each closed or open, as
-# $CI_UNIT_CLOSED and $CI_UNIT_OPEN, a path a line, read from the graph over
-# the tree in hand. A graph that cannot be computed or believed leaves every
-# suite open, and $CI_UNIT_WHY says why. Fails where git lists no unit suite.
 ci_unit_partition() {
 	CI_UNIT_CLOSED=""
 	CI_UNIT_OPEN=""
@@ -359,15 +223,7 @@ ci_unit_partition() {
 	CI_UNIT_OPEN="$(awk -F '\t' '$1 == "open" { print $2 }' "$ci_unit_answer/verdicts")"
 }
 
-# What a gate or suite reads: $CI_INPUTS_CODE, $CI_INPUTS_TEXT and
-# $CI_INPUTS_PROBES, a git pathspec a line; $CI_INPUTS_PACKAGES, a package a
-# line; $CI_INPUTS_INSTALL, 1 for the whole install; $CI_INPUTS_TREE, 1 for a
-# key on the whole tree; $CI_INPUTS_WITHIN, a directory a line under which a
-# path the import graph holds no module for is read; $CI_INPUTS_AMBIENT, 1
-# where what a file declares into every scope is read; and $CI_INPUTS_UNREAD,
-# why an import graph asked for could not be read.
-# A gate it does not name is read as text from the whole tree and keyed on it.
-ci_inputs() { # <gate id or suite path>
+ci_inputs() {
 	CI_INPUTS_CODE=""
 	CI_INPUTS_TEXT=""
 	CI_INPUTS_PROBES=""
@@ -380,10 +236,9 @@ ci_inputs() { # <gate id or suite path>
 	ci_declare "$1"
 }
 
-ci_declare() { # <gate id or suite path>
+ci_declare() {
 	case "$1" in
-	doc-lint | check-figures | check-paths | check-shell-quoting | check-console-sheets | \
-		check-gates | check-comments)
+	doc-lint | check-figures | check-paths | check-shell-quoting | check-console-sheets | check-gates)
 		ci_tree
 		ci_text .
 		;;
@@ -418,12 +273,10 @@ ci_declare() { # <gate id or suite path>
 			[ -n "$ci_unit_reached" ]; then
 			CI_INPUTS_CODE="$CI_INPUTS_CODE$ci_unit_reached
 "
-			# shellcheck disable=SC2046 # a directory a word, by construction
 			ci_node_looks $(printf '%s\n' "$ci_unit_reached" |
 				awk -F/ '{ d = $1; for (i = 2; i < NF; i++) { print d; d = d "/" $i } if (NF > 1) print d }' |
 				sort -u)
 			ci_unit_harness
-			# Off Linux, check-source runs this suite in the node the worker image pins.
 			case "$1" in *.linux.test.ts) ci_code images/worker/Dockerfile ;; esac
 		else
 			ci_declare source-unit
@@ -546,10 +399,6 @@ ci_declare() { # <gate id or suite path>
 		ci_code "$1" .chug/tasks/check-duplication.sh .chug/tasks/_suite.sh .jscpd.json package.json
 		ci_install
 		;;
-	.chug/tasks/check-comments.test.sh)
-		ci_code "$1" .chug/tasks/check-comments.sh .chug/tasks/_suite.sh package.json
-		ci_install
-		;;
 	.chug/tasks/check-conformance.test.sh | .chug/tasks/check-model-api.test.sh | \
 		.chug/tasks/check-shell-quoting.test.sh | .chug/tasks/check-console-copy.test.sh)
 		ci_suite_over="${1##*/}"
@@ -591,7 +440,12 @@ ci_declare() { # <gate id or suite path>
 		ci_packages typescript prettier sh-syntax yaml @fluent/syntax lightningcss @informalsystems/quint
 		;;
 	.chug/tasks/*.test.sh) ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/_suite.sh ;;
-	.githooks/pre-commit.test.sh) ci_code "$1" .githooks/pre-commit .chug/tasks/_suite.sh ;;
+	.githooks/pre-commit.test.sh | .chug/hooks/pre-commit.test.sh)
+		ci_code "$1" "${1%.test.sh}" "${1%pre-commit.test.sh}post-commit" .chug/tasks/strip-comments.sh \
+			.chug/tasks/strip-comments.ts \
+			.chug/tasks/strip-comments.scope.json .chug/tasks/_suite.sh package.json
+		ci_packages typescript prettier sh-syntax yaml @fluent/syntax lightningcss
+		;;
 	images/worker/core.test.sh) ci_code "$1" images/worker/core.sh .chug/tasks/_suite.sh package.json ;;
 	*.test.sh) ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/_suite.sh ;;
 	*)
@@ -601,8 +455,7 @@ ci_declare() { # <gate id or suite path>
 	esac
 }
 
-# Whether the change touched what a gate or suite declares it reads.
-ci_selected() { # <gate id or suite path>
+ci_selected() {
 	[ "$CI_SELECT_MODE" = "full" ] && return 0
 	[ -n "$CI_CHANGED_FILES" ] || return 1
 	CI_INPUTS_SELECTING=1
@@ -616,13 +469,9 @@ ci_selected() { # <gate id or suite path>
 		ci_changed_ambient
 }
 
-# The graph, built once: over every directory and entry a declaration names,
-# where ci.sh has asked each declaration with `ci_graph_roster`, and over the
-# ones asked so far otherwise. `$CI_GRAPH_DIR` holds it and the answers read
-# from it, or a directory of its own is made.
 CI_GRAPH_STATE=""
 CI_GRAPH_ROOTS=""
-ci_graph_roots_add() { # <directory or entry>...
+ci_graph_roots_add() {
 	for ci_root do
 		case "$ci_root" in */*\**) ci_root="${ci_root%/*}" ;; esac
 		case "
@@ -632,13 +481,11 @@ $ci_root
 " ;; esac
 	done
 }
-ci_graph_roster() { # <gate id or suite path>...
+ci_graph_roster() {
 	CI_GRAPH_COLLECTING=1
 	for ci_id do ci_inputs "$ci_id"; done
 	CI_GRAPH_COLLECTING=0
 }
-# What became of the build is read off the files it leaves, so a declaration
-# asked inside a command substitution builds nothing a second time.
 ci_graph_build() {
 	[ -z "$CI_GRAPH_STATE" ] || return 0
 	CI_GRAPH_STATE=failed
@@ -666,9 +513,6 @@ ci_graph_build() {
 
 ci_graph_ask() { sh .chug/tasks/_import-graph.sh "$@"; }
 
-# What `ci_imports` adds for the directories and entries in hand, as
-# $ci_imports_read, a path a line, or why there is none, as $ci_imports_why.
-# Each answer is kept beside the graph, so asking again reads no graph.
 ci_imports_read() {
 	ci_graph_build
 	if [ "$CI_GRAPH_STATE" != built ]; then
@@ -680,14 +524,12 @@ ci_imports_read() {
 	if [ ! -f "$ci_imports_answer" ]; then
 		ci_graph="$CI_GRAPH_DIR/graph.json"
 		set -f
-		# shellcheck disable=SC2086 # a path a word, by construction
 		if ! ci_reach="$(ci_graph_ask reach "$ci_graph" $ci_imports_entries 2>"$ci_imports_answer.err")"; then
 			set +f
 			ci_imports_why="the import graph cannot be believed: $(tail -n 1 "$ci_imports_answer.err")"
 			return 1
 		fi
 		ci_untracked="$(printf '%s\n' "$ci_reach" | ci_graph_ask holds "$ci_graph" --untracked)" &&
-			# shellcheck disable=SC2086 # a path a word, by construction
 			ci_unheld="$(git -c core.quotePath=false ls-files -- $ci_imports_dirs ':(exclude)*.md' |
 				ci_graph_ask holds "$ci_graph" --not)" || {
 			set +f
@@ -709,9 +551,6 @@ ci_imports_read() {
 "
 }
 
-# Whether the change holds a path, other than a page, under a directory a
-# graph declaration names that the graph holds no module for: a file deleted,
-# one not yet tracked, or one no import names.
 ci_changed_unheld() {
 	[ -n "$CI_INPUTS_WITHIN" ] && [ -n "$CI_CHANGED_CODE" ] && [ -z "$CI_INPUTS_UNREAD" ] || return 1
 	ci_unheld_changed="$(printf '%s\n' "$CI_CHANGED_FILES" | grep -v '\.md$' | while IFS= read -r ci_path; do
@@ -726,8 +565,6 @@ ci_changed_unheld() {
 	[ -n "$ci_unheld_changed" ]
 }
 
-# Whether the change holds a file that declares into every scope, at the base
-# or now, for a declaration that reads one.
 ci_changed_ambient() {
 	[ "$CI_INPUTS_AMBIENT" = 1 ] || return 1
 	ci_ambient_changed="$(printf '%s\n' "$CI_CHANGED_FILES" | while IFS= read -r ci_path; do
@@ -744,17 +581,13 @@ ci_changed_ambient() {
 	[ -n "$ci_ambient_changed" ]
 }
 
-# Whether the change touched what a list of pathspecs, one a line, matches,
-# less the pages where the exclusion of them is given beside it; an empty list
-# matches nothing.
-ci_changed_listed() { # <pathspecs, one a line> [':(exclude)*.md']
+ci_changed_listed() {
 	[ -n "$1" ] || return 1
 	ci_listed="$1"
 	ci_narrowed="${2:-}"
 	set -f
 	IFS='
 '
-	# shellcheck disable=SC2086 # a pathspec a line, by construction
 	set -- $ci_listed
 	unset IFS
 	set +f
@@ -766,7 +599,6 @@ ci_changed_listed() { # <pathspecs, one a line> [':(exclude)*.md']
 	ci_changed_within "$@"
 }
 
-# Whether the lock moved what the declaration in hand reads of the install.
 ci_packages_moved() {
 	if [ "$CI_INPUTS_INSTALL" = 1 ] || [ "$CI_INPUTS_TREE" = 1 ]; then
 		ci_changed_within package-lock.json
@@ -776,7 +608,6 @@ ci_packages_moved() {
 	ci_changed_within package-lock.json || return 1
 	ci_lock_base="$(mktemp)" || return 0
 	set -f
-	# shellcheck disable=SC2086 # a package a line, by construction
 	if git show "$CI_MERGE_BASE:package-lock.json" >"$ci_lock_base" 2>/dev/null &&
 		ci_before="$(sh .chug/tasks/_installed-inputs.sh --lock "$ci_lock_base" $CI_INPUTS_PACKAGES 2>/dev/null)" &&
 		ci_after="$(sh .chug/tasks/_installed-inputs.sh --lock package-lock.json $CI_INPUTS_PACKAGES 2>/dev/null)"; then
@@ -790,12 +621,12 @@ ci_packages_moved() {
 	return 0
 }
 
-ci_gate_selected() { # <gate id>
+ci_gate_selected() {
 	[ "$CI_SELECT_MODE" = "full" ] && return 0
 	[ "$CI_SEQUENCER_CHANGED" = 1 ] && return 0
 	ci_selected "$1"
 }
 
-ci_suite_selected() { # <suite path>
+ci_suite_selected() {
 	ci_selected "$1"
 }

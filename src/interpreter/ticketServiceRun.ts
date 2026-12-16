@@ -43,7 +43,6 @@ export interface TicketServiceRuntimeService {
   readonly metrics?: TicketServiceMetrics;
 }
 
-/** One contained fault: whose turn raised it, what it was, and what it said. */
 export interface TicketServiceProjectFailure {
   readonly partition: Partition;
   readonly reason: TicketServiceFailureReason;
@@ -53,17 +52,8 @@ export interface TicketServiceProjectFailure {
 export interface TicketServicePassReport {
   readonly discovered: number;
   readonly activated: number;
-  /** Projects whose turn did not complete, each left ready for a later pass. */
   readonly failed: number;
-  /**
-   * Every fault the pass contained, in the order it met them. A turn raises at
-   * most one of each reason, so this is bounded by twice `discovered`.
-   */
   readonly failures: readonly TicketServiceProjectFailure[];
-  /**
-   * Where the next pass should resume discovery, absent once the window ran
-   * short and the sweep is back at the start of the fleet.
-   */
   readonly resumeAfter?: Partition;
 }
 
@@ -92,17 +82,11 @@ function ticketServiceRunOnceFailure(
   };
 }
 
-/** What one project's turn spent and raised, every fault of it a value. */
 interface TicketServiceTurnOutcome {
   readonly activated: boolean;
   readonly failures: readonly TicketServiceProjectFailure[];
 }
 
-/**
- * One project's turn under one fenced lease. A release that fails is reported
- * beside the turn rather than in place of it, so it can neither mask the fault
- * the turn already raised nor unsay an activation that completed.
- */
 async function ticketServiceRunOnceTurn(
   service: TicketServiceRuntimeService,
   writer: ProjectTicketWriter,
@@ -156,13 +140,6 @@ async function ticketServiceRunOnceTurn(
   return { activated, failures };
 }
 
-/**
- * Activates a bounded set of ready projects under one fenced lease apiece,
- * resuming discovery after `resumeAfter` so no prefix of the fleet can hold the
- * window. A project whose turn raises is counted failed and reported by
- * partition, and the pass moves on: a partition nobody can replay stops itself
- * and not the installation.
- */
 export async function ticketServiceRunOnce(
   service: TicketServiceRuntimeService,
   runtimeConfig: TicketServiceRuntimeConfig,

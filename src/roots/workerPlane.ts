@@ -88,11 +88,6 @@ import {
 } from "./planeEnvironment.ts";
 import { planeStopping } from "./planeStopping.ts";
 
-/**
- * How a chat host's thread attempt wakes its own thread, composed only where
- * the plane is told the project access its checks ask, because a wake the
- * plane could not check is one it does not make.
- */
 function planeSessionWakes(
   pool: ReturnType<typeof postgresPool>,
   access: ProjectAccess | undefined,
@@ -105,13 +100,6 @@ function planeSessionWakes(
   };
 }
 
-/**
- * The session half of this plane, over the run half's pool and artifact store,
- * composed whole or not at all because its ports are one bearer and a partial
- * one could only answer a session wrongly. Its lease defaults to
- * `sessionSchedulerDefaults.attemptLeaseSecs`, the value the scheduler opens a
- * session attempt's lease under, so a deployment that moves one moves both.
- */
 function planeSessions(
   pool: ReturnType<typeof postgresPool>,
   artifacts: ArtifactStore,
@@ -151,7 +139,6 @@ function planeSessions(
   };
 }
 
-/** Each bound of a session's live allowance, from its own variable or the allowance's default. */
 function planeSessionLiveAllowanceLimits(): SessionLiveAllowanceLimits {
   const defaults = sessionLiveAllowanceLimitsDefault;
   return {
@@ -170,7 +157,6 @@ function planeSessionLiveAllowanceLimits(): SessionLiveAllowanceLimits {
   };
 }
 
-/** The lane a session's live events are published on, behind each session's allowance, both reporting where this plane reports. */
 function planeSessionLive(
   pool: ReturnType<typeof postgresPool>,
 ): SessionLivePublishPort {
@@ -193,25 +179,11 @@ function planeSessionLive(
   );
 }
 
-/**
- * The key this plane signs with and the id of the app it belongs to, both the
- * deployment's to name and named together or not at all: one alone is a
- * deployment that meant to mint and cannot, which is a refusal to start rather
- * than a pod silently falling back to a credential its launcher may no longer
- * mount.
- *
- * WHICH app a claim is looked up under is the code's: `workerPodForgeApp`
- * selects the claim row, and nothing here checks that the id below is that
- * app's, so a deployment naming the portal App's id and key mints nothing at
- * all — the installation that row claims is the worker App's, and GitHub
- * refuses a token request another app signed for it.
- */
 const forgeAppIdVariable = "CHUG_WORKER_PLANE_FORGE_APP_ID";
 const forgeAppKeyFileVariable = "CHUG_WORKER_PLANE_FORGE_APP_KEY_FILE";
 const forgeApiUrlVariable = "CHUG_WORKER_PLANE_FORGE_API_URL";
 const forgeTimeoutVariable = "CHUG_WORKER_PLANE_FORGE_TIMEOUT_MS";
 
-/** What this plane mints with, or nothing at all where it holds no app key. */
 function planeForgeOptions(): GithubInstallationTokensOptions | undefined {
   return githubInstallationTokensSettings(
     {
@@ -225,21 +197,11 @@ function planeForgeOptions(): GithubInstallationTokensOptions | undefined {
   );
 }
 
-/** What this plane mints with its forge app: a pod's git credential, and the credential that runs its repository's workflows. */
 interface PlaneForgeCredentials {
   readonly minting: WorkerPlaneCredentialMinting;
   readonly workflowRuns: CredentialIssuer;
 }
 
-/**
- * The minting a pod's credential routes answer from, and the issuer of the
- * workflow runs credential, or nothing where this deployment holds no app key:
- * a pod then resolves what its launcher mounted for the repository it works in,
- * and the workflow runs credential is served by no issuer.
- * A key this process could not sign with refuses the start, leaving no pool
- * open behind it: minting that fails at every attempt is worse than not minting
- * at all, because the pods cannot tell the two apart.
- */
 async function planeCredentials(
   pool: ReturnType<typeof postgresPool>,
 ): Promise<PlaneForgeCredentials | undefined> {
@@ -267,27 +229,14 @@ async function planeCredentials(
   };
 }
 
-/**
- * The credentials this deployment holds as files, each named with the project
- * it is held for: a JSON list of `credential`, `tenant`, `project`, `variable`
- * and `file`. A deployment naming none holds nothing.
- */
 const heldCredentialsVariable = "CHUG_WORKER_PLANE_HELD_CREDENTIALS";
 
-/** The text a held credential's file holds, read as a reporter's secret file is. */
 async function planeHeldCredentialText(
   file: string,
 ): Promise<string | undefined> {
   return (await reporterSecretBytes(file))?.toString("utf8");
 }
 
-/**
- * The file roster's issuer, or none where no roster is named. Every file the
- * roster names is read once before the plane starts, as the app key is, so a
- * deployment that mounted the wrong path
- * refuses to start rather than answering an outage at every request; it is
- * read again on every request after that.
- */
 async function planeHeldCredentials(): Promise<readonly CredentialIssuer[]> {
   const encoded = process.env[heldCredentialsVariable];
   if (encoded === undefined || encoded.length === 0) return [];
@@ -308,12 +257,6 @@ async function planeHeldCredentials(): Promise<readonly CredentialIssuer[]> {
 const identityIssuerVariable = "CHUG_WORKER_PLANE_IDENTITY_ISSUER";
 const identityKeyFilesVariable = "CHUG_WORKER_PLANE_IDENTITY_KEY_FILES";
 
-/**
- * The identity issuer this plane signs and publishes with, or none where the
- * deployment names neither its base URL nor its key files. Every key file is
- * read once, before the plane starts, and a key the signer refuses refuses the
- * start.
- */
 async function planeIdentity(): Promise<JobIdentityIssuing | undefined> {
   const settings = jobIdentityIssuerSettings(
     {
@@ -344,11 +287,6 @@ async function planeIdentity(): Promise<JobIdentityIssuing | undefined> {
   return { issuerBaseUrl: settings.issuerBaseUrl, signer: built.signer };
 }
 
-/**
- * The resolver a pod's held credentials are answered from: the file roster's,
- * the workflow runs credential's where the forge mints, and the connectors'
- * where the plane holds an identity issuer.
- */
 function planeCredentialResolver(
   pool: ReturnType<typeof postgresPool>,
   held: readonly CredentialIssuer[],
@@ -369,7 +307,6 @@ function planeCredentialResolver(
   );
 }
 
-/** The project authority a wake asks, its shadow logged on stderr. */
 function workerPlaneAccessAuthority(): AccessAuthority<"Optional", "Unread"> {
   return accessAuthority(
     "CHUG_WORKER_PLANE_",

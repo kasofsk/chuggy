@@ -1,9 +1,3 @@
-/**
- * The adaptor for a connector: the shape its token takes and the bundle that
- * hands the signed token to a job. Each kind's rules are in its own module;
- * this one only chooses, so a kind without an adaptor does not compile.
- */
-
 import type { Connector } from "../contract/connectors.ts";
 import type { WorkerHeldCredentialBundle } from "../contract/workerPlane.ts";
 import { assertNever } from "../domain/assertNever.ts";
@@ -26,7 +20,6 @@ import type {
   JobIdentityTarget,
 } from "./jobIdentityToken.ts";
 
-/** Why no token's shape could be built, which only AWS's session tags can refuse. */
 export type ConnectorTokenTargetRefusal = AwsTokenTargetRefusal;
 
 export type ConnectorTokenTargetBuilt =
@@ -37,9 +30,7 @@ export type ConnectorTokenTargetBuilt =
     };
 
 export interface ConnectorAdaptor {
-  /** The shape of the token for `subject`, or why there can be none. */
   tokenTarget(subject: JobIdentitySubject): ConnectorTokenTargetBuilt;
-  /** The bundle that hands `token`, good until `expiresAtMs`, to a job. */
   credentialBundle(
     token: string,
     expiresAtMs: number,

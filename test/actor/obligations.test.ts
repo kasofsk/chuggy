@@ -1,16 +1,3 @@
-/**
- * The obligation bundles' membership held against `model/refinement.qnt`
- * itself, and each discipline-independent member shown red on a state carrying
- * its defect.
- *
- * The membership check is `test/domain/bundle.test.ts`'s argument at the
- * refinement layer: an obligation added to the model with no counterpart here
- * would otherwise cost nothing. The red demonstrations are the anti-vacuity
- * half — the world-facing members get theirs in `hazard.test.ts`, where the
- * machine itself produces the violation; the graph members can only be broken
- * by hand-forged states, because the disciplined machine never reaches one.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -50,7 +37,6 @@ import {
 const ROOT = join(import.meta.dirname, "..", "..");
 const config = refinementInstance;
 
-/** A state one honest decision in, which every forgery below starts from. */
 function journaledRelease(): ActorState {
   return journalStep(
     config,

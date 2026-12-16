@@ -1,12 +1,3 @@
-/**
- * A repository's last configuration import as its line draws it, and what an
- * Import now came to.
- *
- * Every attempt is kept, a refused one included, so the line is the listing's
- * and an Import now only says what its own request was answered with, and
- * nothing where the line already draws what it came to as no fault.
- */
-
 import type {
   ProjectRepositoryListedResponse,
   RepositoryConfigurationImportAttemptResponse,
@@ -19,7 +10,6 @@ import type { Copy } from "./copy.ts";
 import { commitLabel, type Label } from "./labels.ts";
 import { repositoryRefusalStatus } from "./projectRepositories.ts";
 
-/** How an attempt came out, as one word. */
 export type RepositoryImportWord =
   | "Imported"
   | "Undeclared"
@@ -31,10 +21,8 @@ export type RepositoryImportWord =
   | "Conflict"
   | "Stale";
 
-/** What the line says of a repository no import was attempted of. */
 export const repositoryImportNever = "Never";
 
-/** The words that are no fault of the repository's: it declares nothing, holds no commit, or was never asked. */
 const repositoryImportFaultlessWords = [
   "Undeclared",
   "Empty",
@@ -47,7 +35,6 @@ export function repositoryImportFaultless(
   return (repositoryImportFaultlessWords as readonly string[]).includes(word);
 }
 
-/** An attempt's word, or that none was attempted, as the line's badge says it. */
 export function repositoryImportWordLabel(
   word: RepositoryImportWord | typeof repositoryImportNever,
 ): Copy {
@@ -75,20 +62,13 @@ export function repositoryImportWordLabel(
   }
 }
 
-/** What the line's label is. */
 export const repositoryImportLabel: Copy = { id: "repositories-import-label" };
 
-/** What the button says, idle and while its request runs. */
 export const repositoryImportPress = {
   idle: { id: "repositories-import-now" },
   busy: { id: "repositories-importing" },
 } as const satisfies Readonly<Record<string, Copy>>;
 
-/**
- * A commit holding no configuration directory is Undeclared. One the snapshot
- * could not find is Missing, and a head that named no commit is an Empty
- * repository.
- */
 export function repositoryImportWord(
   attempt: RepositoryConfigurationImportAttemptResponse,
 ): RepositoryImportWord {
@@ -112,7 +92,6 @@ export function repositoryImportWord(
   }
 }
 
-/** The line: the outcome's word, and when and at which commit where there is an attempt. */
 export type RepositoryImportLine =
   | { readonly word: typeof repositoryImportNever }
   | {
@@ -134,7 +113,6 @@ export function repositoryImportLine(
   };
 }
 
-/** The refusals the import route answers with a code of its own, as the words the line draws the attempt in. */
 const repositoryImportRefusals: Readonly<
   Record<string, RepositoryImportWord | undefined>
 > = {
@@ -145,9 +123,6 @@ const repositoryImportRefusals: Readonly<
   RepositoryBindingChanged: "Stale",
 };
 
-/** A refused import's answer as one word, the line's own where the route
- * names the outcome it kept, and the word of a refusal that says nothing about
- * the repository otherwise. */
 function repositoryImportRefusal(
   result: ApiFailure,
 ): RepositoryImportWord | Copy {
@@ -169,19 +144,11 @@ function repositoryImportRefusalLabel(
     : refusal;
 }
 
-/** One Import now's answer, and the instant of the attempt the line held when it was pressed. */
 export interface RepositoryImportPressed {
   readonly answered: ApiResult<{ readonly imported: true }>;
   readonly over: string | undefined;
 }
 
-/**
- * What an Import now leaves to be said under the line: nothing where it
- * imported or came to no fault, and its refusal's word otherwise. An Import now
- * names no commit, so the only miss it keeps is a repository holding none, and
- * a miss beside an attempt newer than the one pressed over is that, which the
- * line says.
- */
 export function repositoryImportNote(
   pressed: RepositoryImportPressed | undefined,
   line: RepositoryImportLine,
@@ -196,12 +163,10 @@ export function repositoryImportNote(
     : repositoryImportRefusalLabel(refusal);
 }
 
-/** The word a refused import is refused with. */
 export function repositoryImportRefusedWord(failure: ApiFailure): Copy {
   return repositoryImportRefusalLabel(repositoryImportRefusal(failure));
 }
 
-/** What a refused Import now says under the line, where it says anything. */
 export function repositoryImportRefused(failure: ApiFailure): Copy {
   return {
     id: "repositories-import-refused-now",
@@ -209,7 +174,6 @@ export function repositoryImportRefused(failure: ApiFailure): Copy {
   };
 }
 
-/** Each fault a refused file is refused for, in the console's words. */
 const repositoryImportFaultWords: Readonly<
   Record<RepositoryConfigurationFault, Copy>
 > = {
@@ -229,7 +193,6 @@ const repositoryImportFaultWords: Readonly<
   ApprovalOutsidePlan: { id: "repositories-fault-approval-outside-plan" },
 };
 
-/** One refusal's fault in words: a configuration too long as its length against the limit, and a missing reference by its path. */
 export function repositoryImportFault(
   refusal: RepositoryConfigurationRefusalResponse,
 ): Copy {
@@ -250,11 +213,6 @@ export function repositoryImportFault(
   return repositoryImportFaultWords[refusal.fault];
 }
 
-/**
- * What a refused import says under its line: the first file refused and its
- * fault, and how many more were. Nothing where the attempt was not refused or
- * keeps no refusals.
- */
 export function repositoryImportRefusedFile(
   lastImport: RepositoryConfigurationImportAttemptResponse | undefined,
 ): Copy | undefined {
@@ -272,22 +230,14 @@ export function repositoryImportRefusedFile(
     : { id: "repositories-import-refused-file", args: file };
 }
 
-/** What the notice over a project's tickets and its Inbox says of a refused
- * import, before the first repository refused. */
 export const repositoryImportRefusedLabel: Copy = {
   id: "repositories-import-refused-label",
 };
 
-/** How many more repositories the notice counts refused, after the first. */
 export function repositoryImportRefusedMore(count: number): Copy {
   return { id: "repositories-more", args: { count } };
 }
 
-/**
- * The live bindings whose newest import was refused, oldest bound first. A
- * retired binding is never imported again, so its refusal would never clear,
- * and it counts for nothing.
- */
 export function repositoryImportsRefused(
   bindings: readonly ProjectRepositoryListedResponse[],
 ): readonly string[] {

@@ -1,15 +1,3 @@
-/**
- * The panel a read is drawn in: the chrome, when what it holds was observed,
- * and the three states a read is in when it is not ready, under a title that
- * already names what was not read.
- *
- * Absence and failure are drawn as themselves, in `ReadFailed`'s words — an
- * empty table that looks healthy is what this composition exists to make
- * impossible. A read that failed behind an answer keeps the answer drawn,
- * saying where its freshness would that it was not updated. It holds the
- * state and the clock so that the panel primitive holds neither.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../copy/CopyProvider.tsx";
@@ -25,7 +13,6 @@ import { Skeleton, type SkeletonShape } from "./ui/Skeleton.tsx";
 import { WordDetail } from "./ui/WordDetail.tsx";
 import "./Freshness.css";
 
-/** Retry for a failed read, or nothing when the read carries no retry. */
 function PanelRetry(props: {
   readonly retry: (() => void) | undefined;
 }): ReactNode {
@@ -38,10 +25,6 @@ function PanelRetry(props: {
   );
 }
 
-/**
- * A read that did not answer, as one line: what was not read, where the place
- * names it, and the failure's word, its detail after it. An absence is the parked tone, since it is an answer.
- */
 export function ReadFailed(props: {
   readonly subject?: string | undefined;
   readonly failure: ApiFailure;
@@ -64,12 +47,6 @@ export function ReadFailed(props: {
   );
 }
 
-/**
- * A read that is not ready, as the one line it is drawn as, or while pending
- * as the `skeleton` of what it will be where one is given. Said here once
- * because a panel is not the only place a read is waited on: a part of a ready
- * panel may be waiting on a read of its own, and it says so in these words.
- */
 export function PanelUnready<T>(props: {
   readonly state: PanelState<T>;
   readonly skeleton?: SkeletonShape;
@@ -95,8 +72,6 @@ export function PanelUnready<T>(props: {
   }
 }
 
-/** When a ready read was observed, or that its last read failed and it was not
- * updated. */
 function PanelFreshness(props: {
   readonly observedAtMs: number | undefined;
   readonly rereadFailed: boolean | undefined;
@@ -140,11 +115,6 @@ export function DataPanel<T>(props: {
   );
 }
 
-/**
- * A read's not-ready states and, once ready, its freshness and its value —
- * with no title of its own, for a body whose heading is the accordion row it
- * opens under.
- */
 export function DataSection<T>(props: {
   readonly state: PanelState<T>;
   readonly children: (value: T) => ReactNode;

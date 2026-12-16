@@ -1,7 +1,3 @@
-/* An offer's subject inside its card: the folded intent fades into the card's
-   own surface rather than the page's, and the settings sit in a grid tighter
-   than the ticket page's. */
-
 @layer page {
   .thread-offer-subject {
     display: grid;

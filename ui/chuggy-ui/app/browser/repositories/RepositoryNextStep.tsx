@@ -1,9 +1,3 @@
-/**
- * The next step a line about a repository offers once the project holds a
- * configuration for it, after the words that say so: a runner where the
- * project's work has none to go to, and a first ticket where it has.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 

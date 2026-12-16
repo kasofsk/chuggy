@@ -1,38 +1,3 @@
-/**
- * The motions a creation screen makes: reading what a ticket would be created
- * against, creating and releasing one in a single submit, and — for a Pending
- * ticket's edit — revising its draft and releasing the update in one.
- *
- * What a ticket may be drawn under is walked to here — the bindings first,
- * then the listing, newest first, until it decides the offer or a bounded
- * number of pages ends — and each offered revision's initialization is read in
- * the same motion, because a revision without its defaults is not something a
- * form can be drawn from, and a choice among them is then one no request
- * waits on. The release and the dispatch after it are each followed by
- * `followOperation` out of one attempts budget, the dispatch starting from the
- * attempts its release spent, so this module adds no budget of its own.
- *
- * A CREATION DISPATCHES THE TICKET IT RELEASED, FOR A READER WHO MAY. The
- * ticket exists from the moment its release settles, so nothing its dispatch
- * meets ends the submit any other way: a ticket that is no candidate, a
- * dispatch view that could not be read, a refusal, a deferral and a follow
- * that ran out of budget all hand back the ticket, as a release alone does,
- * and its page offers `Dispatch` wherever a press is still what starts it. A
- * deferral is the API saying not now, so the follow is ended where it meets
- * one rather than waited through: the ticket's page is where a deferred
- * dispatch is drawn and pressed again.
- *
- * A DRAFT THAT WAS CREATED AND NOT RELEASED IS HANDED BACK. The release is the
- * half that can be refused on its own, and a retry that created a second draft
- * would leave the first behind for a human to find. It comes back beside what
- * it was written from, so the next submit sends that release again where the
- * form says the same. Where it says anything else the draft is read before it
- * is written: a release nobody saw settle may have made the ticket, and a
- * revision whose answer was lost may have moved the version, so what a form
- * holds of its draft is never what a write to it is fenced by — unless the
- * form follows that draft, and names the version what it says stands on.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type {
   DraftResponse,
@@ -83,23 +48,14 @@ import type { Copy, CopyText } from "./copy.ts";
 export type CreationContext =
   | {
       readonly context: "Ready";
-      /** What a ticket here may be drawn under, by name and never none. */
       readonly offers: readonly CreationOffer[];
-      /** Whether some offer may be missing: the page budget ended the walk
-       * before the listing decided them, more are declared than one read
-       * draws, or one's initialization could not be read. */
       readonly partial: boolean;
-      /** What the project binds, which decides whether the form asks for one,
-       * what it offers, and the finalization each one defaults to. Oldest first, as
-       * the listing answers. */
       readonly repositories: readonly ProjectRepositoryResponse[];
     }
   | { readonly context: "NoRepository" }
   | { readonly context: "NoReadyConfiguration" }
   | { readonly context: "ReadyConfigurationUnknown" };
 
-/** What a context with no configuration in it says: no repository to hold one,
- * no ready one in a repository, and not knowing, each apart. */
 export function creationContextSentence(
   context: Exclude<CreationContext, { context: "Ready" }>,
 ): Copy {
@@ -115,30 +71,17 @@ export function creationContextSentence(
 
 type CreationBody = z.infer<typeof draftCreationSchema>;
 
-/** A draft a submit wrote and did not release. */
 export interface DraftHeld {
   readonly draft: DraftResponse;
 }
 
-/**
- * The same as a creation's next submit finds it: beside the body the draft
- * was last written from, and the operation its release went under. The API
- * keys a submission by that identity, so the same release sent again under it
- * asks about the one already made, where a fresh one would make a second.
- */
 export interface CreationDraftHeld extends DraftHeld {
-  /** Whether a submit of this form created the draft, or the form follows one
-   * written elsewhere, which its endings say nothing of this form doing. */
   readonly origin: "Created" | "Followed";
-  /** Absent once something else is known to have written the draft since. */
   readonly body: CreationBody | undefined;
   readonly operation: string;
-  /** Whether a release of the draft was sent that nobody saw settle. */
   readonly unsettled: boolean;
 }
 
-/** Every form's held draft, by the form's own key, kept until a ticket is
- * made of it or a submit hands on none. */
 export type CreationDraftsHeld = Readonly<Record<string, CreationDraftHeld>>;
 
 export function creationDraftHeldOf(
@@ -148,8 +91,6 @@ export function creationDraftHeldOf(
   return helds[storeKey];
 }
 
-/** What a submit's ending hands on to the next, and none dropping the one
- * held before it. */
 export function creationDraftsHeldWith(
   helds: CreationDraftsHeld,
   storeKey: string,
@@ -163,14 +104,9 @@ export function creationDraftsHeldWith(
 
 export interface TicketCreationRequest {
   readonly body: CreationBody;
-  /** What a release nothing has sent yet goes under. */
   readonly operation: string;
   readonly held?: CreationDraftHeld | undefined;
-  /** What the dispatch of the ticket this makes goes under, absent for a
-   * reader who may not dispatch, whose submit sends none. */
   readonly dispatchOperation?: string | undefined;
-  /** The draft version the form stands on, where it follows its held draft;
-   * absent, the held draft is revised at whatever version it is read at. */
   readonly expectedVersion?: number | undefined;
 }
 
@@ -181,16 +117,10 @@ export type TicketCreated<Held extends DraftHeld = DraftHeld> =
       readonly created: "Refused";
       readonly reason: string;
       readonly held: Held | undefined;
-      /** The held draft's read, where its failing is why nothing was written. */
       readonly unread?: ApiFailure | undefined;
-      /** What the API answered the release, where it answered a failure. */
       readonly released?: ApiFailure | undefined;
     };
 
-/**
- * How a creation's submit ends: as any submit does, or at the ticket an
- * earlier release of its draft had made, to which this one wrote nothing.
- */
 export type TicketCreationEnded =
   | TicketCreated<CreationDraftHeld>
   | {
@@ -199,40 +129,30 @@ export type TicketCreationEnded =
       readonly held: CreationDraftHeld;
     };
 
-/** A creation's submit that made no ticket. */
 export type TicketCreationUnmade = Exclude<
   TicketCreationEnded,
   { readonly created: "Created" }
 >;
 
-/** An edit's submit that released no update. */
 export type TicketUpdateUnmade = Exclude<
   TicketCreated,
   { readonly created: "Created" }
 >;
 
-/** The conflict a creation route answers where the fence this body carries moved. */
 export const creationStaleSentence: Copy = { id: "ticket-authoring-stale" };
 
-/** The same conflict where the project could not be read again after it, so the
- * form still stands on what it was opened over. */
 export const creationStaleUnreadSentence: Copy = {
   id: "ticket-authoring-stale-unread",
 };
 
-/** The conflict it answers instead where the project takes no new ticket at any fence. */
 export const creationProjectNotActiveSentence: Copy = {
   id: "ticket-authoring-project-inactive",
 };
 
-/** The version fence of a held draft, which it is read for just before it is
- * written, so only a writer in between meets it. */
 export const creationDraftChangedSentence: Copy = {
   id: "ticket-authoring-draft-changed",
 };
 
-/** Where a held draft stands as far as its form knows, which every later
- * submit goes back to whatever the form then says. */
 export function creationDraftHeldSentence(held: CreationDraftHeld): Copy {
   const args = { ticket: String(held.draft.ticket) };
   if (held.origin === "Followed")
@@ -244,14 +164,10 @@ export function creationDraftHeldSentence(held: CreationDraftHeld): Copy {
     : { id: "ticket-authoring-draft-kept-unreleased", args };
 }
 
-/** What a submit did to a held draft it could not read, which it reads before
- * it writes. */
 export const creationDraftUnreadSentence: Copy = {
   id: "ticket-authoring-draft-unread",
 };
 
-/** A held draft read as deleted: one this form created is let go of, and one
- * it follows is still all it could release. */
 export function creationDraftDeletedSentence(held: CreationDraftHeld): Copy {
   const args = { ticket: String(held.draft.ticket) };
   return held.origin === "Followed"
@@ -259,9 +175,6 @@ export function creationDraftDeletedSentence(held: CreationDraftHeld): Copy {
     : { id: "ticket-authoring-draft-deleted-created", args };
 }
 
-/** What a submit says of a ticket it found already made of its draft,
- * whether this form released it earlier or it was released elsewhere: what
- * was typed after that release is not in it. */
 export function creationTicketExistsSentence(held: CreationDraftHeld): Copy {
   return {
     id: "ticket-authoring-ticket-exists",
@@ -269,14 +182,8 @@ export function creationTicketExistsSentence(held: CreationDraftHeld): Copy {
   };
 }
 
-/** How many offers one read draws, each being a request of its own. */
 export const creationOffersMax = 32;
 
-/**
- * Each offered revision beside its own initialization, read together. One
- * that cannot be read is left out and said to be, the rest being as drawable
- * without it; where none can be read, the first failure is the read's outcome.
- */
 async function creationOffersRead(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -308,11 +215,6 @@ async function creationOffersRead(
   return { outcome: "Ok", value: { offers, unread: failed !== undefined } };
 }
 
-/**
- * What a project offering nothing is, with the ways of finding nothing kept
- * apart: the budget ran out, no live binding is there to declare one, or
- * nothing declared is ready.
- */
 function creationContextUnoffered(
   repositories: readonly ProjectRepositoryResponse[],
   partial: boolean,
@@ -326,8 +228,6 @@ function creationContextUnoffered(
   };
 }
 
-/** The configurations a ticket may be drawn under, each with the defaults it
- * is fenced with, and what the project binds. */
 export async function readCreationContext(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -369,7 +269,6 @@ export async function readCreationContext(
   };
 }
 
-/** The refusal a draft creation into an epic is drawn as, none where it is not that. */
 export function epicDraftRefusal(failure: ApiFailure): Copy | undefined {
   if (failure.outcome !== "Conflict") return undefined;
   if (failure.code === "MissingEpic") return { id: "epics-draft-missing" };
@@ -411,10 +310,6 @@ async function creationDraftCreated(
   };
 }
 
-/** What a revision writes of a body, which is all of it but the fence. A
- * revision replaces the whole draft, so overrides or a selection left out
- * here would be cleared by it and a form changed in them alone would read as
- * unchanged. */
 function creationRevisionOf(
   body: CreationBody,
 ): Omit<z.infer<typeof draftRevisionSchema>, "expectedVersion"> {
@@ -427,8 +322,6 @@ function creationRevisionOf(
   };
 }
 
-/** What a form following a draft revises it to, fenced at the version what
- * is typed stands on. */
 export function creationRevisionAt(
   body: CreationBody,
   expectedVersion: number,
@@ -436,17 +329,10 @@ export function creationRevisionAt(
   return { expectedVersion, ...creationRevisionOf(body) };
 }
 
-/** How saving a following form's edits to its draft ended: the revision it
- * wrote, or why it wrote none. */
 export type DraftSaveEnded =
   | { readonly saved: "Saved"; readonly draft: DraftResponse }
   | { readonly saved: "Refused"; readonly reason: string };
 
-/**
- * A following form's edits written to its draft and nothing more: no release,
- * and a draft revised past the version the revision is fenced at refused
- * rather than written over.
- */
 export async function draftRevisionSaved(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -465,7 +351,6 @@ export async function draftRevisionSaved(
   };
 }
 
-/** Whether a held draft was written from what this body would write to it. */
 function creationDraftHolds(
   held: CreationDraftHeld,
   body: CreationBody,
@@ -477,7 +362,6 @@ function creationDraftHolds(
   );
 }
 
-/** A submit that made no ticket and still holds a draft, saying where it stands. */
 function creationRefused(
   reason: string,
   held: CreationDraftHeld,
@@ -495,11 +379,6 @@ function creationRefused(
   };
 }
 
-/**
- * What a draft read as no longer one ends its submit in: released, it is the
- * ticket this form set out to make, and deleted, it is nothing a later submit
- * can go back to.
- */
 function creationDraftClosed(
   draft: DraftResponse,
   held: CreationDraftHeld,
@@ -519,13 +398,6 @@ function creationDraftClosed(
   }
 }
 
-/**
- * A held draft revised to what the form now says, at the version the form
- * stands on or else the one its door has it at now, and only while it is
- * still a draft. A revision that does not get through leaves what is held as
- * it was, the next one reading the draft again; a door that calls the draft
- * closed has said it is one no longer.
- */
 async function creationDraftRevised(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -563,12 +435,6 @@ async function creationDraftRevised(
       );
 }
 
-/**
- * The draft one submit releases, written to what the form now says: created
- * where none is held, the held one as it stands where it already says so, and
- * otherwise the held one revised, whose release is another mutation and so
- * goes under the operation this submit drew.
- */
 async function creationDraftWritten(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -615,13 +481,6 @@ function releasedTicket<Held extends DraftHeld>(
   };
 }
 
-/**
- * Whether a release that made no ticket leaves one unseen: a refusal the
- * actor settled was decided over a draft still unreleased, and a settlement
- * that decided nothing, or a submission the API declined before it accepted
- * one, leaves what was known before it. Every other ending is the console
- * giving up on finding out.
- */
 function creationReleaseUnsettled(
   step: OperationStep,
   accepted: boolean,
@@ -633,12 +492,6 @@ function creationReleaseUnsettled(
   return declined ? written.unsettled : true;
 }
 
-/**
- * A release refused because its draft is not as it was released from, which
- * the draft is read once to explain: released, an earlier release made the
- * ticket; still a draft, something else wrote it, and it holds this form no
- * longer.
- */
 async function creationDraftFencedOut(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -659,12 +512,6 @@ async function creationDraftFencedOut(
   );
 }
 
-/**
- * The ticket a release made, dispatched where the dispatch view lists it as a
- * candidate, at the version that view gives it, and followed from the
- * `attempts` its release had spent until it settles or the API defers it. It
- * answers nothing, the ticket being there whatever this meets.
- */
 async function creationTicketDispatched(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -690,12 +537,6 @@ async function creationTicketDispatched(
   );
 }
 
-/**
- * One submit: the draft is written to what the form says, released and
- * followed to settlement, and the ticket that makes dispatched where the
- * request names what its dispatch goes under. Only a settled release is a
- * ticket to navigate to, and it is one whatever its dispatch came to.
- */
 export async function createAndReleaseTicket(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -752,18 +593,11 @@ export async function createAndReleaseTicket(
 }
 
 export interface TicketUpdateRequest {
-  /** The ticket as read, whose revision is the one the update is written against. */
   readonly ticket: TicketResponse;
   readonly body: z.infer<typeof draftRevisionSchema>;
   readonly operation: string;
 }
 
-/**
- * One edit: the draft revised, and the revision released as the ticket's update
- * and followed to settlement, a refusal handing back the draft that holds it.
- * Each submit revises again under a fresh operation, which `TicketRevisionStale`
- * makes safe against a ticket an earlier one already moved.
- */
 export async function reviseAndUpdateTicket(
   ports: ApiPorts,
   partition: PartitionIdentity,

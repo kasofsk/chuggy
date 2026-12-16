@@ -1,9 +1,3 @@
-/**
- * What one thread holds of its stops, read off the hook that keeps them: a
- * press stands where the door ended the turn, and one that stopped nothing,
- * or whose message the door handed back, is taken back at once.
- */
-
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -19,7 +13,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The hook under one thread, with every message and stop held for the case. */
 function held(doors: StageDoors) {
   vi.stubGlobal("fetch", stageDoor(doors));
   return renderHook(

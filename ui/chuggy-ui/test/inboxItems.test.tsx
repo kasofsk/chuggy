@@ -1,11 +1,3 @@
-/**
- * The inbox as a list: its items grouped by what they ask under a heading and
- * a count each, every answer the inbox offers reachable from the item it
- * answers with one primary among them, an answer that cannot be undone asked
- * in a dialog and one that can asked in place, and focus kept once an answered
- * item leaves.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -103,8 +95,6 @@ const phased = inboxEntry({
 
 const everyKind = [inboxEntry(escalatedTicket(4)), phased, approval];
 
-/** The inbox over the entries `held` answers with as it is read, and the
- * stream its frames are pushed down. */
 function drawInbox(held: () => readonly InboxEntryResponse[]) {
   const api = apiDouble({
     operation: operationAt("Pending"),
@@ -252,7 +242,6 @@ test("revoke, which cannot be undone, asks in a dialog; a rejection, which can, 
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-/** The inbox read again on a frame naming ticket `resource`. */
 async function rereadOn(
   server: ReturnType<typeof openedStream>,
   resource: number,
@@ -269,7 +258,6 @@ async function rereadOn(
   await settled();
 }
 
-/** The answer pressed from the keyboard's place, as a reader's press leaves focus on it. */
 async function answered(ticket: number): Promise<void> {
   const resume = within(inboxItemOf(ticket)).getByRole("button", {
     name: "resume",

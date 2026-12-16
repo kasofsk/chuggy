@@ -1,23 +1,3 @@
-/**
- * Comparable columns over many rows: the usage breakdowns, the attempts, the
- * turns.
- *
- * Total over a table with a caption and one without, each inside a scroller so
- * a wide table scrolls itself rather than the page. A scroller with more to
- * show says which side the more is on and is a stop for the keyboard; one that
- * holds its table whole is neither. The columns are the caller's own `thead`
- * and `tbody`, because a typed column model would restate the wire in a second
- * place and the wire is where a column comes from.
- *
- * A table that is stacked is the one exception: on a narrow container each row
- * is a card and each cell carries its column's label, so the columns are given
- * as data and every row is typed to hold one value for each. A card is headed
- * by the cell that names its row, drawn as its title, and ends in the row's
- * actions, whatever order the columns are given in. The display a card is
- * drawn with takes the table's roles away in some browsers, so they are
- * restated on every element a stacked table draws.
- */
-
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 
@@ -30,34 +10,18 @@ export interface TableColumn<Key extends string> {
   readonly key: Key;
   readonly label: string;
   readonly numeric?: boolean;
-  /** The column whose cell names its row. */
   readonly rowHeader?: boolean;
-  /** A column whose cells say what they are, like a press: its label is for
-   * assistive technology only, and a card draws none. */
   readonly labelHidden?: boolean;
-  /** The column of the row's presses: its label is hidden as `labelHidden`
-   * hides one, it is drawn last, and in a card each press is a finger's
-   * height. */
   readonly actions?: boolean;
-  /** A column whose value is too wide to stand beside its label, which a
-   * card sets under it. */
   readonly wide?: boolean;
-  /** A column whose value is as short as its label, like a box: a card sets
-   * it beside the next such value, its label over it, and keeps its place
-   * where the row holds nothing in it. */
   readonly inline?: boolean;
-  /** A class for the column's head alone, such as the width a fixed layout
-   * gives the column. */
   readonly headClassName?: string;
 }
 
 export interface TableRow<Key extends string> {
   readonly key: string;
   readonly cells: Readonly<Record<Key, ReactNode>>;
-  /** The cells that hold nothing for this row, which a card leaves out. */
   readonly empty?: readonly Key[];
-  /** What stands under the row as part of it, such as the question one of
-   * its presses asks: a line the table's width, and the foot of its card. */
   readonly below?: ReactNode;
 }
 
@@ -68,14 +32,10 @@ type TableProps<Key extends string> =
       readonly stacked: {
         readonly columns: readonly TableColumn<Key>[];
         readonly rows: readonly TableRow<Key>[];
-        /** Drawn edge to edge in a card: every cell padded as the card is,
-         * set on its first line's baseline, and wrapping. */
         readonly framed?: boolean;
       };
     };
 
-/** The order a card reads in: what names the row, then the values, then the
- * row's actions. */
 function tableColumnsOrdered<Key extends string>(
   columns: readonly TableColumn<Key>[],
 ): readonly TableColumn<Key>[] {
@@ -199,9 +159,6 @@ function tableCellClassName<Key extends string>(
   return named.length === 0 ? undefined : named.join(" ");
 }
 
-/** A cell's label is drawn for the eye only: its column header already names
- * it to assistive technology, which would otherwise hear the label twice. The
- * cell that names its row draws none, since it is its card's title. */
 function TableStackedCell<Key extends string>(props: {
   readonly column: TableColumn<Key>;
   readonly empty: boolean;

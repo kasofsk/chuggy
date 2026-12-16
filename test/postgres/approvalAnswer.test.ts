@@ -1,15 +1,3 @@
-/**
- * A person's answer to an evaluation approval against a real server: the
- * deciding transaction resolves the action, writes the execution's result,
- * terminalizes it and submits its completion together, so `Approve` is a pass
- * and `Reject` a failure with its feedback carried into the next work cycle's
- * briefing, and an answer the approval no longer stands for settles nothing.
- *
- * The work each case judges is reported through the real scheduler, because
- * the completion an answer submits derives its context from that work's
- * recorded result.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -71,7 +59,6 @@ after(async () => {
 
 const approver = "approval-person";
 
-/** A case's project, the memory its last decision left, and the bounds its writer decides under. */
 interface Answering {
   readonly project: SchedulerProject;
   readonly memory: ProjectMemory;
@@ -88,7 +75,6 @@ async function drained(at: Answering): Promise<Answering> {
   return { ...at, memory };
 }
 
-/** The ticket's newest spawn request of `kind`, registered through the real store. */
 function spawnRegistered(
   at: { readonly project: SchedulerProject },
   kind: "SpawnWork" | "SpawnEvaluation",
@@ -97,7 +83,6 @@ function spawnRegistered(
   return schedulerSpawnRegistered(rig, at.project.partition, kind, label);
 }
 
-/** The next admitted execution run by a worker reporting `verdict`, and every input that leaves decided. */
 async function workerReported(
   at: Answering,
   label: string,
@@ -111,7 +96,6 @@ async function workerReported(
   return drained(at);
 }
 
-/** The ticket's next work cycle run and passed, and the evaluation it spawns registered. */
 async function workPassed(at: Answering, label: string): Promise<Answering> {
   await spawnRegistered(at, "SpawnWork", `${label}-work`);
   const worked = await workerReported(at, `${label}-work`);
@@ -119,7 +103,6 @@ async function workPassed(at: Answering, label: string): Promise<Answering> {
   return worked;
 }
 
-/** A released ticket evaluating by `plan`, its work cycle 1 passed. */
 async function evaluating(
   label: string,
   plan: "signOff" | "mixed",
@@ -143,7 +126,6 @@ async function evaluating(
   );
 }
 
-/** The ticket's one open evaluation approval and the execution it stands for. */
 async function openApproval(at: Answering) {
   const open = (await rig.harness.query(
     `SELECT action, authorizing_seq::int AS seq, execution
@@ -157,7 +139,6 @@ async function openApproval(at: Answering) {
   return only;
 }
 
-/** Offers one answer to the mailbox as the member `principal`, and what acceptance said. */
 async function offered(
   at: Answering,
   action: { readonly action: string; readonly seq: number },
@@ -187,7 +168,6 @@ async function offered(
   return { operation: submission.operation, accepted: accepted.accepted };
 }
 
-/** Accepts one answer as the member `principal` and decides every input it leaves. */
 async function answered(
   at: Answering,
   action: { readonly action: string; readonly seq: number },
@@ -259,7 +239,6 @@ async function executionRow(at: Answering, execution: string) {
   return row;
 }
 
-/** The newest work execution the ticket registered. */
 async function newestWork(at: Answering): Promise<ExecutionId> {
   const [row] = (await rig.harness.query(
     `SELECT e.execution FROM execution e

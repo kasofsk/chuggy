@@ -1,12 +1,3 @@
-/**
- * The package's own invariants and its `decisionValid` (`model/domain.qnt`,
- * between its markers): what a ticket's state must carry, what a graph must
- * hold, and whether a decision is one the machine may take where it was
- * taken — a refusal changes nothing, and an accepted command's every
- * obligation is well-formed, owed once and agrees with the state its event
- * evolves to, and that state satisfies `graphInvariant`.
- */
-
 import type {
   Escalation,
   Obligation,
@@ -36,7 +27,6 @@ import {
 } from "./ticket.ts";
 import { ticketAt, ticketIds } from "./ticketGraph.ts";
 
-/** The package's `workInputValid`: every reference the input carries is a real one. */
 export function workInputValid(input: WorkInput): boolean {
   if (!releasedContentValid(input.released)) return false;
   if (!input.retryEvidence.every((evidence) => evidence > 0)) return false;
@@ -54,7 +44,6 @@ export function workInputValid(input: WorkInput): boolean {
   }
 }
 
-/** A valid input over this ticket's released content. */
 export function workInputMatchesTicket(
   ticket: Ticket,
   input: WorkInput,
@@ -62,7 +51,6 @@ export function workInputMatchesTicket(
   return workInputValid(input) && input.released === ticket.definition.content;
 }
 
-/** What each wall must carry for the ticket parked at it. */
 export function escalationValid(
   ticket: Ticket,
   escalation: Escalation,
@@ -104,7 +92,6 @@ export function escalationValid(
   }
 }
 
-/** The package's `ticketInvariant`: what the ticket's state must carry. */
 export function ticketInvariant(ticket: Ticket): boolean {
   if (!releasedTicketValid(ticket.definition)) return false;
   if (ticket.revision <= 0 || ticket.workCyclesStarted < 0) return false;
@@ -140,11 +127,6 @@ export function ticketInvariant(ticket: Ticket): boolean {
   }
 }
 
-/**
- * Everything this ticket transitively waits on: the package's bounded
- * fixpoint, reached by visiting each dependency once, since the writer asks
- * it of the whole project on every decision.
- */
 export function dependencyClosure(
   graph: TicketGraph,
   id: number,
@@ -159,16 +141,10 @@ export function dependencyClosure(
   return found;
 }
 
-/** No ticket waits on itself through any chain. */
 export function dependencyGraphAcyclic(graph: TicketGraph): boolean {
   return ticketIds(graph).every((id) => !dependencyClosure(graph, id).has(id));
 }
 
-/**
- * The package's `graphInvariant`: every ticket keyed by its own id and
- * satisfying `ticketInvariant`, none naming itself or a ticket that does not
- * exist, and the dependencies acyclic.
- */
 export function graphInvariant(graph: TicketGraph): boolean {
   return (
     ticketIds(graph).every((id) => {
@@ -183,7 +159,6 @@ export function graphInvariant(graph: TicketGraph): boolean {
   );
 }
 
-/** Every obligation names its own ticket, and every reference in it is a real one. */
 export function obligationValid(obligation: Obligation): boolean {
   switch (obligation.type) {
     case "ExecuteTask":
@@ -210,7 +185,6 @@ export function obligationValid(obligation: Obligation): boolean {
   }
 }
 
-/** Structural equality on an obligation: the same arm, and every field of it. */
 export function obligationEquals(left: Obligation, right: Obligation): boolean {
   switch (left.type) {
     case "ExecuteTask":
@@ -238,7 +212,6 @@ export function obligationEquals(left: Obligation, right: Obligation): boolean {
   }
 }
 
-/** No obligation is owed twice by one decision. */
 export function obligationsUnique(obligations: readonly Obligation[]): boolean {
   return obligations.every((obligation, index) =>
     obligations
@@ -247,7 +220,6 @@ export function obligationsUnique(obligations: readonly Obligation[]): boolean {
   );
 }
 
-/** The tasks a graph's ticket is running, and none for a ticket it does not hold. */
 function ticketLiveTasks(
   graph: TicketGraph,
   ticket: number,
@@ -256,12 +228,6 @@ function ticketLiveTasks(
   return found === undefined ? [] : liveTaskList(found);
 }
 
-/**
- * An obligation agrees with the event beside it: a task to run is one the
- * evolved ticket owes, a task to stop is one the prior ticket owed and the
- * evolved one does not, and a finalization to attempt is the one the evolved
- * ticket is on.
- */
 export function obligationAgrees(
   prior: TicketGraph,
   evolved: TicketGraph,
@@ -297,7 +263,6 @@ export function obligationAgrees(
   }
 }
 
-/** The state a decision leaves: a refusal's is the one it found. */
 export function applyDecision(
   graph: TicketGraph,
   decision: TicketDecision,
@@ -307,7 +272,6 @@ export function applyDecision(
     : evolve(graph, decision.value.event);
 }
 
-/** The decision is valid at the state it was taken in. */
 export function decisionValid(
   graph: TicketGraph,
   decision: TicketDecision,

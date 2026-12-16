@@ -1,10 +1,3 @@
-/**
- * The ⋯ menu a header keeps its lesser actions in: one trigger that is only
- * the glyph, named by the caller, over a menu of the items it is handed. An
- * item is a link, an action, or a destructive action, which is drawn in the
- * danger tone and whose label is the word that says what it ends.
- */
-
 import { DropdownMenu } from "radix-ui";
 import type { ReactElement, ReactNode } from "react";
 
@@ -13,8 +6,6 @@ import { MenuContent, menuItemClassName } from "./Menu.tsx";
 
 import "./MoreMenu.css";
 
-/** What a link item's anchor is given, so the caller's router link carries
- * the label and the item's look while keeping the routes it checks. */
 export interface MoreMenuAnchor {
   readonly className: string;
   readonly children: string;
@@ -29,7 +20,6 @@ export type MoreMenuItem =
   | {
       readonly kind: "action" | "destructive";
       readonly label: string;
-      /** Radix's selection event; preventing it keeps the menu open. */
       readonly onSelect: (event: Event) => void;
       readonly disabled?: boolean;
     };
@@ -76,10 +66,7 @@ function MoreMenuEntry(props: { readonly item: MoreMenuItem }): ReactNode {
 }
 
 export function MoreMenu(props: {
-  /** The trigger's accessible name, since its glyph says nothing. */
   readonly label: string;
-  /** Keyed by position, so an item that renames itself while the menu stays
-   * open keeps the focus it holds rather than being drawn anew. */
   readonly items: readonly MoreMenuItem[];
 }): ReactNode {
   return (

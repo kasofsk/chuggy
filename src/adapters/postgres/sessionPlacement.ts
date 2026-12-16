@@ -1,9 +1,3 @@
-/**
- * PostgreSQL side of where a project's threads run: the routing the scheduler
- * publishes at boot, the one resolution every reader asks, the runners a
- * thread would run on, and the door the API writes a project's row through.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -31,10 +25,6 @@ import {
 } from "./executionPlacement.ts";
 import { sessionRowMember } from "./sessionRows.ts";
 
-/**
- * Publishes the session routing this scheduler places under, before its loop
- * reads anything.
- */
 export function postgresSessionRoutingPrecondition(
   pool: pg.Pool,
   routing: SessionRouting,
@@ -111,7 +101,6 @@ async function sessionRunners(
   };
 }
 
-/** Where a thread runs and the runners it would run on, read under the API's role. */
 export function postgresSessionRouteReads(pool: pg.Pool): SessionRouteReads {
   return {
     route: (partition, kind) => sessionRoute(pool, partition, kind),
@@ -119,11 +108,6 @@ export function postgresSessionRouteReads(pool: pg.Pool): SessionRouteReads {
   };
 }
 
-/**
- * The API's read of one project's session placement and the door it writes it
- * through, which still takes a lead route and offering and is given the fixed
- * ones a read answers.
- */
 export function postgresSessionPlacement(pool: pg.Pool): SessionPlacementStore {
   return {
     ...postgresSessionRouteReads(pool),

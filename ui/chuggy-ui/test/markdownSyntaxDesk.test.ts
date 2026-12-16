@@ -1,13 +1,3 @@
-/**
- * The desk that has code read off the page's thread: what it asks a worker
- * and when, what it does with an answer, and what it does with a worker that
- * does not give one.
- *
- * The worker is `markdownSyntaxDouble.ts`'s, which says only what a case has
- * it say, and the time is a number the case moves with the runner's timers,
- * so every wait here is counted and none is slept through.
- */
-
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
@@ -29,7 +19,6 @@ import type {
 
 let now = 0;
 
-/** Time passes: the clock the desk reads and the timers it set, together. */
 function pass(ms: number): void {
   now += ms;
   vi.advanceTimersByTime(ms);
@@ -63,7 +52,6 @@ function codes(worker: SyntaxDoubleWorker | undefined): readonly string[] {
   return (worker?.asked ?? []).map((asked) => asked.code);
 }
 
-/** A worker answers the last thing it was asked with runs of a case's own. */
 function answer(worker: SyntaxDoubleWorker | undefined, runs: unknown): void {
   worker?.say({ id: worker.asked.at(-1)?.id, runs });
 }

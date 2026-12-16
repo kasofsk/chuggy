@@ -1,18 +1,3 @@
-/**
- * One Filter control in a list's bar, and the marks under the bar naming what
- * narrows the list. The control shows how many filters are set, and opens a
- * panel holding every filter the caller hands it, with a clear-all: a popover
- * where the page that draws the bar is wide, and a sheet from the screen's
- * foot where it is narrow. Each mark removes its own filter in one press, and
- * with no filter set no mark is drawn.
- *
- * The caller says whether its page is wide, rather than a sheet deciding,
- * because the two are different elements: the popover is Radix's popover,
- * beside its trigger, and the sheet is Radix's modal dialog, which holds the
- * focus as the screen it covers would otherwise not. Neither draws Radix's scroll lock, which appends
- * a `<style>` element the served `style-src 'self'` refuses.
- */
-
 import { Dialog, Popover } from "radix-ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -24,12 +9,9 @@ import { listFilterGlyph } from "./ListControls.tsx";
 
 import "./ListFilter.css";
 
-/** One filter that is set, as its mark names it and takes it away. */
 export interface ListFilterMark {
   readonly key: string;
-  /** What the filter is about, as its field in the panel is labelled. */
   readonly field: string;
-  /** What it is set to. */
   readonly value: string;
   readonly onRemove: () => void;
 }
@@ -48,7 +30,6 @@ function ListFilterCross(): ReactNode {
   );
 }
 
-/** The panel's title, its filters and its foot, the same in either frame. */
 function ListFilterBody(props: {
   readonly title: ReactNode;
   readonly close: ReactNode;
@@ -76,8 +57,6 @@ function ListFilterBody(props: {
   );
 }
 
-/** The trigger's face: the glyph, the label for assistive technology, and how
- * many filters are set where any is. */
 function ListFilterFace(props: {
   readonly label: string;
   readonly setCount: number;
@@ -101,11 +80,9 @@ const listFilterTriggerClassName = `${buttonLookClassName({ size: "sm" })} list-
 
 const listFilterCloseClassName = buttonLookClassName({ size: "sm" });
 
-/** What either frame of the panel is drawn from. */
 interface ListFilterFrame {
   readonly label: string;
   readonly setCount: number;
-  /** The control that opens the panel, which the frame's trigger becomes. */
   readonly trigger: ReactNode;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -113,7 +90,6 @@ interface ListFilterFrame {
   readonly children: ReactNode;
 }
 
-/** The panel as Radix's popover, beside the trigger. */
 function ListFilterPopover(props: ListFilterFrame): ReactNode {
   const text = useCopyText();
   return (
@@ -144,7 +120,6 @@ function ListFilterPopover(props: ListFilterFrame): ReactNode {
   );
 }
 
-/** The panel as Radix's modal dialog, a sheet risen from the screen's foot. */
 function ListFilterSheet(props: ListFilterFrame): ReactNode {
   const text = useCopyText();
   return (
@@ -180,11 +155,9 @@ function ListFilterSheet(props: ListFilterFrame): ReactNode {
 
 export function ListFilter(props: {
   readonly label: string;
-  /** Whether the page the bar is drawn in is wide, which the caller reads. */
   readonly wide: boolean;
   readonly marks: readonly ListFilterMark[];
   readonly onClear: () => void;
-  /** Every filter, each a labelled field. */
   readonly children: ReactNode;
 }): ReactNode {
   const [open, setOpen] = useState(false);
@@ -212,8 +185,6 @@ export function ListFilter(props: {
   );
 }
 
-/** A mark for each filter that is set, each the button that takes it away;
- * nothing where none is. */
 export function ListFilterMarks(props: {
   readonly label: string;
   readonly marks: readonly ListFilterMark[];

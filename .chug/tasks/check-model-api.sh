@@ -1,6 +1,4 @@
 #!/bin/sh
-# The generated model API is checked in so changes to Quint declarations are
-# reviewed as TypeScript/schema/codec diffs, never discovered at runtime.
 set -eu
 export LC_ALL=C
 

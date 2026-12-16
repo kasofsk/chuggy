@@ -1,22 +1,3 @@
-/**
- * The deciders: one pure function per command the machine takes, and
- * `decide`, which routes a command onto its decider.
- *
- * A decider takes an observed `TicketGraph` and the command's own payload and
- * returns a `TicketDecision`: the refusal it answers, or the event that
- * happened and the obligations it owes the world. Each is the package's text
- * (`model/domain.qnt`, between its markers), checking in its order, so the
- * first failing check names the refusal. IT MOVES NO STATE — `evolve`
- * (`src/domain/evolve.ts`) is the only thing that does — and it performs
- * nothing. That is what lets a golden trace be replayed through these
- * functions with no world to stub, and what lets the same functions serve any
- * runtime shape.
- *
- * Everything a decision needs is already in the `TicketGraph` it is handed. A
- * decider that acquired a read would acquire an await, and then a mock, and
- * then it would no longer be a function.
- */
-
 import { ticketAt } from "./ticketGraph.ts";
 import type {
   EvaluationFailureDisposition,
@@ -76,40 +57,25 @@ import {
   workTaskIdentity,
 } from "./task.ts";
 
-/**
- * What a failing evaluation does, as a function of the failed instance. The
- * machine holds no policy of its own: the event a failing stage decides names
- * the edge taken, so no replay ever consults one.
- */
 export type EvaluationFailurePolicy = (
   instance: EvaluationInstance,
 ) => EvaluationFailureDisposition;
 
-/** Every way a failing evaluation can be taken; any implementation policy is a restriction of this draw. */
 export const dispositionChoices: readonly EvaluationFailureDisposition[] = [
   "ReworkEvaluationFailure",
   "EscalateEvaluationFailure",
   { type: "InvalidateEvaluationFailure", value: anInvalidationEvidence },
 ];
 
-/** The policy that takes one edge whatever failed. */
 export function alwaysPolicy(
   disposition: EvaluationFailureDisposition,
 ): EvaluationFailurePolicy {
   return () => disposition;
 }
 
-/** The disposition a command that concludes no stage is taken under; `decide` never asks it. */
 export const unaskedDisposition: EvaluationFailureDisposition =
   "ReworkEvaluationFailure";
 
-/**
- * What a task can come back with, as the environment may produce it: a work
- * task produced its artifact at a source the application accepted, or reached
- * no result at all; an evaluator judged either way or reached no result. A
- * produced report carries the obligation the ticket owes for the task, which
- * is the only obligation the completion accepts.
- */
 export function reportChoices(
   ticket: Ticket,
   task: TaskIdentity,
@@ -148,7 +114,6 @@ export function reportChoices(
   ];
 }
 
-/** An accepted command: the event, and what it owes. */
 export function decided(
   event: TicketEvent,
   obligations: readonly Obligation[],
@@ -156,15 +121,10 @@ export function decided(
   return { type: "TicketDecided", value: { event, obligations } };
 }
 
-/** A refused command. */
 export function refused(reason: TicketRefusal): TicketDecision {
   return { type: "TicketRefused", value: reason };
 }
 
-/**
- * The package's `commandValid`: the release's own rule for a creation or an
- * update, and every reference a report or a dispatch carries a real one.
- */
 export function commandValid(command: TicketCommand): boolean {
   switch (command.type) {
     case "CreateTicket":
@@ -198,7 +158,6 @@ export function commandValid(command: TicketCommand): boolean {
   }
 }
 
-/** Every definition a command carries is inside this deployment's bounds. */
 export function commandBounded(
   config: Config,
   command: TicketCommand,
@@ -218,20 +177,10 @@ export function commandBounded(
   }
 }
 
-/**
- * A command the machine takes: the package's shape rule and this
- * deployment's bounds. It is a shape guard and not a refusal — it reads no
- * ticket, and a command outside it is not one the machine takes at all.
- */
 export function commandTaken(config: Config, command: TicketCommand): boolean {
   return commandValid(command) && commandBounded(config, command);
 }
 
-/**
- * The dependencies a create or update adds: refused if one is the ticket
- * itself, and then, naming every such one, if any does not exist, is Revoked,
- * or already reaches the ticket; otherwise the decision it was handed.
- */
 export function decideDependencies(
   graph: TicketGraph,
   ticketId: number,
@@ -266,10 +215,6 @@ export function decideDependencies(
   return accepted;
 }
 
-/**
- * Release: refused if the id is taken, and otherwise for any dependency it
- * names as `decideDependencies` refuses one.
- */
 export function decideCreate(
   graph: TicketGraph,
   definition: ReleasedTicket,
@@ -284,19 +229,11 @@ export function decideCreate(
   );
 }
 
-/** What an update carries: the ticket, the revision its author read, and the definition that replaces it. */
 export type TicketUpdateRequest = Extract<
   TicketCommand,
   { type: "UpdateTicket" }
 >["value"];
 
-/**
- * Update: the author replaces a Pending ticket's definition as its next
- * revision, owing nothing. Refused, in this order, if the ticket does not
- * exist, is no longer Pending, is not the one the definition names, or is at
- * another revision than the one expected, and then for a dependency the
- * revision adds as `decideDependencies` refuses one.
- */
 export function decideUpdate(
   graph: TicketGraph,
   update: TicketUpdateRequest,
@@ -337,12 +274,6 @@ export function decideUpdate(
   );
 }
 
-/**
- * Ready to Work, at a source the caller names: which Ready ticket runs next
- * and what its work is done against are both the dispatcher's choice, so both
- * arrive in the command and the event IS the ticket writer's decision. Refused for a
- * ticket that is not Pending, or that waits on a dependency not yet Done.
- */
 export function decideDispatch(
   graph: TicketGraph,
   dispatch: { readonly ticket: number; readonly source: number },
@@ -364,11 +295,6 @@ export function decideDispatch(
   ]);
 }
 
-/**
- * Revoke settles the ticket its author named, owing a cancellation for every
- * task the fabric is running for it. A dependent behind it stays Pending, and
- * its own author settles it the same way.
- */
 export function decideRevoke(
   graph: TicketGraph,
   ticketId: number,
@@ -382,13 +308,6 @@ export function decideRevoke(
   return decided({ type: "TicketRevoked", value: id }, cancelLiveTasks(ticket));
 }
 
-/**
- * A parked ticket resumes where its wall implies, and the event names which
- * of the three: the work walls and the evaluation-failure wall owe a new work
- * cycle over the input the wall carries, the blocked wall re-asks the
- * evaluators it stopped, and the finalization wall owes the next attempt. A
- * ticket at no wall is refused `TicketNotResumable`.
- */
 export function decideResume(
   graph: TicketGraph,
   ticketId: number,
@@ -423,12 +342,6 @@ export function decideResume(
   }
 }
 
-/**
- * An abandoned evaluation: the one the ticket is judging, or the one a blocked
- * wall holds, is dropped without a verdict and the ticket returns to Work from
- * the source it was judging. Refused `EvaluationNotCurrent` for any other
- * state, or for a cycle the ticket's evaluation is not.
- */
 export function decideInvalidateEvaluation(
   graph: TicketGraph,
   request: InvalidateEvaluationRequest,
@@ -461,11 +374,6 @@ export function decideInvalidateEvaluation(
   );
 }
 
-/**
- * A work completion: a produced result is ACCEPTED, opening the instance that
- * judges it and owing its first stage's evaluators, and a task that died or
- * that infrastructure could not run parks the ticket at its own wall.
- */
 function decideWorkTerminal(
   ticket: Ticket,
   report: TaskTerminalReport,
@@ -511,26 +419,12 @@ function decideWorkTerminal(
   }
 }
 
-/** Which stage an instance is running, as the index its run stores; -1 when it is not running one. */
 export function runningStageIndex(instance: EvaluationInstance): number {
   return instance.state.type === "Running"
     ? instance.state.value.stage.stageIndex
     : -1;
 }
 
-/**
- * An evaluation completion, which is also THE EVALUATION-PLAN INTERPRETER: the
- * report goes to the instance and the state that comes back says which event
- * this is.
- *
- *   - still RUNNING the same stage — Progressed, owing nothing new
- *   - RUNNING a later stage — Progressed, owing the next stage's evaluators
- *   - PASSED — the first finalization attempt of this cycle is owed
- *   - FAILED — the policy picks the edge and the event names it: ReworkStarted
- *     owes a new work cycle, FailureEscalated parks and owes nothing
- *   - BLOCKED — every evaluator answered and one was stopped, so the judgement
- *     is intact and unmade: park, and the resume re-asks exactly those
- */
 function decideEvaluationTerminal(
   ticket: Ticket,
   evaluation: EvaluationInstance,
@@ -585,12 +479,6 @@ function decideEvaluationTerminal(
   }
 }
 
-/**
- * A task completion, accepted only for a task the ticket owes, and a produced
- * report only under the obligation that task was spawned with; anything else
- * is refused `TaskNotCurrent` — a failure naming a cycle a rework replaced
- * among them.
- */
 export function decideTaskTerminal(
   graph: TicketGraph,
   report: TaskTerminalReport,
@@ -640,13 +528,6 @@ export function decideTaskTerminal(
   }
 }
 
-/**
- * The finalizer's result, for the attempt the report names: success completes
- * the ticket, failure owes a new work cycle, and no result at all parks it at
- * the wall whose resume runs the finalizer again. Refused
- * `FinalizationNotCurrent` outside Finalization, or for an attempt the ticket
- * is not on — its work cycle and its generation both.
- */
 export function decideFinalizationResult(
   graph: TicketGraph,
   report: FinalizationResultReport,
@@ -686,11 +567,6 @@ export function decideFinalizationResult(
   }
 }
 
-/**
- * THE DECISION: each command to its decider. The policy is asked only by a
- * completion that concludes a failing stage, and the event names the edge it
- * took, so nothing after this asks it again.
- */
 export function decide(
   graph: TicketGraph,
   command: TicketCommand,

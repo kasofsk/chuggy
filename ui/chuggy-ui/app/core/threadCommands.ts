@@ -1,24 +1,3 @@
-/**
- * What the composer's `/status` and `/usage` say of the reader's thread, from
- * the reads they are answered from, and what `/clear` does to it.
- *
- * `/status` IS READ, NOT KEPT. The thread's standing and its model come from
- * the thread's own read and where it runs from the project's session
- * placement, each as it stands when the line is drawn, so a line left open
- * moves when either read does.
- *
- * `/usage` IS EVERY TURN OF THE MAILBOX, SUMMED HERE. No route answers a
- * thread's totals, so the thread's pages are read back to its first turn, and a
- * thread with more pages than `threadUsagePagesMax` is summed over its newest
- * and says so rather than standing for the whole.
- *
- * `/clear` CLOSES BEFORE IT OPENS. The thread is closed first, and another is
- * opened only once the close has answered `Ok`, so a refused close leaves the
- * reader where they were rather than holding a thread beside the one they
- * meant to end. A thread with a turn the mailbox has not settled is not
- * cleared, since closing it would abandon that turn.
- */
-
 import type {
   SessionPlacementResponse,
   ThreadResponse,
@@ -42,7 +21,6 @@ import {
 } from "./runners.ts";
 import { threadStandingLabel, threadWriting } from "./threads.ts";
 
-/** One term of the `/status` line and what it says. */
 export interface ThreadStatusFact {
   readonly term: Copy;
   readonly said: CopyOrData;
@@ -50,16 +28,12 @@ export interface ThreadStatusFact {
 
 const threadStatusRunsOn: Copy = { id: "chat-status-runs-on" };
 
-/** The model the newest turn that names one ran on: the mailbox lists its
- * turns newest last, and a turn still running has named none yet. */
 export function threadModel(
   turns: readonly ThreadTurnResponse[],
 ): string | undefined {
   return turns.findLast((turn) => turn.model !== undefined)?.model;
 }
 
-/** Where the reader's thread runs, what set that, and, where it waits on their
- * own runner, whether that runner is there. */
 function threadStatusPlacement(
   placement: PanelState<SessionPlacementResponse>,
 ): readonly ThreadStatusFact[] {
@@ -98,8 +72,6 @@ function threadStatusPlacement(
   }
 }
 
-/** The `/status` line: the thread's standing, where it runs, and its model,
- * with a box no thread is open behind yet said as one. */
 export function threadStatusFacts(
   thread: ThreadResponse | undefined,
   placement: PanelState<SessionPlacementResponse>,
@@ -121,8 +93,6 @@ export function threadStatusFacts(
   ];
 }
 
-/** What the thread's turns measured between them, each sum absent where no
- * turn measured it, and whether every turn was reached. */
 export interface ThreadUsage {
   readonly turns: number;
   readonly tokens: number | undefined;
@@ -159,18 +129,13 @@ export function threadUsageSummed(
   );
 }
 
-/** The most pages of a thread's mailbox `/usage` reads before it sums what it
- * has, each the most turns a read answers. */
 export const threadUsagePagesMax = 64;
 
-/** One page of the thread's mailbox, older than `before` where it is named. */
 export type ThreadUsagePageRead = (page: {
   readonly before?: number;
   readonly limit: number;
 }) => Promise<ApiResult<ThreadResponse>>;
 
-/** The thread's turns read page by page back to its first, or to the bound,
- * and summed; the first read the server refuses is the answer instead. */
 export async function threadUsagePaged(
   read: ThreadUsagePageRead,
 ): Promise<ApiResult<ThreadUsage>> {
@@ -190,8 +155,6 @@ export async function threadUsagePaged(
   return { outcome: "Ok", value: threadUsageSummed(turns, false) };
 }
 
-/** How many turns the sums are over, and that they are only the newest where
- * the bound was reached first. */
 export function threadUsageTurnsText(usage: ThreadUsage): Copy {
   const args = { count: usage.turns };
   return usage.whole
@@ -199,7 +162,6 @@ export function threadUsageTurnsText(usage: ThreadUsage): Copy {
     : { id: "chat-usage-turns-newest", args };
 }
 
-/** The sums as the meta line under a turn draws each one. */
 export function threadUsageFigures(usage: ThreadUsage): readonly Figure[] {
   return [
     ...(usage.tokens === undefined ? [] : [tokenCountUnitFigure(usage.tokens)]),
@@ -212,9 +174,6 @@ export function threadUsageFigures(usage: ThreadUsage): readonly Figure[] {
   ];
 }
 
-/** Why `/clear` closes nothing now: the thread is still answering a turn, one
- * the reader sent that no read lists yet among them, or the box has no thread
- * open behind it. */
 export type ThreadClearWithheld = "Answering" | "Unopened";
 
 export function threadClearWithheld(
@@ -224,16 +183,11 @@ export function threadClearWithheld(
   return sending > 0 || threadWriting(thread) ? "Answering" : undefined;
 }
 
-/** What `/clear` ended as: the thread closed and another asked for, a close
- * refused and nothing opened, or a start already on its way that it left
- * alone. */
 export type ThreadCleared =
   | { readonly cleared: "Closed" }
   | { readonly cleared: "Refused"; readonly failure: ApiFailure }
   | { readonly cleared: "Busy" };
 
-/** The thread closed, and only once the close answered `Ok`, `open` asked and
- * what it answered handed back. */
 export async function threadClearedThenOpened<T>(
   close: () => Promise<ApiResult<unknown>>,
   open: () => Promise<T>,
@@ -246,14 +200,11 @@ export async function threadClearedThenOpened<T>(
   return { cleared: "Closed", opened: await open() };
 }
 
-/** Why a `/clear` opened nothing, and what that carries beyond it. */
 export interface ThreadClearedWords {
   readonly word: CopyOrData;
   readonly detail?: CopyOrData;
 }
 
-/** What the command line says of a `/clear` that opened nothing, and nothing
- * where it went through. */
 export function threadClearedWord(
   cleared: ThreadCleared | ThreadClearWithheld,
 ): ThreadClearedWords | undefined {

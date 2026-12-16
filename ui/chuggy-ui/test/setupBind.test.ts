@@ -1,13 +1,3 @@
-/**
- * The folder's repository added by the setup program itself: `bind` named to
- * run at once wherever the next thing is a trip to GitHub or the repository
- * both apps are granted, reading the checklist again while GitHub is not yet
- * done or a look went unanswered and binding once it is, with the write the
- * console's Add makes, then saying both apps reach it in the project; and one
- * tell saying what each app is for and naming both with where each is given
- * it and whether it already is.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -52,14 +42,12 @@ const confirmed = `tell: Both apps can reach ${repository}. It is connected to w
 const elsewhere =
   "elsewhere already has chuggy's apps installed, so I can see its repositories. Another workspace can only where one of its admins owns elsewhere on GitHub. ";
 
-/** An app's line in the tell: whether it is granted the folder's repository, with its page where it is. */
 function granted(page: string, is: boolean): string {
   return is
     ? `${page}, already granted ${repository}`
     : `installed, not let into ${repository} yet`;
 }
 
-/** The tell of the folder's repository, both apps' lines in the roster's order, and how it ends. */
 function reachTell(
   portal: string,
   worker: string,
@@ -68,18 +56,15 @@ function reachTell(
 ): string {
   return `tell: ${chose} ${installed}${explained} 1. Portal: ${portal} 2. Worker: ${worker}. ${end}`;
 }
-/** The rule and command a checklist ends on beside its tell of GitHub. */
 const tripped = [
   `${runNow}, and tell them what the tell: line says${runNowRest}`,
   runBind,
 ];
 
-/** The settings page of `app`'s installation on the account that owns the folder's repository. */
 function settings(app: "portal" | "worker"): string {
   return setupSiteSettingsUrl(setupSiteClaim(setupSiteAccount, app));
 }
 
-/** A site with both apps on the account that owns the folder's repository and nothing added, each app granted what `granted` says. */
 function connected(granted: { portal: boolean; worker: boolean }): SetupSite {
   const site = setupSiteAt("Apps");
   for (const app of ["portal", "worker"] as const)
@@ -229,7 +214,6 @@ const unconfirmed = [
   "found: the site did not say which workspaces are yours (Unreachable)",
 ];
 
-/** Has every request to `path` answered `how` until one look's read of it has used up its tries, and counts what is sent there. */
 function failingOnce(
   machine: SetupMachine,
   path: string,
@@ -431,7 +415,6 @@ test("where one app is granted the folder's repository, the tell names both apps
   ]);
 });
 
-/** A site where `elsewhere` holds both apps and the account that owns the folder's repository holds those `held` names. */
 function owning(held: readonly ("portal" | "worker")[]): SetupSite {
   const site = connected({ portal: true, worker: true });
   site.installations.set(setupSiteWorkspace, [
@@ -442,7 +425,6 @@ function owning(held: readonly ("portal" | "worker")[]): SetupSite {
   return site;
 }
 
-/** What the setup landing comes to once the console's install of `app` on the owner's account is claimed. */
 function claimed(machine: SetupMachine, app: "portal" | "worker"): void {
   machine.world.installations
     .get(setupSiteWorkspace)

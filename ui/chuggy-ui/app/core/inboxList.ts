@@ -1,25 +1,3 @@
-/**
- * The inbox as this console holds it: one read under one key, the rows its
- * pages make, which frames read it again, and what the shell's badge counts.
- *
- * The server answers the inbox whole — every ticket in a phase of
- * `inboxPhases` or with an open action, one entry each — so the console joins
- * nothing. The phases are the
- * contract's, and the project table's "Needs you" section is held to them, so
- * the two screens cannot disagree about whether a ticket needs a human.
- *
- * A FRAME NEVER WRITES AN ENTRY, IT ONLY SAYS WHEN TO READ AGAIN. A
- * `NativeAction` frame may move any ticket into or out of the inbox, so it
- * rereads it; a `Ticket` frame does where the inbox holds
- * that ticket or its phase is one the inbox holds, and is nothing to the inbox
- * otherwise.
- *
- * A REREAD IS NOT A FIRST READ: it gathers as many pages as the rows it
- * replaces had, so a reader's "more" is not taken away on a frame, and one that
- * fails answers the failure, which leaves the rows it would have replaced on
- * screen.
- */
-
 import {
   inboxPhases,
   nativeHttpPageItemsMax,
@@ -48,18 +26,14 @@ import { projectTicketExecutionLater } from "./projectTicketPages.ts";
 
 export const inboxListName = "inbox";
 
-/** How many pages one read gathers at the most, and how many entries the rows hold at once. */
 export const inboxPagesMax = 20;
 export const inboxEntriesMax = 500;
 
 export interface InboxRows {
   readonly entries: readonly InboxEntryResponse[];
-  /** Every ticket the inbox holds, as the last page answered it. */
   readonly count: number;
-  /** Undefined before the first page and once the last has answered. */
   readonly nextCursor: string | undefined;
   readonly pagesRead: number;
-  /** Why the page a reader asked for after the first could not be read. */
   readonly failure: ApiFailure | undefined;
 }
 
@@ -71,7 +45,6 @@ export const inboxRowsEmpty: InboxRows = {
   failure: undefined,
 };
 
-/** Newest activity first, at the most a page holds, from where the last page stopped. */
 export function inboxPage(cursor: string | undefined): InboxPage {
   return {
     limit: nativeHttpPageItemsMax,
@@ -79,7 +52,6 @@ export function inboxPage(cursor: string | undefined): InboxPage {
   };
 }
 
-/** A page's entries after the rows', a ticket already held kept where it is. */
 export function inboxRowsAppend(
   previous: InboxRows,
   page: InboxResponse,
@@ -113,7 +85,6 @@ type InboxPageRead = (
   cursor: string | undefined,
 ) => Promise<ApiResult<InboxResponse>>;
 
-/** The pages a read gathers: one on a first read, and on a reread as many as the rows it replaces had. */
 export async function inboxRowsRead(
   previous: InboxRows | undefined,
   readPage: InboxPageRead,
@@ -129,7 +100,6 @@ export async function inboxRowsRead(
   return { outcome: "Ok", value: rows };
 }
 
-/** What a reader's "more" does to the rows: the page appended, or why it could not be read. */
 export function inboxRowsAfterPage(
   previous: InboxRows,
   answered: ApiResult<InboxResponse>,
@@ -139,7 +109,6 @@ export function inboxRowsAfterPage(
     : { ...previous, failure: answered };
 }
 
-/** Whether a `Ticket` frame is about a ticket the rows hold, or one whose phase the inbox holds. */
 export function inboxRowsRereads(
   previous: InboxRows | undefined,
   change: ProjectListChange,
@@ -153,7 +122,6 @@ export function inboxRowsRereads(
   return read.success && inboxPhases.includes(read.data.phase);
 }
 
-/** An `Execution` frame taken as its ticket's latest where the rows hold that ticket and it is later than the one held. */
 export function inboxRowsExecutionFold(
   previous: InboxRows | undefined,
   representation: unknown,
@@ -180,7 +148,6 @@ export function inboxRowsExecutionFold(
   };
 }
 
-/** The inbox's one key under the partition, with every frame that reaches it. */
 export function inboxList(
   partition: PartitionIdentity,
 ): ProjectList<InboxRows> {
@@ -198,14 +165,12 @@ export function inboxList(
   );
 }
 
-/** The entry's ticket where its phase is what holds it here, which is what its phase's own answers are offered for. */
 export function inboxEntryPhased(
   entry: InboxEntryResponse,
 ): ProjectTicket | undefined {
   return inboxPhases.includes(entry.ticket.phase) ? entry.ticket : undefined;
 }
 
-/** Nothing where the inbox is empty, so an empty badge is not drawn as a zero. */
 export function inboxCountLabel(
   rows: InboxRows | undefined,
 ): string | undefined {

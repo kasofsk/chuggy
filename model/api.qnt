@@ -1,10 +1,3 @@
-/// The generated TypeScript API boundary.
-///
-/// `scripts/generate-model-api.ts` compiles this module with the repository's
-/// pinned Quint and emits every `Api*` alias below without the `Api` prefix.
-/// Adding a public model type is therefore an explicit reviewable act. The
-/// generator fails closed when an alias reaches a Quint construct it cannot
-/// represent faithfully in TypeScript and Zod.
 module chuggy_api {
   import task_contract.* from "../node_modules/@kasofsk/chug-ticket-domain/model/task-contract/task"
   import evaluation_protocol.* from "../node_modules/@kasofsk/chug-ticket-domain/model/ticket-domain/evaluation/evaluation"
@@ -53,9 +46,6 @@ module chuggy_api {
   type ApiTicketLedger = TicketLedger
   type ApiInstallationId = InstallationId
   type ApiTicketRef = TicketRef
-  // `TicketGraph` is exposed only to model-facing tooling. Product code
-  // should use projections; its map codec is retained so the generator's
-  // mapping remains explicit and tested.
   type ApiTicketGraph = TicketGraph
   type ApiFinalizationOperation = FinalizationOperation
   type ApiTaskTerminalFact = TaskTerminalFact
@@ -85,9 +75,6 @@ module chuggy_api {
 
   type ApiEntry = Entry
 
-  // Quint's JSON compiler expects a runnable module. These private no-op
-  // actions make the API module compilable without becoming part of the
-  // exported type boundary above.
   var apiClock: int
   action apiInit = all { apiClock' = 0 }
   action apiStep = all { apiClock' = apiClock }

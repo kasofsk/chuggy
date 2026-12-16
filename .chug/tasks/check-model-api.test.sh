@@ -12,8 +12,6 @@ RC=$?
 set -e
 check "generated API is current" 0 "$RC" "generated API is current"
 
-# BOTH ARTIFACTS ARE CHECKED, so drift in either is a finding. A gate that read
-# one of them would report current while the other was stale.
 printf 'stale\n' >"$WORK/model-api.ts"
 printf 'stale\n' >"$WORK/modelTypes.ts"
 set +e
@@ -23,7 +21,6 @@ RC=$?
 set -e
 check "drift is a finding" 1 "$RC" "is stale"
 
-# Drift in the types artifact alone is still drift.
 set +e
 (cd "$ROOT" && node ./scripts/generate-model-api.ts \
 	--out-schemas="$WORK/model-api.ts" --out-types="$WORK/modelTypes.ts") >"$OUT" 2>&1
@@ -34,7 +31,6 @@ RC=$?
 set -e
 check "drift in the types artifact alone is a finding" 1 "$RC" "modelTypes.ts is stale"
 
-# An argument that moved is a could-not-run, never an answer about some other file.
 set +e
 (cd "$ROOT" && node ./scripts/generate-model-api.ts --check --out="$WORK/model-api.ts") >"$OUT" 2>&1
 RC=$?

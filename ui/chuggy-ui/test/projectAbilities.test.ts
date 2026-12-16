@@ -1,8 +1,3 @@
-/**
- * What the abilities read decides: a door is refused only where the read said
- * no, and a read behind a door is held until the abilities read has settled.
- */
-
 import { expect, test } from "vitest";
 
 import {

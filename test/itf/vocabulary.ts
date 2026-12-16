@@ -1,19 +1,3 @@
-/**
- * The seam between a Quint trace and this machine's values.
- *
- * ITF and the model's own wire format say the same things differently: ITF
- * wraps integers, marks sets and maps by kind, and writes every sum as a
- * tagged variant, while the generated codec takes arrays and a `type` field.
- * So decoding is a SHAPE CONVERSION followed by the generated decoder — which
- * means no vocabulary is restated here. A constructor added to the model
- * reaches this file without an edit, and cannot reach it in a shape the model
- * does not have.
- *
- * Encoding back to ITF stays explicit, and that is not an oversight: a value
- * alone cannot say which model type it is, so the direction that needs the
- * type has the type written down.
- */
-
 import {
   decodeTicketGraph as decodeTicketGraphValue,
   decodeLastDecision as decodeLastDecisionValue,
@@ -55,11 +39,6 @@ import { asTicketId, type TicketId } from "../../src/domain/ids.ts";
 import type { Ledgers } from "../../src/domain/ledger.ts";
 import { describe, encodeValue, type ItfValue } from "./decode.ts";
 
-/**
- * ITF as the generated codec wants it. A nullary variant becomes its bare tag,
- * because that is how the generator emits one; anything else keeps its payload
- * under `type` and `value`.
- */
 export function itfToWire(value: ItfValue): unknown {
   if (typeof value === "bigint") return Number(value);
   if (typeof value === "string" || typeof value === "boolean") return value;
@@ -94,17 +73,14 @@ export function itfToWire(value: ItfValue): unknown {
   }
 }
 
-/** One state's ticket map, read through the model's own decoder. */
 export function decodeTicketGraph(value: ItfValue): TicketGraph {
   return decodeTicketGraphValue({ tickets: itfToWire(value) });
 }
 
-/** The last decision a state records, read through the model's own decoder. */
 export function decodeLastDecision(value: ItfValue): LastDecision {
   return decodeLastDecisionValue(itfToWire(value));
 }
 
-/** A step's decided event and obligations, or none for a step that decided nothing; a refusal is passed over undecoded, so one under a retired code reads too. */
 export function decodeDecidedStep(
   value: ItfValue,
 ): Extract<LastDecision, { readonly type: "Decided" }>["value"] | undefined {
@@ -121,12 +97,10 @@ export function decodeDecidedStep(
     : undefined;
 }
 
-/** A drawn ticket id, branded at the boundary it enters through. */
 export function decodeTicketId(value: ItfValue): TicketId {
   return asTicketId(Number(itfToWire(value)));
 }
 
-/** A drawn value of any model sum or record, read through its own decoder. */
 export function decodeWith<Value>(
   decoder: (raw: unknown) => Value,
   value: ItfValue,
@@ -134,23 +108,16 @@ export function decodeWith<Value>(
   return decoder(itfToWire(value));
 }
 
-/** A plain integer, as ITF writes one. */
 export function encodeInt(value: number): ItfValue {
   return BigInt(value);
 }
 
-/**
- * A draw as ITF records one: present under Some, absent under None. It answers
- * the serialized shape rather than the decoded one, because an option only
- * exists in a document being written.
- */
 export function encodeOption(drawn: ItfValue | undefined): unknown {
   return drawn === undefined
     ? { tag: "None", value: { "#tup": [] } }
     : { tag: "Some", value: encodeValue(drawn) };
 }
 
-/** A model sum with its payload written by the caller, for a draw ITF carries alone. */
 export function encodeSumValue<Payload>(
   value: string | { readonly type: string; readonly value: Payload },
   payload: (inner: Payload) => ItfValue,
@@ -159,24 +126,20 @@ export function encodeSumValue<Payload>(
   return encodeVariant(value.type, payload(value.value));
 }
 
-/** A nullary variant, which is how ITF writes a sum arm carrying nothing. */
 function encodeNullary(tag: string): ItfValue {
   return { kind: "variant", tag, value: { kind: "tuple", elements: [] } };
 }
 
-/** A variant carrying a payload. */
 function encodeVariant(tag: string, value: ItfValue): ItfValue {
   return { kind: "variant", tag, value };
 }
 
-/** A record, in the field order ITF wrote it. */
 function encodeRecord(
   fields: readonly (readonly [string, ItfValue])[],
 ): ItfValue {
   return { kind: "record", fields: new Map(fields) };
 }
 
-/** A dependency set, ascending, which is the order a set has no opinion about. */
 export function encodeDependencies(
   dependencies: ReadonlySet<number>,
 ): ItfValue {
@@ -227,7 +190,6 @@ function encodeValidatedTaskResult(result: ValidatedTaskResult): ItfValue {
   ]);
 }
 
-/** The whole released record, in the order the model declares its fields. */
 export function encodeReleasedTicket(definition: ReleasedTicket): ItfValue {
   return encodeRecord([
     ["id", encodeInt(definition.id)],
@@ -247,7 +209,6 @@ export function encodeReleasedTicket(definition: ReleasedTicket): ItfValue {
   ]);
 }
 
-/** What a task came back with, whichever arm it is. */
 export function encodeTaskTerminalReport(report: TaskTerminalReport): ItfValue {
   switch (report.type) {
     case "WorkResultReport":
@@ -286,12 +247,10 @@ export function encodeTaskTerminalReport(report: TaskTerminalReport): ItfValue {
   }
 }
 
-/** A finalizer's result: its arm, and the evidence it carries. */
 export function encodeFinalizationResult(result: FinalizationResult): ItfValue {
   return encodeVariant(result.type, encodeInt(result.value));
 }
 
-/** A command, whichever arm it is. */
 export function encodeTicketCommand(command: TicketCommand): ItfValue {
   switch (command.type) {
     case "CreateTicket":
@@ -343,7 +302,6 @@ export function encodeTicketCommand(command: TicketCommand): ItfValue {
   }
 }
 
-/** A refusal, whichever arm it is, with its payload. */
 export function encodeTicketRefusal(refusal: TicketRefusal): ItfValue {
   switch (refusal.type) {
     case "TicketAlreadyExists":
@@ -402,7 +360,6 @@ export function encodeTicketRefusal(refusal: TicketRefusal): ItfValue {
   }
 }
 
-/** One evaluator's standing in a run, whichever arm it is. */
 function encodeEvaluatorStatus(status: EvaluatorStatus): ItfValue {
   if (status === "Awaiting") return encodeNullary("Awaiting");
   if (status.type === "Produced")
@@ -413,7 +370,6 @@ function encodeEvaluatorStatus(status: EvaluatorStatus): ItfValue {
   return encodeVariant(status.type, encodeInt(status.value));
 }
 
-/** One run of one stage; its evaluator map ascends by key, as ITF writes one. */
 function encodeStageRun(run: StageRun): ItfValue {
   return encodeRecord([
     ["stageIndex", encodeInt(run.stageIndex)],
@@ -458,7 +414,6 @@ function encodeEvaluationState(state: EvaluationState): ItfValue {
   }
 }
 
-/** One judgement of one work cycle, as the ticket keeps it. */
 function encodeEvaluationInstance(instance: EvaluationInstance): ItfValue {
   return encodeRecord([
     ["workCycle", encodeInt(instance.workCycle)],
@@ -478,7 +433,6 @@ function encodeEvaluationInstance(instance: EvaluationInstance): ItfValue {
   ]);
 }
 
-/** The contract's identity, whichever arm it is, with its own record inside. */
 export function encodeTaskIdentity(identity: TaskIdentity): ItfValue {
   switch (identity.type) {
     case "WorkTask":
@@ -606,7 +560,6 @@ function encodeTicket(ticket: Ticket): ItfValue {
   ]);
 }
 
-/** Every ticket's ledger, read through the model's own decoder. */
 export function decodeLedgers(value: ItfValue): Ledgers {
   const wire = itfToWire(value);
   if (!Array.isArray(wire))
@@ -620,7 +573,6 @@ export function decodeLedgers(value: ItfValue): Ledgers {
   );
 }
 
-/** Every ticket's ledger, written back as ITF holds the map. */
 export function encodeLedgers(ledgers: Ledgers): ItfValue {
   return {
     kind: "map",
@@ -645,7 +597,6 @@ export function encodeLedgers(ledgers: Ledgers): ItfValue {
   };
 }
 
-/** The ticket map, written back as ITF holds one. */
 export function encodeTicketGraph(graph: TicketGraph): ItfValue {
   return {
     kind: "map",
@@ -692,7 +643,6 @@ function encodeFinalizationFact(fact: FinalizationFact): ItfValue {
   ]);
 }
 
-/** What happened, whichever arm it is. */
 export function encodeTicketEvent(event: TicketEvent): ItfValue {
   switch (event.type) {
     case "TicketCreated":
@@ -774,7 +724,6 @@ function encodeFinalizationOperation(
   ]);
 }
 
-/** What a decision owes the world, whichever of the three arms it is. */
 export function encodeObligation(obligation: Obligation): ItfValue {
   switch (obligation.type) {
     case "ExecuteTask":
@@ -808,7 +757,6 @@ export function encodeObligation(obligation: Obligation): ItfValue {
   }
 }
 
-/** The last decision, written back as ITF holds one. */
 export function encodeLastDecision(last: LastDecision): ItfValue {
   if (last === "NoDecision") return encodeNullary("NoDecision");
   if (last.type === "Refused")

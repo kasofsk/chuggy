@@ -1,12 +1,3 @@
-/**
- * That every line `codeSentences.ts` and `ticketCreationRun.ts` hand a screen
- * is short in each of its parts, in words a reader needs no glossary for.
- *
- * Each switch is driven across its whole roster with realistic values, and the
- * samples are keyed by code, so a member the wire gains does not compile here
- * until it has a sample, and one written over the limit fails.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -52,12 +43,10 @@ import type { Copy } from "../app/core/copy.ts";
 
 const lineLengthMax = 60;
 
-/** A line's words, or nothing where there is no line. */
 function textOf(copy: Copy | undefined): string | undefined {
   return copy === undefined ? undefined : copyTextEn(copy);
 }
 
-/** Words only someone who has read this repository would use. */
 const internalWords =
   /\b(?:actors?|mailbox(?:es)?|journal(?:ed|s)?|boundar(?:y|ies)|projections?|budgets?|attempt refs?|generations?|evaluators?)\b/iu;
 

@@ -1,22 +1,3 @@
-/**
- * An authority held in memory for the access plane's suites: its tuples, the
- * permits a case gives, a listing that pages, and a writer.
- *
- * A LISTING MATCHES WHAT THE SERVER'S QUERY DOES. A subject set keeps its
- * relation, empty for a link, a tenant's projects are the links naming it, a
- * relation across a namespace is that relation's tuples alone, and a principal
- * across one is the tuples naming that principal as itself, so a case over
- * this reader proves what one over the adapter would.
- *
- * ONLY ADMINISTERING FOLLOWS THE TUPLES, as the model does: a tenant's `admins`
- * administer it, and a project's `admins`, or its tenant's through the `tenant`
- * link, administer the project. Every other kind is answered from a table a
- * case fills, and what the tuples saying who may grant mean is the real
- * server's to show, which `.chug/tasks/check-keto.sh` asks. Every kind asked is
- * recorded beside the object it was asked of, in order, so the same kind on
- * two projects is told from one kind asked twice.
- */
-
 import {
   accessAbilities,
   type AccessAbilities,
@@ -80,28 +61,20 @@ import {
 
 export const accessFixtureIssuer = "https://issuer.invalid";
 
-/** One stored tuple, in the shape a listing answers it. */
 interface AccessStored extends AccessTuple {
   readonly namespace: string;
 }
 
-/** What the authority holds and how it has been asked, which a case reads and may make unreachable. */
 export interface AccessMemoryState {
   readonly tuples: AccessStored[];
-  /** Every grant written or removed, in order. */
   readonly changes: (readonly ["write" | "remove", ProjectGrant])[];
-  /** Every list written as one request, in order. */
   readonly batches: (readonly ProjectGrant[])[];
   unavailable: boolean;
-  /** How many pages the reader has answered. */
   pages: number;
-  /** Every kind given a principal on an object, as `accessHeldKey` names it. */
   readonly held: Set<string>;
-  /** Every kind asked and the object it was asked of, in order. */
   readonly asked: (readonly [kind: string, object: string])[];
 }
 
-/** One kind on the object it is asked of. */
 export type AccessMemoryKind =
   | { readonly on: "Site"; readonly kind: SiteAccessKind }
   | {
@@ -115,7 +88,6 @@ export type AccessMemoryKind =
       readonly kind: ProjectAccessKind;
     };
 
-/** The object one kind is asked of, as the authority addresses it. */
 function accessKindObject(kind: AccessMemoryKind): string {
   if (kind.on === "Site") return projectAccessSiteObject;
   return kind.on === "Tenant"
@@ -138,7 +110,6 @@ export interface AccessMemory extends AccessMemoryState {
   readonly grants: ProjectGrantWriter;
 }
 
-/** One grant as the listing answers it. */
 export function accessStored(grant: ProjectGrant): AccessStored {
   return {
     namespace: grant.namespace,
@@ -196,7 +167,6 @@ function accessReachable(memory: AccessMemoryState): void {
     throw new ProjectAccessUnavailable("the authority is not there");
 }
 
-/** Whether `principal` holds `relation` on one object. */
 function accessHolds(
   memory: AccessMemoryState,
   namespace: string,
@@ -247,7 +217,6 @@ function accessProjectAdmin(
   );
 }
 
-/** Records `kind` asked, and answers whether `held` or the table gives it. */
 function accessAnswered(
   memory: AccessMemoryState,
   principal: Principal,
@@ -281,7 +250,6 @@ function accessMemoryAccess(memory: AccessMemoryState): ProjectAccess {
   };
 }
 
-/** Gives `principal` each kind, on the object each names. */
 export function accessGiven(
   memory: AccessMemoryState,
   principal: Principal,
@@ -298,7 +266,6 @@ const accessProjectAuthorityKinds: readonly ProjectAccessKind[] = [
   "ManageProjectAuthorities",
 ];
 
-/** What the defaults give a project's administrator there. */
 export function accessGivenProjectAdministrator(
   memory: AccessMemoryState,
   principal: Principal,
@@ -315,7 +282,6 @@ export function accessGivenProjectAdministrator(
   );
 }
 
-/** What the defaults give a tenant's administrator, on the tenant and on each of `projects`. */
 export function accessGivenTenantAdministrator(
   memory: AccessMemoryState,
   principal: Principal,
@@ -394,7 +360,6 @@ function accessMemoryGrants(memory: AccessMemoryState): ProjectGrantWriter {
   };
 }
 
-/** An authority holding nothing, whose listing answers `pageTuples` a page. */
 export function accessMemory(pageTuples = 2): AccessMemory {
   const state: AccessMemoryState = {
     tuples: [],
@@ -412,7 +377,6 @@ export function accessMemory(pageTuples = 2): AccessMemory {
   });
 }
 
-/** The plane over `memory`, deriving subjects under the fixture's issuer. */
 export function accessMemoryPlane(
   memory: AccessMemory,
   bounds: AccessPlaneBounds = accessPlaneBoundsDefault,
@@ -429,7 +393,6 @@ export function accessMemoryPlane(
   );
 }
 
-/** What a caller may do, answered over `memory`. */
 export function accessMemoryAbilities(
   memory: AccessMemory,
   bounds: AccessPlaneBounds = accessPlaneBoundsDefault,
@@ -440,7 +403,6 @@ export function accessMemoryAbilities(
   );
 }
 
-/** The caller's own tenants, answered over `memory` or over `access` in its place. */
 export function accessMemoryCallerTenants(
   memory: AccessMemory,
   bounds: AccessPlaneBounds = accessPlaneBoundsDefault,
@@ -453,7 +415,6 @@ export function accessMemoryCallerTenants(
   );
 }
 
-/** A display name store held in memory, `asked` each question it was put. */
 export interface TenantNameMemory extends AccessTenantNameStore {
   readonly rows: Map<TenantId, string>;
   readonly asked: (readonly TenantId[])[];
@@ -487,7 +448,6 @@ export function tenantNameMemory(
   };
 }
 
-/** The principal a subject is under the fixture's issuer. */
 export function accessFixturePrincipal(subject: string): Principal {
   return oidcPrincipal(accessFixtureIssuer, subject);
 }
@@ -499,7 +459,6 @@ export function accessFixturePartition(
   return { tenant: asTenantId(tenant), project: asProjectId(project) };
 }
 
-/** Who holds each authority, answered over `memory`. */
 export function accessMemoryAuthorities(
   memory: AccessMemory,
   bounds: AccessPlaneBounds = accessPlaneBoundsDefault,
@@ -511,7 +470,6 @@ export function accessMemoryAuthorities(
   );
 }
 
-/** The site's tenants, listed over `memory`. */
 export function accessMemorySiteTenants(
   memory: AccessMemory,
   bounds: AccessPlaneBounds = accessPlaneBoundsDefault,
@@ -524,7 +482,6 @@ export function accessMemorySiteTenants(
   );
 }
 
-/** Adding and removing an authority's holders, over `memory`. */
 export function accessMemoryHolders(
   memory: AccessMemory,
   bounds: AccessPlaneBounds = accessPlaneBoundsDefault,
@@ -535,7 +492,6 @@ export function accessMemoryHolders(
   );
 }
 
-/** A project's `tenant` relation holding its tenant's administrators rather than the tenant itself, which is no link. */
 export function accessTenantAdministratorsNotLink(
   partition: Partition,
 ): ProjectGrant {

@@ -1,14 +1,3 @@
-/**
- * Keto answering with SpiceDB beside it as a shadow, over the Keto
- * `check-spicedb` starts and a SpiceDB token of each case's own: a grant Keto
- * alone holds is allowed and observed as a disagreement Keto allowed, a shadow
- * nothing listens at changes no answer, and grants written through the
- * composition leave both agreeing on every question.
- *
- * EVERY WAIT IS ON THE SINK'S OWN COUNT, since a shadow's answer is compared
- * after the caller already has the authority's.
- */
-
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -100,7 +89,6 @@ function shadowAccess(ports: AccessShadowPorts): ProjectAccess {
   return ports.reading.access;
 }
 
-/** Every kind at every level, as `principal` is allowed it by `access`, asked one at a time. */
 async function shadowGranted(
   access: ProjectAccess,
   principal: Principal,

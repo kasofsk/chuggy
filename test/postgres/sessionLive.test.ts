@@ -1,16 +1,3 @@
-/**
- * The live lane against a real server: what the plane's publisher sends is what
- * the API's listener hears, in the order it was sent.
- *
- * Each side runs as the role its process holds, so a privilege either lacked
- * would be a red here. What PostgreSQL does with a payload it will not carry,
- * and with one it is sent twice, is asked of the server rather than assumed.
- *
- * A post is carried for the turn its session holds claimed, so each case's
- * turn is one a real attempt claimed. Which posts are left out for the turn
- * they name is `threadTurnStop.test.ts`'s subject.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -81,10 +68,8 @@ after(async () => {
   await ownerPool.end();
 });
 
-/** The cases whose turn has been claimed, by their project. */
 const holds = new Set<string>();
 
-/** The one session a case posts as, and its one turn, which no other case's are. */
 function sessionOf(partition: Partition): SessionId {
   return asSessionId(`session-${partition.project}`);
 }
@@ -93,10 +78,6 @@ function turnOf(partition: Partition): SessionTurnId {
   return asSessionTurnId(`turn-${partition.project}`);
 }
 
-/**
- * Makes the case's turn the one its session holds claimed, once: the project
- * and the session are opened, the turn is enqueued, and an attempt claims it.
- */
 async function holding(partition: Partition): Promise<void> {
   if (holds.has(partition.project)) return;
   const session = sessionOf(partition);
@@ -125,7 +106,6 @@ async function holding(partition: Partition): Promise<void> {
   holds.add(partition.project);
 }
 
-/** A publisher over the plane's own role, and the running total it reported each time it reported one. */
 function publishing(): {
   readonly publisher: SessionLivePublishPort;
   readonly drops: number[];
@@ -137,7 +117,6 @@ function publishing(): {
   return { publisher, drops };
 }
 
-/** How long a case waits for something it has already sent. */
 const waitMsMax = 10_000;
 const askMs = 10;
 
@@ -154,19 +133,16 @@ interface Listened {
   readonly sources: ThreadLiveSource[];
   unread: number;
 
-  /** How many payloads the watcher was asked about, and whether it answers for the next. */
   arrived: number;
   reads: boolean;
 }
 
-/** Where the API's listener connects: as the API's role, under a name its backend can be found by. */
 function laneUrl(name: string): string {
   const url = postgresHarnessRoleUrl(apiRole);
   url.searchParams.set("application_name", name);
   return url.toString();
 }
 
-/** A lane that is listening, and everything it has told its watcher. */
 async function listening(
   name: string,
 ): Promise<{ readonly lane: ThreadLiveLane; readonly listened: Listened }> {
@@ -209,7 +185,6 @@ function textAt(offset: number, text: string): SessionLiveEvent {
   return { live: "Text", message: "message-1", index: 0, offset, text };
 }
 
-/** Publishes one post for the case's claimed turn, and waits until the lane has heard `heardTotal` events in all. */
 async function published(
   listened: Listened,
   partition: Partition,
@@ -358,28 +333,16 @@ test("a payload the watcher does not answer for is neither read nor counted as u
   }
 });
 
-/** A text of `chars` characters JSON writes as six bytes each. */
 function escaped(chars: number): string {
   return "\u0001".repeat(chars);
 }
 
-/** A text of `chars` characters JSON writes as themselves, three bytes each. */
 function wide(chars: number): string {
   return "€".repeat(chars);
 }
 
-/** An event's text at its weight. */
 const textHeaviest = "a".repeat(sessionLiveTextBytesMax - jsonTextBytes(""));
 
-/**
- * A publisher over the plane's own role that keeps every payload it handed
- * the boundary. What the contract admits at its heaviest names identities no
- * project of this database can have, so no turn of them is ever claimed, the
- * boundary carries none of it and each post it is handed is answered
- * `Unheld`: what the publisher weighed, left out and handed over is read
- * here, and what the channel carries is asked of the server with the same
- * payload.
- */
 function handing(): {
   readonly publisher: SessionLivePublishPort;
   readonly drops: number[];
@@ -400,7 +363,6 @@ function handing(): {
   return { publisher, drops, handed };
 }
 
-/** Sends one payload as the plane's role, as the boundary sends each it carries. */
 async function notified(payload: string): Promise<void> {
   await planePool.query("SELECT pg_notify('chuggy_session_live', $1)", [
     payload,
@@ -465,7 +427,6 @@ test("the heaviest event the contract admits is too heavy for the channel only w
   }
 });
 
-/** Every raw payload the channel delivers, as a connection of the test's own hears it. */
 async function overheard(): Promise<{
   readonly payloads: string[];
   readonly close: () => Promise<void>;

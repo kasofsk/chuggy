@@ -1,22 +1,3 @@
-/**
- * The agreement gate, held for the life of the store, so the standing read at
- * sign-in is read once however often what draws it is drawn again. What each
- * answer means is `core/agreementGate.ts`'s; what is here is only the order of
- * the requests a read and a press make.
- *
- * NOTHING HERE IS A CONSOLE QUERY. The standing is read when the session is
- * first signed in where the deployment asks, again by a press, again after a
- * send the plane refused as changed, and again when an answer refusing the
- * person for want of agreement is heard while the gate is passed, and never on
- * focus or on a renewal of the session. Both doors to the API tell this gate:
- * the store's own ports, joined by `consoleStoreJoined`, and the screens',
- * through `AgreementRequiredHeard`.
- *
- * The page takes the router's place, so the router mounts again once the gate
- * passes, and the cache reads again on that mount every read that failed. A
- * write the API refused is not sent again.
- */
-
 import { createSlice } from "@reduxjs/toolkit";
 import { createContext } from "react";
 import type {
@@ -64,14 +45,10 @@ type AgreementGateThunk<T> = ThunkAction<
   UnknownAction
 >;
 
-/** What tells the store's gate of an answer refusing for want of agreement,
- * for the ports the screens make; absent where no store is joined. */
 export const AgreementRequiredHeard = createContext<(() => void) | undefined>(
   undefined,
 );
 
-/** The standing read, the first once however often it is asked for, and a
- * retry once while it is unanswered. */
 export function agreementStandingRead(
   asked: AgreementRead,
 ): AgreementGateThunk<Promise<void>> {
@@ -84,8 +61,6 @@ export function agreementStandingRead(
   };
 }
 
-/** The gate as a signed-in root opens it: the first read where the deployment
- * asks, and a pass with no read where it does not. */
 export function agreementGateOpen(
   asked: boolean,
 ): AgreementGateThunk<Promise<void>> {
@@ -100,8 +75,6 @@ export function agreementGateOpen(
   };
 }
 
-/** An answer refusing for want of agreement, heard: the standing read again
- * once however many are heard while it is unanswered, under the router. */
 export function agreementRequiredHeard(): AgreementGateThunk<Promise<void>> {
   return async (dispatch, getState, extra) => {
     const passed = agreementHeard(getState().agreementGate);
@@ -112,8 +85,6 @@ export function agreementRequiredHeard(): AgreementGateThunk<Promise<void>> {
   };
 }
 
-/** The policies the page lists agreed to, once however often it is pressed
- * while the send is unanswered. */
 export function agreementSend(): AgreementGateThunk<Promise<void>> {
   return async (dispatch, getState, extra) => {
     const gate = getState().agreementGate;

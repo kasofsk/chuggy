@@ -1,27 +1,3 @@
-/**
- * Every step of every trace the ticket package ships, replayed through this
- * implementation's own `evolve` and `decide` under the package's invariants.
- *
- * The traces are the package's `ticket_tests.qnt` run, shipped beside the
- * model it runs (model/AGENTS.md), so they are the specification's output for
- * the part of it chuggy imports. They sit outside chuggy's machine: their
- * stage and evaluator keys are the package's fixtures and break this
- * instance's bounds by design, so only `graphInvariant` and `decisionValid`
- * apply, never chuggy's bundle.
- *
- * EVOLVE FIRST, THEN DECIDE WHERE THE COMMAND CAN BE REBUILT. A trace records
- * the graph either side of a step and the decision between them, never the
- * command. A simulation step names the action it took, and the action is a
- * fixed command over the prior graph; a scenario step's event names its
- * command, and an escalation names the policy that chose it. A refusal names
- * no command and the initial sentinel is no decision at all, so those steps
- * are replayed through `evolve` alone and counted.
- *
- * The rebuild follows the package's own conformance `replay.ts` at the pin,
- * restated here in chuggy's vocabulary rather than imported: the package's
- * TypeScript is not a dependency of this tree.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -80,13 +56,11 @@ const invalidate = alwaysPolicy({
   value: 1601,
 });
 
-/** The package's `noDecision`: what a trace's first state records. */
 const NO_DECISION: TicketDecision = {
   type: "TicketRefused",
   value: { type: "TicketNotFound", value: 0 },
 };
 
-/** ticket_tests.qnt's fixtures, which its simulation actions are built from. */
 const WORK: TaskDefinition = {
   workload: 1,
   inputs: 1,
@@ -126,7 +100,6 @@ function released(
   };
 }
 
-/** The obligation ticket `id`'s running work cycle owes, as the package's `reportWork*` actions read it. */
 function workObligation(prior: TicketGraph, id: number): TaskObligation {
   const ticket = prior.tickets.get(id);
   if (
@@ -139,7 +112,6 @@ function workObligation(prior: TicketGraph, id: number): TaskObligation {
   return workTaskObligation(ticket, ticket.workCyclesStarted);
 }
 
-/** The first evaluator ticket `id`'s running stage still owes. */
 function evaluatorObligation(prior: TicketGraph, id: number): TaskObligation {
   const state = prior.tickets.get(id)?.state;
   if (
@@ -223,7 +195,6 @@ function finalization(
   };
 }
 
-/** The update a simulation action submits over the graph it was taken at, or none for an action that is not one. */
 function simulatedUpdate(
   action: string,
   prior: TicketGraph,
@@ -250,7 +221,6 @@ function simulatedUpdate(
   }
 }
 
-/** The command a simulation action submits over the graph it was taken at. */
 function simulated(action: string, prior: TicketGraph): TicketCommand {
   const update = simulatedUpdate(action, prior);
   if (update !== undefined) return update;
@@ -307,7 +277,6 @@ function simulated(action: string, prior: TicketGraph): TicketCommand {
   }
 }
 
-/** The finalizer's report a finalization event records. */
 function finalizationReport(
   event: TicketEvent & {
     type:
@@ -329,7 +298,6 @@ function finalizationReport(
   };
 }
 
-/** The command a scenario's event names. */
 function commandOf(event: TicketEvent): TicketCommand {
   switch (event.type) {
     case "TicketCreated":
@@ -387,7 +355,6 @@ function commandOf(event: TicketEvent): TicketCommand {
   }
 }
 
-/** The policy a scenario's event names: an escalation or an invalidation is an edge rework is not. */
 function policyOf(event: TicketEvent): EvaluationFailurePolicy {
   if (event.type === "TicketEvaluationFailureInvalidated")
     return alwaysPolicy({
@@ -418,7 +385,6 @@ const files = readdirSync(TRACES)
   .filter((f) => f.endsWith(".itf.json"))
   .sort();
 
-/** What the whole corpus came to, which the last case holds. */
 const tally = { steps: 0, rebuilt: 0, evolveOnly: [] as string[] };
 
 test("the corpus is the one the package's index lists", () => {
@@ -493,10 +459,6 @@ for (const file of files) {
   });
 }
 
-/**
- * Pinned rather than floored: a rebuild that quietly gives up on a class of
- * step would otherwise pass as a smaller replay of the same corpus.
- */
 test("every step replays, and every step that names a command is decided", () => {
   assert.equal(tally.steps, tally.rebuilt + tally.evolveOnly.length);
   assert.equal(tally.rebuilt, 437);

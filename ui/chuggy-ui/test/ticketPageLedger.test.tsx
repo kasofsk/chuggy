@@ -49,20 +49,6 @@ vi.mock("@tanstack/react-router", async () =>
   (await import("./routerStubbed.tsx")).routerTicketLinked("21", () => atlas),
 );
 
-/**
- * The ticket page over the journal of ticket 21, in the two states the operator
- * read it in.
- *
- * The flat list this replaced put a stage-0 Pass from one cycle beside a
- * stage-0 Fail from another with nothing saying they judged different
- * artifacts, so what every case here asserts is the structure: which cycle a
- * row belongs to, which artifact it judged, what the machine charged for it and
- * which stages were never reached. The figures are asserted where the clock
- * cannot move them — a duration, a cost, a token count — and an instant is
- * asserted through the ISO it hovers, because the clock face is the reader's
- * own zone and a suite that pinned it would pin the machine it ran on.
- */
-
 beforeEach(() => {
   resizeObserverStubbed();
   viewportAtEm(viewportDeskEm);
@@ -103,15 +89,11 @@ interface Drawn {
   readonly container: HTMLElement;
 }
 
-/** The shell's own top-bar node, stood up here because the page portals its
- * `TicketTopBar` into whatever the shell hands it. */
 function TopBarTarget(): ReactNode {
   const hold = useShellSlotHolder("topBar");
   return <div ref={hold} />;
 }
 
-/** The shell slots `TicketPage` portals into: the top bar and, behind its
- * toggle, the details pane holding `TicketPageDetails`. */
 function ShellAroundPage(): ReactNode {
   return (
     <ShellSlots>
@@ -124,29 +106,21 @@ function ShellAroundPage(): ReactNode {
   );
 }
 
-/** What ticket 21 was released with, which its draft holds too unless a case
- * has revised the draft past it. */
 const released = {
   brief: { intent: "Give the console a footer", links: [] },
   configurationRevision: "r1",
 };
 
-/** What the page is served: the ticket's read, its runs and its draft. */
 interface Served {
   readonly shapes: readonly ExecutionShape[];
   readonly ticket: Record<string, unknown>;
   readonly cursor?: string;
   readonly withDraft?: boolean;
-  /** The program the ticket was released with, which its draft holds too;
-   * ticket 21's where a case names none. */
   readonly program?: TicketProgram;
-  /** The draft's versions where a case is about them: the current one, and
-   * the one the ticket's live revision was released from. */
   readonly versions?: {
     readonly authoringVersion: number;
     readonly releasedAuthoringVersion: number;
   };
-  /** What the draft holds where a case has it differ from what was released. */
   readonly draft?: {
     readonly brief?: { readonly intent: string; readonly links: [] };
     readonly configurationRevision?: string;
@@ -157,14 +131,12 @@ interface Served {
   };
 }
 
-/** Every route the last drawn page asked for, in order. */
 let routed: string[] = [];
 
 async function drawTicket(
   served: Served,
   options: {
     readonly shell?: boolean;
-    /** Whether the pages' column holds the details beside the page. */
     readonly beside?: boolean;
   } = {},
 ): Promise<Drawn> {
@@ -258,8 +230,6 @@ function rowItems(group: HTMLElement | undefined): readonly HTMLElement[] {
   ];
 }
 
-/** Every row an evaluated stage drew, picked out from the work row that
- * always draws first in its cycle. */
 function stageRows(group: HTMLElement | undefined): readonly HTMLElement[] {
   return rowItems(group).filter((row) =>
     row.querySelector(".ticket-runs-name")?.textContent?.startsWith("Stage"),
@@ -274,13 +244,10 @@ function outcomeOf(group: HTMLElement | undefined): string | undefined {
   return group?.querySelector(".ticket-runs-outcome")?.textContent;
 }
 
-/** The Overview's sidebar, which is where the page says what the ticket is
- * and what its runs have cost. */
 function sidebar(): HTMLElement {
   return screen.getByRole("complementary", { name: "Properties" });
 }
 
-/** The Usage tab, which is where the page says what the runs cost and took. */
 function usage(): HTMLElement {
   const tab = document.querySelector<HTMLElement>(".ticket-usage");
   if (tab === null) throw new Error("no Usage drawn");
@@ -398,10 +365,6 @@ test("the resume states what it re-runs", async () => {
   ).not.toBeNull();
 });
 
-/** The sidebar's Repository field: its value, and the address it keeps for
- * hover. */
-/** The Repository field's text, and what its tooltip spells out where it has
- * one, read by focusing it; no field carries a `title`. */
 async function repositoryCell(): Promise<{
   text: string;
   title: string | null;
@@ -529,8 +492,6 @@ test("every part of the page is drawn without being opened, in order", async () 
   const names = screen
     .getAllByRole("heading", { level: 2 })
     .map((heading) => heading.textContent ?? "");
-  /** The configuration is headed by its name, which for this ticket's
-   * unnumbered revision is the revision. */
   const order = ["Cycle 3", "Instructions", "r1", "By step"];
   const at = order.map((name) =>
     names.findIndex((held) => held.startsWith(name)),
@@ -574,8 +535,6 @@ test("the usage tab names the basis and breaks the spend down twice", async () =
   expect(screen.getByRole("rowheader", { name: "Work" })).toBeDefined();
 });
 
-/** The agent's own time on its API is not a run's time, so it is named apart
- * and never drawn as one. */
 test("API time is labelled apart from run time, and nothing is called wall", async () => {
   await drawTicket({
     shapes: ticket21Parked,
@@ -724,10 +683,8 @@ test("nothing the page draws is a colour of its own, in either theme", async () 
   }
 });
 
-/** §1.1 rule 7: nothing the console composes runs past the budget. */
 const copyBudgetChars = 60;
 
-/** A value the wire minted is not copy: a digest is as long as a digest is. */
 function isDrawnValue(node: Node): boolean {
   const parent = node.parentElement;
   return (
@@ -736,7 +693,6 @@ function isDrawnValue(node: Node): boolean {
   );
 }
 
-/** Every string the page composed that a reader would have to parse whole. */
 function drawnStringsOver(container: HTMLElement): readonly string[] {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   const over: string[] = [];
@@ -755,10 +711,6 @@ test("no string the page composes but the brief runs past the copy budget", asyn
   expect(drawnStringsOver(container)).toEqual([]);
 });
 
-/**
- * The rework wall's resume buys a fresh cycle, so the page must not still
- * offer it as a re-run of the evaluation.
- */
 test("a rework-wall resume says it reworks rather than re-evaluates, and is the header's one primary action", async () => {
   await drawTicket({ shapes: ticket21Parked, ticket: parkedTicket });
   expect(
@@ -770,11 +722,6 @@ test("a rework-wall resume says it reworks rather than re-evaluates, and is the 
   expect(screen.queryByText(/Re-runs evaluation from stage 1/u)).toBeNull();
 });
 
-/**
- * The three reads land independently, so the ticket's own answer must not wait
- * on the draft: a stamped point is the machine's, and "nothing to resume" is a
- * claim only a page that has read enough may make.
- */
 test("a resume the wire stamped is offered before the draft arrives", async () => {
   await drawTicket({
     shapes: ticket21Parked,
@@ -788,9 +735,6 @@ test("a resume the wire stamped is offered before the draft arrives", async () =
   expect(screen.queryByText(/only Revoke exits this wall/u)).toBeNull();
 });
 
-/**
- * Truncation is the executions read's own fact and does not wait on the draft.
- */
 test("a short page says the steps are over the runs read, draft or no draft", async () => {
   for (const withDraft of [true, false]) {
     await drawTicket({
@@ -806,8 +750,6 @@ test("a short page says the steps are over the runs read, draft or no draft", as
   }
 });
 
-/** A row reads its run to learn whether it has a conversation, so a cycle
- * the page draws closed reads its runs only once a reader opens it. */
 test("the Runs tab reads each run it lists once, for the line it says", async () => {
   await drawTicket({
     shapes: ticket21Parked,
@@ -821,8 +763,6 @@ test("the Runs tab reads each run it lists once, for the line it says", async ()
   );
 });
 
-/** A work run registered at ten, taken by a runner at twenty-three past and
- * ended at twenty-five past, beside one nothing has taken yet. */
 const waitedLong: readonly ExecutionShape[] = [
   {
     execution: "execution-waited",
@@ -844,7 +784,6 @@ const untakenRun: ExecutionShape = {
   registeredAt: "2026-11-07T10:30:00Z",
 };
 
-/** What a run-time cell draws: its run's time, and its wait where it has one. */
 function runTimeSaid(cell: Element | null | undefined): readonly unknown[] {
   return [
     cell?.querySelector(".ticket-run-time-main")?.textContent,
@@ -871,7 +810,6 @@ test("a run taken long after it registered draws its run time and its wait apart
   expect(sidebarField("Waited")?.textContent).toBe("23m");
 });
 
-/** A stage run of the same cycle, taken four minutes after it registered. */
 const evaluatedAfterWaiting: ExecutionShape = {
   execution: "execution-evaluated",
   task: 2,
@@ -882,7 +820,6 @@ const evaluatedAfterWaiting: ExecutionShape = {
   terminalAt: "2026-11-07T10:33:00Z",
 };
 
-/** A Usage row's Run time and Waited values. */
 function usageStepTimes(row: Element | null | undefined): readonly unknown[] {
   const cells = row?.querySelectorAll("td .tabular-value");
   return [cells?.[1]?.textContent, cells?.[2]?.textContent];
@@ -952,7 +889,6 @@ test("a run nothing has taken reads as waiting, its wait growing with now, and a
   });
 });
 
-/** A cancelled run has stopped, so it is not one of the runs still going. */
 test("a cancelled run is one of the runs counted", async () => {
   const cancelled: readonly ExecutionShape[] = ticket21Parked.map((shape) => {
     if (shape.task !== 2) return shape;
@@ -1010,8 +946,6 @@ test("the by-step table is work first, then the program's own order, and its tot
   ).toEqual(["Work", "Stage 1", "Stage 2", "Total"]);
 });
 
-/** A stage authored three evaluators wide, two of them on the page and both
- * relaunched, its cycle superseded by the work that ran after it. */
 const fanoutProgram: TicketProgram = [
   { key: 1, evaluators: [{ key: 1 }, { key: 2 }, { key: 3 }] },
 ];
@@ -1052,12 +986,6 @@ async function drawFanout(): Promise<Drawn> {
   });
 }
 
-/**
- * A stage's evaluators each draw their own row rather than one merged over
- * the whole fan-out, so one evaluator's price, wait and relaunch count never
- * bleed into another's, and the roster's own shortfall is said once, on the
- * last evaluator the page holds.
- */
 test("a sparse stage draws each evaluator as its own row, priced apart", async () => {
   const { container } = await drawFanout();
   const rows = stageRows(groups(container).at(-1));
@@ -1076,11 +1004,6 @@ test("a sparse stage draws each evaluator as its own row, priced apart", async (
   );
 });
 
-/**
- * The state no other fixture reaches: a stage row relaunched and short of its
- * fan-out at once, inside a cycle drawn as superseded, which is where the
- * joined fragments would run past the copy budget.
- */
 test("a relaunched, short stage row in a superseded cycle still fits the copy budget", async () => {
   const { container } = await drawFanout();
   const superseded = groups(container).at(-1);
@@ -1089,8 +1012,6 @@ test("a relaunched, short stage row in a superseded cycle still fits the copy bu
   expect(over).toEqual([]);
 });
 
-/** The served policy refuses `style-src` but `'self'`, so nothing the ticket
- * page draws — the canonical disclosure opened included — may append one. */
 test("nothing the ticket page draws is a runtime style element", async () => {
   await drawTicket({ shapes: ticket21Parked, ticket: parkedTicket });
   expect(document.querySelectorAll("style").length).toBe(0);
@@ -1107,9 +1028,6 @@ const pendingTicket = {
   revision: 2,
 };
 
-/** An update is the edit screen's to write, so the page offers the way there
- * and only where the ticket still admits one. The router is mocked, so the
- * link is found as the anchor it draws rather than by a role its href gives. */
 test("a Pending ticket offers the edit screen, and a parked one does not", async () => {
   await drawTicket({ shapes: [], ticket: pendingTicket });
   expect(await ticketHeaderMenuEntries()).toContain("Edit");
@@ -1118,8 +1036,6 @@ test("a Pending ticket offers the edit screen, and a parked one does not", async
   expect(await ticketHeaderMenuEntries()).not.toContain("Edit");
 });
 
-/** The banner over the steps, which is drawn only for a draft holding edits
- * no update has released. */
 function unreleased(): HTMLElement | null {
   return screen.queryByRole("region", { name: "Unreleased changes" });
 }
@@ -1152,9 +1068,6 @@ test("a draft at its release, or one not yet read, draws no banner", async () =>
   expect(unreleased()).toBeNull();
 });
 
-/** A Pending ticket's author may revise its draft without releasing it, and
- * the page is about what the ticket runs: the brief, its head and the
- * configuration it was released under are the ticket's, not the draft's. */
 test("a ticket whose draft is ahead draws the brief and configuration it was released with", async () => {
   await drawTicket({
     shapes: [],
@@ -1175,9 +1088,6 @@ test("a ticket whose draft is ahead draws the brief and configuration it was rel
   expect(unreleased()?.textContent).toContain("1 unreleased change");
 });
 
-/** A draft revised while its ticket was Pending and never released holds a
- * program the ticket does not run, so the ledger and the wall are drawn from
- * the program the ticket was released with. */
 test("a ticket whose draft's program is ahead draws the stages it ran", async () => {
   const { container } = await drawTicket({
     shapes: ticket21Parked,
@@ -1202,8 +1112,6 @@ test("a ticket whose draft's program is ahead draws the stages it ran", async ()
   ).toContain("Failed at Stage 1 in cycle 3");
 });
 
-/** Every run a finished ticket holds has ended, and the page says how each
- * one did rather than the machine's word for having ended. */
 test("a finished ticket's page never says Terminal", async () => {
   const { container } = await drawTicket({
     shapes: ticket21Parked,
@@ -1213,7 +1121,6 @@ test("a finished ticket's page never says Terminal", async () => {
   expect(container.textContent).not.toContain("Terminal");
 });
 
-/** What the sidebar says against one name. */
 function sidebarField(name: string): HTMLElement | null {
   const value = within(sidebar()).queryByText(name, {
     selector: "dt",

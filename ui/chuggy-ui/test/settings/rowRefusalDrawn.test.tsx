@@ -1,10 +1,3 @@
-/**
- * A refusal a settings list draws in the row it names is the list's while that
- * row is drawn, and the shell's toast once a reread has taken the row away
- * before the refusal landed, the reread the refusal itself starts as much as
- * any other: an invite link's revocation, and a permission's removal.
- */
-
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
@@ -38,7 +31,6 @@ afterEach(cleanup);
 
 const refusedSentence = "Refused · not yours to change";
 
-/** A write held until the case refuses it. */
 function heldRefusal<V>(named: string): {
   readonly write: ConsoleWrite<V, undefined>;
   readonly refuse: () => void;
@@ -61,7 +53,6 @@ function heldRefusal<V>(named: string): {
   };
 }
 
-/** The children over `client`, drawn again by the hand this answers. */
 function drawnOver(
   client: QueryClient,
   children: ReactNode,
@@ -117,7 +108,6 @@ function links(
   );
 }
 
-/** Revoke pressed and confirmed on the link `l-one`, its answer held. */
 async function revoking(
   client: QueryClient,
   revocation: ConsoleWrite<string, undefined>,
@@ -170,15 +160,11 @@ test("a revocation refused once a reread took its row away is the shell's toast"
 
 const linksKey = ["revoke-reread-links"];
 
-/** What the links read answers, once `answered` has. */
 interface LinksHeld {
   links: InviteLinkListed[];
   answered: Promise<void>;
 }
 
-/** The listing over a read of `held`, revoked by the real write, whose
- * revocation is refused `Absent` and ends `l-one`, holding the reread until
- * the hand this answers releases it. */
 function linksRead(client: QueryClient, held: LinksHeld): () => void {
   let release: () => void = () => undefined;
   function LinksRead(): ReactNode {
@@ -278,7 +264,6 @@ const readReady: PanelState<{ readonly truncated: boolean }> = {
   observedAtMs: 0,
 };
 
-/** The one holder's removal pressed, its answer held. */
 async function removing(
   client: QueryClient,
   write: ConsoleWrite<PermissionHolderPressed<"DeveloperGranters">, undefined>,

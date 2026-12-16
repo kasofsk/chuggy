@@ -1,8 +1,3 @@
-/**
- * The resolver over credential issuers: which names it asks them for, what it
- * answers for each name, and an outage of any issuer as an outage of all.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -42,7 +37,6 @@ function bundle(credential: string): WorkerHeldCredentialBundle {
   };
 }
 
-/** An issuer answering each name from `answers`, every other name not its own, recording what it was asked. */
 function issuer(
   answers: Readonly<Record<string, CredentialIssued>>,
   asked: string[] = [],
@@ -153,7 +147,6 @@ test("a resolver over no issuers names every listed and granted name not held", 
 const deploy = connectorCredentialOf("deploy");
 const other = { ...requester.partition, project: asProjectId("other") };
 
-/** A connector read holding `deploy` in `holder`'s project, recording each name it was asked. */
 function connectorRead(
   asked: string[] = [],
   holder: Partition = requester.partition,

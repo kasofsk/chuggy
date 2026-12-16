@@ -1,16 +1,3 @@
-/**
- * What a session's context window held across its turns, as the readings its
- * answers carried, and what the session was opened under.
- *
- * THE READ IS KEYED ON THE SESSION AND NOT ON A KIND, as the transcript's rows
- * are: a thread's routes resolve their session under their own permission and
- * pass it here, so one page shape answers every kind of thread.
- *
- * WHAT THE SESSION WAS OPENED UNDER CROSSES ONCE, on the first page. A prompt
- * may weigh as much as the page's readings, and it is the same text on every
- * page, so a reader paging on is not sent it again.
- */
-
 import {
   sessionContextPageTurnsMax,
   sessionTurnContextReadingsMax,
@@ -19,22 +6,17 @@ import type { SessionContextReading } from "../contract/responses.ts";
 import type { SessionId, SessionTurnId } from "./agentSession.ts";
 import type { Partition } from "./projectStore.ts";
 
-/** One turn's readings, in the order the turn took them. */
 export interface SessionContextTurn {
   readonly turn: SessionTurnId;
   readonly ordinal: number;
   readonly readings: readonly SessionContextReading[];
 }
 
-/** What a session was opened under, each absent where it holds none. */
 export interface SessionContextOpening {
-  /** The text the session appends to the agent runtime's own system prompt. */
   readonly systemPrompt?: string;
 }
 
-/** Where a session's readings and what it was opened under are read from. */
 export interface SessionContextRead {
-  /** The turns after `after` that carried readings, ascending, at most `limit` of them. */
   turns(input: {
     readonly partition: Partition;
     readonly session: SessionId;
@@ -48,12 +30,10 @@ export interface SessionContextRead {
 }
 
 export interface SessionContextQuery {
-  /** The ordinal of the last turn a reader was answered, zero for the first page. */
   readonly after: number;
   readonly limit: number;
 }
 
-/** One page of a session's readings, carrying what it was opened under on the first page alone. */
 export interface SessionContextPage extends SessionContextOpening {
   readonly turns: readonly SessionContextTurn[];
   readonly nextAfter?: number;
@@ -79,7 +59,6 @@ export function checkedSessionContextQuery(
   return query;
 }
 
-/** The page `query` asks of one session's readings, with its opening on the first. */
 export async function sessionContextPage(
   read: SessionContextRead,
   partition: Partition,

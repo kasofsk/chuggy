@@ -1,10 +1,3 @@
-/**
- * PostgreSQL side of a project's appearance: the project's own default theme,
- * read by the API and written through the door it is granted, and each
- * person's override for the project, through the doors handed the one
- * principal they serve.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -52,7 +45,6 @@ function projectAppearanceChosenOutcome(
   return known;
 }
 
-/** The API's read of one project's default theme and each person's override, and the doors it writes them through. */
 export function postgresProjectAppearance(pool: pg.Pool): ProjectThemeStore {
   return {
     projectTheme: async (partition) => {

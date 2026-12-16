@@ -1,14 +1,3 @@
-/**
- * One thread's turn, written out a moment at a time: a scripted live stream, a
- * scripted store and a scripted mailbox under the thread's own conversation,
- * with what a reader is shown read back after each.
- *
- * The three sources are moved one at a time, because that is what a reader
- * watches: the stream says what is being written, the store comes to hold it
- * a while later, and the mailbox settles last. A case that moved two at once
- * would not see what is drawn between them.
- */
-
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -37,8 +26,6 @@ function entry(uuid: string, type: string, message: unknown): StoreEntry {
 
 const asked = "where does 41 stand";
 
-/** The store as its session writes it: a batch per flush, each read from the
- * cursor it is asked at. */
 const earlier: readonly StoreEntry[] = [
   entry("uuid-a", "user", { content: "is 40 open" }),
   entry("uuid-b", "assistant", {
@@ -77,7 +64,6 @@ const secondMessage: readonly StoreEntry[] = [
   }),
 ];
 
-/** Holds every transcript read asked while it is held, until released. */
 interface Gate {
   held: boolean;
   readonly release: () => void;
@@ -85,7 +71,6 @@ interface Gate {
 
 interface Script {
   readonly server: StreamServer;
-  /** The store's batches, which a case adds to as the session flushes. */
   readonly batches: (readonly StoreEntry[])[];
   readonly draw: (thread: ThreadResponse) => void;
   readonly container: HTMLElement;
@@ -153,8 +138,6 @@ const before = threadTurn({
   result: "40 is open.",
 });
 
-/** The turn being answered, which carries what it came to only once the
- * mailbox has settled it. */
 function turnAt(state: ThreadTurnResponse["state"]): ThreadTurnResponse {
   if (state === "Answered")
     return threadTurn({ turn: "turn-2", ordinal: 2, input: asked });
@@ -208,8 +191,6 @@ function wrote(message: string, index: number, offset: number, text: string) {
   return live({ live: "Text", message, index, offset, text });
 }
 
-/** The parts of an answer in the order they are drawn: a text as its words,
- * and a line of the work as its words between brackets. */
 function partsDrawn(answer: Element): readonly string[] {
   return Array.from(
     answer.querySelectorAll(".run-report-bare, .conversation-work-line"),
@@ -220,9 +201,6 @@ function partsDrawn(answer: Element): readonly string[] {
   );
 }
 
-/** What a reader is shown of the turn being answered: the last text of its
- * answer and the last line of its work, every part of it in order, what moves,
- * and the word under it where one is shown. */
 function shown(container: HTMLElement): {
   readonly answer: string | undefined;
   readonly card: string | undefined;
@@ -252,8 +230,6 @@ function shown(container: HTMLElement): {
   };
 }
 
-/** Every text of the newest answer under a root, read each time anything
- * drawn under it changes. */
 function textsWatched(root: HTMLElement): {
   readonly seen: readonly (readonly string[])[];
   readonly stop: () => void;
@@ -285,8 +261,6 @@ function textsWatched(root: HTMLElement): {
   };
 }
 
-/** Every text once drawn is still drawn at each later reading, in its place,
- * beginning as it did and no shorter. */
 function onlyGrew(seen: readonly (readonly string[])[]): void {
   seen.forEach((now, at) => {
     const before = seen[at - 1] ?? [];
@@ -321,8 +295,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The turn up to its first message being written and stored: sent, thought
- * about, begun, and a tool called and answered. */
 async function firstMessageStored(script: Script): Promise<void> {
   script.draw(threadAt("Claimed", 1));
   script.server.pushLive(began("msg_a", 0, "Thinking"));
@@ -456,7 +428,6 @@ const plainSecond: readonly StoreEntry[] = [
   }),
 ];
 
-/** Says a text a few characters at a time, as a runner posts it. */
 function wroteByThrees(
   script: Script,
   message: string,
@@ -523,10 +494,6 @@ test("an answer heard a few characters at a time around a tool, then stored, set
   styleless();
 });
 
-/** What is held of an answer when a reader opens the thread part way through
- * it, and what is written after in one piece: long enough that the pace spends
- * on it all the time it gives a text, so a frame late by less than that lets
- * out only part of it. */
 const heldPart = "It is blo";
 const restPart = "cked by 40, which is still open and waiting on review.";
 
@@ -720,8 +687,6 @@ function liveOf(turn: string, event: unknown): string {
   return frame("live", undefined, { version: 1, turn, event });
 }
 
-/** A turn that failed part way through its text, then the next one sent and
- * taken while the page of the store holding its ask is still being read. */
 async function failedThenSentAgain(script: Script): Promise<void> {
   await settled();
   script.batches.push([entry("uuid-c", "user", { content: asked })]);
@@ -752,8 +717,6 @@ async function failedThenSentAgain(script: Script): Promise<void> {
   expect(script.server.liveSeen).toHaveLength(2);
 }
 
-/** The page of the store that was held is read, and nothing of the failed
- * turn's text has come back with it. */
 async function readWithoutTheFailedText(script: Script): Promise<void> {
   expect(script.container.textContent).not.toContain("Half an answ");
   script.gate.release();
@@ -889,7 +852,6 @@ const oneOpening: readonly StreamOpening[] = [
 
 const twoOpenings: readonly StreamOpening[] = [...oneOpening, ...oneOpening];
 
-/** The turn taken and its ask stored, with nothing written yet. */
 async function askStored(script: Script): Promise<void> {
   await settled();
   script.batches.push([entry("uuid-c", "user", { content: asked })]);
@@ -897,7 +859,6 @@ async function askStored(script: Script): Promise<void> {
   await settled();
 }
 
-/** Every answer on the page: its text, and the word under it. */
 function halves(
   container: HTMLElement,
 ): readonly (readonly [string | undefined, string | undefined])[] {
@@ -913,8 +874,6 @@ function halves(
   );
 }
 
-/** What the store comes to hold of a message that went by while the stream
- * was down: the thought heard before the cut, and a tool called and answered. */
 const missed: readonly StoreEntry[] = [
   entry("uuid-d", "assistant", {
     id: "msg_a",
@@ -933,7 +892,6 @@ const missed: readonly StoreEntry[] = [
   }),
 ];
 
-/** Every answer the newest exchange is drawn with from here on, in order. */
 function answersWatched(container: HTMLElement): {
   readonly seen: readonly string[];
   readonly stop: () => void;
@@ -1194,7 +1152,6 @@ test("the turn being answered keeps its own stored work when an older answered t
   expect(shown(script.container).drawn).toEqual(written);
 });
 
-/** The line under the newest answer: the box itself, its lead and its word. */
 function lineUnder(container: HTMLElement): readonly (Element | null)[] {
   const answers = container.querySelectorAll(".conversation-answer");
   const last = answers.item(answers.length - 1);
@@ -1205,8 +1162,6 @@ function lineUnder(container: HTMLElement): readonly (Element | null)[] {
   ];
 }
 
-/** What a reader is shown of a turn heard to end that the mailbox still says a
- * runner has. */
 const quiet = {
   writing: false,
   moving: [],
@@ -1216,8 +1171,6 @@ const quiet = {
 
 const lastWords = "It is blocked by 40.";
 
-/** The turn written to its last word and heard to end, the mailbox still
- * saying a runner has it. It answers with the line as it stood while written. */
 async function heardToEnd(
   script: Script,
 ): Promise<readonly (Element | null)[]> {
@@ -1361,8 +1314,6 @@ test("a reader who asked for less motion is shown the same line: nothing from th
 
 const hello = "hello";
 
-/** A turn its runner took and failed without running, which the mailbox says
- * only that its session reported. */
 const refused: ThreadTurnResponse = {
   turn: "turn-1",
   ordinal: 1,
@@ -1391,8 +1342,6 @@ function retried(state: ThreadTurnResponse["state"]): ThreadTurnResponse {
   };
 }
 
-/** Every answer on the page: its text, the word under it and the failure it
- * is drawn with. */
 function halvesNoticed(
   container: HTMLElement,
 ): readonly (readonly (string | undefined)[])[] {
@@ -1520,7 +1469,6 @@ test("a thread whose stream was replaced: the new turn's stored words, none of t
   });
 });
 
-/** Frames asked for and not yet painted, each run only when a case says. */
 function framesHeld(): {
   readonly paint: () => void;
   readonly pending: () => number;

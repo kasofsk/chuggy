@@ -1,11 +1,3 @@
-/**
- * The epic page's Graph tab: the members and the tickets outside the epic
- * they wait on, drawn beside the ticket selected, or the one line its read is
- * drawn as while it is not ready. The ticket selected is the address's, and
- * none where it names none. Where the page is narrow a drawn graph is headed
- * by the way to the same tickets as a list.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
@@ -17,7 +9,6 @@ import { EpicGraphView } from "./EpicGraphView.tsx";
 
 import "./epicGraph.css";
 
-/** The graph's own place, holding a line where the graph is not yet drawn. */
 function EpicGraphFrameSaying(props: {
   readonly children: ReactNode;
 }): ReactNode {
@@ -28,7 +19,6 @@ function EpicGraphFrameSaying(props: {
   );
 }
 
-/** The Tickets tab, which the sheet shows only where the page is narrow. */
 function EpicGraphAsList(): ReactNode {
   const held = useEpicPageHeld();
   const text = useCopyText();
@@ -45,7 +35,6 @@ function EpicGraphAsList(): ReactNode {
 }
 
 export function EpicGraphTab(props: {
-  /** The ticket the address selects, if it names one. */
   readonly ticket: number | undefined;
   readonly onTicket: (ticket: number | undefined) => void;
 }): ReactNode {

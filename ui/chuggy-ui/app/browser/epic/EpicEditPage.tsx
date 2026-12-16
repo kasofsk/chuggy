@@ -1,13 +1,3 @@
-/**
- * The epic's edit page, under the page's header with no tab current: its
- * title, which it needs, its summary counted against the most it may hold,
- * and its description as Markdown, each under its own label; which tickets it
- * holds changes on its Tickets tab.
- * Save sends at the revision the page read and returns to the Overview;
- * Cancel returns with nothing written. A reader who may not write epics is
- * sent to the Overview.
- */
-
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
 import type { ReactNode } from "react";
@@ -27,7 +17,6 @@ import { useEpicPageHeld } from "./EpicPageHeld.tsx";
 
 import "./epicEdit.css";
 
-/** A field's fault as its error, where it has one. */
 function epicEditError(
   text: CopyText,
   fault: Copy | undefined,

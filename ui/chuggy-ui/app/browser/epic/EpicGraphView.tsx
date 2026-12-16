@@ -1,26 +1,3 @@
-/**
- * An epic's graph in layers, beside the ticket selected on it: a bar with the
- * key and its counts, the toggle for the longest chain and the one for the
- * tickets outside the epic; then each layer `core/epicGraphLayers.ts` places
- * as a row, its number, its done count and a spine filled to the share done
- * beside its cards, which wrap; then the goal, where there is one, across the
- * foot; and the side panel, or on a phone a sheet while a ticket is selected
- * and nothing while none is. Where the page is narrow the drawing pans
- * sideways in its box.
- *
- * The ticket in focus, a preview over the selection, keeps everything up and
- * down its chain as it is and dims the rest, and its lines are drawn under
- * the cards; at rest the longest chain's are. A pointer previews a card once
- * it has rested on it a moment, and its preview ends a moment after it leaves,
- * so moving from one card onto the next passes through no rest. Only a card
- * whose drawing changes is written. Escape clears the selection, and
- * so does pressing the selected card again. Selecting a ticket turns the
- * longest chain off, and clearing it turns the chain back on.
- *
- * Nothing here carries a `style`, which the served policy refuses: a size is
- * the sheet's, and the spine's fill is an SVG's own geometry.
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -60,15 +37,11 @@ import { EpicGraphSide, EpicGraphSideSummary } from "./EpicGraphSide.tsx";
 
 import "./epicGraph.css";
 
-/** What every card on one graph is drawn against. */
 interface EpicGraphCardsHeld {
   readonly layered: EpicGraphLayered;
   readonly selected: number | undefined;
-  /** The ticket selected, or the one previewed over it. */
   readonly focus: number | undefined;
-  /** The tickets kept as they are, around the ticket in focus. */
   readonly kept: ReadonlySet<number> | undefined;
-  /** Each ticket's step on the longest chain, where that is drawn. */
   readonly steps: ReadonlyMap<number, number>;
   readonly kickersHidden: ReadonlySet<string>;
   readonly queues: LandingQueuesResponse | undefined;
@@ -105,7 +78,6 @@ function EpicGraphCardHeld(props: {
   );
 }
 
-/** The groups the key counts the members by. */
 const epicGraphKeyed: readonly {
   readonly standing: TicketStateStanding;
   readonly word: Copy;
@@ -130,9 +102,6 @@ const epicGraphKeyed: readonly {
   },
 ];
 
-/** The key with each group's count of members, Escalated only where a member
- * is; the toggle for the longest chain where there is one; and the toggle for
- * the tickets outside the epic where it holds any. */
 function EpicGraphBar(props: {
   readonly tickets: ReadonlyMap<number, EpicGraphTicket>;
   readonly chain: number;
@@ -203,7 +172,6 @@ function EpicGraphBar(props: {
   );
 }
 
-/** A layer's spine, filled from its top to the share of its cards Done. */
 function EpicGraphSpine(props: {
   readonly done: number;
   readonly count: number;
@@ -262,8 +230,6 @@ function EpicGraphLayer(props: {
   );
 }
 
-/** Whether the longest chain is drawn: as the reader last set it, until the
- * selection changes, which draws it exactly when nothing is selected. */
 function useEpicGraphChainShown(
   selected: number | undefined,
 ): readonly [boolean, (shown: boolean) => void] {
@@ -282,7 +248,6 @@ function useEpicGraphChainShown(
   ];
 }
 
-/** Escape clears the selection while there is one. */
 function useEpicGraphEscape(
   selected: number | undefined,
   onTicket: (ticket: number | undefined) => void,
@@ -300,13 +265,9 @@ function useEpicGraphEscape(
   }, [selected, onTicket]);
 }
 
-/** How long a pointer rests on a card before it is previewed, and how long
- * after it leaves the preview ends. */
 const epicGraphPreviewStartMs = 110;
 const epicGraphPreviewEndMs = 240;
 
-/** The ticket previewed: by the keyboard's focus at once, and by a pointer
- * after it has rested, a later pointing replacing one still waiting. */
 function useEpicGraphPreview(): readonly [
   number | undefined,
   EpicGraphPreviewed,
@@ -338,10 +299,6 @@ function useEpicGraphPreview(): readonly [
   return [preview, onPreview];
 }
 
-/** What the cards are drawn against: the ticket in focus, a preview over the
- * selection, and what it keeps; the chain's steps while the chain is drawn
- * and nothing is selected; and the kickers too common to show. Pressing the
- * selected card clears the selection. */
 function useEpicGraphCardsHeld(
   layered: EpicGraphLayered,
   selected: number | undefined,
@@ -385,8 +342,6 @@ function useEpicGraphCardsHeld(
   };
 }
 
-/** The layers, and the lines under their cards for the ticket in focus, or
- * for the longest chain while it is stepped, in the box the sheet pans. */
 function EpicGraphDrawing(props: {
   readonly layered: EpicGraphLayered;
   readonly held: EpicGraphCardsHeld;
@@ -420,7 +375,6 @@ function EpicGraphDrawing(props: {
   );
 }
 
-/** The graph in layers beside the ticket selected. */
 function EpicGraphViewLayered(props: {
   readonly held: EpicPageHeld;
   readonly graph: EpicGraphResponse;
@@ -485,7 +439,6 @@ function EpicGraphViewLayered(props: {
   );
 }
 
-/** The graph in layers beside the ticket selected. */
 export function EpicGraphView(props: {
   readonly held: EpicPageHeld;
   readonly graph: EpicGraphResponse;

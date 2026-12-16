@@ -1,15 +1,3 @@
-/**
- * The settings' frame over the routes the console registers for it: each
- * bare address the index of its sections where the frame is narrow and
- * replaced by its first page where it is wide, a section under a link back to
- * that index, a group a level and a headed list, with every link in the frame
- * it is drawn in, the page's own link the current one, the site's
- * group holding only the pages the reader's site abilities give them, and a
- * workspace's page reading the workspace its address names in either frame.
- * The frame outside a project hands a page the clipboard, as the shell does
- * inside one.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -92,11 +80,8 @@ vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
   },
 }));
 
-/** A phone's width, narrower than the settings' two columns. */
 const settingsPhoneEm = 22.5;
 
-/** The settings' frame as wide as `em`, which is what the element that fills
- * the width measures; jsdom lays out nothing, so every other measures none. */
 function settingsFrameAtEm(em: number): void {
   document.documentElement.style.fontSize = `${String(viewportEmPixels)}px`;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
@@ -115,8 +100,6 @@ function settingsFrameAtEm(em: number): void {
   );
 }
 
-/** The router restores a scroll position on every load, and jsdom scrolls
- * nothing. A case is at the desk unless it says otherwise. */
 beforeEach(() => {
   vi.stubGlobal("scrollTo", () => undefined);
   resizeObserverStubbed();
@@ -130,7 +113,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The shell's two slots under landmarks, so a case can say where a title landed. */
 function ShellSlotLandmarks(props: {
   readonly children: ReactNode;
 }): ReactNode {
@@ -161,7 +143,6 @@ function ProjectFrame(): ReactNode {
   );
 }
 
-/** The console's settings routes, hung as the console hangs them, at the last of the addresses given. */
 function settingsRouter(visited: readonly string[]) {
   const root = createRootRoute({ component: Outlet });
   const partition = createRoute({
@@ -178,7 +159,6 @@ function settingsRouter(visited: readonly string[]) {
   });
 }
 
-/** Every read is absent but the ones a case answers and the bar's own of the projects, which is what a reader with no standing is answered. */
 async function drawnSettings(
   address: string | readonly string[],
   answered: (request: SentRequest) => Response | undefined = () => undefined,
@@ -226,7 +206,6 @@ function navigation(): HTMLElement {
   return screen.getByRole("navigation", { name: "Settings" });
 }
 
-/** Each group the navigation draws, by its name, and where each of its links leads. */
 function groupsDrawn(): readonly (readonly [string, readonly string[]])[] {
   return within(navigation())
     .getAllByRole("group")
@@ -346,8 +325,6 @@ test("the project's group is headed by its display name, its links at its addres
   ]);
 });
 
-/** Each list the navigation draws, by the heading that names it, and each of
- * its rows as its link's name and the line that describes it. */
 function indexDrawn(): readonly (readonly [string, readonly string[]])[] {
   return within(navigation())
     .getAllByRole("list")
@@ -546,7 +523,6 @@ test.each([
   },
 );
 
-/** The site's group as one frame draws it, a link a page in the order given. */
 function siteGroup(
   frame: string,
   pages: readonly string[],
@@ -683,7 +659,6 @@ test("the site's page in a project offers the address's workspace, sends it, and
   expect(readsOf(drawn, siteAbilitiesPath)).toBeGreaterThan(before);
 });
 
-/** A links route that keeps none, and answers a link made with a made-up one. */
 function linksKept(request: SentRequest): Response {
   return request.method === "POST"
     ? answer(
@@ -693,7 +668,6 @@ function linksKept(request: SentRequest): Response {
     : answer({ links: [] });
 }
 
-/** A link made in the dialog an action opens, and its address copied. */
 async function linkCopied(opener: string): Promise<void> {
   await press(opener);
   await turned(() => {
@@ -731,8 +705,6 @@ test("a workspace link made on the site's Workspaces page outside a project is d
   await linkCopied("New workspace");
 });
 
-/** Inside the shell the settings' own nav names the page, so its title is
- * for a reader who does not see that and no row of the bar says it again. */
 test("a page's title is hidden where the shell is around it, and over its sections where it is not", () => {
   renderCopied(
     <ShellSlots>

@@ -1,15 +1,3 @@
-/**
- * The repository's own configuration, from the checkout the setup program is
- * run in: `configuration` writing a starting one, `check` judging what is
- * there as an import would, and `import` having the site import it.
- *
- * The site here imports what was pushed to the repository with the
- * contract's own judgment, so a tree `check` passes and the site takes is one
- * judgment met twice, and the whole flow is driven as the person's agent
- * drives it: from the checklist that names `configuration`, through filling
- * in and checking, to the checklist read after the import.
- */
-
 import { expect, test } from "vitest";
 
 import { repositoryConfigurationRoot } from "../../../src/contract/configurationDocument.ts";
@@ -38,14 +26,12 @@ const written = `${top}/${setupConfigurationPath}`;
 const flags = ["--workspace", "acme", "--project", "widgets"];
 const at = flags.join(" ");
 
-/** A machine signed in to a site whose repository is added and holds no configuration, the folder being the top of its checkout. */
 async function unconfigured(): Promise<SetupMachine> {
   const machine = await machineSignedIn(setupSiteAt("Added"));
   machine.top = top;
   return machine;
 }
 
-/** A machine signed in to nothing, the folder being the top of a checkout holding `files`, by path from its top. */
 function checkout(files: Readonly<Record<string, string>>): SetupMachine {
   const machine = setupMachine();
   machine.top = top;
@@ -58,12 +44,10 @@ function lines(report: SetupReport): readonly string[] {
   return setupReportLines(report, machineScript, copyTextEn, machineServing);
 }
 
-/** A report as a run given no workspace or project prints it. */
 function bare(report: SetupReport): readonly string[] {
   return setupReportLines(report, machineScript, copyTextEn, setupAnswersNone);
 }
 
-/** The starting configuration as written, with `image` filled in. */
 function filled(test: string | undefined, image = "node:22"): string {
   const envelope = JSON.parse(setupConfigurationStarting(test).text) as {
     configuration: Record<string, unknown>;
@@ -72,7 +56,6 @@ function filled(test: string | undefined, image = "node:22"): string {
   return JSON.stringify(envelope, undefined, 2);
 }
 
-/** Pushes the checkout's `.chug/` to the default branch of the repository, as the agent's commit and push does. */
 function pushed(machine: SetupMachine): void {
   const tree = new Map<string, string>();
   for (const [path, text] of machine.box.paths)
@@ -267,7 +250,6 @@ test("outside a checkout neither configuration nor check reads or writes anythin
   }
 });
 
-/** A prompt a case's catalog names, beside the declarations, which a file not ending `.json` is not one of. */
 const prompt = `${repositoryConfigurationRoot}prompts/build.md`;
 
 const prompted = (path: string) => {

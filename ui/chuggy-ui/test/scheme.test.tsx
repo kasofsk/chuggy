@@ -1,12 +1,3 @@
-/**
- * The light, dark or system scheme: what is stored, what is put on the
- * document, and the control on the preferences page that sets both.
- *
- * `System` is the absence of the attribute rather than a third value, so the
- * cases read the attribute itself; a stored word this console does not know is
- * read as `System` rather than trusted.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type * as RouterModule from "@tanstack/react-router";
@@ -97,7 +88,6 @@ test("the attribute carries the choice, and System takes it off", () => {
   expect(root.hasAttribute("data-theme")).toBe(false);
 });
 
-/** The preferences page drawn afresh, which is what a reload does. */
 async function schemePageDrawn(): Promise<void> {
   cleanup();
   viewportAtEm(viewportDeskEm);

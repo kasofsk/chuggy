@@ -1,15 +1,9 @@
-/** What reading and choosing where a project's work or sessions run asks of the caller. */
-
 import { placementRoutes, type PlacementRoute } from "../contract/rosters.ts";
 import type { Authority } from "./operationInbox.ts";
 import type { Principal } from "./principal.ts";
 import { hostedRunsGranted, type ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/**
- * Whether a route runs on this deployment's own credentials, which is what the
- * tenant's hosted grant covers. It is exhaustive, so a new route decides it.
- */
 export const placementRouteHosted: Readonly<Record<PlacementRoute, boolean>> = {
   InCluster: true,
   Pool: false,
@@ -22,13 +16,11 @@ export type PlacementRead<View> =
   | { readonly result: "NotFound" }
   | { readonly result: "Found"; readonly view: View };
 
-/** A write's answer. */
 export type PlacementWritten<View> =
   | { readonly result: "NotFound" }
   | { readonly result: "HostedRunsNotGranted" }
   | { readonly result: "Written" | "Unchanged"; readonly view: View };
 
-/** One project's placement of some kind of work, read under `Read` and written whole by an administrator. */
 export interface PlacementAdministration<
   Routes,
   View,
@@ -45,7 +37,6 @@ export interface PlacementAdministration<
   ): Promise<Written>;
 }
 
-/** The routes a caller may choose: none unless it administers, and a hosted one only under the grant. */
 export function placementChoices(
   administers: boolean,
   hosted: boolean,
@@ -56,7 +47,6 @@ export function placementChoices(
   );
 }
 
-/** Whether a placement names a route the caller's grants do not cover. */
 function placementRefused(
   routes: readonly PlacementRoute[],
   hosted: boolean,
@@ -64,7 +54,6 @@ function placementRefused(
   return !hosted && routes.some((route) => placementRouteHosted[route]);
 }
 
-/** Whether a principal may spend work on a route: the tenant's hosted grant on a hosted one, and nothing more otherwise. */
 export async function placementRouteGranted(
   access: ProjectAccess,
   principal: Principal,
@@ -77,7 +66,6 @@ export async function placementRouteGranted(
   );
 }
 
-/** What a reader of a project's placement may do with it, or nothing where it may not read the project. */
 export async function placementReader(
   access: ProjectAccess,
   principal: Principal,
@@ -95,18 +83,11 @@ export async function placementReader(
   return { administers, hosted };
 }
 
-/** The placement a write stores, and the routes the hosted grant is decided on for it. */
 export interface PlacementHeld<Placement> {
   readonly placement: Placement;
   readonly routes: readonly PlacementRoute[];
 }
 
-/**
- * A placement an administrator writes, refused where it names a hosted route
- * the tenant does not grant them, and answered with the view read after it.
- * `held` is asked only of an administrator, and answers the placement to write
- * with the routes the grant decides.
- */
 export async function placementWritten<Placement, View>(
   access: ProjectAccess,
   principal: Principal,

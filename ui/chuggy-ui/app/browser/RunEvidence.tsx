@@ -1,9 +1,3 @@
-/**
- * What one run's worker said about how it ended: the reason it left, read
- * under the one key every part of the page reads it by, and that reason whole
- * where a row draws only its first line.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
@@ -12,7 +6,6 @@ import { runReasonOf } from "../core/runReason.ts";
 import type { RunReason } from "../core/runReason.ts";
 import { usePanelState } from "./api.ts";
 
-/** A worker's reason for one attempt, read under the key its row reads it by. */
 export function useRunReason(
   partition: PartitionIdentity,
   execution: string,
@@ -22,7 +15,6 @@ export function useRunReason(
   return state.state === "Ready" ? runReasonOf(state.value.content) : undefined;
 }
 
-/** The worker's reason whole, where a row draws its first line cut short. */
 export function RunReasonText(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;

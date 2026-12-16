@@ -1,14 +1,3 @@
-/**
- * The reader's own preferences, a section each: how the console looks, the
- * wording it is drawn in, and where the chat pane sits. A section is a titled
- * region of its own, so what is added to one is added inside it and a new
- * one is one more entry in the page's list.
- *
- * Every choice is applied as it is made. The theme is kept by the server, as
- * `PreferencesTheme.tsx` says; every other choice is kept in this browser, as
- * each one's own module says.
- */
-
 import { useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -46,7 +35,6 @@ import { useSiteAbilities } from "./tenantPermissionsResource.ts";
 
 import "./PreferencesPage.css";
 
-/** One section of the page, titled, holding whatever choices are its. */
 export function PreferencesSection(props: {
   readonly title: Copy;
   readonly children: ReactNode;
@@ -59,8 +47,6 @@ export function PreferencesSection(props: {
   );
 }
 
-/** One labelled roster of radio options, which is the shape every choice on
- * the page takes. */
 function PreferencesChoice<Option extends string>(props: {
   readonly label: Copy;
   readonly value: Option;
@@ -91,8 +77,6 @@ const preferencesSchemeWords: Readonly<Record<SchemeChoice, Copy>> = {
   Dark: { id: "settings-preferences-scheme-dark" },
 };
 
-/** Light, dark or the system's, applied before it is stored so a store a
- * browser refuses still leaves the reader looking at what they asked for. */
 function PreferencesScheme(): ReactNode {
   const [chosen, setChosen] = useState<SchemeChoice>(() =>
     schemeChoiceRead(persistentStore),
@@ -117,7 +101,6 @@ const preferencesBannersWords: Readonly<Record<ProjectBannersChoice, Copy>> = {
   Hidden: { id: "settings-preferences-banners-hidden" },
 };
 
-/** Whether projects' banners are drawn, as `projectBanners.ts` keeps it. */
 function PreferencesBanners(): ReactNode {
   const [chosen, setChosen] = useState<ProjectBannersChoice>(() =>
     projectBannersRead(persistentStore),
@@ -146,7 +129,6 @@ function PreferencesAppearance(): ReactNode {
   );
 }
 
-/** A vernacular is named by what follows its private-use subtag. */
 function preferencesWordingWord(wording: string): Copy {
   if (wording === copyLocale)
     return { id: "settings-preferences-wording-standard" };
@@ -159,9 +141,6 @@ function preferencesWordingWord(wording: string): Copy {
   };
 }
 
-/** The wording the console is drawn in, offered to a site administrator
- * alone: it compares wordings, and a read that failed draws the same as one
- * that said no. */
 function PreferencesWording(): ReactNode {
   const abilities = useSiteAbilities(useSettingsTenant());
   const held = useCopyWording();
@@ -190,7 +169,6 @@ const preferencesChatWords: Readonly<Record<ChatPanePlacement, Copy>> = {
   Bottom: { id: "settings-preferences-chat-bottom" },
 };
 
-/** Where the pane sits, offered where the viewport divides. */
 function PreferencesChatPlacement(): ReactNode {
   const held = useChatPane();
   if (!chatPanePlaceable(held.twoColumn)) return null;
@@ -209,13 +187,11 @@ function PreferencesChatPlacement(): ReactNode {
   );
 }
 
-/** Only a project's frame has a chat pane, so only there is it placed. */
 export function PreferencesChatPosition(): ReactNode {
   const project = useParams({ strict: false }).project;
   return project === undefined ? null : <PreferencesChatPlacement />;
 }
 
-/** Each section, in the order the page draws them. */
 const preferencesSections: readonly (() => ReactNode)[] = [
   PreferencesAppearance,
   PreferencesWording,

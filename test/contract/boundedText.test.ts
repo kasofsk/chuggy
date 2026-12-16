@@ -1,15 +1,8 @@
-/**
- * The contract's bounded-text rule, held to the platform's own answer on
- * well-formedness, which the browser library the contract is checked against
- * cannot name.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { boundedTextRefusal, isBoundedText } from "../../src/contract/http.ts";
 
-/** The code units either side of every surrogate boundary, a NUL and a plain letter. */
 const boundaryUnits = [
   "a",
   "\u0000",
@@ -21,7 +14,6 @@ const boundaryUnits = [
   "",
 ];
 
-/** Every non-empty string of boundary units up to `unitsMax` long, so every order of a pair and its halves appears. */
 function boundaryStrings(unitsMax: number): readonly string[] {
   const strings: string[] = [];
   let layer: readonly string[] = [""];

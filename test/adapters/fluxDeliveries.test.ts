@@ -1,13 +1,3 @@
-/**
- * Flux's own deliveries, sent to the report route over a connection as the
- * bytes that arrived and read by the `FluxSignature` scheme at the time each
- * arrived: what each is answered, and what of it reaches the store.
- *
- * THE STORE HERE ANSWERS `Recorded` TO EVERYTHING. What a report repeating
- * the newest comes to is the relation's to say, and the suite that runs
- * against a server asks it of the delivery Flux retried.
- */
-
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
@@ -61,7 +51,6 @@ const refused: FluxDeliveryAnswered = {
 const rolledOut = "5c720e5ca64a2fc7cda1bd8b9b2e72132353eac6";
 const unhealthy = "500a9eed707289ca16595e96ec4de991cfdc96cb";
 
-/** What the rollout of `rolledOut` reconciling is recorded as. */
 const reconciled = {
   commit: rolledOut,
   outcome: "Succeeded",
@@ -70,7 +59,6 @@ const reconciled = {
     "1791240292.0.0@sha256:5d0d8d68b6df6d9cfdea76619883b875793304f3999deef901db4b38cfa3f587",
 } as ActionReport;
 
-/** What each delivery is answered, and the report it is where it is one. */
 const expected: Readonly<
   Record<FluxDeliveryName, readonly [FluxDeliveryAnswered, ActionReport?]>
 > = {
@@ -113,7 +101,6 @@ const expected: Readonly<
   "constructed-bare-origin": [recorded, reconciled],
 };
 
-/** A server whose one reporter is Flux's for the action addressed, under the key given: what it answers a delivery arriving at an instant, and every report that reached its store. */
 async function receiving(
   t: TestContext,
   key: string = fluxDeliveryKey,
@@ -289,7 +276,6 @@ test("a delivery sent again once the tolerance has passed is not found", async (
   assert.deepEqual(stored, [report]);
 });
 
-/** A body read and written back, as a server that parsed it before weighing it would hold it. */
 function rewritten(body: Buffer): Buffer {
   return Buffer.from(JSON.stringify(JSON.parse(body.toString("utf8"))));
 }

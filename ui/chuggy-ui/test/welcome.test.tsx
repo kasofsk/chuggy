@@ -1,12 +1,3 @@
-/**
- * The welcome page a signed-in reader with no project lands on at the root,
- * over each place they may stand: admin of a workspace, a plain member of
- * one, or in none. Each is drawn the setup prompt open, the line saying what
- * pasting it does and the one saying where Claude Code is got, and no form; each is told where they stand, and the
- * GitHub login their account records is said where a workspace's people list
- * answers it.
- */
-
 import { screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -60,9 +51,6 @@ function person(
   };
 }
 
-/** A plane with no project for the reader, listing these workspaces, and
- * answering each one's people list where `people` names it and refusing it
- * otherwise. The URLs it was asked are kept. */
 function servedWelcome(
   tenants: readonly AccessCallerTenant[],
   people: Readonly<Record<string, readonly AccessTenantPerson[]>> = {},
@@ -94,9 +82,6 @@ function servedWelcome(
   return asked;
 }
 
-/** What every place a reader may stand is drawn alike: the page's heading,
- * the open prompt with its control, the line saying what pasting it does,
- * the line saying where Claude Code is got, and no form. */
 function welcomeDrawn(): void {
   expect(
     screen.getByRole("heading", { level: 1, name: "Welcome to chuggy" }),

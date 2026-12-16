@@ -1,36 +1,3 @@
-# What a suite driving a server-acquiring gate needs of the world: a PATH with
-# no docker on it, a socket that answers like a server, a Keto stand-in, and
-# the fixtures those cases write into a throwaway checkout.
-#
-# THE SERVERS ARE NEVER REAL HERE. What is under test in such a suite is the
-# gate's sequencing and its verdict; the adapters are tested against real
-# servers by the gates themselves. A fixture that needed a database to say
-# anything about a script would leave a machine without one unable to check the
-# script either.
-#
-# Contract for a sourcing suite (source after `_suite.sh`, whose $WORK this
-# uses and whose EXIT trap this replaces to also kill the socket):
-#   provides  $BIN      a directory holding node and the shell's own tools and
-#                       no docker, for a case that runs the gate with PATH=$BIN
-#             $ANSWERS  a postgres:// URL naming a socket that accepts and
-#                       says nothing — enough for the reachability probe, and
-#                       not a database
-#             $SILENT   a loopback address nothing listens on
-#             run_gate  run $SUT in a directory under named variables, into
-#                       $OUT and $RC
-#             passing_suite / failing_suite   a fixture suite at a path
-#             database_helper_double          a stand-in for
-#                       `postgres-databases.ts` in a fixture checkout, logging
-#                       every call to $CHUG_PG_HELPER_LOG
-#             names_shared / names_unfit   what two runs' helper logs, or one
-#                       run's, say about the names they made, into $OUT
-#             keto_double / keto_double_stop   a Keto stand-in admitting the
-#                       namespaces named, at $KETO_ANSWERS, run by $AUTHORITY
-#             port_written   wait for a background fixture's port, as $KETO_PORT
-#             free_port      a loopback port nothing holds
-#   expects   $SUT      the gate under test, for run_gate
-#   exits     2 through the sourcing suite when the socket never opens
-
 NODE_DIR="$(dirname "$(command -v node)")"
 BIN="$WORK/bin"
 mkdir -p "$BIN"
@@ -59,8 +26,6 @@ keto_double_stop() {
 	KETO_DOUBLE=""
 }
 
-# The harness removes $WORK on exit; this adds the socket and any Keto double
-# to what goes with it.
 trap 'kill "$SOCKET" 2>/dev/null || true; keto_double_stop; rm -rf "$WORK"' EXIT
 
 SOCKET_WAIT_SECS=10
@@ -75,11 +40,9 @@ until [ -s "$PORT_FILE" ]; do
 done
 ANSWERS="postgres://fixture@127.0.0.1:$(cat "$PORT_FILE")/ignored"
 
-# An address on the loopback that nothing is listening on, which is the shape
-# of a URL naming a server that is not running.
 SILENT="127.0.0.1:1"
 
-run_gate() { # <dir> [env=value...]
+run_gate() {
 	OUT="$WORK/.out"
 	set +e
 	(cd "$1" && shift && env "$@" "$SUT") >"$OUT" 2>&1
@@ -87,14 +50,14 @@ run_gate() { # <dir> [env=value...]
 	set -e
 }
 
-passing_suite() { # <path>
+passing_suite() {
 	cat >"$1" <<'TS'
 import { test } from "node:test";
 test("a fixture case that needs no server", () => undefined);
 TS
 }
 
-failing_suite() { # <path>
+failing_suite() {
 	cat >"$1" <<'TS'
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -102,10 +65,7 @@ test("a fixture case that fails on purpose", () => assert.fail("as designed"));
 TS
 }
 
-# A stand-in for the database helper a gate shells out to, which records what
-# it was asked and can be made to refuse one command. It is what lets a case
-# assert the names a run made and the ones it removed without a server.
-database_helper_double() { # <fixture repo>
+database_helper_double() {
 	mkdir -p "$1/.chug/tasks"
 	export CHUG_PG_HELPER_LOG="$WORK/.helper"
 	: >"$CHUG_PG_HELPER_LOG"
@@ -117,13 +77,11 @@ if (process.env.CHUG_PG_HELPER_FAIL === command) process.exitCode = 1;
 TS
 }
 
-helper_names() { # <helper log> — every database name it was handed, one to a line
+helper_names() {
 	awk '{ for (field = 2; field <= NF; field++) print $field }' "$1" | sort -u
 }
 
-# Whether two runs made or dropped a name in common, as a line in $OUT. A run
-# that made none shares none trivially, and says so instead.
-names_shared() { # <helper log> <helper log>
+names_shared() {
 	helper_names "$1" >"$WORK/.names-first"
 	helper_names "$2" >"$WORK/.names-second"
 	OUT="$WORK/.shared"
@@ -136,9 +94,7 @@ names_shared() { # <helper log> <helper log>
 	fi
 }
 
-# Every name a run handed the helper that PostgreSQL would truncate, as lines in
-# $OUT, beside the count it checked.
-names_unfit() { # <helper log>
+names_unfit() {
 	OUT="$WORK/.unfit"
 	helper_names "$1" | awk '
 		length($0) > 63 { print "truncated: " $0 }
@@ -147,11 +103,6 @@ names_unfit() { # <helper log>
 }
 
 KETO_PORT_FILE="$WORK/.keto-port"
-# An authority answering the two paths `_keto.sh` waits on, and nothing else.
-# The namespaces it admits are its argument, so a case can produce a server
-# that is ready and carries some other model. Told a port something else holds,
-# or told with `refused=<port>` that it could not have another, it stays up and
-# silent and says why only as it is stopped, which is what Keto does.
 AUTHORITY="$WORK/authority.cjs"
 cat >"$AUTHORITY" <<'JS'
 const fs = require("node:fs");
@@ -192,8 +143,7 @@ server.listen(Number(port), "127.0.0.1", () => {
 });
 JS
 
-# The port a fixture started in the background wrote to that file, as $KETO_PORT.
-port_written() { # <what the fixture is>
+port_written() {
 	waited=0
 	until [ -s "$KETO_PORT_FILE" ]; do
 		if [ "$waited" -ge 10 ]; then
@@ -206,7 +156,7 @@ port_written() { # <what the fixture is>
 	KETO_PORT="$(cat "$KETO_PORT_FILE")"
 }
 
-keto_double() { # <namespace>...
+keto_double() {
 	rm -f "$KETO_PORT_FILE"
 	node "$AUTHORITY" "$KETO_PORT_FILE" 0 "$@" &
 	KETO_DOUBLE=$!
@@ -214,7 +164,6 @@ keto_double() { # <namespace>...
 	KETO_ANSWERS="http://127.0.0.1:$KETO_PORT/"
 }
 
-# A loopback port nothing holds.
 free_port() {
 	node -e '
 const server = require("node:net").createServer();

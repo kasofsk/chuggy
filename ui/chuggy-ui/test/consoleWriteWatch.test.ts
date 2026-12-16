@@ -1,14 +1,3 @@
-/**
- * The watch of a client's writes and the store made over its client: a
- * refusal a screen watching its key draws is that screen's, one no watching
- * screen draws is kept in the store for the shell, and what is kept is
- * bounded, the oldest let go first; the last landing a write said is held
- * beside them and never lets one go. The console's cache asks a refusal of the
- * watch once the cache has told its readers what it held before it. A read
- * whose document the schema refused leaves the store saying the console is
- * outdated. No tree is drawn, so nothing here is kept by a screen.
- */
-
 import { QueryObserver, notifyManager } from "@tanstack/query-core";
 import type { QueryClient } from "@tanstack/query-core";
 import { expect, test } from "vitest";
@@ -38,7 +27,6 @@ function refusal(sentence: string): ConsoleWriteRefused {
   return new ConsoleWriteRefused(sentence);
 }
 
-/** A client and the store made over it, as `main.tsx` makes them. */
 function tab(): { readonly client: QueryClient; readonly store: ConsoleStore } {
   const client = consoleQueryClient();
   return { client, store: consoleStoreBare(client) };
@@ -50,8 +38,6 @@ function unseen(store: ConsoleStore): readonly string[] {
   );
 }
 
-/** A write under `key` sent through the client's cache and refused as
- * `sentence`, and the cache's notices after it flushed. */
 async function refusedThrough(
   client: QueryClient,
   key: readonly unknown[],

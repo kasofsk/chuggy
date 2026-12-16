@@ -1,20 +1,3 @@
-/**
- * The ticket as YAML: the text, what is wrong with it, and the submit that
- * shows what it will send before it sends it.
- *
- * The text is the author's from the first keystroke and is kept in this
- * browser as it is typed. Every text of theirs that reads as a form is handed
- * up as that form, so the form this screen switches back to is the one the
- * text last said. A text this screen wrote from the form is nobody's until it
- * is typed in, and hands nothing up: a look at it leaves the form as it was.
- * The editor itself is a second chunk: where it cannot load, a plain text
- * area holds the same text, and the problems are listed beneath it whichever
- * is drawn.
- *
- * It is the default export because it is loaded as a chunk of its own, the
- * YAML parser with it.
- */
-
 import {
   lazy,
   Suspense,
@@ -58,13 +41,9 @@ const TicketEditor = lazy(() => import("./TicketEditor.tsx"));
 
 export interface TicketYamlAuthoringProps {
   readonly context: TicketYamlContext;
-  /** The form this screen holds now, which the text starts from where
-   * nothing was kept. */
   readonly form: TicketCreationForm;
   readonly onForm: (form: TicketCreationForm) => void;
   readonly onReadable: (readable: boolean) => void;
-  /** Told when the text becomes its author's, and when a discard makes it the
-   * form's again. */
   readonly onAuthored?: ((authored: boolean) => void) | undefined;
   readonly faultsOf: (form: TicketCreationForm) => readonly CreationFault[];
   readonly storeKey: string;
@@ -72,12 +51,10 @@ export interface TicketYamlAuthoringProps {
   readonly submitEffect?: string | undefined;
   readonly submitStep?: ReactNode;
   readonly busy: boolean;
-  /** The submit was pressed and is unanswered. */
   readonly sending: boolean;
   readonly onSubmit: (form: TicketCreationForm) => void;
 }
 
-/** The line a character offset falls on, counted from one as an editor does. */
 function ticketYamlLineOf(text: string, offset: number): number {
   return text.slice(0, offset).split("\n").length;
 }
@@ -108,7 +85,6 @@ function ProblemList(props: {
   );
 }
 
-/** The submit, asked first: the text it will send, and whether it can. */
 function YamlSubmit(props: {
   readonly text: string;
   readonly problems: number;
@@ -167,11 +143,6 @@ function YamlSubmit(props: {
   );
 }
 
-/**
- * The text and what it reads as. The project's offer is read once: a context
- * that changed identity under every render would re-read the text, and hand
- * up a form, on each.
- */
 function useYamlText(props: TicketYamlAuthoringProps) {
   const storeKey = props.storeKey;
   const [context] = useState(props.context);

@@ -1,9 +1,3 @@
-/**
- * The thread sends' slice with no tree: a press is a thunk over the store's
- * own ports, so what it ends as is in the record whether or not any box drew
- * it.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -34,8 +28,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Every post, by its path and body: each open answers `thread-1`, each
- * upload an artifact, and each message the next status `statuses` names. */
 function doorStubbed(statuses: number[]): (readonly [string, unknown])[] {
   const posted: (readonly [string, unknown])[] = [];
   vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
@@ -147,7 +139,6 @@ test("a refused press with no box leaves its message and its key in the record, 
   expect(two?.[1], "the text keeps its turn").toStrictEqual(one?.[1]);
 });
 
-/** One image, its bytes named by `at`. */
 function shot(at: number): readonly ConversationAttachment[] {
   return [{ mediaType: "image/png", content: new Uint8Array([at]) }];
 }

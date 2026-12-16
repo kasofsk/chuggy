@@ -128,7 +128,6 @@ import {
   type AccessAuthoritySettings,
 } from "./accessAuthority.ts";
 
-/** The database preconditions shared by every control-plane process. */
 export function controlPlanePreconditions(
   pool: pg.Pool,
 ): readonly RuntimePrecondition[] {
@@ -175,7 +174,6 @@ function ownedProcess(
   };
 }
 
-/** Requires a process credential to be the least-authority role assigned to it. */
 export function postgresRolePrecondition(
   pool: pg.Pool,
   expected: string,
@@ -227,11 +225,6 @@ function processPreconditions(
   ];
 }
 
-/**
- * The lease a process's copies take turns under: where it is held, who this
- * copy is, the statement cap of the pool it acts through, and what ends the
- * copy when it cannot keep it.
- */
 export interface ControlPlaneLease {
   readonly port: ServiceLeasePort;
   readonly holder: ServiceLeaseHolder;
@@ -239,10 +232,6 @@ export interface ControlPlaneLease {
   readonly lost: (why: string) => void;
 }
 
-/**
- * Ends the process at once. A pass in flight cannot be recalled, and a copy
- * that has lost its lease must not act past the moment another may take it.
- */
 function controlPlaneLeaseLost(
   service: ServiceLeaseService,
 ): (why: string) => void {
@@ -254,7 +243,6 @@ function controlPlaneLeaseLost(
   };
 }
 
-/** The lease `service` is held under over the pool `database` opens, by a holder drawn for this process alone. */
 function controlPlaneLease(
   pool: pg.Pool,
   database: ProcessDatabaseConfig,
@@ -269,7 +257,6 @@ function controlPlaneLease(
   };
 }
 
-/** One pass of `run`, taken only by the copy holding `lease`, and the runtime around it giving the lease back on a drained stop. */
 function controlPlaneLeased(
   run: (signal: AbortSignal) => Promise<void>,
   lease: ControlPlaneLease,
@@ -298,7 +285,6 @@ function controlPlaneLeased(
   );
 }
 
-/** The line an operator reads for one thing a scheduler pass could not mend, naming the attempt it was about. */
 function schedulerProcessNoticeLine(notice: SchedulerPassNotice): string {
   const { partition, attempt } = notice.attempt;
   const where = `execution scheduler: ${partition.tenant}/${partition.project} attempt ${attempt}`;
@@ -310,18 +296,6 @@ function schedulerProcessNoticeLine(notice: SchedulerPassNotice): string {
   }
 }
 
-/**
- * Drives both schedulers and the thread wake pass in one tick of one pacing
- * loop, execution first and sessions last: either cleanup raises on a cluster
- * answering `Unavailable` to a cancel and `../interpreter/serviceRuntime.ts`
- * ends the loop on a raise out of `run`, so the proved execution machine is not
- * denied a dispatch on its way out, a turn the wake pass wakes is placed in the
- * same tick, and one loop is the whole of the pacing because a second over the
- * wake cursor would be a second writer to it. What the execution pass could
- * not mend, and a change whose fan-out one wake pass cannot read, which is the
- * one arm in which a notice is dropped for good, reach stderr, since an
- * operator is who mends them.
- */
 export function schedulerProcess(
   service: ExecutionSchedulerService,
   sessions: SessionSchedulerService,
@@ -358,11 +332,6 @@ export function schedulerProcess(
   );
 }
 
-/**
- * Holds the discovery cursor and the diagnosis a contained failure would
- * otherwise leave nowhere. The pass contains a project it cannot activate, so
- * this is the only place an operator learns which one.
- */
 export function ticketServiceProcess(
   service: TicketServiceRuntimeService,
   runtimeConfig: TicketServiceRuntimeConfig,
@@ -420,19 +389,12 @@ export interface TicketServiceProcessRootConfig {
   readonly runtime: ServiceRuntimeConfig;
   readonly pass: TicketServiceRuntimeConfig;
   readonly domain: Config;
-  /** How many rework cycles this deployment gives a ticket before parking it. */
   readonly rework: ReworkCap;
   readonly owner: string;
   readonly ticket?: TicketServiceConfig;
   readonly source: Omit<GitPromotionOptions, "credentials"> &
     CredentialFilesOptions;
-  /** Where a brief's named images are read back, to pin the digest every spawn's bundle carries. */
   readonly artifacts: { readonly root: string };
-  /**
-   * The App key this deployment observes a source through, when it holds one.
-   * A deployment naming neither a key nor a credential file could observe
-   * nothing, which its configuration is what refuses.
-   */
   readonly forge?: ForgeAppKey;
 }
 
@@ -451,7 +413,6 @@ function ticketServiceAncestry(
   });
 }
 
-/** Owns the writer-role pool and composes the independently deployable ticket service. */
 export function ticketServiceProcessRoot(
   config: TicketServiceProcessRootConfig,
 ): ServiceRuntime {
@@ -542,27 +503,10 @@ export interface SchedulerProcessRootConfig {
     | "workerPools"
     | "access"
   >;
-  /**
-   * Where the project authority is. A pass asks it whether a member's runner
-   * may still run their work in a project, and the wake pass whether a
-   * thread's principal may still read the project, which no row in this
-   * database says.
-   */
   readonly access: AccessAuthoritySettings<"Required", "Unread">;
-  /**
-   * The wake pass's bound. It is required rather than defaulted here, because a
-   * root that supplied its own default would be a second place the default
-   * lives and an arm in which a deployment's bound is not the bound that runs.
-   */
   readonly wakes: { readonly wakesPerPassMax: number };
-  /**
-   * The session half of the same process; its own store and its binding read
-   * come from the same pool, so a deployment names neither.
-   */
   readonly sessions: Omit<SessionSchedulerService, "store" | "bindings">;
-  /** Where sessions run, published before the loop so the pass that places them reads this process's routing. */
   readonly sessionRouting: SessionRouting;
-  /** What a session's pod is launched with beyond its policy, published with it so a pool's claim launches a session as this process would. */
   readonly sessionLaunch: Pick<
     SessionLaunchFacts,
     "bounds" | "model" | "deadlineSecs"
@@ -571,7 +515,6 @@ export interface SchedulerProcessRootConfig {
   readonly additional?: readonly RuntimePrecondition[];
 }
 
-/** Composes the scheduler service with the PostgreSQL ports its process owns. */
 export function schedulerProcessRootService(
   pool: pg.Pool,
   service: SchedulerProcessRootConfig["service"],
@@ -586,13 +529,6 @@ export function schedulerProcessRootService(
   };
 }
 
-/**
- * Composes the session half with the PostgreSQL ports its process owns. It is
- * separate from `schedulerProcessRoot` so a suite can say which adapters the
- * root reaches for without standing up a process: the binding read in
- * particular is one a stub would satisfy the type of and answer nothing from,
- * which is a deployment placing every session with no tree.
- */
 export function schedulerProcessRootSessions(
   pool: pg.Pool,
   sessions: SchedulerProcessRootConfig["sessions"],
@@ -604,7 +540,6 @@ export function schedulerProcessRootSessions(
   };
 }
 
-/** Owns the scheduler-role pool while its cluster and policy adapters stay explicit ports. */
 export function schedulerProcessRoot(
   config: SchedulerProcessRootConfig,
 ): ServiceRuntime {
@@ -667,23 +602,10 @@ export interface FinalizerProcessRootConfig {
     readonly owner: FinalizerOwnerId;
     readonly recoveryEpoch: RecoveryEpoch;
   };
-  /**
-   * The ports one finalizer acts through, over the pool this root owns: a
-   * deployment that mints its own credentials reaches the forge installations
-   * through that same pool, and a second one would be a second connection
-   * limit to hold this role under.
-   */
   readonly service: (pool: pg.Pool) => FinalizerServiceRuntime;
   readonly finalizer?: FinalizerConfig;
 }
 
-/**
- * Composes the finalizer service over the pool its process owns, its holds and
- * every forge act it makes written to stderr: a request held where it was found
- * writes nothing anywhere else, and neither does what a forge answered beyond
- * the newest of each act its row keeps, so this is where an operator learns
- * both.
- */
 export function finalizerProcessRootService(
   pool: pg.Pool,
   config: Pick<FinalizerProcessRootConfig, "service" | "finalizer">,
@@ -698,7 +620,6 @@ export function finalizerProcessRootService(
   );
 }
 
-/** Owns the finalizer-role pool while repository access remains an explicit port. */
 export function finalizerProcessRoot(
   config: FinalizerProcessRootConfig,
 ): ServiceRuntime {

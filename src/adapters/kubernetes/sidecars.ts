@@ -1,20 +1,3 @@
-/**
- * The containers a site runs beside a worker, as native sidecars of the pod
- * that runs it.
- *
- * NOTHING HERE KNOWS WHAT A SIDECAR RUNS. Its image, arguments, environment,
- * startup probe, budget and scratch space all arrive as the site's data, so a
- * site that runs a server beside its workers, or anything else, says so in its
- * deployment rather than in this module. The worker is told nothing of one: a
- * site whose worker must reach a sidecar names the address in the worker's own
- * environment.
- *
- * A SIDECAR STARTS BEFORE THE WORKER AND ENDS WITH IT. Each is an init
- * container that restarts, which the cluster starts ahead of the pod's own
- * containers and stops once they have exited; the worker container is not
- * started until a sidecar's startup probe, where it names one, has passed.
- */
-
 import {
   kubernetesContainerResources,
   kubernetesDnsLabel,
@@ -27,7 +10,6 @@ import {
 } from "./kubernetesSite.ts";
 import { kubernetesRuntimeContainerName } from "./workerRuntime.ts";
 
-/** One container a site runs beside every worker it places. */
 export interface KubernetesSidecar {
   readonly name: string;
   readonly image: string;
@@ -35,24 +17,13 @@ export interface KubernetesSidecar {
   readonly environment: Readonly<Record<string, string>>;
   readonly startupProbe?: KubernetesStartupProbe;
   readonly resources: KubernetesResourceBudget;
-  /** An empty directory only this sidecar mounts, bounded by its own storage budget and gone with the pod. */
   readonly scratch?: { readonly mountPath: string };
 }
 
-/**
- * The volume one sidecar's scratch space is, under a prefix no other volume of
- * either pod carries, so sidecars with distinct names cannot collide with
- * each other or with anything else.
- */
 function kubernetesSidecarVolumeName(sidecar: KubernetesSidecar): string {
   return `sidecar-${sidecar.name}`;
 }
 
-/**
- * Refuses a sidecar the cluster would not place beside the worker and the copy
- * of its runtime, or whose probe it would time by its own defaults: a zero
- * period or threshold is read as the cluster's default rather than refused.
- */
 export function checkedKubernetesSidecars(
   sidecars: readonly KubernetesSidecar[],
   workerContainerName: string,
@@ -90,7 +61,6 @@ export function checkedKubernetesSidecars(
   return sidecars;
 }
 
-/** Each sidecar as the container that runs it, which a pod lists among its init containers. */
 export function kubernetesSidecarContainers(
   site: KubernetesPodSite,
   sidecars: readonly KubernetesSidecar[],
@@ -122,7 +92,6 @@ export function kubernetesSidecarContainers(
   }));
 }
 
-/** Each sidecar's scratch space, bounded by the storage its own budget names. */
 export function kubernetesSidecarVolumes(
   sidecars: readonly KubernetesSidecar[],
 ): KubernetesPod["spec"]["volumes"] {

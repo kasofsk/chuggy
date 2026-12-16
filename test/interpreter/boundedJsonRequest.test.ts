@@ -1,8 +1,3 @@
-/**
- * The shared bounded request: what it sends, the status and JSON it answers,
- * and each way of not answering raised as one fault.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

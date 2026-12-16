@@ -1,15 +1,3 @@
-/**
- * Project isolation: one project does not serialize another, and no read or
- * write reaches across the composite key.
- *
- * THE GUARANTEE 006 MAKES IS EXACTLY THIS ONE — that one project does not
- * serialize another, rather than unlimited throughput inside a project. So the
- * case that matters holds one partition's decision stalled on its own row and
- * requires its neighbour's to commit inside a bound while it waits, and the
- * case beside it is that a partition fenced, suspended or unowned leaves its
- * neighbour untouched.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -43,13 +31,11 @@ after(async () => {
   await harness.close();
 });
 
-/** A provisioned partition already held by its own owner, with nothing decided yet. */
 async function heldProject(label: string): Promise<ProjectMemory> {
   const partition = await postgresHarnessProject(harness.store, label);
   return postgresHarnessHistory(harness, partition, label, 0);
 }
 
-/** Decides the fixture history's first entry for a partition this memory holds. */
 async function commitFirst(memory: ProjectMemory, label: string) {
   const item = await postgresHarnessAccepted(
     harness,
@@ -60,20 +46,16 @@ async function commitFirst(memory: ProjectMemory, label: string) {
   return projectWriterDecide(postgresHarnessWriter(harness), memory, item);
 }
 
-/** Every entry the lease's partition holds, asserted to have parsed. */
 async function entriesOf(lease: Lease): Promise<readonly Entry[]> {
   const loaded = await harness.store.load(lease);
   assert.ok(loaded.parsed === "Ok");
   return loaded.value.map((row) => row.entry);
 }
 
-/** How long the neighbouring decision gets while the stall is held, which is what not waiting on the other means in time. */
 const neighbourWaitMsMax = 2_000;
 
-/** How many backends the blockade waits for, which is the one decision the case left unawaited. */
 const stalledDecisions = 1;
 
-/** A decision's outcome as a word, so a case can hold a stalled one without its rejection escaping. */
 function decideOutcome(deciding: Promise<ProjectDecided>): Promise<string> {
   return deciding.then(
     (step) => step.decided.decided,

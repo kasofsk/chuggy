@@ -1,19 +1,3 @@
-/**
- * The idempotency keying: what a stored digest is taken over, and what it
- * separates.
- *
- * THE ASSERTIONS ARE ABOUT SEPARATION, NOT ABOUT VALUES. A pinned digest would
- * fix the construction, and the construction is allowed to change with a key
- * version; what may never change is that two different scopes, purposes or
- * keys produce two different digests. The length-prefixed encoding exists for
- * exactly one of those, and the case for it pairs two partitions whose
- * concatenations are identical.
- *
- * THE CAPS ARE TESTED HERE TOO because they are what makes an opaque client
- * string a bounded row, and the column constraint that repeats them is only
- * reachable through a value this side has already refused.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -38,7 +22,6 @@ import {
   postgresHarnessKeying,
 } from "./harness.ts";
 
-/** A scope over the tenant and project named, under one authority kind. */
 function scopeOf(tenant: string, project: string): IdempotencyScope {
   return {
     partition: { tenant: asTenantId(tenant), project: asProjectId(project) },

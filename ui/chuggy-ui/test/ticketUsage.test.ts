@@ -1,9 +1,3 @@
-/**
- * That the Usage tab's steps are named as the plan names them, in the
- * program's order, and that their times and waits are their runs' summed as
- * the Runs tab and the sidebar sum them.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -21,8 +15,6 @@ import type { ExecutionShape } from "./ticketLedgerFixture.ts";
 
 const nowMs = Date.parse("2026-11-07T12:00:00Z");
 
-/** Two cycles: each a work run and a run of each of two stages, listed out of
- * the program's order, one of them taken long after it registered. */
 const twoCycles: readonly ExecutionShape[] = [
   {
     execution: "e-review-1",
@@ -92,7 +84,6 @@ test("a configuration that names no stages numbers them", () => {
   ]);
 });
 
-/** The runs of work where `stage` is undefined, and of that stage otherwise. */
 function stepRuns(stage: number | undefined) {
   return executions.filter((row) =>
     stage === undefined

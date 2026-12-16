@@ -1,14 +1,3 @@
-/**
- * The Usage page, mounted: each agent of the reader's own account drawn with
- * each window's newest reading and how long ago it was read, a stale one marked
- * so, the pause holding it and the press that tries it once past a limit; each
- * credential it is drawn by marked Off where it is, turned off once the reader
- * confirms it and on at a press, and retired once the reader confirms it; its
- * thresholds and options written whole, a threshold outside the wire's bounds
- * refused in its own box before anything is sent, Save offered once something
- * moved, a landing said in a success toast and a refusal where focus moves.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -57,9 +46,6 @@ const settings = {
   pausesThreads: true,
 };
 
-/** Claude read two minutes ago in its five-hour window and last week in its
- * weekly one, whose window has reset since, and stopped by its provider;
- * Codex never read and paused by nothing. `claude` is laid over Claude's. */
 function accounts(pressed = false, claude: object = {}): unknown {
   return {
     accounts: [
@@ -91,15 +77,10 @@ function accounts(pressed = false, claude: object = {}): unknown {
 
 interface Drawing {
   pressed: boolean;
-  /** Where set, laid over Claude's account. */
   claude?: object;
-  /** Where set, the status a press is answered with. */
   pressStatus?: number;
-  /** Where set, the status a retirement is answered with. */
   retireStatus?: number;
-  /** Where set, the status turning a credential off is answered with. */
   offStatus?: number;
-  /** Where set, the status a write of the settings is answered with. */
   settingsStatus?: number;
 }
 
@@ -250,9 +231,6 @@ test("a press refused because no limit holds the agent any longer says so", asyn
 
 const workUntil = "2026-10-03T12:00:00Z";
 
-/** `home` read two minutes ago in its five-hour window and stale in its weekly
- * one, `work` over its five-hour threshold and paused by it, and `old` read
- * only in a window that has reset since. */
 const twoCredentials = {
   readings: [
     {
@@ -307,7 +285,6 @@ const twoCredentials = {
   ],
 };
 
-/** Each line of a window's field, of the Claude section. */
 function windowLines(window: string): readonly string[] {
   return within(sectionOf("Claude"))
     .getAllByText(window)
@@ -498,7 +475,6 @@ test("an agent drawn by its own readings offers no credential to retire", async 
 
 const offPause = { off: true, reasons: ["off"], pressed: false };
 
-/** `home` read and on, `work` read and turned off, and `spare` turned off and never read. */
 const offCredentials = {
   pause: undefined,
   credentials: [
@@ -621,7 +597,6 @@ test("turning a credential off refused because as many as the account holds off 
   );
 });
 
-/** One section's Edit pressed, of the two the page draws. */
 async function editing(agent: string): Promise<HTMLElement> {
   await turned(() => {
     fireEvent.click(

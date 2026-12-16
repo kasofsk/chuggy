@@ -1,171 +1,3 @@
-/**
- * The execution scheduler service: what one bounded pass does between holding
- * a claim on durable work and holding a durable result.
- *
- * EVERY PASS IS BOUNDED AND EVERY STEP IS A DURABLE MOVE. House rule 9 asks for
- * an explicit limit on anything that can grow, so a pass fences, reaps,
- * registers, cancels, admits, observes, launches and resumes at most its
- * configured count and returns; the loop that calls it again is a
- * deployment's. Nothing
- * here retries in place, because a retry that outlives a process is a row
- * rather than a loop. The two sweeps are bounded like every other step, which
- * is what keeps a cluster-wide outage from locking every affected row in one
- * transaction: each is idempotent, so a takeover with more attempts to fence
- * than one pass may take finishes across the passes that follow.
- *
- * THE TWO INABILITIES ARE KEPT APART, which is the whole reason the policy and
- * placement ports answer with three arms rather than a boolean.
- * issue #180 makes a definitive inability to
- * run the immutable contract a wall the task reports and a temporary one a
- * visible hold, and conflating them would either fabricate a domain outcome out
- * of a cluster outage or leave a permanently unrunnable ticket queued forever.
- * A denial therefore blocks; an unavailability withdraws the attempt without
- * spending the safe retry budget and leaves the execution exactly as it was.
- *
- * A PASS FENCES BEFORE IT MOVES ANYTHING ELSE. After a takeover the previous
- * epoch's attempts may still be running, and one still names a live
- * attempt it could report a manifest and a completion under. Fencing first is
- * what makes the rest of the pass safe to run at all: an old-generation executor
- * may finish its local work afterwards and can do nothing with it. It is
- * idempotent, so a pass that finds nothing left to fence fences nothing.
- *
- * REAPING A LAPSED LEASE IS A MOVE AND IS ASKED FOR AS ONE. An attempt whose
- * lease has run out is no longer live but its row still says it is, so nothing
- * launchable can be found until those attempts are ended. That is a durable
- * write, and hiding it inside the read that needs it would give this layer a
- * port method whose name promises a question and whose body spends a retry
- * budget. So the launch step reaps first and then reads, and a caller can see
- * both.
- *
- * A WORKLOAD THE DURABLE ROW WOULD NOT TAKE IS DELETED WHERE IT WAS PLACED. An
- * attempt fenced between the placement and the record leaves an executor running
- * for a generation that may no longer report, so the same pass asks the backend
- * to cancel it; leaving it would let the next pass place a second attempt for one
- * logical task, which is the thing the attempt fence exists to prevent. The
- * durable answer still comes first, so a deletion lost to a crash leaves a
- * placement whose attempt is already fenced.
- *
- * CANCELLATION IS DURABLE BEFORE THE FABRIC HEARS OF IT, and the port's shape
- * is what enforces that rather than the order of two statements: the
- * registration outcome is what names the attempts it fenced, so deleting first
- * is not an order this code can express. 006 fulfills a cancellation request
- * when the retirement is registered and the logical slot released, not when the
- * placement is gone, because the opposite would hold a slot for work nobody is
- * going to run for as long as the cluster was unreachable. A deletion lost to a
- * crash leaves a placement whose attempt is already fenced, which can report
- * nothing either way and which inventory reconciles.
- *
- * A WORKER IS BRIEFED BEFORE IT IS PLACED, AND THE PORT HAS NO SHAPE FOR AN
- * UNBRIEFED ONE. `AttemptPlacement` carries the composed invocation, so placing
- * without a briefing is not an order this code can express — the same device
- * cancellation uses. Composing it needs the pinned revision read back and the
- * runtime facts gathered, and both are read before `./taskBriefing.ts` decides
- * anything, which is what keeps the decision itself pure and synchronous.
- *
- * A CONFIGURATION THAT CANNOT BE BRIEFED IS THE SAME TWO INABILITIES AGAIN. A
- * revision that is gone, one whose digest is not the pinned one, and a practice
- * no catalog blesses are each a definitive inability to run the immutable
- * contract, so they take the `TicketConfigIncompatible` arm of the reason
- * vocabulary the model already bounds. An authoring store or a workspace that
- * cannot be read right now is a hold, and withdraws the attempt without
- * spending the safe retry budget. Both record the evidence the mandatory policy
- * phase already has, because briefing composition happens inside it and a
- * second label for the same phase would be a vocabulary this tree's stored
- * rows do not carry. Which of them it was is observed as the composition's own
- * bounded fault, so a rewritten pinned revision and an over-long line are not
- * one undifferentiated refusal to whoever has to explain the blocked ticket.
- *
- * A LOST ATTEMPT SPENDS THE BUDGET AND A WITHDRAWN ONE DOES NOT. An attempt
- * that ran and vanished is the bounded retry 006 permits; one the fabric never
- * took is not an attempt at the work at all. When the budget is spent the
- * execution terminalizes as one completion reporting the process died, under
- * the explicit empty manifest that says it produced nothing — 006's
- * exhausted-safe-retry outcome, and not a verdict fabricated for an evaluator
- * that never reached one.
- *
- * AN EXECUTION ROUTED TO POOLS IS NEVER PLACED HERE. Its attempt is opened and
- * `runner.qnt`'s `placementOutcome` asked of its owner's personal runners,
- * each revoked where the owner no longer holds what admits them or `Read` of
- * the project. That is the two inabilities again: no runner configured to run
- * it blocks, and one that could is a hold, as is an authority that could not
- * answer. A held attempt, prepared and invoked as a placed one is where a
- * runner could run it, waits
- * for a runner with no lease, as `runner.qnt` holds an `Unavailable`
- * placement until one can take it. Its place in the claims' order is its
- * opening, so waiting longer never sends it to the back.
- *
- * A WAITING ATTEMPT IS ASKED AGAIN, IN TURN, WHAT ITS OPENING ASKED. Once no
- * lapse ends it, nothing else would: a pass reads a bounded batch of them, each
- * after where the last batch stopped, and checks each for a project no longer
- * `Active`, the owner's runners again, and a preparation that would now record
- * something else — a repinned runtime, a policy or a briefing that moved. The
- * first and the last withdraw it without spending the budget, for the pass to
- * open again, which it does for a project only while it is `Active`; the
- * runners and the preparation block it as they would at opening, and a hold
- * leaves it waiting. Every one of those ends is fenced by `pool` being null in
- * the statement that ends it, so a runner that claimed it in between keeps it.
- *
- * A POOL'S REFUSAL IS THE DEFINITIVE INABILITY. A pool that says it cannot run
- * what it claimed blocks the execution rather than holding it for another pool,
- * which is the task contract's `TaskExecutionUnavailable`. One naming a fault
- * of the image blocks it as `TicketConfigIncompatible` under the fault's own
- * label, as a fault the cluster's pod shows does below. The reaper passes over
- * a refused attempt whatever its lease, so a refusal is never ended as a lapse.
- *
- * ONCE A POOL HAS CLAIMED AN ATTEMPT, ITS EXECUTION OPENS NO OTHER. Any other
- * end of that attempt without a verified report concludes the execution as the
- * process that died, and recovery is the ticket's. A block, a refusal and that
- * conclusion are `runner.qnt`'s `cancel` of the assignment where one was made,
- * and the ledger's own move to `Cancelled` where none was. Which it was is
- * evidence rather than a model term, and `test/interpreter/runner.test.ts`
- * states the mapping and holds it to the model.
- *
- * A JOB LOST ON ITS RUNNER IS RESUMED AT ITS TICKET'S DESK. The pass answers
- * the escalation it ends in with the resume a person would send, which the
- * writer decides as it decides theirs and which runs the work, or the
- * evaluator, again as a new task under a new execution. It does so only where
- * every task the escalation waits on was lost on the runner that claimed it,
- * and while each was lost there fewer times than `attemptRetriesMax` lets an
- * attempt in the cluster be, so a job lost every time still reaches a person.
- * What counts as lost, and where in a ticket the count is kept, are the
- * database's `ticket_runner_loss`'s.
- *
- * A JOB A USAGE LIMIT STOPPED ON ITS RUNNER IS RESUMED THERE TOO, once the
- * account it spent is no longer paused. Its run spent no retry, but the
- * execution opens no other attempt, so the ticket escalates as for a loss. The
- * pass answers an escalation whose every task was stopped so or lost on its
- * runner, at least one stopped so, while each was stopped so at its place
- * fewer times than `attemptRateLimitsMax`, so a job stopped every time still
- * reaches a person; until then the escalated ticket holds no slot. The rule is
- * the database's `ticket_rate_limit_resumable`'s, and it runs after the runner
- * losses' because an escalation of losses alone is theirs.
- *
- * A WORKLOAD THAT MET A FAULT ITS WORKER CANNOT REPORT IS ENDED ON IT. A job
- * whose image could not be pulled, started or passed through the runtime's
- * check never claims anything, so waiting out its lease spends the ticket's
- * whole retry budget a lease at a time on a fault no retry changes, and records
- * `LeaseExpired` over what happened. The pass asks the placement port instead,
- * before the reaper. A fault of the image blocks the execution as
- * `TicketConfigIncompatible` under the fault's own label, and the backend
- * stores the text its person reads first, while the attempt is still live
- * enough to take it. A fault of the site's own runtime withdraws the attempt as
- * `PlacementUnavailable` without spending the budget, because no change to the
- * ticket mends it, and the pass reports it for an operator. A run its site
- * stopped at its deadline is ended `RunTimedOut` as a worker ends a run it
- * timed out itself, its text stored first, so it waits for a person rather
- * than a lease and a retry. The pod is cancelled after the durable move, so a
- * pass that stops between them leaves an ended attempt the cleanup removes.
- * Each placed attempt costs one observation, and one that faulted or passed its
- * deadline the further requests its error text and its cancel take, which for a
- * cluster are its bearer Secret's read, the worker plane's write and the pod's
- * delete; all are bounded by `attemptsPerPassMax` and taken one at a time, as
- * the session pass observes its pods.
- *
- * NOTHING HERE READS A CLOCK. Claim leases, placement backoff and attempt
- * leases are durations handed to the store, which asks the database what time
- * it is; `eslint.config.js` says so for this directory.
- */
-
 import {
   attemptRefusalBlock,
   checkedExecutionSchedulerConfig,
@@ -240,7 +72,6 @@ import {
 } from "./workerPoolAssignment.ts";
 import { workTaskInvocation } from "./workerTask.ts";
 
-/** Everything a scheduler pass calls out through, and the bounds it works within. */
 export interface ExecutionSchedulerService {
   readonly store: ExecutionSchedulerStore;
   readonly placement: AttemptPlacementPort;
@@ -250,21 +81,16 @@ export interface ExecutionSchedulerService {
   readonly configurations: PinnedConfigurationPort;
   readonly runtimeFacts: RuntimeFactsPort;
   readonly readOnlyRepositories: ReadOnlyRepositoriesPort;
-  /** What the execution's project is for, read at each prepare so a briefing carries the North Star as it stands. */
   readonly northStar: ProjectNorthStarPort;
   readonly dependencyDeliveries: DependencyDeliveriesPort;
   readonly priorWorkReports: PriorWorkReportsPort;
   readonly priorEvaluationReports: PriorEvaluationReportsPort;
   readonly failedLanding: FailedLandingPort;
   readonly ticketBriefs: TicketBriefPort;
-  /** The binding a ticket's brief names, which is what its finalization lands through. */
   readonly bindings: ProjectRepositoryBindingRead;
   readonly practices: PracticeCatalog;
-  /** The pathspecs the deployment's forge treats as pipeline definitions, which a task whose binding withholds pipelines may not push a change to. */
   readonly pipelinePaths: readonly string[];
-  /** The image chuggy's runtime is copied from, which every attempt a pass opens keeps. */
   readonly workerRuntime: string;
-  /** The memory, in MiB, a pool runs an execution naming none with, which is the size a pass reads one routed to pools as. */
   readonly poolMemoryMib: number;
   readonly config: ExecutionSchedulerConfig;
   readonly ticketService: TicketServiceConfig;
@@ -272,7 +98,6 @@ export interface ExecutionSchedulerService {
   readonly metrics: SchedulerTelemetry;
 }
 
-/** What a pass met that it cannot mend itself, which a deployment tells its operator. */
 export type SchedulerPassNotice =
   | {
       readonly notice: "SiteFault";
@@ -287,13 +112,11 @@ export type SchedulerPassNotice =
       readonly why: string;
     };
 
-/** How many attempts one observation ended, and what it has to tell. */
 export interface SchedulerObserved {
   readonly observed: number;
   readonly notices: readonly SchedulerPassNotice[];
 }
 
-/** What one bounded pass moved, which is what a deployment's loop paces itself by, and what it has to tell. */
 export interface SchedulerPassReport {
   readonly fenced: number;
   readonly cleaned: number;
@@ -306,7 +129,6 @@ export interface SchedulerPassReport {
   readonly notices: readonly SchedulerPassNotice[];
 }
 
-/** Removes a bounded batch of ended physical workloads, acknowledging only accepted cleanup. */
 export async function executionSchedulerCleanup(
   service: ExecutionSchedulerService,
 ): Promise<number> {
@@ -328,11 +150,6 @@ export async function executionSchedulerCleanup(
   return cleaned;
 }
 
-/**
- * Ends one attempt without a result, which is the one place this module records
- * that, and records it only where the fenced move ended it rather than finding
- * it already ended.
- */
 async function schedulerEndAttempt(
   service: ExecutionSchedulerService,
   attempt: FencedAttempt,
@@ -348,7 +165,6 @@ async function schedulerEndAttempt(
   return ended;
 }
 
-/** Fences every attempt an older recovery epoch issued, which is what a takeover owes. */
 export async function executionSchedulerFence(
   service: ExecutionSchedulerService,
   epoch: RecoveryEpoch,
@@ -368,7 +184,6 @@ export async function executionSchedulerFence(
   return fenced;
 }
 
-/** Registers every spawn request this pass could claim, fencing superseded ones. */
 export async function executionSchedulerRegister(
   service: ExecutionSchedulerService,
   owner: SchedulerOwnerId,
@@ -406,7 +221,6 @@ export async function executionSchedulerRegister(
   return registered;
 }
 
-/** Fences every task the claimed cancellation requests name, then fulfills them. */
 export async function executionSchedulerCancel(
   service: ExecutionSchedulerService,
   owner: SchedulerOwnerId,
@@ -440,7 +254,6 @@ export async function executionSchedulerCancel(
   return cancelled;
 }
 
-/** Takes slots for queued work until the cluster or an account says no more. */
 export async function executionSchedulerAdmit(
   service: ExecutionSchedulerService,
   cluster: ClusterId,
@@ -462,7 +275,6 @@ export async function executionSchedulerAdmit(
   return admitted;
 }
 
-/** Retires the execution an attempt names, which is what a definitive inability earns once its attempt is ended. */
 async function schedulerBlockExecution(
   service: ExecutionSchedulerService,
   attempt: FencedAttempt,
@@ -481,10 +293,6 @@ async function schedulerBlockExecution(
   });
 }
 
-/**
- * Withdraws the attempt and retires the execution it names, which is what a
- * definitive inability earns, answering whether this move ended the attempt.
- */
 async function schedulerBlock(
   service: ExecutionSchedulerService,
   attempt: FencedAttempt,
@@ -501,10 +309,6 @@ async function schedulerBlock(
   return ended;
 }
 
-/**
- * What a preparation or a question of the pools earns instead of going on: a
- * definitive inability, which blocks, or a temporary one, which holds.
- */
 type SchedulerRefused =
   | {
       readonly refused: "Block";
@@ -513,7 +317,6 @@ type SchedulerRefused =
     }
   | { readonly refused: "Hold"; readonly evidence: AttemptEvidenceRecord };
 
-/** Takes the move a refusal earns against an attempt just opened: a block, or a withdrawal spending nothing. */
 async function schedulerRefuse(
   service: ExecutionSchedulerService,
   attempt: FencedAttempt,
@@ -534,7 +337,6 @@ async function schedulerRefuse(
   }
 }
 
-/** What policy granted this execution, or the refusal it answered. */
 async function schedulerPolicyFor(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -565,7 +367,6 @@ async function schedulerPolicyFor(
   }
 }
 
-/** Why a briefing could not be gathered, which is the two inabilities once more. */
 type BriefingUnready =
   | { readonly gathered: "Missing" }
   | {
@@ -574,7 +375,6 @@ type BriefingUnready =
     }
   | { readonly gathered: "Unavailable" };
 
-/** Reads back exactly the revision this execution pinned, never a moving ticket row. */
 async function schedulerConfiguration(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -595,7 +395,6 @@ async function schedulerConfiguration(
   }
 }
 
-/** Gathers what the fabric can observe of this execution's workspace. */
 async function schedulerRuntimeFacts(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -612,12 +411,6 @@ async function schedulerRuntimeFacts(
   }
 }
 
-/**
- * Reads the repositories this execution's project binds beside its own, which
- * its pod reads and never delivers to, whether its own binding lets pipelines
- * be written, and the paths its push may not change: the forge's pipeline
- * definitions, where that binding withholds pipelines and the forge names any.
- */
 async function schedulerReadOnlyRepositories(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -649,7 +442,6 @@ async function schedulerReadOnlyRepositories(
   }
 }
 
-/** Reads what the ticket's dependencies delivered, as its dispatch pinned it. */
 async function schedulerDependencyDeliveries(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -669,7 +461,6 @@ async function schedulerDependencyDeliveries(
   }
 }
 
-/** Reads what the execution's project is for, as its members last wrote it. */
 async function schedulerNorthStar(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -683,7 +474,6 @@ async function schedulerNorthStar(
   }
 }
 
-/** What a job is told of its project beyond its own ticket: what the project is for, the repositories it reads beside its own, whether its own lets pipelines be written, the paths its push may not change, and what its dependencies delivered. */
 async function schedulerProjectContext(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -706,7 +496,6 @@ async function schedulerProjectContext(
   return { ...northStar, ...readOnly, ...dependencies };
 }
 
-/** The refusal an ungatherable briefing input earns, one arm each. */
 function schedulerUnready(
   service: ExecutionSchedulerService,
   unready: BriefingUnready,
@@ -732,7 +521,6 @@ function schedulerUnready(
   }
 }
 
-/** Reads the bounded work summaries this execution's own input bundle pinned. */
 async function schedulerPriorWorkReports(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -749,11 +537,6 @@ async function schedulerPriorWorkReports(
   }
 }
 
-/**
- * Reads the reports of the failed evaluation a work task follows. Only a work
- * task renders them, so no other kind is asked; an evaluation or a first
- * attempt is briefed with none.
- */
 async function schedulerPriorEvaluationReports(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -771,22 +554,12 @@ async function schedulerPriorEvaluationReports(
   }
 }
 
-/**
- * A failed landing whose change's commit is not recorded, taking the commit its
- * bundle pins to be re-checked as where that change ends. A re-check its core
- * cannot merge falls back to the agent, which otherwise would be handed none
- * of the change it re-checks.
- */
 function schedulerFailedLandingChange(landing: FailedLanding): FailedLanding {
   return landing.changeCommit !== undefined || landing.recheck === undefined
     ? landing
     : { ...landing, changeCommit: landing.recheck };
 }
 
-/**
- * Reads the failed landing a work task follows. Only a work task renders it,
- * so no other kind is asked, and a task that follows none is briefed with none.
- */
 async function schedulerFailedLanding(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -806,7 +579,6 @@ async function schedulerFailedLanding(
   }
 }
 
-/** What a rework is told of the cycle before it, gathered as one value so either read can hold the attempt. */
 async function schedulerRework(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -830,7 +602,6 @@ async function schedulerRework(
   };
 }
 
-/** What a placement needs before it may be asked for: the profile, the composed invocation, and where the ticket lands. */
 interface TaskLaunch {
   readonly profile: ExecutionProfile;
   readonly image?: string;
@@ -840,10 +611,6 @@ interface TaskLaunch {
   readonly handoffPaths?: readonly string[];
 }
 
-/**
- * The base a work task merges in, resolved from its brief and the binding it
- * names as the finalizer resolves it.
- */
 async function schedulerLanding(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -857,13 +624,6 @@ async function schedulerLanding(
   return finalizerLandingBaseRef(brief, binding);
 }
 
-/**
- * What a work task's core merges in: the base its landing resolves to, whether
- * its own binding lets pipelines be written as its briefing reads it, and the
- * change commit the failed landing it follows recorded, or the commit that
- * landing pins to be re-checked where it recorded none. Nothing where the
- * ticket lands on no base.
- */
 function schedulerTargetMerge(
   ref: string | undefined,
   pipelinesWritable: boolean | undefined,
@@ -878,7 +638,6 @@ function schedulerTargetMerge(
   };
 }
 
-/** Selects the authored evaluation role after its pinned configuration has been read. */
 function schedulerTaskPurpose(
   execution: LogicalExecution,
   configuration: PinnedConfiguration,
@@ -893,11 +652,6 @@ function schedulerTaskPurpose(
     : (configuration.evaluations?.[execution.stage]?.purpose ?? "Review");
 }
 
-/**
- * The files an evaluation task hands back: those its commands workload names.
- * A work task hands back none, because a passing work result reports its
- * source, and a result holding both is refused.
- */
 function schedulerHandoffPaths(
   execution: LogicalExecution,
   configuration: PinnedConfiguration,
@@ -909,12 +663,6 @@ function schedulerHandoffPaths(
     : undefined;
 }
 
-/**
- * Resolves policy, gathers the pinned briefing inputs and composes one
- * invocation, or answers the refusal that stopped it. It moves nothing, so an
- * attempt just opened and one already waiting each take the refusal their own
- * way.
- */
 async function schedulerPrepared(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -981,7 +729,6 @@ async function schedulerPrepared(
   }
 }
 
-/** Prepares an attempt just opened, taking the move a refusal earns against it. */
 async function schedulerPrepare(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -993,7 +740,6 @@ async function schedulerPrepare(
   return undefined;
 }
 
-/** The placement one opened attempt is asked for, from its execution and what preparing it gathered. */
 function schedulerPlacement(
   execution: LogicalExecution,
   attempt: PhysicalAttempt,
@@ -1035,7 +781,6 @@ function schedulerPlacement(
   };
 }
 
-/** Places one opened attempt, or records the durable evidence of why it was not placed. */
 async function schedulerPlace(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1078,13 +823,11 @@ async function schedulerPlace(
   }
 }
 
-/** An execution's owner and the personal runners registered for them. */
 interface SchedulerOwnerRunners {
   readonly owner: Principal;
   readonly runners: readonly PersonalRunnerRegistered[];
 }
 
-/** The owner's runners, and nothing where the execution has no owner or the owner has no runner. */
 async function schedulerOwnerRunners(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1098,7 +841,6 @@ async function schedulerOwnerRunners(
   return runners.length === 0 ? undefined : { owner, runners };
 }
 
-/** Each of the owner's runners, every one revoked where the owner no longer holds what admits them or `Read` of the project. */
 async function schedulerOwnerRunnersAnswered(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1121,11 +863,6 @@ async function schedulerOwnerRunnersAnswered(
   }));
 }
 
-/**
- * Each of the owner's personal runners beside whether it is revoked, none
- * where it has no owner or the owner none, or nothing where the authority
- * could not answer, which decides nothing this pass.
- */
 async function schedulerPoolsAnswered(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1139,18 +876,11 @@ async function schedulerPoolsAnswered(
   }
 }
 
-/** What asking the pools found: an attempt that may wait for one, an authority that could not answer, or a block. */
 type SchedulerPoolsAnswer =
   | { readonly pools: "Offerable" }
   | { readonly pools: "Undecided" }
   | Extract<SchedulerRefused, { readonly refused: "Block" }>;
 
-/**
- * Asks what can be said of an execution routed to pools against its owner's
- * personal runners, the only runners a registry holds that take work: the one
- * none is configured to run blocks, for its size where that is all that stops
- * one, and an authority that could not answer decides nothing.
- */
 async function schedulerPoolsAsked(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1183,7 +913,6 @@ async function schedulerPoolsAsked(
   }
 }
 
-/** Asks the pools of an attempt just opened, blocking where they answer a block, and answers whether it may be offered. */
 async function schedulerOfferable(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1197,11 +926,6 @@ async function schedulerOfferable(
   return asked.pools === "Offerable";
 }
 
-/**
- * Offers an opened attempt to the pools its execution is routed to: prepared
- * and invoked as a placed one is, so a pool claims what policy admitted, and
- * never placed, because a pool takes it rather than being handed it.
- */
 async function schedulerOffer(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1219,7 +943,6 @@ async function schedulerOffer(
   });
 }
 
-/** Places an opened attempt, or offers it to the pools its execution is routed to. */
 async function schedulerLaunchOpened(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1234,7 +957,6 @@ async function schedulerLaunchOpened(
   }
 }
 
-/** Opens and places the next attempt for one execution that owns a slot. */
 async function schedulerLaunchOne(
   service: ExecutionSchedulerService,
   execution: LogicalExecution,
@@ -1277,7 +999,6 @@ async function schedulerLaunchOne(
   }
 }
 
-/** An opening that settles its execution rather than launching it. */
 type SchedulerConcludingOpening = Extract<
   AttemptOpened,
   {
@@ -1286,7 +1007,6 @@ type SchedulerConcludingOpening = Extract<
   }
 >;
 
-/** Settles the execution an opening concluded rather than launched, by the move its answer names. */
 function schedulerLaunchConcluded(
   service: ExecutionSchedulerService,
   opening: AttemptOpening,
@@ -1305,7 +1025,6 @@ function schedulerLaunchConcluded(
   }
 }
 
-/** Ends an attempt whose workload could not be run and blocks its execution as `attemptRefusalBlock` says, answering whether this step ended it. */
 function schedulerBlockUnrun(
   service: ExecutionSchedulerService,
   attempt: FencedAttempt,
@@ -1315,7 +1034,6 @@ function schedulerBlockUnrun(
   return schedulerBlock(service, attempt, block.evidence, block.reason);
 }
 
-/** Blocks the execution of each attempt a pool refused, before any lapsed lease is reaped. */
 async function schedulerBlockRefused(
   service: ExecutionSchedulerService,
   epoch: RecoveryEpoch,
@@ -1326,10 +1044,6 @@ async function schedulerBlockRefused(
     await schedulerBlockUnrun(service, attempt, attempt.fault);
 }
 
-/**
- * Ends one observed attempt on what its workload met, answering whether this
- * step was what ended it and noting what an operator has to be told.
- */
 async function schedulerObserveOne(
   service: ExecutionSchedulerService,
   attempt: FencedAttempt,
@@ -1393,12 +1107,6 @@ async function schedulerObserveOne(
   }
 }
 
-/**
- * Ends a bounded batch of placed attempts whose workload met a fault its own
- * worker cannot report. It runs before the reaper because it is the sharper
- * answer for the same attempts, and one it leaves standing is what the lease
- * is still for.
- */
 export async function executionSchedulerObserve(
   service: ExecutionSchedulerService,
   epoch: RecoveryEpoch,
@@ -1420,11 +1128,6 @@ export async function executionSchedulerObserve(
   return { observed, notices };
 }
 
-/**
- * Withdraws a waiting attempt where no runner has claimed it since it was read,
- * and blocks its execution for `reason` where one is named and this move ended
- * the attempt; one a runner took in between is left as it took it.
- */
 async function schedulerWaitingWithdraw(
   service: ExecutionSchedulerService,
   attempt: WaitingAttempt,
@@ -1439,11 +1142,6 @@ async function schedulerWaitingWithdraw(
     await schedulerBlockExecution(service, attempt, reason);
 }
 
-/**
- * Asks one waiting attempt again whether its project is `Active`, whether a
- * configured runner could still take it, and whether preparing it now would
- * record what it records, ending it as the module header says where not.
- */
 async function schedulerWaitingChecked(
   service: ExecutionSchedulerService,
   attempt: WaitingAttempt,
@@ -1489,7 +1187,6 @@ async function schedulerWaitingChecked(
     });
 }
 
-/** Checks a bounded batch of the attempts waiting for a runner, one at a time. */
 async function schedulerWaitingCheck(
   service: ExecutionSchedulerService,
   epoch: RecoveryEpoch,
@@ -1500,7 +1197,6 @@ async function schedulerWaitingCheck(
     await schedulerWaitingChecked(service, attempt);
 }
 
-/** Places attempts for the executions that hold a slot and have no live attempt. */
 export async function executionSchedulerLaunch(
   service: ExecutionSchedulerService,
   epoch: RecoveryEpoch,
@@ -1530,11 +1226,6 @@ export async function executionSchedulerLaunch(
   return placed;
 }
 
-/**
- * Answers a bounded batch of escalations whose tasks were lost on the runners
- * that claimed them with a resume, then a bounded batch of those a usage limit
- * stopped there, counting the answers this pass submitted.
- */
 export async function executionSchedulerResume(
   service: ExecutionSchedulerService,
 ): Promise<number> {
@@ -1573,7 +1264,6 @@ export async function executionSchedulerResume(
   return resumed;
 }
 
-/** One bounded pass over every durable move the scheduler owns, in dependency order. */
 export async function executionSchedulerPass(
   service: ExecutionSchedulerService,
   owner: SchedulerOwnerId,

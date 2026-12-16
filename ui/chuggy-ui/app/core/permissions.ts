@@ -1,18 +1,3 @@
-/**
- * Who holds each of a project's, a workspace's and the site's permissions, as rows:
- * one a permission, named, and its holders in the order they are drawn, each
- * saying what kind of holder it is beside the words it is drawn in.
- *
- * Every name is one exhaustive function over the contract's roster, so an
- * authority or a group the plane adds is a compile error here before it is a
- * blank cell. A holder's kind is what its remove button reads, so no caller
- * works out again from its words what it is or whether a route removes it.
- *
- * What a row may be given is what its permission admits less what holds it
- * already: each group the contract's record admits, a workspace's admins where
- * the record admits a workspace, and a person from the level's people.
- */
-
 import {
   accessProjectAuthorityAdmits,
   accessSiteAuthorityAdmits,
@@ -31,24 +16,20 @@ import {
 import type { Copy } from "./copy.ts";
 import { tenantPersonName } from "./tenantPeople.ts";
 
-/** What the page draws for a reader the workspace's list is not answered to. */
 export const tenantPermissionsWithheld: Copy = {
   id: "permissions-withheld-workspace",
 };
 
-/** What the page draws for a reader the project's list is not answered to. */
 export const projectPermissionsWithheld: Copy = {
   id: "permissions-withheld-project",
 };
 
-/** What the page draws for a reader the site's list is not answered to. */
 export const sitePermissionsWithheld: Copy = {
   id: "permissions-withheld-site",
 };
 
 export const permissionsNobody: Copy = { id: "permissions-nobody" };
 
-/** One holder of one permission, `words` what it is drawn as. */
 export type PermissionHolder =
   | { readonly kind: "SiteStanding"; readonly words: Copy }
   | {
@@ -75,7 +56,6 @@ export type PermissionHolder =
 export type PermissionAuthority =
   AccessTenantAuthority | AccessSiteAuthority | AccessProjectAuthority;
 
-/** One permission, named, and who holds it in the order they are drawn. */
 export interface PermissionRow<
   Authority extends PermissionAuthority = PermissionAuthority,
 > {
@@ -86,7 +66,6 @@ export interface PermissionRow<
 
 export type PermissionLevel = "Project" | "Tenant" | "Site";
 
-/** Whether the reader may change one permission, given the workspace's abilities where they were read; a project's and the site's lists answer only a reader who may. */
 export function permissionChangeable(
   level: PermissionLevel,
   authority: PermissionAuthority,
@@ -104,7 +83,6 @@ export function permissionChangeable(
   }
 }
 
-/** Whether a route removes this holder from this row's permission. */
 export function permissionHolderRemovable(
   row: PermissionRow,
   holder: PermissionHolder,
@@ -121,7 +99,6 @@ export function permissionHolderRemovable(
   }
 }
 
-/** Whether removing one of this row's holders is asked first. */
 export function permissionRemovalAsks(row: PermissionRow): boolean {
   return row.authority === "AuthorityManagers";
 }
@@ -192,8 +169,6 @@ export function permissionGroupName(group: AccessGroup): Copy {
   }
 }
 
-/** What stands after a person's name on a permission: that they are no
- * account, and that they are the reader. */
 export function permissionPersonMarks(
   person: AccessAuthorityPerson,
 ): readonly Copy[] {
@@ -205,7 +180,6 @@ export function permissionPersonMarks(
   ];
 }
 
-/** What every level's answer names of one authority's holders. */
 interface PermissionHeld {
   readonly groups: readonly AccessGroup[];
   readonly people: readonly AccessAuthorityPerson[];
@@ -237,7 +211,6 @@ function permissionPersonHolder(
   };
 }
 
-/** The unnamed count, where there is one. */
 function permissionUnnamedHolders(
   unnamed: number,
 ): readonly PermissionHolder[] {
@@ -252,7 +225,6 @@ function permissionUnnamedHolders(
       ];
 }
 
-/** Holders in the order drawn: those `first`, groups, those `between`, people, and the unnamed count. */
 function permissionHolders(
   held: PermissionHeld,
   first: readonly PermissionHolder[],
@@ -267,7 +239,6 @@ function permissionHolders(
   ];
 }
 
-/** A level whose holders are its groups, people and unnamed count alone, each row named. */
 function permissionRowsNamed<Authority extends PermissionAuthority>(
   authorities: readonly (PermissionHeld & { readonly authority: Authority })[],
   name: (authority: Authority) => Copy,
@@ -291,7 +262,6 @@ export function projectPermissionRows(
   return permissionRowsNamed(answer.authorities, projectPermissionName);
 }
 
-/** The site's admins manage its permissions whoever else does, and its list does not name them. */
 function sitePermissionStanding(
   authority: AccessSiteAuthority,
 ): readonly PermissionHolder[] {
@@ -314,7 +284,6 @@ export function sitePermissionRows(
   }));
 }
 
-/** What one permission admits: these groups, and whether a workspace's admins. */
 export interface PermissionAdmits {
   readonly groups: readonly AccessGroup[];
   readonly tenants: boolean;
@@ -338,7 +307,6 @@ export function sitePermissionAdmits(
   return accessSiteAuthorityAdmits[authority];
 }
 
-/** One holder a row may be given, `line` what choosing it says beside it. */
 export type PermissionChoice =
   | {
       readonly kind: "Group";
@@ -366,7 +334,6 @@ export const permissionDevelopersViewerGrantLine: Copy = {
   id: "permissions-developers-viewer-grant",
 };
 
-/** The line `ProjectDevelopers` carries on each project authority whose grant opens the people list to it. */
 const permissionProjectDevelopersLines: Partial<
   Record<PermissionAuthority, Copy>
 > = {
@@ -374,7 +341,6 @@ const permissionProjectDevelopersLines: Partial<
   ViewerGranters: permissionDevelopersViewerGrantLine,
 };
 
-/** The group whose grant opens the level's people list to it, and the line it carries. */
 function permissionChoiceGroupLine(
   level: PermissionLevel,
   row: PermissionRow,
@@ -394,7 +360,6 @@ function permissionChoiceGroupLine(
   }
 }
 
-/** Where a level's people are chosen from, said beside `Person`. */
 function permissionPersonLine(level: PermissionLevel): Copy {
   switch (level) {
     case "Project":
@@ -405,11 +370,6 @@ function permissionPersonLine(level: PermissionLevel): Copy {
   }
 }
 
-/**
- * What a row may be given, in the order offered: each group admitted and not
- * held, this workspace's admins where admitted and not holding, and a person
- * where the level's people were read and leave someone to offer.
- */
 export function permissionAdditionChoices(
   level: PermissionLevel,
   row: PermissionRow,
@@ -454,7 +414,6 @@ export function permissionAdditionChoices(
   ];
 }
 
-/** The level's people who do not hold the row's permission, absent where they were not read. */
 export function permissionAdditionPeople<Person extends AccessAuthorityPerson>(
   people: { readonly people: readonly Person[] } | undefined,
   row: PermissionRow,
@@ -468,7 +427,6 @@ export function permissionAdditionPeople<Person extends AccessAuthorityPerson>(
   );
 }
 
-/** A choice as a radio's value, one apart from every other a row offers. */
 export function permissionChoiceValue(choice: PermissionChoice): string {
   switch (choice.kind) {
     case "Group":
@@ -480,7 +438,6 @@ export function permissionChoiceValue(choice: PermissionChoice): string {
   }
 }
 
-/** The holder a choice sends, absent for a person until one is chosen. */
 export function permissionChoiceHolder(
   choice: PermissionChoice | undefined,
   person: AccessAuthorityPerson | undefined,

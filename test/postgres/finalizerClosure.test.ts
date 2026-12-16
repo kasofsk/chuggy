@@ -1,30 +1,3 @@
-/**
- * The two lifecycle collisions a finalizing ticket can meet: a revocation
- * racing the entry into `Finalization`, and a project closing while a
- * finalization is in flight.
- *
- * ENTRY IS THE POINT OF NO RETURN AND THE MAILBOX IS WHAT DECIDES THE RACE.
- * `revocableIn` excludes `Finalization`, so the question is only ever which of
- * the two the writer journals first — and that is not the order they were
- * accepted in. A revocation is `Safety` and the completion that enters the
- * phase is `Completion`, so a revocation accepted second is still decided
- * first, and the cases here accept it second on purpose, or race it in both
- * orders.
- *
- * THE RACE IS STAGED AND NOT HOPED FOR. Both writes take the project row, so a
- * third connection holds that row and the case queues one call on it and then
- * the other, waiting until each backend is queued and the acceptance holds the
- * relation in the mode it takes, before letting either through. The row lets
- * its first waiter through first, so the race runs once in each order. Without
- * that guard a case whose two calls never overlapped, or only ever queued one
- * way, would pass exactly like one that covered both.
- *
- * A CLOSURE IS PROVED BY WHAT WAS NOT DONE. The abort's whole claim is that it
- * is reversible, so its cases read the remote's ref and the permit table after
- * it rather than trusting the report — a pass that had promoted anything, or
- * taken a permit it never gave back, would satisfy any weaker assertion.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -68,13 +41,10 @@ after(async () => {
   await rig.close();
 });
 
-/** The ticket every fixture history releases, which is the one a revocation names. */
 const subjectTicket = id(1);
 
-/** The lock mode the acceptance door takes on the project row it orders against. */
 const acceptanceRowMode = "RowShareLock";
 
-/** The requests this project's decisions authorized a finalizer to run. */
 async function requestsOf(
   partition: Partition,
 ): Promise<readonly Record<string, unknown>[]> {
@@ -85,7 +55,6 @@ async function requestsOf(
   );
 }
 
-/** Where the two commands this project holds sit in its own mailbox order. */
 async function ordinalsOf(
   partition: Partition,
 ): Promise<Record<string, number>> {
@@ -103,7 +72,6 @@ async function ordinalsOf(
   );
 }
 
-/** The permits this project has ever been granted, which an abort must leave empty. */
 async function permitsOf(
   project: FinalizerProject,
 ): Promise<readonly Record<string, unknown>[]> {
@@ -113,10 +81,6 @@ async function permitsOf(
   );
 }
 
-/**
- * What a closure writer must find empty before it may erase repository
- * evidence: permits this project granted whose reading has not concluded.
- */
 async function unquiescedOf(
   project: FinalizerProject,
 ): Promise<readonly string[]> {
@@ -132,7 +96,6 @@ async function unquiescedOf(
   return rows.map((row) => row.held);
 }
 
-/** Every attempt this project's request has, oldest first. */
 async function attemptsOf(
   project: FinalizerProject,
 ): Promise<readonly Record<string, unknown>[]> {
@@ -143,7 +106,6 @@ async function attemptsOf(
   );
 }
 
-/** What the finalizer submitted through its one door, and the outcome the envelope carries. */
 async function submittedOf(
   project: FinalizerProject,
 ): Promise<Record<string, unknown> | undefined> {
@@ -208,7 +170,6 @@ test("a revocation offered after entry is refused and the finalizer's request st
   assert.deepEqual(await requestsOf(partition), standing);
 });
 
-/** The two orders the project-row race queues in, each racer named by its command tag. */
 const projectRowQueueOrders = [
   ["ReportTaskTerminal", "RevokeTicket"],
   ["RevokeTicket", "ReportTaskTerminal"],
@@ -246,11 +207,6 @@ for (const [first, second] of projectRowQueueOrders) {
       await blockade.stalled(1);
       const behind = schedulerOutcome(racers[second]());
       await blockade.stalled(2);
-      /**
-       * Only the revoke is an acceptance now: a completion is no command a
-       * principal may offer, so its half of this race is the boundary write that
-       * takes the same project row under a mode of its own.
-       */
       assert.equal(
         await blockade.stalledHolds("project", acceptanceRowMode),
         true,

@@ -1,14 +1,3 @@
-/**
- * Take and Return in a ticket's header menu: the reader takes the ticket for
- * themselves, or returns one they took to its creator. Which is drawn is
- * `ticketTakeOffer`'s, and nothing here names any member but the reader,
- * because no door does.
- *
- * A TAKE WRITES NO JOURNAL ENTRY, so no `Ticket` frame follows it: the
- * project's ticket reads are read again once it lands, which is what draws the
- * owner it leaves on this page and in a list filtered by owner.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
@@ -49,8 +38,6 @@ function ticketTakeWrite(
   };
 }
 
-/** The one of Take and Return the header's menu offers, and the refusal of
- * the last press, which the header draws beside the menu. */
 export function useTicketTake(
   partition: PartitionIdentity,
   ticket: number,

@@ -1,8 +1,3 @@
-/**
- * One row: the ticket's own fields, and the columns that come from the latest
- * execution the tickets list carries on it.
- */
-
 import { expect, test } from "vitest";
 
 import { ticketLatestExecutionSchema } from "../../../src/contract/responses.ts";
@@ -13,7 +8,6 @@ import type {
 import { projectTableRow } from "../app/core/projectTableRows.ts";
 import { ticketInstants } from "./ticketInstants.ts";
 
-/** The row of a ticket carrying `execution` as the list would, or none. */
 function rowOf(
   ticket: TicketResponse,
   execution: ExecutionSummary | undefined,
@@ -134,12 +128,6 @@ test("a row takes the later of the ticket's own last move and its execution's", 
   expect(row.activityAt).toBe("2026-08-28T00:00:00.000Z");
 });
 
-/**
- * `2026-08-27T01:00:00+02:00` is `2026-08-26T23:00:00Z`, earlier than the
- * ticket's own `2026-08-27T00:30:00Z` — but it sorts later as a bare string, so
- * a lexical compare would pick the execution where the chronological one must
- * pick the ticket.
- */
 test("the later instant is read chronologically, not lexically", () => {
   const row = rowOf(
     { ...working, changedAt: "2026-08-27T00:30:00Z" },

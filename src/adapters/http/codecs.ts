@@ -1,11 +1,3 @@
-/**
- * The public wire schemas of `src/contract/`, branded into the interpreter's
- * own types.
- *
- * The server sends a response by parsing it here, so the shape is stated once
- * and every response is held to it.
- */
-
 import { asTicketId } from "../../domain/ids.ts";
 import { errorEnvelopeSchema } from "../../contract/http.ts";
 import {
@@ -102,11 +94,6 @@ function dispatchViewPage(value: DispatchViewResponse): DispatchViewPage {
 export const dispatchViewResponseSchema =
   dispatchViewWireSchema.transform(dispatchViewPage);
 
-/**
- * The refusal a refused operation's wire carries, read back through the
- * model's codec. The contract has already held the pair to its shape, so a
- * refusal the codec will not read is the two statements of it disagreeing.
- */
 function operationRefusal(
   value: Extract<OperationResponse, { readonly state: "Refused" }>,
 ): Refusal {

@@ -1,9 +1,3 @@
-/**
- * The ticket list's filter as the console's own routes hold it: the address
- * names it, a link to it draws it whatever this browser kept, and going back
- * to the list draws it again.
- */
-
 import { fireEvent, screen } from "@testing-library/react";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { expect, test, vi } from "vitest";
@@ -38,16 +32,12 @@ consoleSiteEachCase((made) => {
   site = made;
 });
 
-/** How long a screen is given to read what it reads and draw it. */
 const ticketListAddressSettleMs = 1_000;
 
 const projectAddress = `/${consolePartition.tenant}/${consolePartition.project}`;
 
 const ticketListFilterStored = "chug.ticket-list.filter";
 
-/** The phases each filtered read of the project's tickets asked for, one
- * read to an entry. The chat pane's mentions and a ticket reference read the
- * unfiltered list whatever the Tickets screen is filtered by. */
 function phasesRead(reads: readonly string[]): readonly string[] {
   return reads
     .map((read) => new URL(read, "http://console.test"))
@@ -97,8 +87,6 @@ test("going back to the list draws the filter it was left under, whatever this b
   consoleSiteClean(site);
 });
 
-/** Ready and Blocked are what the wire cannot name, so the address names the
- * standing and the read asks for its phase. */
 test("a standing chosen is written to the address as the filter, the read asks for its phase, and its mark writes every state", async () => {
   const history = createMemoryHistory({ initialEntries: [projectAddress] });
   consoleMounted(projectAddress, consoleSession(), false, history);
@@ -128,7 +116,6 @@ test("a link naming a pending standing draws it in the panel and as its mark", a
   consoleSiteClean(site);
 });
 
-/** The creators the reads of the project's tickets named. */
 function namedCreators(reads: readonly string[]): ReadonlySet<string> {
   return new Set(
     reads
@@ -148,7 +135,6 @@ async function creatorChosen(name: string): Promise<void> {
   await ticketListFilterChosen("Creator", name, settledHere);
 }
 
-/** The reader's principal names no issuer, so a person's is their subject. */
 test("a link naming a creator draws the list under them, by their GitHub login", async () => {
   consoleMounted(`${projectAddress}?creator=s-ada`, consoleSession(), false);
   await consoleAdvanced(ticketListAddressSettleMs);
@@ -195,7 +181,6 @@ test("a creator chosen is written to the address beside the filter, and Anyone t
   consoleSiteClean(site);
 });
 
-/** The owners the reads of the project's tickets named. */
 function namedOwners(reads: readonly string[]): ReadonlySet<string> {
   return new Set(
     reads

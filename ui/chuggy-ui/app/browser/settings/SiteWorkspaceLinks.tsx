@@ -1,13 +1,3 @@
-/**
- * What became of each of the site's workspace links, newest first as the
- * plane lists them, in the frame every list of links is drawn in: the note it
- * was made with, where it stands, the workspace it made and who made it.
- *
- * A link names nobody and no workspace until it is used, so a row is headed
- * by its maker's note, and says under it where the workspace it makes may
- * invite new people.
- */
-
 import type { ReactNode } from "react";
 
 import type {
@@ -51,7 +41,6 @@ function SiteWorkspaceLinkNote(props: {
   );
 }
 
-/** The workspace a used link made, and quietly under it who used the link and when. */
 function SiteWorkspaceLinkMade(props: {
   readonly link: Extract<AccessWorkspaceLink, { state: "Used" }>;
   readonly nowMs: number;
@@ -75,7 +64,6 @@ function SiteWorkspaceLinkMade(props: {
   );
 }
 
-/** Drawn only where the site has a link to list. */
 export function SiteWorkspaceLinks(props: {
   readonly tenant: string;
   readonly links: readonly AccessWorkspaceLink[];

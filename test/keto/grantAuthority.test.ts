@@ -1,10 +1,3 @@
-/**
- * Who may grant a role, make an account or manage either, asked of the
- * authority the API authorizes with over the tuples each level starts with. A
- * default proved anywhere else would prove only that this suite and the
- * functions writing it agree.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -60,7 +53,6 @@ const tenantGrant = (
   holder,
 });
 
-/** The holders of one role on the partition's tenant. */
 const tenantHolders = (
   partition: Partition,
   relation: "admins" | "members",
@@ -75,7 +67,6 @@ async function written(named: readonly ProjectGrant[]): Promise<void> {
   for (const grant of named) await grants.write(grant);
 }
 
-/** A project under its tenant with the defaults of both, and the site's beside them. */
 async function defaulted(partition: Partition): Promise<void> {
   await ketoHarnessSiteDefaults();
   await written([
@@ -85,10 +76,6 @@ async function defaulted(partition: Partition): Promise<void> {
   ]);
 }
 
-/**
- * The administrators of another project in the partition's tenant and of
- * another tenant, each with its defaults, who hold nothing in the partition.
- */
 async function neighbours(
   partition: Partition,
 ): Promise<Readonly<Record<string, Principal>>> {
@@ -111,7 +98,6 @@ async function neighbours(
   return { otherTenantAdministrator, siblingAdministrator };
 }
 
-/** Every site kind the site's administrators hold under its defaults. */
 const siteAdministratorKinds: readonly SiteAccessKind[] = [
   "AdministerSite",
   "CreateAccount",
@@ -119,7 +105,6 @@ const siteAdministratorKinds: readonly SiteAccessKind[] = [
   "ManageSiteAuthorities",
 ];
 
-/** Every tenant kind the tenant's administrators hold under its defaults, the kinds their role gives aside. */
 const tenantAdministratorKinds: readonly TenantAccessKind[] = [
   "GrantTenantAdmin",
   "GrantMember",

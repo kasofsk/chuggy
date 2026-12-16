@@ -1,17 +1,3 @@
-/**
- * PostgreSQL reads for what was approved for a commit of the repository that
- * declares an action: the live binding declaring it with its newest success,
- * the tickets landed in that binding, and the approval positions of the cycle
- * each landed through.
- *
- * THE BINDING AND THE LANDINGS ARE READ THROUGH DOORS, since the rows they are
- * read from are the project's bindings and the finalizer's.
- *
- * A POSITION IS ITS NEWEST EXECUTION in the landed cycle, as the approval's
- * own read orders runs, and what that execution's approval asks is read as
- * the approval's own read reads it (`./nativeReads.ts`).
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 

@@ -1,37 +1,3 @@
-/**
- * Signing in from a terminal: a page the person's browser reaches on this
- * machine, held by a process that outlives the command that started it.
- *
- * `sign-in` starts the program again as a listener and waits on it for a
- * bounded time. The listener binds a port of the machine's choosing, sends the
- * browser on to the issuer, and reads the answer the issuer sends back to it.
- * A person slower than one wait finishes in the same tab: the listener is
- * still there, the note it left says where, and the next `sign-in` waits on
- * that one and opens nothing. The listener ends when it has an answer or when
- * its own bound passes, whichever is first.
- *
- * An answer is one that carries the state this sign-in sent. A request's
- * method and path are read first and say only which page is being asked for,
- * so neither ends the sign-in nor spends anything. Of what is asked of the
- * answer's own path the state is checked before anything else is read, a
- * refusal as much as a code, so nothing else on the machine that reaches the
- * port can end the sign-in or spend what it holds: such a request is told
- * there is nothing here and the page goes on waiting. A sign-in that sent no
- * state has none to compare, and takes no request for its answer.
- *
- * How a page ended is said once before a page is opened again, by whichever
- * command meets it first: a `sign-in`, or the bare command where nobody was
- * waiting. Every ending but a sign-in is then kept, because nothing is run
- * after one until the person asks: the bare command goes on saying it, so an
- * agent that asks where things stand is not sent to open a page, and the
- * `sign-in` the person then asks for opens one.
- *
- * Signed in is three things together: the issuer exchanged the answer, it
- * handed over a renewal token, and the site then answered a read as that
- * person. The first two without the third is a token the site refuses, and the
- * first without the second is a sign-in that lasts one command.
- */
-
 import type { Copy } from "./copy.ts";
 import { sessionRefreshTokenKey } from "./sessionHolder.ts";
 import {
@@ -79,25 +45,18 @@ type SetupSignInEndedNote = Extract<
 
 export const setupSignInPollMs = 250;
 
-/** How long a listener just started has to say where it listens. */
 export const setupSignInStartSecsMax = 20;
 
-/** How long an opener is watched before it is taken to have opened something. */
 export const setupOpenerWaitMs = 3_000;
 
-/** How long after a sign-in ended with nobody waiting a `sign-in` still reports its ending before it opens another page. */
 export const setupSignInKeptSecs = 600;
 
-/** How far past its own end a listener's note is still believed. */
 export const setupSignInGraceSecs = 30;
 
-/** How long a listener waits for the lock when an answer arrives while a command holds it. */
 export const setupListenLockWaitMs = 30_000;
 
-/** How long an answer under way is given to reach the browser once the listener is closing. */
 export const setupListenCloseWaitMs = 2_000;
 
-/** What `sign-in` finds of an earlier one for this site: a page still waiting, an ending no command has said, or nothing. */
 export type SetupSignInFound =
   | { readonly found: "Waiting"; readonly port: number; readonly pid: number }
   | { readonly found: "Ended"; readonly note: SetupSignInEndedNote }
@@ -122,7 +81,6 @@ export function setupSignInFound(
     : { found: "None" };
 }
 
-/** How the last sign-in for this site ended, where that ending is one that stands: what the bare command says in place of naming `sign-in`. */
 export function setupSignInStood(
   note: SetupSignInNote | undefined,
   site: string,
@@ -131,22 +89,12 @@ export function setupSignInStood(
   return setupSignInHeld(note.ended) ? note.ended : undefined;
 }
 
-/**
- * Leaves an ending a `sign-in` is reporting: kept and marked as told where it
- * stands, dropped where it does not. The caller holds the lock, so no page is
- * being started whose note this would write over.
- */
 function setupSignInSaid(ports: SetupPorts, note: SetupSignInEndedNote): void {
   if (setupSignInHeld(note.ended))
     setupSignInNoteWritten(ports.files, { ...note, told: true });
   else ports.files.remove(setupFiles.signIn);
 }
 
-/**
- * The ending that stands for this site, left as said by the bare command that
- * is saying it, so the `sign-in` the person asks for next opens a page. The
- * caller holds the lock.
- */
 export function setupSignInStoodSaid(
   ports: SetupPorts,
   site: string,
@@ -158,13 +106,11 @@ export function setupSignInStoodSaid(
   return ended;
 }
 
-/** Drops the note of a sign-in that has ended, once a command has found for itself how it stands. */
 export function setupSignInSettled(ports: SetupPorts): void {
   if (setupSignInNoteRead(ports.files)?.note === "Ended")
     ports.files.remove(setupFiles.signIn);
 }
 
-/** The command that opens an address in the person's browser, where this machine has one this program knows. */
 export function setupOpenerCommand(
   surroundings: Pick<SetupSurroundings, "platform" | "browser">,
   address: string,
@@ -181,7 +127,6 @@ export function setupOpenerCommand(
   }
 }
 
-/** Opens `address` in the person's browser, answering whether the opener took it. */
 export async function setupBrowserOpened(
   ports: SetupPorts,
   address: string,
@@ -213,7 +158,6 @@ function setupEndedReport(
     : { report: "SignInEnded", site, ended, login };
 }
 
-/** A page that could not be started, or never said where it listens; its site is remembered by then. */
 const setupUnstarted: SetupReport = {
   report: "Faulted",
   asked: "SignIn",
@@ -221,7 +165,6 @@ const setupUnstarted: SetupReport = {
   fault: { fault: "Unstarted" },
 };
 
-/** A page being waited on, or the report that ends the command without a wait. */
 export type SetupSignInBegun =
   | {
       readonly begun: "Waiting";
@@ -231,12 +174,6 @@ export type SetupSignInBegun =
     }
   | { readonly begun: "Reported"; readonly report: SetupReport };
 
-/**
- * Waits for a listener just started to leave its note, looking every `pollMs`
- * until the start bound has passed on the clock: where it listens, or why it
- * could not. Whether it is running is asked before the note is read, so the
- * last thing a listener wrote is read after it has gone.
- */
 async function setupSignInStarted(
   ports: SetupPorts,
   site: string,
@@ -267,10 +204,6 @@ async function setupSignInStarted(
   }
 }
 
-/**
- * What a `sign-in` that is not signed in does next, decided while it holds the
- * lock so that two commands at once cannot each start a page.
- */
 export async function setupSignInBegun(
   ports: SetupPorts,
   site: string,
@@ -304,12 +237,6 @@ export async function setupSignInBegun(
   return setupSignInStarted(ports, site, pid, pollMs);
 }
 
-/**
- * Reports how the page a command waited on ended, and leaves that ending as
- * said. The wait holds no lock, so the lock is taken for this and the note is
- * read again under it: what is rewritten is the ending this wait read, or the
- * note of the listener it watched go, and never a page started since.
- */
 async function setupSignInHeard(
   ports: SetupPorts,
   site: string,
@@ -337,7 +264,6 @@ async function setupSignInHeard(
   return setupEndedReport(site, ended, login);
 }
 
-/** Waits on a page until `waitSecs` have passed on the clock, looking every `pollMs` for the note its listener leaves when it ends. */
 async function setupSignInWaited(
   ports: SetupPorts,
   site: string,
@@ -365,11 +291,6 @@ async function setupSignInWaited(
   }
 }
 
-/**
- * The wait itself, after the lock is given up: a page this command started is
- * opened in a browser first, and one that cannot be opened is handed to the
- * person at once and waited on by the command that follows.
- */
 export async function setupSignInAwaited(
   ports: SetupPorts,
   site: string,
@@ -396,7 +317,6 @@ export async function setupSignInAwaited(
   };
 }
 
-/** How an answer that is this sign-in's reads before anything is spent on it: an ending, a code to exchange, or neither. */
 function setupCallbackRead(
   query: URLSearchParams,
 ): "Declined" | "Refused" | "Code" | undefined {
@@ -406,7 +326,6 @@ function setupCallbackRead(
   return query.get("code") === null ? undefined : "Code";
 }
 
-/** What a sign-in the issuer exchanged comes to: a renewal token must have come with it, and the site must then answer as that person. */
 async function setupExchangeConfirmed(
   opened: SetupSessionOpened,
 ): Promise<SetupSignInEnded> {
@@ -418,14 +337,6 @@ async function setupExchangeConfirmed(
     : "WorkspacesUnread";
 }
 
-/**
- * Exchanges the code and confirms what came of it, holding the lock from
- * before the exchange until the token it produced is written and has been used
- * once; what the store was refused ends the page as a fault, whatever the
- * holder made of it. A page whose site is no longer the one remembered
- * exchanges nothing, because the token it kept would be for a site no run of
- * this program then uses.
- */
 async function setupCallbackExchanged(
   ports: SetupPorts,
   opened: SetupSessionOpened,
@@ -465,20 +376,12 @@ interface SetupListener {
   readonly ports: SetupPorts;
   readonly opened: SetupSessionOpened;
   readonly authorize: string;
-  /** The state this sign-in sent, which only its own answer brings back, or nothing where it sent none. */
   readonly state: string | undefined;
   readonly decide: (ended: SetupSignInEnded) => void;
   deciding: boolean;
-  /** The GitHub login the site named the person by once this sign-in went through, where it named one. */
   login?: string | undefined;
 }
 
-/**
- * Whether a request carries the state this sign-in sent, which nothing does
- * where it sent none. Both are digested and every octet of the two digests is
- * compared, so how long the answer takes says nothing of how nearly a guess
- * matched.
- */
 async function setupStateMatched(
   listener: SetupListener,
   given: string | null,
@@ -495,7 +398,6 @@ async function setupStateMatched(
   return differing === 0;
 }
 
-/** One request of the browser's: sent on to the issuer, read as its answer and sent on to the site once signed in, or told there is nothing here. */
 async function setupListenerAnswered(
   listener: SetupListener,
   heard: SetupHeard,
@@ -529,7 +431,6 @@ async function setupListenerAnswered(
     : setupPage(400, setupPages.unfinished);
 }
 
-/** Leaves the ending where the listener's own note still stands, so a listener that was replaced writes over nobody. */
 function setupListenerEnded(
   ports: SetupPorts,
   site: string,
@@ -553,7 +454,6 @@ interface SetupListenerOpened {
   readonly decided: Promise<SetupSignInEnded>;
 }
 
-/** A session that has started a sign-in returning to `port`, or nothing where the site would not start one. */
 async function setupListenerOpened(
   ports: SetupPorts,
   site: string,
@@ -577,12 +477,6 @@ async function setupListenerOpened(
   };
 }
 
-/**
- * The listener's whole life: bind, start the sign-in, say where it listens,
- * and end on the first of an answer and its bound. An answer being read when
- * the bound passes is read to its end, so the note never says expired over a
- * sign-in that was written.
- */
 export async function setupListened(
   ports: SetupPorts,
   site: string,

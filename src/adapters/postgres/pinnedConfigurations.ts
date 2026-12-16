@@ -1,26 +1,3 @@
-/**
- * Reads immutable authored task configurations with the scheduler's read-only
- * authority. The schema grants that role `SELECT` on `configuration_revision`
- * and none of its broad table privileges because
- * registration already resolves execution requirements from the same
- * immutable document. This adapter uses that existing boundary and selects
- * only the canonical content and digest needed by `PinnedConfigurationPort`,
- * and the overrides the ticket holds beside its definition — the ones its
- * last release or update stored, or ones an escalation took since — which the
- * same role reads; it does not grant access to drafts or
- * any authoring write. What it answers is the revision with those applied,
- * or, for a catalog, the one workload the task runs under the selection the
- * ticket's release stored beside them.
- *
- * ABSENCE, INCOMPATIBILITY AND OUTAGE ARE DIFFERENT RESULTS. No row is the
- * definitive `Missing`; a row whose canonical document cannot satisfy the
- * briefing contract is `Incompatible`; and only a failed database read is
- * `Unavailable`. A legacy briefing-free revision has
- * `BriefingShapeMissing`; it also holds so an operator can replace it without
- * spending retry measure against immutable content. The scheduler retires
- * every other incompatibility and holds unavailable reads.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -39,7 +16,6 @@ import {
 import { configurationRevisionDigest } from "../../interpreter/configurationDigest.ts";
 import { storedOverridesOf, storedSelectionOf } from "./ticketBrief.ts";
 
-/** One pinned revision, with the overrides and the selection its ticket holds. */
 interface PinnedConfigurationRow {
   readonly canonical: string;
   readonly digest: string;
@@ -47,7 +23,6 @@ interface PinnedConfigurationRow {
   readonly selection: string | null;
 }
 
-/** The one workload a catalog's task runs, or the fault of a catalog that names none a runner can take. */
 function postgresPinnedWorkloadTask(
   document: unknown,
   row: PinnedConfigurationRow,
@@ -73,7 +48,6 @@ function postgresPinnedWorkloadTask(
       );
 }
 
-/** Answers the exact revision a scheduler pass pinned, without a mutable-current read. */
 export function postgresPinnedConfigurations(
   pool: pg.Pool,
 ): PinnedConfigurationPort {

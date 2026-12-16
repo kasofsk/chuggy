@@ -1,29 +1,12 @@
-/**
- * The identity token a job is issued: the claims every target shares, the
- * shape a target adds, the discovery document, and the port that signs.
- *
- * A TARGET IS ITS SHAPE AND NOTHING ELSE. Its audience, the longest `sub` it
- * takes and its further claims are handed in; no provider is named here.
- *
- * THE ISSUER AND `sub` ARE WRITTEN INTO TENANTS' TRUST POLICIES, so neither
- * may hold anything that varies per run. An issuer is per tenant, so a policy
- * that forgets to pin the tenant still admits no other tenant's jobs. Every
- * name either holds is a safe name, and an unsafe one is refused rather than
- * encoded.
- */
-
 import { textCodePointsCount } from "../contract/http.ts";
 import type { JsonValue } from "./sessionTranscript.ts";
 
-/** What one target needs of a token. */
 export interface JobIdentityTarget {
   readonly audience: string;
   readonly subjectBytesMax: number;
-  /** Claims added beside the core's, never in place of one. */
   readonly claims: Readonly<Record<string, JsonValue>>;
 }
 
-/** Who a token is for. */
 export interface JobIdentitySubject {
   readonly tenant: string;
   readonly project: string;
@@ -32,24 +15,19 @@ export interface JobIdentitySubject {
     | { readonly taskKind: "Work" }
     | { readonly taskKind: "Evaluation"; readonly evaluator: number };
   readonly ticket: number;
-  /** Present only where the job has exactly one repository. */
   readonly repository?: string;
 }
 
 declare const jobIdentityIssuerBrand: unique symbol;
 
-/** A tenant's issuer, as `jobIdentityIssuer` alone builds it. */
 export type JobIdentityIssuer = string & {
   readonly [jobIdentityIssuerBrand]: true;
 };
 
-/** The longest issuer any target admits, so one issuer serves them all. */
 export const jobIdentityIssuerCharsMax = 255;
 
-/** How long a token is good for after it is issued. */
 export const jobIdentityLifetimeSecs = 3600;
 
-/** Every claim the core sets, which a target may not name. */
 export const jobIdentityCoreClaims = [
   "iss",
   "sub",
@@ -67,12 +45,10 @@ export const jobIdentityCoreClaims = [
 
 const jobIdentitySafeName = /^[A-Za-z0-9._-]+$/u;
 
-/** Whether a name may stand in an issuer or a `sub` as it is. */
 export function isJobIdentitySafeName(value: string): boolean {
   return jobIdentitySafeName.test(value);
 }
 
-/** Why no token's claims could be built. */
 export type JobIdentityRefusal =
   | { readonly reason: "TenantUnsafe" }
   | { readonly reason: "IssuerTooLong" }
@@ -91,7 +67,6 @@ export type JobIdentityIssuerBuilt =
       >;
     };
 
-/** A tenant's issuer: the base, a `/`, and the tenant. */
 export function jobIdentityIssuer(
   issuerBaseUrl: string,
   tenant: string,
@@ -161,11 +136,6 @@ function jobIdentityClaimsRefusal(
   return undefined;
 }
 
-/**
- * One token's claims for one target, issued at the given instant. Built by
- * `fromEntries`, which defines each claim, so a target's `__proto__` is a
- * claim rather than a prototype.
- */
 export function jobIdentityClaims(
   subject: JobIdentitySubject,
   issuerBaseUrl: string,
@@ -202,7 +172,6 @@ export function jobIdentityClaims(
   };
 }
 
-/** What a tenant's issuer publishes at its discovery address. */
 export interface JobIdentityDiscovery {
   readonly issuer: JobIdentityIssuer;
   readonly jwks_uri: string;
@@ -225,7 +194,6 @@ export function jobIdentityDiscovery(
   };
 }
 
-/** One published public key. */
 export interface JobIdentityPublicKey {
   readonly kty: "RSA";
   readonly n: string;
@@ -239,7 +207,6 @@ export interface JobIdentityKeySet {
   readonly keys: readonly JobIdentityPublicKey[];
 }
 
-/** Signs a claim set into a compact JWT, and answers the keys a verifier may select from. */
 export interface JobIdentitySigner {
   sign(claims: JobIdentityClaims): Promise<string>;
   keySet(): JobIdentityKeySet;

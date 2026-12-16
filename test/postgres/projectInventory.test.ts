@@ -1,8 +1,3 @@
-/**
- * The inventory a member's projects are listed from, read on a database of its
- * own so that no other suite's project is on the page.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

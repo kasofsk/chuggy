@@ -1,17 +1,3 @@
-/**
- * A project's connectors, decided with no renderer: each kind's fields, what a
- * form holds and the write it sends, what is wrong with it before it is sent,
- * and what a refused write says and where.
- *
- * THE CONTRACT DECIDES WHAT A FORM MAY HOLD. Whether a field is required, and
- * whether what was typed is a value of it, is asked of the contract's own
- * schemas; this module only says which field each fault is beside.
- *
- * A KIND IS GIVEN ITS FIELDS HERE OR DOES NOT COMPILE. `connectorFields` is
- * keyed by the contract's kinds and by each kind's settings, so a kind or a
- * setting the contract gains is a type error until it is labelled.
- */
-
 import type { z } from "zod";
 
 import {
@@ -40,14 +26,12 @@ import type { ApiFailure } from "./apiRequest.ts";
 import type { Copy, CopyOrData } from "./copy.ts";
 import { failureWords } from "./failureWords.ts";
 
-/** A setting typed as text, and the line drawn beside it when the contract refuses what was typed. */
 export interface ConnectorTextField {
   readonly control: "Text";
   readonly label: Copy;
   readonly fault: Copy;
 }
 
-/** A setting that is on or off, and the line that says what turning it on costs. */
 export interface ConnectorSwitchField {
   readonly control: "Switch";
   readonly label: Copy;
@@ -77,7 +61,6 @@ function connectorText(label: Copy, fault = connectorIdentifierFault) {
   return { control: "Text", label, fault } as const;
 }
 
-/** Each kind's settings, in the order its form draws them. */
 export const connectorFields: {
   readonly [Kind in ConnectorKind]: ConnectorFieldsOf<Kind>;
 } = {
@@ -121,7 +104,6 @@ export const connectorFields: {
   },
 };
 
-/** One kind as its choice and its list entry name it. */
 export function connectorKindLabel(kind: ConnectorKind): Copy {
   switch (kind) {
     case "Aws":
@@ -135,14 +117,12 @@ export function connectorKindLabel(kind: ConnectorKind): Copy {
   }
 }
 
-/** One of a kind's settings, and whether the contract requires it. */
 export interface ConnectorFieldListed {
   readonly setting: string;
   readonly field: ConnectorField;
   readonly required: boolean;
 }
 
-/** The settings the contract refuses to go without, as it says of settings holding none. */
 function connectorSettingsRequired(kind: ConnectorKind): ReadonlySet<string> {
   const read = connectorSettingsSchemas[kind].safeParse({});
   if (read.success) return new Set();
@@ -153,7 +133,6 @@ function connectorSettingsRequired(kind: ConnectorKind): ReadonlySet<string> {
   );
 }
 
-/** A kind's settings, in its form's order. */
 export function connectorFieldsOf(
   kind: ConnectorKind,
 ): readonly ConnectorFieldListed[] {
@@ -167,18 +146,14 @@ export function connectorFieldsOf(
   }));
 }
 
-/** What a connector's form holds: every kind's text and switches, so choosing
- * another kind and back loses nothing typed. */
 export interface ConnectorDraft {
   readonly name: string;
   readonly kind: ConnectorKind;
   readonly texts: Readonly<Record<string, string>>;
   readonly switches: Readonly<Record<string, boolean>>;
-  /** The revision a change was read at; absent for a new connector. */
   readonly revision: number | undefined;
 }
 
-/** What every Add starts from: no name, the first kind, nothing typed, every switch off. */
 export const connectorDraftBlank: ConnectorDraft = {
   name: "",
   kind: connectorKinds[0],
@@ -187,7 +162,6 @@ export const connectorDraftBlank: ConnectorDraft = {
   revision: undefined,
 };
 
-/** A connector as it stands, as the form that changes it starts. */
 export function connectorDraftOf(
   connector: ConnectorStandingResponse,
 ): ConnectorDraft {
@@ -205,7 +179,6 @@ export function connectorDraftOf(
   };
 }
 
-/** The draft's settings for its kind: a blank text left out, a switch only where it is on. */
 function connectorDraftSettings(
   draft: ConnectorDraft,
 ): Record<string, string | true> {
@@ -231,12 +204,10 @@ function connectorDraftBody(draft: ConnectorDraft): unknown {
   };
 }
 
-/** The name the draft writes under. */
 export function connectorDraftName(draft: ConnectorDraft): string {
   return draft.name.trim();
 }
 
-/** The write the draft sends, or nothing where the contract would refuse it. */
 export function connectorWriteOf(
   draft: ConnectorDraft,
 ): ConnectorWriteRequest | undefined {
@@ -245,7 +216,6 @@ export function connectorWriteOf(
   return read.success ? read.data : undefined;
 }
 
-/** What is wrong with a form, each beside the field it concerns; `form` is what concerns none. */
 export interface ConnectorFaults {
   readonly name: Copy | undefined;
   readonly settings: Readonly<Record<string, Copy>>;
@@ -273,9 +243,6 @@ function connectorSettingFault(
   return field?.control === "Text" ? field.fault : undefined;
 }
 
-/** What is wrong with what was typed, as the contract judges it; a field left
- * blank says nothing until something is typed there, and only keeps the write
- * from being sent. */
 export function connectorDraftFaults(draft: ConnectorDraft): ConnectorFaults {
   const name = connectorDraftName(draft);
   const settings: Record<string, Copy> = {};
@@ -295,11 +262,9 @@ export function connectorDraftFaults(draft: ConnectorDraft): ConnectorFaults {
   };
 }
 
-/** The message the contract refuses a name with, which a refusal of one carries as its own line. */
 const connectorNameRefusedLine =
   connectorNameSchema.safeParse("").error?.issues[0]?.message;
 
-/** A shape fault's lines, each beside the field its path names. */
 function connectorShapeFaults(
   body: unknown,
   kind: ConnectorKind,
@@ -322,7 +287,6 @@ function connectorShapeFaults(
   return { name, settings, form };
 }
 
-/** Which refusal a write met, by the code the API answered. */
 export function connectorWriteRefusedAs(
   failure: ApiFailure,
 ): "Stale" | "Limit" | "Shape" | "Other" {
@@ -338,10 +302,6 @@ export function connectorWriteRefusedAs(
   return "Other";
 }
 
-/** What a refused write is: a change the connector moved under, carrying the
- * revision that stands, or one whose fields are at fault, each beside its
- * field; any other has no more to it than its line. An add refused as stale
- * met a connector of its name already standing, which is its name's fault. */
 export type ConnectorWriteRefusal =
   | { readonly refusal: "Stale"; readonly standing: number | undefined }
   | { readonly refusal: "Faults"; readonly faults: ConnectorFaults }
@@ -394,8 +354,6 @@ export function connectorWriteRefusal(
   }
 }
 
-/** The one line a refused write is drawn as, beside the form's actions; what
- * is wrong with a field is said beside it as well. */
 export function connectorWriteRefusedLine(
   failure: ApiFailure,
   adding: boolean,
@@ -413,21 +371,16 @@ export function connectorWriteRefusedLine(
   }
 }
 
-/** Whether a removal's refusal is that the connector is gone already, which
- * is what was asked and is said as nothing. */
 export function connectorRemovalGone(failure: ApiFailure): boolean {
   return failure.outcome === "Absent";
 }
 
-/** The line a refused removal is drawn as under its row. */
 export function connectorRemovalRefusal(failure: ApiFailure): Copy {
   if (failure.outcome === "Conflict" && failure.code === connectorStaleCode)
     return { id: "connectors-refused-stale-removal" };
   return failureWords(failure).word;
 }
 
-/** One setting as a list draws it: its label and its value, a switch as On or
- * Off, and a blank optional setting as not set. */
 export interface ConnectorSettingShown {
   readonly setting: string;
   readonly label: Copy;
@@ -457,7 +410,6 @@ export function connectorSettingsShown(connector: {
   });
 }
 
-/** What one change did, as its history row says it. */
 export function connectorChangeLine(change: ConnectorChangeResponse): Copy {
   const args = { name: change.name };
   switch (change.action) {

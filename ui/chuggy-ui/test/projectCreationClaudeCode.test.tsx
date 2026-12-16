@@ -1,16 +1,3 @@
-/**
- * The line to paste into Claude Code, on the page a project is made at and on
- * the welcome page a reader with no project lands on: one box drawn for this
- * console's own site under the page's heading, folded on the first and over
- * its form, before either read has answered, and not drawn where an empty
- * state stands in for the form; open on the second. Its control says its name
- * on it on both.
- *
- * Folded, the box draws none of the line until its bar is pressed, and its
- * control puts the whole line on the clipboard either way and asks the
- * network for nothing.
- */
-
 import { fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -49,12 +36,10 @@ function created(): Promise<Response> {
   return Promise.resolve(answer({ tenant: "acme", project: "atlas" }, 201));
 }
 
-/** The line as the page draws it, none where no line is drawn or it is folded. */
 function line(): HTMLElement | null {
   return document.querySelector("code");
 }
 
-/** The bar the folded line opens from, none where no line is drawn. */
 function bar(): HTMLElement | null {
   return screen.queryByRole("button", {
     name: copyTextEn(claudeCodeLineAbout),
@@ -74,7 +59,6 @@ function copyControl(): HTMLElement | null {
   return screen.queryByRole("button", { name: copyTextEn(claudeCodeLineCopy) });
 }
 
-/** Whether `earlier` is drawn before `later` in the document. */
 function precedes(earlier: Node, later: Node): boolean {
   return (
     (earlier.compareDocumentPosition(later) &

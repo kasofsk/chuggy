@@ -1,11 +1,3 @@
-/**
- * What a parked row's badge says, against the wire's own rosters rather than
- * against a list written here.
- *
- * A badge is the label the ledger page draws its escalation in, so each kind
- * has one message wherever it is drawn.
- */
-
 import { expect, test } from "vitest";
 
 import { escalationKinds } from "../../../src/contract/rosters.ts";
@@ -13,7 +5,6 @@ import { copyTextEn } from "../app/copy/catalog.ts";
 import { escalationKindLabel, phaseLabel } from "../app/core/codeLabels.ts";
 import { ticketBadgeLabel } from "../app/core/ticketSections.ts";
 
-/** What a badge reads as, or nothing where the row carries none. */
 function badgeText(
   ...badged: Parameters<typeof ticketBadgeLabel>
 ): string | undefined {

@@ -1,10 +1,3 @@
-/**
- * The agreement gate decided with no renderer: what each standing draws, what
- * a send names, what each answer of that send is followed by, and what an
- * answer refusing for want of agreement makes of each state and what each
- * answer of the read it asks for makes of that.
- */
-
 import { expect, test } from "vitest";
 
 import { agreementPoliciesChangedCode } from "../../../src/contract/agreementPlane.ts";

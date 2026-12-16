@@ -1,31 +1,3 @@
-/**
- * A tenant's invite links and the site's workspace links, the one thing the
- * access plane keeps in a database.
- *
- * A WORKSPACE LINK IS A ROW NAMING NO TENANT, so every statement keyed by a
- * tenant passes it by, and each of the site's statements asks for the rows
- * naming none. The workspace its use made is a column of its own.
- *
- * THE DATABASE'S CLOCK DECIDES. A spend, a revocation, the count of open links,
- * the open link a registration or a summary reads and the state a list answers are each judged by `now()` in the statement
- * itself, so this process holds no clock a link's state could disagree with.
- *
- * A SPEND IS ONE CONDITIONAL UPDATE, so two callers presenting one token are
- * separated by the statement and not by this process. A revocation is the
- * same, and neither can take a link the other has ended. A workspace link's
- * spend writes the workspace in that update, and the index holding a name to
- * one used link refuses a second, so two links taking one name at once are
- * separated by the index.
- *
- * A MINT IS SERIALIZED PER TENANT, and the site's workspace links on a lock of
- * their own, on an advisory lock taken in a statement of its own, for the reason the registration token's is: a count taken in the
- * insert's own snapshot would miss a mint committed while it waited. Under
- * that lock it drops the tenant's ended links past the most recently ended it
- * keeps, then counts the open ones.
- *
- * WHAT IS STORED IS READ BACK THROUGH THE CONTRACT'S SCHEMAS, so a role or a
- * project the contract no longer names is a fault rather than a grant.
- */
 import { sql } from "@ts-safeql/sql-tag";
 import pg from "pg";
 import { z } from "zod";
@@ -54,13 +26,10 @@ import { postgresTransaction } from "./pool.ts";
 
 const inviteLinkProjectsSchema = z.array(accessInvitationProjectSchema);
 
-/** The index that holds a workspace's name to one used link. */
 const inviteLinkWorkspaceIndex = "invite_link_workspace_once";
 
-/** The advisory lock the site's workspace links are minted under. */
 const inviteLinkSiteLock = "invite-link-site";
 
-/** What a link grants, as a row keeps it, which a workspace link's row does not and is refused. */
 function inviteLinkGrants(row: {
   role: string | null;
   projects: unknown;
@@ -71,7 +40,6 @@ function inviteLinkGrants(row: {
   };
 }
 
-/** One listed row, its state the one its statement derived. */
 function inviteLinkStored(row: {
   link: string;
   role: string | null;
@@ -143,7 +111,6 @@ async function inviteLinkMinted(
   };
 }
 
-/** Every link the tenant keeps, newest first, each in the state the statement derives. */
 async function inviteLinksListed(
   pool: pg.Pool,
   tenant: string,
@@ -171,7 +138,6 @@ async function inviteLinksListed(
   return found.rows.map(inviteLinkStored);
 }
 
-/** The kind of the open link `digest` names, read without spending it. */
 async function inviteLinkPresented(
   pool: pg.Pool,
   digest: string,
@@ -186,7 +152,6 @@ async function inviteLinkPresented(
   return row.workspace ? "Workspace" : "Tenant";
 }
 
-/** What a summary reads of the open link `digest` names, without spending it. */
 async function inviteLinkSummarized(
   pool: pg.Pool,
   digest: string,
@@ -210,7 +175,6 @@ async function inviteLinkSummarized(
   };
 }
 
-/** The used link of either kind `digest` names whose user is `subject`, whatever the clock says. */
 async function inviteLinkUsedBy(
   pool: pg.Pool,
   digest: string,
@@ -236,7 +200,6 @@ async function inviteLinkUsedBy(
   return { kind: "Workspace", workspace: asTenantId(row.workspace) };
 }
 
-/** One listed workspace link row, its state the one its statement derived. */
 function workspaceLinkStored(row: {
   link: string;
   create_accounts: boolean | null;
@@ -314,7 +277,6 @@ async function workspaceLinkMinted(
   };
 }
 
-/** Every workspace link the site keeps, newest first, each in the state the statement derives. */
 async function workspaceLinksListed(
   pool: pg.Pool,
 ): Promise<AccessWorkspaceLinkStored[]> {
@@ -342,7 +304,6 @@ async function workspaceLinksListed(
   return found.rows.map(workspaceLinkStored);
 }
 
-/** Whether `failure` is the index refusing a workspace another used link holds. */
 function workspaceLinkTaken(failure: unknown): boolean {
   return (
     failure instanceof pg.DatabaseError &&
@@ -379,7 +340,6 @@ async function workspaceLinkSpent(
   }
 }
 
-/** The site's workspace link statements, each over the rows naming no tenant. */
 function workspaceLinks(
   pool: pg.Pool,
 ): Pick<

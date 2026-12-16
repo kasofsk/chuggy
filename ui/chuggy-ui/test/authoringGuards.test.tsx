@@ -1,11 +1,3 @@
-/**
- * What stands between a dirty authoring screen and leaving it: a route away
- * asks and the answer decides, the tab's unload is refused, and the exits a
- * submit's own ending makes are let through without asking. Beside it, what
- * this browser keeps of a screen's images and of the draft version its YAML
- * was typed over, read back whatever is stored.
- */
-
 import {
   createMemoryHistory,
   createRootRoute,
@@ -39,8 +31,6 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-/** The screen under guard, whose two exits are the router's own navigation:
- * one a reader takes, and one a settled submit takes after releasing. */
 function Authoring(props: {
   readonly dirty: boolean;
   readonly leave: () => void;
@@ -143,8 +133,6 @@ test("only a dirty screen refuses the tab's unload", async () => {
 
 const atlas = { tenant: "acme", project: "atlas" };
 
-/** A dirty creation screen drawing the way to a ticket its submit found
- * already made, and the ticket's screen, which says where it was reached. */
 function drawnLinked(): void {
   const root = createRootRoute({ component: () => <Outlet /> });
   const Creation = (): ReactNode => {
@@ -176,8 +164,6 @@ function drawnLinked(): void {
   );
 }
 
-/** The note the link is drawn in has said what is left behind, so the guard's
- * question would be asked twice. */
 test("the way to a ticket a submit found already made is taken without asking", async () => {
   const asked = confirming(false);
   drawnLinked();
@@ -186,8 +172,6 @@ test("the way to a ticket a submit found already made is taken without asking", 
   expect(asked).not.toHaveBeenCalled();
 });
 
-/** Whatever this browser holds where one screen keeps its images, replaced
- * by what the case says is stored there. */
 function planted(key: string, stored: string): void {
   ticketYamlImagesKept(key, ["planted"]);
   for (let at = 0; at < window.localStorage.length; at += 1) {
@@ -211,8 +195,6 @@ test.each([
   expect(ticketYamlImagesStored(other)).toStrictEqual([]);
 });
 
-/** The value is this browser's and anything may have written it, so only the
- * text in a list is ever read as an image, and nothing stored throws. */
 test.each([
   ["a list of more than text", '[1,null,"a",["b"],{"c":1},""]', ["a", ""]],
   ["no list", '{"0":"a"}', []],

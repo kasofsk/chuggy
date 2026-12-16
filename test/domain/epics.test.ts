@@ -1,7 +1,3 @@
-/**
- * The epic write rule and the figures derived from members' phases.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

@@ -1,10 +1,3 @@
-/**
- * Each bound and roster in `migrations/figures.ts` that the schema still
- * states is the one an installed database holds. The baseline writes them as
- * literal text, so without this read a figure and the schema could disagree
- * while every suite naming the figure stayed green.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type pg from "pg";
@@ -34,7 +27,6 @@ import {
 } from "../../src/adapters/postgres/schema/migrations/figures.ts";
 import { migratedDatabase } from "./migrationHarness.ts";
 
-/** Every figure `pattern` captures in `text`, of which there must be one at least. */
 function baselineFiguresCaptured(
   text: string,
   pattern: RegExp,

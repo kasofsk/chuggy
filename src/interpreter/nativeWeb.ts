@@ -1,13 +1,3 @@
-/**
- * The authenticated native-web application boundary.
- *
- * Authorization answers with the audited authority rather than a boolean, so
- * no transport can authorize one subject and record another. Reads and
- * cancellation deliberately share the same not-found result for absent and
- * inaccessible resources. This layer coordinates ports; it neither loads the
- * project actor nor owns a database transaction.
- */
-
 import type { AccessTokenAccess } from "../contract/accessToken.ts";
 import { isSessionStoreStream } from "../contract/sessionPlane.ts";
 import {
@@ -279,7 +269,6 @@ export interface ProjectInventory {
   ): Promise<ProjectInventoryPage>;
 }
 
-/** A project as the inventory lists it, with the artifact it names its icon where it names one. */
 export interface InventoryPartition extends NamedPartition {
   readonly icon?: ProjectArtifactId;
 }
@@ -295,7 +284,6 @@ interface OperationResourceBase {
   readonly state: OperationState;
 }
 
-/** The safe public operation shape; stored commands and authority never cross it. */
 export type OperationResource =
   | (OperationResourceBase & { readonly state: "Pending" })
   | (OperationResourceBase & {
@@ -304,7 +292,6 @@ export type OperationResource =
     })
   | (OperationResourceBase & {
       readonly state: "Refused";
-      /** What refused it: the machine's refusal whole, or the boundary's code. */
       readonly refusal: Refusal;
       readonly refusedHead: number;
       readonly refusedLifecycleGeneration: number;
@@ -312,67 +299,42 @@ export type OperationResource =
   | (OperationResourceBase & { readonly state: "Answered" })
   | (OperationResourceBase & { readonly state: "Cancelled" });
 
-/** A runner a job ran on: a pool, by the name it had, or a member's own runner by the member it is. */
 export type RunnerResource =
   | { readonly kind: "Pool"; readonly pool: string }
   | { readonly kind: "Personal"; readonly owner: Principal };
 
-/**
- * The job a parked ticket waits on where every task it waits on was lost on
- * the runner that claimed it: the newest such attempt, how many times the job
- * was lost where it stands in the ticket, and how many of those the scheduler
- * resumed by itself.
- */
 export interface RunnerLossResource {
   readonly runner: RunnerResource;
   readonly execution: ExecutionId;
   readonly attempt: AttemptId;
   readonly evidence: AttemptEvidence;
-  /** The text its worker kept, which is read on the attempt's own route. */
   readonly error?: { readonly bytes: number };
   readonly losses: number;
   readonly resumed: number;
 }
 
-/** The task a parked ticket waits on where its run stopped at a failed step, and the attempt it stopped on. */
 export interface RunStepFailureResource {
   readonly evidence: RunStepEvidence;
   readonly execution: ExecutionId;
   readonly attempt: AttemptId;
-  /** The text its worker kept, which is read on the attempt's own route. */
   readonly error?: { readonly bytes: number };
-  /** The credential not delivered and why, present with `RunCredentialAbsent` alone. */
   readonly absent?: RunCredentialAbsence;
 }
 
-/** An escalation usage pauses hold: when the latest ends where one still holds, which the scheduler resumes it by itself at, or `off` where a task waits only on credentials turned off and it never resumes by itself. */
 export interface TicketUsageResumeResource {
   readonly until?: PublicInstant;
   readonly off?: true;
 }
 
-/**
- * Where a parked ticket stands, as its own read and a project's page both carry
- * it: the wall, what the fabric said about that wall, and where a resume
- * re-enters. The resume is derived from the wall at the read and stored
- * nowhere, so this object cannot name a point the wall does not imply.
- */
 export interface TicketEscalationResource {
   readonly kind: EscalationKind;
   readonly evidence?: string;
   readonly resumeAt: ResumePoint;
-  /** Present where the wall is a job lost on its runner. */
   readonly lost?: RunnerLossResource;
-  /** Present where the wall is a task whose run stopped at a failed step. */
   readonly failed?: RunStepFailureResource;
-  /** Present where usage pauses hold its rate-limited tasks. */
   readonly usageResume?: TicketUsageResumeResource;
 }
 
-/**
- * Where a resume at this wall re-enters: the domain's `resumeOf` of every
- * state parked at it, which the stored row names by its kind alone.
- */
 export function ticketEscalationResumeAt(kind: EscalationKind): ResumePoint {
   switch (kind) {
     case "WorkFailureEscalated":
@@ -389,7 +351,6 @@ export function ticketEscalationResumeAt(kind: EscalationKind): ResumePoint {
   }
 }
 
-/** The escalation the desk offers for one wall. */
 export function ticketEscalationResource(
   kind: EscalationKind,
   evidence?: string,
@@ -412,115 +373,59 @@ export function ticketEscalationResource(
   };
 }
 
-/** A dependency a ticket waits on, and the phase that dependency is at. */
 export interface TicketDependencyResource {
   readonly ticket: TicketId;
   readonly phase: Phase;
 }
 
-/**
- * The escalation is present exactly when the ticket is parked on the desk, and
- * the brief exactly when it was authored with one. Its two
- * instants are the journal's:
- * `changedAt` is when the entry `sequence` names committed, and `releasedAt`
- * when the entry releasing this ticket did — absent when no entry the reader can
- * parse says it released this ticket.
- */
 export interface TicketResource {
   readonly ticket: TicketId;
   readonly title?: string;
-  /** The repository the ticket's released brief names. */
   readonly repository?: string;
-  /** Which revision of its definition the ticket is at: one at release, one more per update. */
   readonly revision: number;
-  /** The authority subject of the member whose first authoring revision filed the ticket. */
   readonly creator?: string;
-  /** The member the ticket's next execution is placed for: the member who took it, else its creator. */
   readonly owner?: string;
   readonly phase: Phase;
   readonly sequence: number;
   readonly changedAt: PublicInstant;
   readonly releasedAt?: PublicInstant;
   readonly escalation?: TicketEscalationResource;
-  /**
-   * Which of this ticket's own dependencies their authors revoked, ascending.
-   * Nothing ever completes one, so a Pending ticket listing any is waiting on
-   * a dependency that will never be Done; only a Pending ticket is read for
-   * them, because a ticket in any other phase — including one revoked out of
-   * the same wait — is waiting on nothing.
-   */
   readonly revokedDependencies: readonly TicketId[];
-  /**
-   * Which of this ticket's own dependencies are neither Done nor Revoked,
-   * each with its phase, ascending: the wait that can still end, where
-   * `revokedDependencies` is the wait that cannot, so no dependency is in both.
-   * Only a Pending ticket is read for them, because a ticket in any other
-   * phase had every dependency Done before it was dispatched.
-   */
   readonly openDependencies: readonly TicketDependencyResource[];
   readonly brief?: DraftBrief;
-  /** The configuration the ticket's last release or update pinned, which is what it runs under. */
   readonly configurationRevision?: ConfigurationRevisionId;
   readonly configurationVersion?: ConfigurationVersion;
-  /** What the ticket's last release or update replaced of that configuration. */
   readonly overrides?: ConfigurationOverrides;
-  /** What the ticket's last release or update selected of that configuration. */
   readonly selection?: ConfigurationSelection;
-  /**
-   * The evaluation program the ticket's last release or update was resolved
-   * from, which is what its evaluation runs; its draft may since hold another.
-   */
   readonly program?: ReleaseAuthoringProgram;
-  /** The dependencies that same release or update named, ascending; its draft may since name others. */
   readonly dependencies?: readonly TicketId[];
-  /** Where a Pending ticket that follows stands against the revision its repository's newest import declares under the same name. */
   readonly following?: TicketFollowing;
   readonly runTotals?: RunTotals;
-  /** Every epic the ticket belongs to, archived ones included, in epic order, and absent where it belongs to none. */
   readonly epics?: readonly EpicReference[];
-  /** The execution `latestExecutions` answers for the ticket, where one has run; only the tickets list carries it. */
   readonly latestExecution?: TicketLatestExecution;
 }
 
-/**
- * One question a ticket has open, with the fence a resolution must name and the
- * answers this action offered. Those are what was recorded when the action was
- * opened, which is a subset of what its kind may ask for.
- */
 export interface TicketNativeActionAsked {
   readonly action: string;
   readonly kind: NativeActionKind;
   readonly authorizingSequence: number;
   readonly admits: readonly NativeActionResolution[];
-  /** What an `EvaluationApproval` asks, which only that kind carries. */
   readonly approval?: EvaluationApprovalAsked;
 }
 
-/** One open action as a caller reads it: what it asks, and whether that caller may answer it. */
 export interface TicketNativeAction extends Omit<
   TicketNativeActionAsked,
   "approval"
 > {
-  /** What an `EvaluationApproval` asks, with what its change summary says in place of where it is, and the rule it is answered under. */
   readonly approval?: EvaluationApprovalChangesRead<EvaluationApprovalAsked> & {
     readonly rule: EvaluationApprovalRule;
   };
   readonly answerable: boolean;
 }
 
-/**
- * What an evaluation approval asks a person, and what an answer to it is
- * authorized against: the execution it stands for, where that execution
- * stands in the ticket's evaluation, its workload's instructions and
- * approvers as the ticket was released with them, its destructive rule
- * where that workload has one, the document it shows where that workload
- * shows one, and where the change summary of the run it shows is where that
- * workload names one, which a read answers what it says.
- */
 export interface EvaluationApprovalAsked {
   readonly execution: ExecutionId;
   readonly workCycle: number;
-  /** The stage's positive key, as a task identity names it. */
   readonly stage: number;
   readonly generation: number;
   readonly evaluator: number;
@@ -531,17 +436,14 @@ export interface EvaluationApprovalAsked {
   readonly changesAt?: EvaluationApprovalChangesAt;
 }
 
-/** The same action listed across a project, where the ticket is not the path. */
 export interface ProjectNativeActionAsked extends TicketNativeActionAsked {
   readonly ticket: TicketId;
 }
 
-/** That action as a caller reads it across the project. */
 export interface ProjectNativeAction extends TicketNativeAction {
   readonly ticket: TicketId;
 }
 
-/** Where a page of open actions resumes: the fence, and the identity that breaks its tie. */
 export interface NativeActionPosition {
   readonly authorizingSequence: number;
   readonly action: string;
@@ -552,7 +454,6 @@ export interface NativeActionPageQuery {
   readonly limit: number;
 }
 
-/** One page of open actions as the store reads them, before any caller is asked about. */
 export interface NativeActionAskedPage {
   readonly actions: readonly ProjectNativeActionAsked[];
   readonly nextAfter?: NativeActionPosition;
@@ -563,12 +464,6 @@ export interface NativeActionPage {
   readonly nextAfter?: NativeActionPosition;
 }
 
-/**
- * One action a ticket has had, open or settled. A resolution is what an
- * answered action carries alone, and who answered it and when is recorded of
- * an answered evaluation approval alone; the execution is the one an
- * evaluation approval asked about.
- */
 export type TicketNativeActionRecord = {
   readonly action: string;
   readonly kind: NativeActionKind;
@@ -584,7 +479,6 @@ export type TicketNativeActionRecord = {
     }
 );
 
-/** One page of a ticket's actions, oldest fence first, and where the next one resumes. */
 export interface TicketNativeActionHistoryPage {
   readonly actions: readonly TicketNativeActionRecord[];
   readonly nextAfter?: NativeActionPosition;
@@ -620,7 +514,6 @@ export interface ProjectResource {
   readonly nextAfter?: TicketId;
   readonly nextRecentActivityAfter?: TicketActivityPosition;
   readonly nextNumberAfter?: TicketNumberPosition;
-  /** How many tickets the search, creator or owner matched across the project, where the read named one. */
   readonly matched?: number;
 }
 
@@ -629,7 +522,6 @@ export interface TicketActivityPosition {
   readonly ticket: TicketId;
 }
 
-/** A position in one of the two orders by ticket number, which names its order so the other refuses it. */
 export interface TicketNumberPosition {
   readonly order: TicketNumberOrder;
   readonly ticket: TicketId;
@@ -647,15 +539,10 @@ export interface ProjectReadQuery {
   readonly limit: number;
   readonly minimumSequence?: number;
   readonly phaseFilter?: TicketPhaseFilter;
-  /** Trimmed text a ticket's title holds, ignoring case, or its number, with or without a leading `#`. */
   readonly search?: string;
-  /** Only the tickets this member filed, as a ticket's `creator` names them. */
   readonly creator?: Principal;
-  /** Only the tickets this member owns, as a ticket's `owner` names them. */
   readonly owner?: Principal;
-  /** Only the tickets `ticketActiveFinishedHours` names active. */
   readonly active?: boolean;
-  /** Only the members of this epic. */
   readonly epic?: number;
 }
 
@@ -734,7 +621,6 @@ export function checkedProjectReadQuery(
   return query;
 }
 
-/** Refuses a search that is untrimmed or past its bound, and a creator or owner no principal could be. */
 function checkedProjectReadQueryNarrowing(query: ProjectReadQuery): void {
   if (
     query.search !== undefined &&
@@ -748,7 +634,6 @@ function checkedProjectReadQueryNarrowing(query: ProjectReadQuery): void {
   if (query.owner !== undefined) asPrincipal(query.owner);
 }
 
-/** The ticket a search names by number, where it is a whole number with or without a leading `#`. */
 export function ticketSearchNumber(search: string): TicketId | undefined {
   const digits = /^#?(\d+)$/u.exec(search)?.[1];
   if (digits === undefined) return undefined;
@@ -758,7 +643,6 @@ export function ticketSearchNumber(search: string): TicketId | undefined {
     : undefined;
 }
 
-/** Projection and operation reads answered without activating a project writer. */
 export interface NativeReadStore {
   operation(
     partition: Partition,
@@ -777,20 +661,17 @@ export interface NativeReadStore {
     partition: Partition,
     query: NativeActionPageQuery,
   ): Promise<NativeActionAskedPage>;
-  /** A page of every action the ticket has had, or nothing where the project holds no such ticket. */
   ticketNativeActionHistory(
     partition: Partition,
     ticket: TicketId,
     query: NativeActionPageQuery,
   ): Promise<TicketNativeActionHistoryPage | undefined>;
-  /** What one action asks of whoever answers it, open or not, or nothing where the project holds no such action. */
   nativeActionAsked(
     partition: Partition,
     action: string,
   ): Promise<NativeActionAsked | undefined>;
 }
 
-/** A command a principal may submit: a stored `ProposeDispatch` still decodes, but nothing submits one. */
 export type NativeSubmittedCommand = Exclude<
   ProjectCommand,
   { readonly command: "ProposeDispatch" }
@@ -801,18 +682,10 @@ export interface NativeSubmission {
   readonly operation: OperationId;
   readonly key: IdempotencyKey;
   readonly command: NativeSubmittedCommand;
-  /** The session a command came through, where a session bearer is what carried it. */
   readonly viaSession?: SessionId;
-  /** The access token a command came through, where one is what carried it. */
   readonly viaToken?: AccessTokenVia;
 }
 
-/**
- * `ProgramSkipsPlannedEvaluations` is a release or an update whose program runs
- * less than its configuration plans, submitted by a caller not holding
- * `SkipPlannedEvaluations`; nothing was accepted. `AnswerRefused` is a
- * resolution its caller may not give, or whose feedback its action does not take, and nothing was accepted either.
- */
 export type NativeSubmissionResult =
   | { readonly result: "NotFound" }
   | {
@@ -825,7 +698,6 @@ export type NativeSubmissionResult =
       readonly result: "AnswerRefused";
       readonly code: NativeActionAnswerRefusalCode;
     }
-  /** A resolution of an approval whose rule in force turns on a change summary the artifact store could not be asked for: no refusal, so asking again may be accepted. */
   | { readonly result: "ApprovalRuleUnavailable" }
   | { readonly result: "Authorized"; readonly acceptance: Accepted };
 
@@ -833,7 +705,6 @@ export type NativeCancellation =
   | { readonly result: "NotFound" }
   | { readonly result: "Found"; readonly cancellation: Cancelled };
 
-/** What creating a draft answers: the store's answer, a created draft beside the landing its brief was stored with. */
 export type NativeDraftCreated =
   | Exclude<DraftCreated, { readonly created: "Created" }>
   | {
@@ -842,7 +713,6 @@ export type NativeDraftCreated =
       readonly landing: DraftLanding;
     };
 
-/** What revising a draft answers: the store's answer, a revised draft beside the landing its brief was stored with. */
 export type NativeDraftRevised =
   | Exclude<DraftRevised, { readonly revised: "Revised" }>
   | {
@@ -899,7 +769,6 @@ export interface NativeWeb extends NativeEpics {
     principal: Principal,
     partition: Partition,
   ): Promise<AuthorizedResult<boolean>>;
-  /** What the caller may do in the project, narrowed to what an access token of `viaToken` may where one carried the read. */
   abilities(
     principal: Principal,
     partition: Partition,
@@ -931,14 +800,12 @@ export interface NativeWeb extends NativeEpics {
     execution: ExecutionId,
     ordinal: number,
   ): Promise<OutputContentRead>;
-  /** Mints an identity and writes the bytes behind it, asking `Mutate` because giving a project an image is a developer's act. */
   uploadProjectArtifact(
     principal: Principal,
     partition: Partition,
     mediaType: string,
     content: Uint8Array,
   ): Promise<AuthorizedResult<ProjectArtifactUploaded>>;
-  /** Reads one project-owned artifact back, asking `Read` alone. */
   projectArtifact(
     principal: Principal,
     partition: Partition,
@@ -987,7 +854,6 @@ export interface NativeWeb extends NativeEpics {
     partition: Partition,
     query: ConfigurationPageQuery,
   ): Promise<AuthorizedResult<ConfigurationPage>>;
-  /** Imports where the repository's default branch points now, and at no other commit. */
   importRepositoryConfigurations(
     principal: Principal,
     partition: Partition,
@@ -1009,9 +875,7 @@ export interface NativeWeb extends NativeEpics {
       readonly brief: DraftBrief;
       readonly overrides?: ConfigurationOverrides;
       readonly selection?: ConfigurationSelection;
-      /** The epic the draft joins, which must be Active. */
       readonly epic?: number;
-      /** The session whose bearer carried the request, which the draft keeps as the thread its events wake. */
       readonly originSession?: SessionId;
     },
   ): Promise<AuthorizedResult<NativeDraftCreated>>;
@@ -1237,21 +1101,10 @@ function nativeConfigurationMethods(
   };
 }
 
-/**
- * What a member's import and head read are composed from: the import's own
- * ports with the default branch it reads, and
- * the binding door that answers a binding's retirement, which the import's
- * binding read does not.
- */
 export interface NativeRepositoryConfigurationImportPorts extends RepositoryConfigurationHeadImportPorts {
   readonly landing: Pick<ProjectRepositoryLandingStore, "landing">;
 }
 
-/**
- * Imports only from a repository this project binds live, so a member cannot
- * read one their project retired, which another may since have bound, and only
- * at its default branch, so what a member imports is what was checked in.
- */
 function nativeRepositoryConfigurationImportMethod(
   access: ProjectAccess,
   ports?: NativeRepositoryConfigurationImportPorts,
@@ -1273,11 +1126,6 @@ function nativeRepositoryConfigurationImportMethod(
   };
 }
 
-/**
- * Reads a repository's head for any member who may read the project, since it
- * stores nothing, and only from a repository the project binds live, as the
- * import does.
- */
 function nativeRepositoryConfigurationHeadMethod(
   access: ProjectAccess,
   ports?: NativeRepositoryConfigurationImportPorts,
@@ -1294,7 +1142,6 @@ function nativeRepositoryConfigurationHeadMethod(
   };
 }
 
-/** The two reads a draft has: one by its ticket, and one page of the open ones. */
 function nativeDraftReadMethods(
   access: ProjectAccess,
   authoring: AuthoringStore,
@@ -1309,14 +1156,6 @@ function nativeDraftReadMethods(
   };
 }
 
-/**
- * Whether every image a brief names is one this project's own store holds, a
- * claim the store itself may fail to answer: `Unavailable` keeps that fault
- * distinguishable from `NotBound`, so a store blip is never reported to a
- * caller as its image not existing. A brief naming none asks the store
- * nothing, which is what keeps a brief written before this ticket answering
- * exactly as it did.
- */
 type BriefImagesBound =
   | { readonly bound: "Bound" }
   | { readonly bound: "NotBound" }
@@ -1342,7 +1181,6 @@ async function nativeBriefImagesBound(
   return { bound: "Bound" };
 }
 
-/** What an unbound or unreachable image refuses `createDraft` with. */
 function draftCreationImagesRefusal(
   bound: Exclude<BriefImagesBound, { bound: "Bound" }>,
 ): Extract<DraftCreated, { created: "ArtifactNotBound" | "Unavailable" }> {
@@ -1351,7 +1189,6 @@ function draftCreationImagesRefusal(
     : { created: "Unavailable", retryAfterSeconds: bound.retryAfterSeconds };
 }
 
-/** What an unbound or unreachable image refuses `reviseDraft` with. */
 function draftRevisionImagesRefusal(
   bound: Exclude<BriefImagesBound, { bound: "Bound" }>,
 ): Extract<DraftRevised, { revised: "ArtifactNotBound" | "Unavailable" }> {
@@ -1360,17 +1197,11 @@ function draftRevisionImagesRefusal(
     : { revised: "Unavailable", retryAfterSeconds: bound.retryAfterSeconds };
 }
 
-/** The brief a draft is stored with, and who named its landing where that is known before the store writes it. */
 interface NativeDraftBriefLanded {
   readonly brief: DraftBrief;
   readonly source?: Extract<DraftLanding["source"], "Brief" | "Finalizer">;
 }
 
-/**
- * The brief a draft is stored with: as written, or, where it names no landing
- * and the finalizer its catalog selection lands with names one, with that
- * landing in place of the repository's the store would otherwise resolve.
- */
 async function nativeDraftBriefLanded(
   authoring: AuthoringStore,
   input: {
@@ -1406,12 +1237,6 @@ async function nativeDraftBriefLanded(
       };
 }
 
-/**
- * The landing a written draft's brief was stored with, as the store read it
- * back, and who named it. A landing neither the brief nor its finalizer named is
- * the store's to resolve: the repository's where the brief names one, and
- * `briefFinalizationDefault` where it names none.
- */
 function nativeDraftLanding(
   landed: NativeDraftBriefLanded,
   draft: DraftResource,
@@ -1427,7 +1252,6 @@ function nativeDraftLanding(
   };
 }
 
-/** `createDraft`, refusing an image the project does not hold before the store is asked. */
 function nativeDraftCreationMethod(
   access: ProjectAccess,
   authoring: AuthoringStore,
@@ -1459,7 +1283,6 @@ function nativeDraftCreationMethod(
     );
 }
 
-/** `reviseDraft`, refusing an image the project does not hold before the store is asked. */
 function nativeDraftRevisionMethod(
   access: ProjectAccess,
   authoring: AuthoringStore,
@@ -1515,14 +1338,6 @@ function nativeAuthoringMethods(
   };
 }
 
-/**
- * Whether a release or an update runs less than its configuration plans,
- * judged on the revision it names, which is never rewritten and which its
- * decision resolves or refuses, so what this answers is what the decision
- * releases. `Unretained` is a revision the project does not hold; a
- * configuration that makes no ticket is refused at the decision, so it runs
- * nothing and is not short.
- */
 async function nativeSubmitRunsLessThanPlan(
   authoring: AuthoringStore,
   partition: Partition,
@@ -1551,13 +1366,6 @@ async function nativeSubmitRunsLessThanPlan(
   );
 }
 
-/**
- * What a release or an update is answered before the inbox, if anything: one
- * running less than its plan, by a caller not holding `SkipPlannedEvaluations`,
- * is refused for it; one naming a revision the project does not hold is refused
- * as an invalid command, so a revision written after this read is never
- * released unasked.
- */
 async function nativeSubmitPlanRefusal(
   access: ProjectAccess,
   authoring: AuthoringStore,
@@ -1588,16 +1396,11 @@ async function nativeSubmitPlanRefusal(
     : undefined;
 }
 
-/** What a resolution's submission reads to decide who may give it: the action it names, and the store its change summary is drawn from. */
 interface NativeSubmitAnswers {
   readonly reads: Pick<NativeReadStore, "nativeActionAsked">;
   readonly handoffs: HandoffContentPort | undefined;
 }
 
-/**
- * The authority a submission is accepted under, or what it is answered instead.
- * A resolution of an action the project holds is held to who may answer that action under its rule in force and to the feedback it takes; any other submission asks the access its command names; an approval's change summary is drawn only for a caller who reads the project.
- */
 async function nativeSubmitAuthority(
   access: ProjectAccess,
   answers: NativeSubmitAnswers,
@@ -1655,10 +1458,6 @@ async function nativeSubmitAuthority(
     : { result: "AnswerRefused", code: feedback };
 }
 
-/**
- * A release or an update that runs less than its plan asks
- * `SkipPlannedEvaluations` beside `Mutate`, before anything is accepted.
- */
 function nativeSubmitMethod(
   access: ProjectAccess,
   inbox: OperationInbox,
@@ -1706,7 +1505,6 @@ type NativeOperationalMethods = Pick<
   | "outputContent"
 >;
 
-/** An output's bytes, found by its ordinal among the artifacts of the execution's result. */
 function nativeOperationalOutputContent(
   access: ProjectAccess,
   operations: () => OperationalReadStore,
@@ -1790,12 +1588,6 @@ type NativeProjectArtifactMethods = Pick<
   "uploadProjectArtifact" | "projectArtifact"
 >;
 
-/**
- * Giving a project an image, and reading it back, both over one store and one
- * minting port composed together: a deployment that composed neither throws
- * the way `nativeOperationalMethods`' own guard does for every other
- * optionally-composed port.
- */
 function nativeProjectArtifactMethods(
   access: ProjectAccess,
   store?: ProjectArtifactPort,
@@ -1832,11 +1624,6 @@ type NativeRunEvidenceMethods = Pick<
   "runTurns" | "runContext" | "runTranscript" | "runConfiguration" | "runError"
 >;
 
-/**
- * One page of batches with the bytes each one has. Only an outage refuses the
- * page: a batch that is gone or fails its digest is marked, because a run that
- * died leaves exactly that and the batches beside it are what a reader came for.
- */
 async function nativeRunTranscriptBatches(
   contents: RunEvidenceContentPort,
   stored: Awaited<ReturnType<RunEvidenceReadStore["transcript"]>>,
@@ -1870,7 +1657,6 @@ async function nativeRunTranscriptBatches(
   };
 }
 
-/** The two paged series a run keeps, its turns and its context readings, each read under `Read`. */
 function nativeRunEvidenceSeries(
   access: ProjectAccess,
   reads: () => RunEvidenceReadStore,
@@ -1899,7 +1685,6 @@ function nativeRunEvidenceSeries(
   };
 }
 
-/** The run-evidence reads, each reauthorizing before it reaches a store. */
 function nativeRunEvidenceMethods(
   access: ProjectAccess,
   evidenceReads?: RunEvidenceReadStore,
@@ -1959,7 +1744,6 @@ function nativeRunEvidenceMethods(
   };
 }
 
-/** How actions are read for a caller: each approval's change summary read, and whether the caller may answer each. */
 function nativeActionsReader(
   access: ProjectAccess,
   handoffs: HandoffContentPort | undefined,
@@ -1977,7 +1761,6 @@ function nativeActionsReader(
     );
 }
 
-/** The ticket reads, each reauthorizing before it reaches the projection, and each action read saying whether its caller may answer. */
 function nativeTicketMethods(
   access: ProjectAccess,
   reads: NativeReadStore,
@@ -2048,7 +1831,6 @@ function nativeTicketMethods(
   };
 }
 
-/** The stream a transcript read defaults to, which is the session's own agent reference. */
 function nativeSessionStream(
   subject: SessionTranscriptSubject,
 ): SessionStoreStream | undefined {
@@ -2058,12 +1840,6 @@ function nativeSessionStream(
     : undefined;
 }
 
-/**
- * What the whole stream says the session holds, or `Undecided` where the walk
- * could not reach the stream's end. An outage on a batch outside the page is one
- * of those: the page's own batches drew, so the page is answered, and only what
- * the walk was for goes unanswered.
- */
 async function nativeSessionHeldWalk(
   rows: SessionStoreRowsRead,
   store: SessionStoreReadPort,
@@ -2101,12 +1877,6 @@ async function nativeSessionHeldWalk(
   }
 }
 
-/**
- * One page of a stream, drawn batch by batch. An outage on a batch of the page
- * refuses it, because that is a page nobody can answer; an outage the walk meets
- * beyond the page answers the page with no held set, and a batch that is gone or
- * fails its digest is elided and counted.
- */
 async function nativeSessionTranscriptPage(
   rows: SessionStoreRowsRead,
   store: SessionStoreReadPort,
@@ -2155,18 +1925,6 @@ async function nativeSessionTranscriptPage(
   };
 }
 
-/**
- * The ports one project's threads are read and written through, arriving
- * together because a thread page needs all of them and a deployment that
- * composed some would answer a page that is part blank without saying which
- * part. `rows`, `store` and `context` are session-keyed — a
- * thread's transcript is drawn by the session transcript's walk, so one
- * transcript has one page type and one wire answer, and its context readings
- * likewise — and `credentialSlot` is the
- * installation's named mount for a member's thread, configuration rather than a
- * port because what a thread speaks through is decided where a deployment is
- * described and never by a caller.
- */
 export interface NativeThreadPorts {
   readonly threads: ThreadStore;
   readonly sessions: ThreadSessionMint;
@@ -2189,15 +1947,6 @@ function composedSessionRoutes(routes?: SessionRouteReads): SessionRouteReads {
   return routes;
 }
 
-/**
- * What the member's turn carries: the seeding block on a first turn and no
- * later turn's, the page and the images sections on any turn that named them,
- * and the message itself — or the ceiling they would not fit under. The overflow
- * is a refusal rather than a raise because it is the project's texts or the
- * images that are too long and not the member's request: a bare
- * `InvalidRequest` would tell them their message was malformed, which is the
- * one thing it was not.
- */
 async function nativeThreadTurnInput(
   ports: NativeThreadPorts,
   partition: Partition,
@@ -2219,11 +1968,6 @@ async function nativeThreadTurnInput(
   }
 }
 
-/**
- * The `owner` one thread is named by: the authority its principal acts under,
- * and nothing where the project no longer admits them. Its absence is what
- * `threadStanding` reads as `Orphaned`.
- */
 async function nativeThreadOwner(
   access: ProjectAccess,
   partition: Partition,
@@ -2232,7 +1976,6 @@ async function nativeThreadOwner(
   return (await access.authorize(record.principal, partition, "Read"))?.subject;
 }
 
-/** One page of threads as the wire names it, asking the authority once per distinct owner. */
 async function nativeThreadEntries(
   access: ProjectAccess,
   partition: Partition,
@@ -2250,13 +1993,6 @@ async function nativeThreadEntries(
   );
 }
 
-/**
- * Opening a thread of the caller's own, which is `Mutate` and takes the key its
- * client minted rather than a session: the definer is idempotent on the key,
- * holds the member to their limit, and writes the roster itself. It is refused
- * where its first turn would be: in cluster without the tenant's hosted grant,
- * and on a runner with none of the member's registered.
- */
 function nativeOpenThreadMethod(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2300,12 +2036,6 @@ function nativeOpenThreadMethod(
   };
 }
 
-/**
- * Whether the project's tenant grants the caller hosted runs, asked of the
- * predicate every hosted refusal asks, so a member is told before they type
- * what a send would answer. It is the caller's own grant and a reader's
- * question, so it is `Read`.
- */
 function nativeHostedRunsMethod(
   access: ProjectAccess,
 ): NativeWeb["hostedRuns"] {
@@ -2318,7 +2048,6 @@ function nativeHostedRunsMethod(
         };
 }
 
-/** The project artifact store a send asks of, where a message names an image, thrown for the reason every other optionally-composed port is. */
 function composedThreadArtifactStore(
   store?: ProjectArtifactPort,
 ): ProjectArtifactPort {
@@ -2327,16 +2056,6 @@ function composedThreadArtifactStore(
   return store;
 }
 
-/**
- * The message door, which is `Mutate` and reaches the caller's own threads
- * alone: the session the URL names is the mailbox, and the durable door refuses
- * it where it is another member's, so the page a member is reading and the
- * mailbox their message lands in cannot come apart. Each turn is stamped with
- * the route it was admitted on and runs there, so the route and what it needs
- * of the member are asked at every send, not only when the thread opened, and
- * an image the message names is checked against this project's own artifacts
- * only once the thread is confirmed open and the caller's own.
- */
 function nativeSendThreadMessageMethod(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2404,14 +2123,6 @@ function nativeSendThreadMessageMethod(
   };
 }
 
-/**
- * The door a member answers an offer of their thread's through, held to what
- * the message door holds a send to: `Mutate`, the route and what it needs of
- * the member asked now, and the caller's own open thread. What it enqueues is
- * the reply's document, which carries no seeding, page or image, and the
- * operation the member confirmed is theirs to have run already, so the door
- * writes nothing but the turn.
- */
 function nativeReplyThreadOfferMethod(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2443,13 +2154,6 @@ function nativeReplyThreadOfferMethod(
   };
 }
 
-/**
- * The stop door, which is `Mutate` and asks for no route and no grant: a stop
- * spends nothing, so a member whose runner has gone or whose grant was taken
- * can still end the turn they started. Whose thread it is, whether it is open
- * and whether the turn is there are the durable door's to answer, in the
- * transaction that ends the turn.
- */
 function nativeStopThreadTurnMethod(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2468,13 +2172,6 @@ function nativeStopThreadTurnMethod(
   };
 }
 
-/**
- * The close door, which is `Mutate` and reaches any thread the project holds:
- * a thread files drafts and does nothing else, so ending one takes nothing its
- * owner cannot file again from a new one, and the durable side is what refuses
- * a session that is not a thread. The turns it still held are abandoned and
- * the thread stays readable.
- */
 function nativeCloseThreadMethod(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2496,10 +2193,6 @@ function nativeCloseThreadMethod(
   };
 }
 
-/**
- * The gate rename and hide share: `Mutate`, the ports behind it, and a thread
- * of the caller's own — or the refusal that stands in for all three.
- */
 async function nativeOwnedThread(
   access: ProjectAccess,
   threads: NativeThreadPorts | undefined,
@@ -2528,7 +2221,6 @@ async function nativeOwnedThread(
   return { owned: true, ports, authority };
 }
 
-/** Renaming and hiding are each the owner's alone, as the message door is. */
 function nativeThreadViewMethods(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2577,10 +2269,6 @@ function nativeThreadViewMethods(
   };
 }
 
-/**
- * The thread a session read is of, found only where the reader may read the
- * project and the project holds the thread, with the ports its read goes on to.
- */
 async function nativeThreadSessionRead(
   access: ProjectAccess,
   threads: NativeThreadPorts | undefined,
@@ -2605,12 +2293,6 @@ async function nativeThreadSessionRead(
   return found === undefined ? undefined : { ports, thread: found.thread };
 }
 
-/**
- * The roster and mailbox reads every member of the project may make of every
- * thread in it, each reauthorizing before it reaches a store. A thread that is
- * not this project's own, and a session that is not a thread at all, answer
- * alike: `standing` refuses both, and neither is a fact a reader is owed.
- */
 function nativeThreadReadMethods(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2661,10 +2343,6 @@ function nativeThreadReadMethods(
   };
 }
 
-/**
- * The reads of what a thread's own session held, for every member of the
- * project, each refused as `nativeThreadSessionRead` refuses.
- */
 function nativeThreadSessionMethods(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2709,10 +2387,6 @@ function nativeThreadSessionMethods(
   };
 }
 
-/**
- * The thread side of the boundary, whose reads and whose doors reach it as one.
- * A member's own chat reaches the same doors through an access of its own.
- */
 export function nativeThreadMethods(
   access: ProjectAccess,
   threads?: NativeThreadPorts,
@@ -2749,7 +2423,6 @@ export function nativeThreadMethods(
   };
 }
 
-/** Tickets with each one's latest execution beside it, read for all of them at once. */
 export async function ticketsWithLatestExecutions(
   operationalReads:
     Pick<OperationalReadStore, "ticketLatestExecutions"> | undefined,
@@ -2778,13 +2451,6 @@ export async function ticketsWithLatestExecutions(
   });
 }
 
-/**
- * The reads answered from the projection rather than from a service, each
- * reauthorizing before it reaches the store. They are one group because they
- * are one store's reads and because a boundary listing them inline is a
- * boundary nobody can see the shape of; the tickets list alone reaches past
- * the projection, for each row's latest execution.
- */
 function nativeProjectionMethods(
   access: ProjectAccess,
   reads: NativeReadStore,
@@ -2829,11 +2495,6 @@ function nativeProjectionMethods(
   };
 }
 
-/**
- * Cancelling one operation, which is `Mutate` and answers `NotFound` alike for
- * a project the caller may not write and an operation that is not there: which
- * of the two it was is not a fact a caller who may not write is owed.
- */
 function nativeCancelMethod(
   access: ProjectAccess,
   reads: NativeReadStore,
@@ -2851,7 +2512,6 @@ function nativeCancelMethod(
   };
 }
 
-/** The submission, the cancellation and the reads of tickets and their actions. */
 function nativeDeskMethods(
   access: ProjectAccess,
   reads: NativeReadStore,
@@ -2879,7 +2539,6 @@ function nativeDeskMethods(
   };
 }
 
-/** Builds the application boundary from authorization, read, and inbox ports. */
 export function nativeWeb(
   access: ProjectAccess,
   reads: NativeReadStore,

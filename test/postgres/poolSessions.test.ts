@@ -1,11 +1,3 @@
-/**
- * A runner's claim of a session, against a real PostgreSQL and under the roles a
- * deployment runs: a member's chat host claims their threads through the pool
- * plane's role, while their personal runner claims none;
- * the worker plane serves the attempt a claim opened, and the scheduler's
- * sweeps reach it. Each case holds a project of its own.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -120,10 +112,8 @@ const poolPlanePool = postgresHarnessRolePool(poolPlaneRole);
 const schedulerPool = postgresHarnessRolePool(schedulerRole);
 const planePool = postgresHarnessRolePool(workerPlaneRole);
 
-/** The partition each session credential was asked for in, in the order asked. */
 const credentialsAsked: Partition[] = [];
 
-/** The worker plane a claimed session's runner reaches, its session routes over the real store. */
 const workerPlane = createWorkerPlaneApp({
   ...inertWorkerPlane(1),
   tasks: postgresWorkerTasks(planePool),
@@ -173,7 +163,6 @@ const ports: WorkerPoolPorts = {
   mint: () => randomUUID(),
 };
 
-/** A lease no case outlives unless it backdates one, so a sweep reaps only the attempt a case meant it to. */
 const settings: WorkerPoolPollSettings = {
   leaseSecs: 3600,
   cpuMillis: 500,
@@ -194,7 +183,6 @@ function principal(label: string): Principal {
   return asPrincipal(`https://issuer.invalid#${label}-${randomUUID()}`);
 }
 
-/** A project whose sessions run on runners, with a member. */
 async function hostedProject(label: string): Promise<{
   readonly partition: Partition;
   readonly member: Principal;
@@ -208,7 +196,6 @@ const personalRegistry = postgresPersonalRunnerRegistry(apiPool);
 
 type PersonalPlaneIdentity = Extract<PoolPlaneIdentity, { kind: "Personal" }>;
 
-/** One more of `member`'s personal runners in the tenant of `partition`, by the client it registered, adding `serves` to what their runners serve. */
 async function personal(
   partition: Partition,
   member: Principal,
@@ -235,7 +222,6 @@ const chatHostRegistry = postgresChatHostRegistry(apiPool);
 
 type ChatHostPlaneIdentity = Extract<PoolPlaneIdentity, { kind: "ChatHost" }>;
 
-/** `member`'s chat host in the tenant of `partition`, by the client it registered, in place of any they held. */
 async function chatHost(
   partition: Partition,
   member: Principal,
@@ -256,7 +242,6 @@ async function chatHost(
   return { kind: "ChatHost", ...key, principal: registered, clientId };
 }
 
-/** Stamps `host`'s last poll `secsAgo` back: live within the window a runner's standing is bounded by, stopped beyond it. */
 async function hostPolled(
   host: ChatHostPlaneIdentity,
   secsAgo = 0,
@@ -268,7 +253,6 @@ async function hostPolled(
   );
 }
 
-/** Another project of `partition`'s tenant, its sessions routed to runners. */
 async function besideOf(
   partition: Partition,
   label: string,
@@ -281,7 +265,6 @@ async function besideOf(
   return beside;
 }
 
-/** A thread held by `holder` with one turn queued. */
 async function waiting(
   partition: Partition,
   label: string,
@@ -296,7 +279,6 @@ async function waiting(
   };
 }
 
-/** One poll of a pool that reads sessions, holding `held` and with room for `wantedSessions`. */
 async function polled(
   pool: PoolPlaneIdentity,
   wantedSessions = 1,
@@ -319,7 +301,6 @@ async function polled(
   return answered.answer;
 }
 
-/** The one session a poll hands `pool`, refusing a poll that hands it none or more. */
 async function claimedOne(
   pool: PoolPlaneIdentity,
 ): Promise<WorkerPoolSessionAssignment> {
@@ -330,7 +311,6 @@ async function claimedOne(
   return claimed;
 }
 
-/** The attempt an assignment opened, for the columns no port answers. */
 async function attemptOf(assignment: string): Promise<Record<string, unknown>> {
   const [row] = await rig.harness.query(
     `SELECT session,project,state,evidence,pool,holder_kind,idle_secs,
@@ -356,7 +336,6 @@ async function sessionOf(
   return asSessionId(session);
 }
 
-/** The turn a claimed session's runner takes, as its container asks for one. */
 async function runnerClaimed(
   claimed: WorkerPoolSessionAssignment,
 ): Promise<SessionTurnId | undefined> {
@@ -368,7 +347,6 @@ async function runnerClaimed(
   )?.turn;
 }
 
-/** How a turn stands, as its state, its failure and what it has spent. */
 async function turnStanding(
   partition: Partition,
   session: SessionId,
@@ -378,11 +356,6 @@ async function turnStanding(
   return [row["state"], row["failure"], row["attempts_spent"]];
 }
 
-/**
- * Moves one of an attempt's times back by `secs`. An ended attempt's row
- * refuses every write, so its end is moved with that refusal lifted for the
- * one statement and in a transaction no other connection sees it lifted in.
- */
 async function backdated(
   assignment: string,
   column: "ended_at" | "idle_since" | "lease_expires_at",
@@ -402,7 +375,6 @@ async function backdated(
   });
 }
 
-/** Commits `holding` once `then` has run, and rolls it back if `then` throws, so a failing case releases what it locked rather than hanging the suite. */
 async function committedAfter<Result>(
   holding: PostgresTransaction,
   then: () => Promise<Result>,
@@ -580,7 +552,6 @@ test("a member's live personal runner is handed none of their threads whether th
   );
 });
 
-/** A project with a thread its member holds, with a turn queued for runners. */
 async function confinedProject(label: string): Promise<{
   readonly partition: Partition;
   readonly member: Principal;
@@ -603,7 +574,6 @@ async function awaitingOf(
   );
 }
 
-/** Opens `candidate` through `pool` as a claim would, whichever runner read it as waiting. */
 async function openedFor(
   pool: WorkerPoolSessionClaimant,
   candidate: WorkerPoolSessionCandidate,
@@ -643,7 +613,6 @@ test("a thread is read as waiting by its member's chat host alone", async () => 
   );
 });
 
-/** The candidate each session was read as by one of `readers`, refusing a session none read. */
 async function candidatesRead(
   readers: readonly WorkerPoolSessionClaimant[],
 ): Promise<(session: SessionId) => WorkerPoolSessionCandidate> {
@@ -660,7 +629,6 @@ async function candidatesRead(
   };
 }
 
-/** Asserts each runner named opens no candidate of the session named beside it. */
 async function openedByNone(
   candidate: (session: SessionId) => WorkerPoolSessionCandidate,
   refused: readonly (readonly [WorkerPoolSessionClaimant, SessionId, string])[],
@@ -810,10 +778,6 @@ test("a chat host's poll ends Lost, as Vanished, an attempt it holds and does no
   );
 });
 
-/**
- * Neither reaper filters on the holder, and the cluster observes no pod a chat
- * host holds, so on a closed session the reapers are what end its attempt.
- */
 test("a held session that closes is ended SessionClosed by whichever reaper reaches it", async () => {
   for (const [column, reaped] of [
     [
@@ -944,13 +908,11 @@ test("only a poll that could take a session marks a runner live, and a member's 
   );
 });
 
-/** A task document's fields, refusing an answer that is not one. */
 function documentOf(body: unknown): Readonly<Record<string, unknown>> {
   assert.ok(typeof body === "object" && body !== null);
   return Object.fromEntries(Object.entries(body));
 }
 
-/** The task a bearer is answered with, as a runner of `release` asks for it. */
 async function taskOf(
   bearer: string,
   release?: string,
@@ -1057,12 +1019,6 @@ test("a turn left by a lost attempt waits its dwell from the loss, not from when
   ]);
 });
 
-/**
- * Each direction is forced: the withdrawal or the claim is held open where it
- * has taken the session's row, and the other is let through only once it is
- * waiting on that row. The claim is held at its insert by a lock on the table
- * it inserts into, which nothing else here writes.
- */
 test("a claim and the withdrawal of the turn it would serve exclude each other, whichever takes the session first", async () => {
   const { partition, member } = await hostedProject("host-exclusive");
   const host = await chatHost(partition, member);
@@ -1239,7 +1195,6 @@ test("a personal runner holds no session: one it names is told to stop, settles 
   assert.deepEqual(await endingsOf([held.assignment]), [["Running", null]]);
 });
 
-/** Each attempt's state and evidence, in the order the assignments are named. */
 async function endingsOf(
   assignments: readonly string[],
 ): Promise<readonly unknown[]> {
@@ -1326,7 +1281,6 @@ test("a chat host is handed its member's sessions in every project of the tenant
   );
 });
 
-/** The one session `host` is claimed by a poll declaring `idleSecs`, or declaring none. */
 async function hostClaimedDeclaring(
   host: PoolPlaneIdentity,
   held: readonly string[],
@@ -1351,7 +1305,6 @@ async function hostClaimedDeclaring(
   return claimed.assignment;
 }
 
-/** The idle bound an attempt records, whether it records none, and the idle limit it was launched with. */
 async function idleBoundOf(assignment: string): Promise<readonly unknown[]> {
   const attempt = await attemptOf(assignment);
   const bounds = documentOf(documentOf(attempt["launch"])["bounds"]);
@@ -1464,7 +1417,6 @@ test("an attempt recorded with the longest idle bound a poll admits does not sto
   );
 });
 
-/** A limit on `member`'s Claude whose reset is ahead, under the threads option named. */
 function claudePaused(
   member: Principal,
   options: { readonly pausesThreads: boolean },
@@ -1508,7 +1460,6 @@ test("a chat host claims its owner's thread while their Claude is paused, and no
   );
 });
 
-/** One case of a session's claim under named credentials: why, the Claude credentials its runner named, those of them or others paused, its owner's threads option, and whether the session is taken. */
 type SessionNamedCase = readonly [
   string,
   readonly string[] | undefined,
@@ -1517,12 +1468,6 @@ type SessionNamedCase = readonly [
   boolean,
 ];
 
-/**
- * Whether a thread, its chat host's member's own, is taken once the host has
- * named `named` of Claude, `paused` of that member's Claude credentials are
- * each over a threshold and `off` are turned off: both the waiting read and
- * the opening one are asked, and refused where they disagree.
- */
 async function sessionNamedTaken(
   [why, named, paused, pausesThreads]: SessionNamedCase,
   off: readonly string[] = [],
@@ -1605,7 +1550,6 @@ test("a chat host takes no thread of its owner while every Claude credential it 
 
 const memberThreads = postgresThreads(apiPool, { streamsMax: 4 });
 
-/** One of `member`'s own threads in the tenant of `partition`, opened as the API opens one, with one message queued for runners. */
 async function ownWaiting(
   partition: Partition,
   member: Principal,
@@ -1634,7 +1578,6 @@ async function ownWaiting(
   return { partition: own, session: opened.thread.session };
 }
 
-/** One poll of `caller` offering `contract`, with room for four sessions. */
 async function polledOffering(
   caller: PoolPlaneIdentity,
   contract: string,
@@ -1694,7 +1637,6 @@ test("a member's own thread is handed to their chat host alone, on a contract th
   );
 });
 
-/** What the API reads a thread to hold while a chat host holds it, NULL while none does. */
 async function threadHostCapabilitiesOf(
   partition: Partition,
   session: SessionId,
@@ -1706,7 +1648,6 @@ async function threadHostCapabilitiesOf(
   return found.rows[0]?.held;
 }
 
-/** The host's set and the capabilities an attempt's invocation names. */
 async function attemptCapabilitiesOf(
   assignment: string,
 ): Promise<readonly unknown[]> {
@@ -1720,7 +1661,6 @@ async function attemptCapabilitiesOf(
   ];
 }
 
-/** The capabilities the session plane tells the pod holding `claimed` it holds. */
 async function factsCapabilitiesOf(
   claimed: WorkerPoolSessionAssignment,
 ): Promise<readonly SessionCapability[] | undefined> {
@@ -1730,7 +1670,6 @@ async function factsCapabilitiesOf(
   return identity?.capabilities;
 }
 
-/** Whether the session plane tells the pod holding `claimed` that its shell is handed its credential. */
 async function factsShellCredentialOf(
   claimed: WorkerPoolSessionAssignment,
 ): Promise<true | undefined> {
@@ -1741,7 +1680,6 @@ async function factsShellCredentialOf(
   return identity.shellCredentialHanded;
 }
 
-/** The one session a poll of `host` naming `named` for its threads claims. */
 async function hostClaimedNaming(
   host: PoolPlaneIdentity,
   named: readonly SessionCapability[],

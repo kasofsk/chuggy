@@ -1,17 +1,3 @@
-/**
- * What the actions panel says about an attempt it cannot see the end of: a
- * follow or a cancellation that threw rather than answered, a panel remounted
- * or navigated away from with one still in flight, and an open-actions read
- * that has not come back.
- *
- * Each is a state the panel used to draw as though nothing had happened — a
- * swallowed rejection left it busy for ever, a cancellation the actor took left
- * the follow polling behind it, a remount replaced a running attempt with the
- * button that started it, a move to another ticket drew the first ticket's
- * attempt over the second, and an unread action list was drawn as the phase's
- * guess at what the actor admits.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -56,29 +42,16 @@ beforeEach(() => {
   viewportAtEm(viewportDeskEm);
 });
 
-/**
- * The wait a case wants: held open for ever, thrown out of, thrown out of
- * `throwsLeft` times and held open after, or released one at a time by the
- * case. A follow left to run on its own clock takes as many polls
- * per turn as the machine allows and can spend its whole budget inside one, so
- * a case that needs the follow to move says how far.
- */
 const waiting = vi.hoisted<{
   mode: "hold" | "throw" | "throwCounted" | "step";
   throwsLeft: number;
   readonly waiters: (() => void)[];
 }>(() => ({ mode: "hold", throwsLeft: 0, waiters: [] }));
 
-/** What the actor says about the operation being followed: which state it is
- * in, and whether the API has heard of it at all. */
 const standing = vi.hoisted(() => ({ state: "Pending", known: true }));
 
-/** A decision the ticket's read has not reached, which holds a follow that
- * hears it at `Confirming`. */
 const decidedSequenceAhead = 99;
 
-/** Which ticket the reader is on, which a case changes without unmounting —
- * `ticketRoute` carries no key, so the page is one instance across the move. */
 const viewing = vi.hoisted(() => ({ ticket: "11" }));
 
 vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
@@ -115,8 +88,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A ticket parked with a resume the machine stamped, which is the one shape
- * that offers a Resume the reader can press. */
 function parkedAt(ticket: number): unknown {
   return {
     ticket,
@@ -127,8 +98,6 @@ function parkedAt(ticket: number): unknown {
   };
 }
 
-/** Whichever ticket the route being read names, so a move between tickets is
- * answered as itself rather than as the one the case started on. */
 function ticketAsked(url: string): number {
   return Number(/\/tickets\/(\d+)/.exec(url)?.[1] ?? "11");
 }
@@ -137,8 +106,6 @@ function operationAsked(url: string): string {
   return url.split("/operations/")[1] ?? "op-one";
 }
 
-/** As much of a request as the cases read: the console's own fetch port hands
- * the body over as text. */
 interface Sent {
   readonly method?: string;
   readonly body?: string;
@@ -147,17 +114,10 @@ interface Sent {
 interface Served {
   readonly urls: readonly string[];
   readonly posts: () => number;
-  /** Every operation identity the console has named, submitted or polled. A
-   * second one is a second attempt, which is the thing a pick-up must not
-   * make. */
   readonly identities: () => readonly string[];
   readonly fetch: typeof fetch;
 }
 
-/**
- * Every route the ticket page reads, with the two the cases differ in — what a
- * submission answers, and what the open-actions read does — left to them.
- */
 function served(scripted: {
   readonly submission: (operation: string) => Response | Promise<Response>;
   readonly openActions: () => Response | Promise<Response>;
@@ -221,8 +181,6 @@ function served(scripted: {
   };
 }
 
-/** The identity the console drew for a submission, which the route takes as
- * both the operation's name and its idempotency key. */
 function submissionIdentity(body: unknown): string {
   const named =
     body !== null && typeof body === "object" && "operation" in body
@@ -231,8 +189,6 @@ function submissionIdentity(body: unknown): string {
   return typeof named === "string" ? named : "unnamed";
 }
 
-/** The store of the tab a client is of, made beside it as `main.tsx` makes
- * one beside the other, so a remount over the same client is the same tab. */
 const tabStores = new WeakMap<QueryClient, ConsoleStore>();
 
 function tabStoreOf(client: QueryClient): ConsoleStore {
@@ -273,14 +229,10 @@ function page(client: QueryClient): ReactNode {
   );
 }
 
-/** The page under its providers. A case remounts over the unmount, and moves
- * between tickets by re-rendering the same instance. */
 function mounted(client: QueryClient): RenderResult {
   return renderCopied(page(client));
 }
 
-/** A move to another ticket, which is all `ticketRoute` does: the params
- * change and the same page instance is asked to draw again. */
 async function navigated(
   view: RenderResult,
   client: QueryClient,
@@ -292,8 +244,6 @@ async function navigated(
   });
 }
 
-/** A response the case holds open, for the window between a request leaving
- * and its answer arriving. */
 function held(): {
   readonly answering: Promise<Response>;
   readonly answer: (response: Response) => void;
@@ -305,7 +255,6 @@ function held(): {
   return { answering, answer: settle };
 }
 
-/** A deferral with the wait the client is told to take before trying again. */
 function deferred(): Response {
   return new Response(JSON.stringify({ error: { code: "Backlogged" } }), {
     status: 503,
@@ -317,14 +266,10 @@ function button(name: string): HTMLElement | null {
   return screen.queryByRole("button", { name });
 }
 
-/** A read of one operation, which is what a pick-up makes before anything
- * else. */
 function polling(url: string): boolean {
   return url.startsWith("GET") && url.includes("/operations/");
 }
 
-/** One more turn of a stepped follow: every wait standing is released, and a
- * follow registers exactly one before each request it makes. */
 async function stepped(): Promise<void> {
   await turned(() => {
     for (const release of waiting.waiters.splice(0)) release();
@@ -386,8 +331,6 @@ test("an unread action list offers nothing the phase alone would allow", async (
   ]);
 });
 
-/** An API that accepts the submission and leaves the operation pending, which
- * is the standing every case below drives a follow over. */
 function accepting(
   cancellation?: (operation: string) => Response | Promise<Response>,
 ): Served {
@@ -398,8 +341,6 @@ function accepting(
   });
 }
 
-/** The panel with an attempt parked at `Following`, which is where Cancel is
- * the only button there is. */
 async function following(
   api: Served,
   client: QueryClient,
@@ -511,8 +452,6 @@ test("the attempt held for the ticket arrived at is the one picked up", async ()
   expect(api.posts()).toBe(0);
 });
 
-/** How many waits a case may throw out of before the rest are held, so a
- * pick-up repeated by every render ends rather than spinning. */
 const followsThrownMax = 8;
 
 test("a held attempt is picked up once per mount, not again by a later render", async () => {
@@ -583,8 +522,6 @@ test("a cancellation refused once its follow is confirming is still said", async
   expect(screen.getByText(/^Cancel refused · /)).toBeDefined();
 });
 
-/** The held Cancel refused where no follow's notes are drawn, which is the
- * shell's toast and nothing on the page. */
 async function cancelRefusedUndrawn(
   refusing: ReturnType<typeof held>,
   client: QueryClient,
@@ -642,8 +579,6 @@ test("a cancellation refused while its follow is drawn is no toast", async () =>
   expect(consoleWriteUnseenOf(tabStoreOf(client).getState())).toEqual([]);
 });
 
-/** `api` with the ticket's own read answering `Absent` once `gone.absent` is
- * set, which takes the header's actions and their notes off the page. */
 function ticketGoing(api: Served, gone: { absent: boolean }): Served {
   return {
     ...api,
@@ -654,7 +589,6 @@ function ticketGoing(api: Served, gone: { absent: boolean }): Served {
   };
 }
 
-/** The ticket read again, answering `Absent`, so no follow's notes are drawn. */
 async function ticketGone(
   client: QueryClient,
   gone: { absent: boolean },
@@ -847,8 +781,6 @@ test("a submission whose answer was lost keeps the identity it was made under", 
   expect(attemptRead(client, 11)?.operation).toBe(drawn);
 });
 
-/** A submission whose answer never came back, which is the one ending that
- * leaves a record standing and the buttons able to be pressed again. */
 async function unanswered(api: Served, client: QueryClient): Promise<void> {
   vi.stubGlobal("fetch", api.fetch);
   mounted(client);
@@ -868,8 +800,6 @@ function losing(): Served {
   });
 }
 
-/** Pressing where a record stands: the press reaches what is held and polls
- * it, rather than drawing a second identity for the same intent. */
 async function pressedAgain(api: Served): Promise<void> {
   await turned(() => {
     screen.getByRole("button", { name: "Resume" }).click();
@@ -910,8 +840,6 @@ test("a press naming another action still resolves the attempt that is held", as
   expect(screen.queryByText("Revoke answered")).toBeNull();
 });
 
-/** A submission the API declines outright: the identity it names will never be
- * an operation, so nothing is left to ask about. */
 function refusing(): Served {
   return served({
     submission: () => answer({ error: { code: "TicketVersionStale" } }, 409),
@@ -968,9 +896,6 @@ test("a refused submission says one word, its code after it in the document", as
   expect(screen.queryByRole("tooltip")).toBeNull();
 });
 
-/** A submission the API faults on, which says nothing about whether it acted:
- * a handler that committed the acceptance and fell over on the way to reporting
- * it answers exactly like one that did nothing. */
 function faulting(): Served {
   return served({
     submission: () => answer({ error: { code: "Fault" } }, 500),

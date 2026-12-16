@@ -1,16 +1,3 @@
-/**
- * What the ticket form keeps out of sight until it is asked for, and whether
- * anything kept there holds a value a fresh form under the same configuration,
- * selection and repository would not.
- *
- * The first screen holds what a ticket cannot be filed without: the
- * configuration it is drawn under, its intent, and the repository the work
- * happens in where the project binds one. Every other field is disclosed, and a
- * field is judged by what a submit would send of it, so a blank line added to
- * the links is not a value. A field the form does not draw holds no value here,
- * because nothing on screen could show it.
- */
-
 import { finalizationChoiceKey } from "./finalizationChoice.ts";
 import {
   creationCatalogOf,
@@ -29,17 +16,12 @@ import type {
 import { overridesNestedOf } from "./ticketOverrides.ts";
 import type { ProjectRepositoryResponse } from "../../../../src/contract/responses.ts";
 
-/** The fields the first screen draws, in the order it draws them. */
 export const creationFieldsEssential: readonly CreationField[] = [
   "configuration",
   "intent",
   "repository",
 ];
 
-/** Every field a fault can name, in the order the form draws them: the
- * essentials, then the disclosed ones, then the fence, which is no field and
- * is said beside the submit. A catalog's selection is the overrides, and is
- * drawn before the authoring; overrides set by hand are drawn after it. */
 export function creationFieldsDrawn(
   catalog: boolean,
 ): readonly CreationField[] {
@@ -60,13 +42,10 @@ export function creationFieldsDrawn(
   ];
 }
 
-/** Whether a fault on this field is said inside the disclosure. */
 export function creationFieldDisclosed(field: CreationField): boolean {
   return !creationFieldsEssential.includes(field) && field !== "fence";
 }
 
-/** The field a refused submit is answered at: the first the form draws, under
- * a catalog or not, that a fault names, none where no fault names one. */
 export function creationFieldFirstFaulted(
   faulted: readonly CreationField[],
   catalog: boolean,
@@ -74,14 +53,10 @@ export function creationFieldFirstFaulted(
   return creationFieldsDrawn(catalog).find((field) => faulted.includes(field));
 }
 
-/** What the form draws of the disclosed fields, beyond what the form holds. */
 export interface CreationDisclosedDrawn {
-  /** Whether the epic is asked, which only a creation does. */
   readonly epic: boolean;
 }
 
-/** The form a fresh ticket holds under the configuration, selection and
- * repository this one names. */
 function creationDisclosedDefault(
   offers: readonly CreationOffer[],
   repositories: readonly ProjectRepositoryResponse[],
@@ -115,7 +90,6 @@ function creationDisclosedWidths(program: readonly CreationStage[]): string {
   return program.map((stage) => String(stage.evaluators.length)).join(",");
 }
 
-/** Whether any disclosed field holds a value the fresh form would not. */
 export function creationDisclosedHeld(
   offers: readonly CreationOffer[],
   repositories: readonly ProjectRepositoryResponse[],

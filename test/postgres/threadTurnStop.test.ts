@@ -1,18 +1,3 @@
-/**
- * A member stopping a turn of their own thread, driven against a real
- * PostgreSQL by the role each boundary is granted to: the door a member stops
- * a turn through, what the turn then is to every reader of an ending, the end
- * its stream is given, and what the runner that held it is told and answered.
- *
- * A STOP IS AN ENDING NO POD MADE. So each case that follows a stop asks what
- * the attempt, the scheduler and the mailbox make of a turn that ended under
- * an attempt still running, which is the shape no other ending has.
- *
- * WHAT IS HEARD IS ASKED OF A LISTENER. The stop's end and a runner's events
- * are notifications, so the cases about their order hold one transaction open
- * and wait for the server to say the other is waiting on it.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -88,7 +73,6 @@ after(async () => {
   await rig.close();
 });
 
-/** One member's open thread in a project of its own. */
 interface Threaded {
   readonly partition: Partition;
   readonly member: ThreadRigMember;
@@ -102,7 +86,6 @@ async function threaded(label: string): Promise<Threaded> {
   return { partition, member, session: thread.session };
 }
 
-/** Sends one message to the thread, which is one queued turn, for a pod unless the case routes it to a pool. */
 async function said(
   at: Threaded,
   label: string,
@@ -121,7 +104,6 @@ async function said(
   return turn;
 }
 
-/** The stop door, as the thread's own member unless the case names another caller. */
 function stop(
   at: Threaded,
   turn: SessionTurnId,
@@ -135,7 +117,6 @@ function stop(
   });
 }
 
-/** A live attempt on the thread, placed, which is a runner on it. */
 async function running(
   at: Threaded,
   label: string,
@@ -153,7 +134,6 @@ async function running(
   return held;
 }
 
-/** The turn the attempt's mailbox hands it next. */
 async function claimed(
   held: SessionRigAttempt,
 ): Promise<SessionTurnId | undefined> {
@@ -165,7 +145,6 @@ async function claimed(
   )?.turn;
 }
 
-/** Everything one turn's row holds that an ending writes or must not. */
 async function stored(turn: SessionTurnId): Promise<Record<string, unknown>> {
   const rows = await rig.sessions.harness.query(
     `SELECT state,failure,ended_at::text AS ended_at,attempt,
@@ -183,7 +162,6 @@ async function stored(turn: SessionTurnId): Promise<Record<string, unknown>> {
   return row;
 }
 
-/** What a stopped turn's row is, beside its ending and the instant it ended at. */
 const stoppedRow = {
   state: "Abandoned",
   attempt: null,
@@ -200,7 +178,6 @@ const stoppedRow = {
   tools: null,
 };
 
-/** Holds the row to a stop's ending, of a turn an attempt held unless the case says it waited. */
 async function endedStopped(
   turn: SessionTurnId,
   failure: "TurnStopped" | "TurnStoppedQueued" = "TurnStopped",
@@ -212,12 +189,10 @@ async function endedStopped(
   return String(endedAt);
 }
 
-/** The same of a turn stopped before any attempt held it. */
 function endedStoppedQueued(turn: SessionTurnId): Promise<string> {
   return endedStopped(turn, "TurnStoppedQueued");
 }
 
-/** The instant the attempt's idle clock started, or null where it has not. */
 async function idleSince(held: SessionRigAttempt): Promise<unknown> {
   const rows = await rig.sessions.harness.query(
     `SELECT idle_since::text AS idle_since FROM session_attempt WHERE attempt=$1`,
@@ -226,11 +201,6 @@ async function idleSince(held: SessionRigAttempt): Promise<unknown> {
   return rows[0]?.["idle_since"];
 }
 
-/**
- * The door answers both the same and writes two endings, because a reader of
- * the thread pairs a turn with what its runner stored and a turn no attempt
- * held stored nothing.
- */
 test("a stop ends a claimed turn and a queued one at once, each with its own ending and neither with a result or a measurement", async () => {
   const at = await threaded("ends");
   const first = await said(at, "ends-first");
@@ -323,11 +293,6 @@ test("a stop of a turn that has ended answers that it had, and leaves the ending
   }
 });
 
-/**
- * Who may stop is decided before the turn is looked at, so each refusal is
- * asked for a turn that would otherwise be stopped and for one that does not
- * exist, and answers the same.
- */
 test("the door admits the caller's own open thread and refuses every other session before it reads a turn", async () => {
   const at = await threaded("admits");
   const turn = await said(at, "admits");
@@ -377,10 +342,6 @@ test("the door admits the caller's own open thread and refuses every other sessi
   assert.equal((await stored(turn))["failure"], "SessionClosed");
 });
 
-/**
- * Waits until a statement in this suite's database is waiting on a lock, which
- * is what the second of two transactions does while the first is open.
- */
 async function blocked(): Promise<void> {
   for (let asked = 0; asked < 400; asked += 1) {
     const rows = await rig.sessions.harness.query(
@@ -396,7 +357,6 @@ async function blocked(): Promise<void> {
   );
 }
 
-/** The stop door on a connection of the case's own, whose transaction the case can hold open. */
 async function stopOn(
   client: pg.PoolClient,
   at: Threaded,
@@ -415,12 +375,6 @@ async function stopOn(
   return answered.rows[0]?.stopped;
 }
 
-/**
- * A close and a stop both end the turn, and the turn's row lock is what makes
- * one of them the ending: the later finds the turn ended and writes nothing.
- * Each order is driven with the first transaction held open until the server
- * shows the second waiting on it.
- */
 test("a stop behind a close of its thread finds the turn ended, and the close is the ending", async () => {
   const at = await threaded("race-close-first");
   const turn = await said(at, "race-close-first");
@@ -466,7 +420,6 @@ test("a close behind a stop closes the thread, and the stop is still the turn's 
   assert.equal((await stored(behind))["failure"], "SessionClosed");
 });
 
-/** The mailbox's claim on a connection of the case's own, whose transaction the case can hold open. */
 async function claimOn(
   client: pg.PoolClient,
   held: SessionRigAttempt,
@@ -478,12 +431,6 @@ async function claimOn(
   return taken.rows[0]?.turn;
 }
 
-/**
- * Which ending a stop writes is read from the turn under its row lock, and a
- * claim takes the same lock. So a stop that reaches a waiting turn behind its
- * claim ends a turn a runner holds, and a claim behind the stop is handed
- * another turn or none.
- */
 test("a stop behind a claim of its turn ends a turn a runner held, and that runner is told", async () => {
   const at = await threaded("race-claim-first");
   const turn = await said(at, "race-claim-first");
@@ -532,7 +479,6 @@ test("a claim behind a stop of a waiting turn is not handed it, and the turn end
   assert.equal(await claimed(held), behind);
 });
 
-/** One claimed turn of a thread, stopped under the attempt that holds it. */
 async function stoppedUnder(label: string) {
   const at = await threaded(label);
   const turn = await said(at, label);
@@ -607,12 +553,6 @@ test("an attempt lost after its turn was stopped gives the turn back to nobody",
   assert.equal(await endedStopped(turn), endedAt);
 });
 
-/**
- * The runner that held a stopped turn settles it when its model stops, and one
- * that never heard of the stop settles it when its model finishes. Either is
- * answered as taken, changes nothing of the turn, and starts the idle clock a
- * settlement starts.
- */
 test("a late answer and a late failure of a stopped turn are each taken, and the turn keeps its ending", async () => {
   for (const settle of ["answer", "fail"] as const) {
     const { turn, held } = await stoppedUnder(`late-${settle}`);
@@ -679,7 +619,6 @@ test("a late settlement of a stopped turn starts no idle clock under an attempt 
   assert.equal((await stored(next))["state"], "Claimed");
 });
 
-/** What the attempt is answered for an answer and then a failure of one turn, sent now. */
 async function settledLate(
   held: SessionRigAttempt,
   turn: SessionTurnId,
@@ -701,12 +640,6 @@ test("a late settlement is taken from a live attempt alone", async () => {
   assert.equal(await endedStopped(turn), endedAt);
 });
 
-/**
- * A turn an attempt held and gave back waits again, and that attempt may have
- * stored its message. The row's release stamp says it was held, charged or
- * not, so a stop of it is the ending of a turn a runner held, and the attempt
- * that had it is over and learns nothing of it.
- */
 test("a turn an attempt held and gave back is stopped as one a runner held, and a turn none held as one that waited", async () => {
   for (const given of ["lost", "withdrawn"] as const) {
     const at = await threaded(`given-back-${given}`);
@@ -742,12 +675,6 @@ test("a turn an attempt held and gave back is stopped as one a runner held, and 
   }
 });
 
-/**
- * Only a stop makes a late settlement welcome, and only a stop is what a
- * runner's watch is told of. A turn the platform withdrew under the attempt,
- * and one the attempt itself settled another way, each refuse the settlement
- * as they did before there was a stop.
- */
 test("a late settlement of a turn that ended any other way is still refused", async () => {
   const partition = await threadRigProject(rig, "late-other");
   const thread = await sessionRigSession(rig.sessions, partition, "late-other");
@@ -815,12 +742,6 @@ test("a late settlement of a turn that ended any other way is still refused", as
   ]);
 });
 
-/**
- * What the runner's held question reads. It is told of a stop of any turn of
- * its own session that an attempt held, told to go on asking only while it
- * holds the turn claimed, and told nothing of a turn that is neither or of a
- * session not its own.
- */
 test("the watch tells a live attempt its turn is held, then that it was stopped, and nothing of any other turn", async () => {
   const at = await threaded("watch");
   const turn = await said(at, "watch");
@@ -880,7 +801,6 @@ test("the watch tells a live attempt its turn is held, then that it was stopped,
   );
 });
 
-/** How long a case waits for something it has already sent. */
 const waitMsMax = 10_000;
 
 async function reaches(reading: () => boolean, what: string): Promise<void> {
@@ -891,7 +811,6 @@ async function reaches(reading: () => boolean, what: string): Promise<void> {
   throw new Error(`thread turn stop: ${what} never happened`);
 }
 
-/** The API's own listener on the live lane, and what it has heard of one project. */
 async function listening(partition: Partition): Promise<{
   readonly heard: ThreadLiveCarried[];
   close: () => Promise<void>;
@@ -931,7 +850,6 @@ function written(text: string): SessionLiveEvent {
   return { live: "Text", message: "message-1", index: 0, offset: 0, text };
 }
 
-/** Posts a runner's events for one turn, as the plane's own role. */
 function posted(
   at: Threaded,
   turn: SessionTurnId,
@@ -978,13 +896,6 @@ test("a stop tells the thread's readers the turn's stream ended, as the event th
   }
 });
 
-/**
- * What a runner writes of a turn reaches a reader while its session holds that
- * turn claimed and at no other time, which is what keeps a stopped turn's
- * stream ended while its model is still writing. Each post that must reach
- * nobody is followed by one that is carried, so what was heard is the whole of
- * what was published.
- */
 test("what a runner writes of a turn is published while its session holds the turn claimed and at no other time", async () => {
   const at = await threaded("live-claimed");
   const turn = await said(at, "live-claimed");
@@ -1031,12 +942,6 @@ test("what a runner writes of a turn is published while its session holds the tu
   }
 });
 
-/**
- * A runner posts the end of a turn's stream as it reads the turn's result, and
- * settles the turn after; nothing holds the first to arrive first. An end is
- * carried whenever it arrives, so a turn answered ahead of it is not left
- * drawn as being written, while text beside it is still left out.
- */
 test("a runner's end of a turn's stream is published after the turn has ended, and what it wrote beside it is not", async () => {
   const at = await threaded("live-late-end");
   const turn = await said(at, "live-late-end");
@@ -1075,7 +980,6 @@ test("a runner's end of a turn's stream is published after the turn has ended, a
   }
 });
 
-/** One claimed turn of a thread with a runner on it, and a listener on its project. */
 async function streaming(label: string) {
   const at = await threaded(label);
   const turn = await said(at, label);
@@ -1083,11 +987,6 @@ async function streaming(label: string) {
   return { at, turn, lane: await listening(at.partition) };
 }
 
-/**
- * A reader that heard an event after the turn's end would draw the turn as
- * being written again. So a post and a stop of one turn wait on each other:
- * the post is published wholly before the stop's end or not at all.
- */
 test("a post in flight when its turn is stopped is heard before the turn's end", async () => {
   const { at, turn, lane } = await streaming("live-race-post-first");
   const plane = await planePool.connect();
@@ -1157,13 +1056,6 @@ test("a post that arrives behind a stop of its turn waits for it and reaches nob
   }
 });
 
-/**
- * A turn stopped while it waited was no runner's, so the attempt on its thread
- * learns nothing of it by any road: its watch reads nothing, what it posts of
- * the turn is dropped as of any turn it does not hold, and its settlement is
- * refused as of any other ended turn and starts no idle clock. The turn it did
- * hold is beside it throughout, told and taken.
- */
 test("no runner is told of a turn stopped while it waited, and a settlement naming it is refused", async () => {
   const { at, turn, held } = await stoppedUnder("untold");
   const waiting = await said(at, "untold-waiting");
@@ -1187,7 +1079,6 @@ test("no runner is told of a turn stopped while it waited, and a settlement nami
   assert.notEqual(await idleSince(held), null);
 });
 
-/** One turn of a thread that waits for a pool's runner, and has waited past the dwell a sweep withdraws it at. */
 async function unserved(label: string) {
   const at = await threaded(label);
   const turn = await said(at, label, "Pool");
@@ -1195,12 +1086,6 @@ async function unserved(label: string) {
   return { at, turn };
 }
 
-/**
- * The scheduler withdraws a turn no runner served, and it chooses that turn by
- * a read it makes before it reaches the turn's row. Whichever of it and a stop
- * reaches the row first is the ending, and the other writes nothing and says
- * so.
- */
 test("a withdrawal of an unserved turn behind a stop of it withdraws nothing, and the stop is the ending", async () => {
   const { at, turn } = await unserved("race-sweep-behind");
   const api = await rig.apiPool.connect();
@@ -1247,11 +1132,6 @@ test("a stop behind a withdrawal of an unserved turn finds it ended, and the wit
   );
 });
 
-/**
- * The console re-reads a thread on the Session frame a turn's move appends, so
- * a stop has to move the turn the way the trigger watches for, or a page that
- * did not click would go on drawing the turn as running.
- */
 test("a stop raises the Session frame the console re-reads the thread on", async () => {
   const at = await threaded("frame");
   const turn = await said(at, "frame");
@@ -1274,7 +1154,6 @@ test("a stop raises the Session frame the console re-reads the thread on", async
   assert.deepEqual(await framed(), [frame, frame]);
 });
 
-/** Every role a deployment holds, so each is asked for a boundary it is not granted. */
 const everyRuntimeRole = [
   apiRole,
   selectorServiceRole,

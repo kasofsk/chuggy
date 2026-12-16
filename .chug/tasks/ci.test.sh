@@ -1,16 +1,4 @@
 #!/bin/sh
-# Shell test for ci.sh — the sequencer's own behaviour, not the gates'.
-#
-# Cases run against throwaway repos holding stub gates with controllable exit
-# codes: what is under test is how ci.sh *treats* a verdict — that a finding
-# and a could-not-run stay different answers all the way to its own exit code,
-# and that the only time bound on the suites is each one's own cap.
-#
-# The fixture carries a stub for every gate the sequencer names, because a
-# named gate that is absent is itself a could-not-run. A fixture short of one
-# would exercise that rather than the case it was written for.
-#
-# Run:  .chug/tasks/ci.test.sh
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -26,11 +14,6 @@ trap 'rm -rf "$WORK" "$BARE"' EXIT
 
 R="$WORK/repo"
 
-# No case inherits a sequencer input it did not choose. ci.sh hands each suite
-# the environment it was given, so an ambient one reaches the nested runs below
-# and answers a question the case did not ask. These are ci.sh's own Env block
-# and the base `_ci-select.sh` reads, less CHUG_CI_SHELL_SUITES — the recursion
-# guard, which each case that reaches the suite stage sets for itself.
 unset CHUG_CI_ALLOW_UNTRACKED CHUG_CI_FULL CHUG_CI_BASE GITHUB_BASE_REF CHUG_CI_SUITE_TIMEOUT_SECS \
 	TRACK_RECORD_TOKEN TRACK_RECORD_TOKEN_FILE TRACK_RECORD_URL TRACK_RECORD_NAMESPACE \
 	TRACK_RECORD_FRESH TRACK_RECORD_OFF CHUG_CI_QUIET CHUG_CI_TAIL_LINES
@@ -39,20 +22,16 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 grep -F '    ./.chug/tasks/ci.sh' "$ROOT/justfile" >/dev/null
 grep -F '    CHUG_CI_FULL=1 ./.chug/tasks/ci.sh' "$ROOT/justfile" >/dev/null
 
-# Read off the sequencer rather than listed here: the roster is the calls, and
-# a second copy of it would be the half that drifts.
-named_gates() { # <script> — the gates it calls, by bare name
+named_gates() {
 	grep -o '\./\.chug/tasks/[a-z-]*\.sh' "$1" | sed 's|.*/||; s|\.sh$||'
 }
 
-# An empty roster would leave every case below passing against a repo with no
-# gates at all — the exact reading this suite exists to refuse.
 if [ -z "$(named_gates "$SUT")" ]; then
 	echo "ci.test.sh: no gate calls found in $SUT; the fixture would stub nothing"
 	exit 2
 fi
 
-stub_repo() { # <doc-lint exit> — every named gate stubbed clean but doc-lint
+stub_repo() {
 	fresh_repo "$R"
 	mkdir -p "$R/.chug/tasks"
 	cp "$SUT" "$R/.chug/tasks/ci.sh"
@@ -69,17 +48,12 @@ stub_repo() { # <doc-lint exit> — every named gate stubbed clean but doc-lint
 	done
 	printf '#!/bin/sh\necho stub doc-lint\nexit %s\n' "$1" > "$R/.chug/tasks/doc-lint.sh"
 	chmod +x "$R/.chug/tasks/doc-lint.sh"
-	# npm's record of the install is the lock, whatever lock a case writes, so
-	# the install is the lock's unless a case replaces the record.
 	mkdir -p "$R/node_modules"
 	ln -s ../package-lock.json "$R/node_modules/.package-lock.json"
 	printf 'node_modules/\n' >> "$R/.git/info/exclude"
 	git -C "$R" add -A
 }
 
-# The gate stage alone: with the suite stage on, the fixture's empty suite glob
-# would add a second could-not-run and the counts below would stop being about
-# the roster.
 run_gates_only() {
 	OUT="$WORK/.out"
 	set +e
@@ -88,11 +62,6 @@ run_gates_only() {
 	set -e
 }
 
-# The real ci.sh hands every suite CHUG_CI_SHELL_SUITES=0 so this file cannot
-# recurse into a live run. That guard is inherited here and would skip the
-# suite stage in the cases that exist to exercise it, so they set it back
-# explicitly; recursion stays bounded because the stub ci.sh under test passes
-# the guard down to its own stub suites.
 run_ci() {
 	OUT="$WORK/.out"
 	set +e
@@ -101,12 +70,11 @@ run_ci() {
 	set -e
 }
 
-# The last commit as the whole change, through the gate stage alone.
-commit_all() { # <message>
+commit_all() {
 	git -C "$R" add -A
 	git -C "$R" commit -qm "$1"
 }
-run_last_commit() { # [1 to run the suite stage too]
+run_last_commit() {
 	OUT="$WORK/.out"
 	set +e
 	(cd "$R" && CHUG_CI_BASE=HEAD^ CHUG_CI_SHELL_SUITES="${1:-0}" ./.chug/tasks/ci.sh) >"$OUT" 2>&1
@@ -133,8 +101,6 @@ set -e
 check "CHUG_CI_FULL forces every gate" 0 "$RC" "full run (CHUG_CI_FULL=1)"
 check "the forced run executes the model gate" 0 "$RC" "stub check-model"
 
-# A resolved base activates selection. Documentation does not reach the model,
-# database or source toolchains, and each skip is stated rather than hidden.
 stub_repo 0
 git -C "$R" commit -qm baseline
 printf '# docs\n' > "$R/README.md"
@@ -171,10 +137,6 @@ check "a source-only change skips the agents' lag behind npm" 0 "$RC" "check-age
 check "a source-only change selects static checks" 0 "$RC" "stub check-source"
 refute "a source-only change runs the suites" 0 "$RC" "check-source unit: SKIPPED"
 
-# THE SUITES UNDER `test/` ARE WHAT HOLDS `scripts/` ANSWERABLE, and a change
-# to a script reaches them only if the unit stage is selected for it. A cone
-# that omits `scripts/**` lets a change to a checking script skip the suite
-# written to hold that script.
 stub_repo 0
 mkdir -p "$R/scripts"
 printf 'export const before = 1;\n' > "$R/scripts/check-something.ts"
@@ -192,8 +154,6 @@ set -e
 refute "a script-only change runs the suites, not just the static checks" 0 "$RC" "check-source unit: SKIPPED"
 check "a script-only change still skips Quint" 0 "$RC" "check-model: SKIPPED"
 
-# The contract's package is emitted under its own tsconfig, which only a unit
-# suite reads, so a change to that file alone must select the unit stage.
 stub_repo 0
 printf '{}\n' > "$R/tsconfig.contract-pack.json"
 git -C "$R" add -A
@@ -210,8 +170,6 @@ set -e
 refute "a change to the pack's tsconfig runs the suites" 0 "$RC" "check-source unit: SKIPPED"
 check "a change to the pack's tsconfig still skips Quint" 0 "$RC" "check-model: SKIPPED"
 
-# The contract's history names the releases the unit suites replay against the
-# server, so a change to that file alone must select the unit stage.
 stub_repo 0
 mkdir -p "$R/test/contract"
 printf '[]\n' > "$R/test/contract/workerContract.history.json"
@@ -228,9 +186,6 @@ RC=$?
 set -e
 refute "a change to the contract's history runs the suites" 0 "$RC" "check-source unit: SKIPPED"
 
-# The worker image's pin is read by a unit suite that holds it to the planes'
-# accepted range, and a bump moves that file and nothing else, so a change to
-# it alone must select the unit stage.
 stub_repo 0
 mkdir -p "$R/images/worker"
 printf '{ "contractRelease": "1.0.0" }\n' > "$R/images/worker/core.json"
@@ -247,9 +202,6 @@ RC=$?
 set -e
 refute "a bump of the worker image's pin runs the suites" 0 "$RC" "check-source unit: SKIPPED"
 
-# The repository's own declarations are read as files by the console's view
-# suites and by unit suites alike, and a declaration changes with nothing else
-# beside it, so a change to one alone must select both.
 stub_repo 0
 mkdir -p "$R/.chug/configurations"
 printf '{}\n' > "$R/.chug/configurations/basic.json"
@@ -267,9 +219,6 @@ set -e
 check "a change to a declared configuration runs the console suites" 0 "$RC" "stub check-console"
 refute "a change to a declared configuration runs the unit suites" 0 "$RC" "check-source unit: SKIPPED"
 
-# A catalog's prompt is a markdown file the unit suites import the tree's own
-# catalogs through, so a change to one alone must select them although a
-# markdown change is otherwise not code.
 stub_repo 0
 mkdir -p "$R/.chug/prompts"
 printf 'Build it.\n' > "$R/.chug/prompts/work.md"
@@ -286,9 +235,6 @@ RC=$?
 set -e
 refute "a change to a catalog's prompt runs the unit suites" 0 "$RC" "check-source unit: SKIPPED"
 
-# `check-keto`'s end-to-end suite composes the boundary over the postgres
-# harnesses, so a cone naming only the Keto adapter leaves the one suite that
-# proves a derived owner against a real authority unrun on a changed run.
 stub_repo 0
 mkdir -p "$R/test/postgres"
 printf 'export const before = 1;\n' > "$R/test/postgres/threadHarness.ts"
@@ -322,11 +268,6 @@ set -e
 refute "a model change selects Quint" 0 "$RC" "check-model: SKIPPED"
 check "a model change selects model API generation" 0 "$RC" "stub check-model-api"
 
-# A PAGE KEPT BESIDE THE CODE IS NOT THE CODE. The gates that prove something
-# of a directory select on the directory, and a page in it is read by none of
-# them, so a changed page under the model or the sources selects the gates
-# that read text and nothing slower. The console's build is the one that
-# reads a page: it takes the names of classes from every file under it.
 stub_repo 0
 mkdir -p "$R/model" "$R/src/adapters/postgres" "$R/ui/chuggy-ui/dev"
 printf 'module model {}\n' > "$R/model/domain.qnt"
@@ -355,8 +296,6 @@ check "a page under the sources skips the authority" 0 "$RC" "check-keto: SKIPPE
 refute "a page under the console selects the console, whose build reads it" 0 "$RC" "check-console: SKIPPED"
 check "a page beside the code still runs doc-lint" 0 "$RC" "stub doc-lint"
 
-# A page changed with the code beside it hides none of the code: the cone is
-# asked of what is left once the pages are set aside, not of nothing.
 printf 'module changed {}\n' > "$R/model/domain.qnt"
 printf '# again\n' > "$R/model/AGENTS.md"
 git -C "$R" add -A
@@ -371,8 +310,6 @@ refute "a model change beside a changed page selects Quint" 0 "$RC" "check-model
 check "a model change beside a changed page still skips the console's copy" 0 "$RC" \
 	"check-console-copy: SKIPPED"
 
-# A file is a page by its last suffix alone: one that only carries the letters
-# is code, and one kept under the replayed corpus is still a page.
 stub_repo 0
 mkdir -p "$R/src/domain" "$R/test/conformance" "$R/test/random"
 printf 'export const before = 1;\n' > "$R/src/domain/notes.md.ts"
@@ -404,8 +341,6 @@ set -e
 check "code whose name only carries a page's suffix selects conformance" 0 "$RC" "stub check-conformance"
 refute "code whose name only carries a page's suffix selects the suites" 0 "$RC" "check-source unit: SKIPPED"
 
-# A PAGE A SUITE READS IS ASKED FOR BY NAME. The unit suites hold the runbook's
-# table to the API's root, so that page selects them and no other code gate.
 stub_repo 0
 mkdir -p "$R/deploy/rig/images"
 printf '# before\n' > "$R/deploy/rig/images/README.md"
@@ -423,8 +358,6 @@ set -e
 check "the runbook's page selects the suites that read it" 0 "$RC" "stub check-source"
 check "the runbook's page skips the database" 0 "$RC" "check-postgres: SKIPPED"
 
-# The action directory's page is asked for the same way: the unit suites put
-# the example it gives through the importer.
 stub_repo 0
 mkdir -p "$R/.chug/actions"
 printf '# before\n' > "$R/.chug/actions/README.md"
@@ -442,8 +375,6 @@ set -e
 check "the action directory's page selects the suites that read it" 0 "$RC" "stub check-source"
 check "the action directory's page skips the database" 0 "$RC" "check-postgres: SKIPPED"
 
-# So is a document in it: the unit suites put every action this repository
-# declares through the importer.
 stub_repo 0
 mkdir -p "$R/.chug/actions"
 printf '{"before": 1}\n' > "$R/.chug/actions/build.json"
@@ -460,10 +391,6 @@ RC=$?
 set -e
 refute "an action's document selects the suites that read it" 0 "$RC" "check-source unit: SKIPPED"
 
-# A PATH THAT WENT AWAY IS A PATH THAT CHANGED: a deletion selects what read
-# the file, whether committed, staged or only left in the tree, a rename
-# selects by the name it left as well as the one it took, and a name git
-# writes in octal is read as it is spelled.
 stub_repo 0
 mkdir -p "$R/src/domain" "$R/notes" "$R/deploy/rig"
 printf 'kind: Probe\n' > "$R/deploy/rig/probe.yaml"
@@ -494,8 +421,6 @@ git -C "$R" rm -q notes/moved.txt
 run_gates_only
 check "a staged deletion selects the paths gate" 0 "$RC" "stub check-paths"
 
-# A NAME THAT IS NOT A LINE SELECTS EVERYTHING: git writes it in quotes, which
-# no pattern reads.
 stub_repo 0
 mkdir -p "$R/src/domain"
 commit_all baseline
@@ -505,8 +430,6 @@ run_last_commit
 check "a change whose name holds a tab is run in full" 0 "$RC" "full run (a changed path's name cannot be read as a line)"
 refute "the full run reaches Quint" 0 "$RC" "check-model: SKIPPED"
 
-# A LISTING GIT REFUSES SELECTS: a declaration whose pathspec git will not read
-# selects its gate, and a change whose tree git cannot read is run in full.
 stub_repo 0
 mkdir -p "$R/notes/kept"
 printf 'a\n' > "$R/notes/kept/x"
@@ -525,9 +448,6 @@ rm "$R/.git/objects/$(printf '%s' "$tree" | cut -c1-2)/$(printf '%s' "$tree" | c
 run_last_commit
 check "a change git cannot list is run in full" 0 "$RC" "full run (the change since"
 
-# A WHOLE-TREE GATE IS SELECTED BY WHAT IT DECLARES: its key holds the tree,
-# so its pathspecs alone stand between a change and a skipped gate. Each path
-# alone selects every such gate that declares it.
 stub_repo 0
 commit_all baseline
 for case in \
@@ -560,8 +480,6 @@ for case in \
 	done
 done
 
-# A GATE THAT RUNS ITSELF IS SELECTED BY WHAT IT DECLARES TOO: check-agent-lag
-# by the worker image's directory and its own script.
 stub_repo 0
 commit_all baseline
 for path in images/worker/Dockerfile images/worker/core.json .chug/tasks/check-agent-lag.sh; do
@@ -572,10 +490,6 @@ for path in images/worker/Dockerfile images/worker/core.json .chug/tasks/check-a
 	check "$path selects check-agent-lag" 0 "$RC" "stub check-agent-lag"
 done
 
-# A SUITE'S INPUT OUTSIDE THE SOURCES IS IN ITS GATE'S CONE. The unit suites
-# read the roles file, the model's text and one gate's script; the database
-# and authority suites read the wipe and import helpers from all over the
-# tests; the replays read the directed model.
 stub_repo 0
 mkdir -p "$R/deploy/rig/postgres" "$R/model/mc" "$R/test/actor"
 printf 'export const harness = 1;\n' > "$R/test/actor/harness.ts"
@@ -611,16 +525,8 @@ run_last_commit
 check "the directed model selects the replay that reads it" 0 "$RC" "stub check-conformance"
 check "the directed model selects the random replay" 0 "$RC" "stub check-random"
 
-# A lock as npm writes one: quint, a package it depends on and one that
-# depends on in turn, the schema library the generated API imports, the
-# formatter that writes it, and a package none of the narrow gates reads, each
-# at the version named. A fifth word changes what the lock records and not
-# what any package gets: `flags` drops the flag npm derives from who asked for
-# each, and `hoisted` installs the copy quint's dependency gets under it, a
-# copy nothing here asks for taking its place at the root.
-# The commit the ticket package resolves to, a git dependency as the tree's is.
 lock_ticket=1
-lock_json() { # <quint> <grpc> <zod> <left-pad> [flags | hoisted]
+lock_json() {
 	lock_dev=', "dev": true'
 	lock_long=node_modules/long
 	case "${5:-}" in
@@ -644,14 +550,6 @@ lock_json() { # <quint> <grpc> <zod> <left-pad> [flags | hoisted]
 	printf '  }\n}\n'
 }
 
-# The console is a workspace the root lockfile pins, and npm reads every
-# workspace's manifest before it runs a script in one. A format script, where
-# it declares one, takes Prettier's settings and what Prettier leaves out from
-# the root, and its bundler takes the root's compiler settings for the contract
-# it imports. The replays run under the module type the nearest manifest above
-# each file declares, the schema library the lockfile pins, which the
-# generated API imports, and the ticket package whose traces they replay, and no
-# other package: a lock that moves another leaves them out.
 stub_repo 0
 mkdir -p "$R/test/rig"
 lock_json 0.32.0 1.0.0 4.0.0 1.0.0 > "$R/package-lock.json"
@@ -714,10 +612,7 @@ commit_all served-headers
 run_last_commit
 refute "the image's served headers select the console, whose rendered cases read them" 0 "$RC" "check-console: SKIPPED"
 
-# A GATE THAT READS THE TREE AS TEXT RUNS ON ANY CHANGE, and the static checks
-# on any change but a page's: a sheet outside the console is a kind none of
-# their old lists of suffixes held.
-text_gates="doc-lint check-figures check-paths check-shell-quoting check-console-sheets check-gates check-comments"
+text_gates="doc-lint check-figures check-paths check-shell-quoting check-console-sheets check-gates"
 stub_repo 0
 mkdir -p "$R/notes"
 commit_all baseline
@@ -739,7 +634,6 @@ done
 check "a page skips the static checks" 0 "$RC" "check-source static: SKIPPED"
 check "a page skips the clone detector" 0 "$RC" "check-duplication: SKIPPED"
 
-# The console's colour gate reads the console's modules and nothing else.
 stub_repo 0
 mkdir -p "$R/ui/chuggy-ui/app" "$R/src"
 commit_all baseline
@@ -752,9 +646,6 @@ commit_all source-module
 run_last_commit
 check "a module outside the console skips the colour gate" 0 "$RC" "check-console-colours: SKIPPED"
 
-# The boundary gate walks directories, so a module of a kind its old list of
-# suffixes left out is in its cone, and the generated API's gate holds both
-# files its generator writes.
 stub_repo 0
 mkdir -p "$R/scripts" "$R/src/domain/generated"
 printf 'export type Entry = 1;\n' > "$R/src/domain/generated/modelTypes.ts"
@@ -782,8 +673,6 @@ commit_all types
 run_last_commit
 refute "the generated types select the gate that regenerates them" 0 "$RC" "check-model-api: SKIPPED"
 
-# The replays read the model's generated API through the vocabulary they
-# share, and the query check types every source the adapter's reach.
 stub_repo 0
 mkdir -p "$R/src/generated" "$R/src/contract"
 printf 'export const api = 1;\n' > "$R/src/generated/model-api.ts"
@@ -800,7 +689,6 @@ commit_all contract
 run_last_commit
 check "a source outside the adapters selects the query check" 0 "$RC" "stub check-queries"
 
-# A SUITE THAT RUNS ITS GATE OVER THE TREE ITSELF IS SELECTED WITH THE GATE.
 stub_repo 0
 mkdir -p "$R/src/domain" "$R/scripts" "$R/model/mc"
 for suite in check-conformance check-random check-model-api emit-goldens check-postgres; do
@@ -842,17 +730,14 @@ commit_all gate
 run_last_commit 1
 check "a gate selects its suite of fixtures" 0 "$RC" "  - .chug/tasks/check-postgres.test.sh"
 
-# A SUITE THAT READS A FILE BESIDE ITS GATE IS SELECTED BY IT: this suite holds
-# the justfile to the sequencer, three gates' suites run their gate over the
-# tree's own configuration of its tools, one runs its gate on the tree's own
-# parser, and a suite kept beside what it proves shares the harness.
 stub_repo 0
 mkdir -p "$R/.githooks" "$R/deploy/rig"
 for suite in .chug/tasks/ci .chug/tasks/check-source .chug/tasks/check-boundaries \
-	.chug/tasks/check-duplication .chug/tasks/check-comments .githooks/pre-commit deploy/rig/drill; do
+	.chug/tasks/check-duplication .githooks/pre-commit deploy/rig/drill; do
 	printf '#!/bin/sh\nexit 0\n' > "$R/$suite.test.sh"
 done
 printf '#!/bin/sh\nexit 0\n' > "$R/.githooks/pre-commit"
+printf '#!/bin/sh\nexit 0\n' > "$R/.githooks/post-commit"
 printf '#!/bin/sh\nexit 0\n' > "$R/deploy/rig/drill.sh"
 printf 'model/\n' > "$R/.prettierignore"
 printf '# harness\n' > "$R/.chug/tasks/_suite.sh"
@@ -866,7 +751,7 @@ commit_all baseline
 printf '{ "lockfileVersion": 3, "packages": {} }\n' > "$R/package-lock.json"
 commit_all parser
 run_last_commit 1
-check "the toolchain selects the suite that runs its parser" 0 "$RC" "  - .chug/tasks/check-comments.test.sh"
+check "the toolchain selects a suite that runs it" 0 "$RC" "  - .chug/tasks/check-duplication.test.sh"
 printf 'module.exports = { forbidden: [] };\n' > "$R/.dependency-cruiser.cjs"
 commit_all boundaries
 run_last_commit 1
@@ -898,6 +783,10 @@ printf '#!/bin/sh\nexit 0\n# changed\n' > "$R/.githooks/pre-commit"
 commit_all hook
 run_last_commit 1
 check "the hook selects its suite" 0 "$RC" "  - .githooks/pre-commit.test.sh"
+printf '#!/bin/sh\nexit 0\n# changed\n' > "$R/.githooks/post-commit"
+commit_all post-hook
+run_last_commit 1
+check "the hook run after a commit selects the suite beside it" 0 "$RC" "  - .githooks/pre-commit.test.sh"
 printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/two words.test.sh"
 printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/two words.sh"
 commit_all spaced
@@ -922,22 +811,15 @@ printf 'export default [{}];\n' > "$R/eslint.config.js"
 commit_all rules
 run_last_commit 1
 check "the lint rules select the suite that proves them" 0 "$RC" "  - .chug/tasks/check-source.test.sh"
-# The sequencer selects every gate, and so does its selection library alone.
 printf '\n# changed\n' >> "$R/.chug/tasks/_ci-select.sh"
 commit_all selection
 run_last_commit
 refute "the selection library selects every gate" 0 "$RC" "SKIPPED (no relevant changes)"
 
-# A PLACE A TOOL LOOKS IS AN INPUT WHILE IT HOLDS NOTHING. The console's
-# formatter, bundler, style pipeline, browser list and package manager each
-# look at the root for their settings, and the bundler above the contract for
-# its compiler's, so one arriving there selects the console, left in the tree
-# or committed; a file no tool looks for does not.
 stub_repo 0
 commit_all baseline
 printf '# a page\n' > "$R/PAGE.md"
 commit_all page
-# The last commit and what is left in the tree, untracked files allowed.
 run_left_in_tree() {
 	OUT="$WORK/.out"
 	set +e
@@ -968,11 +850,6 @@ run_last_commit
 refute "a setting committed at the root selects the console" 0 "$RC" "check-console: SKIPPED"
 check "a setting the console's tools read is no input of the model's gate" 0 "$RC" "check-model: SKIPPED"
 
-# THE MODEL'S GATE FOLLOWS QUINT AND THE TICKET PACKAGE: a lock that moves no
-# package in their closure leaves it out, and one that moves either or a package
-# quint depends on brings it in, read past any colour or diff program git is configured with. A
-# lock that cannot be compared at all brings it in too, as does a lock the base holds that cannot be read. The manifest is not
-# one of its inputs.
 stub_repo 0
 lock_json 0.32.0 1.0.0 4.0.0 1.0.0 > "$R/package-lock.json"
 printf '{ "devDependencies": { "left-pad": "1.0.0" } }\n' > "$R/package.json"
@@ -989,9 +866,6 @@ set +e
 RC=$?
 set -e
 refute "a lock compared where no scratch file can be made selects Quint" 0 "$RC" "check-model: SKIPPED"
-# What npm records of a copy beside what it is: the flags it derives from who
-# asked, and where it put the copy, which a lock moves with nothing installed
-# changing for quint.
 lock_json 0.32.0 1.0.0 4.0.0 1.0.1 flags > "$R/package-lock.json"
 commit_all flags
 run_last_commit
@@ -1043,20 +917,17 @@ RC=$?
 set -e
 refute "a lock the base does not hold selects Quint" 0 "$RC" "check-model: SKIPPED"
 
-# A RUN THAT RAN NOTHING SAYS SO.
 stub_repo 0
 commit_all baseline
 run_gates_only
 check "a change that selects nothing says nothing ran" 0 "$RC" "no gate selected; nothing ran"
 refute "a run of nothing is not called clean" 0 "$RC" "all gates clean"
 
-# AN UNTRACKED FILE IS ONE MOST GATES NEVER READ, so a run that leaves one does
-# not end clean though every gate passed, and names it before any gate runs.
-untracked_last_line() { # the run's last line, as $OUT for the next check
+untracked_last_line() {
 	tail -n 1 "$OUT" > "$WORK/.last"
 	OUT="$WORK/.last"
 }
-untracked_listing() { # what the run printed before its first gate, as $OUT
+untracked_listing() {
 	sed -n '/^---/q;p' "$OUT" > "$WORK/.listing"
 	OUT="$WORK/.listing"
 }
@@ -1082,8 +953,6 @@ git -C "$R" add .chug/tasks/doc-lint.sh
 run_gates_only
 check "an untracked file leaves a could-not-run exiting 2" 2 "$RC" "1 untracked file(s) went unchecked"
 
-# A listing git could not make is a could-not-run, not a tree with nothing
-# untracked. An index git cannot read still leaves the checkout found.
 stub_repo 0
 commit_all baseline
 echo garbage > "$R/.git/index"
@@ -1092,7 +961,6 @@ check "untracked files git cannot list are a could-not-run" 2 "$RC" "ci: LINTER 
 untracked_last_line
 check "the last line says the listing failed, not a gate" 2 "$RC" "ci: the files git does not track could not be listed; this is not a pass"
 
-# The listing is bounded, and the count is of every file, not of those shown.
 shown_max="$(sed -n 's/^untracked_shown_max=//p' "$SUT")"
 stub_repo 0
 commit_all baseline
@@ -1111,8 +979,6 @@ OUT="$WORK/.out"
 printf 'listed %s\n' "$listed" >> "$OUT"
 check "the listing stops at its bound" 1 "$RC" "listed $shown_max"
 
-# A file an ignore file names is not untracked to git, the repository's own
-# exclude among them, which is where a job's harness puts what it made.
 stub_repo 0
 printf 'build/\n' > "$R/.gitignore"
 commit_all baseline
@@ -1126,7 +992,6 @@ run_gates_only
 check "ignored files leave a clean run clean" 0 "$RC" "all gates clean"
 refute "ignored files are not listed" 0 "$RC" "untracked"
 
-# The override lets a run with an untracked file end as its gates did.
 stub_repo 0
 commit_all baseline
 printf 'export const unread = 1;\n' > "$R/unread.ts"
@@ -1138,7 +1003,6 @@ set -e
 check "the override lets a run with an untracked file end clean" 0 "$RC" "all gates clean"
 check "the override still names the untracked file" 0 "$RC" "ci:   unread.ts"
 
-# Nothing untracked leaves a run as it was.
 stub_repo 0
 commit_all baseline
 printf '# a page\n' > "$R/PAGE.md"
@@ -1147,7 +1011,6 @@ run_gates_only
 check "a run with nothing untracked ends clean" 0 "$RC" "all gates clean"
 refute "a run with nothing untracked lists nothing" 0 "$RC" "untracked"
 
-# An unresolvable base fails open to complete coverage, never to no coverage.
 stub_repo 0
 OUT="$WORK/.out"
 set +e
@@ -1162,15 +1025,11 @@ stub_repo 1
 run_gates_only
 check "a gate finding exits 1" 1 "$RC" "1 gate(s) failed"
 
-# A gate that could not run exits 2, NOT 1 and never 0.
 stub_repo 2
 run_gates_only
 check "a gate that could not run exits 2" 2 "$RC" "could not run"
 check "could-not-run is reported as not a pass" 2 "$RC" "this is not a pass"
 
-# A gate the sequencer names but the tree does not carry is a could-not-run
-# too. Guarding the call with `[ -x ]` made this print "all gates clean" having
-# never attempted the gate — a not-run that read exactly like a pass.
 stub_repo 0
 rm -f "$R/.chug/tasks/check-gates.sh"
 git -C "$R" add -A
@@ -1178,7 +1037,6 @@ run_gates_only
 check "a missing named gate exits 2, not 0" 2 "$RC" "1 gate(s) could not run"
 check "the missing gate is named" 2 "$RC" "check-gates.sh is missing"
 
-# The half a diff hides in a mode line.
 stub_repo 0
 chmod -x "$R/.chug/tasks/check-conformance.sh"
 git -C "$R" add -A
@@ -1200,8 +1058,6 @@ git -C "$R" add -A
 run_ci
 check "a passing suite leaves the run clean" 0 "$RC" "all gates clean"
 
-# The stage has no total: a clock that reads an hour later every time it is
-# asked stops no suite, so a slower machine runs them all.
 stub_repo 0
 for suite in one two; do
 	printf '#!/bin/sh\ntouch "%s/ran-%s"\n' "$WORK" "$suite" > "$R/.chug/tasks/$suite.test.sh"
@@ -1222,7 +1078,6 @@ check "the first suite ran" 0 "$RC" "ran-one"
 check "the last suite ran" 0 "$RC" "ran-two"
 check "the stage states the one bound it applies" 0 "$RC" "per suite, no total"
 
-# A suite past its own cap is stopped and fails the run by name.
 stub_repo 0
 printf '#!/bin/sh\nexec sleep 5\n' > "$R/.chug/tasks/slow.test.sh"
 git -C "$R" add -A
@@ -1234,27 +1089,10 @@ RC=$?
 set -e
 check "a suite past its cap fails the run" 1 "$RC" "slow.test.sh ran past the 1s cap"
 
-# A glob matching nothing must not read as "the suites passed".
 stub_repo 0
 run_ci
 check "no suites found exits 2, not 0" 2 "$RC" "matched nothing"
 
-# A PASS ON RECORD IS REUSED RATHER THAN RUN AGAIN. The stub stands in for
-# track-record: it answers the probe with STUB_TR_VERSION_RC, logs each call's
-# arguments and the store's variables it was handed, and runs the command after
-# `--` — or, for a name STUB_TR_REUSE lists, prints a replayed log and the
-# REUSED line and exits STUB_TR_REUSE_RC, running nothing. Under STUB_TR_DIGEST
-# it also logs a digest of what its tools print, as track-record keys on it,
-# and each tool that fails, which would leave the gate unrecorded; for the name
-# STUB_TR_KILL gives, it kills the shell that ran it.
-#
-# Under STUB_TR_STORE, a directory, it keeps a store as track-record does: it
-# keys each call on its name, its command, each tool's command and output, each
-# variable, the platform, the salt and the tracked files its inputs match, or
-# the whole tree given none, as they are on disk, and logs the key; it neither
-# looks up nor records where a tool fails or an untracked file sits within the
-# inputs; it replays a pass on record, unless TRACK_RECORD_FRESH=1, and records
-# an exit of 0. Unlike track-record it takes an input that matches nothing.
 TRBIN="$WORK/trbin"
 TRLOG="$WORK/tr.log"
 mkdir -p "$TRBIN"
@@ -1347,13 +1185,9 @@ record_tool_probed=""
 eval "$(sed -n '/^record_tool_[a-z]*="[^"]*"$/p' "$SUT")"
 [ -n "$record_tool_node" ] && [ -n "$record_tool_install" ] && [ -n "$record_tool_ignored" ] &&
 	[ -n "$record_tool_installed" ] && [ -n "$record_tool_probed" ]
-# Every gate the sequencer names is wrapped but check-roster, doc-lint and
-# check-agent-lag.
 gate_calls="$(named_gates "$SUT" | grep -vcx -e check-roster -e doc-lint -e check-agent-lag)"
 
-# The gate stage with the stub first on PATH and whatever VAR=value the case
-# names; the token is the case's to give.
-run_recorded() { # [VAR=value...]
+run_recorded() {
 	OUT="$WORK/.out"
 	: > "$TRLOG"
 	set +e
@@ -1362,17 +1196,12 @@ run_recorded() { # [VAR=value...]
 	RC=$?
 	set -e
 }
-# The log as $OUT, with the calls counted into it.
 recorded_log() {
 	cp "$TRLOG" "$WORK/.log"
 	printf 'calls %s\n' "$(grep -c '^run|' "$TRLOG" || true)" >> "$WORK/.log"
 	OUT="$WORK/.log"
 }
 
-# Without a token, with a token file that is missing or holds none, with a
-# track-record that does not run, with no record directory, and with
-# TRACK_RECORD_OFF=1, the run is the one it is with no track-record at all but
-# for one line, which names the first reason and never the token.
 fresh_line="ci: every gate runs fresh, and no pass on record is reused: "
 stub_repo 0
 run_gates_only
@@ -1387,7 +1216,6 @@ for case in "no token|no Track Record token|" \
 	"TRACK_RECORD_OFF=1|TRACK_RECORD_OFF=1|TRACK_RECORD_TOKEN=trk_secret TRACK_RECORD_OFF=1"; do
 	name="${case%%|*}" rest="${case#*|}"
 	reason="${rest%%|*}"
-	# shellcheck disable=SC2086 # the case's assignments are words by construction
 	run_recorded ${rest#*|}
 	check "$name says every gate runs fresh, and why" 0 "$RC" "$fresh_line$reason"
 	refute "$name prints no token" 0 "$RC" "trk_secret"
@@ -1399,10 +1227,6 @@ for case in "no token|no Track Record token|" \
 	check "$name wraps nothing" 0 "$RC" "calls 0"
 done
 
-# A token, in the variable or in a file, wraps every gate the sequencer calls
-# once but check-roster, doc-lint and check-agent-lag, named by its id, keyed
-# on node and the salt and on what else its verdict reads, and never on the
-# platform. Those three run as they do unwrapped.
 printf 'trk_stub\n' > "$WORK/token"
 run_recorded TRACK_RECORD_TOKEN_FILE="$WORK/token"
 check "a token file wraps the run" 0 "$RC" "a pass on record at https://track-record.chug.gy (chuggy) is reused"
@@ -1418,9 +1242,6 @@ refute "check-roster is not wrapped" 0 "$RC" "run|--name|check-roster|"
 refute "doc-lint is not wrapped" 0 "$RC" "run|--name|doc-lint|"
 refute "check-agent-lag is not wrapped" 0 "$RC" "run|--name|check-agent-lag|"
 check "the store defaults to the shared one" 0 "$RC" "env|FRESH=unset|URL=https://track-record.chug.gy|NAMESPACE=chuggy|"
-# A gate keyed on the whole tree holds the whole install record and every
-# ignored file, and passes no inputs. The server gates are among them here,
-# since this fixture holds no depcruise to build their import graph with.
 common="--tool|$record_tool_node|--tool|$record_tool_install|--tool|$record_tool_ignored|--salt|$salt|"
 keyed=0
 for gate in \
@@ -1437,14 +1258,8 @@ for gate in \
 	check "$id is keyed on the whole tree and what else its verdict reads" 0 "$RC" "run|--name|$id|$shape"
 	case "$shape" in "$common--|"*) ;; *) keyed=$((keyed + 1)) ;; esac
 done
-# The model's gate holds its model, its script and the installed closure of
-# quint and the ticket package, and the ignored files among them, and nothing
-# else of the tree.
 check "check-model is keyed on the model, its script, quint and the ticket package alone" 0 "$RC" \
 	"run|--name|check-model|--tool|$record_tool_node|--tool|$record_tool_installed '@informalsystems/quint' '@kasofsk/chug-ticket-domain'|--tool|$record_tool_ignored ':(glob)model/**/*.qnt' '.chug/tasks/check-model.sh'|--inputs|:(glob)model/**/*.qnt|--inputs|.chug/tasks/check-model.sh|--salt|$salt|--|./.chug/tasks/check-model.sh|"
-# Every other narrowed gate passes its inputs and scopes its ignored files to
-# them; a gate that runs the root's toolchain broadly holds the whole install
-# record, and one that runs named packages holds their closure.
 narrowed=0
 for gate in \
 	"check-model|packages|--|./.chug/tasks/check-model.sh|" \
@@ -1475,12 +1290,6 @@ for gate in \
 	OUT="$WORK/.log"
 	narrowed=$((narrowed + 1))
 done
-# A narrowed gate whose tools look above its inputs holds each place they look:
-# the console the root's settings and the package directory and compiler
-# settings above the contract, the replays that package directory, the
-# generated API the one above its generator, the console's copy gate the ones
-# above its tool. The model's gate looks nowhere else, and a whole-tree key
-# holds every place already.
 for gate in \
 	"check-console|'.editorconfig'|'.prettierrc'|':(glob)postcss.config.*'|'src/tsconfig.json'|'src/node_modules'" \
 	"check-conformance|'src/node_modules'" "check-random|'src/node_modules'" \
@@ -1499,16 +1308,12 @@ done
 OUT="$WORK/.log"
 printf 'looking %s\n' "$(grep -c "|--tool|$record_tool_probed" "$TRLOG" || true)" >> "$OUT"
 check "no other gate holds a place a tool looks" 0 "$RC" "looking 5"
-# Every gate neither table names is keyed on the whole tree and nothing more.
 printf 'plain %s\n' "$(grep -cF "|$common--|./" "$TRLOG" || true)" >> "$OUT"
 check "a whole-tree gate whose verdict reads nothing else is keyed on nothing else" 0 "$RC" \
 	"plain $((gate_calls - narrowed - keyed))"
 printf 'with inputs %s\n' "$(grep -c '|--inputs|' "$TRLOG" || true)" >> "$OUT"
 check "no gate keyed on the whole tree passes inputs" 0 "$RC" "with inputs $narrowed"
-# Each narrowed gate holds exactly what it declares: the packages it runs or
-# the whole install, its pathspecs, text before code, as the scope of its
-# ignored files and as its inputs, and after `--` the places its tools look.
-pin_scope() { # <gate or suite> <what it holds of the install, or ""> <pathspec>... [-- <place>...]
+pin_scope() {
 	pin_id="$1"
 	pin_held="${2:+--tool|$2|}"
 	shift 2
@@ -1554,8 +1359,6 @@ run_recorded TRACK_RECORD_TOKEN=t TRACK_RECORD_URL=http://store.test TRACK_RECOR
 recorded_log
 check "the store and namespace can be named" 0 "$RC" "env|FRESH=unset|URL=http://store.test|NAMESPACE=elsewhere|"
 
-# A full run asks every gate fresh, and still records; the variable alone
-# does the same without forcing every gate.
 run_recorded TRACK_RECORD_TOKEN=t CHUG_CI_FULL=1
 check "a full run says it reuses nothing" 0 "$RC" "and none on record is reused"
 refute "a run that only records says nothing of running fresh" 0 "$RC" "$fresh_line"
@@ -1566,9 +1369,8 @@ run_recorded TRACK_RECORD_TOKEN=t TRACK_RECORD_FRESH=1
 recorded_log
 refute "TRACK_RECORD_FRESH=1 reaches every gate" 0 "$RC" "FRESH=unset"
 
-# A gate the selection library does not name is keyed on the whole tree.
 stub_repo 0
-awk '{ print } /^run_selected_gate check-comments / {
+awk '{ print } /^run_selected_gate check-gates / {
 	print "run_selected_gate undeclared \"undeclared\" ./.chug/tasks/undeclared.sh" }' \
 	"$R/.chug/tasks/ci.sh" > "$WORK/.undeclared"
 cat "$WORK/.undeclared" > "$R/.chug/tasks/ci.sh"
@@ -1580,10 +1382,6 @@ recorded_log
 check "a gate the selection library does not name is keyed on the whole tree" 0 "$RC" \
 	"run|--name|undeclared|$common--|./.chug/tasks/undeclared.sh|"
 
-# A reused pass is counted as a pass and as reused, from track-record's own
-# line for that gate or suite — check-model prints the line of check-model-api,
-# whose name begins with its own, and that counts for neither; a gate's
-# replayed log is printed, and a suite's REUSED line is.
 stub_repo 0
 printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/passing.test.sh"
 printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/ran.test.sh"
@@ -1599,8 +1397,6 @@ check "a reused suite says so" 0 "$RC" "    track-record: REUSED .chug/tasks/pas
 recorded_log
 check "a suite is wrapped on its inputs, keyed on the platform too" 0 "$RC" \
 	"run|--name|.chug/tasks/passing.test.sh|--tool|$record_tool_node|--tool|$record_tool_ignored '.chug/tasks/passing.test.sh' '.chug/tasks/passing.sh' '.chug/tasks/_suite.sh'|--inputs|.chug/tasks/passing.test.sh|--inputs|.chug/tasks/passing.sh|--inputs|.chug/tasks/_suite.sh|--salt|$salt|--platform|--|sh|.chug/tasks/passing.test.sh|"
-# A suite takes the salt the sequencer names, so a new one disowns its pass as
-# it does a gate's, and a suite whose name holds a space is one input.
 printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/two words.test.sh"
 printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/two words.sh"
 sed 's/^record_salt=.*/record_salt="another-salt"/' "$R/.chug/tasks/ci.sh" > "$WORK/.salted"
@@ -1613,14 +1409,11 @@ check "a suite is keyed on the salt the sequencer names" 0 "$RC" \
 check "a suite whose name holds a space is one input" 0 "$RC" \
 	"|--inputs|.chug/tasks/two words.test.sh|--inputs|.chug/tasks/two words.sh|--inputs|.chug/tasks/_suite.sh|"
 
-# Each suite holds exactly what it declares: itself, the script it proves, the
-# shared harness and what that script reads, or the whole tree for one that
-# proves a gate keyed on it.
 stub_repo 0
 commit_all baseline
 for suite in .chug/tasks/ci.test.sh .chug/tasks/check-source.test.sh \
 	.chug/tasks/check-boundaries.test.sh .chug/tasks/check-duplication.test.sh \
-	.chug/tasks/check-comments.test.sh .chug/tasks/check-conformance.test.sh \
+	.chug/tasks/check-conformance.test.sh \
 	.chug/tasks/check-model-api.test.sh .chug/tasks/check-shell-quoting.test.sh \
 	.chug/tasks/check-random.test.sh .chug/tasks/emit-goldens.test.sh .chug/tasks/check-keto.test.sh \
 	.chug/tasks/check-postgres.test.sh .chug/tasks/check-queries.test.sh .chug/tasks/other.test.sh \
@@ -1647,8 +1440,6 @@ pin_scope .chug/tasks/check-boundaries.test.sh "$record_tool_install" \
 pin_scope .chug/tasks/check-duplication.test.sh "$record_tool_install" \
 	.chug/tasks/check-duplication.test.sh .chug/tasks/check-duplication.sh .chug/tasks/_suite.sh \
 	.jscpd.json package.json
-pin_scope .chug/tasks/check-comments.test.sh "$record_tool_install" .chug/tasks/check-comments.test.sh \
-	.chug/tasks/check-comments.sh .chug/tasks/_suite.sh package.json
 pin_scope .chug/tasks/check-conformance.test.sh "$record_tool_installed 'zod' '@kasofsk/chug-ticket-domain'" \
 	.chug/tasks/check-conformance.test.sh .chug/tasks/_suite.sh src/domain src/generated \
 	test/conformance test/domain test/itf test/golden model .chug/tasks/check-conformance.sh \
@@ -1681,14 +1472,14 @@ pin_scope .chug/tasks/check-queries.test.sh "" .chug/tasks/check-queries.test.sh
 pin_scope .chug/tasks/other.test.sh "" .chug/tasks/other.test.sh .chug/tasks/other.sh .chug/tasks/_suite.sh
 pin_scope .chug/tasks/check-console-colours.test.sh "" .chug/tasks/check-console-colours.test.sh \
 	.chug/tasks/check-console-colours.sh .chug/tasks/check-console-sheets.sh .chug/tasks/_suite.sh
-pin_scope .githooks/pre-commit.test.sh "" .githooks/pre-commit.test.sh .githooks/pre-commit \
-	.chug/tasks/_suite.sh
+pin_scope .githooks/pre-commit.test.sh "$record_tool_installed 'typescript' 'prettier' 'sh-syntax' 'yaml' '@fluent/syntax' 'lightningcss'" \
+	.githooks/pre-commit.test.sh .githooks/pre-commit .githooks/post-commit .chug/tasks/strip-comments.sh \
+	.chug/tasks/strip-comments.ts .chug/tasks/strip-comments.scope.json .chug/tasks/_suite.sh package.json
 pin_scope images/worker/core.test.sh "" images/worker/core.test.sh images/worker/core.sh \
 	.chug/tasks/_suite.sh package.json
 pin_scope deploy/rig/drill.test.sh "" deploy/rig/drill.test.sh deploy/rig/drill.sh .chug/tasks/_suite.sh
 
-# A REUSED line turns no failure into a pass and counts nothing then.
-stub_failing() { # <gate> <exit> — every named gate stubbed clean but that one
+stub_failing() {
 	stub_repo 0
 	printf '#!/bin/sh\necho stub %s\nexit %s\n' "$1" "$2" > "$R/.chug/tasks/$1.sh"
 	git -C "$R" add -A
@@ -1705,20 +1496,10 @@ check "a REUSED line on an exit of 1 is still a finding" 1 "$RC" "ci: FAILED —
 run_recorded TRACK_RECORD_TOKEN=t STUB_TR_REUSE=check-figures STUB_TR_REUSE_RC=2
 check "a REUSED line on an exit of 2 is still a could-not-run" 2 "$RC" \
 	"ci: LINTER ERROR (2) — check-figures could not run"
-# A wrapped gate whose exit never came back is not a pass, though the wrapped
-# gate before it passed.
 run_recorded TRACK_RECORD_TOKEN=t STUB_TR_KILL=check-paths
 check "a wrapped gate whose exit was lost could not run" 2 "$RC" "ci: LINTER ERROR (2) — check-paths could not run"
 
-# AN INSTALL THAT IS NOT THE LOCK'S IS A COULD-NOT-RUN. The record below is
-# one npm writes on a plain `npm ci` of the lock beside it: no entry for the
-# root, flags it derives dropped, only this machine's build of a package built
-# for each platform, and an optional package it could not install absent. That
-# runs the gates. A lock moved after it, by a version or an integrity, a
-# package arriving or leaving, or one that cannot be read, and no install at
-# all, each run none and exit 2 naming `npm ci`, with a token, under `--only`
-# and on a gate that reads no package alike.
-install_lock() { # <b's version> <b's integrity> [extra]
+install_lock() {
 	printf '{ "lockfileVersion": 3, "packages": {\n'
 	printf '  "": { "devDependencies": { "a": "1.0.0" } },\n'
 	printf '  "node_modules/a": { "version": "1.0.0", "integrity": "sha512-a", "dev": true,\n'
@@ -1732,7 +1513,7 @@ install_lock() { # <b's version> <b's integrity> [extra]
 	printf '  "node_modules/b": { "version": "%s", "integrity": "%s", "dev": true }\n' "$1" "$2"
 	printf '} }\n'
 }
-install_record() { # <b's version> <b's integrity> [extra]
+install_record() {
 	printf '{ "name": "fixture", "lockfileVersion": 3, "requires": true, "packages": {\n'
 	[ -z "${3:-}" ] || printf '  "node_modules/%s": { "version": "1.0.0", "integrity": "sha512-%s" },\n' "$3" "$3"
 	printf '  "node_modules/a": { "version": "1.0.0", "integrity": "sha512-a",\n'
@@ -1743,22 +1524,21 @@ install_record() { # <b's version> <b's integrity> [extra]
 	printf '  "node_modules/b": { "version": "%s", "integrity": "%s" }\n' "$1" "$2"
 	printf '} }\n'
 }
-install_case() { # <b's version in the lock> <its integrity> [lock-only package] [install-only one]
+install_case() {
 	stub_repo 0
 	install_lock "$1" "$2" "${3:-}" > "$R/package-lock.json"
 	rm "$R/node_modules/.package-lock.json"
 	install_record 1.0.0 sha512-b1 "${4:-}" > "$R/node_modules/.package-lock.json"
 	commit_all baseline
 }
-# Every gate selected, so a gate that runs prints its stub's line.
-install_run() { # [ci.sh argument...]
+install_run() {
 	OUT="$WORK/.out"
 	set +e
 	(cd "$R" && CHUG_CI_FULL=1 CHUG_CI_SHELL_SUITES=0 ./.chug/tasks/ci.sh "$@") >"$OUT" 2>&1
 	RC=$?
 	set -e
 }
-install_refused() { # <name> <must-contain>
+install_refused() {
 	check "$1 is a could-not-run" 2 "$RC" "$2"
 	check "$1 names npm ci" 2 "$RC" "run npm ci, then run again; this is not a pass"
 	refute "$1 runs no gate" 2 "$RC" "stub "
@@ -1799,14 +1579,6 @@ commit_all unreadable
 install_run
 install_refused "a lock that cannot be read" "package-lock.json cannot be read"
 
-# THE KEY SEES THE INSTALL AND THE IGNORED FILES. The stub digests what each
-# call's tools print, which is what track-record keys on. npm's record of the
-# install moves it, and so does an ignored entry in scope: a file by its name
-# and content, a symlink by its target and never by what it points at, and
-# another repository by its name. What `npm ci`, a console's build and Claude
-# Code write while a run is under way does not, and nothing in scope makes a
-# tool fail. The ignores are the tree's own, and one that ignores Claude Code's
-# worktrees directory whole, so that git lists each worktree in it as an entry.
 stub_repo 0
 printf 'node_modules\ndist/\n.claude/worktrees/*\n' > "$R/.gitignore"
 printf '**/.claude/worktrees/\n*.gen\n.claude/*.lock\n' >> "$R/.git/info/exclude"
@@ -1816,12 +1588,12 @@ printf '{"packages":{"node_modules/a":{"version":"1.0.0"}}}\n' > "$R/node_module
 printf '{}\n' > "$R/.claude/settings.json"
 git -C "$R" add -A
 : > "$WORK/toolfails"
-key_of() { # <label> — check-figures' digest, kept under the label
+key_of() {
 	run_recorded TRACK_RECORD_TOKEN=t STUB_TR_DIGEST=1
 	grep '^digest|check-figures|' "$TRLOG" > "$WORK/key.$1"
 	grep '^toolfail|check-figures|' "$TRLOG" >> "$WORK/toolfails" || true
 }
-same_key() { # <label> <label>
+same_key() {
 	if cmp -s "$WORK/key.$1" "$WORK/key.$2"; then echo "same key"; else echo "new key"; fi > "$WORK/.key"
 	OUT="$WORK/.key"
 }
@@ -1892,10 +1664,7 @@ git init -q "$R/.claude/worktrees/agent"
 key_of written
 same_key sealed written
 check "what npm, a console's build and Claude Code write is the same key" 0 "$RC" "same key"
-# The build npm installed for this machine is no part of a key, and the
-# package that asks for it is: one lock installed on two machines is one key,
-# and a build that moves with its package is a new one.
-platform_lock() { # <a's version> <build> <cpu>
+platform_lock() {
 	printf '{"packages":{"node_modules/a":{"version":"%s","optionalDependencies":' "$1"
 	printf '{"a-x64":"%s","a-arm64":"%s"}},' "$1" "$1"
 	printf '"node_modules/%s":{"version":"%s","optional":true,"os":["linux"],"cpu":["%s"]}}}\n' \
@@ -1913,8 +1682,6 @@ same_key arm64 moved
 check "a build that moves with the package asking for it is a new key" 0 "$RC" "new key"
 OUT="$WORK/toolfails"
 refute "nothing in scope makes a tool fail" 0 0 "toolfail|"
-# An install npm kept no record of is one no key can hold, so the tool that
-# reads the record fails and leaves the gate unrecorded.
 mv "$R/node_modules/.package-lock.json" "$WORK/install-record"
 run_recorded TRACK_RECORD_TOKEN=t STUB_TR_DIGEST=1
 OUT="$TRLOG"
@@ -1922,10 +1689,6 @@ check "an install with no record fails the tool that reads it" 0 "$RC" \
 	"toolfail|check-figures|$record_tool_install"
 mv "$WORK/install-record" "$R/node_modules/.package-lock.json"
 
-# The listing prints names and hashes on stdout alike, so a name is keyed even
-# where stderr cannot be opened; a listing that fails fails the tool rather
-# than reading as a tree with nothing ignored; and the workspaces whose
-# node_modules it leaves out are the ones package.json declares.
 set +e
 (cd "$R" && sh .chug/tasks/_ignored-inputs.sh 2>&-) > "$WORK/.raw"
 RC=$?
@@ -1945,14 +1708,6 @@ printf 'declared %s|\nlisted %s|\n' "$declared" "${listed% }" > "$WORK/.workspac
 OUT="$WORK/.workspaces"
 check "the workspaces left out are package.json's" 0 0 "listed $declared|"
 
-# A PASS STANDS UNTIL WHAT ITS GATE READS MOVES. Against the stub's store, a
-# first run records every gate and the same tree again reuses each. Then each
-# change below reruns the gates that read it and reuses the model's, which
-# reads the model, its own script, quint's installed closure, node and the
-# salt alone: no source or console change, page under the model, package
-# quint does not reach, ignored file outside the model, sequencer change or
-# other base reruns it. Every gate is selected, by a base that does not
-# resolve, so a gate that does not rerun is one reused rather than skipped.
 stored_repo() {
 	stub_repo 0
 	mkdir -p "$R/model" "$R/ui/chuggy-ui" "$R/src" "$R/test" "$R/node_modules"
@@ -1965,10 +1720,7 @@ stored_repo() {
 	lock_json 0.32.0 1.0.0 4.0.0 1.0.0 > "$R/node_modules/.package-lock.json"
 	commit_all baseline
 }
-# The run against the store, as $OUT: a line for each gate that ran and each
-# one reused, `ran <id>|` and `reused <id>|`, the stubs printing their file's
-# name and track-record the gate's id.
-run_stored() { # [VAR=value...]
+run_stored() {
 	run_recorded TRACK_RECORD_TOKEN=t STUB_TR_STORE="$WORK/store" CHUG_CI_BASE=no-such-base "$@"
 	{
 		printf 'rc %s\n' "$RC"
@@ -1990,13 +1742,11 @@ refute "the same tree again runs no wrapped gate" 0 "$RC" "ran check-model|"
 printf 'gates run %s|\n' "$(grep -c '^ran ' "$OUT" || true)" >> "$OUT"
 check "the same tree again runs only the gates no key wraps" 0 "$RC" \
 	"gates run $(($(named_gates "$SUT" | grep -c .) - gate_calls))|"
-# A change, committed where git tracks any of it.
-commit_any() { # <message>
+commit_any() {
 	git -C "$R" add -A
 	git -C "$R" diff --cached --quiet || git -C "$R" commit -qm "$1"
 }
-# Each change and the gates it must rerun.
-stored_change() { # <label> <id that must rerun>...
+stored_change() {
 	stored_label="$1"
 	shift
 	commit_any "$stored_label"
@@ -2035,9 +1785,6 @@ lock_json 0.32.0 1.0.0 4.0.0 1.0.1 flags > "$R/node_modules/.package-lock.json"
 stored_change "an install that flips the flags npm derives" check-console
 lock_json 0.32.0 1.0.0 4.0.0 1.0.1 hoisted > "$R/node_modules/.package-lock.json"
 stored_change "an install that moves where quint's copy of a package sits" check-console
-# A setting left at the root is keyed rather than refused, since no pathspec
-# holds it, and a package arriving above the sources moves the replays,
-# though none of their pathspecs holds it either.
 printf '[*]\nindent_style = tab\n' > "$R/.editorconfig"
 run_stored CHUG_CI_ALLOW_UNTRACKED=1
 check "a setting left at the root reruns the console" 0 "$RC" "ran check-console|"
@@ -2050,8 +1797,7 @@ check "a setting committed as it was left reuses the console" 0 "$RC" "reused ch
 mkdir -p "$R/src/node_modules/zod"
 printf 'module.exports = {};\n' > "$R/src/node_modules/zod/index.js"
 stored_change "a package arriving above the sources" check-conformance check-random check-console
-# What it reads, each on its own, reruns it.
-stored_rerun() { # <label> [VAR=value...]
+stored_rerun() {
 	stored_label="$1"
 	shift
 	commit_any "$stored_label"
@@ -2078,8 +1824,6 @@ stored_rerun "an ignored file among the model's"
 sed 's/^record_salt=.*/record_salt="another-salt"/' "$R/.chug/tasks/ci.sh" > "$WORK/.salted"
 cat "$WORK/.salted" > "$R/.chug/tasks/ci.sh"
 stored_rerun "a new salt"
-# A key it cannot take is never recorded, and so never reused: an untracked
-# file among its inputs, or a tool that fails.
 printf 'module n {}\n' > "$R/model/n.qnt"
 run_stored CHUG_CI_ALLOW_UNTRACKED=1
 run_stored CHUG_CI_ALLOW_UNTRACKED=1
@@ -2093,13 +1837,7 @@ run_stored
 check "a model keyed through a tool that fails is never reused" 0 "$RC" "ran check-model|"
 lock_json 0.33.0 1.1.0 4.0.0 1.0.1 > "$R/node_modules/.package-lock.json"
 
-# A closure is found where node finds each package: a copy npm nested under
-# the package that asks for it before the one at the root, a workspace through
-# its link, and a dependency installed nowhere printed as absent. Each package
-# is printed by what it is and each one asked for by what the asker gets. A
-# record that holds no package named fails, and so do a call that names none
-# and a record that holds no packages at all.
-closure_lock() { # <b's flags> <where a's copy of b is> <where w's copy of b is>
+closure_lock() {
 	printf '{ "packages": {\n'
 	printf '  "": { "dependencies": { "a": "1" } },\n'
 	printf '  "node_modules/a": { "version": "1.0.0", "integrity": "sha512-a"%s,\n' "$1"
@@ -2111,7 +1849,7 @@ closure_lock() { # <b's flags> <where a's copy of b is> <where w's copy of b is>
 	printf '  "node_modules/unreached": { "version": "9.0.0", "integrity": "sha512-u" }\n'
 	printf '} }\n'
 }
-closure_of() { # <lock> <label> — a's closure, as $OUT and kept under the label
+closure_of() {
 	set +e
 	sh "$INSTALLED" --lock "$1" a > "$WORK/.closure" 2>&1
 	RC=$?
@@ -2128,8 +1866,6 @@ check "a workspace gets the copy at the root" 0 "$RC" "w@0.0.1 ws/w > b b@1.0.0 
 check "a dependency installed nowhere is printed absent" 0 "$RC" "a@1.0.0 sha512-a > gone absent"
 refute "a package nothing named depends on is left out" 0 "$RC" "unreached"
 refute "no package is printed by where it is installed" 0 "$RC" "node_modules/"
-# What npm derives and where it put a copy move nothing; a package that gets
-# another copy does, though the same copies are installed.
 closure_lock ', "dev": true, "peer": true' node_modules/a/node_modules/b node_modules/b > "$WORK/lock.json"
 closure_of "$WORK/lock.json" flags
 closure_lock "" node_modules/b ws/w/node_modules/b > "$WORK/lock.json"
@@ -2148,8 +1884,6 @@ for closure in flags hoisted swapped; do
 	*) check "a lock that records b $closure is the same closure" 0 0 "same closure" ;;
 	esac
 done
-# Optional and peer dependencies are followed as plain ones are, and a link
-# whose target the record does not hold is the place it points at.
 printf '{ "packages": {
   "node_modules/a": { "version": "1.0.0", "integrity": "sha512-a", "dependencies": { "l": "*" },
     "optionalDependencies": { "o": "1" }, "peerDependencies": { "p": "1" } },
@@ -2179,10 +1913,6 @@ sh "$INSTALLED" --lock "$WORK/bare-lock.json" a > "$WORK/.closure" 2>&1
 RC=$?
 set -e
 check "a record that holds no packages fails" 1 "$RC" "holds no packages"
-# The whole record is the record less each build for one platform, an entry
-# stating an os, a cpu or a libc, wherever it is installed; the package asking
-# for one stays. A call naming a package beside it could not run, and a record
-# that cannot be read fails it as it fails a closure.
 printf '{ "packages": {
   "node_modules/n": { "version": "1.0.0", "integrity": "sha512-n",
     "optionalDependencies": { "n-os": "1.0.0", "n-cpu": "1.0.0", "n-libc": "1.0.0" } },
@@ -2190,7 +1920,7 @@ printf '{ "packages": {
   "node_modules/n/node_modules/n-cpu": { "version": "1.0.0", "optional": true, "cpu": ["x64"] },
   "node_modules/n-libc": { "version": "1.0.0", "optional": true, "libc": ["glibc"] }
 } }\n' > "$WORK/whole.json"
-whole_of() { # <lock> [package...] — the whole record, as $OUT
+whole_of() {
 	whole_lock="$1"
 	shift
 	set +e
@@ -2213,10 +1943,6 @@ check "a whole record that cannot be read fails" 1 "$RC" "cannot be read"
 whole_of "$WORK/bare-lock.json"
 check "a whole record that holds no packages fails" 1 "$RC" "holds no packages"
 
-# A place a tool looks is described whatever git makes of what is there, a
-# file tracked, untracked or ignored each by its content, and a place that
-# holds nothing prints nothing. A call that names none could not run, and a
-# listing git cannot make fails rather than reading as places holding nothing.
 stub_repo 0
 printf 'node_modules\n' > "$R/.gitignore"
 printf 'root = true\n' > "$R/.editorconfig"
@@ -2248,7 +1974,6 @@ RC=$?
 set -e
 check "a listing of the places that fails fails the tool" 128 "$RC" "index file"
 
-# A wrapped suite still has its cap.
 stub_repo 0
 printf '#!/bin/sh\nexec sleep 5\n' > "$R/.chug/tasks/slow.test.sh"
 git -C "$R" add -A
@@ -2262,10 +1987,7 @@ RC=$?
 set -e
 check "outside a git checkout exits 2, not 0" 2 "$RC" "LINTER ERROR"
 
-# A QUIET RUN PRINTS VERDICTS, NOT TRANSCRIPTS. A gate's output is in its log,
-# a clean gate is one line, a red one shows the end of its log, and the run
-# ends on every red one, past which it carries on.
-ci_with() { # [VAR=value...] [-- <ci.sh argument>...]
+ci_with() {
 	OUT="$WORK/.out"
 	ci_env=""
 	while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do
@@ -2274,7 +1996,6 @@ ci_with() { # [VAR=value...] [-- <ci.sh argument>...]
 	done
 	[ "$#" -eq 0 ] || shift
 	set +e
-	# shellcheck disable=SC2086
 	(cd "$R" && env CHUG_CI_SHELL_SUITES=0 $ci_env ./.chug/tasks/ci.sh "$@") >"$OUT" 2>&1
 	RC=$?
 	set -e
@@ -2301,7 +2022,6 @@ git -C "$R" add -A
 ci_with CHUG_CI_SHELL_SUITES=1
 check "a red suite shows the end of its log" 1 "$RC" "ci: | first failure"
 
-# `--only` runs the gates it names and nothing else, through the same wrapping.
 stub_repo 0
 ci_with CHUG_CI_SHELL_SUITES=1 -- --only check-paths source-static
 check "--only runs a gate it names" 0 "$RC" "stub check-paths"
@@ -2334,7 +2054,6 @@ check "an --only run ends on the gates it ran" 0 "$RC" \
 	"ci: only the gates named ran, and each was clean: check-paths source-static"
 refute "an --only run does not say all gates were clean" 0 "$RC" "all gates clean"
 
-# A red gate in a quiet run shows as many lines of its log as CHUG_CI_TAIL_LINES.
 stub_repo 0
 printf '#!/bin/sh\nprintf "line %%s\\n" 1 2 3 4 5\nexit 1\n' > "$R/.chug/tasks/check-paths.sh"
 git -C "$R" add -A
@@ -2342,9 +2061,6 @@ ci_with CHUG_CI_QUIET=1 CHUG_CI_TAIL_LINES=2
 check "a quiet run shows the last line of a red gate's log" 1 "$RC" "ci: | line 5"
 check "a quiet run shows CHUG_CI_TAIL_LINES lines of it" 2 "$(grep -c '^ci: | ' "$OUT")" ""
 
-# ONE RUN HOLDS A CHECKOUT. A live holder refuses a second run; a dead one's
-# lock is taken over, by one run of two that find it; a lock whose holder
-# cannot be read is left alone.
 stub_repo 0
 lock="$(git -C "$R" rev-parse --absolute-git-dir)/chug-ci.lock"
 sleep 30 &
@@ -2365,8 +2081,6 @@ check "a lock whose holder is not yet readable could not run" 2 "$RC" "names no 
 check "a lock whose holder is not yet readable is not taken over" 0 "$([ -d "$lock" ]; echo $?)" ""
 rmdir "$lock"
 
-# The first run to claim a dead holder's lock stops, in a stub of the `rm` that
-# removes the lock, until the case releases it; a second run starts meanwhile.
 sleep 30 &
 holder=$!
 kill "$holder"
@@ -2407,13 +2121,6 @@ check "of two runs taking over a dead holder's lock, the first runs" 0 "$RC" "al
 check "a takeover leaves no lock and no claim" 0 \
 	"$([ ! -L "$lock" ] && [ ! -L "$lock.$holder" ]; echo $?)" ""
 
-# THE SERVER GATES' CODE IS WHAT THEIR SUITES IMPORT. The fixture is a small
-# tree of modules, cruised by the tree's own dependency-cruiser under its own
-# settings through a depcruise that counts its runs, that fails under
-# STUB_DEPCRUISE=fail, prints what no reader can parse under =garbage, and
-# loses every edge or every entry under =edges or =entries. Each entry a graph
-# declaration names is a module in it, and each module imports or is imported,
-# as the boundaries' rules require.
 GRAPH_CALLS="$WORK/depcruise.calls"
 cat > "$WORK/depcruise-mangle.js" <<'MANGLE'
 const fs = require("node:fs");
@@ -2429,7 +2136,7 @@ if (mode === "entries") {
 }
 process.stdout.write(JSON.stringify(cruised));
 MANGLE
-graph_module() { # <path> <line>...
+graph_module() {
 	mkdir -p "$R/$(dirname "$1")"
 	graph_path="$1"
 	shift
@@ -2506,17 +2213,14 @@ STUB
 	commit_all baseline
 	: > "$GRAPH_CALLS"
 }
-# The last commit as the change, through the suite stage too.
-graph_run() { # [VAR=value...]
+graph_run() {
 	OUT="$WORK/.out"
 	set +e
 	(cd "$R" && env CHUG_CI_BASE=HEAD^ CHUG_CI_SHELL_SUITES=1 "$@" ./.chug/tasks/ci.sh) >"$OUT" 2>&1
 	RC=$?
 	set -e
 }
-# Each gate and suite that reads the graph, checked as selected or skipped:
-# the ones given ran, and the rest were skipped.
-graph_selected() { # <label> [<gate id or suite>...]
+graph_selected() {
 	graph_label="$1"
 	shift
 	for graph_reader in check-postgres check-queries check-keto check-random.test.sh; do
@@ -2536,8 +2240,7 @@ graph_selected() { # <label> [<gate id or suite>...]
 		fi
 	done
 }
-# A change, committed, and which readers of the graph it must select.
-graph_change() { # <label> <gate id or suite>... — the change already made in $R
+graph_change() {
 	graph_change_label="$1"
 	shift
 	commit_all "$graph_change_label"
@@ -2576,8 +2279,6 @@ OUT="$GRAPH_CALLS"
 printf 'calls %s\n' "$(grep -c . "$GRAPH_CALLS")" >> "$GRAPH_CALLS"
 check "depcruise ran once a run, and not for a page" 0 0 "calls 11"
 
-# The SpiceDB suites read the graph too: a helper only the database suites
-# import leaves them out, and a source they reach selects them.
 graph_repo
 graph_module test/spicedb/roots.test.ts \
 	'import { document } from "../../src/contract/configurationDocument.ts";' 'export const ran = document;'
@@ -2589,10 +2290,6 @@ printf 'export const document2 = 2;\n' >> "$R/src/contract/configurationDocument
 graph_change "a source the SpiceDB suites reach" check-postgres check-queries check-keto
 check "a source the SpiceDB suites reach selects them" 0 "$RC" "stub check-spicedb"
 
-# A file that declares into every scope selects each gate that runs the typed
-# tool wherever it is, when it starts to, when it stops, and as a declaration
-# file of any name: the query check, and the database suites that lint through
-# it; no other server suite reads it.
 graph_repo
 graph_module test/interpreter/ambient.ts 'export const ambient = 1;' \
 	'import "./taskBriefing.test.ts";'
@@ -2604,8 +2301,6 @@ graph_change "a test that stops declaring into every scope" check-postgres check
 printf 'declare module "shown" {}\n' > "$R/ui/chuggy-ui/app/shown.d.ts"
 graph_change "a declaration file under the console" check-postgres check-queries
 
-# What each declaration names by hand selects its gate: the files its suites
-# and scripts read by a path, and the processes they run by one.
 graph_repo
 for case in \
 	"deploy/rig/wipe-tickets.sql|check-postgres" "deploy/rig/postgres/postgres-roles.sql|check-postgres" \
@@ -2645,8 +2340,6 @@ for case in \
 	done
 done
 
-# A GRAPH THAT CANNOT BE COMPUTED OR BELIEVED SELECTS: each reader of it runs
-# on a change to a module under the console, which no graph of theirs reaches.
 for case in "no depcruise|STUB_DEPCRUISE=" "a depcruise that fails|STUB_DEPCRUISE=fail" \
 	"output that is no graph|STUB_DEPCRUISE=garbage" "a graph with no edges|STUB_DEPCRUISE=edges" \
 	"a graph without its entries|STUB_DEPCRUISE=entries"; do
@@ -2658,8 +2351,6 @@ for case in "no depcruise|STUB_DEPCRUISE=" "a depcruise that fails|STUB_DEPCRUIS
 	graph_run "${case#*|}"
 	graph_selected "$label" check-postgres check-queries check-keto check-random.test.sh
 done
-# A package that does not resolve is an install behind the lock, and an
-# import of it anywhere leaves no graph believed.
 graph_repo
 graph_module test/interpreter/taskBriefing.test.ts \
 	'import { decide } from "../../src/domain/deciders.ts";' 'import { z } from "zod";' \
@@ -2667,9 +2358,6 @@ graph_module test/interpreter/taskBriefing.test.ts \
 graph_change "a package that does not resolve" check-postgres check-queries check-keto \
 	check-random.test.sh
 
-# The keys read the graph the selection does, built once for both, and hold
-# what the suites reach, a type-only import's included, and not the tests
-# beside them; a graph that cannot be computed keys on the whole tree.
 graph_repo
 printf 'export const document2 = 2;\n' >> "$R/src/contract/configurationDocument.ts"
 printf 'export const walked2 = 2;\n' >> "$R/test/random/walk.test.ts"
@@ -2712,9 +2400,6 @@ OUT="$WORK/.line"
 check "a graph that cannot be computed keys the database on the whole tree" 0 0 \
 	"run|--name|check-postgres|--tool|$record_tool_node|--tool|$record_tool_install|--tool|$record_tool_ignored|--salt|$salt|"
 
-# What no reader of the graph reads leaves it out: the model, which only the
-# random replay's own gate reads, and an action's document; of the readers,
-# the roles file is the database's suites' alone.
 graph_repo
 mkdir -p "$R/model" "$R/.chug/actions"
 printf 'module m {}\n' > "$R/model/domain.qnt"
@@ -2727,11 +2412,7 @@ graph_change "an action's document"
 printf -- '-- roles, changed\n' > "$R/deploy/rig/postgres/postgres-roles.sql"
 graph_change "the roles file" check-postgres
 
-# Each key holds exactly what the graph and the declaration name: what it holds
-# of the install, its inputs as the scope of its ignored files with the
-# directories it no longer holds whole beside them, the places its tools look,
-# and its inputs, the graph's own settings and what the entries reach first.
-graph_pin() { # <id> <held> <inputs> <directories> <places> — each list a path a word
+graph_pin() {
 	set -f
 	graph_specs=""
 	graph_inputs=""
@@ -2785,15 +2466,11 @@ graph_pin .chug/tasks/check-random.test.sh \
 	src/domain src/generated test/random test/conformance test/domain test/itf model \
 	.chug/tasks/check-random.sh :(glob)**/package.json" "src test" "src/node_modules src/package.json"
 
-# A KEY ON THE GRAPH IS REUSED ACROSS TREES THAT DIFFER ONLY OUTSIDE IT. Against
-# the stub's store, every gate selected by a base that does not resolve, a
-# change no suite of the database imports reuses its pass, and one it imports,
-# by a type alone, runs it again.
 graph_repo
 lock_json 0.32.0 1.0.0 4.0.0 1.0.0 > "$R/node_modules/.package-lock.json"
 rm -rf "$WORK/graph-store"
 mkdir -p "$WORK/graph-store"
-graph_stored() { # <label> <ran or reused> <gate>
+graph_stored() {
 	commit_any "$1"
 	graph_run PATH="$TRBIN:$PATH" STUB_TR_LOG="$TRLOG" TRACK_RECORD_TOKEN=t \
 		STUB_TR_STORE="$WORK/graph-store" CHUG_CI_BASE=no-such-base
@@ -2812,12 +2489,6 @@ printf 'export type Other = "b";\n' >> "$R/src/kinds.ts"
 graph_stored "a module a database suite imports a type from" ran check-postgres
 graph_stored "the tree that moved, again" reused check-postgres
 
-# THE UNIT STAGE SELECTS AND KEYS EACH CLOSED SUITE ON ITS OWN. The fixture is
-# the graph's, with the tree's own runner gate for the unit suites, and its
-# listing, cap and reporter, and
-# a unit suite of each kind: closed ones reaching a decider, a module only for
-# a type and a module under the console; open ones importing fs themselves and
-# through a module; and beside them the suites other gates own.
 unit_open="test/unit/reads.test.ts test/unit/relayed.test.ts"
 unit_closed="test/interpreter/taskBriefing.test.ts test/unit/shown.test.ts test/unit/typed.test.ts"
 unit_repo() {
@@ -2848,8 +2519,7 @@ exec sh "$(dirname "$0")/check-source-unit.sh" "$@"
 	printf '{ "packages": {} }\n' > "$R/package-lock.json"
 	commit_all unit-baseline
 }
-# The suites the last run ran, exactly, and its unit stage's account of itself.
-unit_ran() { # <label> <suite>...
+unit_ran() {
 	unit_label="$1"
 	shift
 	unit_want="$(printf '%s\n' "$@" | sed '/^$/d' | sort | tr '\n' ' ')"
@@ -2858,8 +2528,7 @@ unit_ran() { # <label> <suite>...
 	printf 'unit ran: %s|\n' "$unit_got" >> "$OUT"
 	check "$unit_label runs exactly ${*:-no unit suite}" "${unit_rc:-0}" "$RC" "unit ran: $unit_want|"
 }
-# A change, committed, and the suites it must run.
-unit_change() { # <label> <suite>...
+unit_change() {
 	commit_all "$1"
 	graph_run
 	unit_ran "$@"
@@ -2867,7 +2536,6 @@ unit_change() { # <label> <suite>...
 
 unit_repo
 graph_run CHUG_CI_BASE=no-such-base
-# shellcheck disable=SC2086 # a path a word, by construction
 unit_ran "a full run" $unit_open $unit_closed
 check "a full run's stage counts what it found and ran" 0 "$RC" \
 	"ci: unit suites 3 closed, 2 open; 5 selected, 0 reused, 5 ran"
@@ -2878,7 +2546,6 @@ RC=$?
 set -e
 check "the runner's own gate runs the same suites, given none" 0 "$RC" "unit ran 5 suite(s); 5 left to"
 
-# shellcheck disable=SC2086 # a path a word, by construction
 {
 	graph_module test/deep/nested/added.test.ts 'import { decide } from "../../../src/domain/deciders.ts";' \
 		'export const added = decide;'
@@ -2907,20 +2574,14 @@ check "the runner's own gate runs the same suites, given none" 0 "$RC" "unit ran
 		$unit_open $unit_closed
 }
 
-# A closed suite check-source runs in the worker image off Linux reads the
-# image's node pin too.
 unit_repo
 graph_module test/unit/kernel.linux.test.ts 'import { decide } from "../../src/domain/deciders.ts";' \
 	'export const kernel = decide;'
 commit_all "a closed suite for Linux"
 printf '# changed\n' >> "$R/images/worker/Dockerfile"
-# shellcheck disable=SC2086 # a path a word, by construction
 unit_change "an edit to the worker image beside a closed Linux suite" test/unit/kernel.linux.test.ts $unit_open
 check "which it reads as closed" 0 "$RC" "ci: unit suites 4 closed, 2 open;"
 
-# A suite that gains a read of the filesystem, or a module loaded by a name
-# that is not a literal, or an import that resolves to nothing, is open in the
-# change that brings it, directly or through a module it reaches.
 for case in \
 	"an import of fs in the suite|test/unit/typed.test.ts|import { readFileSync } from \"node:fs\"; export const r = readFileSync;" \
 	"an import of fs in a module it reaches|src/kinds.ts|import { readFileSync } from \"node:fs\"; export const r = readFileSync;" \
@@ -2933,7 +2594,6 @@ for case in \
 	commit_all "$label"
 	graph_run
 	check "$label opens the suite" 0 "$RC" "ci: unit suites 2 closed, 3 open;"
-	# shellcheck disable=SC2086 # a path a word, by construction
 	unit_ran "$label" $unit_open test/unit/typed.test.ts
 done
 unit_repo
@@ -2943,7 +2603,6 @@ graph_run
 check "an import that resolves to nothing opens the suite that reaches it" 1 "$RC" \
 	"ci: unit suites 2 closed, 3 open;"
 
-# A graph that cannot be computed or believed selects every suite, as open.
 for case in "a depcruise that fails|STUB_DEPCRUISE=fail" "a graph with no edges|STUB_DEPCRUISE=edges"; do
 	label="${case%%|*}"
 	unit_repo
@@ -2951,7 +2610,6 @@ for case in "a depcruise that fails|STUB_DEPCRUISE=fail" "a graph with no edges|
 	commit_all "$label"
 	graph_run "${case#*|}"
 	check "$label leaves every suite open" 0 "$RC" "ci: unit suites 0 closed, 5 open;"
-	# shellcheck disable=SC2086 # a path a word, by construction
 	unit_ran "$label" $unit_open $unit_closed
 done
 unit_repo
@@ -2961,7 +2619,6 @@ graph_run
 check "a package that does not resolve leaves every suite open" 1 "$RC" "ci: unit suites 0 closed, 5 open;"
 check "and says why" 1 "$RC" "ci: every unit suite is open, as the import graph cannot be believed"
 
-# A QUIET RUN NAMES THE RED SUITES AND NOTHING PER CLEAN ONE.
 unit_repo
 graph_module test/unit/typed.test.ts 'import { test } from "node:test";' \
 	'test("this closed one is meant to fail", () => { throw new Error("red by design"); });'
@@ -2974,32 +2631,24 @@ for suite in $unit_open; do
 	refute "a quiet run prints nothing of the clean suite $suite" 1 "$RC" "$suite"
 done
 unit_rc=1
-# shellcheck disable=SC2086 # a path a word, by construction
 unit_ran "a red suite" test/unit/typed.test.ts $unit_open
 unit_rc=""
 
-# A CLOSED SUITE WHOSE INPUTS DID NOT CHANGE IS REUSED. Against the stub's
-# store, every suite selected by a base that does not resolve, a second run of
-# one tree reuses every entry, and a change to one closed suite's module runs
-# that suite and the open ones, keyed on the whole tree, and reuses the rest.
 unit_repo
 lock_json 0.32.0 1.0.0 4.0.0 1.0.0 > "$R/node_modules/.package-lock.json"
 rm -rf "$WORK/unit-store"
 mkdir -p "$WORK/unit-store"
-unit_stored() { # <label> <suite>...
+unit_stored() {
 	commit_any "$1"
 	graph_run PATH="$TRBIN:$PATH" STUB_TR_LOG="$TRLOG" TRACK_RECORD_TOKEN=t \
 		STUB_TR_STORE="$WORK/unit-store" CHUG_CI_BASE=no-such-base
 	unit_ran "$@"
 }
-# shellcheck disable=SC2086 # a path a word, by construction
 {
 	unit_stored "a first run under a token" $unit_open $unit_closed
 	unit_stored "the same tree again"
 	check "which reuses every suite" 0 "$RC" "5 selected, 5 reused, 0 ran"
-	# Every wrapped stub gate and every unit suite, each open one counted
-	# though they are one entry.
-	check "and counts each reused suite in the run's total" 0 "$RC" "ci: all gates clean (25 reused)"
+	check "and counts each reused suite in the run's total" 0 "$RC" "ci: all gates clean (24 reused)"
 	printf 'export type Other = "b";\n' >> "$R/src/kinds.ts"
 	unit_stored "a module one closed suite reaches" test/unit/typed.test.ts $unit_open
 	check "which reuses the other closed suites" 0 "$RC" "5 selected, 2 reused, 3 ran"

@@ -1,20 +1,3 @@
-/**
- * A ticket's landings, as the API reads them from a real server.
- *
- * EACH LANDING IS BUILT AS THE FINALIZER RECORDS IT. A project is brought to
- * finalization by real decisions; attempts, permits, holds and proposals are
- * written as the finalizer under the relations' own constraints; and a landing
- * concludes through the finalizer's own door and the decision that answers it,
- * so its journal event is the one the writer journals.
- *
- * THE READS ARE MADE AS THE API, through the store the route is composed over
- * and the artifact store the finalizer writes manifests to, and whoever
- * migrated is asked only what the API may not read.
- *
- * A STACK IS RECORDED AND A DECISION WRITTEN AS THE FINALIZER WRITES THEM, and
- * the work cycles each names are read beside the ticket's landings.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -106,7 +89,6 @@ after(async () => {
 
 const reader = asPrincipal("issuer reader");
 
-/** What one reader is answered of a ticket, the manifests read through `store`. */
 function landingsOf(
   project: Pick<FinalizerProject, "partition" | "ticket">,
   store: Pick<ProjectArtifactPort, "readArtifact"> = artifacts,
@@ -123,11 +105,6 @@ function landingsOf(
   }).read(reader, project.partition, asTicketId(project.ticket));
 }
 
-/**
- * One project at finalization landing as `mode` names, in a partition of its
- * own. A brief that opens a pull request names the branch it opens from, as a
- * release requires.
- */
 async function finalizing(
   label: string,
   mode: BriefFinalizationMode,
@@ -148,7 +125,6 @@ async function finalizing(
   return project;
 }
 
-/** Concludes the project's request through the finalizer's door and decides it, answering the memory the decision left. */
 async function concluded(
   project: FinalizerProject,
   conclusion: FinalizationConclusion,
@@ -174,7 +150,6 @@ async function concluded(
   return drained.memory;
 }
 
-/** A permit promoted for the project's request, and what the attempt it spent built. */
 interface Promotion {
   readonly attempt: string;
   readonly permit: string;
@@ -200,7 +175,6 @@ async function promotion(
   };
 }
 
-/** What a forge said of a proposal, as its evidence is stored. */
 function forgeSaid(
   status: string,
   more: Readonly<Record<string, unknown>> = {},
@@ -215,11 +189,6 @@ function forgeSaid(
 
 const headRef = "refs/heads/chuggy/ticket";
 
-/**
- * The row a pull request leaves over a promoted permit, written as the
- * finalizer writes it before it asks the forge anything, and then each answer
- * in `answers` recorded as a statement of its own, `$4` its one value.
- */
 async function proposalOver(
   project: FinalizerProject,
   promoted: Promotion,
@@ -255,7 +224,6 @@ async function proposalOver(
 const createdAs = (said: string) =>
   ["creation='Created', creation_evidence=$4::jsonb", said] as const;
 
-/** What a merge reading found, with the mergeability its evidence carries. */
 const mergeReadAs = (reading: string, said: string) =>
   [
     `merge_attempts=1, merge_reading='${reading}', merge_reading_evidence=$4::jsonb, merge_readings=1`,
@@ -264,7 +232,6 @@ const mergeReadAs = (reading: string, said: string) =>
 
 const pullRequest = "https://forge.example/acme/atlas/pull/9";
 
-/** When one attempt was prepared, as the read is expected to spell it. */
 async function preparedAt(
   project: FinalizerProject,
   attempt: string,
@@ -277,11 +244,6 @@ async function preparedAt(
   return String(row?.["at"]);
 }
 
-/**
- * A failed attempt naming a conflict manifest, its bytes stored where the
- * finalizer stores them where `paths` names some, and stored nowhere where it
- * names none.
- */
 async function conflicted(
   project: FinalizerProject,
   label: string,
@@ -325,7 +287,6 @@ const needsWork: FinalizationConclusion = {
 };
 const succeeded: FinalizationConclusion = { outcome: "FinalizationSucceeded" };
 
-/** Where `read_ticket_landed_commit` says the ticket landed, as the API reads it. */
 async function ticketLandedAt(
   project: FinalizerProject,
 ): Promise<string | undefined> {
@@ -434,7 +395,6 @@ test("a landing whose target already held its candidate answers Landed at the ta
   );
 });
 
-/** The newest attempt one project's only landing answers. */
 async function landingAttemptOf(project: FinalizerProject) {
   const read = await landingsOf(project);
   assert.equal(read?.landings.length, 1);
@@ -805,7 +765,6 @@ test("a live landing whose hold is recorded answers Held with the kind, the pass
   });
 });
 
-/** When the forge was last heard about the project's merge, as the read is expected to spell it. */
 async function mergeHeardAt(project: FinalizerProject): Promise<string> {
   const [row] = await rig.harness.query(
     `SELECT to_char(merge_heard_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at
@@ -815,7 +774,6 @@ async function mergeHeardAt(project: FinalizerProject): Promise<string> {
   return String(row?.["at"]);
 }
 
-/** A merge the forge's own rules refused, its reading kept as what it waits on. */
 const mergeWaitedAs = (said: string) =>
   [
     `merge_attempts=1, merge_refusals=1, merge_reading='Unmerged',
@@ -1064,13 +1022,6 @@ test("a manifest naming more paths than one landing answers answers the bound's 
   );
 });
 
-/**
- * The landings past the first are written by hand, since a ticket's rework
- * budget ends long before a read's bound does. Each is one more effect of the
- * decision that opened the first, which is where a request's sequence must
- * point, so they are told apart by their identities, each of which sorts after
- * the first's.
- */
 test("a ticket with more landings than one read answers answers the newest, oldest first, and says there were more", async () => {
   const project = await finalizing("many", "Push");
   for (let at = 1; at <= ticketLandingsAnsweredMax; at += 1)
@@ -1101,7 +1052,6 @@ test("a ticket with more landings than one read answers answers the newest, olde
   );
 });
 
-/** Who reads a landing: the API answering a person, and the ticket service and the scheduler telling a dependent what its dependency delivered. */
 const landingReaders = [apiRole, ticketServiceRole, schedulerRole];
 
 const bystanders = [configurationImporterRole, workerPlaneRole, finalizerRole];
@@ -1167,7 +1117,6 @@ test("the API is still denied the finalizer's rows, and the door's owner reads o
   });
 });
 
-/** A merge its base's queue released unspent, followed there as the standing read `said` found it. */
 const queueStoodAs = (said: Readonly<Record<string, unknown>>, more = "") =>
   [
     `merge_attempts=1, merge_declines=1, merge_queue_standing=$4::jsonb,
@@ -1245,11 +1194,6 @@ test("a hold escalating a removal from the merge queue answers the forge's reaso
   }
 });
 
-/**
- * A project whose pull request its base's merge queue removed as `removal`
- * says, recorded as the finalizer records it, held at `kind`, and escalated
- * where `escalate` says so.
- */
 async function queueRemovedHeld(
   label: string,
   kind: FinalizationUnavailableKind,
@@ -1446,10 +1390,8 @@ test("a stored hold at failed merge-queue checks, which no pass reaches now, sti
   }
 });
 
-/** The reference the stacks below are built on. */
 const stackTarget = "refs/heads/release";
 
-/** A project whose ticket lands as `how` names. */
 async function landingAs(
   label: string,
   how: "Direct" | "Serialized" | "Stacked",
@@ -1465,7 +1407,6 @@ async function landingAs(
   return project;
 }
 
-/** Records the stack of `cycle` over tickets 3 and then 4, answering what it recorded beneath and its tip. */
 async function stacked(project: FinalizerProject, cycle: number) {
   const beneath = [3, 4].map((ticket) => ({
     ticket: asTicketId(ticket),
@@ -1485,7 +1426,6 @@ async function stacked(project: FinalizerProject, cycle: number) {
   return { beneath, tip };
 }
 
-/** Writes the finalizer's decision to evaluate `cycle` unstacked, for `reason`. */
 async function unstacked(
   project: FinalizerProject,
   cycle: number,

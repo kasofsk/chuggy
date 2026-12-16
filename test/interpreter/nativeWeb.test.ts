@@ -352,10 +352,8 @@ function boundary(
   };
 }
 
-/** What one stored batch's bytes turned out to be, as a case names them. */
 type TranscriptDraw = "Content" | "NotFound" | "Corrupt" | "Unavailable";
 
-/** A boundary whose transcript page holds one object per named draw. */
 function transcriptBoundary(draws: readonly TranscriptDraw[]) {
   const recordedAt = asPublicInstant("2026-08-27T00:00:00Z");
   const objects = draws.map((_draw, index) => ({
@@ -538,7 +536,6 @@ test("draft initialization refuses a selection naming an approval as the work, s
   }
 });
 
-/** The point read of every binding, live unless it is given the instant it retired at. */
 function repositoryImportLanding(
   calls: string[],
   retiredAt?: string,
@@ -562,14 +559,8 @@ function repositoryImportLanding(
   };
 }
 
-/** The commit the fixture's default branch points at. */
 const repositoryImportHead = asGitObjectId("d".repeat(40));
 
-/**
- * The import's reads of the repository's head, at `repositoryImportHead`, and
- * its writes of each attempt kept, written to `calls` as its outcome's word and
- * its commit or `-`.
- */
 function repositoryImportHeadPorts(
   calls: string[],
 ): Pick<NativeRepositoryConfigurationImportPorts, "heads" | "attempts"> {
@@ -593,7 +584,6 @@ function repositoryImportHeadPorts(
   };
 }
 
-/** The import's ports over one binding, live unless it is given the instant it retired at. */
 function repositoryImportPorts(
   calls: string[],
   retiredAt?: string,
@@ -631,7 +621,6 @@ function repositoryImportPorts(
   };
 }
 
-/** A guard that refuses every dispatch, so a case can tell a gated path from an ungated one. */
 const backloggedGuard: ExecutionBacklogGuard = {
   admitsDispatch: () =>
     Promise.resolve({
@@ -641,7 +630,6 @@ const backloggedGuard: ExecutionBacklogGuard = {
     }),
 };
 
-/** One submission carrying the named command, which is all these cases vary. */
 function submissionOf(command: NativeSubmittedCommand): NativeSubmission {
   return { partition, operation, key: asIdempotencyKey("key"), command };
 }
@@ -825,12 +813,6 @@ test("a repository import authorizes, then imports at the default branch's head 
   ]);
 });
 
-/**
- * A head naming no commit is nothing to snapshot, so the import reads no more
- * and keeps the attempt with no commit: an empty repository as its commit
- * absent, an unreadable one as unavailable, the credential named where only
- * the credential answered.
- */
 test("a repository import at a head naming no commit keeps the attempt with no commit", async () => {
   for (const [read, answered] of [
     [{ read: "Absent" }, { result: "SnapshotAbsent", absent: "Commit" }],
@@ -1059,7 +1041,6 @@ test("operational resources authorize before scheduler or artifact reads", async
   }
 });
 
-/** A store that records every write and answers one fixed digest. */
 function fakeProjectArtifacts(
   writes: ProjectArtifactWrite[],
 ): ProjectArtifactPort {
@@ -1079,7 +1060,6 @@ function fakeProjectArtifacts(
   };
 }
 
-/** A minting port drawing one fixed token, so a case can name what it expects back. */
 function fixedMinting(): ProjectArtifactMinting {
   return {
     mint: (mediaType) =>
@@ -1245,14 +1225,12 @@ test("a principal holding Read alone may read a project artifact and may not upl
   assert.deepEqual(calls, ["authorize:Mutate", "authorize:Read"]);
 });
 
-/** A brief naming the images a case lists, otherwise the least a draft needs. */
 function briefNamingImages(images: readonly string[]): DraftBrief {
   return asDraftBrief({ intent: "Carry the images.", links: [], images });
 }
 
 const noAuthoring = { deps: new Set<number>(), prog: [] };
 
-/** A `createDraft` call naming `brief`, the rest of the input fixed. */
 function createDraftNaming(web: NativeWeb, brief: DraftBrief) {
   return web.createDraft(principal, {
     partition,
@@ -1289,7 +1267,6 @@ function authorizations(calls: readonly string[]): string[] {
 
 const storedOverrides = { workloads: { build: { practices: [] } } };
 
-/** A revision of ticket 1, fenced on version 1, naming the overrides a case gives. */
 function reviseNamingOverrides(
   web: NativeWeb,
   overrides: ConfigurationOverrides | undefined,
@@ -1370,7 +1347,6 @@ test("submitting a change of a ticket's overrides asks for OverrideTicketConfig 
   assert.equal(cleared.calls[0], "authorize:Mutate");
 });
 
-/** A catalog whose one plan runs commands then a review in its first stage, and a review in its second. */
 const plannedCatalog = canonicalConfigurationOf({
   version: 2,
   image: "worker:catalog",
@@ -1395,7 +1371,6 @@ const plannedCatalog = canonicalConfigurationOf({
   defaults: { work: "build", evaluation: "thorough" },
 });
 
-/** A program whose Nth stage draws the evaluator keys at N. */
 function programOf(stages: readonly (readonly number[])[]) {
   return stages.map((evaluators, index) => ({
     key: index + 1,
@@ -1423,7 +1398,6 @@ const releaseOf = (
         configurationRevision: "revision",
       };
 
-/** A boundary holding `held` alone, whose store retains `revision` at every key a release names. */
 function releasing(
   held: readonly ProjectAccessKind[],
   revision: DraftRevisionPlan | undefined,
@@ -1602,7 +1576,6 @@ test("a release refused Mutate reads no revision", async () => {
   assert.deepEqual(calls, ["authorize:Mutate"]);
 });
 
-/** A project artifact port that rejects if either method is called. */
 function unreachableProjectArtifacts(): ProjectArtifactPort {
   return {
     writeArtifact: () => Promise.reject(new Error("not served")),
@@ -1712,7 +1685,6 @@ test("a draft naming an image its store holds, or naming none at all, reaches th
   }
 });
 
-/** The agent workload the catalogs below work and review with. */
 const catalogBuildWorkload = {
   runner: "Agent",
   prompt: { text: "Build it." },
@@ -1723,10 +1695,6 @@ const catalogBuildWorkload = {
   },
 };
 
-/**
- * A boundary whose drafts are written against a catalog of `version` whose
- * default finalizer is `finalizer`, and the briefs its store was handed.
- */
 function finalizerCatalogDrafts(version: number, finalizer: object) {
   const catalog = {
     version,
@@ -1802,10 +1770,6 @@ test("a draft naming no landing takes the whole finalization a version 3 catalog
   );
 });
 
-/**
- * A catalog whose default plan runs its commands in a second stage it names,
- * and whose default finalizer names a landing.
- */
 const catalogConfiguration = canonicalConfigurationOf({
   version: 2,
   image: "worker:v2",
@@ -1827,11 +1791,6 @@ const catalogConfiguration = canonicalConfigurationOf({
   defaults: { work: "build", evaluation: "standard", finalization: "merged" },
 });
 
-/**
- * A store holding a draft's brief with the landing the server's own door
- * resolves for it: the brief's, else `repositoryMode` where the brief names a
- * repository, else a push.
- */
 function landingStore(
   canonical: CanonicalConfiguration,
   repositoryMode: BriefFinalizationMode,
@@ -1870,7 +1829,6 @@ function landingStore(
   });
 }
 
-/** A boundary over `landingStore`, which is all a landing case varies. */
 function landingBoundary(canonical: CanonicalConfiguration): NativeWeb {
   return boundary(
     true,
@@ -1888,7 +1846,6 @@ function landingBoundary(canonical: CanonicalConfiguration): NativeWeb {
 const landingBranch = "refs/heads/work";
 const landingRepository = "origin/landing";
 
-/** Each brief a landing case writes, the configuration it is written against, and the landing it answers. */
 const landingCases = [
   {
     canonical: readyConfiguration,
@@ -2002,7 +1959,6 @@ test("a revised draft answers its landing the same way, the brief's own or the r
   });
 });
 
-/** A ready version 1 document whose second evaluation stage runs check commands. */
 const checkedConfiguration = canonicalConfigurationOf({
   ...(JSON.parse(readyConfiguration) as Record<string, unknown>),
   evaluations: [
@@ -2011,7 +1967,6 @@ const checkedConfiguration = canonicalConfigurationOf({
   ],
 });
 
-/** A catalog with the same entries whose plans are `plans`, the default being `review`. */
 function catalogPlanned(plans: Readonly<Record<string, unknown>>) {
   return canonicalConfigurationOf({
     ...(JSON.parse(catalogConfiguration) as Record<string, unknown>),
@@ -2022,13 +1977,11 @@ function catalogPlanned(plans: Readonly<Record<string, unknown>>) {
 
 const reviewPlan = [{ name: "review", evaluators: ["build"] }];
 
-/** A catalog whose default plan runs no commands and whose plan `gated` runs them in its second stage. */
 const gatedCatalog = catalogPlanned({
   review: reviewPlan,
   gated: [...reviewPlan, { name: "tests", evaluators: ["tests"] }],
 });
 
-/** The gated catalog with its commanded stage named `name`. */
 function gatedNamed(name: string) {
   return catalogPlanned({
     review: reviewPlan,
@@ -2036,7 +1989,6 @@ function gatedNamed(name: string) {
   });
 }
 
-/** A catalog with the same entries and a Commands workload `deploy` listing a connector's credential, whose plans are `plans`, the default being `review`. */
 function connectorPlanned(plans: Readonly<Record<string, unknown>>) {
   const catalog = JSON.parse(catalogPlanned(plans)) as {
     readonly workloads: Readonly<Record<string, unknown>>;
@@ -2056,7 +2008,6 @@ function connectorPlanned(plans: Readonly<Record<string, unknown>>) {
 
 const shippingPlan = [...reviewPlan, { name: "ship", evaluators: ["deploy"] }];
 
-/** Each configuration and selection an initialization reads, the stage key it answers and the note beside it. */
 const checkStageNoteCases = [
   {
     canonical: checkedConfiguration,
@@ -2291,14 +2242,12 @@ test("authoring reads conceal inaccessible resources", async () => {
   assert.deepEqual(denied.calls, ["authorize:Read"]);
 });
 
-/** A decision the stub inbox refuses, which is what the case below is about. */
 const refusedDecision: NativeSubmittedCommand = {
   version: 1,
   command: "Decide",
   ticketCommand: asOperationTicketCommand(resumeTicketCommand(id(1))),
 };
 
-/** Dispatch as it actually arrives, which is what the guard is consulted for. */
 const manualDispatch: NativeSubmittedCommand = {
   version: 1,
   command: "ManualDispatch",
@@ -2392,12 +2341,6 @@ test("a principal needs both halves of the identity it names", () => {
   assert.throws(() => oidcPrincipal("https://one.example", ""), RangeError);
 });
 
-/**
- * The branding site refuses, rather than every caller: a principal read back out
- * of a stored row reaches it directly, and the columns it comes from are
- * `text NOT NULL` with no non-empty constraint. An empty identity that branded
- * cleanly would be authorized against an empty-identity access row.
- */
 test("branding an identity refuses one that names nobody", () => {
   assert.throws(() => asPrincipal(""), RangeError);
   assert.equal(asPrincipal("subject"), "subject");
@@ -2452,7 +2395,6 @@ test("an outage refuses the whole transcript page rather than marking it", async
   assert.deepEqual(page, { read: "Unavailable", retryAfterSeconds: 5 });
 });
 
-/** The inbox as this file's other cases never use it: keeping what it was offered. */
 function submittingBoundary(): {
   readonly web: NativeWeb;
   readonly accepted: Submission[];
@@ -2504,7 +2446,6 @@ test("the session a submission came through reaches the inbox, and the authority
   );
 });
 
-/** The tickets list's page with what the operational store answers beside it, and every page of tickets the store was asked for. */
 function projectLatestWeb(
   tickets: readonly TicketResource[],
   latest: readonly ExecutionSummary[],

@@ -1,17 +1,8 @@
-/**
- * The pool plane's root: what it says about the former audiences and former
- * image hosts when it cannot start under them.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE, and every case is
- * refused before the issuer or the database is reached.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { planeRootRan } from "./harness.ts";
 
-/** The variables the root reads before the former image hosts, each naming nothing that answers. */
 const required: Readonly<Record<string, string>> = {
   CHUG_POOL_PLANE_OIDC_ISSUER: "https://issuer.invalid",
   CHUG_POOL_PLANE_OIDC_AUDIENCE: "chuggy",
@@ -22,7 +13,6 @@ const formerHosts = JSON.stringify({
   "registry.invalid": "registry.former.invalid",
 });
 
-/** The root run to its end with no pool plane variable but `named` beside `required`. */
 function ran(named: Readonly<Record<string, string>>) {
   return planeRootRan("CHUG_POOL_PLANE_", ["src/roots/poolPlane.ts"], {
     ...required,

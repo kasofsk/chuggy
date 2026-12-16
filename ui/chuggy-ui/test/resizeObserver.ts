@@ -1,5 +1,3 @@
-/** jsdom has no ResizeObserver; Radix's popper asks for one on mount. */
-
 import { vi } from "vitest";
 
 export function resizeObserverStubbed(): void {

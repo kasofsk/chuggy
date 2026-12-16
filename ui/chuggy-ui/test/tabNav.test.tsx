@@ -1,12 +1,3 @@
-/**
- * The tabs: a named navigation landmark of links, the current one marked, a
- * count read after its tab's label, and a row wider than its container marked
- * on the side its more is on and scrolling inside itself.
- *
- * The router is stubbed, as the breadcrumb's suite stubs it, so the links are
- * drawn with no provider around them.
- */
-
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -122,8 +113,6 @@ test("the row scrolls inside itself, and once it holds more keeps its scrolling 
   expect(sheetDeclared(rules, nav, "mask-image")).toContain("to left");
 });
 
-/** Whether jsdom counts a focus as a keyboard's depends on what an earlier case
- * pressed, so the focus is named by an attribute the sheet is read with. */
 test("a row holding a tab focused by keyboard drops the fade that would cut its ring away", () => {
   tabNavDrawn();
   const nav = screen.getByRole("navigation", { name: "Ticket" });
@@ -138,8 +127,6 @@ test("a row holding a tab focused by keyboard drops the fade that would cut its 
   expect(sheetDeclared(rules, nav, "mask-image")).toBe("none");
 });
 
-/** An observer told, once the row is laid out again, only of a target whose
- * width then changed; what it returns lays the row out. */
 function tabNavObserversStubbed(
   widthOf: (element: Element) => number,
 ): () => void {
@@ -179,9 +166,6 @@ function tabNavObserversStubbed(
   };
 }
 
-/** jsdom lays nothing out, so the row is laid out here as a browser would: the
- * list as wide as its tabs where the sheet sizes it to them, and as wide as the
- * row otherwise. */
 test("a row that comes to hold more than it shows after mount is marked then", () => {
   const rowWidth = 200;
   let tabsWidth = 150;

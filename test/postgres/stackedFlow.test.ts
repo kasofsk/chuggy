@@ -1,24 +1,3 @@
-/**
- * Two Stacked tickets on one reference, against a real PostgreSQL and a real
- * repository: A ranked ahead, and B, whose stack the finalizer chooses from the
- * queue as it stands and mints over A. Where A lands, B lands by its merge
- * being the stack's tree and is never re-checked; where A's evaluation fails
- * instead, B's stack stops standing and B is re-checked at its rank, at the
- * front of the queue. Where B evaluated unstacked behind A pending, B is sent
- * back to Work to re-stack over A, and lands after A the same way.
- *
- * B IS THE TICKET THE WRITER AND THE FINALIZER DRIVE, AND A IS WRITTEN BY HAND.
- * The harness drives one ticket through the writer, so A's definition, phase,
- * the request it is ranked by, its passed work and its started evaluation are
- * rows a case places directly, and its landing is the rows
- * `evaluationStackLandings.ts` writes. The queue both tickets are in is the
- * one the store reads. A's evaluation failing is A back in Work, and the
- * `TicketEvaluationReworkStarted` entry journaled after its request, which is
- * what releases its derived rank. B's evaluation has passed before its stack
- * is recorded, so the record is written as the finalizer role writes it; that
- * a spawn reads it is `evaluationStackDecision.test.ts`'s.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -96,7 +75,6 @@ after(async () => {
   await rig.close();
 });
 
-/** The pair on one reference: B driven for real, A beside it with the request and accepted commit it holds its rank by. */
 interface Pair {
   readonly b: FinalizerProject;
   readonly bWork: FinalizerWork;
@@ -105,7 +83,6 @@ interface Pair {
   readonly aCommit: string;
   readonly aRequest: string;
   readonly aTicket: number;
-  /** The rank A's request gives it, ahead of B's. */
   readonly aRank: number;
   readonly bCommit: string;
 }
@@ -114,15 +91,9 @@ function keysOf(project: FinalizerProject, ticket: number) {
   return [project.partition.tenant, project.partition.project, ticket] as const;
 }
 
-/** A's own tasks, numbered apart from B's work task, which `landingWrite` copies onto A. */
 const aWorkTask = 3;
 const aEvaluationTask = 4;
 
-/**
- * A spawn request of a hand-placed ticket's, copied from B's spawn of the same
- * kind at an effect position past B's and apart from every other ticket's,
- * holding the one task it names.
- */
 async function aSpawn(
   project: FinalizerProject,
   ticket: number,
@@ -164,7 +135,6 @@ async function aSpawn(
   return request;
 }
 
-/** A's evaluation of its first cycle, started and not yet reported, which is what the store reads as evaluating. */
 async function aEvaluating(
   project: FinalizerProject,
   ticket: number,
@@ -197,17 +167,11 @@ async function aEvaluating(
   );
 }
 
-/** Where a hand-placed ticket's request entered the journal, and whether it is still to be drawn. */
 interface Entered {
   readonly seq: number;
   readonly state: "Fulfilled" | "Open";
 }
 
-/**
- * Writes A beside B in `phase`, released with B's brief, its work passed at
- * `commit` off `tip` and its evaluation started where `phase` is Evaluation,
- * and ranked ahead of B by a request of its own, or where `entered` says.
- */
 async function aPlaced(
   project: FinalizerProject,
   ticket: number,
@@ -275,11 +239,6 @@ async function aPlaced(
   return request;
 }
 
-/**
- * B, accepted at a commit of its own off the reference's tip, and A ranked
- * ahead of it in `phase`, accepted at another, A adding `a.txt` and B adding
- * `bPath`, a file of its own unless a case names A's.
- */
 async function pairOpened(
   label: string,
   phase: string,
@@ -330,7 +289,6 @@ async function pairOpened(
   };
 }
 
-/** The queue of B's reference as the store reads it. */
 function queueOf(pair: Pair): Promise<readonly StackEntry[]> {
   return postgresEvaluationStack(rig.pool).queue(
     pair.b.partition,
@@ -339,14 +297,12 @@ function queueOf(pair: Pair): Promise<readonly StackEntry[]> {
   );
 }
 
-/** The queue's tickets in rank order, and each one's phase. */
 async function queued(pair: Pair) {
   return [...(await queueOf(pair))]
     .sort((left, right) => left.rank - right.rank)
     .map((entry) => [entry.ticket, entry.phase]);
 }
 
-/** Chooses and mints B's stack from the queue the store reads, and records it. */
 async function bStacked(pair: Pair): Promise<EvaluationStack> {
   const prepared = await stackPrepared(
     {
@@ -372,7 +328,6 @@ async function bStacked(pair: Pair): Promise<EvaluationStack> {
   return prepared.stack;
 }
 
-/** The queue, and whether the stack B was evaluated over stands over it. */
 async function bStanding(pair: Pair) {
   const queue = await queueOf(pair);
   const entry = queue.find((each) => each.ticket === pair.b.ticket);
@@ -380,7 +335,6 @@ async function bStanding(pair: Pair) {
   return { queue, stands: stackStands(entry.stack, queue) };
 }
 
-/** The rank the store derives for one ticket of the project. */
 async function rankOf(
   project: FinalizerProject,
   ticket: number,
@@ -400,7 +354,6 @@ async function bAttempts(pair: Pair) {
   );
 }
 
-/** A's evaluation sending it back to rework, journaled after the request its rank was taken at. */
 async function aReworked(pair: Pair, label: string): Promise<void> {
   const [last] = await rig.harness.query(
     `SELECT max(seq)::int AS seq FROM journal_entry WHERE tenant=$1 AND project=$2`,
@@ -535,7 +488,6 @@ test("B evaluates over a stack holding A, and once A's evaluation fails B is re-
   );
 });
 
-/** A's proposal, from its own branch, merged into the reference at A's commit. */
 async function aProposalMerged(pair: Pair, label: string): Promise<void> {
   await aLandedAt(pair, label, {
     head: `refs/heads/${label}-a`,
@@ -592,7 +544,6 @@ test("B proposing over A is re-checked where the base moved past A's merge, its 
   assert.equal(attempts[0]?.["recheck_commit"], pair.bCommit);
 });
 
-/** The proposal a fixture forge answers with, which is the request's own fields, open and mergeable. */
 function proposalOpened(request: ChangeProposalRequest) {
   return {
     identity: {
@@ -612,11 +563,6 @@ function proposalOpened(request: ChangeProposalRequest) {
   };
 }
 
-/**
- * A forge that opens what it is asked for and merges it into the base as a
- * commit recording `tree`, over the base's tip and the head it was asked to
- * merge, which is what a forge's merge leaves on the remote.
- */
 function forgeMergingAt(
   origin: string,
   tree: () => string,
@@ -667,7 +613,6 @@ function forgeMergingAt(
   return { selector: { select: () => port }, bindingOf: () => binding };
 }
 
-/** B, prepared over A's merge, taken through its push, its proposal and the merge `forges` makes, and what the pass after that merge reported. */
 async function bProposalMerged(
   pair: Pair,
   label: string,
@@ -838,7 +783,6 @@ test("B pending over a stack that no longer stands is restackable with its stack
   assert.deepEqual(attempt?.["restack_commits"], [pair.aCommit]);
 });
 
-/** B's phase as the writer's projection holds it. */
 async function bPhase(pair: Pair): Promise<unknown> {
   const [row] = await rig.harness.query(
     `SELECT phase FROM ticket_projection WHERE tenant=$1 AND project=$2 AND ticket=$3`,
@@ -847,7 +791,6 @@ async function bPhase(pair: Pair): Promise<unknown> {
   return row?.["phase"];
 }
 
-/** How many reworks the rework cap counts against B in this memory. */
 function bReworks(pair: Pair, memory: ProjectMemory): number {
   return evaluationFailureReworksStarted(
     ticketAt(memory.graph, asTicketId(pair.b.ticket)),
@@ -855,7 +798,6 @@ function bReworks(pair: Pair, memory: ProjectMemory): number {
   );
 }
 
-/** Offers one of B's tasks passed and decides everything that enqueues. */
 async function bPassed(
   pair: Pair,
   memory: ProjectMemory,
@@ -876,7 +818,6 @@ async function bPassed(
   return drained.memory;
 }
 
-/** The accepted commit B's latest work spawn names as its Recheck reference. */
 async function bRecheckReference(pair: Pair): Promise<unknown> {
   const [recheck] = await rig.harness.query(
     `SELECT r.reference_id FROM execution_request q
@@ -889,7 +830,6 @@ async function bRecheckReference(pair: Pair): Promise<unknown> {
   return recheck?.["reference_id"];
 }
 
-/** B's second work cycle passed at its accepted commit, and the stack the next pass records for it. */
 async function bRestackedWork(
   pair: Pair,
   label: string,
@@ -917,7 +857,6 @@ async function bRestackedWork(
   );
 }
 
-/** A landed at its accepted commit onto the tip, by `proposal` where one is named, and Done. */
 async function aLandedAt(
   pair: Pair,
   label: string,
@@ -1022,7 +961,6 @@ test("B sent back to re-stack re-reports its accepted commit, stacks over A, and
   );
 });
 
-/** Whether one hand-placed request of the project has been claimed by anyone. */
 async function claimed(pair: Pair, request: string): Promise<boolean> {
   const [row] = await rig.harness.query(
     `SELECT claim_generation::text AS generation FROM finalization_request
@@ -1032,10 +970,6 @@ async function claimed(pair: Pair, request: string): Promise<boolean> {
   return row?.["generation"] !== "0";
 }
 
-/**
- * C, a Serialized ticket ranked behind B whose work is one commit off A's,
- * which is what the target holds once A lands, so it lands as it is.
- */
 async function cPlaced(
   pair: Pair,
   label: string,

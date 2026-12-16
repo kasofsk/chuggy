@@ -1,15 +1,3 @@
-/**
- * That the executions of a ticket come back as the cycles that produced them.
- *
- * The failure this catches is the one a real operator hit: a stage-0 pass from
- * a superseded artifact drawn beside a stage-0 failure of the current one, with
- * nothing saying they judged different things. Every case below drives the page
- * in an order the route no longer answers in — by execution identity, a string
- * the model gives no meaning to — so a passing case is one the derivation
- * recovered from each row's own `identity` rather than one the page arrived
- * sorted for.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -39,19 +27,16 @@ import {
   type ExecutionShape,
 } from "./ticketLedgerFixture.ts";
 
-/** The task ordinals a set holds, which is what the sort is visible as. */
 function tasksOf(set: TaskSet | undefined): readonly number[] {
   return (set?.executions ?? []).map((row) => row.task);
 }
 
-/** Every task a Ran stage's current evaluators hold, in evaluator-key order. */
 function ranTasks(row: StageRow): readonly number[] {
   return row.kind === "Ran"
     ? row.evaluators.flatMap((evaluator) => tasksOf(evaluator.set))
     : [];
 }
 
-/** Each stage row as its kind and the tasks it ran, in stage order. */
 function stagesOf(stages: readonly StageRow[]): readonly string[] {
   return stages.map((row) =>
     row.kind === "Ran"
@@ -217,7 +202,6 @@ test("a work run still running has no artifact and no evaluation yet", () => {
   expect(cycle.artifact).toBe("None");
 });
 
-/** A one-stage program keyed 1 and 3, after the evaluators named have passed. */
 function sparseStage(evaluators: readonly number[]): StageRow | undefined {
   const sparse: typeof ticket21Program = [
     { key: 1, evaluators: [{ key: 1 }, { key: 3 }] },
@@ -361,7 +345,6 @@ test("a stage that is still running leaves the stages after it queued", () => {
   ]);
 });
 
-/** One evaluation of stage 1, open and unstarted unless a case says otherwise. */
 function launching(
   evaluator: number,
   step: Partial<ExecutionShape>,

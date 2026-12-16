@@ -1,15 +1,3 @@
-/**
- * The new-ticket form on a phone, pressed by a finger: its first screen, and
- * then its disclosure open with every group it holds. In each, nothing scrolls
- * the page sideways, every control the form draws is at least the touch
- * height, and every box a reader types into is drawn at `--text-unzoomed` or
- * larger, the size a phone types in without zooming; focusing each leaves the
- * page at its own scale. The shell around the form is not the form's, so both
- * heights are held under the form alone. Every read is one the stub answers,
- * the project's ready configuration among them, whose repository's name runs
- * past a phone, and one Active epic, so the epic is asked.
- */
-
 import { epicListResponseSchema } from "../../../../src/contract/responses.ts";
 import { phaseRoster } from "../../../../src/contract/rosters.ts";
 
@@ -33,7 +21,6 @@ const zodProbeViolation = { directive: "script-src", blocked: "eval" };
 
 const creationPath = `/${stubApiTenant}/${stubApiProject}/tickets/new`;
 
-/** The project's one Active epic, as the roster the form's picker reads. */
 const creationEpics = stubApiRead(
   `/api/v1/tenants/${stubApiTenant}/projects/${stubApiProject}/epics`,
   epicListResponseSchema,
@@ -57,7 +44,6 @@ const creationEpics = stubApiRead(
   },
 );
 
-/** Every box the form draws that a reader types into. */
 function creationTyped(form: Locator): Locator {
   return form.locator("input:not([type=file]), textarea");
 }

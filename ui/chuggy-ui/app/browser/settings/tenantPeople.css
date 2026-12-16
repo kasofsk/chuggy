@@ -1,23 +1,13 @@
-/* The People page, and any settings list drawn in its frame: a table drawn
-   edge to edge in a card, its columns set to widths of their own so the two
-   tables of people line up. Then the grid of projects a person's editor and
-   an invitation share. Where either is narrow the table's own cards draw its
-   rows. The page's invite links are a table in the same frame, with columns
-   of their own. */
-
 @layer page {
   .people-table table {
     table-layout: fixed;
   }
 
-  /* A subject in a cell is longer than a narrow column and wraps in it. */
   .people-table td .identity {
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  /* A row is not pressable, and the primitive's hover is the level a chip is
-     drawn on, so a hovered row would lose its chips. */
   .people-table tbody tr:hover,
   .people-grid tbody tr:hover {
     background: transparent;
@@ -35,9 +25,6 @@
     width: 5em;
   }
 
-  /* An invite link's columns: its state with when it expires under it, the
-     two that say who used it and who made it, and the one action a row may
-     have. What heads a row takes the room they leave. */
   .people-col-status {
     width: 9em;
   }
@@ -50,8 +37,6 @@
     width: 6.5em;
   }
 
-  /* An access token's columns: Read or Write, and two instants each as wide
-     as one in another year. */
   .people-col-access {
     width: 6em;
   }
@@ -60,9 +45,6 @@
     width: 11.5em;
   }
 
-  /* The roles start at one place down the table where the projects' names
-     are short, and where the two do not fit the name is cut short before
-     its roles wrap. */
   .people-projects {
     display: grid;
     grid-template-columns: minmax(5em, 1fr) minmax(0, max-content);
@@ -71,8 +53,6 @@
     max-width: 100%;
   }
 
-  /* The grid's name takes the room its roles leave, each role as wide as its
-     word. */
   .people-grid-project {
     width: 100%;
   }
@@ -81,8 +61,6 @@
     padding-inline-start: 0;
   }
 
-  /* A name wraps where its words end, and inside a word only where the word
-     alone is longer than its line. */
   .people-grid tbody th {
     color: var(--ink-2);
     font-weight: var(--weight-regular);

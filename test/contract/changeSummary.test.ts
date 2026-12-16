@@ -1,9 +1,3 @@
-/**
- * The change summary's reader: every bound refuses past itself and admits at
- * itself, a document is read whole or not at all, and the byte bound is the
- * weight of the largest summary the other bounds admit as compact JSON.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -19,12 +13,10 @@ import {
 
 const encoder = new TextEncoder();
 
-/** `value` as compact JSON bytes. */
 function bytesOf(value: unknown): Uint8Array {
   return encoder.encode(JSON.stringify(value));
 }
 
-/** The rule `value` is refused for, or `Read`. */
 function ruleOf(value: unknown): string {
   const read = changeSummaryRead(
     value instanceof Uint8Array ? value : bytesOf(value),
@@ -169,7 +161,6 @@ test("bytes that are not UTF-8 or not JSON are refused NotJson", () => {
   assert.equal(ruleOf(new Uint8Array([0x7b, 0xff, 0x7d])), "NotJson");
 });
 
-/** The heaviest summary the bounds admit: every change at its widest subject and its longest effect. */
 function largestSummary(): ChangeSummary {
   return {
     version: 1,

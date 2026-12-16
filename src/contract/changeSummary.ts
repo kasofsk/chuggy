@@ -1,18 +1,3 @@
-/**
- * The change summary: a small document the job that plans a change hands back
- * beside the plan, saying what the change would create, update, delete or
- * replace. Nothing in it belongs to one tool; a subject is whatever names the
- * thing changed, written by a helper outside this tree.
- *
- * THE READER IS TOTAL AND ANSWERS ALL OR NOTHING. Bytes are a summary or
- * `Unreadable` with the first rule they fail, never part of a document.
- *
- * THE SIZE IS REFUSED BEFORE THE PARSE. `changeSummaryBytesMax` is the largest
- * summary the other bounds admit, written as compact JSON, which is what the
- * published prose tells a helper to write; it is derived from those bounds, so
- * moving one moves it.
- */
-
 import { textCodePointsCount, textUtf8Bytes, textWellFormed } from "./http.ts";
 import {
   changeSummaryEffects,
@@ -20,45 +5,32 @@ import {
   type ChangeSummaryRule,
 } from "./rosters.ts";
 
-/** The one document version this tree reads. */
 export const changeSummaryVersion = 1;
 
-/** The most changes one summary holds. */
 export const changeSummaryChangesMax = 1_024;
 
-/** The most code points one subject holds. */
 export const changeSummarySubjectCodePointsMax = 512;
 
-/** One thing a change does: its subject, and what it does to it. */
 export interface ChangeSummaryChange {
   readonly subject: string;
   readonly effect: ChangeSummaryEffect;
 }
 
-/** A summary as it was read, its changes in document order. */
 export interface ChangeSummary {
   readonly version: typeof changeSummaryVersion;
   readonly changes: readonly ChangeSummaryChange[];
 }
 
-/** What reading one summary's bytes found. */
 export type ChangeSummaryRead =
   | { readonly read: "Read"; readonly summary: ChangeSummary }
   | { readonly read: "Unreadable"; readonly rule: ChangeSummaryRule };
 
-/**
- * A code point compact JSON writes at its widest: four bytes of UTF-8 outside
- * the basic plane, where a quote or a backslash escapes to two and a control
- * character, which escapes wider, is refused.
- */
 const changeSummaryWidestCodePoint = "\u{10FFFF}";
 
-/** The longest effect, written as a summary writes it. */
 const changeSummaryEffectWidest = changeSummaryEffects.reduce((widest, each) =>
   each.length > widest.length ? each : widest,
 );
 
-/** What the largest change weighs as compact JSON. */
 const changeSummaryChangeBytesMax = textUtf8Bytes(
   JSON.stringify({
     subject: changeSummaryWidestCodePoint.repeat(
@@ -68,7 +40,6 @@ const changeSummaryChangeBytesMax = textUtf8Bytes(
   }),
 );
 
-/** The largest summary the bounds admit, as compact JSON: its envelope, every change at its largest, and the commas between them. */
 export const changeSummaryBytesMax =
   textUtf8Bytes(
     JSON.stringify({ version: changeSummaryVersion, changes: [] }),
@@ -76,17 +47,14 @@ export const changeSummaryBytesMax =
   changeSummaryChangesMax * changeSummaryChangeBytesMax +
   (changeSummaryChangesMax - 1);
 
-/** A character no subject carries. */
 const changeSummaryControlCharacter = /\p{Cc}/u;
 
-/** A JSON object, as opposed to an array, a scalar or null. */
 function changeSummaryRecord(
   value: unknown,
 ): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Whether `record` holds no key outside `keys`. */
 function changeSummaryKeysKnown(
   record: Readonly<Record<string, unknown>>,
   keys: readonly string[],
@@ -94,7 +62,6 @@ function changeSummaryKeysKnown(
   return Object.keys(record).every((key) => keys.includes(key));
 }
 
-/** Whether a subject is well formed, 1 to its bound in code points, and free of control characters. */
 function changeSummarySubject(subject: unknown): subject is string {
   return (
     typeof subject === "string" &&
@@ -112,7 +79,6 @@ function changeSummaryEffect(effect: unknown): effect is ChangeSummaryEffect {
   );
 }
 
-/** One change, or the rule it fails. */
 function changeSummaryChange(
   value: unknown,
 ): ChangeSummaryChange | ChangeSummaryRule {
@@ -127,7 +93,6 @@ function changeSummaryChange(
   return { subject, effect };
 }
 
-/** The changes a parsed document holds, or the first rule it fails. */
 function changeSummaryChanges(
   value: unknown,
 ): readonly ChangeSummaryChange[] | ChangeSummaryRule {
@@ -151,7 +116,6 @@ function changeSummaryChanges(
   return changes;
 }
 
-/** The bytes as JSON, or nothing where they are not UTF-8 or not JSON. */
 function changeSummaryParsed(
   bytes: Uint8Array,
 ): { value: unknown } | undefined {
@@ -166,7 +130,6 @@ function changeSummaryParsed(
   }
 }
 
-/** Reads one summary's bytes, refusing on their size before parsing them. */
 export function changeSummaryRead(bytes: Uint8Array): ChangeSummaryRead {
   if (bytes.byteLength > changeSummaryBytesMax)
     return { read: "Unreadable", rule: "BytesOverBound" };
@@ -179,12 +142,10 @@ export function changeSummaryRead(bytes: Uint8Array): ChangeSummaryRead {
   return { read: "Read", summary: { version: changeSummaryVersion, changes } };
 }
 
-/** Whether an effect destroys what its subject was: a `Delete` or a `Replace`. */
 function changeSummaryEffectDestructive(effect: ChangeSummaryEffect): boolean {
   return effect === "Delete" || effect === "Replace";
 }
 
-/** The changes of `summary` that delete or replace their subject, in document order. */
 export function changeSummaryDestructiveChanges(
   summary: ChangeSummary,
 ): readonly ChangeSummaryChange[] {
@@ -193,7 +154,6 @@ export function changeSummaryDestructiveChanges(
   );
 }
 
-/** Whether `summary` holds a `Delete` or a `Replace`. */
 export function changeSummaryDestructive(summary: ChangeSummary): boolean {
   return summary.changes.some((change) =>
     changeSummaryEffectDestructive(change.effect),

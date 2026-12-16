@@ -1,73 +1,3 @@
-/**
- * What a text would cost the parser, reckoned before the parser sees it.
- *
- * THE PARSER'S COST GROWS FASTER THAN ITS TEXT wherever something in the text
- * makes it look back: a closing mark walks to its opener, a bracket to the
- * bracket it closes, a line that leaves a quote or a nested list copies every
- * event the document has made, a bare address is tried again from each place
- * one could begin. A text built from those costs seconds at a size where prose
- * costs a frame, and the text here is a model's, written after reading pages
- * nobody chose.
- *
- * SO A RUN IS SCANNED ONCE, LEFT TO RIGHT, AND CHARGED FOR EACH LOOK BACK the
- * parser would make, at the distance it would look. A run is the lines between
- * two blank ones, which is as far as any of the parser's words can reach. The
- * charge is an upper reckoning: where the scan cannot tell which of two things
- * the parser will do it charges for the dearer, and it takes a distance to
- * where the words began rather than to the mark that would be found.
- *
- * WHERE THE WORDS BEGAN IS MOVED ONLY WHERE THE GRAMMAR LEAVES NO DOUBT: at the
- * run's first line, at a list line that is one in every position the grammar
- * allows, and at the rows of a table whose header opens the run. Everywhere
- * else the words are taken to go on, which is what makes a table inside a list
- * or a wrapped quote dearer here than it is to the parser.
- *
- * A RUN PAST ITS ALLOWANCE IS DRAWN AS ITS CHARACTERS. The allowance is a floor
- * and a rate for each character, under a ceiling one call may cost, and it is
- * held to at every character rather than at the end. So the verdict on a run is
- * a function of its text alone, and a run still being written can go from read
- * to plain and never back.
- *
- * A LONG LIST IS NOT A RUN PAST ITS ALLOWANCE. Where a run goes past it on a
- * line below one that begins a block at the margin whatever stands above it, a
- * list's line, a quote's or a heading, the run ends at the last such line and
- * the rest is reckoned as a run of its own. A quote's line whose words are
- * blank or indented past its mark may stand under a list item the quote holds,
- * so the run ends at the last line that is not one, and at one of those only
- * for want of any other. So a list longer than one call may cost is read as
- * several, one under another, and only a run with no such line in it is its
- * characters. The line it ends at is above the one that took it past, so every
- * line that decides where is whole and the place never moves.
- *
- * CODE FENCED UNDER A LIST ITEM OR IN A QUOTE IS CHARGED AS CODE. Which lines
- * are such a fence's own is `markdownNested.ts`'s to say. Each is charged for
- * what the fence is inside and a little for its length, no mark in it is
- * looked back from, no blank line among them ends the run, and none of them
- * is a line a run may be ended at: so a step's code is one block however long
- * it is, and a run with a fence in it is ended above the fence or not at all.
- *
- * A LINE HELD DEEP IS CHARGED BY HOW DEEP. The parser reads the blank a line
- * opens with, and a blank line, once for each list item open above it. So
- * both are charged by the most items the lines so far can have left open,
- * which `markdownNested.ts` counts: a list nested deeper than one call may be
- * spent on is its characters, and so are blank lines enough under a deep one.
- * Each mark a line opens with after its first list mark is charged a line as
- * well: what such marks open the grammar closes and opens again on every line
- * like it, where quote marks before any list mark are carried on from the line
- * above and cost what their characters do.
- *
- * WHAT IS DONE TO THE TEXT ONCE IT IS READ IS CHARGED AS WELL. Bare addresses
- * are looked for again in the words the parser decoded, where an escape or a
- * character reference may have written one this scan cannot see, and where
- * one the grammar refused is cut back over its trail all the same. A word
- * that may hold either is charged for it.
- *
- * THE WEIGHTS ARE MEASURED, NOT ARGUED. Each is the parser's cost for the worst
- * text of its kind this tree's suites and a seeded search could build, in the
- * units the allowance is written in; `markdownCost.test.ts` holds the parser to
- * the bounds they keep, and `markdownGuard.test.ts` holds each verdict.
- */
-
 import {
   markdownBlankCode,
   markdownBlankColumns,
@@ -76,108 +6,58 @@ import {
 } from "./markdownNested.ts";
 import type { MarkdownNesting } from "./markdownNested.ts";
 
-/** The most characters and lines one run may hold and still be parsed, a
- * fence's own lines apart. */
 export const markdownRunCharsMax = 16_384;
 export const markdownRunLinesMax = 1_024;
 
-/** The most quote and list marks one line may open with. */
 export const markdownLineMarksMax = 16;
 
-/** The longest run of one emphasis mark. */
 export const markdownMarkRunMax = 128;
 
-/** What a run or a section may cost: a floor, a rate for each character, and a
- * ceiling over both, in the units `markdownCost` charges in. */
 export const markdownWorkFloor = 1_000_000;
 export const markdownWorkPerChar = 5_000;
 export const markdownWorkMax = 32_000_000;
 
-/** The ceiling for words read as one line, which is read beside a section. */
 export const markdownWordsWorkMax = 8_000_000;
 
-/**
- * What each thing the parser does is charged. The ones charged by distance are
- * for each character between the mark and where it makes the parser look.
- */
 export const markdownCost = {
-  /** One call of the parser, whatever it is handed. */
   call: 40_000,
   char: 330,
   line: 18_000,
-  /** A blank line between two runs of one section, and each list item that
-   * may be holding it open. */
   blank: 1_800,
   held: 500,
-  /** A column of blank a line opens with, for each list item that may be
-   * holding the line. */
   sunk: 40,
   mark: 3_000,
-  /** A run of emphasis or strikethrough marks, back to where the words began. */
   attention: 55,
-  /** A star that closes one sure to be its opener: back to that opener, and
-   * once for what the two of them make. */
   pair: 100,
   paired: 4_000,
-  /** A closing bracket, back to where the words began. */
   close: 6,
-  /** A word that could begin an address, back to the first open bracket. */
   word: 14,
-  /** A line a quote or a list item may be carrying, back over its words. */
   lazy: 22,
-  /** A line that may leave a quote or a list, over the document so far. */
   exit: 20,
-  /** A bare address that may fail, for each character it would read first. */
   forward: 110,
-  /** A character that may end an address, over the ones before it that may. */
   trail: 40,
-  /** A character an address may be cut back over once the text is read, over
-   * the ones before it that may. */
   split: 1,
-  /** An escape or a character reference, which may write an address this scan
-   * cannot see written, for each character after it in its word. */
   hidden: 5,
-  /** A place an email could begin, for each character after it in its word,
-   * and the `@` that may make one of it. */
   email: 1,
   mail: 6_000,
-  /** An address written where the grammar takes none, for each character
-   * after it in its word. */
   refused: 2,
-  /** A bare address that begins, and a backslash that escapes. */
   link: 4_500,
   escape: 2_400,
-  /** A place in the words where an address is tried for. */
   tried: 300,
-  /** A link whose title may never close, for each character after it. */
   title: 16,
-  /** A run of code marks that may never close, for each character after. */
   tick: 40,
-  /** A pipe, which in a table's row ends a cell. */
   cell: 6_000,
-  /** A line of a fence under a list item or inside a quote, for each thing it
-   * may be inside and once more, and each of its characters. */
   code: 1_800,
   coded: 25,
 } as const;
 
-/** What one run came to. */
 export interface MarkdownRun {
-  /** Where it ends: the line that ended it, or the end of the text. */
   readonly end: number;
-  /** What ended it: a blank line, a fence opened at the margin, the text, or
-   * its allowance, at a line above that begins a block of its own. */
   readonly stop: "blank" | "fence" | "end" | "cut";
-  /** What the parser is reckoned to spend on it alone. */
   readonly work: number;
-  /** How many of its lines may leave a quote or a list. */
   readonly exits: number;
-  /** Whether it is past its allowance, and drawn as its characters. */
   readonly plain: boolean;
-  /** Whether it is past what the section it would join may still spend. */
   readonly apart: boolean;
-  /** Whether nothing above it can reach into it: its first line begins at the
-   * margin with something other than a list mark. */
   readonly fresh: boolean;
 }
 
@@ -188,7 +68,6 @@ const trail = 8;
 const punctuation = 16;
 const split = 32;
 
-/** What each ASCII character is to the scan. */
 const kinds = ((): Uint8Array => {
   const table = new Uint8Array(128);
   for (const code of [9, 10, 32]) table[code] = space;
@@ -218,8 +97,6 @@ function kindOf(code: number): number {
 const sideSpacePattern = /\s/u;
 const sidePunctuationPattern = /[\p{P}\p{S}]/u;
 
-/** What a character is to a mark beside it, by the grammar's own sorting:
- * neither, space, or punctuation. */
 export function markdownSideOf(code: number): 0 | 1 | 2 {
   if (code < 128) {
     if (code === 32 || (code > 8 && code < 14)) return 1;
@@ -230,8 +107,6 @@ export function markdownSideOf(code: number): 0 | 1 | 2 {
   return sidePunctuationPattern.test(character) ? 2 : 0;
 }
 
-/** A run of code marks nothing has closed yet, and what the scan held when it
- * met it, which is what it holds again if a later run closes it. */
 interface Tick {
   readonly at: number;
   readonly depth: number;
@@ -242,84 +117,49 @@ interface Tick {
 interface Scan {
   readonly text: string;
   readonly from: number;
-  /** What the section this run would join has spent, and its length. */
   readonly carriedWork: number;
   readonly carriedChars: number;
-  /** The most the allowance comes to, however long the text. */
   readonly ceiling: number;
   work: number;
   exits: number;
   lines: number;
-  /** How many lines have been read since nothing could be open for words to
-   * go on with: the run's start, or a fence's own line. */
   since: number;
-  /** How many of the run's characters are a fence's own, which are no words. */
   coded: number;
   plain: boolean;
   apart: boolean;
-  /** The content columns of the list items known to be open, and the mark
-   * each was opened with. */
   readonly cols: number[];
   readonly marks: number[];
-  /** The mark of the outermost item the last line closed. */
   left: number;
-  /** Whether a quote or a list this scan does not follow may be open. */
   loose: boolean;
-  /** Whether no quote or list can be open: every line so far began one of
-   * neither. */
   top: boolean;
-  /** Whether every line so far is one quote's own. */
   quoted: boolean;
-  /** The cells of a header that opened the run, and whether a rule under it
-   * made a table of it. */
   header: number;
   table: boolean;
-  /** Where the words being read began. */
   content: number;
   previous: number;
-  /** Whether a backslash has made the next character its own, and where the
-   * run of marks being read ends. */
   escaped: boolean;
   skip: number;
-  /** The brackets no closing one has met: how many, and where the first is. */
   depth: number;
   bracket: number;
-  /** The runs of code marks still open by their length, how many the words
-   * are charged for, and whether they can no longer be followed. */
   readonly ticks: Map<number, Tick>;
   pending: number;
   ticked: boolean;
-  /** The stars opened and sure to be the grammar's own: where, and how wide. */
   readonly opens: number[];
   readonly widths: number[];
-  /** A link's address being read: none, its address, the space after it, or
-   * a title nothing may close; how deep its brackets are; how many are read. */
   resource: 0 | 1 | 2 | 3;
   parens: number;
   titles: number;
-  /** Whether an address between angle brackets may be being read. */
   angle: boolean;
-  /** In the word being read: the addresses that may have begun, the
-   * characters that may end one, and the places an email could begin. */
   links: number;
   trail: number;
   entity: boolean;
   starts: number;
-  /** The addresses written in the word that the grammar does not take. */
   refused: number;
-  /** Whether an address is written in the word, and how many characters it
-   * may be cut back over stand in the run being read. */
   addressed: boolean;
   split: number;
-  /** The escapes and character references in the word, and where the
-   * reference being read ends, or a place before the text where none is. */
   hidden: number;
   reference: number;
-  /** Whether `markdownNested.ts` says the line being read opens a list
-   * item. */
   item: boolean;
-  /** Whether the line being read begins a block at the margin whatever
-   * stands above it. */
   sure: boolean;
 }
 
@@ -387,8 +227,6 @@ function markdownAllowance(scan: Scan, chars: number): number {
   );
 }
 
-/** The scan held to its allowance at one character, alone and as part of the
- * section it would join. */
 function markdownScanChecked(scan: Scan, at: number): void {
   const chars = at - scan.from + 1;
   const words = chars - scan.coded;
@@ -402,7 +240,6 @@ function markdownScanChecked(scan: Scan, at: number): void {
     scan.apart = true;
 }
 
-/** The words begin again here: nothing before this place is theirs. */
 function markdownScanContent(scan: Scan, at: number): void {
   scan.content = at;
   scan.escaped = false;
@@ -428,15 +265,12 @@ function markdownScanContent(scan: Scan, at: number): void {
   scan.hidden = 0;
 }
 
-/** Code marks still open can no longer be followed: what closes one depends
- * on where the grammar ends the words, which the scan does not know. */
 function markdownScanTicked(scan: Scan): void {
   if (scan.ticks.size === 0) return;
   scan.ticked = true;
   scan.ticks.clear();
 }
 
-/** A word ends, and with it any address that had begun in it. */
 function markdownScanWordEnd(scan: Scan): void {
   scan.links = 0;
   scan.trail = 0;
@@ -450,14 +284,11 @@ function markdownScanWordEnd(scan: Scan): void {
   if (scan.resource === 1) scan.resource = 2;
 }
 
-/** A line that may leave a quote or a list, which copies the document. */
 function markdownScanExit(scan: Scan, at: number): void {
   scan.exits += 1;
   scan.work += (at - scan.from) * markdownCost.exit;
 }
 
-/** A line the scan cannot place: it may be carried by a paragraph above it or
- * may close what is open, so it is charged for both. */
 function markdownScanDoubt(scan: Scan, at: number): void {
   scan.work += (at - scan.content) * markdownCost.lazy;
   markdownScanExit(scan, at);
@@ -472,8 +303,6 @@ function letter(code: number): boolean {
   return code < 128 && lower > 96 && lower < 123;
 }
 
-/** Whether an address is written from a letter on: `www.`, `http://` or
- * `https://`, in any case and whatever stands before it. */
 function markdownScanAddressed(
   text: string,
   at: number,
@@ -489,9 +318,6 @@ function markdownScanAddressed(
   return head.startsWith("http://") || head === "https://";
 }
 
-/** Whether the grammar takes an address written from a letter on, by what
- * stands before it: `www.` after a space or one of a few marks, the others
- * after anything but a letter. */
 function markdownScanLinked(previous: number, code: number): boolean {
   if ((code | 32) !== 119) return !letter(previous);
   return (
@@ -505,13 +331,6 @@ function markdownScanLinked(previous: number, code: number): boolean {
   );
 }
 
-/**
- * A character an email's name may hold: one after a character that is not one
- * may begin an email, and so may a `w` or an `h` where a bare address could
- * begin, and each is tried, with a bracket open by walking back to it to
- * refuse. An address the grammar does not take is looked for again once the
- * text is read, from each place one is written to the end of its word.
- */
 function markdownScanNamed(scan: Scan, at: number, code: number): void {
   const before = kindOf(scan.previous);
   if ((before & alphanumeric) === 0) scan.starts += 1;
@@ -535,9 +354,6 @@ function markdownScanNamed(scan: Scan, at: number, code: number): void {
   scan.work += markdownCost.link;
 }
 
-/** A character that may end a bare address, charged over the ones before it
- * that may: the parser reads on through them to see whether the address
- * goes on. */
 function markdownScanTrail(scan: Scan, code: number, kind: number): void {
   const trailing =
     scan.links > 0 &&
@@ -552,14 +368,6 @@ function markdownScanTrail(scan: Scan, code: number, kind: number): void {
   if ((kind & alphanumeric) === 0) scan.entity = code === 38;
 }
 
-/**
- * A character an address may be cut back over, charged over the ones before
- * it in its run. What makes a link of an address once the text is read looks
- * for where such a run ends from each place in it, whether or not the grammar
- * took the address, and it reads the text with its escapes and references
- * undone: so a word that holds one of those is charged as though it held an
- * address, and its runs are one.
- */
 function markdownScanSplit(scan: Scan, kind: number): void {
   const joined = scan.hidden > 0;
   if (!joined && !scan.addressed) return;
@@ -571,9 +379,6 @@ function markdownScanSplit(scan: Scan, kind: number): void {
 
 const referenceCharsMax = 32;
 
-/** Where the character reference an ampersand opens ends, at its semicolon,
- * or a place before the text where it opens none: any name counts, since
- * which names the grammar knows is the parser's to say. */
 function markdownReferenceEnd(text: string, at: number, to: number): number {
   let end = at + 1;
   if (text.charCodeAt(end) === 35) end += 1;
@@ -584,13 +389,6 @@ function markdownReferenceEnd(text: string, at: number, to: number): number {
   return end > from && text.charCodeAt(end) === 59 ? end : -1;
 }
 
-/**
- * Whether a character that is no part of a name is one the text is read
- * without once its escapes and references are undone: a backslash that
- * escapes, or the marks of a reference. What looks for emails and addresses
- * reads the text that way, so such a character ends no name, and each escape
- * or reference may write an address or an `@` this scan does not see.
- */
 function markdownScanUndone(
   scan: Scan,
   at: number,
@@ -611,14 +409,10 @@ function markdownScanUndone(
   return true;
 }
 
-/** Whether a mark here may be something else's own characters: an address's,
- * a title's, or a bare address's. */
 function markdownScanDoubted(scan: Scan): boolean {
   return scan.resource !== 0 || scan.angle || scan.links > 0;
 }
 
-/** Whether a run of marks could open and could close, by the grammar's rule
- * about what stands on either side of it. */
 function markdownScanFlanks(
   scan: Scan,
   code: number,
@@ -640,12 +434,6 @@ function markdownScanFlanks(
   };
 }
 
-/**
- * A run of emphasis or strikethrough marks: one that can close walks back for
- * its opener, to the star that opened it where that is sure to be the
- * grammar's own and otherwise to where the words began. One the text ends in
- * may still grow, and is charged once it has.
- */
 function markdownScanAttention(
   scan: Scan,
   at: number,
@@ -677,13 +465,6 @@ function markdownScanAttention(
   scan.widths.length = scan.opens.length;
 }
 
-/**
- * A run of code marks, of which one the text ends in may still grow. The
- * grammar closes the first run with the next of its length and reads
- * everything between as code, so a run that closes one puts the scan back to
- * what it held there, and after one that closes none the words are read on
- * to their end.
- */
 function markdownScanTicks(scan: Scan, at: number, to: number): void {
   let end = at + 1;
   while (end < to && scan.text.charCodeAt(end) === 96) end += 1;
@@ -713,8 +494,6 @@ function markdownScanTicks(scan: Scan, at: number, to: number): void {
   scan.pending = opened.pending;
 }
 
-/** A closing bracket, which walks back for the bracket it closes and, where
- * it is sure to be the grammar's own, closes the last one open. */
 function markdownScanClosed(scan: Scan, at: number): void {
   scan.work += (at - scan.content + 1) * markdownCost.close + markdownCost.mark;
   scan.opens.length = 0;
@@ -730,8 +509,6 @@ function markdownScanClosed(scan: Scan, at: number): void {
   scan.parens = -1;
 }
 
-/** The first character after the space that follows a link's address, which
- * says whether the address is over or a title has begun. */
 function markdownScanTitled(scan: Scan, code: number): void {
   if (code === 34 || code === 39 || code === 40) scan.resource = 3;
   else {
@@ -771,8 +548,6 @@ function markdownScanMark(
   } else if (code === 38) scan.work += markdownCost.mark;
 }
 
-/** One character of the words taken into the scan. A backslash before a code
- * mark escapes it only outside code, so code marks open there are in doubt. */
 function markdownScanChar(
   scan: Scan,
   at: number,
@@ -802,7 +577,6 @@ function markdownScanChar(
   if (!escaped && at >= scan.skip) markdownScanMark(scan, at, code, to);
 }
 
-/** The words between two places on one line, each character charged. */
 function markdownScanWords(scan: Scan, from: number, to: number): void {
   const text = scan.text;
   for (let at = from; at < to && !scan.plain; at += 1) {
@@ -827,22 +601,14 @@ const lineFence = 3;
 const lineQuote = 4;
 const lineItem = 5;
 
-/** How one line opens. */
 interface Line {
   readonly kind: number;
-  /** The spaces before its first character, and whether a tab is among what
-   * it is indented or spaced with. */
   readonly indent: number;
   readonly tabbed: boolean;
-  /** Where its first character is, and where its words begin after a mark. */
   readonly at: number;
   readonly words: number;
-  /** A list mark: the bullet's own character or an ordered one's delimiter,
-   * and whether an ordered one is the number that may begin a list anywhere. */
   readonly mark: number;
   readonly one: boolean;
-  /** How many quote and list marks the line opens with, and how many of them
-   * stand after its first list mark. */
   readonly marks: number;
   readonly nested: number;
 }
@@ -854,10 +620,6 @@ function digit(code: number): boolean {
 const markNone = -1;
 const markPending = -2;
 
-/**
- * Where the quote or list mark at a place ends, `markNone` where none is
- * there, and `markPending` where the text ends before that can be told.
- */
 function markdownMarkEnd(text: string, at: number, end: number): number {
   const code = text.charCodeAt(at);
   if (code === 62) return at + 1;
@@ -874,8 +636,6 @@ function markdownMarkEnd(text: string, at: number, end: number): number {
   return markdownBlankCode(text.charCodeAt(after)) ? after : markNone;
 }
 
-/** How many quote and list marks follow one another from a place, and how
- * many of them stand after the first list mark. */
 function markdownMarksFrom(
   text: string,
   from: number,
@@ -895,11 +655,6 @@ function markdownMarksFrom(
   return { marks, nested: listed < 0 ? 0 : marks - listed - 1 };
 }
 
-/**
- * Whether a line at the margin opens a fence: three or more backticks with
- * none after them, or three or more tildes. A line the text ends in that could
- * yet become one answers too, and its having no end tells the two apart.
- */
 function markdownFenceOpens(text: string, at: number, end: number): boolean {
   const code = text.charCodeAt(at);
   if (code !== 96 && code !== 126) return false;
@@ -946,10 +701,6 @@ function markdownLineRead(text: string, start: number, end: number): Line {
   };
 }
 
-/**
- * How many cells the grammar counts in a header that opens with a pipe, or
- * none where it holds too little to be one. An escaped pipe is its cell's own.
- */
 function markdownHeaderCells(text: string, start: number, end: number): number {
   let cells = 0;
   let parts = 0;
@@ -975,8 +726,6 @@ function markdownHeaderCells(text: string, start: number, end: number): number {
   return parts > 1 ? cells : 0;
 }
 
-/** How many cells the rule under a header has where it too opens with a pipe,
- * or none where the line is no rule. */
 function markdownRuleCells(text: string, start: number, end: number): number {
   let cells = 0;
   let at = start;
@@ -996,8 +745,6 @@ function markdownRuleCells(text: string, start: number, end: number): number {
   return cells;
 }
 
-/** The items a line is not indented under are closed. How many there were,
- * with the mark of the outermost of them left in `scan.left`. */
 function markdownScanPopped(scan: Scan, indent: number): number {
   let popped = 0;
   while (scan.cols.length > 0 && (scan.cols.at(-1) ?? 0) > indent) {
@@ -1008,11 +755,6 @@ function markdownScanPopped(scan: Scan, indent: number): number {
   return popped;
 }
 
-/**
- * A line that opens with a list mark, taken as the item it is where the
- * grammar leaves no doubt: its words begin again, and it copies the document
- * only where a list nested under its own was open. Whether it was one.
- */
 function markdownScanItem(
   scan: Scan,
   line: Line,
@@ -1040,8 +782,6 @@ function markdownScanItem(
   return true;
 }
 
-/** Whether a whole line at the margin is a heading: one to six hashes and
- * then a blank or the line's end. */
 function markdownHeadingOpens(text: string, at: number, end: number): boolean {
   let after = at;
   while (after < end && text.charCodeAt(after) === 35) after += 1;
@@ -1050,9 +790,6 @@ function markdownHeadingOpens(text: string, at: number, end: number): boolean {
   return after === end || markdownBlankCode(text.charCodeAt(after));
 }
 
-/** A line that opens with neither mark: it leaves what it is not indented
- * under, is a row of the table the run opened with, or goes on with the words
- * above it. */
 function markdownScanPlain(
   scan: Scan,
   line: Line,
@@ -1078,7 +815,6 @@ function markdownScanPlain(
   else scan.table = false;
 }
 
-/** One line taken as the block it opens, and where its words begin. */
 function markdownScanLine(
   scan: Scan,
   line: Line,
@@ -1114,8 +850,6 @@ function markdownScanLine(
   return line.at;
 }
 
-/** A line begins: it is counted and charged, and nothing a line cannot hold
- * across its end is carried into it. Whether the scan goes on. */
 function markdownScanLineBegun(scan: Scan): boolean {
   scan.lines += 1;
   scan.since += 1;
@@ -1129,7 +863,6 @@ function markdownScanLineBegun(scan: Scan): boolean {
   return true;
 }
 
-/** One line of a run charged: what it opens, then its words. */
 function markdownScanTaken(
   scan: Scan,
   line: Line,
@@ -1158,8 +891,6 @@ function markdownRunOf(
   };
 }
 
-/** A line under list items charged for the blank it opens with, which the
- * parser reads once for each of them. */
 function markdownScanSunk(scan: Scan, start: number, held: number): void {
   if (scan.plain || held === 0) return;
   let columns = 0;
@@ -1168,25 +899,18 @@ function markdownScanSunk(scan: Scan, start: number, held: number): void {
   scan.work += columns * held * markdownCost.sunk;
 }
 
-/** A place a run may be ended at, and what the scan held when it reached
- * it. */
 interface Cut {
   readonly at: number;
   readonly work: number;
   readonly exits: number;
 }
 
-/** Whether a line is a quote's whose words are blank or indented past its
- * mark, and so may be under a list item the quote holds. */
 function markdownQuoteUnder(text: string, at: number, end: number): boolean {
   if (text.charCodeAt(at) !== 62) return false;
   const after = at + (text.charCodeAt(at + 1) === 32 ? 2 : 1);
   return after >= end || markdownBlankCode(text.charCodeAt(after));
 }
 
-/** A run ended at a place above the line that took it past its allowance.
- * Whether it stands apart is what the scan had said by that line, so a run
- * once apart stays so when more of it arrives. */
 function markdownRunCut(scan: Scan, cut: Cut, fresh: boolean): MarkdownRun {
   return {
     end: cut.at,
@@ -1199,9 +923,6 @@ function markdownRunCut(scan: Scan, cut: Cut, fresh: boolean): MarkdownRun {
   };
 }
 
-/** Nothing is open for words to go on with, so the next line is read as a
- * run's first is: what stands open above it is not known, and its words begin
- * with it. */
 function markdownScanRestart(scan: Scan, at: number): void {
   scan.cols.length = 0;
   scan.marks.length = 0;
@@ -1215,11 +936,6 @@ function markdownScanRestart(scan: Scan, at: number): void {
   markdownScanContent(scan, at);
 }
 
-/**
- * A fence's own line charged. Its opening is a line that may leave what is
- * open and is read as the words it holds; every other is code, held to the
- * allowance where it begins and where it ends.
- */
 function markdownScanFenced(
   scan: Scan,
   start: number,
@@ -1242,7 +958,6 @@ function markdownScanFenced(
   markdownScanRestart(scan, end + 1);
 }
 
-/** A run ended by a blank line or by a fence opened at the margin. */
 function markdownRunEnded(
   scan: Scan,
   line: Line,
@@ -1257,13 +972,6 @@ function markdownRunEnded(
   return markdownRunOf(scan, at, "blank", fresh);
 }
 
-/**
- * The run that begins at the start of a line, scanned to the line that ends
- * it, which is never a fence's own. `carriedWork` and `carriedChars` are what
- * the section it would join has spent and how long that is, which decide
- * `apart` and nothing else, and `nesting` is what its lines above have left
- * open.
- */
 export function markdownRunScanned(
   text: string,
   from: number,
@@ -1291,8 +999,6 @@ export function markdownRunScanned(
     const ends = line.kind === lineBlank || line.kind === lineFence;
     if (depth === 0 && ends && newline >= 0)
       return markdownRunEnded(scan, line, at, fresh);
-    /** A line the text ends in is charged for its characters alone where a
-     * longer text may read it otherwise. */
     if (newline < 0 && (depth > 0 || ends || line.kind === linePending)) {
       scan.work += (end - at) * markdownCost.char;
       break;
@@ -1321,16 +1027,11 @@ export function markdownRunScanned(
   return markdownRunOf(scan, text.length, "end", fresh);
 }
 
-/** What a text read as words alone came to. */
 export interface MarkdownWords {
-  /** What the parser is reckoned to spend on it, as far as it was scanned. */
   readonly work: number;
-  /** Whether it is past what words may cost, and drawn as it was written. */
   readonly plain: boolean;
 }
 
-/** A text reckoned as words alone, no block read in it: each line is charged
- * as a line and its words as words. */
 export function markdownWordsScanned(text: string): MarkdownWords {
   const scan = markdownScanFrom(text, 0, 0, 0, markdownWordsWorkMax);
   let at = 0;
@@ -1344,7 +1045,6 @@ export function markdownWordsScanned(text: string): MarkdownWords {
   return { work: scan.work, plain: scan.plain };
 }
 
-/** Whether a text read as words alone is within what that may cost. */
 export function markdownWordsPass(text: string): boolean {
   return !markdownWordsScanned(text).plain;
 }

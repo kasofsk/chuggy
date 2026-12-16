@@ -1,8 +1,3 @@
-/**
- * The epic wire: content normalization, the two writes, the query grammar, and
- * the limits held equal to the ones the domain decides by.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

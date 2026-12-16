@@ -1,10 +1,3 @@
-/**
- * Which page a matched route is: the contract's name for it and what its
- * address carries, nothing for an address the contract would refuse, and a
- * page for every route the console hangs under a project and draws the chat
- * pane on.
- */
-
 import { expect, test } from "vitest";
 import { copyTextEn } from "../app/copy/catalog.ts";
 
@@ -26,8 +19,6 @@ import { settingsNav } from "../app/core/settingsNav.ts";
 
 const partitionRouteId = "/$tenant/$project";
 
-/** One page of every variant the vocabulary has, the pages that name nothing
- * on them first and each settings section among them. */
 const consolePagesEvery: readonly ConsolePage[] = [
   { page: "Tickets" },
   { page: "Inbox" },
@@ -92,8 +83,6 @@ test("a route is the page the contract names for it, with what its address carri
 
 const ticketNew = "/$tenant/$project/tickets/new";
 
-/** The router's query parser hands a number back as one, and a quoted one as
- * text, so both read as the ticket they name. */
 test("a new ticket names the ticket it duplicates, or the draft its address names in its place", () => {
   expect(consolePageOf(matched(ticketNew))).toEqual({ page: "TicketNew" });
   expect(consolePageOf(matched(ticketNew, {}, { from: 12 }))).toEqual({
@@ -111,8 +100,6 @@ test("a new ticket names the ticket it duplicates, or the draft its address name
   ).toEqual({ page: "TicketNew" });
 });
 
-/** A page that read the address its own way could name a ticket other than
- * the one drawn, or none where one is drawn. */
 test("a page names the ticket its route reads from the same address", () => {
   const from = "041";
   expect(consolePageOf(matched(ticketNew, {}, { from }))).toEqual({
@@ -283,9 +270,6 @@ test("a settings page is named by the group and the page the side navigation dra
   }
 });
 
-/** The address a thread's `navigate` moves the console to is the page it
- * named, read back by the router the console runs. */
-/** The route a page's address is matched as, by the console's router. */
 function consolePageLeaf(page: ConsolePage) {
   const href = consolePageHref({ tenant: "acme", project: "at las" }, page);
   const [path = "", query = ""] = href.split("?");
@@ -293,11 +277,8 @@ function consolePageLeaf(page: ConsolePage) {
   return { href, search, leaf: consoleRouter.matchRoutes(path, search).at(-1) };
 }
 
-/** The connectors page, which the contract's pages do not name yet, so a
- * message sent from it carries no page. */
 const connectorsRouteId = `${partitionRouteId}/settings/connectors`;
 
-/** Whether a page is one the console draws no route for any more. */
 function consolePageRetired(page: ConsolePage): boolean {
   return (
     page.page === "Runners" ||

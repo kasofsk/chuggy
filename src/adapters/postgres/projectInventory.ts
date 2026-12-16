@@ -35,7 +35,6 @@ export function postgresProjectInventory(pool: pg.Pool): ProjectInventoryStore {
   };
 }
 
-/** One tenant's projects for a member's own chat, in identity order and none in retention, as the inventory skips them. */
 export function postgresMemberChatProjects(
   pool: pg.Pool,
 ): MemberChatProjectStore {

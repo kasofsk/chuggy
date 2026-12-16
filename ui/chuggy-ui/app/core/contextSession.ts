@@ -1,19 +1,3 @@
-/**
- * A session's Context panel — a project thread's or a member's own — from the readings its turns carried, what it was opened under, and the
- * transcript the page already walks.
- *
- * GROWTH IS READ PER TURN. A turn's last reading is the context it ended on;
- * where the session has no readings yet, each turn of its transcript is the
- * context its last assistant entry was billed for, from that entry's usage.
- *
- * A COMPACTION IS THE TRANSCRIPT'S. The store names every cut with what the
- * window held before and after it, so those are the marks, each placed only
- * within the turns the panel holds; a reading's own compaction facts stand
- * only where the transcript placed none. A turn's point is the context it
- * ended on, which a cut in that turn had already shrunk, so each mark follows
- * the turn before the one it fell in.
- */
-
 import { sessionContextPageTurnsMax } from "../../../../src/contract/http.ts";
 import type {
   RunContextWindow,
@@ -36,19 +20,11 @@ import type {
 
 export type SessionContextTurn = SessionContextResponse["turns"][number];
 
-/** The newest turns a panel reads the readings of. */
 export const contextSessionTurnsMax = 64;
 
-/** The most pages one read of a session's readings walks: the first, which
- * carries what the session was opened under, and those reaching the newest. */
 const contextSessionPagesMax =
   Math.ceil(contextSessionTurnsMax / sessionContextPageTurnsMax) + 2;
 
-/**
- * The first page, for what the session was opened under, then the pages from
- * the newest turns the panel draws to the end, within the bound. The first read
- * the server refuses is the answer instead.
- */
 export async function contextSessionPaged(
   read: (after: number) => Promise<ApiResult<SessionContextResponse>>,
   newest: number,
@@ -78,7 +54,6 @@ export async function contextSessionPaged(
   };
 }
 
-/** A turn's last reading that held a window, which is the context it ended on. */
 function contextTurnWindow(
   turn: SessionContextTurn,
 ): RunContextWindow | undefined {
@@ -86,13 +61,11 @@ function contextTurnWindow(
     ?.window;
 }
 
-/** Each turn of a transcript, as the context its last billed entry was sent. */
 interface ContextTranscriptTurn {
   readonly ordinal: number;
   readonly tokens: number | undefined;
 }
 
-/** Whether a user entry is a prompt someone sent, rather than a tool's answer. */
 function contextEntryAsks(entry: SessionTranscriptEntry): boolean {
   if (entry.type !== "user") return false;
   const content = contextRecord(entry.message)?.["content"];
@@ -103,7 +76,6 @@ function contextEntryAsks(entry: SessionTranscriptEntry): boolean {
   );
 }
 
-/** The context an assistant entry was billed as sending, where it carries usage. */
 export function contextEntryTokens(
   entry: SessionTranscriptEntry,
 ): number | undefined {
@@ -117,13 +89,11 @@ export function contextEntryTokens(
   );
 }
 
-/** A transcript's turns, and the compactions that fell in them. */
 export interface ContextTranscriptTurns {
   readonly turns: readonly ContextTranscriptTurn[];
   readonly compactions: readonly ContextCompactionMark[];
 }
 
-/** A cut that fell in turn `turn`, as the mark after the turn before it. */
 function contextCutMark(
   turn: number,
   before: number,
@@ -132,15 +102,6 @@ function contextCutMark(
   return { ordinal: turn - 1, before, after };
 }
 
-/**
- * A transcript cut into turns at each prompt someone sent, with each cut that
- * names its sizes placed in the turn of the entries following it, and none
- * older than the first entry held.
- *
- * The chain carries no boundary entry, so a cut is placed by its time, at the
- * first entry at or after it; that entry is the summary the compaction wrote,
- * which nobody sent, so a user entry there opens no turn.
- */
 export function contextTranscriptTurns(
   entries: readonly SessionTranscriptEntry[],
   cuts: readonly SessionTranscriptCut[],
@@ -179,17 +140,12 @@ export function contextTranscriptTurns(
   return { turns, compactions };
 }
 
-/** What one session's panel is drawn from. */
 export interface ContextSessionRead {
   readonly context: SessionContextResponse | undefined;
   readonly entries: readonly SessionTranscriptEntry[];
   readonly cuts: readonly SessionTranscriptCut[];
 }
 
-/** Each cut the transcript named with its sizes, in the first held turn whose
- * readings were taken at or after it, and so after every reading of the held
- * turn before. A cut no earlier held turn bounds may be older than every held
- * turn, so it is placed in the first only where that is the session's first. */
 function contextCutsByReadings(
   cuts: readonly SessionTranscriptCut[],
   turns: readonly SessionContextTurn[],
@@ -206,7 +162,6 @@ function contextCutsByReadings(
   });
 }
 
-/** The compactions a session's readings recorded themselves. */
 function contextCutsReadings(
   turns: readonly SessionContextTurn[],
 ): readonly ContextCompactionMark[] {
@@ -225,7 +180,6 @@ function contextCutsReadings(
   );
 }
 
-/** What a session's panel draws of its window and its growth. */
 export interface ContextSessionView {
   readonly window: ContextWindowView;
   readonly growth: ContextGrowthView;
@@ -297,8 +251,6 @@ function contextSessionTranscribed(
   };
 }
 
-/** A session's window and growth: from its readings where its turns carried
- * any, and otherwise from the usage its transcript's entries were billed. */
 export function contextSessionOf(read: ContextSessionRead): ContextSessionView {
   const turns = read.context?.turns ?? [];
   return turns.some((turn) => contextTurnWindow(turn) !== undefined)
@@ -306,9 +258,6 @@ export function contextSessionOf(read: ContextSessionRead): ContextSessionView {
     : contextSessionTranscribed(read);
 }
 
-/** What a session's Inputs list: the block a thread's first message was seeded
- * with, the text appended to the runtime's prompt, and the window, each where
- * there is one. */
 export interface ContextSessionInputs {
   readonly seed: string | undefined;
   readonly prompt: string | undefined;
@@ -327,14 +276,11 @@ export function contextSessionInputsOf(
   };
 }
 
-/** What names how far a session has got: its newest turn and where it stands. */
 export interface SessionContextMark {
   readonly newest: number;
   readonly mark: string;
 }
 
-/** What names how far a session has got, from the turns its own read listed:
- * its newest turn, and the state that turn is in. */
 export function contextSessionMarkOf(
   turns: readonly { readonly ordinal: number; readonly state: string }[],
 ): SessionContextMark {
@@ -353,8 +299,6 @@ export function contextSessionMarkOf(
       };
 }
 
-/** The block a thread's first message was seeded with, where its tail still
- * lists that turn and the message carried one. */
 export function contextThreadSeedOf(
   turns: readonly {
     readonly ordinal: number;

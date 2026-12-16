@@ -1,11 +1,3 @@
-/**
- * Each tenant's display name, as the access plane reads and changes it on the
- * tenant's own row.
- *
- * A RENAME IS ONE UPSERT, so a tenant with no row yet is given one carrying the
- * name, and two renames racing are separated by the row: the later commit's
- * name is the one kept, and neither can move any other column.
- */
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 

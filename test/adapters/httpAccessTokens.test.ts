@@ -1,9 +1,3 @@
-/**
- * A project's access tokens as their routes answer them: what each outcome of
- * the service is sent as, which caller, partition and token each route hands
- * it, and that a mint is read only from a versioned body.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -51,7 +45,6 @@ const mintBody: AccessTokenMintRequest = {
   lifetimeDays: 30,
 };
 
-/** A service answering each door as the case sets it, keeping what each was handed. */
 function tokens(answers: {
   readonly minted?: AccessTokenMinted;
   readonly deleted?: AccessTokenDeleted;
@@ -79,7 +72,6 @@ function tokens(answers: {
   };
 }
 
-/** One mint by the caller, of `payload` sent as the API's media type. */
 async function minting(
   service: AccessTokenService,
   payload: unknown = mintBody,

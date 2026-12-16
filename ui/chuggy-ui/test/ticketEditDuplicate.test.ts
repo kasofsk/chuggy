@@ -1,10 +1,3 @@
-/**
- * What a duplicate's form is seeded with: the edit's own reading of the
- * original's draft, on the configuration the edit's matching finds, less a
- * repository no live binding offers and a dependency on a revoked ticket —
- * and the line naming what was not carried.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -30,7 +23,6 @@ import { ticketInstants } from "./ticketInstants.ts";
 import { copyTextEn } from "../app/copy/catalog.ts";
 import type { Copy } from "../app/core/copy.ts";
 
-/** A line in the words the screen draws it, or none. */
 function said(copy: Copy | undefined): string | undefined {
   return copy === undefined ? undefined : copyTextEn(copy);
 }
@@ -49,7 +41,6 @@ const brief = {
   finalization: { kind: "PullRequest" as const, target: "refs/heads/main" },
 };
 
-/** A revoked ticket's draft, authored under an older commit's development. */
 const original: DraftResponse = {
   ...creationDraft,
   state: "Released",

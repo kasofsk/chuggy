@@ -1,10 +1,3 @@
-/**
- * What the ticket list draws of the rows it read: each row's standing and the
- * order a sort puts them in; what each state's count holds and what pressing
- * one filters to; and what a sort and a search are asked of the read
- * as, and of the page's address.
- */
-
 import {
   defaultParseSearch,
   defaultStringifySearch,
@@ -260,7 +253,6 @@ test("clearing the Filter control writes every state and no member, and keeps th
   });
 });
 
-/** The address a link already carries reads as the same view it did. */
 test("an address naming every narrowing reads back the view it names, and each written view reads back as itself", () => {
   const address = defaultParseSearch(
     "?q=billing&sort=Oldest&filter=Blocked&creator=s-ada&owner=s-bob",

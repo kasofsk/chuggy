@@ -1,11 +1,3 @@
-/**
- * One refusal of every code a settled operation can carry, over the tickets a
- * suite names, shared by the suites that read them as lines.
- *
- * The record is keyed by code and checked against the whole roster, so a code
- * the wire gains is a compile error here before it is a line nobody has read.
- */
-
 import type { OperationRefusalCode } from "../../../src/contract/rosters.ts";
 import type { OperationRefusal } from "../app/core/codeSentences.ts";
 
@@ -16,7 +8,6 @@ export type OperationRefusalSamples = {
   >;
 };
 
-/** A refusal over `ticket`, any dependencies being `dependencies`. */
 export function operationRefusalSamples(
   ticket: number,
   dependencies: number[],

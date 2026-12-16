@@ -1,10 +1,3 @@
-/**
- * The harness held to what it claims: served under the image's own headers,
- * and each helper failing on a page carrying the defect it names and passing
- * on one without it. The pages are written for the run, so no sheet of the
- * tree states the raw values they need.
- */
-
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,7 +36,6 @@ function page(body: string): string {
   return `<!doctype html><html><head><link rel="stylesheet" href="/page.css"></head><body>${body}</body></html>`;
 }
 
-/** A page axe finds nothing on but what its body carries. */
 function auditedPage(body: string): string {
   return `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>Audited</title><link rel="stylesheet" href="/page.css"></head><body><main><h1>Audited</h1>${body}</main></body></html>`;
 }
@@ -195,7 +187,6 @@ test("a custom property set on the root re-themes what the sweep reads", async (
   renderedNoViolations(rendered);
 });
 
-/** `route` opened at the desk and audited as every console route is. */
 async function harnessAudited(
   browser: Parameters<typeof renderedOpen>[0],
   route: string,

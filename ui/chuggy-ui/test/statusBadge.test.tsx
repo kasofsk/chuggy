@@ -1,12 +1,3 @@
-/**
- * The status badge over its whole roster: every tone draws its word and a mark
- * of its own shape, the compact form keeps the word for assistive technology,
- * and every tone's word clears the contrast rule on the badge's ground in both
- * schemes. The ground is opaque, so the surface under a badge never reaches its
- * word; what does meet that surface is the badge's hairline, held to the mark
- * minimum on each one.
- */
-
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
@@ -36,7 +27,6 @@ afterEach(cleanup);
 
 const statusBadgeSurfaces = ["surface-0", "surface-1", "surface-2"] as const;
 
-/** The token a badge of one tone declares for one of its own properties. */
 function statusBadgeToken(
   sheet: string,
   tone: Tone,
@@ -55,8 +45,6 @@ function statusBadgeToken(
   return token;
 }
 
-/** Every tone whose word or edge a badge sheet draws below the contrast it
- * needs, named with its scheme and what it was drawn on. */
 function statusBadgeContrastFailures(sheet: string): readonly string[] {
   const declared = tokenContrastDeclarations(tokenSheet);
   const shape = { size: "regular", compact: false };

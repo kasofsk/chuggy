@@ -1,8 +1,3 @@
-/**
- * The conversation model, with no renderer: what a content block is read as,
- * and how the blocks and the mailbox become exchanges.
- */
-
 import { describe, expect, test } from "vitest";
 
 import {
@@ -52,7 +47,6 @@ import type {
 import { copyOrDataText } from "../app/core/copy.ts";
 import { conversationStoreItems } from "./conversationFixture.ts";
 
-/** Each marker a cut carries, as the sentence the base language says it in. */
 function cappedSaid(
   markers: readonly ConversationMarker[] | undefined,
 ): readonly string[] {
@@ -89,8 +83,6 @@ function turnOf(turn: Partial<ConversationTurn>): ConversationTurn {
   };
 }
 
-/** The exchanges a page draws of these items under these turns, each with the
- * turn it was paired with, given what the page knows of the record. */
 function pairedUnder(
   items: readonly ConversationItem[],
   turns: readonly ConversationTurn[],
@@ -101,8 +93,6 @@ function pairedUnder(
   );
 }
 
-/** A page that held these exchanges while `newest` was the newest turn its
- * mailbox listed. */
 function heldBefore(
   newest: number,
   ...exchanges: readonly string[]
@@ -772,8 +762,6 @@ describe("the mailbox overlay, on the same thing asked a third time", () => {
 
 const hello = [askOf("u2", "hello"), answerOf("a2", "Hi, I am here.")];
 
-/** A turn its session reported failed, in the failure it named or, with
- * `Unnamed`, in none. */
 function refusedAt(
   ordinal: number,
   failure: "AgentFailed" | "StoreRefused" | "Unnamed" = "AgentFailed",
@@ -1362,8 +1350,6 @@ describe("the mailbox overlay, on a turn withdrawn before a runner had it", () =
   });
 });
 
-/** An entry of a model message, which is what tells a stored block's message
- * from another's. */
 function storedOf(id: string, message: string, text: string): ConversationItem {
   return {
     item: "Entry",
@@ -1598,8 +1584,6 @@ describe("the mailbox overlay, on a whole record the page is behind on", () => {
   });
 });
 
-/** Each exchange drawn, by the entry that opened it and the turn it is drawn
- * under. */
 function pairs(
   exchanges: readonly ConversationExchange[],
 ): readonly (readonly [string, string | undefined])[] {
@@ -1887,14 +1871,12 @@ describe("the work summary", () => {
   });
 });
 
-/** Every text a reader is shown of an exchange, in the order it is drawn. */
 function textsDrawn(exchange: ConversationExchange): readonly string[] {
   return conversationExchangeParts(exchange).flatMap((part) =>
     part.part === "Text" ? [part.text] : [],
   );
 }
 
-/** The kinds of an exchange's parts, in the order they are drawn. */
 function kindsDrawn(exchange: ConversationExchange): readonly string[] {
   return conversationExchangeParts(exchange).map((part) => part.part);
 }
@@ -2102,15 +2084,12 @@ describe("the argument summary", () => {
   });
 });
 
-/** A first turn as the interpreter composes one: the seeding block's sections
- * in order, then the boundary, then what the member typed. */
 const seeded = [
   `${threadNorthStarHeading}\n\nShip the console.`,
   `${threadDraftsHeading}\n\n- 7 — the rail`,
   threadStandingSection(threadStandingRulesDefault),
 ].join("\n\n");
 
-/** One first turn's whole input, which is what the mailbox hands the console. */
 const firstTurn = (said: string) =>
   `${seeded}\n\n${threadTurnBoundaryHeading}\n\n${said}`;
 
@@ -2248,8 +2227,6 @@ describe("the page a turn was sent from", () => {
 });
 
 describe("a block whose standing rules the project wrote", () => {
-  /** Nothing inside the block is a text the console may split on; the boundary
-   * is, and it is the same boundary whatever the rules say. */
   test("is split off the member's words on the boundary all the same", () => {
     const own = [
       `${threadNorthStarHeading}\n\nShip the console.`,
@@ -2268,12 +2245,6 @@ describe("a block whose standing rules the project wrote", () => {
   });
 });
 
-/**
- * One first turn as the interpreter recorded them before the boundary heading
- * existed. The rules are written out rather than imported because these turns
- * are frozen text, and a fixture composed from the constant a project may now
- * reword would agree with a reader that had drifted with it.
- */
 const recorded = `${threadNorthStarHeading}
 
 Ship the console.
@@ -2295,8 +2266,6 @@ describe("a block recorded before the boundary heading was written", () => {
   });
 });
 
-/** Only a queued turn waits on a runner: one a runner claimed is running on
- * it, and a settled one waits on nothing. */
 describe("an exchange and the turn that speaks for it", () => {
   test("an exchange names the turn its ask was paired with, and an appended one its own", () => {
     const exchanges = conversationExchanges(
@@ -2419,8 +2388,6 @@ test("a surface whose runner cannot take a turn reads its queued turns as waitin
   ]);
 });
 
-/** A turn's failure is the mailbox's code, so each is drawn in a label of its
- * own rather than as the code. */
 test("every failure the mailbox carries is drawn in a label of its own", () => {
   const labels = sessionTurnFailures.map((failure) =>
     copyTextEn(conversationFailureLabel(failure)),

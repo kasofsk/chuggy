@@ -1,12 +1,3 @@
-/**
- * The one thing on a conversation that moves while a turn is out, and what
- * that turn is doing, which says where on its exchange the thing is drawn.
- *
- * Each case is a moment a thread can be in, and what is held to is that the
- * answer names one place or none: never the engine and an exchange together,
- * and never nothing while a turn is out and has not been heard to end.
- */
-
 import { expect, test } from "vitest";
 
 import {

@@ -1,15 +1,3 @@
-/**
- * Installing one of this deployment's apps, drawn as the address it is
- * installed from. Nothing is drawn until the deployment has answered, where it
- * holds no key for the app named, or where it answers no client to authorize:
- * the setup landing claims an install only through that authorization, so
- * without one the person would install the app and land on Not configured.
- *
- * The state is minted once per drawn link and written to the transaction store
- * as the link is followed, so what comes back to the setup landing carries a
- * state only this tab can match.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -33,7 +21,6 @@ export function InstallLink(props: {
   readonly tenant: string;
   readonly returnPath: string;
   readonly app: ForgeAppName;
-  /** What the link says in place of the app's install label. */
   readonly label?: Copy;
   readonly variant?: ButtonVariant;
 }): ReactNode {

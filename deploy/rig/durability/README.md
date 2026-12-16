@@ -30,8 +30,8 @@ would be picking where a database lives while it does not exist anywhere else.
 `destroy` refuses to run unless `verify` has left a receipt in that directory
 naming the digest of the dump that is actually there.
 
-`rehearse.test.sh` is the suite, and its own header names what it covers and no
-more. It runs against a stub `kubectl`, and the cases whose subject is a refusal
+`rehearse.test.sh` is the suite, and its cases' names say what it covers and
+no more. It runs against a stub `kubectl`, and the cases whose subject is a refusal
 that comes first require that nothing reached it.
 
 ```sh

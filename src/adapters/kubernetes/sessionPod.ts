@@ -1,35 +1,3 @@
-/**
- * The pod one placed session attempt becomes: the site data a deployment
- * supplies, the image and grant its site-level policy resolved, and the request
- * the cluster API is asked for.
- *
- * A SESSION CARRIES NO REQUIREMENT AND NO BRIEFING. It has no ticket, no
- * pinned configuration and no briefing, so nothing here reads a policy, a
- * revision or a catalog: the image, the profile and the grant arrive on the
- * placement, resolved once for the site, and the briefing machinery is never
- * entered. What is left is the fenced identity, what the session may do, where
- * its mailbox is, and which repository it reads.
- *
- * THE TWO ENDPOINTS ARE SITE DATA, NOT PLACEMENT DATA. The worker plane URL,
- * this installation's own API origin and the capability file are on the
- * launch configuration exactly as they are for a worker; a
- * placement carrying them would be a placement carrying a cluster fact the port
- * is not supposed to know. The repository is the other way round: it is the
- * project's binding rather than the site's, so it arrives on the placement and
- * is absent for a project that binds none.
- *
- * THE POD IS NAMED FOR ITS ATTEMPT ALONE, by the same digest a worker pod is
- * named by and for the same reason: a repeated placement of one attempt names
- * the object the first created, which is what makes placing idempotent. The
- * generation is not in the name — an attempt identity is already unique to one
- * attempt — and travels as an annotation, because an annotation value is
- * neither bounded nor constrained in its alphabet where a label value is both.
- *
- * NO DATABASE. A slice-1 session runs no gates, so no PostgreSQL is placed
- * beside it; a session that later needs one gets it the way a worker does — a
- * sidecar its site names — rather than by this module inventing an address.
- */
-
 import { join } from "node:path";
 
 import {
@@ -71,11 +39,6 @@ import {
   type KubernetesSecret,
 } from "./kubernetesSite.ts";
 
-/**
- * The bounds a deployment that names none of them gets. They are carried in the
- * task document rather than read from the image, so what a pod ran under is what
- * this deployment named.
- */
 export const kubernetesSessionBoundsDefaults: SessionSiteBounds = {
   mailboxPollMs: 1_000,
   idleMs: 300_000,
@@ -85,16 +48,8 @@ export const kubernetesSessionBoundsDefaults: SessionSiteBounds = {
   budgetUsd: 5,
 };
 
-/**
- * The least a dollar cap may be, which is the smallest amount the currency is
- * denominated in. A cap below what a site can name in its own money is a cap
- * nobody can act on: whether it binds is a fact about the model of the day
- * rather than about the deployment, and a site that meant to spend nothing
- * closes the session instead of budgeting it to a rounding error.
- */
 export const kubernetesSessionBudgetUsdMin = 0.01;
 
-/** A dollar cap: a fraction the image can spend, and never one below the currency's own unit. */
 function kubernetesSessionBudget(value: number, what: string): number {
   kubernetesPositiveNumber(value, what);
   if (value < kubernetesSessionBudgetUsdMin)
@@ -104,16 +59,6 @@ function kubernetesSessionBudget(value: number, what: string): number {
   return value;
 }
 
-/**
- * How each bound is refused: milliseconds and counts are whole numbers, and a
- * dollar cap is not, because the image spends a fraction of one and a bound the
- * pod honours while the launcher refuses it is a bound with two readings.
- *
- * The record is keyed by the bounds themselves rather than listed beside them,
- * so a bound added to the schema has no check here and does not compile —
- * where a list of names only ever proves that what it holds are keys, never
- * that the keys are all held.
- */
 const kubernetesSessionBoundChecks: {
   readonly [Bound in keyof SessionSiteBounds]: (
     value: number,
@@ -128,12 +73,10 @@ const kubernetesSessionBoundChecks: {
   budgetUsd: kubernetesSessionBudget,
 };
 
-/** Every bound, read off the checks so the two can never name different sets. */
 const kubernetesSessionBoundNames = Object.keys(
   kubernetesSessionBoundChecks,
 ) as readonly (keyof SessionSiteBounds)[];
 
-/** Everything a deployment supplies the session-launch adapter beyond the shared site. */
 export interface KubernetesSessionLaunchConfig extends KubernetesPodSite {
   readonly podNamePrefix: string;
   readonly podLabels: Readonly<Record<string, string>>;
@@ -142,31 +85,14 @@ export interface KubernetesSessionLaunchConfig extends KubernetesPodSite {
   readonly activeDeadlineSecs: number;
   readonly environment: Readonly<Record<string, string>>;
   readonly bounds: SessionSiteBounds;
-  /** Which model every session of this site speaks to, which is a site choice and not a session's. */
   readonly model: string;
-  /**
-   * Where this installation's own API answers, as an origin and never a path:
-   * the versioned base path is the client's to build. A site that names a path
-   * here sends every call the pod makes to somewhere that does not exist.
-   */
   readonly apiUrl: string;
 }
 
-/** The one container name a placed session carries, so a reader of the cluster needs no lookup. */
 export const kubernetesSessionContainerName = "session";
 
-/**
- * The directory under the workspace the agent runtime's subprocess mirrors its
- * local copy to. The store is the durable one, but the runtime cannot be told to
- * skip the local write, so it is given somewhere writable on the pod's own
- * ephemeral disk.
- */
 const kubernetesSessionConfigDirectory = ".claude";
 
-/**
- * The names this adapter writes itself, and the work document the image would
- * refuse beside its own, which a site's own environment may not take.
- */
 export const kubernetesSessionReservedVariables = [
   sessionTaskVariable,
   workerTaskVariable,
@@ -177,11 +103,9 @@ export const kubernetesSessionReservedVariables = [
   workerClaudeCredentialVariable,
 ] as const;
 
-/** The volume a session's bearer is projected from, and the one it works in. */
 const kubernetesSessionCapabilityVolume = "session-capability";
 const kubernetesSessionWorkspaceVolume = "session-workspace";
 
-/** Refuses a deployment whose supplied cluster data cannot address a cluster. */
 export function checkedKubernetesSessionLaunchConfig(
   config: KubernetesSessionLaunchConfig,
 ): KubernetesSessionLaunchConfig {
@@ -215,7 +139,6 @@ export function checkedKubernetesSessionLaunchConfig(
   return config;
 }
 
-/** The object name one session attempt's pod has, derivable from what a cancellation carries. */
 export function kubernetesSessionPodName(
   config: KubernetesSessionLaunchConfig,
   partition: Partition,
@@ -224,7 +147,6 @@ export function kubernetesSessionPodName(
   return `${config.podNamePrefix}-${kubernetesAttemptDigest(partition, attempt)}`;
 }
 
-/** The Secret a session's bearer is projected from, named for the pod that owns it. */
 export const kubernetesSessionSecretName = kubernetesSessionPodName;
 
 export function kubernetesSessionSecret(
@@ -263,7 +185,6 @@ export function kubernetesSessionSecret(
   };
 }
 
-/** The site's bounds, with the placement's slot's own in place of any it names. */
 function kubernetesSessionBounds(
   config: KubernetesSessionLaunchConfig,
   placement: SessionPlacement,
@@ -272,7 +193,6 @@ function kubernetesSessionBounds(
   return slot === undefined ? config.bounds : { ...config.bounds, ...slot };
 }
 
-/** Everything the placement supplied, as the one document a session is handed: the task a fetch answers, and the site data around it. */
 export function kubernetesSessionTask(
   config: KubernetesSessionLaunchConfig,
   placement: SessionPlacement,
@@ -293,7 +213,6 @@ export function kubernetesSessionTask(
   };
 }
 
-/** The fenced identity, as the annotations a placed session pod carries. */
 function kubernetesSessionAnnotations(
   config: KubernetesSessionLaunchConfig,
   placement: SessionPlacement,
@@ -319,7 +238,6 @@ function kubernetesSessionAnnotations(
   };
 }
 
-/** The kind the placement's slot names, as the setting the image reads it in, or nothing where it names none. */
 function kubernetesSessionClaudeCredential(
   config: KubernetesSessionLaunchConfig,
   placement: SessionPlacement,
@@ -336,11 +254,6 @@ function kubernetesSessionClaudeCredential(
       ];
 }
 
-/**
- * The grant's credentials a session on the placement's slot mounts: every one
- * but a Claude credential of another slot, which a session holding
- * `RunCommands` could otherwise read whatever its slot.
- */
 function kubernetesSessionAuthority(
   config: KubernetesSessionLaunchConfig,
   placement: SessionPlacement,
@@ -355,7 +268,6 @@ function kubernetesSessionAuthority(
   };
 }
 
-/** The one session container, separated from its pod so both documents stay reviewable. */
 function kubernetesSessionContainer(
   config: KubernetesSessionLaunchConfig,
   placement: SessionPlacement,
@@ -405,13 +317,6 @@ function kubernetesSessionContainer(
   };
 }
 
-/**
- * The one bounded pod a placed session attempt becomes, or the inability that
- * stops it. A grant naming a credential this site does not mount, and a
- * credential slot the grant does not name, are both that inability: the pod
- * would start, find no file where it was told to look, and fail every turn it
- * was ever given.
- */
 export function kubernetesSessionPodRequest(
   config: KubernetesSessionLaunchConfig,
   placement: SessionPlacement,

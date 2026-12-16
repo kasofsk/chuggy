@@ -1,32 +1,3 @@
-// The graph half of house rule 2, and the layering boundary each source
-// directory has as it arrives.
-//
-// WHY REACHABILITY AND NOT IMPORTS. A per-file import check passes on a path
-// helper inside the domain that imports a filesystem module, because that
-// helper is not a decider; the decider that calls it is clean by the same
-// check, and the invariant is broken anyway. `reachable` rules ask whether a
-// path exists through the module graph, which is the shape house rule 2 is
-// actually stated in — transitively, by any path.
-//
-// EVERY RULE HERE JUDGES A DIRECTORY THAT EXISTS, and that is a rule about
-// this file rather than an accident of what has been built. A forbidden rule
-// naming a directory the tree has not got is inert — it can never fire, so it
-// has never been shown to fire — and it also makes this file claim a path the
-// tree does not have, which `check-paths.sh` rejects and offers no way to
-// suppress. So each layer's boundary lands in the commit that lands the layer,
-// which is what "the graph rule lands in the same commit as the folder split"
-// means read one folder at a time. Every directory the tree has now has its
-// rule here, so this file is the whole boundary and there is no second place
-// holding rows. A layer argued for before it exists owes its rule name to the
-// design doc arguing it, and collects the rule here in the commit that builds
-// the directory.
-//
-// Every rule below is proved to bite against a fixture tree carrying its
-// violation, in `.chug/tasks/check-boundaries.test.sh`. An unverified control
-// is worse than none, and a boundary rule that has never rejected anything is
-// exactly that.
-
-/** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
     {
@@ -543,11 +514,6 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    // A console's build output is not this tree's source: it is generated,
-    // it is not in git, and a bundle is one module reaching everything by
-    // construction. Every other gate is scoped by `git ls-files`; this one
-    // walks directories, so the one kind of directory that is output rather
-    // than input is named here.
     exclude: { path: "^ui/[^/]+/dist/" },
     tsConfig: { fileName: "tsconfig.json" },
     tsPreCompilationDeps: true,

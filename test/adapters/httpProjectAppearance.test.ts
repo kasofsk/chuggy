@@ -1,10 +1,3 @@
-/**
- * A project's appearance as its routes answer it, over the service the API
- * composes: the project's default read by a reader and written whole or
- * cleared by an administrator alone, the caller's own override, the resolved
- * read, and every body refused that carries a field its schema does not name.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

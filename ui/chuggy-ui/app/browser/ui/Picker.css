@@ -1,5 +1,3 @@
-/* Picker: the roster indicator beside each choice, over Menu's panel and item. */
-
 @layer ui {
   .picker-gutter {
     display: inline-flex;

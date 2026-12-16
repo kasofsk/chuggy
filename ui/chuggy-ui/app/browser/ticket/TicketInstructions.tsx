@@ -1,13 +1,3 @@
-/**
- * What the ticket asks for: the brief's intent as markdown, folded to its
- * first lines with a fade and opened by a toggle under it that is drawn only
- * where the text runs longer; under that the brief's images. Whatever the
- * caller hands as its aside sits at the right of the heading.
- *
- * Opening and closing slide the height unless the reader asks for reduced
- * motion, which the stylesheet turns into a zero duration.
- */
-
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -20,8 +10,6 @@ import { useCopyText } from "../../copy/CopyProvider.tsx";
 
 import "./ticket.css";
 
-/** Whether the text runs past the folded height: its content is taller than
- * the box that shows it. */
 export function instructionsOverflow(
   scrollHeight: number,
   clientHeight: number,
@@ -29,13 +17,11 @@ export function instructionsOverflow(
   return scrollHeight > clientHeight + 1;
 }
 
-/** What a folded body is measured by: whether it overflows. */
 export type InstructionsMeasure = (element: HTMLElement) => boolean;
 
 const measured: InstructionsMeasure = (element) =>
   instructionsOverflow(element.scrollHeight, element.clientHeight);
 
-/** Slides the body between the height it had and the one it now has. */
 function slide(element: HTMLElement, from: number, to: number): () => void {
   element.style.transition = "none";
   element.style.maxHeight = `${String(from)}px`;
@@ -62,7 +48,6 @@ function slide(element: HTMLElement, from: number, to: number): () => void {
   };
 }
 
-/** Slides the body from the height it had when the toggle was pressed. */
 function useSlid(
   bodyRef: RefObject<HTMLDivElement | null>,
   fromRef: RefObject<number | undefined>,
@@ -81,8 +66,6 @@ function useSlid(
   }, [bodyRef, fromRef, open]);
 }
 
-/** The intent folded to its first lines, and the toggle under it where it
- * runs longer. The body is named `bodyId`, which the toggle controls. */
 export function IntentFolded(props: {
   readonly text: string;
   readonly bodyId: string;
@@ -141,7 +124,6 @@ export function IntentFolded(props: {
   );
 }
 
-/** The title row and the intent folded under it. */
 function InstructionsIntent(props: {
   readonly text: string | undefined;
   readonly measure: InstructionsMeasure;
@@ -173,9 +155,7 @@ function InstructionsIntent(props: {
 export function TicketInstructions(props: {
   readonly partition: PartitionIdentity;
   readonly brief: TicketResponse["brief"];
-  /** How the folded text is told to overflow; the layout's own unless a test supplies one. */
   readonly measure?: InstructionsMeasure;
-  /** What sits at the right of the heading. */
   readonly aside?: ReactNode;
 }): ReactNode {
   const intent = props.brief?.intent;

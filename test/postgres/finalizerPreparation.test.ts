@@ -1,24 +1,3 @@
-/**
- * Preparation end to end: the real durable authority against a real PostgreSQL,
- * the real git adapter against a real bare repository, and the real project-owned
- * artifact store on a real filesystem.
- *
- * NOTHING IS SUBSTITUTED HERE AT ALL. Every other finalizer suite fakes the
- * remote, because a refused update and an ambiguous one are answers a real
- * remote will not produce on demand — but a clean automatic merge, a genuine
- * conflict and a target that moved are exactly what a real repository does
- * produce, and a fake asserting them would be asserting itself.
- *
- * THE RACE IS STAGED AND NOT HOPED FOR. A preparation observes the target,
- * builds over it and re-reads before integrating, so a case that wants the
- * conflict pushes to the remote in the window between those two reads rather
- * than trusting timing to find it.
- *
- * EVERY CASE QUIESCES THE DATABASE IT SHARES. The cases of this suite run
- * against one database and a pass draws work installation-wide, so a case that
- * left a live request would be advanced by the next case's pass.
- */
-
 import assert from "node:assert/strict";
 
 import {
@@ -114,7 +93,6 @@ after(async () => {
   await rig.close();
 });
 
-/** One attempt row as a case reads it back. */
 interface AttemptState {
   readonly attempt: string;
   readonly target_ref: string;
@@ -127,7 +105,6 @@ interface AttemptState {
   readonly attempt_digest: string;
 }
 
-/** Every attempt this project's request has, oldest first. */
 async function attemptsOf(
   project: FinalizerProject,
 ): Promise<readonly AttemptState[]> {
@@ -140,7 +117,6 @@ async function attemptsOf(
   )) as readonly unknown[] as readonly AttemptState[];
 }
 
-/** One attempt offered straight to the durable authority, under a claim a case holds. */
 function attemptRecordOf(
   claim: FinalizationClaim,
   project: FinalizerProject,
@@ -171,7 +147,6 @@ function attemptRecordOf(
   };
 }
 
-/** The references the bundle one attempt pinned carries, in the order it named them. */
 async function bundleOf(
   project: FinalizerProject,
 ): Promise<readonly { reference_kind: string; reference_id: string }[]> {
@@ -233,7 +208,6 @@ test("a push with nothing in its way is prepared, promoted and concluded in one 
   );
 });
 
-/** The branch the brief-bearing case names, which is no remote's default. */
 const briefBranch = "refs/heads/chuggy/footer-2026";
 
 test("a ticket whose brief names a branch is prepared and promoted there and never on the default", async () => {
@@ -287,7 +261,6 @@ test("a ticket whose brief names a branch is prepared and promoted there and nev
   );
 });
 
-/** The branch the landing case promotes onto, which is neither the work's nor the default. */
 const landingBranch = "refs/heads/chuggy/footer-landing";
 
 test("a ticket landing elsewhere carries what accumulated on the branch it worked on", async () => {
@@ -349,7 +322,6 @@ test("a ticket landing elsewhere carries what accumulated on the branch it worke
   );
 });
 
-/** One stored change proposal as a case reads it back. */
 interface ProposalState {
   readonly head_ref: string;
   readonly head_commit: string;
@@ -373,7 +345,6 @@ interface ProposalState {
   readonly merge_readings: string;
 }
 
-/** The change proposal this project's request left, and nothing where it left none. */
 async function proposalOf(
   project: FinalizerProject,
 ): Promise<ProposalState | undefined> {
@@ -395,11 +366,6 @@ async function proposalOf(
   return rows[0];
 }
 
-/**
- * The forge this case's repository is bound to. Which binding a repository
- * selects is decided by its host and proved where that selection is composed,
- * so a fixture whose remote is a filesystem path binds one outright.
- */
 function proposalForges(port: ChangeProposalPort): ChangeProposalForges {
   const binding = {
     forge: asForgeBindingId("forge-rig"),
@@ -408,7 +374,6 @@ function proposalForges(port: ChangeProposalPort): ChangeProposalForges {
   return { selector: { select: () => port }, bindingOf: () => binding };
 }
 
-/** The evidence a fixture forge answers with, which is the request's own fields. */
 function proposalEvidence(request: ChangeProposalRequest) {
   return {
     identity: {
@@ -428,18 +393,14 @@ function proposalEvidence(request: ChangeProposalRequest) {
   };
 }
 
-/** What one fixture forge was asked for, answering with the request's own fields. */
 interface ProposalPort extends ChangeProposalPort {
   readonly creates: ChangeProposalRequest[];
   readonly reads: ChangeProposalRequest[];
   read: "Absent" | "Found";
-  /** What a create answers, a forge that would not take one having said nothing about a proposal. */
   created: "Created" | "Unavailable";
-  /** Whether a create raises, which is how a case proves none was attempted. */
   createRefused: boolean;
 }
 
-/** A forge that opens the proposal it is asked for, or refuses to be asked at all. */
 function proposalPort(): ProposalPort {
   const own: ProposalPort = {
     creates: [],
@@ -490,7 +451,6 @@ function proposalPort(): ProposalPort {
   return own;
 }
 
-/** A finalizing ticket whose brief works on one branch and proposes into another. */
 async function proposingSubject(label: string): Promise<{
   project: FinalizerProject;
   remote: FinalizerRemote;
@@ -587,7 +547,6 @@ test("a ticket that finishes by proposing lands on its branch and opens one into
   assert.equal(forge.creates.length, 1, "no second create was authorized");
 });
 
-/** The permit this project's one promotion was granted under. */
 async function permitOf(project: FinalizerProject): Promise<string> {
   const rows = (await rig.as(
     `SELECT permit FROM commit_permit WHERE tenant=$1 AND project=$2`,
@@ -676,7 +635,6 @@ test("a row a crash left before any result is read back, and no second proposal 
   assert.equal(forge.creates.length, 0);
 });
 
-/** How many creates one deployment declines before the forge takes one, past every ceiling. */
 const proposalDeclinesBeforeCreate = 4;
 
 test("a create the forge would not take spends none of the creates this request is allowed", async () => {
@@ -743,7 +701,6 @@ test("a create the forge would not take spends none of the creates this request 
   assert.equal(concluded.conclusions, 1);
 });
 
-/** One project whose candidate is promoted, which is what a proposal is opened over. */
 async function proposalPromotedSubject(
   label: string,
 ): Promise<FinalizerProject> {
@@ -754,7 +711,6 @@ async function proposalPromotedSubject(
   return project;
 }
 
-/** One project whose promoted attempt a change proposal row may be written against. */
 async function proposalRowSubject(label: string): Promise<FinalizerProject> {
   const project = await proposalPromotedSubject(label);
   const permit = await permitOf(project);
@@ -780,7 +736,6 @@ async function proposalRowSubject(label: string): Promise<FinalizerProject> {
   return project;
 }
 
-/** The key every statement below addresses that one row by. */
 function proposalRowKey(project: FinalizerProject): readonly string[] {
   return [project.partition.tenant, project.partition.project, project.request];
 }
@@ -814,11 +769,6 @@ test("what a change proposal asked the forge for is written once and erased by n
   );
 });
 
-/**
- * A document standing where a stored result's evidence goes. What the relation
- * requires of it is that it is there, the fields being the pure layer's to
- * compare, so a case proving the pairing names no more than that.
- */
 const proposalEvidenceStored = `'{"status":"Open"}'::jsonb`;
 
 test("a change proposal is created once and read back as often as a reading is taken", async () => {
@@ -855,7 +805,6 @@ test("a change proposal is created once and read back as often as a reading is t
   );
 });
 
-/** Every result whose kind names a proposal, which is every result a row holds evidence for. */
 const proposalResultsNamingOne = [
   "creation='Created'",
   "creation='AlreadyExists'",
@@ -891,7 +840,6 @@ test("a result naming a proposal is refused where the row carries no evidence of
   );
 });
 
-/** The evidence a case offers the store, whose title a caller may have put anything in. */
 function proposalEvidenceTitled(
   project: FinalizerProject,
   title: string,
@@ -1044,7 +992,6 @@ test("a stored marker past what a proposal carries raises on the read rather tha
   );
 });
 
-/** The request a case offers the store, over the branches this fixture's proposals stand between. */
 function proposalRequestOf(project: FinalizerProject): ChangeProposalRequest {
   const identity = asChangeProposalRequestIdentity(finalizerDigest());
   return changeProposalRequest({
@@ -1064,7 +1011,6 @@ function proposalRequestOf(project: FinalizerProject): ChangeProposalRequest {
   });
 }
 
-/** Advances the claim on this project's request, which is what a takeover leaves behind. */
 async function proposalClaimRetired(project: FinalizerProject): Promise<void> {
   await rig.as(
     `UPDATE finalization_request SET claim_generation = claim_generation + 1
@@ -1132,11 +1078,6 @@ test("no answer about a create is recorded by a holder a takeover has retired", 
   );
 });
 
-/**
- * A claimed request whose proposal is opened and answered, which is the row a
- * merge is asked over: the store's own methods are what put it there, so what
- * a case drives is the adapter and not an insert shaped like one.
- */
 async function proposalMergeStoreSubject(label: string): Promise<{
   project: FinalizerProject;
   claim: FinalizationClaim;
@@ -1146,19 +1087,12 @@ async function proposalMergeStoreSubject(label: string): Promise<{
   return { project, claim };
 }
 
-/** The evidence a merge reading stores, which is this request's own proposal read back. */
 function proposalStoredEvidence(
   project: FinalizerProject,
 ): ChangeProposalEvidence {
   return proposalEvidenceTitled(project, "ticket 1: propose it");
 }
 
-/**
- * Every write about merging that one row admits only while a merge is in
- * flight, offered one at a time because each is guarded on the state the last
- * one left, and the reading one waiting on the forge admits too unless `waits`
- * says the row is one.
- */
 async function proposalMergeWritesRefused(
   store: FinalizerProposalStore,
   claim: FinalizationClaim,
@@ -1199,7 +1133,6 @@ async function proposalMergeWritesRefused(
   );
 }
 
-/** The merge half of the row with its age set aside, and the age, which the database's clock moves. */
 async function proposalMergingAged(
   store: FinalizerProposalStore,
   claim: FinalizationClaim,
@@ -1214,7 +1147,6 @@ async function proposalMergingAged(
   return { merging: { ...rest, heardAgeSecs: 0 }, heardAgeSecs };
 }
 
-/** Moves when the forge was last heard about the project's merge back by `secs`, as a wait that has stood that long. */
 async function proposalMergeHeardBefore(
   project: FinalizerProject,
   secs: number,
@@ -1227,11 +1159,6 @@ async function proposalMergeHeardBefore(
   );
 }
 
-/**
- * One claimed request whose proposal is answered and whose merge is not yet
- * asked, reached through the store's own methods so what a case drives is the
- * adapter rather than an insert shaped like one.
- */
 async function proposalMergeProved(label: string): Promise<{
   project: FinalizerProject;
   claim: FinalizationClaim;
@@ -1349,7 +1276,6 @@ test("a merge the forge would not take is released unspent, and its reading goes
   );
 });
 
-/** Every arm a merge settles a row with, each of which a row must read back as its own. */
 const proposalMergeAnswers: readonly ChangeProposalMergeAnswer[] = [
   { merged: "Merged", mergeCommit: asGitObjectId(finalizerCommit()) },
   { merged: "HeadMoved" },
@@ -1499,7 +1425,6 @@ test("a refusal a standing read finds a merge queue behind is released unspent, 
   });
 });
 
-/** A proved proposal whose merge was refused, released unspent by a standing read that found its base requiring a queue. */
 async function proposalMergeQueueStood(label: string) {
   const proved = await proposalMergeProved(label);
   const { claim, store, evidence } = proved;
@@ -1704,7 +1629,6 @@ test("a merge answered as a moved head is read again, merged nothing again, and 
   );
 });
 
-/** Every column one settled merge carries, and the rewrite of it the trigger refuses. */
 const proposalMergeRewritesRefused: readonly (readonly [
   ChangeProposalMergeAnswer,
   string,
@@ -1896,7 +1820,6 @@ test("a released attempt takes its reading with it and leaves the readings it sp
   );
 });
 
-/** The columns one attempted row names, every one of them bounded. */
 interface ProposalOfferedRow {
   readonly proposal_request: string;
   readonly head_ref: string;
@@ -1907,7 +1830,6 @@ interface ProposalOfferedRow {
   readonly body: string;
 }
 
-/** One such row, sound until a case replaces one of its columns. */
 function proposalBoundedRow(): ProposalOfferedRow {
   return {
     proposal_request: finalizerDigest(),
@@ -1920,7 +1842,6 @@ function proposalBoundedRow(): ProposalOfferedRow {
   };
 }
 
-/** Every value one of this relation's bounds refuses, named by the bound that refuses it. */
 const proposalBoundsRefused: readonly [Partial<ProposalOfferedRow>, string][] =
   [
     [{ proposal_request: "not a digest" }, "identity_is_a_digest"],
@@ -1930,7 +1851,6 @@ const proposalBoundsRefused: readonly [Partial<ProposalOfferedRow>, string][] =
     [{ base_ref: "x".repeat(1_000) }, "text_is_bounded"],
   ];
 
-/** Offers the owner one whole row, whose evidence a case makes as large as it likes. */
 async function proposalRowOffered(
   project: FinalizerProject,
   overrides: Partial<ProposalOfferedRow>,
@@ -1977,7 +1897,6 @@ test("every bound this relation names refuses the value it is there to refuse", 
   );
 });
 
-/** Every counter a row keeps, each of which advances one step at a time and no further. */
 const proposalCountersAdvanced = [
   "attempts",
   "refusals",
@@ -1985,7 +1904,6 @@ const proposalCountersAdvanced = [
   "reconciliations",
 ];
 
-/** The steps no counter takes: past the next value, and back towards the last one. */
 const proposalCounterStepsRefused = ["+ 2", "- 1"];
 
 test("a change proposal counts one act at a time and never more creates than it made", async () => {
@@ -2052,11 +1970,6 @@ test("a change proposal counts one act at a time and never more creates than it 
   );
 });
 
-/**
- * A row whose create is answered and whose merge is in flight, which is the
- * only state a merge answer is written from: the number the merge addressed
- * came out of that evidence, and the attempt was counted before the call.
- */
 async function proposalMergeSubject(label: string): Promise<FinalizerProject> {
   const project = await proposalRowSubject(label);
   await rig.as(
@@ -2073,7 +1986,6 @@ async function proposalMergeSubject(label: string): Promise<FinalizerProject> {
   return project;
 }
 
-/** What one merge answer this relation refuses looks like, with why it is unreadable. */
 const proposalMergesRefused: readonly (readonly [string, string])[] = [
   ["merge='Landed'", "an arm no merge answers with"],
   ["merge='Merged'", "a landing naming no commit"],
@@ -2124,7 +2036,6 @@ test("what a merge answered carries exactly what its arm has, in both directions
   );
 });
 
-/** What one stored merge reading this relation refuses looks like, with why. */
 const proposalMergeReadingsRefused: readonly (readonly [string, string])[] = [
   [
     `merge_reading_evidence=${proposalEvidenceStored}`,
@@ -2192,7 +2103,6 @@ test("a merge is asked only of a proposal this row has evidence of", async () =>
   );
 });
 
-/** Every merge counter a row keeps, each advancing one step at a time and no further. */
 const proposalMergeCountersAdvanced = [
   "merge_attempts",
   "merge_refusals",
@@ -2261,7 +2171,6 @@ test("a merge counts one act at a time and never more merges than it made", asyn
   );
 });
 
-/** Every merge counter a row is born at, and the value none of them is born at. */
 const proposalMergeCountersBorn = [
   "merge_refusals",
   "merge_declines",
@@ -2320,7 +2229,6 @@ test("a change proposal is never born answered, whatever a role writes into it",
   );
 });
 
-/** The branch the uncreated-branch cases name, which no fixture remote holds. */
 const unheldBranch = "refs/heads/chuggy/unheld";
 
 test("a brief branch the remote does not hold is prepared over the default and created by the promotion", async () => {
@@ -2363,14 +2271,6 @@ test("a brief branch the remote does not hold is prepared over the default and c
   );
 });
 
-/**
- * The one path where the base is fetched rather than already held: a worker
- * that pushed a branch declares a source, so the preparation fetches that
- * attempt's ref and nothing else — and a default branch that moved after the
- * worker started is a commit the integration must go and get. Under a brief
- * branch nobody holds, the ref that commit is asked for by is the only thing
- * standing between the ticket and a hold it repeats every pass.
- */
 test("a source handoff for an unheld brief branch fetches the base the default moved to", async () => {
   const { project, remote, work } = await finalizerSubject(
     rig,
@@ -2605,7 +2505,6 @@ test("an artifact whose bytes are not what the manifest declared cannot become a
   assert.equal(written?.conflict_manifest, null);
 });
 
-/** A stored catalog whose finalizer, the one its ticket selects, names an approval policy. */
 const approvalNamingCatalog = canonicalConfigurationOf({
   version: 2,
   image: "worker:v2",
@@ -2615,7 +2514,6 @@ const approvalNamingCatalog = canonicalConfigurationOf({
   defaults: { work: "tests", evaluation: "checks", finalization: "gated" },
 });
 
-/** The most passes a direct landing takes, past which the case has stalled. */
 const landingPassesMax = 6;
 
 test("a stored revision whose selected finalizer names an approval still reads, and its ticket lands without asking anyone", async () => {
@@ -2707,7 +2605,6 @@ test("an attempt a retired holder offers is refused, and its bundle is refused w
   assert.deepEqual(bundles, [{ bundle: first.bundle.bundle }]);
 });
 
-/** One failed attempt offered straight to the durable authority, carrying the failure a case names. */
 function attemptFailedRecordOf(
   claim: FinalizationClaim,
   project: FinalizerProject,
@@ -2726,7 +2623,6 @@ function attemptFailedRecordOf(
   return { ...unprepared, outcome: "Failed", ...failure };
 }
 
-/** A proposal's base as a failure the forge reported reads it, and the commit a queue built. */
 const queueProposalBase = {
   ref: asGitRefName("refs/heads/trunk"),
   commit: asGitObjectId(finalizerCommit()),
@@ -2845,7 +2741,6 @@ test("a queue's failed checks are recorded with the names its read kept, cut or 
 
 const queueNamesNamed = { names: ["check"], truncated: false };
 
-/** A failure naming failed checks the attempt's CHECK refuses, by the label it is recorded under. */
 const queueNamesRefused = [
   [
     "queuenamesrefused-conflict",
@@ -2920,10 +2815,6 @@ test("failed checks are refused on any failure but a queue's, and refused unboun
   assert.deepEqual(await attemptsOf(project), []);
 });
 
-/**
- * Stands a request of the claim's ticket in the work cycle after the claim's,
- * fulfilled so it is no live one beside it, and answers its claim.
- */
 async function queueRecheckCycleClaim(
   claim: FinalizationClaim,
   label: string,
@@ -3235,10 +3126,6 @@ test("the work draw orders a ticket's spawns by the task number and not by its t
   );
 });
 
-/**
- * One claimed request whose merge waits on a reading that found the proposal
- * behind its base, on the repository `repository` names.
- */
 async function proposalBehind(
   label: string,
   repository?: string,
@@ -3513,12 +3400,6 @@ test("a head is adopted only where the kept reading found it, and a moved head's
   );
 });
 
-/**
- * An earlier request of this project's ticket, settled, whose proposal row a
- * create answered with `evidence`. It is copied from the request that stands,
- * a step earlier in the journal's order, because bringing a ticket round again
- * by decisions is another suite's work.
- */
 async function proposalOfEarlierRequest(
   project: FinalizerProject,
   evidence: ChangeProposalEvidence,

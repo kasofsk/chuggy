@@ -1,17 +1,3 @@
-/**
- * What a case about work routed to pools needs of a real PostgreSQL: an
- * execution so routed, the scheduler that would launch it, and what the
- * scheduler made of it.
- *
- * THE AUTHORITY IS A PARAMETER because two suites ask it: one holds grants in
- * memory beside the database, and the other asks the Keto a deployment runs.
- *
- * AN EXECUTION IS ROUTED BY ITS REGISTRATION, written under the scheduler's
- * own role. A pool is offered the attempt through every port the in-cluster
- * arm asks but placement, and placement refuses, so a pass that placed one
- * fails the case that ran it.
- */
-
 import assert from "node:assert/strict";
 
 import { postgresWorkerPoolRoster } from "../../src/adapters/postgres/workerPool.ts";
@@ -32,10 +18,8 @@ import {
 } from "./schedulerHarness.ts";
 import { schedulerRootService } from "./schedulerRootPorts.ts";
 
-/** The routes a routed execution registers with. */
 export const poolRoutes: ExecutionRoutes = { Work: "Pool", Evaluation: "Pool" };
 
-/** A scheduler over the real store and registry, asking `access` of each pool, whose placement refuses. */
 export function poolRoutedService(
   rig: SchedulerRig,
   access: ProjectAccess,
@@ -80,19 +64,16 @@ export function poolRoutedService(
   };
 }
 
-/** One execution routed to pools, and the project it belongs to. */
 export interface PoolRouted {
   readonly project: SchedulerProject;
   readonly execution: ExecutionId;
 }
 
-/** The key of a routed execution's row, in the order every statement here binds it. */
 export function poolRoutedKey(routed: PoolRouted): readonly string[] {
   const { tenant, project } = routed.project.partition;
   return [tenant, project, routed.execution];
 }
 
-/** The one execution of a fresh project, registered on the pool route and admitted under the platform default. */
 export async function poolRoutedExecution(
   rig: SchedulerRig,
   label: string,
@@ -110,7 +91,6 @@ export async function poolRoutedExecution(
   return { project, execution: admitted.execution };
 }
 
-/** What the scheduler has made of one execution so far, read as the owner. */
 export async function poolRoutedStanding(
   rig: SchedulerRig,
   routed: PoolRouted,
@@ -135,7 +115,6 @@ export async function poolRoutedStanding(
   return { execution, attempts };
 }
 
-/** The standing of an execution the scheduler has not settled and has spent nothing on. */
 export const poolRoutedUnsettled = {
   outcome: null,
   blocked_reason: null,

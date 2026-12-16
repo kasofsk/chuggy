@@ -1,15 +1,3 @@
-/**
- * The chrome a region of the page sits in: a title, the line under it saying
- * what the region holds, a meta slot on the right, a body, and a foot the
- * region's own actions sit in.
- *
- * Total over `panelVariants` × static or collapsible. The chrome only — a
- * panel holding a read's state is the `DataPanel` composition — so this mounts
- * with no clock and no providers. The collapsible form is Radix `Collapsible`
- * with the heading wrapping the trigger, which is where the keyboard and the
- * screen reader come from.
- */
-
 import { Collapsible } from "radix-ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -57,8 +45,6 @@ function PanelMeta(props: { readonly meta: ReactNode }): ReactNode {
   return <span className="panel-meta">{props.meta}</span>;
 }
 
-/** The one line under the title saying what the region holds, for a region
- * whose title is not enough on its own. */
 function PanelAbout(props: {
   readonly about: string | undefined;
   readonly id?: string;
@@ -76,8 +62,6 @@ function PanelFoot(props: { readonly foot: ReactNode }): ReactNode {
   return <footer className="panel-foot">{props.foot}</footer>;
 }
 
-/** Whether a collapsible panel is open: where it opens first, unless its
- * caller holds that and hears each change of it. */
 interface PanelOpen {
   readonly open: boolean;
   readonly onOpenChange?: (open: boolean) => void;

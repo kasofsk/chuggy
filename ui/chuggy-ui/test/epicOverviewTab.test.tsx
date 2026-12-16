@@ -1,8 +1,3 @@
-/**
- * The epic page's Overview: the description as a document, and beside it
- * what is running, what is next, the graph in small and the details.
- */
-
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -37,8 +32,6 @@ function part(name: string): HTMLElement {
   return drawn;
 }
 
-/** Each ticket a list draws: its number and title, where it links, and what
- * it comes after. */
 function listed(name: string): readonly (readonly [string, string, string])[] {
   return [...part(name).querySelectorAll("li")].map((item) => [
     item.querySelector("a")?.textContent ?? "",

@@ -1,14 +1,3 @@
-/// Refinement tests for the journaled actor. These tests deliberately drive
-/// TicketCommand values through the same pure deciders as the live actor,
-/// and replay the events they journal through evolve, including the sparse
-/// native ticket id and materialized ticket policy TicketCreated carries.
-
-/// THE RELEASED RECORD these suites drive with, at the scale the refinement
-/// instance is bound to: one stage listing one evaluator, and a distinct
-/// small positive reference per slot so a reader can see which one travelled.
-/// Stated here rather than drawn from domain.qnt's release action, because
-/// these suites drive the journal directly and the domain instance they
-/// check is the refinement module's own.
 module chuggy_refinement_fixture {
   import task_contract.* from "../../node_modules/@kasofsk/chug-ticket-domain/model/task-contract/task"
   import evaluation_protocol.* from "../../node_modules/@kasofsk/chug-ticket-domain/model/ticket-domain/evaluation/evaluation"
@@ -25,17 +14,10 @@ module chuggy_refinement_fixture {
     workConfiguration: defOf(2), evaluationPlan: { stages: planFlat },
     finalizationConfiguration: 2 }
 
-  /// One member of each of domain.qnt's two source draw sets. Which one an
-  /// environment observes is no suite's subject; that they come from
-  /// disjoint sets is what makes a dispatch's source tell itself from an
-  /// acceptance's in a journal.
   pure val aDispatchSource: int = 9
   pure val anAcceptedSource: int = 11
   pure val aFinalizationEvidence: int = 15
 
-  /// WHAT THE SUITES READ OFF A TICKET'S STATE, by name: the state's own
-  /// constructor, the wall a parked ticket names ("" unparked), and the
-  /// instance it holds open (read only where it holds one).
   pure def stateName(jb: Ticket): str = match jb.state {
     | Pending => "Pending"
     | Work(_) => "Work"
@@ -68,15 +50,10 @@ module chuggy_refinement_unit_test {
   import chuggy_ticket.* from "../ticket"
   import chuggy_refinement.* from "../refinement"
   import chuggy_refinement_fixture.*
-  /// The refinement's own instance, for the ledger fold it does not
-  /// re-expose.
   import chuggy_domain(
     N_TICKETS = 2, N_TASKS = 1, MAX_STAGES = 1
   ) as D from "../domain"
 
-  /// Decide at a graph, under the rework edge a passing report never asks.
-  /// Every command decided here is one the graph accepts; a refused one
-  /// would come back as a placeholder no journal check accepts.
   pure def acceptedAt(c: TicketGraph, command: TicketCommand): SuccessfulTicketDecision =
     match decideAt(c, command, ReworkEvaluationFailure) {
       | TicketDecided(d) => d
@@ -94,7 +71,6 @@ module chuggy_refinement_unit_test {
   pure val e2: Entry = { seq: 2, event: d2.event }
   pure val goodJ: List[Entry] = [e1, e2]
 
-  /// A completion at the obligation the graph says the ticket owes the task.
   pure def workDone(c: TicketGraph, ticket: int,
       task: TaskIdentity): TicketCommand =
     ReportTaskTerminal(WorkResultReport({ ticket: ticket,
@@ -124,23 +100,14 @@ module chuggy_refinement_unit_test {
     replayGraph([e1]) == g1
   })
 
-  /// THE JOURNAL IS REFUSED WHERE A ROW COULD NOT HAVE BEEN DECIDED: a seq
-  /// out of the dense order; an event whose ticket does not stand (a
-  /// release of one that exists, or anything about one that does not); and
-  /// an event that no longer moves the state it lands on — a replayed row,
-  /// or one a later row has made stale. Nothing here restates evolve's
-  /// guards: "moved" is the whole check, and eventsNeverIdentity is what
-  /// keeps it from refusing a decided row.
   pure val accepted2 = acceptedAt(g2, workDone(g2, 2, workTaskIdentity(2, 1)))
   pure val e3: Entry = { seq: 3, event: accepted2.event }
   run journalRefusesWhatCouldNotHaveBeenDecidedTest = assert(and {
     not(journalLegalOn([{ ...e1, seq: 2 }])),
     not(journalLegalOn([e1, { ...e2, seq: 3 }])),
     not(journalLegalOn([e1, { ...e2, seq: 1 }])),
-    // a ticket that does not stand
     not(journalLegalOn([{ ...e2, seq: 1 }])),
     not(journalLegalOn([e1, { ...e1, seq: 2 }])),
-    // an event that does not move its prefix
     not(journalLegalOn([e1, e2, { ...e2, seq: 3 }])),
     journalLegalOn([e1, e2, e3]),
     not(journalLegalOn([e1, e2, e3, { ...e3, seq: 4 }])),
@@ -149,8 +116,6 @@ module chuggy_refinement_unit_test {
         evidence: 1 }) }]))
   })
 
-  /// A COMMAND ABOUT A TICKET THAT DOES NOT EXIST is refused, whichever
-  /// command it is.
   run commandsForAbsentTicketsAreRefusedTest = assert(and {
     answerAt(genesis, dispatch10) == "TicketNotFound",
     answerAt(genesis, workDone(g2, 2, workTaskIdentity(2, 1))) == "TicketNotFound",
@@ -162,15 +127,6 @@ module chuggy_refinement_unit_test {
     answerAt(genesis, ResumeTicket(2)) == "TicketNotFound"
   })
 
-  /// A REPORT IS ACCEPTED ONLY FOR A TASK THE TICKET OWES, AT THE OBLIGATION
-  /// IT OWES IT, and each way to miss is one no fabric playing by the rules
-  /// produces. A reference at zero is not a report the actor takes at all
-  /// (commandTaken: the wire integers are positive, so zero is a hole where
-  /// a result should be), and neither is a failure with no evidence. A
-  /// verdict carried by a WORK task, which judges nothing, a failure naming
-  /// a task the ticket does not owe, and — the exact-obligation rule — a
-  /// result whose obligation is not the one this ticket owes for the task,
-  /// which is a result for a spawn it never made, are refused TaskNotCurrent.
   pure val owed2 = producedResult(g2.tickets.get(2), workTaskIdentity(2, 1))
   run reportAdmissibilityRequiredTest = assert(and {
     answerAt(g2, ReportTaskTerminal(WorkResultReport({ ticket: 2,
@@ -192,43 +148,37 @@ module chuggy_refinement_unit_test {
     answerAt(g2, wallDone(2, workTaskIdentity(2, 1))) == "TicketWorkExecutionUnavailable"
   })
 
-  /// THE RELEASE'S SHAPE RULE, CONJUNCT BY CONJUNCT. The released record is
-  /// authored input and commandTaken is the only place its shape is
-  /// weighed, so every conjunct of releasedTicketValid a payload can refute
-  /// is refuted here: one a case does not reach is one the actor would go on
-  /// taking if it were deleted. A dependency that does not exist is not a
-  /// shape: the record is taken and the release refused.
   run journalRefusesInvalidReleasePayloadTest =
-    val missingDep: TicketCommand =                     // no such ticket
+    val missingDep: TicketCommand =
       CreateTicket({ ...released(2), dependencies: Set(99) })
-    val badId: TicketCommand =                          // id at zero
+    val badId: TicketCommand =
       CreateTicket({ ...released(2), id: 0 })
-    val badDeps: TicketCommand =                        // dependency at zero
+    val badDeps: TicketCommand =
       CreateTicket({ ...released(2), dependencies: Set(0) })
-    val badPlan: TicketCommand =                        // empty plan
+    val badPlan: TicketCommand =
       CreateTicket({ ...released(2), evaluationPlan: { stages: [] } })
-    val badContent: TicketCommand =                     // content ref
+    val badContent: TicketCommand =
       CreateTicket({ ...released(2), content: 0 })
-    val badFinalization: TicketCommand =                // finalization ref
+    val badFinalization: TicketCommand =
       CreateTicket({ ...released(2), finalizationConfiguration: 0 })
-    val badWork: TicketCommand =                        // work definition ref
+    val badWork: TicketCommand =
       CreateTicket({ ...released(2),
         workConfiguration: { ...defOf(2), resultContract: 0 } })
-    val badEvaluatorTask: TicketCommand =               // evaluator's own ref
+    val badEvaluatorTask: TicketCommand =
       CreateTicket({ ...released(2), evaluationPlan: { stages:
         [{ key: 1,
            evaluators: [{ key: 1, task: { ...defOf(1), workload: 0 } }] }] } })
-    val badEvaluatorTwice: TicketCommand =              // repeated key
+    val badEvaluatorTwice: TicketCommand =
       CreateTicket({ ...released(2), evaluationPlan: { stages:
         [{ key: 1, evaluators: [{ key: 1, task: defOf(1) },
                                 { key: 1, task: defOf(1) }] }] } })
-    val badStageKey: TicketCommand =                    // key off its position
+    val badStageKey: TicketCommand =
       CreateTicket({ ...released(2), evaluationPlan: { stages:
         [{ key: 2, evaluators: [{ key: 1, task: defOf(1) }] }] } })
-    val badEvaluatorKey: TicketCommand =                // key past N_TASKS = 1
+    val badEvaluatorKey: TicketCommand =
       CreateTicket({ ...released(2), evaluationPlan: { stages:
         [{ key: 1, evaluators: [{ key: 2, task: defOf(1) }] }] } })
-    val badStageCount: TicketCommand =                  // past MAX_STAGES = 1
+    val badStageCount: TicketCommand =
       CreateTicket({ ...released(2), evaluationPlan: { stages:
         [{ key: 1, evaluators: [{ key: 1, task: defOf(1) }] },
          { key: 2, evaluators: [{ key: 1, task: defOf(1) }] }] } })
@@ -248,12 +198,6 @@ module chuggy_refinement_unit_test {
       answerAt(genesis, badStageCount) == ""
     })
 
-  /// A DISPATCH NAMES A SOURCE SOMETHING OBSERVED. The ticket is ready and
-  /// the payload is otherwise the one goodJ carries, so the refusal is the
-  /// source conjunct's alone. Nothing playing by the rules offers a zero —
-  /// the writer mints the command from its own observation — which makes
-  /// this the guard's proof rather than its behaviour, and the guard is what
-  /// stands between a client's dispatch and a source nobody read.
   run journalRefusesUnobservedDispatchSourceTest = assert(and {
     answerAt(g1, dispatch10) == "TicketDispatched",
     answerAt(g1, DispatchTicket({ ticket: 2, source: 0 })) == ""
@@ -265,18 +209,9 @@ module chuggy_refinement_unit_test {
     worldSpawnsOn(goodJ, Set(1, 2), [], 2) == 1,
     worldSpawnsOn(goodJ, Set(1, 2), [d2.event], 2) == 2,
     journalCompletionsOn(goodJ, 2) == 0,
-    // an acceptance owes evaluators, not a work cycle: it spends no work
     journalSpawnsOn([e1, e2, e3], 2) == 1
   })
 
-  /// THE EVENT CARRIES THE RESULT REFERENCE, AND REPLAY READS IT. Two
-  /// completions differing only in their reference are admitted alike —
-  /// the admission weighs the whole obligation and never the reference — and
-  /// replay to DIFFERENT states, because the reference the report carried is
-  /// what the judgement of that result is opened over, and so the ticket's
-  /// artifact. A machine deriving it from the work identity would replay
-  /// both to the same state, and the journal would then not be the
-  /// authority on what the cycle produced.
   run taskCompletionPinsItsResultReferenceTest =
     val realCommand = workDone(g2, 2, workTaskIdentity(2, 1))
     val otherRef = ReportTaskTerminal(WorkResultReport({ ticket: 2,
@@ -299,9 +234,6 @@ module chuggy_refinement_unit_test {
       stateName(real.tickets.get(2)) == "Evaluation"
     })
 
-  /// A REWORKED TICKET, journaled: accepted work whose one evaluator fails
-  /// under the rework edge, so the ticket is in Work on its second cycle and
-  /// the first cycle's task is settled.
   pure val g3 = evolveGraph(g2, accepted2.event)
   pure val reworked3 = acceptedAt(g3, ReportTaskTerminal(EvaluationResultReport({
     ticket: 2,
@@ -324,10 +256,6 @@ module chuggy_refinement_unit_test {
     g4.tickets.get(2).workCyclesStarted == 2
   })
 
-  /// A FORGED STALE WORK FAILURE IS REFUSED. evolve parks a ticket in Work
-  /// on any work failure without asking which task failed, so a row naming
-  /// the settled cycle's task moves the state like the current one's would;
-  /// only journalLegalOn's current-task check tells them apart.
   run forgedStaleProcessFailureRowTest = assert(and {
     evolveGraph(g4, processFailedRow(1).event) != g4,
     not(journalLegalOn(reworkJ.append(processFailedRow(1)))),
@@ -342,9 +270,6 @@ module chuggy_refinement_unit_test {
     journalLegalOn(reworkJ.append(unavailableRow(2)))
   })
 
-  /// A WORK FAILURE NAMING ANOTHER TICKET'S RUNNING TASK IS REFUSED, though
-  /// both tickets run the same cycle, so only the task's ticket tells the
-  /// forged row from an honest one.
   pure val d3b = acceptedAt(g2, CreateTicket(released(1)))
   pure val g3b = evolveGraph(g2, d3b.event)
   pure val d4b = acceptedAt(g3b, DispatchTicket({ ticket: 1, source: aDispatchSource }))
@@ -369,9 +294,6 @@ module chuggy_refinement_unit_test {
     journalLegalOn(bothJ.append(unavailableOfFirstNaming(1)))
   })
 
-  /// RECOVERY REBUILDS THE LEDGERS: replaying the journal is the ledger fold
-  /// taken one row at a time beside the graph, and the rebuilt ledger holds
-  /// the instance the rework closed.
   run replayRebuildsLedgersTest =
     val l1 = D::evolveLedgers(genesis, Map(), e1.event)
     val l2 = D::evolveLedgers(g1, l1, e2.event)
@@ -396,9 +318,6 @@ module chuggy_refinement_unit_test {
       l4.get(2).completions == 0
     })
 
-  /// THE LEDGER'S COMPLETIONS GHOST IS WHAT journalCompletionsMatchLedger
-  /// HOLDS THE JOURNAL TO: before the finalizer's success both sides are
-  /// zero, and after it the journal's one completion is the ledger's.
   pure val finalizationSucceeded2: TicketCommand =
     ReportFinalizationResult({ ticket: 2, workCycle: 1, generation: 1,
       result: FinalizationSucceeded(aFinalizationEvidence) })
@@ -437,14 +356,10 @@ module chuggy_refinement_witness_test {
   pure val dispatch2: TicketCommand =
     DispatchTicket({ ticket: 2, source: aDispatchSource })
 
-  /// The produced reports, at the obligation the actor's memory says the
-  /// ticket owes: a report carrying any other is one `decide` refuses.
   def workDone(ticket: int, task: TaskIdentity): TicketCommand =
     ReportTaskTerminal(WorkResultReport({ ticket: ticket,
       result: producedResult(memGraph.tickets.get(ticket), task),
       acceptedSourceRef: anAcceptedSource }))
-  /// Every judgement below walks a PASSING stage, where the disposition is
-  /// not consulted; it is named once here so the walks stay about recovery.
   def judged(ticket: int, task: TaskIdentity,
       v: EvaluationVerdict): TicketCommand =
     ReportTaskTerminal(EvaluationResultReport({ ticket: ticket,
@@ -463,7 +378,6 @@ module chuggy_refinement_witness_test {
   pure val succeeded: TicketCommand =
     finalizationOf(1, FinalizationSucceeded(aFinalizationEvidence))
 
-  /// The event a step journaled, by its constructor's name.
   val lastName: str = match obs {
     | Decided(d) => eventNameOf(d.event)
     | _ => ""
@@ -475,8 +389,6 @@ module chuggy_refinement_witness_test {
       .then(emitNext)
       .expect(and { allDomainInvariants, refinementInvariants })
 
-  /// A wall against WORK retires the cycle's task, survives recovery, and
-  /// resumes by spawning a fresh one under the ticket's pinned policy.
   run executionBlockedResumeRecoversTest =
     rinit
       .then(stepEmit(release(2), "TicketCreated"))
@@ -502,11 +414,6 @@ module chuggy_refinement_witness_test {
         allDomainInvariants, refinementInvariants
       })
 
-  /// A WALL AGAINST AN EVALUATOR SURVIVES RECOVERY AS A PARTLY-ANSWERED
-  /// STAGE, and its resume re-asks that evaluator at the next generation.
-  /// The instance is the only place that state lives, so a recovery that
-  /// replayed the events without rebuilding it would come back owing the
-  /// wrong task — or none.
   run evaluationBlockedResumeRecoversTest =
     rinit
       .then(stepEmit(release(2), "TicketCreated"))
@@ -538,9 +445,6 @@ module chuggy_refinement_witness_test {
         allDomainInvariants, refinementInvariants
       })
 
-  /// The finalization completion is one durable decision. A cursor reset
-  /// re-emits effects by journal identity and cannot duplicate the
-  /// completion.
   run finalizationCompletionCrashRecoveryTest =
     rinit
       .then(stepEmit(release(2), "TicketCreated"))
@@ -585,9 +489,6 @@ module chuggy_refinement_witness_test {
         allDomainInvariants, refinementInvariants
       })
 
-  /// A REFUSED COMMAND IS ANSWERED AND JOURNALS NOTHING: the step records
-  /// the refusal, the memory and the journal stand, and a recovery replays
-  /// to the same state because there was nothing of it to replay.
   run refusedCommandJournalsNothingTest =
     rinit
       .then(stepEmit(release(2), "TicketCreated"))
@@ -629,8 +530,6 @@ module chuggy_refinement_hazard_test {
     ReportTaskTerminal(WorkResultReport({ ticket: ticket,
       result: producedResult(memGraph.tickets.get(ticket), task),
       acceptedSourceRef: anAcceptedSource }))
-  /// The hazard walks reach a judgement on a PASSING stage once and on a
-  /// FAILING one once.
   def judged(ticket: int, task: TaskIdentity,
       v: EvaluationVerdict): TicketCommand =
     ReportTaskTerminal(EvaluationResultReport({ ticket: ticket,
@@ -642,9 +541,6 @@ module chuggy_refinement_hazard_test {
     workCycle: 1, generation: 1,
     result: FinalizationSucceeded(aFinalizationEvidence) })
 
-  /// Every step below is journaled under the rework edge: the failing walk
-  /// asks for it, which is the disposition that spawns — and a spawn is what
-  /// a double spend is made of.
   action step(command: TicketCommand): bool =
     journalStep(command, ReworkEvaluationFailure)
   action crash(command: TicketCommand): bool =
@@ -666,10 +562,6 @@ module chuggy_refinement_hazard_test {
         not(noDoubleSpentWork), refinementCore, allDomainInvariants
       })
 
-  /// Losing the finalization decision after its effect makes the recovered
-  /// actor complete again. The domain history remains legal while the world
-  /// observes two completions, pinning why completion must be
-  /// journal-before-effect.
   run finalizationEffectFirstDuplicatesIrreversibleCompletionTest =
     rinit
       .then(step(release10)).then(emitNext)
@@ -690,10 +582,6 @@ module chuggy_refinement_hazard_test {
         not(noDuplicateCycle), refinementCore, allDomainInvariants
       })
 
-  /// A FAILING JUDGEMENT IS THE SPAWNING DECISION: the completion that
-  /// concludes the stage is what re-enters Work, so the effect-first crash
-  /// that double-spends a rework happens on a completion. Losing it after the
-  /// effect leaves the world holding a work task the journal never bought.
   run reworkEffectFirstDoubleSpendTest =
     rinit
       .then(step(release10)).then(emitNext)

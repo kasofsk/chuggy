@@ -1,34 +1,3 @@
-/**
- * The Heaviest section of a run's Context view: the calls its context grew
- * into most, and the tools that filled it.
- *
- * THE LARGEST ARE RANKED FROM THE SERIES, which the tab reads whole. A call's
- * growth is how far the context grew into it from the call before it in its
- * own series: the run's own call before it, or the same subagent's, since each
- * subagent's context is its own. The first call of a series grew from nothing
- * ranked, and a growth across a compaction, or one that did not rise, is no
- * result's weight, so none of them is ranked.
- *
- * THE TRANSCRIPT IS WHAT THE PANE HOLDS, which for a long run is its latest
- * batches only, so nothing here reads it as the whole run. It names the tool
- * call whose result a ranked call was the first to read where it holds that
- * call, and a ranked call it does not is drawn with its growth alone. Where no
- * reading weighed the tools, By tool is estimated from it, counting only the
- * results whose tool call it holds, and the section says how many those are
- * and how many it left out.
- *
- * A RESULT IS WEIGHED IN BYTES OF TEXT, which is what the transcript holds. A
- * result that held no text, as an image does not, has no weight here rather
- * than none at all. A tool's share of the context is a reading's tokens where
- * a reading weighed the tool, and otherwise its results' bytes at four to a
- * token against the peak context, and the section says which under its table.
- *
- * A CALL IS FOUND BY ITS FIGURES. A recorded assistant line carries the usage
- * its call was billed with and the subagent call it was made under, and the
- * series folded in `contextRun.ts` is keyed by the same, so the two are joined
- * on them rather than on a count of lines the pane may not hold from the start.
- */
-
 import type { RunContextWindow } from "../../../../src/contract/responses.ts";
 import type { ContextCall } from "./contextRun.ts";
 import type { ContextCompactionMark, ContextSeries } from "./contextView.ts";
@@ -38,45 +7,31 @@ import { contextNumber, contextRecord } from "./contextRecord.ts";
 import { sharePartFigure } from "./figures.ts";
 import type { Figure } from "./figures.ts";
 
-/** Bytes a token is taken to be where nothing weighed it. */
 export const contextBytesPerToken = 4;
 
-/** How many of the largest growths the section lists. */
 export const contextResultsLargestMax = 5;
 
-/** The most characters of a call's input the list shows of it. */
 const contextResultInputCharsMax = 240;
 
-/** How far the context grew into one call from the call before it in its
- * series. */
 export interface ContextGrowth {
   readonly call: ContextCall;
   readonly before: ContextCall;
   readonly tokens: number;
 }
 
-/** One tool call the held lines asked, and its result where they hold it. */
 export interface ContextToolCall {
   readonly id: string;
   readonly tool: string;
-  /** What the call was asked, in the words a reader recognises it by. */
   readonly input: string;
-  /** The call it was asked in, where the series holds one billed as it was. */
   readonly call: number | undefined;
-  /** Its result where the held lines hold it, whose size is none where it
-   * held no text. */
   readonly result: { readonly bytes: number | undefined } | undefined;
 }
 
-/** What the held lines say of the tool calls asked in them. */
 export interface ContextToolCallsHeld {
   readonly asked: readonly ContextToolCall[];
-  /** The results held whose tool call is not, which nothing names the tool of. */
   readonly unasked: number;
 }
 
-/** One row of the largest: a call, how far the context grew into it, and the
- * tool call whose result it was the first to read, where the pane holds it. */
 export interface ContextLargestRow {
   readonly call: number;
   readonly series: ContextSeries;
@@ -84,50 +39,36 @@ export interface ContextLargestRow {
   readonly asked: ContextToolCall | undefined;
 }
 
-/** What a tool's row is filled to: its share of the context. */
 interface ContextToolShare {
   readonly tool: string;
   readonly share: Figure | undefined;
-  /** The same share as a fraction, which the row's meter is filled to. */
   readonly fraction: number | undefined;
 }
 
-/** A tool as a reading weighed it: its calls' and results' tokens. */
 export type ContextToolRead = ContextToolShare & { readonly tokens: number };
 
-/** A tool as the held results weigh it: how many, and their bytes. */
 export type ContextToolEstimated = ContextToolShare & {
   readonly results: number;
   readonly bytes: number | undefined;
 };
 
-/** By tool, from a reading where one weighed the tools, and otherwise
- * estimated from the results held, with what that estimate counted. */
 export type ContextByTool =
   | { readonly from: "Reading"; readonly tools: readonly ContextToolRead[] }
   | {
       readonly from: "Transcript";
       readonly tools: readonly ContextToolEstimated[];
-      /** The results the table counts: those held whose tool call is too. */
       readonly results: number;
       readonly unasked: number;
-      /** Whether any result counted held no text, and so has no size. */
       readonly unweighed: boolean;
-      /** Whether the held batches are the run's latest only. */
       readonly latestOnly: boolean;
     };
 
-/** What the Heaviest section draws. */
 export interface ContextHeaviest {
-  /** Every call the run made, which the largest are ranked from. */
   readonly calls: number;
   readonly byTool: ContextByTool;
   readonly largest: readonly ContextLargestRow[];
 }
 
-/** Every call's growth from the call before it in its own series, leaving out
- * the first of each series, a growth across a compaction of the run's own
- * context, and one that did not rise. */
 export function contextGrowthsOf(
   calls: readonly ContextCall[],
   compactions: readonly ContextCompactionMark[],
@@ -149,8 +90,6 @@ export function contextGrowthsOf(
   return growths;
 }
 
-/** The growths the section lists: the largest, the earlier call first where
- * two are equal. */
 export function contextGrowthLargest(
   growths: readonly ContextGrowth[],
 ): readonly ContextGrowth[] {
@@ -172,7 +111,6 @@ function contextBlocks(message: unknown): readonly Record<string, unknown>[] {
     : [];
 }
 
-/** What a call is joined to a line by: its three figures and its parent. */
 function contextCallKey(
   input: number,
   read: number,
@@ -182,8 +120,6 @@ function contextCallKey(
   return JSON.stringify([input, read, created, parent ?? null]);
 }
 
-/** Each call by the figures it was billed with, the first where two share
- * them. */
 function contextCallsKeyed(
   calls: readonly ContextCall[],
 ): ReadonlyMap<string, number> {
@@ -200,7 +136,6 @@ function contextCallsKeyed(
   return keyed;
 }
 
-/** The call an assistant line was billed as, by its figures and its parent. */
 function contextCallOfLine(
   event: Record<string, unknown>,
   keyed: ReadonlyMap<string, number>,
@@ -218,8 +153,6 @@ function contextCallOfLine(
   );
 }
 
-/** A call's input in the words a reader knows it by: the command, the path or
- * the pattern, and otherwise the first text it was handed. */
 export function contextInputSaid(input: unknown): string {
   const record = contextRecord(input);
   if (record === undefined) return "";
@@ -237,8 +170,6 @@ export function contextInputSaid(input: unknown): string {
 
 const contextEncoder = new TextEncoder();
 
-/** The size of a result's text, and none where its parts held no text, as an
- * image's do not. */
 function contextResultBytes(
   block: Record<string, unknown>,
 ): number | undefined {
@@ -254,7 +185,6 @@ function contextResultBytes(
     : contextEncoder.encode(texts.join("")).length;
 }
 
-/** The sum of the sizes that are known, and none where none is. */
 function contextBytesSummed(
   sizes: readonly (number | undefined)[],
 ): number | undefined {
@@ -264,8 +194,6 @@ function contextBytesSummed(
   );
 }
 
-/** The tool calls one assistant line asks, each with the call the line was
- * billed as; a block that names no tool asks none. */
 function contextToolCallsAsked(
   event: Record<string, unknown>,
   keyed: ReadonlyMap<string, number>,
@@ -290,9 +218,6 @@ function contextToolCallsAsked(
   });
 }
 
-/** Every tool call the held lines asked, in the order they asked them, each
- * with the call it was asked in and its result where those are held; and how
- * many results they hold whose tool call they do not. */
 export function contextToolCallsOf(
   lines: readonly unknown[],
   calls: readonly ContextCall[],
@@ -318,8 +243,6 @@ export function contextToolCallsOf(
   return { asked: [...asked.values()], unasked };
 }
 
-/** Of the tool calls asked in call `call`, the one whose result is heaviest,
- * and the first where none of their results is held or weighed. */
 function contextAskedIn(
   held: ContextToolCallsHeld,
   call: number,
@@ -335,9 +258,6 @@ function contextAskedIn(
   return heaviest;
 }
 
-/** The largest growths as the section lists them, each with the tool call
- * whose result its call was the first to read: one asked in the call before
- * it, where the pane holds that. */
 export function contextLargestOf(
   largest: readonly ContextGrowth[],
   held: ContextToolCallsHeld,
@@ -350,14 +270,10 @@ export function contextLargestOf(
   }));
 }
 
-/** Whether the held batches are the run's latest only, with batches before
- * them that the pane does not hold. */
 export function contextLinesLatestOnly(held: RunTranscriptHeld): boolean {
   return runTranscriptBatchesBefore(held) > 0;
 }
 
-/** Every line the held batches recorded, parsed, with any that is not JSON
- * left out. */
 export function contextLinesOf(held: RunTranscriptHeld): readonly unknown[] {
   return held.batches.flatMap((batch) =>
     batch.read === "Content"
@@ -372,7 +288,6 @@ export function contextLinesOf(held: RunTranscriptHeld): readonly unknown[] {
   );
 }
 
-/** A part's share of `whole`, where there is a whole to have a share of. */
 function contextToolShareOf(
   part: number | undefined,
   whole: number | undefined,
@@ -387,10 +302,6 @@ function contextToolShareOf(
   };
 }
 
-/** The held results whose tool call is held, summed by tool against the peak
- * context at four bytes a token, heaviest first, and after them the tools none
- * of whose results held text, which are not ranked by a weight they were
- * never given. */
 function contextToolsEstimated(
   held: ContextToolCallsHeld,
   peak: number | undefined,
@@ -436,8 +347,6 @@ function contextToolsEstimated(
   };
 }
 
-/** The tools a reading weighed, each its calls' and results' tokens, heaviest
- * first, against the context it held. */
 function contextToolsRead(
   window: RunContextWindow,
 ): readonly ContextToolRead[] {
@@ -453,8 +362,6 @@ function contextToolsRead(
     .sort((left, right) => right.tokens - left.tokens);
 }
 
-/** What the Heaviest section is drawn from: the run's whole series and its
- * compactions, the tool calls its pane holds, and the latest reading. */
 export interface ContextHeaviestRead {
   readonly calls: readonly ContextCall[];
   readonly compactions: readonly ContextCompactionMark[];
@@ -464,9 +371,6 @@ export interface ContextHeaviestRead {
   readonly peak: number | undefined;
 }
 
-/** What the Heaviest section draws: the largest growths of the whole series,
- * and a reading's tokens by tool where one weighed them, the held results'
- * bytes otherwise. */
 export function contextHeaviestOf(read: ContextHeaviestRead): ContextHeaviest {
   const weighed =
     read.window === undefined ? [] : contextToolsRead(read.window);

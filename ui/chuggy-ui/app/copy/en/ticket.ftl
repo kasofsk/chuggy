@@ -1,7 +1,3 @@
-## The ticket page and its sections.
-
-## Shared one-word statuses, reused wherever the same word is drawn.
-
 ticket-verdict-passed = Passed
 ticket-verdict-failed = Failed
 ticket-verdict-starting = Starting
@@ -29,8 +25,6 @@ ticket-waiting = Waiting
 ticket-ran-lower = ran
 ticket-waited-lower = waited
 
-## Shared field and column names.
-
 ticket-field-cost = Cost
 ticket-field-run-time = { -run(case: "upper") } time
 ticket-field-waited = Waited
@@ -39,8 +33,6 @@ ticket-field-model = Model
 ticket-field-turns = { -turn(case: "upper", form: "plural") }
 ticket-field-api-time = API time
 ticket-field-attempts = { -attempt(case: "upper", form: "plural") }
-
-## Counts a few sections share.
 
 ticket-run-count = { $count ->
     [one] { $count } { -run }
@@ -54,8 +46,6 @@ ticket-file-count = { $count ->
     [one] { $count } file
    *[other] { $count } files
 }
-
-## The ticket page's tabs and header: `TicketHeader.tsx`.
 
 ticket-tab-overview = Overview
 ticket-tab-runs = { -run(case: "upper", form: "plural") }
@@ -74,19 +64,12 @@ ticket-header-revoked = { $count ->
    *[other] { $count } { -revoke(form: "ed") } { -dependency(form: "plural") }
 }
 
-## A ticket's cycles and stages by number: `app/core/ticketLedger.ts`.
-
 ticket-cycle-number = { -cycle(case: "upper") } { $cycle }
 ticket-stage-number = { -stage(case: "upper") } { $stage }
-
-## The page itself: `app/browser/TicketPage.tsx`.
 
 ticket-page-untitled = { -ticket(case: "upper") }
 ticket-page-not-found = No such { -ticket }
 ticket-page-no-configuration = No { -configuration }
-
-## The header's actions and menu: `app/browser/TicketActions.tsx`,
-## `TicketHeaderMenu.tsx`; the revoke strings also in `Inbox.tsx`.
 
 ticket-dispatch-confirm-title = { -dispatch(case: "upper") } { -ticket } #{ $number }?
 ticket-cancel-refused = Cancel refused · { $reason }
@@ -101,9 +84,6 @@ ticket-revoke-warning = Ends this { -ticket } and blocks its { -dependent(form: 
 ticket-actions-request-failed = the request failed
 ticket-actions-attempt-cancelled = this attempt was cancelled
 
-## What a resume, a dispatch or any other action does:
-## `app/core/ticketActions.ts`.
-
 ticket-actions-sentence-dispatch = { -dispatch } this { -ticket } from the version the console observed
 ticket-actions-sentence-resume-default = continue this { -ticket } from where it was { -escalation }
 ticket-actions-sentence-resume-rework = { -rework } this { -ticket } with a fresh { -cycle }
@@ -112,13 +92,8 @@ ticket-actions-sentence-approve-evaluation = pass this { -evaluator } of this { 
 ticket-actions-sentence-reject = send this { -ticket }'s { -work-stage } back with your note
 ticket-actions-sentence-release = { -release } this { -draft } as a { -ticket }
 
-## A never-released draft, drawn in the ticket's place: `TicketDraft.tsx`.
-
 ticket-draft-not-released = Not { -release(form: "ed") }
 ticket-draft-untitled = { -draft(case: "upper") }
-
-## What the ticket's overrides card offers: `app/core/parkedOverrides.ts`,
-## `app/browser/ticket/ParkedOverrides.tsx`.
 
 ticket-overrides-not-saved = Not saved
 ticket-overrides-not-saved-because = Not saved · { $reason }
@@ -130,13 +105,9 @@ ticket-overrides-save = Save { -override(form: "plural") }
 ticket-overrides-discard = Discard
 ticket-overrides-title = { -override(case: "upper", form: "plural") }
 
-## What the ticket asks for: `TicketInstructions.tsx`.
-
 ticket-instructions-show-less = Show less
 ticket-instructions-show-all = Show all
 ticket-instructions-title = Instructions
-
-## The ticket's configuration and provenance: `app/browser/TicketProvenance.tsx`.
 
 ticket-provenance-brief-image-alt = { -brief(case: "upper") } image { $number }
 ticket-provenance-overridden = Overridden
@@ -145,8 +116,6 @@ ticket-provenance-policy = Policy
 ticket-provenance-digest = Digest
 ticket-provenance-canonical-json = Canonical JSON
 ticket-provenance-catalog-link = { -catalog(case: "upper") }
-
-## The Overview tab: `app/browser/ticket/TicketOverview.tsx`.
 
 ticket-overview-so-far = so far
 ticket-overview-properties = Properties
@@ -165,9 +134,6 @@ ticket-overview-unreleased-count = { $count ->
 }
 ticket-overview-open-draft = Open { -draft }
 ticket-overview-draft-badge = { -draft(case: "upper") }
-
-## Steps and the Now card: `TicketSteps.tsx`, `TicketNow.tsx`, `TicketSlot.tsx`,
-## `TicketRunTime.tsx`.
 
 ticket-steps-in-order = in order
 ticket-steps-none-run-yet = None run yet
@@ -194,9 +160,6 @@ ticket-situation-where = { $outcome } in { -cycle } { $cycle }
 ticket-situation-step-runners = { -runner(case: "upper", form: "plural") }
 ticket-situation-step-repositories = { -repository(case: "upper", form: "plural") }
 
-## An evaluation approval, asked on the card and answered there:
-## `TicketApprovals.tsx`, `app/core/evaluationApprovals.ts`.
-
 ticket-awaiting-aria-label = Awaiting { -approval }
 ticket-approval-question = { $step } · { -cycle(case: "upper") } { $cycle }
 ticket-approval-approvers-developer = Any { -role-developer } of this { -project }
@@ -218,13 +181,8 @@ ticket-approval-rejected-by = Rejected by
 ticket-approval-waiting = Waiting on a person
 ticket-approval-withdrawn = Withdrawn without an answer
 
-## `TicketStateChip.tsx`: a dependency chip and the dispatch button it sits in.
-
 ticket-dispatch-aria-label = { -dispatch(case: "upper") } { -ticket } #{ $number }
 ticket-dispatch-offline = Offline: { -dispatch } waits until this tab reconnects
-
-## A ticket's place in its finalization queue: `LandingQueueChip.tsx`,
-## `app/core/landingQueues.ts`.
 
 ticket-queue-place = { $position }/{ $total }
 ticket-queue-holding = { -finalization(case: "upper", form: "s") } next: #{ $holder } holds { $reference }, { $position } of { $total } in its queue
@@ -234,9 +192,6 @@ ticket-queue-holding-cut = { -finalization(case: "upper", form: "s") } next: #{ 
 ticket-queue-waiting-cut = Waiting { $position } of at least { $total } to { -finalization(form: "base") }: #{ $holder } holds { $reference }
 ticket-queue-reference-target = { $target } in { $repository }
 ticket-queue-reference-default = { $repository }'s default branch
-
-## The Runs tab, its rail and one run's own page: `TicketRuns.tsx`,
-## `TicketRunPage.tsx`.
 
 ticket-nothing-has-run = Nothing has run
 ticket-run-nav-label = { -run(case: "upper") }
@@ -270,9 +225,6 @@ ticket-runs-blocked-at = Blocked at { $step }
 ticket-runs-stacked-over = Stacked over
 ticket-runs-stack-built-on = Built on
 ticket-runs-unstacked = None · { $reason }
-
-## The ticket's finalization, under the Runs tab: `TicketLandingPage.tsx`,
-## `TicketLandings.tsx`.
 
 ticket-finalization-heading = { -finalization(case: "upper") }
 ticket-finalization-none = No { -finalization }
@@ -326,8 +278,6 @@ ticket-finalization-summary-escalated = { -finalization(case: "upper") } { -esca
 ticket-finalization-summary-proposed = { -finalization(case: "upper") } proposed
 ticket-finalization-summary-invalidated = { -finalization(case: "upper") } invalidated
 
-## The Usage tab: `TicketUsage.tsx`.
-
 ticket-usage-basis-list = list price
 ticket-usage-models-note = { $count ->
     [one] one model
@@ -350,9 +300,6 @@ ticket-usage-steps-over = Steps over the first { $run }
 ticket-usage-delivery-title = { -delivery(case: "upper") }
 ticket-usage-no-figures = No { -run } figures yet
 
-## A run's transcript: `app/browser/RunTranscript.tsx`,
-## `app/core/runTranscript.ts`.
-
 ticket-transcript-show-every-turn = Show every { -turn }
 ticket-transcript-empty = no { -transcript } has been recorded yet
 ticket-transcript-subject = { -transcript(case: "upper") }
@@ -364,16 +311,11 @@ ticket-transcript-gap-missing = batch { $batch }: bytes unavailable
 ticket-transcript-gap-corrupt = batch { $batch }: bytes corrupt
 ticket-transcript-earlier-not-held = Earlier { -conversation } not held
 
-## The result a run's result opens, and its artifacts: `TicketResult.tsx`,
-## `app/core/artifactPreview.ts`.
-
 ticket-result-end-cut = End cut
 ticket-artifact-no-preview = No preview
 ticket-artifact-preview = Preview
 ticket-artifact-hide = Hide
 ticket-artifact-bytes = { $bytes } bytes
-
-## The inbox's section titles, and a parked row's badge: `app/core/ticketSections.ts`.
 
 ticket-sections-needs-you = Needs you
 ticket-sections-in-progress = In progress

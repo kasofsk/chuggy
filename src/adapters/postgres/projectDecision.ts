@@ -1,16 +1,3 @@
-/**
- * The `ProjectDecision` answered by PostgreSQL: the one transaction that
- * commits a project decision.
- *
- * IT ASSEMBLES AND DECIDES NOTHING, exactly as `./projectStore.ts` does not.
- * Every statement is `./decision.ts`'s, and this file exists so the port has
- * one implementation to name.
- *
- * THE POOL IS THE TICKET SERVICE'S AND IT IS NOT THE API'S, for the reason
- * `./projectDiscovery.ts` states: 006 gives runtime services separate
- * credentials, and one pool answering both ports would undo that.
- */
-
 import type pg from "pg";
 import { performance } from "node:perf_hooks";
 
@@ -34,7 +21,6 @@ function repeat(count: number, observation: () => void): void {
   for (let index = 0; index < count; index += 1) observe(observation);
 }
 
-/** The decision transaction over a pool opened for the ticket-service role. */
 export function postgresProjectDecision(
   pool: pg.Pool,
   metrics: TicketServiceMetrics = silentTicketServiceMetrics,

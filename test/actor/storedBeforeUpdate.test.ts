@@ -1,23 +1,3 @@
-/**
- * A journal stored by an image before this one replays under this image, legal
- * and to the tickets it wrote. That is why neither the update nor the ticket
- * state needed a wipe or a new decision semantics.
- *
- * THE ROWS ARE THE PREVIOUS IMAGE'S, NOT REBUILT BY THIS ONE.
- * `journal-before-update.itf.json` is
- * `test/golden/evaluation-blocked-resume.itf.json` byte for byte as the image
- * before the update emitted it. Each row is the decided event its state
- * records, written as the text a store keeps without passing through this
- * image's encoder, and read back through this image's decoder.
- *
- * THE MAP RUNS FROM THIS IMAGE'S STATE TO THAT ONE'S RECORD. The old record
- * cannot be lifted into a state, because it never kept a work cycle's input;
- * every field it did keep is a function of a replayed ticket and its ledger,
- * so `recordOf` writes that function once and each prefix is compared through
- * it. The old record held its last source and generation where the state now
- * holds none, so those two are compared only where the state carries them.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -65,13 +45,11 @@ const actionVar = varNamed("::actionTaken");
 const stepVar = varNamed("::lastStep");
 const ticketsVar = varNamed("::tickets");
 
-/** One stored row and the ticket map the state that decided it holds, as that image wrote both. */
 interface Written {
   readonly text: string;
   readonly tickets: unknown;
 }
 
-/** Every state that decided an event, in order; the stutter and refusals write no row. */
 const written: readonly Written[] = trace.states.slice(1).flatMap((state) => {
   if (stateValue(state, actionVar) === "settle") return [];
   const last = itfToWire(stateValue(state, stepVar)) as {
@@ -92,7 +70,6 @@ const stored: readonly StoredEntry[] = written.map(({ text }, at) => ({
   semantics: decisionSemanticsVersionCurrent,
 }));
 
-/** The record the previous image kept for one ticket, as its wire wrote it. */
 interface OldRecord {
   readonly phase: string;
   readonly definition: unknown;
@@ -105,7 +82,6 @@ interface OldRecord {
   readonly completions: number;
 }
 
-/** The source a state pins, where it pins one. */
 function sourceOf(ticket: Ticket): number | undefined {
   const state = ticket.state;
   if (typeof state === "string") return undefined;
@@ -126,7 +102,6 @@ function sourceOf(ticket: Ticket): number | undefined {
   }
 }
 
-/** A replayed ticket and its ledger, written as the previous image's record. */
 function recordOf(
   ticket: Ticket,
   ledger: TicketLedger,
@@ -151,7 +126,6 @@ function recordOf(
   };
 }
 
-/** The previous image's record with its nested values read through this image's decoders. */
 function decodedOld(old: OldRecord): OldRecord {
   return {
     ...old,

@@ -1,5 +1,3 @@
-/** Metric families in the Prometheus text format and in OpenMetrics: escaping, cumulative buckets, when a series began, a name the format cannot carry refused, and the format a scraper's `Accept` asks for. */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -171,7 +169,6 @@ test("a histogram whose bounds do not ascend, or whose sample has the wrong buck
   );
 });
 
-/** A counter, a histogram and a gauge, the first two naming when each series began. */
 const begun: readonly MetricsFamily[] = [
   {
     type: "counter",
@@ -351,7 +348,6 @@ test("OpenMetrics refuses a counter not named _total, a gauge naming when it beg
     );
 });
 
-/** The Accept Prometheus sends for `scrape_protocols`, built as its scrape loop builds it. */
 function prometheusAccept(protocols: readonly string[]): string {
   const headers: Readonly<Record<string, string>> = {
     PrometheusProto:

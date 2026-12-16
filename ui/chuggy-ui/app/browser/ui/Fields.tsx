@@ -1,13 +1,3 @@
-/**
- * Key–value pairs in a two-column list: a brief, an authoring, a configuration
- * head, a run's figures.
- *
- * Total over `fieldsVariants` × a value present or absent. It is a real
- * definition list, so the pairing is in the markup a reader's assistive
- * technology walks rather than only in the grid; an absent value is drawn in
- * the retired ink and says what it is rather than being left blank.
- */
-
 import type { ReactNode } from "react";
 
 import "./Fields.css";

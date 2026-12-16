@@ -1,21 +1,3 @@
-/**
- * The bounded wake pass, over a store that answers the way the definers do.
- *
- * THE STORE IS A REFERENCE MAILBOX, not a set of canned answers. It holds a
- * turn list per member, refuses a turn identity it already holds with
- * `AlreadyWoken`, and refuses past its backlog — because the properties this
- * suite is about are properties of the pass ACROSS passes, and a stub that
- * forgot what it was told could not refute either the replay or the drop.
- *
- * A MAILBOX SKIP IS A RACE AND AN UNADMITTED PRINCIPAL IS NOT. `NoThread` and
- * `Closed` can only be a mailbox that changed between the read and the wake, so
- * the reference store draws them per offer; whether a principal may still
- * change the project is the authority's answer and is drawn by the reference
- * authority beside it, before any offer is made. That skip asks `Mutate`, and
- * `Orphaned` is a fact about `Read`, so a thread whose owner may read and not
- * change the project is skipped and is not orphaned.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -97,7 +79,6 @@ function candidateAt(
   };
 }
 
-/** What one offer did to the mailbox, so a case can read the whole exchange back. */
 interface WakeOffer {
   readonly session: SessionId;
   readonly turn: SessionTurnId;
@@ -105,38 +86,29 @@ interface WakeOffer {
   readonly offered: ThreadWakeOffered["woken"];
 }
 
-/** How a mailbox stands when a wake reaches it, which the read cannot have known. */
 type MailboxStanding = "Open" | "Closed" | "NoThread";
 
 interface ReferenceStoreOptions {
   readonly log: readonly ThreadWakeCandidate[];
-  /** The change rows that wake nobody, which the candidate read covers and answers nothing for. */
   readonly quiet?: readonly number[];
-  /** Where each read ends, as the horizon stands at the moment of the read; the log's last row where a case names none. */
   readonly through?: () => number;
   readonly cursor?: number;
-  /** How each member's mailbox stands at the moment of the offer. */
   readonly standing?: (session: SessionId) => MailboxStanding;
   readonly backlogMax?: number;
-  /** Raises out of the nth offer, counted from one, so a case can crash a pass. */
   readonly raiseAtOffer?: number;
-  /** Answers a page the caller did not ask for, which the pass must refuse. */
   readonly page?: (
     page: readonly ThreadWakeCandidate[],
   ) => readonly ThreadWakeCandidate[];
-  /** Answers a cursor other than the one it was moved to. */
   readonly held?: (sequence: number) => number;
 }
 
 interface ReferenceStore extends ThreadWakeStore {
-  /** The log's last row, a candidate's or one that wakes nobody. */
   readonly last: number;
   readonly offers: readonly WakeOffer[];
   readonly advances: readonly number[];
   mailbox(session: SessionId): readonly SessionTurnId[];
 }
 
-/** The log's last row, a candidate's or one that wakes nobody. */
 function referenceStoreLast(options: ReferenceStoreOptions): number {
   return Math.max(
     0,
@@ -145,12 +117,6 @@ function referenceStoreLast(options: ReferenceStoreOptions): number {
   );
 }
 
-/**
- * A mailbox and a change log, answering the way the definers do: the candidate
- * read is exclusive of the cursor, ends at the horizon it answers beside its
- * page, is ordered by sequence, and is capped at the limit it was given; the
- * wake door is idempotent on the turn identity.
- */
 function referenceStore(options: ReferenceStoreOptions): ReferenceStore {
   const mailboxes = new Map<SessionId, SessionTurnId[]>();
   const offers: WakeOffer[] = [];
@@ -220,12 +186,6 @@ function referenceStore(options: ReferenceStoreOptions): ReferenceStore {
   };
 }
 
-/**
- * The project authority the pass asks, admitting every principal a case has not
- * named, letting each change the project unless named a reader, and granting
- * each hosted runs. It counts its refusals, because a candidate the authority
- * turned away reaches no store and a case has nowhere else to read that from.
- */
 function referenceAccess(
   options: {
     readonly unadmitted?: ReadonlySet<Principal>;
@@ -375,11 +335,6 @@ test("every reason the roster names becomes a turn whose document says so", asyn
   }
 });
 
-/**
- * The standing a wake restates is the project's own, and it rides on the
- * candidate rather than being read inside the pass — a read there would be an
- * await in the middle of a pure pass, which house rule 8 is about.
- */
 test("a candidate carrying its project's standing is what the wake restates", async () => {
   const standingRules = "- You draft, and nothing else.";
   const store = referenceStore({
@@ -490,7 +445,6 @@ test("each mailbox a wake cannot reach is skipped, and the pass carries on", asy
   }
 });
 
-/** A candidate whose ticket wake settings are `wakes`, everything else as `candidateAt` makes it. */
 function candidateSet(
   sequence: number,
   label: string,
@@ -543,10 +497,6 @@ test("turning a thread's ticket wakes on delivers nothing the pass already passe
   assert.deepEqual(turnedOn.offers, []);
 });
 
-/**
- * A thread the project no longer admits its principal to is skipped before the
- * mailbox rather than by it, as one whose principal may only read is.
- */
 test("a thread whose principal is no longer admitted is skipped unoffered", async () => {
   const log = [candidateAt(1, "gone"), candidateAt(2, "here")];
   const store = referenceStore({ log });
@@ -563,10 +513,6 @@ test("a thread whose principal is no longer admitted is skipped unoffered", asyn
   assert.deepEqual(access.refused, [member("gone").principal]);
 });
 
-/**
- * A wake is a turn, so it asks `Mutate` of the thread's owner: one who may read
- * the project and not change it is skipped unoffered and the store is not asked.
- */
 test("a thread whose principal may read and not change the project is skipped unoffered", async () => {
   const log = [candidateAt(1, "reader"), candidateAt(2, "here")];
   const store = referenceStore({ log });
@@ -656,11 +602,6 @@ test("an authority that could not answer the hosted grant holds the cursor too",
   assert.deepEqual(store.advances, [1]);
 });
 
-/**
- * An authority that could not answer is neither a wake nor an orphaned thread,
- * so the cursor stops below the sequence it could not decide and the next pass
- * reads it again.
- */
 test("an authority that could not answer holds the cursor below that sequence", async () => {
   const log = [candidateAt(1, "first"), candidateAt(2, "silent")];
   const store = referenceStore({ log });
@@ -876,13 +817,6 @@ test("what a page read whole is derived from the page and its bound alone", () =
   });
 });
 
-/**
- * The generative walk: random logs, random fan-out, random mailbox standings
- * and random crashes, driven pass after pass against the reference mailbox
- * above. What it refutes is the pair of properties no single case can — that
- * one candidate is never two turns, and that a cursor never passes a candidate
- * the mailbox would have taken.
- */
 function walkLog(
   random: Random,
   sessions: readonly string[],
@@ -917,11 +851,6 @@ function walkLog(
   };
 }
 
-/**
- * What the walk actually reached. A generative suite whose generator never
- * produced the shape it is about is green over nothing, so the walk counts what
- * it drew and the case refuses a tally with an empty class in it.
- */
 interface WalkTally {
   crashed: number;
   truncated: number;
@@ -935,7 +864,6 @@ interface WalkTally {
   heldAtHorizon: number;
 }
 
-/** One pass of the walk, with a crash drawn inside it, and every per-pass invariant. */
 async function walkPass(input: {
   readonly store: ReferenceStore;
   readonly access: ProjectAccess;
@@ -1000,7 +928,6 @@ async function walkPass(input: {
   return report;
 }
 
-/** What must hold of the mailboxes once a walk has run out of passes. */
 function walkSettled(input: {
   readonly store: ReferenceStore;
   readonly log: readonly ThreadWakeCandidate[];
@@ -1048,12 +975,6 @@ function walkSettled(input: {
 const walkSeeds = 200;
 const walkPasses = 12;
 const walkSessions = ["one", "two", "three", "four"];
-/**
- * Every standing a mailbox can be in when a wake reaches it, `Open` drawn twice
- * so a walk that only ever closed threads could not be mistaken for one that
- * woke them. Whether the project admits a principal is settled for the whole
- * walk instead, because the pass holds no state about it.
- */
 const walkStandings: readonly MailboxStanding[] = [
   "Open",
   "Open",
@@ -1061,7 +982,6 @@ const walkStandings: readonly MailboxStanding[] = [
   "NoThread",
 ];
 
-/** What one seed's offers add to the walk's tally, so every arm is reached somewhere. */
 function walkOffersTallied(
   offers: readonly { readonly offered: ThreadWakeOffered["woken"] }[],
   tally: WalkTally,
@@ -1074,7 +994,6 @@ function walkOffersTallied(
   }
 }
 
-/** Moves one member's mailbox to a standing drawn at random, on a coin. */
 function walkStandingDrawn(
   random: Random,
   standings: Map<SessionId, MailboxStanding>,

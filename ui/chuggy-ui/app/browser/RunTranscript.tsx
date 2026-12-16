@@ -1,17 +1,3 @@
-/**
- * One run's transcript: the walk that reads its batches, and the run's
- * conversation drawn from them with the prompt it was handed first — the one
- * way a run is drawn, whether on its own page or on the ticket's Now card.
- *
- * The walk opens on the newest batches, then fetches the batches above the
- * highest it holds when the high-water mark on the `Execution` frame the
- * browser already receives rises — there is no poll and no follow control,
- * because neither would learn anything the frame does not already carry.
- * Earlier batches are read when a reader asks, or while nothing held draws.
- * The conversation is read-only: no turn overlay and no composer, because a
- * run's own mailbox is not this pane's to send into.
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -60,7 +46,6 @@ import "./ExecutionArtifacts.css";
 
 type ExecutionAttempt = ExecutionResponse["attempts"][number];
 
-/** What a pane holds of a run's transcript, and the earlier read it may make. */
 export interface RunTranscriptWalk {
   readonly held: RunTranscriptHeld;
   readonly reading: RunTranscriptReading;
@@ -91,9 +76,6 @@ type RunTranscriptReadPage = (
   gone: () => boolean,
 ) => Promise<boolean>;
 
-/** The walk itself: the newest batches first, then those above what is held a
- * bounded number of pages at a time, then, while nothing held draws, the pages
- * beneath it, abandoned when the pane goes away. */
 function useRunTranscriptWalk(
   holding: { current: RunTranscriptHeld },
   highWaterBatch: number,
@@ -119,10 +101,6 @@ function useRunTranscriptWalk(
   }, [holding, readPage, highWaterBatch, text]);
 }
 
-/** The read walk: the newest batches first, then those above what is held a
- * bounded number of pages at a time, then, while nothing held draws, the pages
- * beneath it, abandoned when the pane goes away. A pane follows one attempt for
- * its whole life, so a caller keys it by the attempt. */
 export function useRunTranscript(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;
@@ -143,8 +121,6 @@ export function useRunTranscript(props: {
       mounted.current = false;
     };
   }, []);
-  /** One page read and merged into what is held, unless the reader has gone;
-   * whether it answered is whether a walk may read on. */
   const readPage = useCallback(
     async (
       after: number,
@@ -186,7 +162,6 @@ export function useRunTranscript(props: {
   return { held, reading, readingEarlier, readEarlier };
 }
 
-/** Whether a run's page draws only its first steps, and how it asks for every one. */
 export interface RunConversationCut {
   readonly every: boolean;
   readonly onEvery: () => void;
@@ -207,8 +182,6 @@ function RunConversationEvery(props: {
   );
 }
 
-/** While the call a pane was opened at is not among what it holds, the batches
- * beneath are read, a bounded number of times, until it is or none are left. */
 function useRunTranscriptCallSought(
   walk: RunTranscriptWalk,
   exchanges: readonly ConversationExchange[],
@@ -270,8 +243,6 @@ function RunConversationDrawn(props: {
   );
 }
 
-/** The snapshot is read only once the conversation is drawn, and under the
- * key the run's own configuration pane reads it by. */
 function RunConversationPrompted(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;
@@ -296,16 +267,12 @@ function RunConversationPrompted(props: {
   );
 }
 
-/** A run's conversation, the prompt it was handed first, in a bounded height
- * that scrolls itself: a live run's grows at the foot and stays on its newest
- * entry, and a settled run's is the same view with nothing arriving. */
 export function RunConversation(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;
   readonly attempt: ExecutionAttempt;
   readonly walk: RunTranscriptWalk;
   readonly cut?: RunConversationCut | undefined;
-  /** The tool call it is opened at, by the call's own identity. */
   readonly call?: string | undefined;
 }): ReactNode {
   const failure = props.walk.held.failure;
@@ -353,9 +320,6 @@ function useRunTranscriptOf(props: RunTranscriptProps): RunTranscriptWalk {
   });
 }
 
-/** A run's transcript as its own page draws it: how many turns it took, the
- * records it wrote as they were read, and its first steps until a reader asks
- * for every one — or every step, opened at the call an address names. */
 export function RunTranscriptOfRun(
   props: RunTranscriptProps & {
     readonly turns: number | undefined;

@@ -1,14 +1,3 @@
-/**
- * An epic's members as its Tickets tab draws them: grouped by where each
- * stands, each group in the order the work will happen, each member with what
- * unfinished it comes after and how many members wait on it.
- *
- * Where a member stands is the ticket list's own word for its row; a member
- * with no row is read off the graph, and one the graph gives no phase is a
- * draft. What it comes after is its row's unfinished dependencies where it has
- * a row, and the graph's otherwise, so the line and the word beside it agree.
- */
-
 import type { EpicWriteRequest } from "../../../../src/contract/epics.ts";
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type {
@@ -29,15 +18,10 @@ import type { TicketStateStanding } from "./ticketHeader.ts";
 import { ticketListStandingOf } from "./ticketListView.ts";
 import { ticketRowsQuery } from "./ticketQueries.ts";
 
-/** The ticket list's rows under the epic's filter, which every member that
- * was released has one of. */
 export function epicMembersQuery(partition: PartitionIdentity, epic: number) {
   return ticketRowsQuery(partition, { ...ticketListAskDefault, epic });
 }
 
-/** The write that adds tickets to an epic or takes one out: an epic's write
- * under a key of its own, which leaves the members' rows stale as well as the
- * epic's reads. */
 export function epicTicketsWrite(
   partition: PartitionIdentity,
 ): ReturnType<typeof epicWrite> {
@@ -59,7 +43,6 @@ export function epicTicketsWrite(
   };
 }
 
-/** The groups, in the order the tab draws them. */
 export const epicTicketsGroups = [
   "Escalated",
   "Running",
@@ -72,7 +55,6 @@ export const epicTicketsGroups = [
 
 export type EpicTicketsGroup = (typeof epicTicketsGroups)[number];
 
-/** The group a state is drawn in: Running is every phase that moves on its own. */
 export function epicTicketsGroupOf(
   standing: TicketStateStanding,
 ): EpicTicketsGroup {
@@ -93,9 +75,6 @@ export function epicTicketsGroupOf(
 
 type EpicGraphEdge = EpicGraphResponse["edges"][number];
 
-/** Each member's depth in the epic's graph: none where it waits on no member,
- * and otherwise one more than the deepest member it waits on. Relaxed once per
- * member at most, which settles any graph without a cycle and stops on one. */
 export function epicWorkDepths(
   members: readonly number[],
   edges: readonly EpicGraphEdge[],
@@ -118,8 +97,6 @@ export function epicWorkDepths(
   return depths;
 }
 
-/** The members in the order the work will happen: each after everything it
- * waits on, by its depth, then by number. */
 export function epicWorkOrdered(
   members: readonly number[],
   edges: readonly EpicGraphEdge[],
@@ -131,16 +108,12 @@ export function epicWorkOrdered(
   );
 }
 
-/** A member as its row is drawn. */
 export interface EpicTicketsMember {
   readonly ticket: number;
   readonly title: string | undefined;
   readonly standing: TicketStateStanding;
-  /** The row the ticket list holds of it, none for a draft or one not read. */
   readonly row: ProjectTableRow | undefined;
-  /** Its unfinished dependencies, in the epic or out of it, ascending. */
   readonly after: readonly number[];
-  /** How many members wait on it, none said for one that is Done. */
   readonly blocks: number | undefined;
 }
 
@@ -177,8 +150,6 @@ function epicTicketsStanding(
   return epicGraphStandingOf(node, graph) ?? "Draft";
 }
 
-/** Each member of the epic, as its row is drawn, in the order the work will
- * happen. */
 export function epicTicketsMembersOf(
   members: readonly number[],
   rows: ReadonlyMap<number, ProjectTableRow>,
@@ -207,7 +178,6 @@ export function epicTicketsMembersOf(
   });
 }
 
-/** Whether a member answers what the reader typed, by its number or its title. */
 export function epicTicketsMatches(
   member: EpicTicketsMember,
   typed: string,
@@ -223,8 +193,6 @@ export interface EpicTicketsGrouped {
   readonly members: readonly EpicTicketsMember[];
 }
 
-/** The groups holding a member that answers what was typed, in the tab's
- * order, each member in the order it was handed. */
 export function epicTicketsGrouped(
   members: readonly EpicTicketsMember[],
   typed: string,
@@ -238,7 +206,6 @@ export function epicTicketsGrouped(
   });
 }
 
-/** The revision that adds tickets to the epic, at the revision read. */
 export function epicTicketsAdded(
   view: EpicViewResponse,
   tickets: readonly number[],
@@ -246,7 +213,6 @@ export function epicTicketsAdded(
   return epicTicketsRevised(view, [...view.tickets, ...tickets]);
 }
 
-/** The revision that takes a ticket out of the epic, at the revision read. */
 export function epicTicketsRemoved(
   view: EpicViewResponse,
   ticket: number,

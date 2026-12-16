@@ -1,16 +1,3 @@
-/**
- * A project's landing queues, as the API reads them from a real server.
- *
- * THE FIRST TICKET OF A PROJECT IS BROUGHT TO FINALIZATION BY REAL DECISIONS,
- * and the tickets beside it are written by hand, as the finalizer's own
- * Serialized suite writes them: what is under test is the read of those rows,
- * not a decision.
- *
- * THE READS ARE MADE AS THE API, through the store the route is composed over,
- * and whoever migrated is asked only for each ticket's rank, so the order the
- * read answers can be held to `serializedQueues` over the same ranks.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -60,7 +47,6 @@ after(async () => {
 
 const reader = asPrincipal("issuer reader");
 
-/** What `reader` is answered of `project`'s queues, where it may read the project as `readable` says. */
 function queuesOf(
   project: Pick<FinalizerProject, "partition">,
   readable = true,
@@ -76,7 +62,6 @@ function queuesOf(
   }).read(reader, project.partition);
 }
 
-/** `read` without what each queue says of its holder's tenure, which the cases on it hold apart. */
 function unheld(read: LandingQueues | undefined) {
   return (
     read && {
@@ -92,7 +77,6 @@ function unheld(read: LandingQueues | undefined) {
   );
 }
 
-/** A project whose first ticket is Serialized and in Finalization, on the repository's default. */
 async function serialized(label: string): Promise<FinalizerProject> {
   const project = await finalizerProject(rig, label);
   await finalizerBriefLanding(
@@ -105,7 +89,6 @@ async function serialized(label: string): Promise<FinalizerProject> {
   return project;
 }
 
-/** Writes each of `siblings` after `project`'s ticket, numbered in turn. */
 async function beside(
   project: FinalizerProject,
   label: string,
@@ -116,7 +99,6 @@ async function beside(
     last = await finalizerSibling(rig, last, `${label}-${String(index)}`, how);
 }
 
-/** The rank whoever migrated reads for one ticket of `project`. */
 async function rankOf(
   project: FinalizerProject,
   ticket: number,
@@ -129,7 +111,6 @@ async function rankOf(
   return typeof rank === "string" ? Number(rank) : undefined;
 }
 
-/** `ticket` of `project` as the finalizer's queue reads it, its rank read apart from the API. */
 async function candidateOf(
   project: FinalizerProject,
   ticket: number,
@@ -312,18 +293,12 @@ test("the API reads candidates through its door alone, and not the rank's door b
   );
 });
 
-/**
- * THE JOURNAL IS DATED BY POSITION in the cases below, each entry a second
- * after the one before it, so an instant names the entry it was read from and
- * a case can say which entry a queue's holder holds from.
- */
 function entryAt(seq: number): string {
   return new Date(Date.UTC(2026, 0, 1, 0, 0, seq))
     .toISOString()
     .replace(/Z$/u, "000Z");
 }
 
-/** Dates every entry of `project`'s journal as `entryAt` names it. */
 async function datedBySeq(project: FinalizerProject): Promise<void> {
   await rig.harness.query(
     `UPDATE journal_entry
@@ -334,7 +309,6 @@ async function datedBySeq(project: FinalizerProject): Promise<void> {
   );
 }
 
-/** Journals `event` after every entry of `project`'s, and answers its position. */
 async function journaled(
   project: FinalizerProject,
   label: string,
@@ -349,12 +323,10 @@ async function journaled(
   return seq;
 }
 
-/** An entry about a ticket of no queue, which is only a position for a rank to be taken at. */
 function elsewhere(project: FinalizerProject, label: string): Promise<number> {
   return journaled(project, label, { type: "TicketRevoked", value: 999 });
 }
 
-/** Moves `ticket` of `project` to `phase`, as the entry beside it would have. */
 async function phased(
   project: FinalizerProject,
   ticket: number,
@@ -366,7 +338,6 @@ async function phased(
   );
 }
 
-/** The finalization fact for the attempt `project`'s request names. */
 async function factOf(
   project: FinalizerProject,
 ): Promise<Record<string, number>> {
@@ -383,7 +354,6 @@ async function factOf(
   };
 }
 
-/** `project`'s ticket landing, journaled last, and its position. */
 async function landed(project: FinalizerProject, label: string) {
   const seq = await journaled(project, `landed-${label}`, {
     type: "TicketFinalizationSucceeded",
@@ -393,7 +363,6 @@ async function landed(project: FinalizerProject, label: string) {
   return seq;
 }
 
-/** `project`'s attempt failing as `failureKind` and its ticket sent back to Work, journaled last, and its position. */
 async function sentBack(
   project: FinalizerProject,
   label: string,
@@ -413,7 +382,6 @@ async function sentBack(
   return seq;
 }
 
-/** Each queue of `project` as its holder, the instant it holds from and its phase. */
 async function tenureOf(project: FinalizerProject) {
   await datedBySeq(project);
   return (await queuesOf(project))?.queues.map((queue) => [
@@ -423,7 +391,6 @@ async function tenureOf(project: FinalizerProject) {
   ]);
 }
 
-/** A project whose Serialized ticket ranks first, and a second ranked at an entry after it. */
 async function behind(label: string) {
   const first = await serialized(label);
   const ranked = await elsewhere(first, `${label}-ranked`);

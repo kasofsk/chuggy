@@ -1,20 +1,3 @@
-/**
- * The derived sets the invariants are stated over, and the two properties of
- * them that a reader cannot get from the answers alone: that each fixpoint is
- * a bounded sweep rather than a fold, and that every pass reads the fleet in
- * id order rather than in whatever order a map was built in.
- *
- * BOTH ARE LOAD-BEARING AND BOTH ARE INVISIBLE ON TODAY'S RELATION. The
- * dependency edges point strictly downward, so one ascending pass already
- * reaches the closure and a fold would agree with the sweep on every state
- * this machine can reach — which is exactly why the sweep is exercised below
- * against a relation pointing the other way, the case `model/domain.qnt` says
- * it keeps the shape for. Insertion order is stable in JavaScript for the same
- * reason: relying on it would pass every test until a ticket map was rebuilt
- * from a different source, so the descending-order case is what says the folds
- * sort.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -45,7 +28,6 @@ import type {
 
 const config = modelInstance;
 
-/** The same fleet under descending insertion order, which is what an id-ordered fold must not inherit. */
 function builtBackwards(tickets: readonly Ticket[]): TicketGraph {
   const map = new Map<TicketId, Ticket>();
   [...tickets]
@@ -54,22 +36,18 @@ function builtBackwards(tickets: readonly Ticket[]): TicketGraph {
   return { tickets: map };
 }
 
-/** Ascending, so a set can be compared without either side's iteration order mattering. */
 const ordered = (set: ReadonlySet<TicketId>): readonly number[] =>
   [...set].sort((a, b) => a - b);
 
-/** A ticket parked at the work wall. */
 const parked = ticketOn(config, {
   state: workEscalatedState(ticketOn(config)),
 });
 
-/** A ticket running its first cycle, behind the ids given. */
 const working = (...deps: number[]): Ticket => {
   const ticket = ticketOn(config, { dependencies: depsOf(...deps) });
   return { ...ticket, workCyclesStarted: 1, state: workState(ticket) };
 };
 
-/** A revoked ticket with a chain of dependents hanging off it, the shape the closure walks. */
 const chain: readonly Ticket[] = [
   ticketOn(config, { state: "Revoked" }),
   ticketOn(config, { dependencies: depsOf(1) }),
@@ -106,7 +84,6 @@ test("a sweep reaches a closure an ascending fold would not, which is why the sh
       definition: { ...parked.definition, dependencies: depsOf(2) },
     },
   ]);
-  /** An edge kind pointing upward: a ticket is admitted when one of its dependents is. */
   const upward = (
     graph: TicketGraph,
     each: TicketId,

@@ -1,4 +1,3 @@
-/** Shared conversation and run-evidence endpoints for the server, browser, and contract document. */
 import {
   accessTokenMintedResponseSchema,
   accessTokenMintRequestSchema,
@@ -535,7 +534,6 @@ export type EndpointParameters<Path extends string> = Readonly<
   Record<EndpointParameterNames<Path>, string | number>
 >;
 
-/** Fills only complete path segments, with opaque identities encoded exactly once. */
 export function endpointPath<Path extends string>(
   path: Path,
   parameters: EndpointParameters<Path>,

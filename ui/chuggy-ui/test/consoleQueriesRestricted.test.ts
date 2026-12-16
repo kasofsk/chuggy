@@ -1,19 +1,10 @@
-/**
- * The console's lint refuses `removeQueries` and `resetQueries` under `app/`,
- * read from the configuration `npm run lint` runs, so a rule scoped to a path
- * that does not exist, or dropped by a preset, fails here rather than reading
- * like a rule that is working. It runs on Node, where the linter does.
- */
-
 import { ESLint, Linter } from "eslint";
 import { expect, test } from "vitest";
 
-/** A file of the console's, named from this suite's own place. */
 function consoleFileOf(relative: string): string {
   return decodeURIComponent(new URL(relative, import.meta.url).pathname);
 }
 
-/** The rule as the console's configuration resolves it for one file. */
 async function consoleRuleFor(
   path: string,
 ): Promise<Linter.RuleEntry | undefined> {
@@ -23,7 +14,6 @@ async function consoleRuleFor(
   return resolved.rules?.["no-restricted-syntax"];
 }
 
-/** What that rule says of `source`. */
 function consoleRuleSaid(
   entry: Linter.RuleEntry | undefined,
   source: string,

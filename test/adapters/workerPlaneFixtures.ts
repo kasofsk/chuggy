@@ -1,10 +1,3 @@
-/**
- * The worker plane's ports answering the least they can, for the cases that are
- * about something else. Both plane suites compose one, so it lives here rather
- * than twice: a fixture kept in two places is two fixtures the moment a port
- * grows a method.
- */
-
 import type { FastifyInstance } from "fastify";
 
 import type {
@@ -22,10 +15,8 @@ import type {
   WorkerTaskRead,
 } from "../../src/interpreter/workerPlane.ts";
 
-/** A lease no fixture case renews and none is about. */
 const workerPlaneFixtureLeaseSecs = 300;
 
-/** The figures one run reports, which every totals case varies one field of. */
 export const runTotalsBody = {
   turns: 2,
   durationMs: 10,
@@ -40,7 +31,6 @@ export const runTotalsBody = {
   permissionDenials: 0,
 } as const;
 
-/** A compaction's reading of a run's context window, carrying every field a reading may. */
 export const runContextReadingBody = {
   ordinal: 2,
   afterTurn: 7,
@@ -79,7 +69,6 @@ export const runContextReadingBody = {
   },
 } as const;
 
-/** A context window carrying none of the fields a window may leave out, and every list empty. */
 export const runContextWindowBare = {
   model: "claude-fixture",
   totalTokens: 0,
@@ -92,7 +81,6 @@ export const runContextWindowBare = {
   agents: [],
 } as const;
 
-/** Every run-evidence port a case about something else never reaches. */
 export const inertRunEvidence: WorkerRunEvidencePorts = {
   configurations: { record: () => Promise.resolve("Stored") },
   transcripts: { record: () => Promise.resolve("Stored") },
@@ -104,14 +92,12 @@ export const inertRunEvidence: WorkerRunEvidencePorts = {
   endings: { end: () => Promise.resolve(true) },
 };
 
-/** A task port that finds no attempt, for a case that never fetches one. */
 export const inertTasks: WorkerTaskPort = {
   work: () => Promise.resolve(undefined),
   workload: () => Promise.resolve(undefined),
   session: () => Promise.resolve(undefined),
 };
 
-/** A task port whose attempt reads find `found`, as a work task naming no workload that a member's runner claimed, of a ticket holding no overrides. */
 export function attemptTasks(
   found: WorkerTaskRead | undefined,
 ): WorkerTaskPort {
@@ -127,11 +113,6 @@ export function attemptTasks(
   };
 }
 
-/**
- * The attempt half of a whole plane, inert throughout, for a case that is about
- * the session half or about nothing this plane holds. The upload bound is the
- * caller's because it is the one field a case ever makes its subject.
- */
 export function inertWorkerPlane(
   uploadBytesMax: number,
 ): Omit<WorkerPlaneServerService, "sessions"> {
@@ -154,7 +135,6 @@ export function inertWorkerPlane(
   };
 }
 
-/** The session half of a whole plane, every port but its authority answering the least it can. */
 export function inertSessionPlane(
   authority: SessionPlaneAuthority,
 ): SessionPlaneService {
@@ -197,7 +177,6 @@ export function inertSessionPlane(
   };
 }
 
-/** What a bearer is answered at the task route, as a pod naming `release`, or naming none, reads it. */
 export async function taskFetched(
   plane: Pick<FastifyInstance, "inject">,
   bearer: string,

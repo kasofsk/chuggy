@@ -1,15 +1,3 @@
-/**
- * What the console does when the API refuses a session it still believes in.
- *
- * THE SCREEN WITH NO WAY OUT IS WHAT THIS PREVENTS. `Sign out` sits on the bar,
- * the landing page does not draw the bar, and the router draws the landing page
- * only once the holder says `SignedIn` — so a session the API refuses and the
- * holder keeps is a console whose every read fails and whose only remedy is the
- * browser's own storage. The renewal port is what closes that, and these cases
- * drive a real holder rather than a double, because the snapshot the reader is
- * drawn from is exactly what forgetting the session in the wrong order loses.
- */
-
 import { renderHook } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { ReactNode } from "react";
@@ -26,8 +14,6 @@ import type { SessionHolder } from "../app/core/sessionHolder.ts";
 import { sessionHarness } from "./sessionHolderHarness.ts";
 import type { SessionHarness } from "./sessionHolderHarness.ts";
 
-/** A holder signed in from a stored token, whose issuer renews, or fails
- * every renewal with `failure`. */
 async function signedIn(
   renews: boolean,
   failure: Error = new Error("the issuer answered nothing usable"),
@@ -66,7 +52,6 @@ test("a session no fresh token could be had for is signed out and said to be", a
   expect(holder.snapshot().reason).toEqual({ id: "session-refused" });
 });
 
-/** The issuer ended this one, so the reader is not told the API did. */
 test("a session the issuer refuses to renew is ended in the holder's words, not the API's", async () => {
   const holder = await signedIn(
     false,
@@ -80,8 +65,6 @@ test("a session the issuer refuses to renew is ended in the holder's words, not 
   });
 });
 
-/** A token the issuer mints happily and the API rejects anyway — an audience or
- * a key set changed under a stored session — is the other way out of itself. */
 test("a fresh token the API refuses too ends the session", async () => {
   const holder = await signedIn(true);
 

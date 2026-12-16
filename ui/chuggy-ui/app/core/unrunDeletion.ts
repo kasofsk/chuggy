@@ -1,9 +1,3 @@
-/**
- * Deleting a project that never ran work, or a workspace that holds no
- * project: what holds either, in the console's words, and a deletion refused
- * because something does taken as the holding it names rather than a failure.
- */
-
 import {
   deletionHeldCode,
   projectDeletionResponseSchema,
@@ -40,7 +34,6 @@ function unrunDeletionHoldingCopy(holding: UnrunDeletionHolding): Copy {
   }
 }
 
-/** Why it cannot be deleted, naming each thing that holds it; nothing where nothing does. */
 export function unrunDeletionHeldCopy(
   held: readonly UnrunDeletionHolding[],
 ): Copy | undefined {
@@ -58,8 +51,6 @@ export function unrunDeletionHeldCopy(
     : { id: "settings-delete-held", args: { held: named } };
 }
 
-/** What a deletion answered: nothing held where it deleted, and what holds it
- * where it was refused as a conflict naming that. */
 export function unrunDeletionAnswered<Held>(
   result: ApiResult<undefined>,
   parsed: (body: unknown) => { readonly held: readonly Held[] } | undefined,
@@ -72,7 +63,6 @@ export function unrunDeletionAnswered<Held>(
   return result;
 }
 
-/** The holding a refusal's body names beside its error. */
 function unrunDeletionHeldOf<Held>(
   body: unknown,
   held: { safeParse: (value: unknown) => { success: boolean; data?: Held[] } },

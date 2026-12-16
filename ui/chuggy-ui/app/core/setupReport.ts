@@ -1,63 +1,3 @@
-/**
- * What a run of the setup program found, as a value, and the lines it is
- * printed as.
- *
- * Every line is `<word>: <text>` with the word from a closed set, and the last
- * is the one `next:` line: a command that runs as it is written, or `stop`.
- * A bare run before the person's yes to setup says what setup will do and
- * stops, naming only the bare command again with that yes, under a rule that
- * waits on it.
- * `stop` is also what follows anything running a command again would not
- * mend by itself: a Node too old to run the program, a sign-in that ended any
- * way but signed in, another run holding the lock, a path the machine would
- * not write, a site or a sign-in server that did not answer, a read that
- * failed, a site that asks the person's agreement to its policies, which only
- * she gives, in the console. Each says what was found,
- * tells the person, and names in a `rule:` line the one command and the
- * condition it may be run under. A step the person does by hand is that shape
- * too, so nothing printed is a command an agent could run round and round
- * without her. `project` makes a project at the site, and is named only under
- * a rule that waits on her saying what to call it. `runner` and `chat-host` are the commands that change the
- * machine, so each is named only under a rule that waits on her yes, and where
- * one stops short it is that shape again, after everything it found and did.
- * `configuration`, `check` and `import` are each named under a rule that waits
- * on what the agent and the person do between them: the blanks filled in, the
- * faults fixed, the commit pushed. `bind` adds a repository to the project at
- * the site, which her permit to administer the project already guards, so it
- * is named to run at once, beside whatever she does on GitHub meanwhile, and
- * it waits on GitHub rather than on her. `merge` merges the pull request of
- * her first ticket at the site, and is named only under a rule that waits on
- * her yes; once it has merged, it waits on the import and not on her, and is
- * named again to run at once where that wait ran out first. `ticket`
- * files a ticket at the site, and is named under a rule that waits on her
- * saying what she wants done, or, under the bootstrap, on the agent having
- * said the worker image and the ticket and on no objection from her. `watch`
- * only reads, so it is named to run at once while her first ticket is on its
- * way, and again where its wait ran out first. `usage` raises where chuggy
- * pauses the person's work, and is named only under a rule that waits on her
- * yes, beside one that names the way past it on her no. `plugin` installs chuggy's Claude Code
- * plugin, and is named only under a rule that waits on her yes, beside one
- * that names the way past it on her no; once it has left the plugin on, the
- * checklist is named under a rule that waits on her reloading the plugins or
- * saying she would rather not.
- *
- * A report of a sign-in holds a site's origin, a directory, a path of the
- * program's own, numbers and members of closed sets. A checklist holds
- * descriptors made in `ui/chuggy-ui/app/core/setupStanding.ts` and
- * `ui/chuggy-ui/app/core/setupNext.ts` from the names a site and the folder's
- * remote gave. A report of the repository's configuration holds paths and
- * fields of the checkout's files and the import's own words for its faults.
- * A report of any of them holds paths, names and members of closed sets, and of what another program printed at most an excerpt the redactor
- * has been through. None has a field a token, a code or a message of another
- * system's is put in, and every line is flattened where it is printed. A
- * line's words are the catalog's; its word, a step's name and state, and its
- * `next:` are the program's own. Every command printed carries the workspace
- * and project the run was about, so the conversation holds that choice.
- * Nothing here runs on import and no parser is reached, because the Node
- * check prints through this module, and through the catalog, before the rest
- * of the program has been evaluated.
- */
-
 import type {
   ProposalMergeRefusal,
   RunUsageWindow,
@@ -135,7 +75,6 @@ import type {
 import { setupCommandLine, setupFlat } from "./setupText.ts";
 import type { SetupUsageAnswered, SetupUsageOver } from "./setupUsage.ts";
 
-/** How a sign-in in the browser ended, in the order a person could meet them. */
 export const setupSignInEndings = [
   "SignedIn",
   "NoRenewal",
@@ -154,16 +93,13 @@ export const setupSignInEndings = [
 
 export type SetupSignInEnded = (typeof setupSignInEndings)[number];
 
-/** Whether this run opened the sign-in page, could not, or found one already waiting. */
 export type SetupSignInOpened = "Opened" | "NotOpened" | "Attached";
 
-/** Why a run stopped with no site and no sign-in server at fault: the machine, a sign-in page that would not start, or something nothing here expected. */
 export type SetupFault =
   | SetupMachineFault
   | { readonly fault: "Unstarted" }
   | { readonly fault: "Unexpected" };
 
-/** The steps of setup, in the order they are done and printed. */
 export const setupSteps = [
   "plugin",
   "workspace",
@@ -177,46 +113,19 @@ export const setupSteps = [
 
 export type SetupStepName = (typeof setupSteps)[number];
 
-/** How a step stands: done, waiting on something named, to do, or not read. */
 export const setupStepStates = ["done", "waiting", "todo", "unread"] as const;
 
 export type SetupStepState = (typeof setupStepStates)[number];
 
-/** One step as the checklist prints it: its name, how it stands, and the few words that say why, a name alone being data, or nothing where it says none. */
 export interface SetupStepSaid {
   readonly step: SetupStepName;
   readonly state: SetupStepState;
   readonly detail: CopyOrData | undefined;
 }
 
-/** Which offer after setup's last step a run gives: the three offered together, or the one the person took, their configuration being `Merging` while the first ticket's pull request holding it waits on their own merge. */
 export type SetupMore =
   "Offer" | "Runners" | "Configuration" | "Merging" | "Review";
 
-/**
- * The one next thing a checklist ends on: nothing, where setup is done and
- * the person wants nothing more; what is offered once its last step is done,
- * or the offer taken of them, each named by the bare command taking it;
- * something the person does by hand, and the condition the checklist may be
- * read again under; something `plugin` would do on this machine, with the way
- * past it; something `mcp` or `runner` would do on this machine for
- * the project named, or `chat-host` for the workspace where no project is, or
- * `serve` or `merge` at the site for the project named, and the yes it waits
- * on; `bind` run at once for the project named, beside what it tells of
- * GitHub, or `merge` run again, beside setup said to
- * be done, where the import it waits on is still under way, or `watch` run
- * at once, beside where her first ticket is; a question only she answers, and the
- * flag her answer is passed in; what to call the project `project` makes in
- * the workspace, at the address named where one is; what she wants done
- * first, which `ticket` files for the project named, with the configuration
- * she chooses where `choose` says she must, and the worker image to
- * recommend where one of them is a bootstrap; under the bootstrap, the worker
- * image to recommend and the first ticket announced, which `ticket` files
- * unless she objects; the repository's own
- * configuration, which `configuration` starts and `import` has imported; or a
- * read that failed, `stale` where this copy of the program could not read what
- * the site sent.
- */
 export type SetupThing =
   | { readonly thing: "Done"; readonly tell: Copy }
   | {
@@ -230,11 +139,8 @@ export type SetupThing =
       readonly thing: "More";
       readonly more: "Configuration";
       readonly tell: Copy;
-      /** Where the checkout holds the repository's configuration. */
       readonly directory: string;
-      /** The docs page that says what an image needs. */
       readonly image: string;
-      /** The repositories page, from whose page of the repository the configuration pushed is imported at once. */
       readonly page: string;
       readonly workspace: string;
       readonly project: string;
@@ -243,9 +149,7 @@ export type SetupThing =
       readonly thing: "More";
       readonly more: "Merging";
       readonly tell: Copy;
-      /** The first ticket's pull request, holding the configuration, that the person merges themselves. */
       readonly url: string;
-      /** Where the checkout holds the repository's configuration. */
       readonly directory: string;
       readonly workspace: string;
       readonly project: string;
@@ -258,11 +162,8 @@ export type SetupThing =
       readonly when: Copy;
       readonly workspace: string;
       readonly project: string | undefined;
-      /** Whether the offer makes this machine the person's chat host too, which `runner` is then named with the chat host flag for. */
       readonly chatHost?: boolean;
-      /** The line that has `runner` run on another machine of the person's instead, where the offer is of one. */
       readonly elsewhere?: string;
-      /** Whether `runner` is first run only to put the person's Claude credential in place, named with the flag of its kind and the path they point to. */
       readonly credential?: boolean;
     }
   | {
@@ -299,17 +200,14 @@ export type SetupThing =
   | {
       readonly thing: "Brief";
       readonly ask: Copy;
-      /** The project as the worker image's sentence names it. */
       readonly named: CopyArgument;
       readonly workspace: string;
       readonly project: string;
       readonly choose: boolean;
-      /** Whether some configuration offered is a bootstrap, whose ticket is filed only with the worker image chosen. */
       readonly bootstrapOffered: boolean;
     }
   | {
       readonly thing: "First";
-      /** The project as the worker image's sentence names it. */
       readonly named: CopyArgument;
       readonly tell: Copy;
       readonly workspace: string;
@@ -324,9 +222,7 @@ export type SetupThing =
   | {
       readonly thing: "Usage";
       readonly tell: Copy;
-      /** Each window over its threshold, with the threshold `usage` is named with in its place. */
       readonly over: readonly SetupUsageOver[];
-      /** The command the checklist is read past the offer with on the person's no. */
       readonly then: "Status" | "Watch";
       readonly workspace: string;
       readonly project: string;
@@ -337,7 +233,6 @@ export type SetupThing =
       readonly stale: boolean;
     };
 
-/** What the site answered a bind, in the words the console's Add dialog says it in: added, or already, to `project`, or refused. */
 export type SetupBindAnswered =
   | {
       readonly answered: "Bound";
@@ -346,26 +241,21 @@ export type SetupBindAnswered =
     }
   | { readonly answered: "Refused"; readonly refusal: Copy };
 
-/** Why a merge was not made: the site's reason, or that the person does not hold the permit merging takes. */
 export type SetupMergeRefusal = ProposalMergeRefusal | "Forbidden";
 
-/** What the site answered a merge: merged, by this press or before it, with the commit it left where it named one; refused, for a reason a line names; or not answered as either, in the word a failed request is drawn as. */
 export type SetupMergeAnswered =
   | { readonly answered: "Merged"; readonly mergeCommit: string | undefined }
   | { readonly answered: "Refused"; readonly refusal: SetupMergeRefusal }
   | { readonly answered: "Failed"; readonly failure: Copy };
 
-/** What the site answered one write of `serve`: written, or not, in the word a failed request is drawn as. */
 export type SetupServeWritten =
   | { readonly written: true }
   | { readonly written: false; readonly failure: Copy };
 
-/** What the site answered the write `serve` made: the project given to the person's runners. */
 export interface SetupServeAnswered {
   readonly given: SetupServeWritten;
 }
 
-/** What the site answered a filing: the ticket made, released and sent to start, under the configuration named and whether that is a bootstrap, or refused, in the console's creation's words where they are its. */
 export type SetupTicketAnswered =
   | {
       readonly answered: "Filed";
@@ -375,12 +265,6 @@ export type SetupTicketAnswered =
     }
   | { readonly answered: "Refused"; readonly refusal: Copy };
 
-/**
- * How a run of `project` ended: the project the site answered as made, which
- * is also its answer to the person who made it asking again, or refused, in
- * the console form's own words for the refusal, and whether the same command
- * could be answered otherwise if tried again.
- */
 export type SetupProjectEnded =
   | { readonly ended: "Made"; readonly project: string; readonly name: string }
   | {
@@ -389,15 +273,8 @@ export type SetupProjectEnded =
       readonly again: boolean;
     };
 
-/** What `plugin` did that left the plugin on. */
 export type SetupPluginDid = "Installed" | "Updated" | "Enabled";
 
-/**
- * How a run of `plugin` ended: the plugin on, by what it did, with the folder
- * a session reads it from; or not, because there is no `claude` here, or one
- * older than `least`, a command it ran failed, or the list after shows the
- * plugin absent or off.
- */
 export type SetupPluginEnded =
   | {
       readonly ended: "On";
@@ -418,21 +295,17 @@ export type SetupPluginEnded =
   | { readonly ended: "Unlisted" | "Off" };
 
 export interface SetupNext {
-  /** The workspace and project every command the checklist prints carries. */
   readonly carried: SetupAnswers;
   readonly thing: SetupThing;
-  /** What the person's usage holds their work to where raising a threshold would not help, said before the next thing. */
   readonly usage?: Copy;
 }
 
 export type SetupReport =
   | { readonly report: "NodeOld"; readonly major: number | undefined }
-  /** A platform the program is not served on, by the name the machine gave. */
   | { readonly report: "Unserved"; readonly platform: string }
   | { readonly report: "AskedWrongly"; readonly fault: SetupAskFault }
   | { readonly report: "SiteUnknown" }
   | {
-      /** A bare run before the person has said yes to setup: the site it would be for, where one was given, and what the folder's remote names. */
       readonly report: "Opening";
       readonly site: string | undefined;
       readonly repository: string | undefined;
@@ -440,9 +313,7 @@ export type SetupReport =
   | {
       readonly report: "Busy";
       readonly asked: SetupCommand;
-      /** The site the command was given, which may not be the one remembered. */
       readonly site: string | undefined;
-      /** The process the lock named as its holder, where it still named one. */
       readonly pid: number | undefined;
     }
   | {
@@ -463,7 +334,6 @@ export type SetupReport =
       readonly asked: SetupCommand;
     }
   | {
-      /** The site refused a request of the run's until the person agrees to its policies, which is said in place of whatever the run was drawing. */
       readonly report: "Unagreed";
       readonly site: string;
       readonly asked: SetupCommand;
@@ -472,11 +342,9 @@ export type SetupReport =
       readonly report: "SignedOut";
       readonly site: string;
       readonly directory: string;
-      /** How the last sign-in for this site ended, where that ending still stands. */
       readonly ended: SetupSignInEnded | undefined;
     }
   | {
-      /** `sign-out` ran: this machine holds no sign-in to the site, and `held` says whether it held one before. */
       readonly report: "SignedOutHere";
       readonly site: string;
       readonly held: boolean;
@@ -484,11 +352,8 @@ export type SetupReport =
   | {
       readonly report: "Checklist";
       readonly site: string;
-      /** The GitHub login the site named the person by, where it named one. */
       readonly login?: string | undefined;
-      /** What was found that is no one step's: what the folder's remote proposed. */
       readonly found: readonly Copy[];
-      /** One a step, or none where which project is meant is still the person's to say. */
       readonly steps: readonly SetupStepSaid[];
       readonly next: SetupNext;
     }
@@ -508,15 +373,11 @@ export type SetupReport =
       readonly report: "SignInEnded";
       readonly site: string;
       readonly ended: SetupSignInEnded;
-      /** The GitHub login the site named the person by once signed in, where it named one. */
       readonly login?: string | undefined;
     }
   | {
-      /** A run of `runner`, or of `chat-host` where it names no project. */
       readonly report: "Runner";
-      /** The site the run was signed in to, or nothing where it stopped before it asked one. */
       readonly site: string | undefined;
-      /** The GitHub login the site named the person by, where it named one. */
       readonly login?: string | undefined;
       readonly workspace: string;
       readonly project: string | undefined;
@@ -524,10 +385,8 @@ export type SetupReport =
       readonly ended: SetupRunnerEnded;
     }
   | {
-      /** A run of `project`: the workspace, and its display name where the sign-in read one, the address it was given where it was given one, the name, and how it ended. */
       readonly report: "Project";
       readonly site: string;
-      /** The GitHub login the site named the person by, where it named one. */
       readonly login?: string | undefined;
       readonly workspace: string;
       readonly workspaceName?: string;
@@ -536,7 +395,6 @@ export type SetupReport =
       readonly ended: SetupProjectEnded;
     }
   | {
-      /** A run of `mcp`: what it found and did of the runner package and the agent's configuration, and how it ended. */
       readonly report: "Mcp";
       readonly site: string;
       readonly workspace: string;
@@ -545,23 +403,19 @@ export type SetupReport =
       readonly ended: SetupServerEnded;
     }
   | {
-      /** A run of `plugin`: how it ended, and the site it was given, where it was given one. */
       readonly report: "Plugin";
       readonly site: string | undefined;
       readonly ended: SetupPluginEnded;
     }
   | {
-      /** A run of `configuration`: what it wrote into the checkout, or why it wrote nothing. */
       readonly report: "Configuration";
       readonly ended: SetupConfigurationEnded;
     }
   | {
-      /** A run of `check`: what the checkout's configuration comes to, judged as an import of it would. */
       readonly report: "Check";
       readonly ended: SetupCheckEnded;
     }
   | {
-      /** A run of `import`: the repository it asked the site to import and what the site answered, where the checklist's next thing was that, and the checklist read after. */
       readonly report: "Import";
       readonly repository: string | undefined;
       readonly answered: SetupImportAnswered | undefined;
@@ -571,7 +425,6 @@ export type SetupReport =
       >;
     }
   | {
-      /** A run of `bind`: the page it opened in a browser for connecting GitHub, where it opened one, whether a `bind` before it had, the repository it asked the site to add and what the site answered, where the checklist's next thing came to that, and the checklist read after. */
       readonly report: "Bind";
       readonly opened: string | undefined;
       readonly openBefore: boolean;
@@ -583,7 +436,6 @@ export type SetupReport =
       >;
     }
   | {
-      /** A run of `merge`: the pull request it asked the site to merge and what the site answered, where the checklist offered that, and the checklist read after. */
       readonly report: "Merge";
       readonly url: string | undefined;
       readonly answered: SetupMergeAnswered | undefined;
@@ -593,7 +445,6 @@ export type SetupReport =
       >;
     }
   | {
-      /** A run of `serve`: the project it wrote for and what the site answered each write, where the checklist's next thing was that, and the checklist read after. */
       readonly report: "Serve";
       readonly project: string | undefined;
       readonly answered: SetupServeAnswered | undefined;
@@ -603,7 +454,6 @@ export type SetupReport =
       >;
     }
   | {
-      /** A run of `ticket`: what the site answered the filing, where the checklist's next thing was that, and the checklist read after. */
       readonly report: "Ticket";
       readonly answered: SetupTicketAnswered | undefined;
       readonly checklist: Extract<
@@ -612,7 +462,6 @@ export type SetupReport =
       >;
     }
   | {
-      /** A run of `usage`: what it wrote of the person's settings, and the checklist read after. */
       readonly report: "Usage";
       readonly answered: SetupUsageAnswered;
       readonly checklist: Extract<
@@ -621,7 +470,6 @@ export type SetupReport =
       >;
     }
   | {
-      /** A run of `runner` or `chat-host` whose sign-in the site stopped taking part-way: what it had found and done by then, and the report that ends it. */
       readonly report: "RunnerOut";
       readonly workspace: string;
       readonly project: string | undefined;
@@ -629,17 +477,14 @@ export type SetupReport =
       readonly out: SetupReport;
     };
 
-/** The commands that change the machine. */
 export type SetupMachineCommand = Extract<
   SetupCommand,
   "Mcp" | "Runner" | "ChatHost"
 >;
 
-/** The commands a checklist offers, each waiting on the person's yes: those that change the machine, `plugin`, which changes the person's agent, `serve`, which has the person's runners take the project's work at the site, and `merge`, which merges a pull request on the forge. */
 export type SetupOfferCommand =
   SetupMachineCommand | Extract<SetupCommand, "Serve" | "Plugin" | "Merge">;
 
-/** The command a run of the runner package's service is for `at` as: `runner` for a project, `chat-host` for a workspace alone. */
 function setupRunCommand(at: SetupRunnerAt): "Runner" | "ChatHost" {
   return at.project === undefined ? "ChatHost" : "Runner";
 }
@@ -657,16 +502,13 @@ export const setupWords = [
 
 type SetupWord = (typeof setupWords)[number];
 
-/** A line before it is printed: its word and its text, a step's being the cells its columns are laid out from and `next:`'s the command or the word that says there is none. */
 type SetupLine =
   | readonly [Exclude<SetupWord, "step" | "next">, Copy]
   | readonly ["step", SetupStepSaid]
   | readonly ["next", string];
 
-/** What `next:` says where no command is left to run. */
 export const setupNextStop = "stop";
 
-/** How a report is said: where the program is kept, the choice each of its commands carries, whether the report ends a run that had already gone some way, whether it ends a `bind` whose wait ran out, so a command to run at once is one to run again, and whether a page connecting GitHub is open from that `bind` or one before it, so running it again opens none. */
 interface SetupSaying {
   readonly script: string;
   readonly answers: SetupAnswers;
@@ -677,12 +519,10 @@ interface SetupSaying {
 
 const setupWentNoFurther: Copy = { id: "setup-came-no-further" };
 
-/** What a run came to that the lock or the site stopped at its sign-in: nothing, unless it had gone some way and was entering its sign-in again. */
 function setupCameTo(saying: SetupSaying): Copy {
   return saying.partWay ? setupWentNoFurther : { id: "setup-came-nothing" };
 }
 
-/** A command of this program as it is run: its word, the workspace and project the conversation holds, then whatever else it takes. */
 function setupCommandOf(
   saying: SetupSaying,
   command: SetupCommand,
@@ -705,7 +545,6 @@ function setupNextLine(
   return ["next", setupCommandOf(saying, command, rest)];
 }
 
-/** The site named again, for a run that ended before the site was remembered. */
 function setupSiteFlag(site: string | undefined): readonly string[] {
   return site === undefined ? [] : ["--site", site];
 }
@@ -714,10 +553,8 @@ const setupFlagSite = "--site";
 const setupFlagWorkspace = "--workspace";
 const setupFlagProject = "--project";
 
-/** The address a line names where it shows what a site's address looks like. */
 const setupSiteExample = "https://chuggy.example";
 
-/** The word each command is asked by, as a line names it. */
 function setupCommandWords() {
   const [
     signIn = "",
@@ -774,7 +611,6 @@ function setupCommandWords() {
   };
 }
 
-/** Every flag the program takes, each with the command it alone is read by. */
 function setupAskFlagSaid(words: ReturnType<typeof setupCommandWords>): Copy {
   const { made, runner, chatHost, configuration, filed, bound, used } = words;
   return {
@@ -813,7 +649,6 @@ function setupAskFlagSaid(words: ReturnType<typeof setupCommandWords>): Copy {
   };
 }
 
-/** A `ticket` given only one of a pair of flags, or neither pair. */
 function setupAskFaultSaidTicket(
   fault: "Brief" | "Image",
   filed: string,
@@ -834,7 +669,6 @@ function setupAskFaultSaidTicket(
     : { id: "setup-asked-image", args: { image, toolchains } };
 }
 
-/** A flag only `runner` reads, given a value it does not take. */
 function setupAskRunnerSaid(fault: "ChatHost" | "Credential"): Copy {
   if (fault === "Credential")
     return {
@@ -917,13 +751,11 @@ function setupAskFaultSaid(fault: SetupAskFault): Copy {
   }
 }
 
-/** A `--more` that is none of the offers it names. */
 const setupAskMoreSaid: Copy = {
   id: "setup-asked-more",
   args: { flag: setupMoreFlag, answers: setupMoreAnswers.join(", ") },
 };
 
-/** A `--usage` that is not the no it carries, and a `usage` given no whole-number threshold. */
 function setupAskUsageSaid(fault: "Usage" | "Percent", used: string): Copy {
   return fault === "Usage"
     ? {
@@ -960,7 +792,6 @@ function setupUnservedLines(platform: string): readonly SetupLine[] {
   ];
 }
 
-/** A site signed in to, named with the account the site named the person by, where it named one. */
 function setupSignedInSaid(site: string, login: string | undefined): SetupLine {
   return login === undefined
     ? setupSiteSaid(site, "setup-site-signed-in")
@@ -982,7 +813,6 @@ function setupSiteSaid(
   return ["site", { id, args: { site } }];
 }
 
-/** How to drive the program, said once: to whoever has not yet signed in. */
 function setupRuleLines(
   directory: string,
   saying: SetupSaying,
@@ -995,11 +825,6 @@ function setupRuleLines(
   ];
 }
 
-/**
- * What setup will do, said before any of it is done, and the bare command
- * named again with the person's yes as the one thing to run, after which
- * nothing is.
- */
 function setupOpeningLines(
   report: Extract<SetupReport, { readonly report: "Opening" }>,
   saying: SetupSaying,
@@ -1049,7 +874,6 @@ function setupOpeningLines(
   ];
 }
 
-/** `sign-out`, named as the way to sign in as another account. */
 function setupSignOutRule(saying: SetupSaying): SetupLine {
   const command = setupCommandLine([
     "node",
@@ -1059,7 +883,6 @@ function setupSignOutRule(saying: SetupSaying): SetupLine {
   return ["rule", { id: "setup-rule-sign-out", args: { command } }];
 }
 
-/** `sign-out`: what it removed, that what runs elsewhere keeps running, and nothing after it. */
 function setupSignedOutHereLines(
   report: Extract<SetupReport, { readonly report: "SignedOutHere" }>,
 ): readonly SetupLine[] {
@@ -1104,7 +927,6 @@ function setupWaitingLines(
   }
 }
 
-/** A stop: what was found, what the person is told, and the condition the one command a rule names may be run under. */
 interface SetupStop {
   readonly found: Copy;
   readonly tell: Copy;
@@ -1128,7 +950,6 @@ function setupStopRule(
   ];
 }
 
-/** A Node too old runs the program no better a second time, so it is a stop until the Node under it is another. */
 function setupNodeStop(major: number | undefined): SetupStop {
   const needs: Copy = {
     id: "setup-node-needs",
@@ -1151,11 +972,6 @@ function setupDeclinedTold(left: Copy): Copy {
   return { id: "setup-ended-declined-tell", args: { left } };
 }
 
-/**
- * Every ending that is not a sign-in and after which nothing is run until the
- * person asks. A page is opened by a person's wish and never by a failure, so
- * each is a stop, and each stands until a `sign-in` opens another page.
- */
 const setupEndingsHeld = {
   NoRenewal: {
     found: { id: "setup-ended-no-renewal-found" },
@@ -1211,7 +1027,6 @@ const setupEndingsHeld = {
 
 type SetupSignInHeld = keyof typeof setupEndingsHeld;
 
-/** The endings a page is not what follows: the bare command says how the remembered site stands. */
 const setupEndingsStanding: Readonly<
   Record<Exclude<SetupSignInEnded, SetupSignInHeld | "SignedIn">, Copy>
 > = {
@@ -1219,14 +1034,12 @@ const setupEndingsStanding: Readonly<
   WorkspacesUnread: { id: "setup-ended-workspaces-unread" },
 };
 
-/** Whether an ending is one nothing is run after until the person asks, which is also whether it stands. */
 export function setupSignInHeld(
   ended: SetupSignInEnded,
 ): ended is SetupSignInHeld {
   return Object.hasOwn(setupEndingsHeld, ended);
 }
 
-/** An ending that stands where a run is not signed in, as a stop. A sign-in declined changed nothing, which a run that met that ending having gone some way does not say of itself. */
 function setupHeldStop(ended: SetupSignInHeld, saying: SetupSaying): SetupStop {
   const held: SetupStop = setupEndingsHeld[ended];
   return ended === "Declined" && saying.partWay
@@ -1259,7 +1072,6 @@ function setupEndedLines(
   ];
 }
 
-/** Not signed in: how the program is driven, and either the sign-in that is next or the ending that still stands in its way. */
 function setupSignedOutLines(
   report: Extract<SetupReport, { readonly report: "SignedOut" }>,
   saying: SetupSaying,
@@ -1344,7 +1156,6 @@ function setupBusyStop(pid: number | undefined, came: Copy): SetupStop {
   };
 }
 
-/** A run that stopped on this machine and not on a site: what stopped it, and the same command named under the condition that mends it. */
 function setupStoppedLines(
   report: Extract<SetupReport, { readonly report: "Busy" | "Faulted" }>,
   saying: SetupSaying,
@@ -1361,7 +1172,6 @@ function setupStoppedLines(
   return [...setupStopSaid(stop), ...setupStopRule(stop, command)];
 }
 
-/** The command that fetches the site's own copy of the program over this one and reads the checklist with it. */
 function setupFetched(site: string, saying: SetupSaying): string {
   const fetched = setupCommandLine([
     "curl",
@@ -1375,7 +1185,6 @@ function setupFetched(site: string, saying: SetupSaying): string {
 
 const setupLookAgain: Copy = { id: "setup-runner-when-look-again" };
 
-/** What follows an answer this copy could not read: the person is told, and fetching the site's own copy waits on their say-so. */
 function setupStaleLines(
   site: string,
   saying: SetupSaying,
@@ -1389,7 +1198,6 @@ function setupStaleLines(
   ];
 }
 
-/** A sign-in the site refused is forgotten, and the page that mends it is next; any other read that did not confirm it is a stop. */
 function setupUnreadLines(
   report: Extract<SetupReport, { readonly report: "WorkspacesUnread" }>,
   saying: SetupSaying,
@@ -1422,7 +1230,6 @@ function setupUnreadLines(
   ];
 }
 
-/** Why a site could not be worked with, as a stop: asking again unasked mends none of them. */
 function setupSessionStop(
   report: Extract<
     SetupReport,
@@ -1482,12 +1289,10 @@ function setupSessionLines(
   ];
 }
 
-/** The command a run the site asked the person's agreement of is named again as: itself, but for `ticket` and `usage`, whose arguments carry what the person said and no report holds, so the checklist that offers each again is. */
 function setupUnagreedAgain(asked: SetupCommand): SetupCommand {
   return asked === "Ticket" || asked === "Usage" ? "Status" : asked;
 }
 
-/** A site that asks the person's agreement is a stop that waits on her agreeing, and a rule that nothing else is run until then and that nobody agrees for her. */
 function setupUnagreedLines(
   report: Extract<SetupReport, { readonly report: "Unagreed" }>,
   saying: SetupSaying,
@@ -1512,7 +1317,6 @@ function setupUnagreedLines(
   ];
 }
 
-/** A read that failed is a stop like any other: what was not read, and the one command named under the person's say-so. */
 function setupFailedLines(
   site: string,
   thing: Extract<SetupThing, { readonly thing: "Failed" }>,
@@ -1533,7 +1337,6 @@ function setupFailedLines(
   ];
 }
 
-/** How a command for one project, or for a workspace alone, is written, whatever names the run was given: that project's or that workspace's. */
 function setupSayingOf(saying: SetupSaying, named: SetupRunnerAt): SetupSaying {
   const { workspace, project } = named;
   return {
@@ -1549,7 +1352,6 @@ function setupSayingOf(saying: SetupSaying, named: SetupRunnerAt): SetupSaying {
   };
 }
 
-/** The same commands, with the plugin step passed over. */
 function setupSkipping(saying: SetupSaying): SetupSaying {
   return {
     ...saying,
@@ -1557,7 +1359,6 @@ function setupSkipping(saying: SetupSaying): SetupSaying {
   };
 }
 
-/** The rule that names the chat host flag's no, for a person who wants no chat host, and what is said before the flag's yes is run. */
 function setupChatHostRule(): SetupLine {
   const [yes, no] = setupChatHostAnswers;
   return [
@@ -1569,7 +1370,6 @@ function setupChatHostRule(): SetupLine {
   ];
 }
 
-/** An offer: what the command would do, and the rule it is named under; for `plugin`, also the rule that names the checklist past it on the person's no. */
 function setupOfferLines(
   thing: Extract<SetupThing, { readonly thing: "Offer" }>,
   saying: SetupSaying,
@@ -1632,10 +1432,8 @@ function setupOfferLines(
   ];
 }
 
-/** What is pressed on a repository's page to import it at once, by the message the page draws it as. */
 export const setupImportPressed: Copy = { id: "repositories-import-now" };
 
-/** The rule naming the bare command that takes the person's no to `merge`, on which they merge the pull request themselves. */
 function setupMergeSelfLines(saying: SetupSaying): readonly SetupLine[] {
   return [
     [
@@ -1648,12 +1446,10 @@ function setupMergeSelfLines(saying: SetupSaying): readonly SetupLine[] {
   ];
 }
 
-/** The bare command naming the offer after setup's last step the person took. */
 function setupMoreCommand(saying: SetupSaying, more: SetupMoreAnswer): string {
   return setupCommandOf(saying, "Status", [setupMoreFlag, more]);
 }
 
-/** The bare command for each of the three offers, as a rule names them. */
 function setupMoreCommands(
   saying: SetupSaying,
 ): Readonly<Record<"runners" | "configuration" | "review", string>> {
@@ -1664,15 +1460,6 @@ function setupMoreCommands(
   };
 }
 
-/**
- * Setup's end: setup done, and nothing named to run; or an offer after its
- * last step, the three together, under a rule naming the bare command for
- * each and for none, or the one the person took, under a rule naming those
- * they may have taken beside it, and for the person's configuration, one
- * naming the commands it is changed and judged by, and `import` as one not
- * to run, there being nothing left for it to import, or, while the pull
- * request holding it is unmerged, one to change nothing until it is merged.
- */
 function setupEndLines(
   thing: Extract<SetupThing, { readonly thing: "Done" | "More" }>,
   saying: SetupSaying,
@@ -1704,7 +1491,6 @@ function setupEndLines(
   ];
 }
 
-/** The rule of the one offer taken after setup's last step, where it has one of its own; `configuration` is the bare command taking the configuration offer. */
 function setupEndOwnLines(
   thing: Extract<SetupThing, { readonly thing: "More" }>,
   of: SetupSaying,
@@ -1751,7 +1537,6 @@ function setupEndOwnLines(
   }
 }
 
-/** `bind` to run at once, beside what the tell says of GitHub, and again where a wait of its own ran out first; `merge` run again, beside setup said to be done; or `watch` run at once and again, beside where the first ticket is. */
 function setupRunLines(
   thing: Extract<SetupThing, { readonly thing: "Run" }>,
   saying: SetupSaying,
@@ -1781,7 +1566,6 @@ function setupRunLines(
   ];
 }
 
-/** The command an answer is passed to: the flag it goes in last, and never twice, whatever was carried under that name. */
 function setupAnswered(
   saying: SetupSaying,
   flag: "workspace" | "project",
@@ -1790,7 +1574,6 @@ function setupAnswered(
   return setupCommandOf({ ...saying, answers }, "Status", [`--${flag}`]);
 }
 
-/** What a checklist ends on, which is a command only where a later step has one to run. */
 function setupThingLines(
   report: Extract<SetupReport, { readonly report: "Checklist" }>,
   saying: SetupSaying,
@@ -1860,7 +1643,6 @@ function setupThingLines(
   }
 }
 
-/** The person's usage over a threshold, and the offer: `usage` named with each threshold offered under a rule that waits on her yes, and the checklist read past it with her no carried, under one that says what her no means once. */
 function setupUsageOfferLines(
   thing: Extract<SetupThing, { readonly thing: "Usage" }>,
   saying: SetupSaying,
@@ -1894,7 +1676,6 @@ function setupUsageOfferLines(
   ];
 }
 
-/** What the person wants done first, asked, and the rule `ticket` is named under: with the configuration they choose where they must choose one, and, where some offer is a bootstrap, the worker image to recommend and the one chosen. */
 function setupBriefLines(
   thing: Extract<SetupThing, { readonly thing: "Brief" }>,
   saying: SetupSaying,
@@ -1925,7 +1706,6 @@ function setupBriefLines(
   ];
 }
 
-/** The worker image to recommend, as the early exploration found it, and the end-to-end check announced, with the rule `ticket` is named under at once unless the person objects. */
 function setupFirstLines(
   thing: Extract<SetupThing, { readonly thing: "First" }>,
   saying: SetupSaying,
@@ -1950,7 +1730,6 @@ function setupFirstLines(
   ];
 }
 
-/** The rule `configuration` is named under: with the repository's test command where the agent knows it, and bare where it does not. */
 function setupConfigureRule(saying: SetupSaying): readonly SetupLine[] {
   return [
     [
@@ -1972,7 +1751,6 @@ const setupBlankSaid: Readonly<Record<SetupBlank, Copy>> = {
   Test: { id: "setup-configuration-blank-test" },
 };
 
-/** A checkout the program was not run in, as a stop whose rule names `command` again. */
 function setupOutsideLines(
   saying: SetupSaying,
   command: "Configuration" | "Check",
@@ -1988,11 +1766,6 @@ function setupOutsideLines(
   ];
 }
 
-/**
- * A run of `configuration`: the file written and each field it leaves blank,
- * with `check` named once they are filled in; the declarations already there,
- * left as they are, with `check` next; or no checkout.
- */
 function setupConfigurationLines(
   ended: SetupConfigurationEnded,
   saying: SetupSaying,
@@ -2033,7 +1806,6 @@ function setupConfigurationLines(
   }
 }
 
-/** One fault `check` found, by its file, its fault and the fields it is about. */
 function setupCheckFaultSaid(fault: SetupCheckFault): Copy {
   return {
     id: "setup-check-fault",
@@ -2048,12 +1820,6 @@ function setupCheckFaultSaid(fault: SetupCheckFault): Copy {
   };
 }
 
-/**
- * A run of `check`: clean, with `import` named once the configuration is
- * committed and pushed; each fault by file and field, with `check` named again
- * once they are fixed; nothing declared, with `configuration` named; or no
- * checkout.
- */
 function setupCheckLines(
   ended: SetupCheckEnded,
   saying: SetupSaying,
@@ -2112,7 +1878,6 @@ function setupCheckLines(
   }
 }
 
-/** What `import` asked of the site and what it answered, each file it refused among that, said where the checklist read after it says the site. */
 function setupImportSaid(
   report: Extract<SetupReport, { readonly report: "Import" }>,
 ): readonly SetupLine[] {
@@ -2136,7 +1901,6 @@ function setupImportSaid(
       ];
 }
 
-/** Whether a `bind` that asked nothing of the site ran out its wait with the next thing still `bind`. */
 function setupBindWaited(
   report: Extract<SetupReport, { readonly report: "Bind" }>,
 ): boolean {
@@ -2147,7 +1911,6 @@ function setupBindWaited(
   );
 }
 
-/** What `bind` asked of the site and what it answered, said where the checklist read after it says the site, and where it added the repository, that both apps reach it in the project. */
 function setupBindSaid(
   report: Extract<SetupReport, { readonly report: "Bind" }>,
 ): readonly SetupLine[] {
@@ -2187,7 +1950,6 @@ function setupBindSaid(
       ];
 }
 
-/** A run of `bind`: the checklist read after it, with what it asked and what the site answered after the site's own line. */
 function setupBindLines(
   report: Extract<SetupReport, { readonly report: "Bind" }>,
   saying: SetupSaying,
@@ -2208,7 +1970,6 @@ function setupBindLines(
   ];
 }
 
-/** Each reason a merge was not made, in the person's words. */
 const setupMergeRefusals: Readonly<Record<SetupMergeRefusal, Copy>> = {
   Closed: { id: "setup-merge-refusal-closed" },
   Conflicting: { id: "setup-merge-refusal-conflicting" },
@@ -2220,7 +1981,6 @@ const setupMergeRefusals: Readonly<Record<SetupMergeRefusal, Copy>> = {
   Forbidden: { id: "setup-merge-refusal-forbidden" },
 };
 
-/** What `merge` asked of the site and what it answered, said where the checklist read after it says the site. */
 function setupMergeSaid(
   report: Extract<SetupReport, { readonly report: "Merge" }>,
 ): readonly SetupLine[] {
@@ -2253,7 +2013,6 @@ function setupMergeSaid(
   }
 }
 
-/** A run of `merge`: the checklist read after it, with what it asked and what the site answered after the site's own line. */
 function setupMergeLines(
   report: Extract<SetupReport, { readonly report: "Merge" }>,
   saying: SetupSaying,
@@ -2266,7 +2025,6 @@ function setupMergeLines(
   ];
 }
 
-/** What `serve` asked of the site and what it answered: what the write did, or what the site answered it instead. */
 function setupServeSaid(
   report: Extract<SetupReport, { readonly report: "Serve" }>,
 ): readonly SetupLine[] {
@@ -2286,7 +2044,6 @@ function setupServeSaid(
       ];
 }
 
-/** A run of `serve`: the checklist read after it, with what it asked and what the site answered after the site's own line. */
 function setupServeLines(
   report: Extract<SetupReport, { readonly report: "Serve" }>,
   saying: SetupSaying,
@@ -2299,7 +2056,6 @@ function setupServeLines(
   ];
 }
 
-/** What `ticket` asked of the site and what it answered, said where the checklist read after it says the site. */
 function setupTicketSaid(
   report: Extract<SetupReport, { readonly report: "Ticket" }>,
 ): readonly SetupLine[] {
@@ -2327,7 +2083,6 @@ function setupTicketSaid(
       ];
 }
 
-/** A run of `ticket`: the checklist read after it, with what it asked and what the site answered after the site's own line. */
 function setupTicketLines(
   report: Extract<SetupReport, { readonly report: "Ticket" }>,
   saying: SetupSaying,
@@ -2340,7 +2095,6 @@ function setupTicketLines(
   ];
 }
 
-/** A window as a sentence about the person's plan names it. */
 export function setupUsageWindowSaid(window: RunUsageWindow): Copy {
   switch (window) {
     case "five_hour":
@@ -2350,7 +2104,6 @@ export function setupUsageWindowSaid(window: RunUsageWindow): Copy {
   }
 }
 
-/** What `usage` wrote of the person's settings, or why it wrote nothing. */
 function setupUsageSaid(answered: SetupUsageAnswered): readonly SetupLine[] {
   switch (answered.answered) {
     case "Raised":
@@ -2381,7 +2134,6 @@ function setupUsageSaid(answered: SetupUsageAnswered): readonly SetupLine[] {
   }
 }
 
-/** A run of `usage`: the checklist read after it, with what it wrote after the site's own line. */
 function setupUsageLines(
   report: Extract<SetupReport, { readonly report: "Usage" }>,
   saying: SetupSaying,
@@ -2394,7 +2146,6 @@ function setupUsageLines(
   ];
 }
 
-/** A run of `import`: the checklist read after it, with what it asked and what the site answered after the site's own line. */
 function setupImportLines(
   report: Extract<SetupReport, { readonly report: "Import" }>,
   saying: SetupSaying,
@@ -2422,7 +2173,6 @@ function setupChecklistLines(
   ];
 }
 
-/** The command a stop's rule names, for a run that was for `at`. */
 function setupAgainOf(
   again: "Again" | "Status" | "Mcp",
   at: SetupRunnerAt,
@@ -2436,7 +2186,6 @@ function setupAgainOf(
   }
 }
 
-/** What a run of `mcp`, `runner` or `chat-host` found and did, in the order it met them. */
 function setupNoteLines(
   report: Extract<
     SetupReport,
@@ -2446,14 +2195,6 @@ function setupNoteLines(
   return report.notes.map((note) => setupRunnerNoteSaid(note, report));
 }
 
-/**
- * A run of `runner` or `chat-host`: everything it found and did, in the order
- * it met them, each runner it waited on seen live among them, then the
- * checklist as the next command where those runners are live or none is
- * needed, and otherwise the stop, whose rule names the command to run once
- * what stopped it is mended, with the chat host it may replace where it says
- * one.
- */
 function setupRunnerLines(
   report: Extract<SetupReport, { readonly report: "Runner" }>,
   saying: SetupSaying,
@@ -2491,7 +2232,6 @@ function setupRunnerLines(
   }
 }
 
-/** A run of `mcp`: everything it found and did, then the checklist where the agent's configuration names the server, and otherwise the stop, whose rule names `mcp` again or the checklist. */
 function setupServerLines(
   report: Extract<SetupReport, { readonly report: "Mcp" }>,
   saying: SetupSaying,
@@ -2512,12 +2252,6 @@ function setupServerLines(
   ];
 }
 
-/**
- * A run of `project`: the project made, and the checklist for it as the next
- * command; or the refusal, and either the same command again, where trying
- * again could be answered otherwise, or the checklist for the workspace, which
- * asks again what to call the project where there is still none.
- */
 function setupProjectLines(
   report: Extract<SetupReport, { readonly report: "Project" }>,
   saying: SetupSaying,
@@ -2575,7 +2309,6 @@ function setupProjectLines(
   ];
 }
 
-/** Why a run of `plugin` left the plugin off, as its `found:` line says it. */
 function setupPluginOffSaid(
   ended: Exclude<SetupPluginEnded, { readonly ended: "On" }>,
 ): Copy {
@@ -2600,12 +2333,6 @@ function setupPluginOffSaid(
   }
 }
 
-/**
- * A run of `plugin`: what it did, the person asked to reload Claude Code's
- * plugins, the skill the agent is handed once she has, and the checklist under
- * a rule that waits on her; or why the plugin is not on, and the checklist with
- * the plugin step passed over.
- */
 function setupPluginLines(
   report: Extract<SetupReport, { readonly report: "Plugin" }>,
   saying: SetupSaying,
@@ -2670,7 +2397,6 @@ function setupNodeOldSaid(
   ];
 }
 
-/** No site remembered or named: the bare command is named with the site's address after it. */
 function setupSiteUnknownLines(saying: SetupSaying): readonly SetupLine[] {
   return [
     ["found", { id: "setup-site-unknown" }],
@@ -2688,7 +2414,6 @@ function setupSiteUnknownLines(saying: SetupSaying): readonly SetupLine[] {
   ];
 }
 
-/** A run asked wrongly: what could not be read, and the bare command next. */
 function setupLinesAskedWrongly(
   fault: SetupAskFault,
   bare: SetupSaying,
@@ -2778,14 +2503,12 @@ function setupSignInWaitingLines(
   ];
 }
 
-/** The spaces between a column's longest word and the next column. */
 const setupColumnGap = 2;
 
 function setupWidth(words: readonly string[]): number {
   return Math.max(...words.map((word) => word.length)) + setupColumnGap;
 }
 
-/** A line as it is printed. A step's name and state are laid out in columns as wide as the longest of each, so the cells are flattened one at a time and the spaces between them are the layout's own. */
 function setupPrinted(line: SetupLine, text: CopyText): string {
   if (line[0] === "next") return `next: ${setupFlat(line[1])}`;
   if (line[0] !== "step") return `${line[0]}: ${setupFlat(text(line[1]))}`;
@@ -2795,13 +2518,6 @@ function setupPrinted(line: SetupLine, text: CopyText): string {
   return `step: ${laid.trimEnd()}`;
 }
 
-/**
- * The lines a report is printed as, for a program kept at `script` and a run
- * whose arguments named `answers`, the catalog's words formatted by `text`.
- * Every line passes through the one place text is flattened, so a line is one
- * line, and holds nothing a terminal would obey, whatever a name from a
- * server, a file, the folder's remote or the command line held.
- */
 export function setupReportLines(
   report: SetupReport,
   script: string,
@@ -2827,7 +2543,6 @@ const setupEndedFailures: ReadonlySet<SetupSignInEnded> = new Set([
   "Faulted",
 ]);
 
-/** Zero is follow `next:`, one is failed, two is asked wrongly or run where the program cannot be: a Node too old, or a platform it is not served on. */
 export function setupReportExit(report: SetupReport): 0 | 1 | 2 {
   switch (report.report) {
     case "NodeOld":

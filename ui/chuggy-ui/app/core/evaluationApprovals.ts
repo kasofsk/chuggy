@@ -1,15 +1,3 @@
-/**
- * A ticket's open evaluation approvals as the places that answer them draw
- * them: which step of which cycle each one judges, what its workload tells the
- * approver to look at, who may answer it, and the runs it stands beside.
- *
- * EACH QUESTION IS NAMED BY ITS OWN STEP. A ticket can hold several open
- * actions, and an approval can sit in a stage beside evaluators still running,
- * so every approval is named by its stage, and by its evaluator's key where its
- * stage holds more than one, which is the name its own row in the Runs tab has,
- * or where another open approval would otherwise read the same.
- */
-
 import type { ApprovalRole } from "../../../../src/contract/rosters.ts";
 import type {
   ExecutionResponse,
@@ -25,23 +13,18 @@ import type { Ledger, StageNames } from "./ticketLedger.ts";
 
 type ApprovalAsks = NonNullable<NativeActionResponse["approval"]>;
 
-/** Who may answer an approval: everyone holding a role, or the people it lists. */
 export type ApprovalApprovers =
   | { readonly by: "Role"; readonly role: Copy }
   | { readonly by: "People"; readonly people: readonly string[] };
 
-/** One open evaluation approval, as the page draws its question. */
 export interface ApprovalAsked {
   readonly action: string;
-  /** What the reader may answer it with, which is nothing where it does not ask them. */
   readonly answers: readonly TicketAction[];
   readonly step: string;
   readonly cycle: number;
   readonly instructions: string | undefined;
   readonly approvers: ApprovalApprovers;
-  /** The approval's own run, by its task's number, where the page holds it. */
   readonly run: number | undefined;
-  /** The work run of the cycle it judges, whose result and artifacts are what it judges. */
   readonly work: number | undefined;
 }
 
@@ -62,7 +45,6 @@ export function approvalApproversOf(
     : { by: "People", people: approvers };
 }
 
-/** The approval's step as its row in the Runs tab names it. */
 function approvalStepName(
   asks: ApprovalAsks,
   ledger: Ledger | undefined,
@@ -90,7 +72,6 @@ function approvalRuns(
   return { run, work: cycle?.work?.executions.at(-1)?.task };
 }
 
-/** Every open evaluation approval among a ticket's open actions, in the order the read listed them. */
 export function evaluationApprovalsAsked(
   open: readonly NativeActionResponse[],
   ledger: Ledger | undefined,
@@ -127,19 +108,14 @@ export function evaluationApprovalsAsked(
   );
 }
 
-/** Whether any of a ticket's open approvals asks this reader. */
 export function evaluationApprovalsAnswerable(
   asked: readonly ApprovalAsked[],
 ): boolean {
   return asked.some((approval) => approval.answers.length > 0);
 }
 
-/** Where an approval's run stands: waiting on a person, answered, or
- * withdrawn unanswered because it was no longer owed. */
 export type ApprovalStanding = "Waiting" | "Answered" | "Withdrawn";
 
-/** An approval's standing, by its run's status: an answer ends it `Terminal`,
- * and a revoke, an invalidation or its stage's end cancels it unanswered. */
 export function approvalStandingOf(
   execution: Pick<ExecutionSummary, "status">,
 ): ApprovalStanding {
@@ -157,8 +133,6 @@ export function approvalStandingOf(
   }
 }
 
-/** When an approval's run last moved, as its time names it: asked while it
- * waits, and answered or withdrawn at its end. */
 export function approvalHappened(execution: ExecutionSummary): {
   readonly at: string;
   readonly happened: Copy;
@@ -179,8 +153,6 @@ export function approvalHappened(execution: ExecutionSummary): {
   };
 }
 
-/** Who answered an approval and how, as the line its row and its page lead
- * with, and nothing for a run no person answered. */
 export function approvalAnsweredLine(
   read: ExecutionResponse,
 ): Copy | undefined {

@@ -1,19 +1,3 @@
-/**
- * The composer's `/` commands where the box is the reader's own thread: what
- * each runs, and the line each says over the box.
- *
- * `/clear` CLOSES THE THREAD THE BOX SENDS TO, THEN OPENS ANOTHER, through the
- * start the pane's New control presses, so a start on its way is busy for
- * both. It is offered where the pane hands the box that start. While the
- * thread is answering, and in a box no thread is open behind, it closes
- * nothing, and that, or a close refused, is said over the box.
- *
- * WHAT A COMMAND SAYS IS DRAWN FROM LIVE READS. `/status` reads the thread
- * and the placement as they stand and `/usage` reads its turns again on the
- * frames that name the thread, so a line left open keeps saying what is true.
- * Neither is kept anywhere: a page drawn again has said nothing.
- */
-
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -47,21 +31,16 @@ import { useSessionPlacement } from "../sessionPlacement.tsx";
 import { Figure } from "../ui/Figure.tsx";
 import { WordDetail } from "../ui/WordDetail.tsx";
 
-/** Every command, where the pane hands the box a start. */
 const threadCommandsEvery: readonly ConversationCommandName[] =
   conversationCommandNames;
 
-/** The commands that only read, where nothing hands the box a start. */
 const threadCommandsReading: readonly ConversationCommandName[] =
   conversationCommandNames.filter((name) => name !== "clear");
 
-/** The command whose line is drawn over the box, and why `/clear` opened
- * nothing where that is what it says. */
 type ThreadCommandSaying =
   | { readonly saying: "status" | "usage" }
   | { readonly saying: "clear"; readonly why: ThreadClearedWords };
 
-/** One line a command says: its name, then each thing it says, a dot between. */
 function ThreadCommandLine(props: {
   readonly name: ConversationCommandName;
   readonly children: readonly ReactNode[];
@@ -184,15 +163,10 @@ function ThreadCommandSaid(props: {
   }
 }
 
-/** The commands the reader's box offers and runs, where `thread` is the one
- * it sends to and nothing for a box whose first message opens one. */
 export function useThreadCommands(props: {
   readonly partition: PartitionIdentity;
   readonly thread: ThreadResponse | undefined;
-  /** The messages sent that no read of the thread lists yet. */
   readonly sending: number;
-  /** Closes the thread `session` names and opens another, absent where
-   * nothing can. */
   readonly clear: ((session: string) => Promise<ThreadCleared>) | undefined;
 }): ConversationCommands {
   const [saying, setSaying] = useState<ThreadCommandSaying | undefined>(

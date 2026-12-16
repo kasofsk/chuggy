@@ -1,9 +1,3 @@
-/**
- * An epic's graph however it is drawn: a ticket's state, the edges between
- * the tickets shown, the chain a card traces, the ticket selected, and what a
- * ticket waits on and what waits on it.
- */
-
 import { expect, test } from "vitest";
 
 import type { EpicGraphResponse } from "../../../src/contract/responses.ts";
@@ -19,7 +13,6 @@ import type { ProjectTableRow } from "../app/core/projectTableRows.ts";
 
 const noRows: ReadonlyMap<number, ProjectTableRow> = new Map();
 
-/** The edges between every ticket a graph names. */
 function edgesOf(drawing: EpicGraphResponse) {
   return epicGraphEdgesShown(
     drawing,
@@ -27,8 +20,6 @@ function edgesOf(drawing: EpicGraphResponse) {
   );
 }
 
-/** A chain 1 → 2 → 3 with a branch 2 → 4, an outside ticket 9 that 3 waits
- * on, and a member 6 nothing touches. */
 const graph: EpicGraphResponse = {
   nodes: [
     { ticket: 1, title: "Schema", phase: "Done", member: true },

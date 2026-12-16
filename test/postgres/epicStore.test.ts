@@ -1,15 +1,3 @@
-/**
- * The epic store against a real server: the door agrees with the domain's
- * decision, numbers stay gapless under concurrency, and the reads derive
- * their figures from the members' phases.
- *
- * PARITY IS ASKED CASE BY CASE. Each case runs a sequence of writes through
- * `decideEpic` over an in-memory state and through the door over the
- * database, and the two outcomes must be equal at every step. The domain is
- * handed the content as the wire normalizes it and the door the content as
- * written, so the door is held to that normalization too.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -61,7 +49,6 @@ after(async () => {
   await rig.close();
 });
 
-/** Room for the tickets a case releases, which the refinement instance's two do not give. */
 const roomy = { ...refinementInstance, nTickets: 6 };
 
 const actor = { kind: "Member", subject: "someone" };
@@ -72,7 +59,6 @@ interface Project {
   readonly tickets: number[];
 }
 
-/** A project holding `count` tickets, `deps` naming for each the earlier ones it waits on by position. */
 async function opened(
   label: string,
   deps: readonly (readonly number[])[],
@@ -148,7 +134,6 @@ const revise = (
   content: content(patch),
 });
 
-/** Runs each command through the domain and the door and answers once they have agreed at every step. A draft the project holds counts as a ticket to both, and this harness files none. */
 async function agreed(
   at: Project,
   commands: readonly EpicCommand[],
@@ -284,7 +269,6 @@ test("history keeps every revision, newest first, and pages", async () => {
   assert.equal(await store.history(at.partition, 9, { limit: 2 }), undefined);
 });
 
-/** Each revision of epic 1 as the history answers it, oldest first, one page at a time. */
 async function changesOf(at: Project, limit = 50): Promise<readonly unknown[]> {
   const store = postgresEpics(apiPool);
   const revisions = [];
@@ -454,7 +438,6 @@ test("a list filters by visibility and search, and sorts and pages by title", as
   assert.deepEqual(walked, ["apple", "Banana", "Cherry", "Old"]);
 });
 
-/** Moves a ticket to `phase` the way the projection holds it, which is all the derived figures read. */
 async function moved(at: Project, ticket: number, phase: string) {
   await rig.harness.query(
     `UPDATE ticket_projection SET phase=$4
@@ -537,7 +520,6 @@ test("the graph carries members, outside dependencies as external nodes, and an 
   assert.equal(await store.graph(at.partition, 9), undefined);
 });
 
-/** Counts what a queryable is asked, so a read can be held to its one query. */
 function counting(pool: pg.Pool): {
   query: pg.Pool["query"];
   asked: () => number;

@@ -1,20 +1,3 @@
-/**
- * The theme a project wears for one person: the project's own default, the
- * person's own override for the project, and the one read that resolves them
- * with the person's global choice.
- *
- * THE LAYERS ARE TAKEN HIGHEST FIRST, and the first that names a theme is the
- * one worn: the person's override for the project, the project's default,
- * their global choice, and the built-in default. A layer naming a theme of
- * theirs that no longer exists is resolved as that layer unset.
- *
- * THE PROJECT'S DEFAULT IS READ BY ANYONE WHO MAY READ THE PROJECT AND WRITTEN
- * BY AN ADMINISTRATOR, and held to the contract's contrast rule as a person's
- * own theme is. AN OVERRIDE IS ITS PERSON'S OWN:
- * each call is handed the principal its request authenticated as, and needs
- * only that they may read the project.
- */
-
 import {
   builtInThemeDefault,
   builtInThemes,
@@ -33,11 +16,9 @@ import type { Principal } from "./principal.ts";
 import type { ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/** An override written or cleared, refused for a theme not the caller's, or for a project that is not there. */
 export type ProjectThemeOverrideChosen =
   "Chosen" | "ThemeNotFound" | "NotFound";
 
-/** The project's default and each person's override, and the doors they are written through. */
 export interface ProjectThemeStore {
   projectTheme(partition: Partition): Promise<ThemeDocument | undefined>;
   writeProjectTheme(
@@ -56,7 +37,6 @@ export interface ProjectThemeStore {
   ): Promise<ProjectThemeOverrideChosen>;
 }
 
-/** The project's default, and whether the reader may change it. */
 export interface ProjectThemeView {
   readonly document: ThemeDocument | undefined;
   readonly administers: boolean;
@@ -70,14 +50,12 @@ export type ProjectThemeWritten =
       readonly view: ProjectThemeView;
     };
 
-/** Each layer's own value, absent where it names none. */
 export interface ProjectThemeLayers {
   readonly override: ThemeChoice | undefined;
   readonly projectDefault: ThemeDocument | undefined;
   readonly global: ThemeChoice | undefined;
 }
 
-/** The theme worn, the layer it came from, and each layer's own value. */
 export interface ProjectAppearanceView {
   readonly theme: ThemeDocument;
   readonly layer: ThemeLayer;
@@ -109,7 +87,6 @@ export interface ProjectAppearanceService {
   ): Promise<PlacementRead<ProjectAppearanceView>>;
 }
 
-/** The document a choice names among `owned`, none where it names a theme no longer there. */
 function projectAppearanceChoiceDocument(
   choice: ThemeChoice | undefined,
   owned: ReadonlyMap<number, ThemeDocument>,
@@ -123,7 +100,6 @@ function projectAppearanceChoiceDocument(
   }
 }
 
-/** A choice, or none where it names a theme not among `owned`. */
 function projectAppearanceChoiceStanding(
   choice: ThemeChoice | undefined,
   owned: ReadonlyMap<number, ThemeDocument>,
@@ -133,12 +109,6 @@ function projectAppearanceChoiceStanding(
     : choice;
 }
 
-/**
- * The theme `stored` resolves to for a person whose own themes are `owned`,
- * by number: the first layer, highest first, that names a theme still there,
- * and the built-in default where none does. A layer naming one no longer
- * there is answered unset.
- */
 export function projectAppearanceResolved(
   stored: ProjectThemeLayers,
   owned: ReadonlyMap<number, ThemeDocument>,
@@ -229,7 +199,6 @@ async function projectAppearanceResolvedRead(
   };
 }
 
-/** One project's appearance over `store`, each person's global layer and own themes read from `appearance`. */
 export function projectAppearanceService(
   access: ProjectAccess,
   store: ProjectThemeStore,

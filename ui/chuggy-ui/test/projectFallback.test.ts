@@ -1,11 +1,3 @@
-/**
- * The stand-in refetch loop, and where it stops.
- *
- * Both ends are checked: the budget, so a broken stream cannot poll forever,
- * and the abort, so `live` really does end it rather than leaving one running
- * behind the next. So is the interval a failing tick stretches.
- */
-
 import { expect, test } from "vitest";
 
 import {

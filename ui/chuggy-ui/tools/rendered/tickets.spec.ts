@@ -1,16 +1,3 @@
-/**
- * The tickets list at a phone's width and the desk's: a page of rows, one
- * with a title and a repository that each run past a phone, waiting on two
- * tickets and in an epic, beside a ready row and an escalated one; a filter
- * that matches none of them; and a project with no ticket. The phone's is
- * under a coarse pointer, as a phone's is. Neither scrolls the page
- * sideways, on the phone every control the page draws is at least the touch
- * height and the long title is drawn in two lines and no part of a third,
- * and every read is one the stub answers. The shell around the
- * page is not this page's, so the touch height is held under the page's own
- * section.
- */
-
 import {
   projectArtifactResponseSchema,
   projectImagesResponseSchema,
@@ -88,8 +75,6 @@ const ticketsPage = {
   ],
 };
 
-/** How many lines of the long title are drawn: its words' height over a
- * line's, so a line drawn in the height its link adds is counted. */
 async function ticketsTitleLines(page: Page): Promise<number> {
   return page
     .getByRole("heading", { level: 3, name: ticketsTitleLong })
@@ -179,13 +164,6 @@ for (const viewport of ticketsViewports)
       }
     });
 
-/**
- * The one Filter control opened over a page of tickets: on the phone a sheet
- * risen to the screen's foot, every control in it at least the touch height,
- * and on the desk a popover that stands beside the control. A state chosen in
- * it is written to the address as it always was, and is then a mark under
- * the bar that one press takes away.
- */
 for (const viewport of ticketsViewports)
   test(`the Filter panel on the ${viewport} holds every filter, writes the address, and leaves a mark that takes it away`, async ({
     browser,
@@ -252,14 +230,6 @@ for (const viewport of ticketsViewports)
     }
   });
 
-/**
- * Each state's count at the bar's start, opened at an address that filters to
- * Working, so the accessibility check judges a pressed count and dimmed ones
- * in light and in dark: every unfinished state the rows stand in has its
- * count; pressing Ready, a standing the list narrows to itself, draws only
- * its rows, presses it and dims the others; the page does not scroll
- * sideways, and on the phone every count is at least the touch height.
- */
 for (const viewport of ticketsViewports)
   test(`on the ${viewport} each state's count filters the list to its state, pressed and the others dimmed`, async ({
     browser,
@@ -324,14 +294,11 @@ const ticketsBannerArtifact = "banner-rendered";
 
 const ticketsBannerPath = `${ticketsProjectPath}/artifacts/${ticketsBannerArtifact}`;
 
-/** A single opaque pixel, which the band crops to fill it. */
 const ticketsBannerPng =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
-/** The rows the first screen holds whole under the banner, at either size. */
 const ticketsBannerRowsFirstScreen = 2;
 
-/** Enough rows that the page scrolls well past the band. */
 const ticketsBannerPage = {
   ...ticketsPage,
   sequence: 40,
@@ -340,8 +307,6 @@ const ticketsBannerPage = {
   ),
 };
 
-/** Where the band and the first row stand and how tall each is, as drawn
- * now. */
 function ticketsBannerBoxes(page: Page): Promise<readonly string[]> {
   return page.evaluate(() =>
     [".project-banner", ".ticket-list-page [aria-label='Tickets'] > li"].map(
@@ -353,7 +318,6 @@ function ticketsBannerBoxes(page: Page): Promise<readonly string[]> {
   );
 }
 
-/** A route on `path` answered only once the returned release is called. */
 async function ticketsBannerHeld(
   page: Page,
   path: string,
@@ -369,10 +333,6 @@ async function ticketsBannerHeld(
   return release;
 }
 
-/** Across a reload, with the images read and then the image's read held:
- * whether any row was drawn once the rows had answered and the images read
- * had not, and the boxes once the images read answers and once the image
- * lands. */
 async function ticketsBannerBoxesAcrossImage(page: Page): Promise<{
   readonly rowsBeforeImages: number;
   readonly held: readonly string[];
@@ -405,9 +365,6 @@ async function ticketsBannerBoxesAcrossImage(page: Page): Promise<{
   return { rowsBeforeImages, held, landed: await ticketsBannerBoxes(page) };
 }
 
-/** Scrolls what the band scrolls in to `pixels` from its top, and returns once
- * the frame after has been drawn, by which the scroll's event has been
- * handled. */
 function ticketsBannerScrolled(page: Page, pixels: number): Promise<void> {
   return page.locator(".project-banner").evaluate(async (band, by) => {
     let scroller: Element | null = band.parentElement;
@@ -425,14 +382,6 @@ function ticketsBannerScrolled(page: Page, pixels: number): Promise<void> {
   }, pixels);
 }
 
-/**
- * A project's banner over its tickets list under the served policy: the image
- * decodes and the band says nothing of it; the first rows are still on the
- * first screen whole; no row is drawn before it is known whether there is a
- * band, and nothing under the band moves as the image lands; and
- * once the page scrolls the band is gone, not back a pixel short of the top,
- * and back at the top.
- */
 for (const viewport of ticketsViewports)
   test(`on the ${viewport} a project's banner heads its tickets list without taking the list's first screen, and is gone once the list scrolls`, async ({
     browser,

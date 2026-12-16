@@ -1,8 +1,3 @@
-/**
- * What the console names a workspace: its display name where the reader's own
- * list answers one, and its id wherever it answers none.
- */
-
 import { expect, test } from "vitest";
 
 import type { AccessCallerTenants } from "../../../src/contract/accessPlane.ts";

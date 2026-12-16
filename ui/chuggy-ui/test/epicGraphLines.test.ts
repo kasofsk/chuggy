@@ -1,11 +1,3 @@
-/**
- * An epic graph's lines for one look: the curve each is drawn as, its ends at
- * a card's foot and a port or a card's top, the longest chain at rest, the
- * strong lines into and out of the ticket in focus split by whether the
- * dependency is Done with a knot at each start, the faint reduced edges of a
- * small enough chain, and which ports are lit.
- */
-
 import { expect, test } from "vitest";
 
 import type { EpicGraphResponse } from "../../../src/contract/responses.ts";
@@ -25,8 +17,6 @@ function layeredOf(graph: EpicGraphResponse): EpicGraphLayered {
   return epicGraphLayeredOf(graph, epicGraphTicketsOf(graph, new Map()), true);
 }
 
-/** Each card a column by its number and a row by its layer, every port
- * measured but those `portless` names, by the key of its edge. */
 function placedOf(
   layered: EpicGraphLayered,
   portless: readonly string[] = [],
@@ -51,7 +41,6 @@ function placedOf(
   return { cards, ports };
 }
 
-/** 1 (Done) and 2 → 3 → 4, and 3 → 5. */
 const branched: EpicGraphResponse = {
   nodes: [
     { ticket: 1, phase: "Done", member: true },

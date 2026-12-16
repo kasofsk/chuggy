@@ -1,9 +1,3 @@
-/**
- * The epic list: the tickets list's bar over it, a record row an epic with
- * its progress and its status, skeleton rows while a page is read, and each
- * page more on request joining the one list.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -78,7 +72,6 @@ function summary(
   };
 }
 
-/** A page whose read never answers. */
 const epicsPagePending = "Pending";
 
 function screenAt(query: EpicsQuery, onQuery: (query: EpicsQuery) => void) {

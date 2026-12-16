@@ -1,9 +1,3 @@
-/**
- * Typing into a conversation's box, with the caret left where a member's
- * would be: a list the box opens reads back from the caret, so a box whose
- * selection stayed at zero opens nothing.
- */
-
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect } from "vitest";
 

@@ -1,11 +1,3 @@
-/**
- * The epic's edit form on its fields: each field's label is drawn and bound
- * to its box, its hint and its fault are bound to it and drawn beside it, a
- * failed save moves focus to the first field it is about, a refusal about no
- * field is drawn above the actions, the actions are Save then a quiet Cancel,
- * and leaving with what was typed unsaved asks once.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -57,7 +49,6 @@ function box(name: string): HTMLInputElement | HTMLTextAreaElement {
   });
 }
 
-/** The words of everything a box is described by, in order. */
 function describing(element: HTMLElement): readonly string[] {
   return (element.getAttribute("aria-describedby") ?? "")
     .split(" ")

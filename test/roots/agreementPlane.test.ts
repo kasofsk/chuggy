@@ -1,19 +1,8 @@
-/**
- * The agreement plane's root: what it says about an environment it cannot
- * start under, and that its composition, handed a double for the
- * authentication, serves the plane on the listeners the environment names.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE. The composition is
- * imported inside a child program, where `.dependency-cruiser.cjs` does not
- * look, and no case reaches an issuer or a database.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { planeRootRan } from "./harness.ts";
 
-/** Every variable the root refuses to start without, each naming nothing that answers. */
 const required: Readonly<Record<string, string>> = {
   CHUG_AGREEMENT_PLANE_DATABASE_URL: "postgres://nobody@127.0.0.1:1/none",
   CHUG_AGREEMENT_PLANE_OIDC_ISSUER: "https://issuer.invalid",
@@ -21,7 +10,6 @@ const required: Readonly<Record<string, string>> = {
   CHUG_AGREEMENT_PLANE_OIDC_ALGORITHMS: "RS256",
 };
 
-/** `argv` run to its end with no agreement plane variable but `named`. */
 function ran(argv: readonly string[], named: Readonly<Record<string, string>>) {
   return planeRootRan("CHUG_AGREEMENT_PLANE_", argv, named);
 }
@@ -58,7 +46,6 @@ test("a malformed optional value refuses the start naming its variable, before t
   }
 });
 
-/** The plane composed over a double that knows one bearer, asked its policies and that bearer's standing on each listener. */
 const composed = `
   const { agreementPlaneEnvironment, agreementPlaneComposed } = await import('./src/roots/agreementPlane.ts');
   const { oidcPrincipal } = await import('./src/interpreter/principal.ts');

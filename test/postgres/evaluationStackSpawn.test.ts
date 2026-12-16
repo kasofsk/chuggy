@@ -1,11 +1,3 @@
-/**
- * The stack an evaluation runs over, as the finalizer prepares it and the ticket
- * service reads it: a cycle prepared once as a record or as the decision to
- * evaluate unstacked, only while it has not begun evaluating, found when it is
- * due, read and nothing else by the ticket service, and the stacks due to be
- * taken down.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -360,7 +352,6 @@ test("a removal names a cycle that was prepared", async () => {
   );
 });
 
-/** Every project that the bounded read named at some rotation, one row at a time. */
 async function seenAcrossRotations(
   read: (
     rotation: number,

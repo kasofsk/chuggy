@@ -1,13 +1,3 @@
-/**
- * How the setup program says where a person stands, for the sites its suites
- * share: each stage of a site set up one thing at a time, and a site with a
- * ticket being landed, where every read there is has been asked.
- *
- * The suites that call the program's own functions and the suites that run
- * it as a process both check against these, so the words a step is said in
- * are written once.
- */
-
 import { copyTextEn } from "../app/copy/catalog.ts";
 import { copyOrDataText } from "../app/core/copy.ts";
 import type { CopyArgument, CopyOrData } from "../app/core/copy.ts";
@@ -29,20 +19,16 @@ import type {
   SetupSiteTicket,
 } from "./setupSite.ts";
 
-/** A step as it is said: how it stands, and the few words beside it. */
 export type Said = readonly [SetupStepState, string];
 
-/** A step's few words as the program prints them, and nothing where it says none. */
 export function saidDetail(detail: CopyOrData | undefined): string {
   return detail === undefined ? "" : copyOrDataText(copyTextEn, detail);
 }
 
-/** A step as it is said, in the catalog's words. */
 export function saidStep(step: SetupStepSaid): Said {
   return [step.state, saidDetail(step.detail)];
 }
 
-/** A next thing as the program words it, each descriptor in it formatted. */
 export type SaidThing =
   | { readonly thing: "Done"; readonly tell: string }
   | {
@@ -165,12 +151,10 @@ export const saidTodo: Said = ["todo", ""];
 export const saidAcme: Said = ["done", "acme"];
 export const saidWidgets: Said = ["done", "acme/widgets"];
 export const saidOrg: Said = ["done", "acme-org"];
-/** The MCP step where the agent's configuration here names chuggy's server for the project. */
 export const saidServed: Said = [
   "done",
   "Claude Code here runs chuggy's MCP server for acme/widgets",
 ];
-/** GitHub once a repository is added: the account that owns it, and that both apps there are granted it. */
 export const saidGranted: Said = [
   "done",
   "acme-org, both apps granted acme-org/widgets",
@@ -186,13 +170,11 @@ export const saidReady = [
   saidLive,
 ] as const;
 
-/** The plugin step where chuggy's Claude Code plugin here is installed and on. */
 export const saidPluginOn: Said = [
   "done",
   "Claude Code here has chuggy's plugin, on",
 ];
 
-/** Each stage's steps past the plugin's, in order. */
 export const saidStages: Readonly<Record<SetupSiteStage, readonly Said[]>> = {
   Nothing: [
     ["todo", "you are in no workspace yet"],
@@ -272,7 +254,6 @@ export const saidStages: Readonly<Record<SetupSiteStage, readonly Said[]>> = {
   Landed: [...saidReady, ["done", "ticket 1 is done"]],
 };
 
-/** A site with everything before the ticket done, and its project to put tickets in. */
 export function saidRunnable(): { site: SetupSite; project: SetupSiteProject } {
   const site = setupSiteAt("Live");
   const [project] = site.projects;
@@ -285,7 +266,6 @@ export const saidLandingTicket = (ticket: number): SetupSiteTicket => ({
   phase: "Finalization",
 });
 
-/** Everything done but a ticket still being landed, so every read there is has been asked. */
 export function saidLandingSite(): SetupSite {
   const { site, project } = saidRunnable();
   project.tickets.push(saidLandingTicket(1));
@@ -298,10 +278,6 @@ export const saidLanding: readonly Said[] = [
   ["waiting", "ticket 1 is in Finalization"],
 ];
 
-/** The step each read leaves unread, and what the read is called there. The
- * person's personal runners' leaves one unread only where the project's work
- * goes to runners, so its case is its own; a ticket's executions leave none
- * unread. */
 export const saidUnread: Readonly<
   Record<
     Exclude<SetupSiteRead, "workspaces" | "personal" | "executions">,
@@ -322,13 +298,10 @@ export const saidUnread: Readonly<
   landings: [6, "a ticket's finalizations were"],
 };
 
-/** Where the GitHub step is said, which the project's repositories leave unread as they do their own step: it is held to the account that owns one. */
 const saidGithubAt = 3;
 
-/** Where the MCP step is said, which is to do wherever no project is read. */
 const saidMcpAt = 2;
 
-/** How each way a read fails is said. */
 export const saidFates: Readonly<
   Record<Exclude<SetupSiteFate, "Cut">, string>
 > = {
@@ -338,7 +311,6 @@ export const saidFates: Readonly<
   Unauthenticated: "not answered (Unauthenticated)",
 };
 
-/** Every read that can fail by itself, with every way it can. */
 export const saidFailures = (
   Object.keys(saidUnread) as (keyof typeof saidUnread)[]
 ).flatMap((read) =>
@@ -347,7 +319,6 @@ export const saidFailures = (
   ),
 );
 
-/** The site with a ticket being landed, as it is said where one read went one way: that read's step not read, and with it every step that hangs on it. */
 export function saidFated(
   read: keyof typeof saidUnread,
   fate: keyof typeof saidFates,
@@ -368,7 +339,6 @@ export function saidFated(
   return said;
 }
 
-/** A site whose one workspace the person is in and does not administer, seeing no project of it. */
 export function saidMemberSite(): SetupSite {
   const site = setupSiteAt("Workspace");
   site.tenants = [
@@ -397,7 +367,6 @@ export const saidMember: readonly Said[] = [
   saidTodo,
 ];
 
-/** A site set up to a landed ticket, seen by someone who is in no workspace and is shown its one project and not that project's thread settings. */
 export function saidViewerSite(): SetupSite {
   const site = setupSiteAt("Landed");
   site.tenants = [];
@@ -415,17 +384,14 @@ export const saidViewer: readonly Said[] = [
   ["done", "ticket 1 is done"],
 ];
 
-/** Setup said to be done by `done`, with the three things offered after its last step. */
 export function saidMoreOffered(done: string): string {
   return `${done} A few more things you might want: 1. Add more runners, on another machine. 2. Customize your default ticket configuration, including your own image for your tickets to run in. 3. Review what else you can configure. Want any of these?`;
 }
 
-/** The bare command run by `script` for acme/widgets with `--more` given `more`. */
 export function saidMoreCommand(script: string, more: string): string {
   return `node ${script} --workspace acme --project widgets --more ${more}`;
 }
 
-/** The rule the three offers after setup's last step are put under, each and none naming the bare command run by `script`. */
 export function saidMoreRule(script: string): string {
   const command = (more: string) => saidMoreCommand(script, more);
   return `rule: Run ${command("runners")} where the person wants more runners, ${command("configuration")} where they want their configuration different, and ${command("review")} where they want to see what else they can set, one at a time in the order they named them. Run ${command("none")} where they want none of these.`;

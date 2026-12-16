@@ -1,9 +1,3 @@
-/**
- * A panel's freshness stamp: the ticket page, which reads every instant
- * relative, has it hover the instant it was observed; every other page draws it
- * as it always has.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 

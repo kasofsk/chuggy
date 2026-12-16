@@ -1,14 +1,3 @@
-/**
- * The personal runners page, mounted: a member the workspace has not let register one
- * is told why and offered nothing; one it has is handed the line to paste into
- * their coding agent, and the personal command by hand under it;
- * and a member with runners sees a row for each, registers another while under
- * the bound, gives them projects they read, takes them away, and takes one
- * runner off at a time; and their chat host is drawn, registered by its line
- * or on the machine they choose by the steps it is handed over in, and taken
- * off.
- */
-
 import {
   act,
   cleanup,
@@ -61,7 +50,6 @@ vi.mock("@tanstack/react-router", async () =>
 
 const tenantPath = `${nativeHttpBasePath}/tenants/${projectPartition.tenant}`;
 
-/** A runner of the reader's whose id ends in `tail`, polling where `live`, holding `held`. */
 function runnerListed(
   tail: string,
   live = true,
@@ -80,7 +68,6 @@ function runnerListed(
   };
 }
 
-/** A project the reader's runners serve at Normal, with `waiting` attempts waiting in it. */
 function projectServed(
   project: string,
   waiting = 0,
@@ -99,7 +86,6 @@ const runnersTwo = {
   projects: [projectServed("atlas")],
 };
 
-/** Projects the reader reads: two in this workspace, one in another. */
 const inventory = {
   projects: [
     { tenant: "acme", project: "atlas", name: "Atlas Web" },
@@ -110,20 +96,13 @@ const inventory = {
 
 interface Drawing {
   readonly granted: boolean;
-  /** The runner every read answers, which a case may move; absent where the
-   * reader has none. */
   runner: unknown;
-  /** Where set, a read of the runner waits on it, as one over a network does. */
   held?: Promise<Response> | undefined;
-  /** Where set, the status a runner's removal is answered with. */
   removal?: number;
-  /** The chat host every read answers; absent where the reader has none. */
   host?: unknown;
-  /** Where set, the status a runner's token mint is refused with. */
   mintRefused?: number;
 }
 
-/** A chat host of the reader's whose id ends in `tail`, never polled. */
 function hostListed(tail: string): unknown {
   return {
     id: `chuggy-personal-${tail}-0000-4000-8000-000000000000`,
@@ -222,17 +201,14 @@ test("a member the workspace lets register one asks what it is for, and is hande
   );
 });
 
-/** The panel a runner is registered in, a group by its name. */
 function runnerPanel(): HTMLElement {
   return screen.getByRole("group", { name: "Register runner" });
 }
 
-/** The steps a runner's mint is handed over in, a list by its name. */
 function runnerSteps(): HTMLElement {
   return screen.getByRole("list", { name: "Register runner" });
 }
 
-/** One of those steps, by the title it opens with. */
 function runnerStep(title: string): HTMLElement {
   const found = within(runnerSteps())
     .getAllByRole("listitem")
@@ -262,12 +238,10 @@ test("a minted token is handed over in two steps, a list: install and register, 
   expect(within(runnerPanel()).queryByText("Finish")).toBeNull();
 });
 
-/** The line a register panel leads with, by the command it runs. */
 function lineOf(command: RegExp): HTMLElement {
   return screen.getByText(command);
 }
 
-/** Whether `later` is drawn after `earlier`. */
 function drawnAfter(earlier: Node, later: Node): boolean {
   return (
     (earlier.compareDocumentPosition(later) &
@@ -276,8 +250,6 @@ function drawnAfter(earlier: Node, later: Node): boolean {
   );
 }
 
-/** The panel named `name`, opened, led by the line whose command matches
- * `command` above Register by hand, folded, with nothing written yet. */
 function panelLedByLine(
   name: string,
   command: RegExp,
@@ -394,8 +366,6 @@ test("a Mac asked to run work on itself and to declare capabilities mints a toke
   );
 });
 
-/** A refusal opens the fold it is drawn in, and the reader typing a fix there
- * is not folded away from it. */
 test("a refusal of what was typed under a folded Advanced opens it, and it stays open while the reader fixes it", async () => {
   const sent = await drawMyRunner();
   await press("Register runner");
@@ -434,8 +404,6 @@ test("capabilities typed that are not ones are refused before anything is minted
   ).toBe("true");
 });
 
-/** The runner read again on its clock, as a page left open is, and drawn
- * while that read is still out; it answers none unless told otherwise. */
 async function polled(): Promise<(status?: number) => Promise<void>> {
   const held = heldAnswer();
   drawing.held = held.answered;
@@ -448,11 +416,6 @@ async function polled(): Promise<(status?: number) => Promise<void>> {
   };
 }
 
-/**
- * A READER WITH NO RUNNER IS READ AGAIN ON THE CLOCK, and an answer of none
- * that stands is no reason to take away what they are filling in, or the
- * command they were handed.
- */
 test("the ask and the steps a member was handed stand through a read of their runner that answers none again, or fails", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const sent = await drawMyRunner();
@@ -708,7 +671,6 @@ test("taking the last runner off says the projects go with it, and leaves none l
   expect(screen.getByRole("button", { name: "Register runner" })).toBeTruthy();
 });
 
-/** Register chat host pressed, `machine` chosen and its token minted. */
 async function chatHostRegistered(machine: string): Promise<void> {
   await press("Register chat host");
   await press("Register by hand");
@@ -728,7 +690,6 @@ async function turnedMachine(machine: string): Promise<void> {
   await settled();
 }
 
-/** The commands the chat host's steps hand over, each in its own box. */
 function chatHostStepsCommands(): readonly (string | null)[] {
   const steps = screen.getByRole("list", { name: "Register chat host" });
   return [...steps.querySelectorAll("code")].map((code) => code.textContent);

@@ -1,8 +1,3 @@
-/**
- * What an inbox row says of the answer it carries: whether its follow is still
- * going, and which endings are its refusal.
- */
-
 import { expect, test } from "vitest";
 
 import {

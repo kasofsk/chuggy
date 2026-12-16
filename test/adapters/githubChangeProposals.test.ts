@@ -1,19 +1,3 @@
-/**
- * The GitHub proposal adapter against a recording forge: the one request a
- * create makes, the one a read makes, and what every way of not answering
- * comes to.
- *
- * NO REQUEST IS THE ASSERTION HALF THE TIME. A remote this forge does not
- * address, a head outside the branch namespace, a body that could never carry
- * the marker back and a credential the composition will not hand over are all
- * answered without reaching the network at all, and the recorder is what proves
- * it.
- *
- * THE SECRET IS A SENTINEL. The credential is a value no other fixture string
- * contains, so a case can assert it stands in exactly one header and in nothing
- * the adapter returns.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -71,13 +55,11 @@ import {
 } from "../../src/contract/http.ts";
 import { fixtureForge, type ForgeRecorder } from "./forgeFixtures.ts";
 
-/** The secret the fixture composition hands out, which must reach one header and nothing else. */
 const fixtureSecret = "forge-secret-z9y8x7";
 
 const fixtureForgeBinding = asForgeBindingId("forge-alpha");
 const fixtureIdentity = asChangeProposalRequestIdentity("a".repeat(64));
 
-/** The ticket's own work branch, as the forge names it and as a ref name holds it. */
 const fixtureHeadBranch = "chuggy/footer-2026";
 const fixtureHeadRef = asGitRefName(`refs/heads/${fixtureHeadBranch}`);
 const fixtureHeadCommit = asGitObjectId("b".repeat(40));
@@ -86,20 +68,15 @@ const fixtureRemote = "PR_kwDOnode17";
 const fixtureNumber = 17;
 const fixtureDisplayUrl = "https://github.com/kasofsk/chuggy/pull/17";
 
-/** The code point no stored row holds, written as an escape so a fixture stays text. */
 const fixtureNul = "\u0000";
 
-/** The commit a merge of the fixture proposal leaves. */
 const fixtureMergeCommit = asGitObjectId("f".repeat(40));
 
-/** The moment this forge names a merge at, which is what tells a merged proposal from a closed one. */
 const fixtureMergedAt = "2026-08-28T09:00:00Z";
 
-/** Two commits no request names, so a case can tell an answered field from an echoed one. */
 const fixtureAnsweredHeadCommit = asGitObjectId("d".repeat(40));
 const fixtureAnsweredBaseCommit = asGitObjectId("e".repeat(40));
 
-/** One request whose body carries its own marker, which is what a read can conclude. */
 function fixtureRequest(
   overrides: Partial<ChangeProposalRequest> = {},
 ): ChangeProposalRequest {
@@ -127,7 +104,6 @@ function fixtureRequest(
   };
 }
 
-/** The composition's credential answer, one resolution for every binding. */
 function fixtureCredentials(
   resolved: "Credential" | "Denied" | "Unavailable",
 ): ForgeCredentialPort {
@@ -144,10 +120,6 @@ function fixtureCredentials(
   };
 }
 
-/**
- * The adapter over one recorder, every bound left at the value a deployment
- * gets by default and every merge refusal it reports kept in `refusals`.
- */
 function fixtureReplying(
   recorder: ForgeRecorder,
   resolved: "Credential" | "Denied" | "Unavailable" = "Credential",
@@ -162,7 +134,6 @@ function fixtureReplying(
   });
 }
 
-/** One answer with what the forge replied taken off, leaving the variant a case compares. */
 function fixtureVariant<Answer extends object>(
   answer: ChangeProposalReplied<Answer>,
 ): Answer {
@@ -173,7 +144,6 @@ function fixtureVariant<Answer extends object>(
   return variant;
 }
 
-/** The adapter over one recorder answering variants alone, which is what every case not about the reply compares. */
 function fixtureAdapter(
   recorder: ForgeRecorder,
   resolved: "Credential" | "Denied" | "Unavailable" = "Credential",
@@ -196,7 +166,6 @@ function fixtureAdapter(
   };
 }
 
-/** One pull request as this forge lists it, which every case narrows to what it is about. */
 function fixtureListedPull(
   request: ChangeProposalRequest,
   overrides: Readonly<Record<string, unknown>> = {},
@@ -219,11 +188,6 @@ function fixtureListedPull(
   };
 }
 
-/**
- * One pull request as this forge answers a create with, which is the whole
- * representation and so carries what the forge says about merging a proposal
- * nobody has asked it about yet.
- */
 function fixturePull(
   request: ChangeProposalRequest,
   overrides: Readonly<Record<string, unknown>> = {},
@@ -235,10 +199,6 @@ function fixturePull(
   });
 }
 
-/**
- * One pull request as this forge reports it when a number addresses it, which
- * is the shape that carries what it says about merging.
- */
 function fixtureNumberedPull(
   request: ChangeProposalRequest,
   overrides: Readonly<Record<string, unknown>> = {},
@@ -261,12 +221,10 @@ function fixtureRefusal(
   return new Response("{}", { status, headers });
 }
 
-/** Whether the body of one answer was given back, which a refused read owes the connection. */
 interface FixtureCancelled {
   value: boolean;
 }
 
-/** One answer whose body records having been cancelled and is never drawn on unless it is read. */
 function fixtureWatchedAnswer(
   text: string,
   headers: Record<string, string>,
@@ -284,7 +242,6 @@ function fixtureWatchedAnswer(
   return new Response(body, { status: 200, headers });
 }
 
-/** The evidence a forge answering with the fixture pull request stands for. */
 function fixtureEvidence(
   request: ChangeProposalRequest,
 ): ChangeProposalEvidence {
@@ -489,13 +446,6 @@ test("a body that could never carry the marker back is refused without a request
   assert.equal(recorder.calls.length, 0);
 });
 
-/**
- * A person may edit a proposal's title or body past what a stored row holds,
- * and the forge takes it. What this pins is that the marker is what decides
- * whose proposal it is, so a proposal carrying it that cannot be held is found
- * and unreadable rather than absent — an absence is what would spend the
- * request's creations opening a proposal the forge already holds.
- */
 test("a proposal carrying the marker past the bounds a stored row holds is not an absence", async () => {
   const request = fixtureRequest();
   const unholdable = [
@@ -517,13 +467,6 @@ test("a proposal carrying the marker past the bounds a stored row holds is not a
   }
 });
 
-/**
- * A NUL is no character a stored row holds, so every brand refuses one. What
- * this pins is that the refusal reaches the caller as the port's own answer: a
- * create the forge answered with one is unsettled and a read of the proposal
- * carrying the marker is unavailable, where a throw would have failed the pass
- * the finalizer made it in.
- */
 test("a forge answer carrying a NUL is unsettled rather than thrown", async () => {
   const request = fixtureRequest();
   const nulled = [
@@ -849,11 +792,6 @@ test("a display URL this forge did not serve is not carried into evidence", asyn
   );
 });
 
-/**
- * A binding names the repositories a forge holds and the API it is asked
- * through, and a composition that took the first and defaulted the second would
- * put that forge's credential in a request to `api.github.com`.
- */
 test("a forge is reached at the two hosts it was composed with, or at neither", async () => {
   const request = fixtureRequest({
     repository: asRepositoryId("https://forge.invalid/kasofsk/chuggy"),
@@ -929,7 +867,6 @@ test("a brand's own refusal is an absence and anything else it raises escapes", 
   );
 });
 
-/** The merge one case asks for, addressing the proposal this forge answers with. */
 function fixtureMergeRequest(
   overrides: Partial<ChangeProposalMergeRequest> = {},
 ): ChangeProposalMergeRequest {
@@ -1293,7 +1230,6 @@ test("what this forge says about merging a proposal reaches its evidence", async
   }
 });
 
-/** What a bypass read answers: whether this viewer may merge past the base's rules, and whether the base requires a queue. */
 function fixtureBypass(
   viewerCanMergeAsAdmin: boolean,
   isMergeQueueEnabled = false,
@@ -1307,7 +1243,6 @@ function fixtureBypass(
   });
 }
 
-/** A pull request this forge reports blocked by its base's rules and otherwise mergeable. */
 function fixtureRulesBlockedPull(
   request: ChangeProposalRequest,
   overrides: Readonly<Record<string, unknown>> = {},
@@ -1357,11 +1292,6 @@ test("a block this credential may merge past off a queue reads mergeable, keepin
     assert.ok(sent.query.includes(field), field);
 });
 
-/**
- * A base that requires a queue is enqueued onto rather than merged, and a
- * refused enqueue is asked again once a reading stops blocking it, so a
- * bypass there would enqueue more often rather than merge.
- */
 test("a block reads blocked where the credential may not merge past it, its base requires a queue, or nobody answered", async () => {
   const request = fixtureRequest();
   const cases: readonly (readonly [string, Response | Error])[] = [
@@ -1456,11 +1386,6 @@ test("the forge's own word for where a merge stands is carried only where a row 
   }
 });
 
-/**
- * This forge leaves what it says about merging out of the proposals it lists,
- * so evidence read out of a collection carries none rather than carrying the
- * answer a caller would act on.
- */
 test("a proposal read out of a collection says nothing about merging", async () => {
   const request = fixtureRequest();
   const listed = fixtureForge([
@@ -1593,10 +1518,8 @@ test("only a merged proposal carries the commit a merge left", async () => {
   }
 });
 
-/** The merge commit a queue's group was built as, and the base it was built on. */
 const fixtureGroupCommit = "9".repeat(40);
 
-/** One pull request's standing in its base's merge queue as GraphQL answers it, narrowed to what a case is about. */
 function fixtureQueuePull(
   overrides: Readonly<Record<string, unknown>> = {},
   events: readonly Readonly<Record<string, unknown>>[] = [],
@@ -1618,12 +1541,10 @@ function fixtureQueuePull(
   };
 }
 
-/** The pull request added to its base's queue at the moment named. */
 function fixtureQueueAdded(createdAt: string): Record<string, unknown> {
   return { __typename: "AddedToMergeQueueEvent", createdAt };
 }
 
-/** The pull request removed from its base's queue at the moment named, for the reason and by the login named. */
 function fixtureQueueRemoved(
   createdAt: string,
   reason: string,
@@ -1639,7 +1560,6 @@ function fixtureQueueRemoved(
   };
 }
 
-/** A refusal GraphQL answers in a success, as GitHub words one of the type named. */
 function fixtureGraphqlRefusal(
   field: string,
   type: string,
@@ -1701,7 +1621,6 @@ test("a standing read is one GraphQL request, addressed by owner, name and numbe
   assert.equal(JSON.stringify(read).includes(fixtureSecret), false);
 });
 
-/** What a standing read answers on a base before and after it requires a queue, and with the proposal in it and merged out of it. */
 const fixtureQueueStandings: readonly (readonly [
   Readonly<Record<string, unknown>>,
   ChangeProposalQueueRead,
@@ -1949,7 +1868,6 @@ test("an enqueue is one GraphQL request, conditional on the pinned head", async 
   });
 });
 
-/** Every answer an enqueue was given live, and the ways of not answering beside them. */
 const fixtureEnqueueAnswers: readonly [
   Response | Error,
   ChangeProposalEnqueued,

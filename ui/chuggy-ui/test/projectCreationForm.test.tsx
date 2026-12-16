@@ -1,14 +1,3 @@
-/**
- * The page a project is made at, and the switcher entry that reaches it, or
- * the welcome page for a reader with no project, mounted over a plane that
- * answers neither of the form's reads, so its workspace is the free text a
- * failed read leaves.
- *
- * What is asserted is the traffic as well as the words: a name the wire would
- * refuse sends nothing, and a press repeated after an answer that never arrived
- * goes under the identity the first one spent.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
@@ -68,9 +57,6 @@ vi.mock("../app/browser/ports.ts", async (importOriginal) =>
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof RouterModule>()),
-  /** A menu item draws its link through `asChild`, so the double keeps the
-   * role, focus and handlers the item hands it, and only the route is
-   * dropped. */
   Link: (
     props: ComponentProps<"a"> & {
       readonly to?: unknown;
@@ -90,7 +76,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 }));
 
 const partition = { tenant: "vteng", project: "chuggy" };
-/** The project as the api answers it, called what its form typed. */
 const named = { ...partition, name: "Chuggy" };
 
 beforeAll(() => {
@@ -148,7 +133,6 @@ test("the rule each name is held to stands under its field before anything is ty
   expect(screen.queryByText("Tenant")).toBeNull();
 });
 
-/** The form's one disclosure, which holds what a project is made without. */
 function more(): HTMLElement {
   return screen.getByRole("button", { name: "More options" });
 }
@@ -275,8 +259,6 @@ test("a created project is opened at its repositories and remembered", async () 
   expect(lastProjectRead(persistentStore)).toEqual(partition);
 });
 
-/** The creation outlives the form, so the project it made is opened whether or
- * not the form is still drawn when it answers. */
 test("a project created after its form was left is still opened at its repositories", async () => {
   const creating = heldAnswer();
   served([], () => creating.answered);
@@ -295,8 +277,6 @@ test("a project created after its form was left is still opened at its repositor
   expect(lastProjectRead(persistentStore)).toEqual(partition);
 });
 
-/** A form drawn again holds none of the names the creation was sent with, so
- * the refusal is drawn nowhere on it and is the shell's toast instead. */
 test("a creation refused after its form was drawn again empty is a toast and no line", async () => {
   const creating = heldAnswer();
   served([], () => creating.answered);
@@ -374,8 +354,6 @@ test("a press repeated after no answer spends the same identity, and an edit dra
   expect(keys[2]).not.toBe(keys[0]);
 });
 
-/** The projects as `served` answers them, and the workspace's chat abilities
- * answering whether the reader may chat outside a project. */
 function chatServed(opens: boolean): void {
   served([named], () => Promise.resolve(answer(named, 201)));
   const projects = globalThis.fetch;

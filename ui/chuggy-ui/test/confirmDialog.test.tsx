@@ -1,10 +1,3 @@
-/**
- * The confirm dialog: Cancel closes it and sends nothing, the confirming button
- * closes it and sends once, a destructive action's button is the danger one,
- * and closing returns the focus to what opened it, or to the menu's trigger
- * where a menu item that opened it has gone.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";

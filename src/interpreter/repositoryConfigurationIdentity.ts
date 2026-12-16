@@ -15,16 +15,11 @@ export type RepositoryConfigurationPath = string & {
   readonly [repositoryConfigurationPathBrand]: true;
 };
 
-/**
- * A repository-imported configuration's label: the name it was declared under
- * and the number that name's import order gave this declaration's digest.
- */
 export interface ConfigurationVersion {
   readonly name: RepositoryConfigurationName;
   readonly number: number;
 }
 
-/** The configuration name bound and the directory an import reads, surfaced where every branding of one reads them. */
 export { repositoryConfigurationNameCharsMax, repositoryConfigurationRoot };
 
 export function asRepositoryConfigurationName(
@@ -35,7 +30,6 @@ export function asRepositoryConfigurationName(
     : undefined;
 }
 
-/** The label a wire value names, refusing what the name rule does not admit. */
 export function asConfigurationVersion(value: {
   readonly name: string;
   readonly number: number;

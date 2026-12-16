@@ -1,15 +1,3 @@
-/**
- * The thread routes over a real database AND a real authority, which is the
- * one composition a deployment actually runs.
- *
- * WHAT NEITHER HALF CAN ANSWER ALONE. `test/postgres/threadHttpDoors.test.ts`
- * drives the same routes against a project access held in memory, and
- * `./projectAccess.test.ts` drives the authority with no rows behind it.
- * Whether a thread's owner is derived from a tuple the authority actually
- * holds, and what a route answers while the authority is unreachable, are
- * claims about the join and about nothing either suite composes.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -59,7 +47,6 @@ const storeReads = sessionStoreDouble();
 const authorized = { authorization: "Bearer valid" };
 const versioned = { ...authorized, "content-type": nativeHttpMediaType };
 
-/** The app the routes are driven through, under a project access a case names. */
 function threadApp(principal: Principal, access: ProjectAccess) {
   return threadRigApp({ rig, principal, access, store: storeReads });
 }
@@ -68,7 +55,6 @@ function pathOf(partition: Partition): string {
   return `/api/v1/tenants/${partition.tenant}/projects/${partition.project}/threads`;
 }
 
-/** A project, and one principal the authority admits to it as a developer and to its tenant's hosted runs. */
 async function admittedMember(
   label: string,
 ): Promise<{ partition: Partition; principal: Principal; subject: string }> {

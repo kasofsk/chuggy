@@ -1,13 +1,3 @@
-/**
- * The four components a journal is drawn with, in every state each is total
- * over.
- *
- * A group's standing, a ghost row and an expander are each asserted through the
- * markup a reader's assistive technology walks — a `details`, a list, an
- * `aria-expanded` — rather than through the class that colours them, because
- * the class is the half a theme can change and the markup is the half it cannot.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -174,8 +164,6 @@ test("an expander says whether it is open and swaps its own word", () => {
   expect(screen.getByText("detail")).toBeDefined();
 });
 
-/** Two open areas under one row would push the second a screen away from the
- * button that opened it, so the row holds one. */
 test("a row's expanders share one detail area, the open one's", () => {
   const expander = (label: string, open: boolean) => ({
     label,

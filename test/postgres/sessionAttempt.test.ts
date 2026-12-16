@@ -1,14 +1,3 @@
-/**
- * One session attempt from opening to cleanup, and every fence around it: the
- * index that admits one live attempt, the trigger that refuses a finished one,
- * the sweeps that end a lapsed or idle one, and the ceilings a launch is
- * refused by.
- *
- * EVERY REFUSAL IS ATTEMPTED RATHER THAN ASSUMED. A fence nobody drove is an
- * unverified control, so each of the trigger's refusals is provoked with the
- * statement it exists to stop.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -50,7 +39,6 @@ after(async () => {
   await rig.close();
 });
 
-/** A session with one queued turn, which is what makes it launchable at all. */
 async function launchable(label: string) {
   const partition = await sessionRigProject(rig, label);
   const session = await sessionRigSession(rig, partition, label);
@@ -58,11 +46,6 @@ async function launchable(label: string) {
   return { partition, session };
 }
 
-/**
- * Requires the attempt exempt from the idle sweep, by ageing the column an hour
- * and sweeping at a minute. The ageing is a no-op on the NULL a claim writes,
- * which is what makes the sweep's verdict the whole of what is asserted.
- */
 async function stillWorking(held: SessionRigAttempt): Promise<void> {
   assert.equal(
     (await sessionRigAttemptState(rig, held.attempt))["idle_unset"],
@@ -300,11 +283,6 @@ test("the read offers only sessions with queued work and no attempt already runn
   assert.equal(await offered(), false);
 });
 
-/**
- * A provisioned turn is stamped with the route its kind resolves to when it is
- * enqueued, and the read follows the oldest queued turn's stamp, so a route
- * changed later moves only what is admitted after it.
- */
 test("the cluster offers a session only where its oldest queued turn was admitted in cluster", async () => {
   const partition = await sessionRigProject(rig, "routed");
   const cluster = await sessionRigSession(rig, partition, "routed-cluster");
@@ -466,11 +444,6 @@ test("a placement recorded after a claim leaves the working attempt exempt from 
   await stillWorking(held);
 });
 
-/**
- * Whether the observation read offers one attempt. The cases of a suite share
- * a database, so a case reads the whole bounded page and picks its own attempt
- * out of it.
- */
 async function observed(
   attempt: FencedSessionAttempt,
 ): Promise<FencedSessionAttempt | undefined> {
@@ -481,7 +454,6 @@ async function observed(
   return offered.find((one) => one.attempt === attempt.attempt);
 }
 
-/** The failure the second read gives for one attempt, which is the whole of its subject. */
 async function reason(attempt: FencedSessionAttempt) {
   return (await rig.scheduler.attemptTurnFailure(attempt)).turnFailure;
 }
@@ -508,7 +480,6 @@ test("only a placed, live attempt of this epoch has a pod to observe", async () 
   assert.equal(await observed(held.attempt), undefined);
 });
 
-/** Hands a placed attempt to a pool, as a pool's claim would, with the image and launch a claim records. */
 async function poolHeld(held: SessionRigAttempt, label: string): Promise<void> {
   await rig.harness.query(
     `UPDATE session_attempt SET pool=$2,pool_principal=$3,assignment=$4,
@@ -523,7 +494,6 @@ async function poolHeld(held: SessionRigAttempt, label: string): Promise<void> {
   );
 }
 
-/** The live attempts sharing a session's account or cluster, a pool's among them. */
 async function liveBeside(
   shared: "account" | "cluster",
   session: SessionId,
@@ -577,7 +547,6 @@ test("an attempt a pool holds fills no ceiling of the cluster's, and the cluster
   );
 });
 
-/** Places one attempt and claims the turn its session is holding for it. */
 async function working(label: string) {
   const { partition, session } = await launchable(label);
   const held = await sessionRigAttempt(rig, partition, session, label);
@@ -623,11 +592,6 @@ test("an attempt whose last turn was answered carries no failure", async () => {
   assert.equal(await reason(held.attempt), undefined);
 });
 
-/**
- * A failed turn releases its attempt, so the read finds the attempt's own turns
- * by when they ended rather than by a column. What that has to get right is the
- * boundary: a turn an earlier attempt failed is not this one's evidence.
- */
 test("a turn a previous attempt failed is not the successor's failure", async () => {
   const { partition, session, held, turn } = await working("successor");
   await rig.plane.fail({
@@ -651,12 +615,6 @@ test("a turn a previous attempt failed is not the successor's failure", async ()
   assert.equal(await reason(next.attempt), undefined);
 });
 
-/**
- * The reason follows the LAST turn the attempt ended, which is what the
- * ordering decides and what nothing else in this file reaches: every other case
- * has one attempt end at most one turn. `AgentFailed` is a failure the pod
- * carries on from, so the same attempt goes on to claim and answer the next.
- */
 test("an attempt that ended two turns is read as the second, not the first", async () => {
   const { partition, session, held, turn } = await working("two-turns");
   const second = await sessionRigTurn(
@@ -686,11 +644,6 @@ test("an attempt that ended two turns is read as the second, not the first", asy
   assert.equal(await reason(held.attempt), undefined);
 });
 
-/**
- * Abandons one queued turn by identity as `TurnWithdrawn`, written directly:
- * no attempt is party to it, and what a session's other turns do to this
- * attempt's row is a claim about the definer, not about a port.
- */
 async function withdrawn(turn: SessionTurnId): Promise<void> {
   const answered = await rig.harness.query(
     `UPDATE session_turn
@@ -702,12 +655,6 @@ async function withdrawn(turn: SessionTurnId): Promise<void> {
   assert.equal(answered.length, 1);
 }
 
-/**
- * A turn the platform abandons is not a turn any attempt ended. This case is
- * held by the state bound and the ordering together — the withdrawal is the
- * higher ordinal AND the earlier end, so either alone would answer it — and the
- * case below is what the state bound holds by itself.
- */
 test("a turn withdrawn while the attempt worked another is not the attempt's failure", async () => {
   const { partition, session, held, turn } = await working("withdrawn");
   const behind = await sessionRigTurn(
@@ -726,11 +673,6 @@ test("a turn withdrawn while the attempt worked another is not the attempt's fai
   assert.equal(await reason(held.attempt), undefined);
 });
 
-/**
- * The same mechanism in the other direction: a withdrawal must mask no
- * refusal. The withdrawal is both the higher ordinal and the later end here, so
- * this is the case the state bound alone holds.
- */
 test("a withdrawal after a refused turn leaves the refusal standing", async () => {
   const { partition, session, held, turn } = await working("masked");
   const behind = await sessionRigTurn(rig, partition, session, "masked-next");
@@ -744,7 +686,6 @@ test("a withdrawal after a refused turn leaves the refusal standing", async () =
   assert.equal(await reason(held.attempt), "StoreRefused");
 });
 
-/** The label the observe step and a runner's report choose for one attempt's pod, from the scheduler's own read. */
 async function podEnded(
   attempt: FencedSessionAttempt,
   phase: SessionContainerEnd,
@@ -818,7 +759,6 @@ for (const failure of ["StoreRefused", "AgentFailed"] as const) {
   });
 }
 
-/** Ages one attempt's idle clock or lease an hour and runs the reaper for it, returning the evidence it wrote. */
 async function reapedAs(
   held: SessionRigAttempt,
   reaper: "Idle" | "Lapsed",

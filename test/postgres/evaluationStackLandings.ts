@@ -1,14 +1,3 @@
-/**
- * The landings of other tickets, for a project that drives one real ticket.
- *
- * THEY ARE ROWS A CASE PLACES DIRECTLY. Standing is about the order a
- * reference moved in, so the tickets that landed before the real one are an
- * attempt, its permit, its promotion and the result manifest whose source is
- * the commit the ticket was accepted at. The manifest's execution is a copy of
- * the real ticket's, written with the checks that tie an execution to a ticket
- * the project released switched off for that one transaction.
- */
-
 import type pg from "pg";
 
 import { asTicketId } from "../../src/domain/ids.ts";
@@ -31,26 +20,15 @@ import {
   type FinalizerRig,
 } from "./finalizerHarness.ts";
 
-/** The reference every landing here is promoted onto. */
 export const landingTarget = "refs/heads/main";
 
-/** What a landing of `ticket` accepted at `accepted` is written with. */
 export interface Landing {
   readonly ticket: number;
   readonly accepted: string;
   readonly onto: string;
   readonly candidate: string;
   readonly verdict?: "Promoted" | "NotPromoted";
-  /** Whether the attempt's bundle pins a result manifest, which it does unless a case says it does not. */
   readonly pinned?: false;
-  /**
-   * The proposal it lands by, where it lands by one: the attempt is then
-   * prepared onto `head` and pushes `candidate` there, and the proposal is
-   * opened into `landingTarget` at `onto` and merged at `merged`, where it was.
-   * The finalizer's own merge records `merged` as the merge's commit; anyone
-   * else's, the forge's merge queue included, leaves the merge unrecorded and
-   * concludes through a reading of it, which `read` names.
-   */
   readonly proposal?: {
     readonly head: string;
     readonly merged?: string;
@@ -58,19 +36,16 @@ export interface Landing {
   };
 }
 
-/** A merge reading of a proposal nobody recorded a merge of: what the forge read, and the evidence it kept. */
 export interface LandingMergeRead {
   readonly reading: "Accepted" | "Unmerged" | "Contradictory";
   readonly status: "Merged" | "Open" | "Closed";
 }
 
-/** The passed work the landings are copied from. */
 export interface LandingWork {
   readonly execution: string;
   readonly attempt: string;
 }
 
-/** Distinct commits of the real width, named by what a case calls them. */
 export function landingCommits<Name extends string>(
   ...names: readonly Name[]
 ): Record<Name, string> {
@@ -81,7 +56,6 @@ export function landingCommits<Name extends string>(
   return Object.fromEntries(entries) as Record<Name, string>;
 }
 
-/** Gives `ticket` a passed result manifest of its own beside the project's real one. */
 async function landingManifest(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -140,7 +114,6 @@ async function landingManifest(
   return manifest;
 }
 
-/** Writes the attempt, the permit, the reconciliation and the manifest source of one landing. */
 export async function landingWrite(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -201,7 +174,6 @@ export async function landingWrite(
     await landingProposed(rig, project, permit, landing, landing.proposal);
 }
 
-/** The proposal one landing opened from its head into `landingTarget`, merged where it says so. */
 async function landingProposed(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -265,7 +237,6 @@ async function landingProposed(
   );
 }
 
-/** A request of `ticket`'s own beside `project`'s, settled, which a landing by proposal is recorded under. */
 export async function landingRequest(
   rig: FinalizerRig,
   project: FinalizerProject,
@@ -290,10 +261,6 @@ export async function landingRequest(
   return { ...project, request };
 }
 
-/**
- * A Stacked ticket whose work, accepted at `accepted`, passed and awaits its
- * landing: a push, or a proposal into the default from `proposing` where named.
- */
 export async function stackedSubject(
   rig: FinalizerRig,
   label: string,
@@ -320,7 +287,6 @@ export async function stackedSubject(
   return { project, work };
 }
 
-/** Writes a stack record as the finalizer role, for a cycle whatever its evaluations are. */
 export async function recordStack(
   pool: pg.Pool,
   partition: Partition,
@@ -340,7 +306,6 @@ export async function recordStack(
   }
 }
 
-/** Records the first cycle's stack over one ticket beneath that is in no queue, with the tree the stack was. */
 export async function recordStackBeneathNobody(
   pool: pg.Pool,
   project: FinalizerProject,

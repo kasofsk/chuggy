@@ -1,13 +1,3 @@
-/**
- * One run of the setup program over a machine and an installation that are
- * both doubles: what the bare command says of a remembered sign-in, and what
- * every command does with the token it holds.
- *
- * A renewal token is spent by the request that uses it, so the cases read the
- * file after each command as the next command would find it, and read every
- * body the program sent for a token that had no business being in it.
- */
-
 import { expect, test } from "vitest";
 
 import { apiAttemptsMax } from "../app/core/apiRequest.ts";
@@ -54,7 +44,6 @@ const signedOut = {
 
 const remembered = machineRemembered;
 
-/** The person's yes to setup, which a bare run before it says what setup will do in place of. */
 const yes = [setupStartFlag, setupStartYes];
 
 const signedIn = (): Promise<SetupMachine> => machineSignedIn();
@@ -602,7 +591,6 @@ test("a command asked wrongly says which part, and reads nothing", async () => {
   expect([...machine.files.keys()]).toEqual([]);
 });
 
-/** A machine whose remembered sign-in cannot be read, and throws `failure` to whoever tries. */
 async function unreadable(failure: Error): Promise<SetupMachine> {
   const machine = await signedIn();
   const read = machine.files.get.bind(machine.files);
@@ -661,7 +649,6 @@ test("what the machine says it would not do is reported as the machine said it",
   }
 });
 
-/** A machine whose last sign-in the person declined in the browser, as the `sign-in` that waited on it leaves it. */
 async function declined(): Promise<SetupMachine> {
   const machine = setupMachine();
   machine.opened = async () => {
@@ -708,7 +695,6 @@ test("an ending for one site does not stand in the way of another", async () => 
   });
 });
 
-/** A machine whose sign-in page the person declined after the command that opened it had stopped waiting, so no command has said how it ended. */
 async function declinedUnheard(): Promise<SetupMachine> {
   const machine = setupMachine();
   const waiting = ["sign-in", "--site", machineSite, "--wait-secs", "0"];

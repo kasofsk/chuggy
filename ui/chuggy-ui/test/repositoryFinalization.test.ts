@@ -1,12 +1,3 @@
-/**
- * What a binding's settings sections decide: what a reader's choice becomes,
- * what the write carries, and what each answer to that write means.
- *
- * The conflict is the case worth checking here rather than on the screen — the
- * rebase is what stops two administrators clobbering each other, and it is
- * invisible in a rendering because both drafts draw the same radios.
- */
-
 import { expect, test } from "vitest";
 import { copyTextEn } from "../app/copy/catalog.ts";
 
@@ -97,9 +88,6 @@ test("a draft starts on what the page read, and saves nothing until a setting mo
   expect(repositoryFinalizationRestored(runnable)).toStrictEqual(draft);
 });
 
-/** The write fences on each setting as the page read it and not on the value
- * it wants, so a setting that moved under the reader is refused rather than
- * overwritten — including the one the reader did not touch. */
 test("the write carries the binding, and each setting as read and as wanted", () => {
   const moved = repositoryFinalizationChosen(
     repositoryFinalizationDraft(binding(chuggy, push, true)),
@@ -144,12 +132,6 @@ test("the write carries the binding, and each setting as read and as wanted", ()
   });
 });
 
-/**
- * A reader who has chosen nothing is shown what now stands; one who has chosen
- * keeps the choice, and the next write fences against the arriving value so the
- * second attempt is a decision and not a retry of a refused one. Each setting
- * is rebased on its own, so a choice of one survives the other moving.
- */
 test("a rebase takes each arriving setting, and only an untouched choice with it", () => {
   const arrived = binding(chuggy, proposal, true);
   const untouched = repositoryFinalizationDraft(binding(chuggy, push));
@@ -202,8 +184,6 @@ test("a rebase takes each arriving setting, and only an untouched choice with it
   });
 });
 
-/** The route names a moved setting by one code, and the body under it is the
- * row as it now stands; anything else is a failure with its reason. */
 test("only the moved code with a readable body is a conflict", () => {
   const moved = {
     outcome: "Conflict",
@@ -236,9 +216,6 @@ test("only the moved code with a readable body is a conflict", () => {
   );
 });
 
-/** The listing is what every other screen reads the finalization from, so the row
- * the write answered replaces the stale one, keeps what only the listing says
- * of it, and no other row moves. */
 test("a written row replaces its own, and the page finds the row it is about", () => {
   const holding = {
     configured: true,

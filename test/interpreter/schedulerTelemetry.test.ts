@@ -1,20 +1,3 @@
-/**
- * Telemetry is not an authority, proved where the claim actually lives: in the
- * types, and in what the scheduler's sources do with the sink.
- *
- * THE TYPE-LEVEL CASES ARE THE STRUCTURAL HALF. Each one asserts an
- * assignability that the compiler decides, so it is `tsc` and not this runner
- * that fails when the seal is dropped from `SchedulerTelemetry` or an
- * observation is given something to answer with. Written as a runtime
- * assertion the same claim would only be a description of the day it was
- * written.
- *
- * THE SOURCE-READ CASE IS THE OTHER HALF OF "FULL SURFACE". A declared
- * observation nothing emits is exactly the defect this slice inherited, and it
- * is invisible to every case that drives behaviour, because the sink that is
- * never called is the one nobody notices.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -33,10 +16,8 @@ import {
 } from "./schedulerSinks.ts";
 import { telemetryEmitted } from "./telemetrySinks.ts";
 
-/** Whether the compiler will let the first type stand where the second is wanted. */
 type Assignable<A, B> = [A] extends [B] ? true : false;
 
-/** What each declared observation answers, which is what a branch could read. */
 type Answers = {
   [Name in keyof ExecutionSchedulerMetrics]: ReturnType<
     ExecutionSchedulerMetrics[Name]

@@ -30,13 +30,11 @@ const partition = {
 };
 const principal = asPrincipal("20:https://issuer.test/alice");
 
-/** The URL one request names, whichever of the three shapes `fetch` was handed. */
 const askedUrl = (input: Parameters<typeof fetch>[0]): URL =>
   input instanceof URL
     ? input
     : new URL(input instanceof Request ? input.url : input);
 
-/** Answers every request with one response, recording what it was asked. */
 function fetcherOf(answer: (asked: URL) => Response | Promise<Response>): {
   readonly fetch: typeof fetch;
   readonly asked: URL[];
@@ -235,11 +233,6 @@ const everyPermit = new Set([
   ...Object.values(siteAccessPermits).map((permit) => `Site#${permit}`),
 ]);
 
-/**
- * An authority carrying a model: the namespaces it knows and the permits it
- * declares, each as its namespace and its name, answering each path the
- * readiness probe asks the way Keto does.
- */
 const ready = (
   known: ReadonlySet<string>,
   declared: ReadonlySet<string>,
@@ -259,11 +252,6 @@ const ready = (
       : json({ error: { code: 404 } }, 404);
   }).fetch;
 
-/**
- * The bound is a property of the request rather than of the server, so the
- * case supplies a server that never answers at all: what it proves is that the
- * settings reach the fetch, which nothing else here asks.
- */
 test(
   "a request the authority never answers is abandoned at the bound the settings carry",
   { timeout: 5_000 },

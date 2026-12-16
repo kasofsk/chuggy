@@ -1,11 +1,3 @@
-/**
- * The creation screen typed as YAML: the switch between the two views, the
- * submit that shows what it sends first, and the copy this browser keeps.
- *
- * The editor is stood in for by a text area, because what is checked here is
- * the screen around it.
- */
-
 import {
   cleanup,
   fireEvent,
@@ -144,8 +136,6 @@ function intentBox(): HTMLTextAreaElement {
   );
 }
 
-/** A pull request's form with an intent and this title typed and its branch
- * box left empty, over an API that records what a submit sends. */
 function drawProposing(title: string): { readonly sent: readonly Sent[] } {
   const held = api();
   draw(held.ports);
@@ -157,7 +147,6 @@ function drawProposing(title: string): { readonly sent: readonly Sent[] } {
   return held;
 }
 
-/** The brief of the draft a case's submit made, once it has been sent. */
 async function briefSent(held: {
   readonly sent: readonly Sent[];
 }): Promise<unknown> {
@@ -172,8 +161,6 @@ async function briefSent(held: {
     : undefined;
 }
 
-/** The text shows the branch a press would send, so the document a reader
- * sees is the one that is sent, by the text's own submit as by the form's. */
 test("the YAML of a pull request with an empty branch box shows the proposal, and its submit sends it", async () => {
   const held = drawProposing("Fix the login page");
   const editor = await toYaml();
@@ -185,9 +172,6 @@ test("the YAML of a pull request with an empty branch box shows the proposal, an
   });
 });
 
-/** A text nobody typed in is this screen's own writing of the form, so the
- * name it was written with stays a proposal: the box is empty, the next title
- * proposes over it, and a landing that opens no pull request sends none. */
 test("a look at the YAML leaves the branch box empty, the proposal following the title, and a push sending no branch", async () => {
   const held = drawProposing("Fix");
   await toYaml();
@@ -215,8 +199,6 @@ test("a look at the YAML leaves the form's press sending what it proposes", asyn
   expect(branchBox().value).toBe("");
 });
 
-/** What was typed is never dropped for being what the screen would have
- * proposed: a name typed back to the proposal is a typed name. */
 test("a branch typed in the YAML is the reader's, a name equal to the proposal included", async () => {
   drawProposing("Fix the login page");
   const editor = await toYaml();
@@ -229,8 +211,6 @@ test("a branch typed in the YAML is the reader's, a name equal to the proposal i
   expect(branchBox().value).toBe("fix-the-login-page");
 });
 
-/** An edit anywhere makes the whole text the reader's: it said that branch
- * when they changed it, and its own submit would have sent it. */
 test("a YAML edited at another key hands up the branch it was written with as typed", async () => {
   drawProposing("Fix the login page");
   const editor = await toYaml();
@@ -240,8 +220,6 @@ test("a YAML edited at another key hands up the branch it was written with as ty
   expect(branchBox().value).toBe("fix-the-login-page");
 });
 
-/** A text this browser kept was typed, in a visit before this one, so the
- * form holds what it says from the moment the screen reopens on it. */
 test("a kept YAML is the form's as the screen reopens on it, and a discarded one gives the form back", async () => {
   window.localStorage.setItem(storeKey, "intent: kept\n");
   draw(api().ports);
@@ -265,8 +243,6 @@ test("the YAML of a push writes the empty branch its box holds as nothing", asyn
   expect(editor.value).toContain("branch:\n");
 });
 
-/** Nothing is written into a text once it is the reader's, so a branch they
- * emptied under a pull request is refused at its key as it was. */
 test("a YAML whose reader empties the branch of a pull request is refused at the key", async () => {
   draw(api().ports);
   fireEvent.click(
@@ -300,8 +276,6 @@ test("text that reads as no form holds the screen on the YAML", async () => {
   expect(dirty.at(-1)).toBe(true);
 });
 
-/** The submit shows the text it will send and how many problems stand in its
- * way, and sends nothing while any do. */
 test("the submit asks first, and refuses while a problem stands", async () => {
   const held = api();
   const created: number[] = [];
@@ -375,9 +349,6 @@ const several = [
   creationOffer(creationDeclared("n-sonnet", chuggy, "development-sonnet")),
 ];
 
-/** The choice is one field under two views, so naming it in the text is
- * choosing it: the form holds it, the draft is pinned by it, and the next new
- * ticket here starts on it. */
 test("a configuration named in the YAML is the one chosen, sent and remembered", async () => {
   const held = api();
   const created: number[] = [];
@@ -408,11 +379,6 @@ test("a configuration named in the YAML is the one chosen, sent and remembered",
   ).toContain("development-sonnet");
 });
 
-/**
- * The kept text writes dependencies and a program, which are a configuration's
- * and which a form naming none has nowhere to hold. So the screen stays on the
- * YAML, with its copy, until the text names one, and then loses neither.
- */
 test("a kept YAML naming no configuration holds the screen until it names one, and loses nothing", async () => {
   window.localStorage.setItem(storeKey, creationYamlKeptUnasked);
   const held = api();
@@ -445,7 +411,6 @@ test("a kept YAML naming no configuration holds the screen until it names one, a
   });
 });
 
-/** The submit the YAML asks about, answered. */
 async function submitAsked(): Promise<void> {
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -455,9 +420,6 @@ async function submitAsked(): Promise<void> {
   fireEvent.click(within(asked).getByRole("button", { name: "Create ticket" }));
 }
 
-/** The text's submit is the form's, so a draft an earlier one left held is
- * read and revised to what the text now names rather than released as it
- * was. */
 test("a configuration named in the YAML after a refused release is what the held draft is revised to", async () => {
   const held = answeringApi(
     ticketDoorAnswers(ticketDoor(), ticketRefusedFirst),
@@ -489,11 +451,6 @@ test("a configuration named in the YAML after a refused release is what the held
   ]);
 });
 
-/**
- * The text's submit ends where the form's does. A release nobody saw settle
- * had made the ticket, so a text changed since is told of that ticket, writes
- * nothing to its draft, and is still kept: what it says is in no ticket.
- */
 test("a YAML changed over a release that had gone through is told of its ticket, written nowhere and still kept", async () => {
   const door = ticketDoor();
   const held = answeringApi(ticketDoorAnswers(door, () => "Pending"));
@@ -521,8 +478,6 @@ test("a YAML changed over a release that had gone through is told of its ticket,
   expect(window.localStorage.getItem(storeKey)).toBe(changed);
 });
 
-/** Naming none is not a choice: the name chosen before it stays the one the
- * next new ticket here starts on. */
 test("a text that stops naming a configuration does not forget the one chosen", async () => {
   draw(api().ports, [], several);
   const editor = await toYaml();

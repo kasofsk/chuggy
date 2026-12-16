@@ -1,12 +1,3 @@
-/**
- * The route tree, which carries the partition in the path.
- *
- * Every screen below `/$tenant/$project` is inside one stream and one shell, so
- * a project change is a navigation and the connection follows it. The leaves
- * with no screen yet are headings until the screens that belong there are
- * built.
- */
-
 import {
   createBrowserHistory,
   createRootRoute,
@@ -94,8 +85,6 @@ import { Button } from "./ui/Button.tsx";
 import { EmptyState } from "./ui/EmptyState.tsx";
 import "./DataPanel.css";
 
-/** The root: the project last opened or else the first, and for a reader
- * with none the welcome page. */
 export function Landing(): ReactNode {
   const text = useCopyText();
   const navigate = useNavigate();
@@ -133,7 +122,6 @@ function PartitionLayout(): ReactNode {
   );
 }
 
-/** Every screen, under the theme its route wears. */
 function ConsoleRoot(): ReactNode {
   return (
     <>
@@ -163,8 +151,6 @@ const partitionRoute = createRoute({
   component: PartitionLayout,
 });
 
-/** The ticket list, whose search, sort and filter are the address's, written
- * in place rather than pushed, so typing is not a history of its own. */
 function ProjectTableRoute(): ReactNode {
   const navigate = useNavigate({ from: projectRoute.fullPath });
   const onQuery = useCallback(
@@ -191,8 +177,6 @@ const inboxRoute = createRoute({
   component: Inbox,
 });
 
-/** The epic list, whose search, visibility and sort are the address's,
- * written in place as the ticket list's are. */
 function EpicsRoute(): ReactNode {
   const navigate = useNavigate({ from: epicsRoute.fullPath });
   const onQuery = useCallback(
@@ -220,8 +204,6 @@ function EpicRoute(): ReactNode {
   );
 }
 
-/** One epic: its header and tabs, over the tab its address names or its
- * edit page. */
 const epicRoute = createRoute({
   getParentRoute: () => partitionRoute,
   path: "/epics/$epic",
@@ -240,7 +222,6 @@ const epicTicketsRoute = createRoute({
   component: EpicTicketsTab,
 });
 
-/** The Graph tab, whose selected ticket is the address's, written in place. */
 function EpicGraphRoute(): ReactNode {
   const navigate = useNavigate({ from: epicGraphRoute.fullPath });
   const onTicket = useCallback(
@@ -297,8 +278,6 @@ const catalogMovedRoute = createRoute({
   },
 });
 
-/** An address a setup program handed out keeps its query and anchor, which
- * open the picker on the repository it named. */
 const repositoriesMovedRoute = createRoute({
   getParentRoute: () => partitionRoute,
   path: "/repositories",
@@ -366,7 +345,6 @@ function ThreadRoute(): ReactNode {
   );
 }
 
-/** One thread's own page, which the shell draws with no chat pane. */
 const threadRoute = createRoute({
   getParentRoute: () => partitionRoute,
   path: "/threads/$session",
@@ -387,8 +365,6 @@ function MemberChatThreadRoute(): ReactNode {
   return <MemberChatPage tenant={params.tenant} session={params.session} />;
 }
 
-/** The reader's own chat at a tenant, outside every project as the
- * workspace's settings are. */
 const memberChatRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: memberChatRoutes.chat,
@@ -401,11 +377,6 @@ const memberChatThreadRoute = createRoute({
   component: MemberChatThreadRoute,
 });
 
-/**
- * The address both apps' Setup URL points at. It is outside the partition
- * because the forge is given one fixed address and is told no project; which
- * project the install belongs to is the stored transaction's to say.
- */
 const forgeSetupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: forgeSetupRoutePath,
@@ -415,10 +386,6 @@ const forgeSetupRoute = createRoute({
   ): ForgeSetupQuery => forgeSetupQueryOf(search),
 });
 
-/**
- * The address the portal app's authorization returns to, outside the partition
- * for the same reason as the setup landing.
- */
 const forgeCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: forgeCallbackRoutePath,
@@ -436,8 +403,6 @@ function ProjectCreationRoute(): ReactNode {
   );
 }
 
-/** Outside the partition because it makes one. A static segment outranks a
- * parameter, so this address is never read as a tenant and a project. */
 const projectCreationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: projectCreationRoutePath,
@@ -475,8 +440,6 @@ function TicketRoute(): ReactNode {
   );
 }
 
-/** One ticket: its header and tabs, over the tab its address names, so a tab
- * can be linked and Back returns to the last one. */
 const ticketRoute = createRoute({
   getParentRoute: () => partitionRoute,
   path: "/tickets/$ticket",
@@ -495,8 +458,6 @@ const ticketRunsRoute = createRoute({
   component: TicketRunsTab,
 });
 
-/** One run of the ticket, at its task's number, with the sub-tab it shows in
- * its query so a transcript can be linked. */
 const ticketRunRoute = createRoute({
   getParentRoute: () => ticketRoute,
   path: "/runs/$task",
@@ -569,9 +530,6 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-/** A screen that threw, drawn where the screen was: inside the shell for a
- * screen below one, so the way elsewhere stands, and alone at the root for
- * the shell itself. Reload draws the screen again. */
 function RouteFailed(props: ErrorComponentProps): ReactNode {
   const router = useRouter();
   const text = useCopyText();
@@ -605,8 +563,6 @@ function RouteNotFound(): ReactNode {
   );
 }
 
-/** The router over whichever history it is handed: the browser's for the
- * console, a memory one for a suite that drives the whole tree. */
 export function consoleRouterOver(history: RouterHistory) {
   return createRouter({
     routeTree,

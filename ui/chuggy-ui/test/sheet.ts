@@ -1,24 +1,9 @@
-/**
- * A sheet as far as a suite with no layout can follow it: read rule by rule,
- * and matched against what a component draws. Whether what it declares then
- * fits a screen is a browser's to say, and no suite here runs one.
- */
-
-/** The query the console's narrow width is, as tokens.css names it. */
 export const sheetNarrowCondition = "(max-width: 40em)";
 
-/** The narrow width asked of the page's own container, which the shell names
- * `page`, rather than of the nearest. */
 export const sheetPageNarrowCondition = `page ${sheetNarrowCondition}`;
 
-/** A finger's pointer, which is the device's and not the width's. */
 export const sheetCoarseCondition = "(pointer: coarse)";
 
-/**
- * Every style rule of a sheet that holds under the conditions named, in source
- * order: those outside any media or container query, and those inside one
- * whose condition is named.
- */
 export function sheetRules(
   text: string,
   conditions: readonly string[],
@@ -41,8 +26,6 @@ export function sheetRules(
   return rules;
 }
 
-/** The style rules a sheet holds under one kind of condition, whatever the
- * condition says. */
 export function sheetConditioned(
   text: string,
   kind: typeof CSSContainerRule | typeof CSSMediaRule,
@@ -62,11 +45,6 @@ export function sheetConditioned(
   return held;
 }
 
-/**
- * What rules declare for one element: the last matching declaration in source
- * order, which is the cascade where every rule competing for a property is one
- * class against one class.
- */
 export function sheetDeclared(
   rules: readonly CSSStyleRule[],
   element: Element,

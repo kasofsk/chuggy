@@ -1,12 +1,3 @@
-/**
- * The site's workspace links over an authority and a store held in memory:
- * who may make, list and revoke one, what a person presenting one is answered
- * before and after it is spent, the workspace using one makes and what it is
- * named, what using one writes, what a grant or a name that faults leaves
- * behind, which tokens the registration gate admits, and that a
- * tenant's links and the site's never meet.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -57,12 +48,6 @@ const dee = accessFixturePrincipal("dee");
 
 const note = "for Octo Cat, handed over at the meetup";
 
-/**
- * A tenant alice administers with one linked project; sita may make a tenant
- * and an account and manage the site's authorities, tom may make a tenant and
- * nothing else, and zed and dee hold nothing; with a store unless `stored` is
- * false.
- */
 async function sited(stored = true) {
   const links = stored ? inviteLinkMemory() : undefined;
   const memory = accessMemory();
@@ -88,7 +73,6 @@ async function sited(stored = true) {
   return { memory, links, service: accessMemoryInviteLinks(memory, links) };
 }
 
-/** A workspace link `caller` made, its id and its token. */
 async function workspaceMinted(
   service: AccessInviteLinkService,
   creation: AccessWorkspaceLinkCreation = { createAccounts: true },
@@ -100,19 +84,16 @@ async function workspaceMinted(
   return result.minted;
 }
 
-/** A link of alice's tenant granting membership, its id and its token. */
 async function tenantMinted(service: AccessInviteLinkService) {
   const result = await service.mint(alice, tenant, { role: "Member" });
   if (result.outcome !== "Minted") throw new Error("not minted");
   return result.minted;
 }
 
-/** The row the store keeps for `link`. */
 function rowOf(links: InviteLinkMemory | undefined, link: string) {
   return links?.rows.find((row) => row.link === link);
 }
 
-/** Whether the link is still open in the store. */
 function open(links: InviteLinkMemory | undefined, link: string): boolean {
   const row = rowOf(links, link);
   return (
@@ -209,14 +190,12 @@ test("a workspace link answers its token once, `newAccounts` its maker's `Create
   assert.ok(!JSON.stringify(listed).includes(noted.token));
 });
 
-/** The id the `index`th use of a workspace link drew. */
 function drawnOf(links: InviteLinkMemory | undefined, index = 0) {
   const drawn = links?.workspacesDrawn[index];
   if (drawn === undefined) throw new Error("no workspace id drawn");
   return asTenantId(drawn);
 }
 
-/** What a use making `workspace` answers. */
 function madeAnswer(workspace: string) {
   return {
     outcome: "Redeemed",
@@ -577,7 +556,6 @@ test("the site's list and revocation never see or end a tenant's link", async ()
   assert.ok(open(links, link.link));
 });
 
-/** Mints as many links as `mint` may and asserts the next is refused at the bound. */
 async function filled(
   mint: () => Promise<{ readonly outcome: string }>,
 ): Promise<void> {
@@ -602,7 +580,6 @@ test("a tenant's mint never counts a workspace link, and the site's never counts
   );
 });
 
-/** Mints and revokes `count` links with `mint` and `revoke`, oldest first. */
 async function ended(
   count: number,
   mint: () => Promise<{ readonly link: string }>,

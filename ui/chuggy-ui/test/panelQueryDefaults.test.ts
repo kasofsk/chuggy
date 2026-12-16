@@ -1,9 +1,3 @@
-/**
- * When the console's cache reads again on its own: a failed read on focus and
- * on reconnect, and one the network or the server failed asked again a bounded
- * number of times, never one whose answer asking again would not change.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { expect, test } from "vitest";
 

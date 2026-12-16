@@ -1,9 +1,3 @@
-/**
- * A configuration read as the steps a ticket runs: the rows each phase
- * groups, what the Overrides column names, and where the selection's
- * defaults are said.
- */
-
 import { expect, test } from "vitest";
 
 import type { ConfigurationOverrides } from "../../../src/contract/configurationOverrides.ts";

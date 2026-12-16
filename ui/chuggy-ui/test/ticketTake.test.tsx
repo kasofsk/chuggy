@@ -1,10 +1,3 @@
-/**
- * Take and Return in a ticket's header menu, and the owner in its sidebar: Take is
- * offered to a reader who may mutate and does not own the ticket, Return to
- * its taker, neither to a creator who owns their own ticket or to a reader
- * refused the permit, and a press names nobody but the reader.
- */
-
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -71,11 +64,9 @@ interface TakeCase {
   readonly creator: string;
   readonly owner: string;
   readonly abilities?: ProjectAbilitiesResponse;
-  /** What the ticket reads as once a take or a return has landed. */
   readonly ownerAfter?: string;
 }
 
-/** The ticket page as `drawn` has it, every request it sends kept. */
 async function page(drawn: TakeCase): Promise<readonly SentRequest[]> {
   let owner = drawn.owner;
   const ticket = () => ({
@@ -122,13 +113,11 @@ async function page(drawn: TakeCase): Promise<readonly SentRequest[]> {
   return api.sent;
 }
 
-/** Which of Take and Return the header's menu offers. */
 async function offered(): Promise<readonly string[]> {
   const entries = await ticketHeaderMenuEntries();
   return ["Take", "Return"].filter((name) => entries.includes(name));
 }
 
-/** The sidebar's Owner, as drawn, or nothing where it draws none. */
 function ownerDrawn(): string | undefined {
   const sidebar = screen.getByRole("complementary", { name: "Properties" });
   const name = within(sidebar)

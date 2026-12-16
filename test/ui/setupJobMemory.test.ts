@@ -1,10 +1,3 @@
-/**
- * The memory the console's setup says a run of the project's takes, held to
- * the memory an execution naming none runs with on a pool: the console cannot
- * import the interpreter, so it states the figure itself, and a default moved
- * there is a finding here until the console states the same.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

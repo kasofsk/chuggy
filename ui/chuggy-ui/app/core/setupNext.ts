@@ -1,66 +1,3 @@
-/**
- * The one next thing, from where a person stands on each step of setup.
- *
- * The first step that is not done decides it. This program does the plugin's
- * step, the project's, the MCP step's and the runner's itself, and it never prints
- * a `next:` it cannot run, so for every other step but one what it names is a
- * page of the console by its full address and what is pressed there, and the
- * checklist is read again only once the person says the step is done. A
- * project is made by `project` once the person has said what to call it, so
- * where one is lacking the next thing is that question. A repository holding
- * no configuration of its own is the one other: its configuration is written
- * in the checkout by the person's agent with them, through `configuration`,
- * `check` and `import`, and no page is pressed for it. Every trip to GitHub
- * names `bind` to run at once while the person makes it: `bind` waits for
- * GitHub to let both apps into the folder's repository and then adds it,
- * which the project's `Administer` permit already guards, so where both apps
- * are granted it the next thing is `bind` and nothing is asked. Its tell
- * says the repository first, then both apps and what each is for, with
- * whether each is granted it already, and sends the person to the console's
- * connect flow opened on that repository. Where the project has
- * no ticket yet and what a ticket may be drawn under was read, the person is
- * asked what they want done first, and `ticket` files it, with the
- * configuration they choose where there is a choice; where that read came to
- * nothing, the console's New ticket page is the way. The MCP step changes the
- * machine, so it is offered and never run unasked: the person is told what
- * `mcp` would do, the runner package installed where it is not here and its
- * server named in their agent. The runner's step has one sensible answer, so
- * it is announced and then run unless the person objects: they are told what
- * `runner` puts here, a personal runner taking the project's work and what a
- * job of it takes, and where their chats run on their chat host and they have
- * none, a chat host beside it and what it holds, with the line that runs it
- * on another machine instead; where the machine could not take a runner, they
- * are told that instead. A chat host lacking is never the next thing.
- * Where a personal runner of theirs is registered and does not take the
- * project's work, `serve` is offered on the person's yes. Where the first
- * ticket is next, or waits on the person's account paused, and their usage
- * is over a threshold raising would lift, that is said first and `usage`
- * offered on their yes, and on their no the checklist is read past it and
- * never asks again; what raising would not lift is said beside the next
- * thing, with when it lifts and whether the ticket starts by itself then.
- * `setupMend` is where each thing a step can lack is turned into its next
- * thing; the slice that gives a step its command changes that step's line
- * there and nowhere else. A tell says of a page only what is pressed there:
- * whether a step is done is this program's to say, from the reads, and never
- * a page's. A step that was not read is said as that: a read the site refused
- * or cut short is the person's to take up, and one that failed is a failure.
- * Where which project is meant is still open, the next thing is the question,
- * one flag at a time. chuggy's Claude Code plugin is offered first, since its
- * setup skill holds the talk of every step after it: `plugin` installs it on
- * the person's yes, and on their no the checklist is read past it. Where every
- * step is done and the first ticket's pull request, holding the repository's
- * own configuration, stands unmerged, `merge` is offered on the person's yes,
- * leaning towards leaving the merge to them where the repository has a history
- * of its own. Once that merge is settled, by `merge` or by the person saying
- * they merge it themselves, and on every bare run after, setup is said to be
- * done with three things offered after it, none of them a step: more runners,
- * by the line that makes another machine one; the repository's configuration
- * changed with the person's agent and judged by `check`, once the pull request
- * holding it is merged; and where else
- * chuggy is set, each by its address. On none of them, setup ends saying how
- * to have them offered again.
- */
-
 import { repositoryConfigurationRoot } from "../../../../src/contract/configurationDocument.ts";
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type { RepositoryConfigurationImportAttemptResponse } from "../../../../src/contract/responses.ts";
@@ -121,21 +58,14 @@ import { navRoutes } from "./shellNav.ts";
 import { workspaceNamesListed } from "./workspaceNames.ts";
 import type { WorkspaceNamed } from "./workspaceNames.ts";
 
-/**
- * What is pressed on the console's pages, by the message each page draws it
- * as, or the program's own where a page spells the name itself. A case reads
- * each page for it and fails where a page renamed it.
- */
 export const setupPressed = {
   runner: { id: "runners-register" },
   ticket: { id: "ticket-authoring-create-ticket" },
   dispatch: { id: "setup-pressed-dispatch" },
 } as const satisfies Readonly<Record<string, Copy>>;
 
-/** How many names a question lists before it says how many more there are. */
 export const setupAskNamesMax = 12;
 
-/** Where the pages a step is done on are: the site, and the workspace and project as far as the checklist is of one; `named` is what a sentence calls a workspace. */
 interface SetupAt {
   readonly site: string;
   readonly workspace: string;
@@ -161,7 +91,6 @@ function setupHand(tell: Copy, when: Copy): SetupThing {
   return { thing: "Hand", tell, when };
 }
 
-/** `bind` run at once for the checklist's project, with what `tell` says of GitHub. */
 function setupBindRun(at: SetupAt, tell: Copy): SetupThing {
   return {
     thing: "Run",
@@ -227,7 +156,6 @@ function setupProjectMend(at: SetupAt): SetupThing {
   };
 }
 
-/** The repositories page's connect flow, opened on the folder's repository where it has one, and on naming one where it has none. */
 function setupConnectPage(at: SetupAt, mine: string | undefined): string {
   return repositoryConnectSetupAddress(
     setupPage(at, settingsRoutes.project.repositories),
@@ -236,7 +164,6 @@ function setupConnectPage(at: SetupAt, mine: string | undefined): string {
   );
 }
 
-/** An app that is installed and not let into the repository: the connect flow opens on it, with that app's press. */
 function setupGrantMend(
   lack: Extract<SetupLack, { readonly lacks: "Grant" }>,
   at: SetupAt,
@@ -303,7 +230,6 @@ function setupGithubMend(
   });
 }
 
-/** An app as a line of the tell names it: granted the repository, with its settings page on the forge where that was read; installed and not let in; or not installed on the repository's owner. Its press is the connect flow's. */
 function setupAppReachedSaid(
   reached: SetupAppReached,
   repository: string,
@@ -330,7 +256,6 @@ function setupAppReachedSaid(
       };
 }
 
-/** The accounts other than the repository's owner the workspace holds both apps on, said before the apps are, since they are why their repositories are shown. */
 function setupReachInstalledSaid(installed: readonly string[]): Copy {
   return installed.length === 0
     ? { id: "setup-mend-reach-installed-none" }
@@ -340,14 +265,6 @@ function setupReachInstalledSaid(installed: readonly string[]): Copy {
       };
 }
 
-/**
- * The folder's repository before it is added, where what the apps grant it
- * was read: one tell says the repository, what each app is for, and each
- * app's page with whether it is granted it already, and `bind` waits while
- * the person gives an app what it is not, and adds the repository once both
- * are. Where what the apps grant was not read, the person is sent to the
- * connect flow on the folder's repository, or to name one there.
- */
 function setupBindingMend(
   lack: Extract<SetupLack, { readonly lacks: "Binding" }>,
   at: SetupAt,
@@ -402,7 +319,6 @@ function setupRepositoryMend(
     : setupConfigurationMend(lack, at);
 }
 
-/** What the import of the repository last came to, as the line on the repositories page says it, where one finished. */
 function setupLastImport(
   lastImport: RepositoryConfigurationImportAttemptResponse | undefined,
 ): Copy {
@@ -414,12 +330,6 @@ function setupLastImport(
     : { id: "setup-mend-configuration-last-file", args: { word, file } };
 }
 
-/**
- * The repository holding no configuration of its own: written, filled in,
- * checked, committed and pushed by the person's agent with the person, then
- * imported by `import`, which reads the checklist again. What the site said
- * of the last import is said with it.
- */
 function setupConfigurationMend(
   lack: Extract<SetupLack, { readonly lacks: "Configuration" }>,
   at: SetupAt,
@@ -439,7 +349,6 @@ function setupConfigurationMend(
   };
 }
 
-/** What `runner` does on this machine for the checklist's project, said before it is run, with the line that has it run on another machine instead; `chat` where it makes this machine the person's chat host too, and `credential` where it is first run only to put the person's Claude credential in place, once they point to it. */
 function setupOffer(
   tell: Copy,
   at: SetupAt,
@@ -468,11 +377,6 @@ const setupMcpOffers = {
   Absent: "setup-mend-mcp-offer-absent",
 } as const satisfies Record<SetupMcpPackaged["packaged"], string>;
 
-/**
- * The agent's MCP server for the checklist's project, which `mcp` names in
- * its configuration on the person's yes, installing the platform's runner
- * package first where `packaged` says none here is one it leaves as it is.
- */
 function setupMcpMend(at: SetupAt, packaged: SetupMcpPackaged): SetupThing {
   const { workspace, project } = at;
   return {
@@ -485,7 +389,6 @@ function setupMcpMend(at: SetupAt, packaged: SetupMcpPackaged): SetupThing {
   };
 }
 
-/** chuggy's Claude Code plugin, which `plugin` installs, or enables where it is installed and off, on the person's yes. */
 function setupPluginMend(off: boolean): SetupThing {
   return {
     thing: "Offer",
@@ -497,7 +400,6 @@ function setupPluginMend(off: boolean): SetupThing {
   };
 }
 
-/** What work on a runner whose credential is of `kind` runs on, as an offer says it. */
 const setupClaudeOn: Readonly<Record<SetupClaudeKind, Copy>> = {
   Subscription: { id: "setup-claude-on-subscription" },
   ApiKey: { id: "setup-claude-on-api-key" },
@@ -508,29 +410,24 @@ const setupClaudeOn: Readonly<Record<SetupClaudeKind, Copy>> = {
 
 const setupRunnerRunning: Copy = { id: "setup-mend-runner-running-when" };
 
-/** Whether a sentence an offer may add is said: `with` where it is. */
 function setupWith(said: boolean): string {
   return said ? "with" : "without";
 }
 
-/** Where an offer says work here runs: in containers, and on the Claude credential the runner would use, where its settings could be read. */
 function setupRunsOn(claude: SetupClaudeKind | undefined): Copy {
   return claude === undefined
     ? { id: "setup-runs-in-containers" }
     : { id: "setup-runs-on", args: { claude: setupClaudeOn[claude] } };
 }
 
-/** What the runner's step says first of the two things it puts here, or of the runner alone where `chat` says the person's chat host is not made here. */
 function setupRunnerThings(chat: boolean): Copy {
   return { id: "setup-mend-runner-things", args: { chat: setupWith(chat) } };
 }
 
-/** What an offer of `runner` says of the person's chat host made here too; nothing where it is not. */
 function setupChatHostSaid(chat: boolean): CopyArgument {
   return chat ? { id: "setup-mend-chat-host-too" } : "";
 }
 
-/** What an offer of `runner` says it finds here and keeps: the runner's settings, and whose Claude login they run work on. */
 function setupRunnerFoundSaid(here: SetupRunnerHere): CopyArgument {
   const { settings } = here;
   if (settings === undefined) return "";
@@ -544,13 +441,6 @@ function setupRunnerFoundSaid(here: SetupRunnerHere): CopyArgument {
   };
 }
 
-/**
- * Where the Claude credential work here would run on is not on this machine
- * yet, what the person is told first, before anything is put here: with no
- * settings, the step's opening, which asks for a token or an API key by its
- * path, for `runner` to copy into place, and offers another machine; where
- * settings name a credential that is not there, to put it there.
- */
 function setupRunnerLoginMend(
   at: SetupAt,
   here: SetupRunnerHere,
@@ -584,7 +474,6 @@ function setupRunnerLoginMend(
   );
 }
 
-/** What `runner` gives Colima's VM, as the word an offer's sentence picks its clause by. */
 function setupColimaGives(
   fit: Extract<SetupFit, { readonly fit: "Colima" }>,
 ): string {
@@ -595,7 +484,6 @@ function setupColimaGives(
   return fit.rosetta ? "rosetta" : "none";
 }
 
-/** What an offer of `runner` says this machine needs done or done elsewhere for a job naming no memory or platform, with no figure but the size `runner` gives Colima's VM, or nothing where it fits one as it stands. */
 function setupFitSaid(here: SetupRunnerHere): CopyArgument {
   const { fit } = here;
   switch (fit.fit) {
@@ -628,7 +516,6 @@ function setupFitSaid(here: SetupRunnerHere): CopyArgument {
   }
 }
 
-/** Where this machine is short of what a job naming no platform needs and only the person can mend it, what they are told to do, with `instead` for another machine. */
 function setupFitToldMend(
   fit: SetupFit,
   instead: Copy,
@@ -642,7 +529,6 @@ function setupFitToldMend(
   );
 }
 
-/** A runner registered and not running where this machine holds the person's runner's registration: started here unless the person objects. */
 function setupRunnerLiveMend(
   at: SetupAt,
   here: SetupRunnerHere,
@@ -669,8 +555,6 @@ function setupRunnerLiveMend(
   );
 }
 
-/** A personal runner of the person's that the project is not given, which
- * `serve` gives it. */
 function setupServingMend(at: SetupAt): SetupThing {
   return {
     thing: "Offer",
@@ -685,14 +569,6 @@ function setupServingMend(at: SetupAt): SetupThing {
   };
 }
 
-/**
- * No runner yet, or one registered and not running elsewhere, which does not
- * hold the step: where this machine could take one the person is told what
- * `runner` would put here, with the package of the platform the program runs
- * on, before it may be run; where it could not, why not; and where the
- * machine was not looked at, the console's own page, or for a runner not
- * running, to start it where it is.
- */
 function setupRunnerMend(
   lack: Extract<SetupLack, { readonly lacks: "Runner" | "RunnerLive" }>,
   at: SetupAt,
@@ -734,14 +610,12 @@ function setupRunnerMend(
   }
 }
 
-/** Whether a fit is one where Colima's VM is what `runner` or the person mends, which is so also where docker does not answer yet. */
 function setupColimaMends(fit: SetupFit): boolean {
   return (
     fit.fit === "Colima" || fit.fit === "Rosettaless" || fit.fit === "Rebuild"
   );
 }
 
-/** What `runner` puts on this machine, announced with what it changes of Colima and run unless the person objects, or what they are to mend first where only they can. */
 function setupRunnerPutMend(
   chat: boolean,
   at: SetupAt,
@@ -774,7 +648,6 @@ function setupRunnerPutMend(
   );
 }
 
-/** A machine that could hold a runner once its engine is mended, told what to mend, with `instead` for not mending it. */
 function setupRunnerBarredMend(
   room: Extract<
     NonNullable<SetupRunnerHere["room"]>,
@@ -804,7 +677,6 @@ function setupRunnerBarredMend(
   );
 }
 
-/** What the person wants done first, asked with the configurations they choose among where there is a choice, whether some of them is a bootstrap, and the console's page named for writing it themselves; or, under a bootstrap with nothing to choose, the worker image and the end-to-end check announced, to be filed unless the person objects. */
 function setupBriefAsked(
   at: SetupAt,
   offers: SetupTicketOffers,
@@ -844,14 +716,12 @@ function setupBriefAsked(
   };
 }
 
-/** What holds the person's account paused, as the finalization tell's wait says it. */
 const setupWaitPausedSaid = {
   Threshold: "paused",
   Limit: "limited",
   Both: "limited-paused",
 } as const satisfies Record<SetupRunnerPausedBy, string>;
 
-/** What a ticket's starting execution waits on of the person's runners, as the finalization tell says it: the fact, and no remedy. */
 function setupWaitSaid(wait: SetupRunnerWait | undefined): {
   readonly wait:
     | "room"
@@ -948,7 +818,6 @@ function setupTicketMend(
   }
 }
 
-/** A step that was not read: a failure where the read failed or was never asked, and otherwise the person's to take up with whoever can show it to them. */
 function setupUnreadMend(
   lack: Extract<SetupLack, { readonly lacks: "Read" }>,
   step: SetupStep,
@@ -979,11 +848,6 @@ function setupUnreadMend(
   }
 }
 
-/**
- * How each thing a step lacks is mended: today, by the person, on a page of
- * the console. The slice that can do a step itself changes that step's line
- * here, and what stands on either side of it stays as it is.
- */
 function setupMend(
   step: SetupStep,
   lack: SetupLack,
@@ -1026,7 +890,6 @@ function setupMend(
   }
 }
 
-/** Names as a sentence lists them, the last after `or`. */
 function setupListed(names: readonly string[]): CopyArgument {
   const flat = names.map(setupFlat);
   const last = flat.at(-1) ?? "";
@@ -1038,7 +901,6 @@ function setupListed(names: readonly string[]): CopyArgument {
       };
 }
 
-/** The question a choice still open is put as, with the names it is among as far as the site sent them. */
 function setupAsk(
   choice: Extract<SetupChoice, { readonly choice: "Open" }>,
   named: WorkspaceNamed,
@@ -1077,7 +939,6 @@ function setupAsk(
   };
 }
 
-/** The workspace and project a checklist's commands carry: none where there was nothing to choose, and otherwise the choice as far as it is made; and the answers every command carries, where they were given. */
 function setupCarried(
   choice: SetupChoice,
   answers: SetupAnswers,
@@ -1092,13 +953,11 @@ function setupCarried(
     : { workspace: choice.workspace, project: undefined, ...carried };
 }
 
-/** What setup said to be done says of the repository's own configuration, after a `merge` run: in place, being imported, or refused by its import with what the import said. */
 type SetupDoneConfiguration =
   | { readonly configuration: "imported" | "importing" | "none" }
   | { readonly configuration: "refused"; readonly last: Copy }
   | { readonly configuration: "merging"; readonly url: string };
 
-/** Setup said to be done in the ticket step's own words, so a pull request that was opened is not said to have landed, and with what became of the repository's own configuration where a `merge` run waited on it, or where the person merges it themselves. */
 function setupDoneTell(
   standing: SetupStanding,
   at: SetupAt,
@@ -1119,7 +978,6 @@ function setupDoneTell(
   };
 }
 
-/** The first ticket's pull request, which `merge` merges on the person's yes, leaning towards leaving it to them where the folder's history is long. */
 function setupMergeOffer(
   unmerged: SetupUnmerged,
   at: SetupAt,
@@ -1142,23 +1000,16 @@ function setupMergeOffer(
   };
 }
 
-/**
- * What the merge offer turns on beyond the reads: the folder's history, where
- * the offer is looked at; that a `merge` run merged, with what it looked at
- * before; or that the site refused it.
- */
 export type SetupMergeSeen =
   | { readonly seen: "Offered"; readonly history: SetupHistory }
   | ({ readonly seen: "Merged" } & SetupMergeSince)
   | { readonly seen: "Refused" };
 
-/** The merge offer looked at with nothing read of the folder's history. */
 export const setupMergeUnseen: SetupMergeSeen = {
   seen: "Offered",
   history: "Unread",
 };
 
-/** The docs pages the offers after setup's last step name, by the addresses the docs' own index, `chuggyDocsIndex`, gives them. */
 export const setupDocsPages = {
   configuration:
     "https://raw.githubusercontent.com/kasofsk/chuggy-docs/main/docs/configuration.md",
@@ -1170,7 +1021,6 @@ export const setupDocsPages = {
     "https://raw.githubusercontent.com/kasofsk/chuggy-docs/main/docs/runners.md",
 } as const;
 
-/** What else can be set and where, each by its address: the project's settings pages, the repository's configuration and the docs on it and on sizing a stage, and the settings file of the runner package of `platform`, by the part of its README that says it. */
 function setupReviewTell(at: SetupAt, platform: SetupPlatform): Copy {
   const runner = runnerPackages[platform];
   return {
@@ -1188,12 +1038,6 @@ function setupReviewTell(at: SetupAt, platform: SetupPlatform): Copy {
   };
 }
 
-/**
- * The repository's configuration offered to be changed with the person; or,
- * where the first ticket's pull request holding it is `merging` by the
- * person's hand, left as it is until they have merged it, since the default
- * branch holds none for the change to start from.
- */
 function setupMoreConfigurationThing(
   at: SetupAt,
   merging: string | undefined,
@@ -1224,12 +1068,6 @@ function setupMoreConfigurationThing(
   };
 }
 
-/**
- * Setup's last step behind it, said by `done`: the three things offered after
- * it, or the one the person took, `more` naming which, with the first ticket's
- * pull request where the person is `merging` it themselves; on none of them,
- * setup ended with how to be offered them again.
- */
 function setupMoreThing(
   done: Copy,
   at: SetupAt,
@@ -1283,13 +1121,6 @@ function setupMoreThing(
   }
 }
 
-/**
- * Every step done: the merge offered where the first ticket's pull request
- * stands unmerged and the person has not said they merge it themselves, and
- * otherwise setup said to be done with what is offered after it; after a
- * merge, with the import of the repository's own configuration in place,
- * refused, or still under way, which is `merge` run again.
- */
 function setupDoneThing(
   standing: SetupStanding,
   at: SetupAt,
@@ -1327,13 +1158,11 @@ function setupDoneThing(
   };
 }
 
-/** What the runner's step can lack, each of which `runner` mends. */
 const setupRunnerLacks: readonly SetupLack["lacks"][] = [
   "Runner",
   "RunnerLive",
 ];
 
-/** The project whose step is the one next where that step lacks one of `lacks`. */
 function setupDue(
   standing: SetupStanding,
   lacks: readonly SetupLack["lacks"][],
@@ -1347,14 +1176,12 @@ function setupDue(
     : { tenant: workspace, project };
 }
 
-/** The project whose runner step is the one next, which is when the machine is looked at before the next thing is named. */
 export function setupRunnerDue(
   standing: SetupStanding,
 ): PartitionIdentity | undefined {
   return setupDue(standing, setupRunnerLacks);
 }
 
-/** The project and the repository, as its binding names it, whose configuration is the one next thing, which is when `import` asks the site to import it. */
 export function setupConfigurationDue(
   standing: SetupStanding,
 ):
@@ -1367,7 +1194,6 @@ export function setupConfigurationDue(
     : { partition, repository: lack.bound };
 }
 
-/** The project and the folder's repository, by the address the portal app lists it by, where adding it is the one next thing, which is when `bind` asks the site to add it. */
 export function setupBindDue(standing: SetupStanding):
   | {
       readonly partition: PartitionIdentity;
@@ -1384,11 +1210,6 @@ export function setupBindDue(standing: SetupStanding):
     : undefined;
 }
 
-/**
- * Whether the one next thing waits on GitHub: an account to connect, an app
- * to install, or an app to let into the folder's repository, which is what
- * `bind` waits out before it adds the repository.
- */
 export function setupBindAwaited(standing: SetupStanding): boolean {
   if (setupDue(standing, ["Account", "App", "Grant", "Binding"]) === undefined)
     return false;
@@ -1396,7 +1217,6 @@ export function setupBindAwaited(standing: SetupStanding): boolean {
   return lack?.lacks !== "Binding" || lack.reach?.reach === "Ungranted";
 }
 
-/** The repositories page's connect flow on the folder's repository, where connecting GitHub is the one next thing, which is when `bind` opens it in a browser. */
 export function setupConnectDue(standing: SetupStanding): string | undefined {
   const partition = setupDue(standing, ["Account"]);
   return partition === undefined
@@ -1412,12 +1232,10 @@ export function setupConnectDue(standing: SetupStanding): string | undefined {
       );
 }
 
-/** What `serve` writes for a project: the project given to the person's runners. */
 export interface SetupServeDue {
   readonly partition: PartitionIdentity;
 }
 
-/** What `serve` writes where a personal runner of the person's taking the project's work is the one next thing. */
 export function setupServeDue(
   standing: SetupStanding,
 ): SetupServeDue | undefined {
@@ -1425,7 +1243,6 @@ export function setupServeDue(
   return partition === undefined ? undefined : { partition };
 }
 
-/** The project of a checklist whose every step is done. */
 function setupAllDone(standing: SetupStanding): PartitionIdentity | undefined {
   if (standing.choice.choice === "Open") return undefined;
   const { workspace, project } = standing.choice;
@@ -1435,7 +1252,6 @@ function setupAllDone(standing: SetupStanding): PartitionIdentity | undefined {
     : { tenant: workspace, project };
 }
 
-/** The project and the first ticket's pull request, where every step is done and that pull request stands unmerged, which is when the merge is offered and `merge` asks the site to merge it. */
 export function setupMergeDue(
   standing: SetupStanding,
 ):
@@ -1448,26 +1264,22 @@ export function setupMergeDue(
     : { partition, unmerged };
 }
 
-/** Whether every step is done and the repository still holds only the bootstrap, which is what `merge` waits out once it has merged. */
 export function setupMergeAwaited(standing: SetupStanding): boolean {
   return (
     setupAllDone(standing) !== undefined && standing.bootstrap !== undefined
   );
 }
 
-/** The project whose ticket step is the one next and has no ticket at all, which is when what a ticket may be drawn under is read and `ticket` files one. */
 export function setupTicketDue(
   standing: SetupStanding,
 ): PartitionIdentity | undefined {
   return setupDue(standing, ["Ticket"]);
 }
 
-/** Whether the checklist's next thing is the first ticket on its way to its landing, which is what `watch` waits on. */
 export function setupWatchAwaited(standing: SetupStanding): boolean {
   return setupDue(standing, ["Landing"]) !== undefined;
 }
 
-/** Where the person's usage is read: before the project's first ticket, or while it waits on their account paused. */
 export function setupUsageDue(
   standing: SetupStanding,
 ): "Ticket" | "Landing" | undefined {
@@ -1479,7 +1291,6 @@ export function setupUsageDue(
     : undefined;
 }
 
-/** The windows over their thresholds, each figure said whole, and the threshold offered in place of each, as one sentence says one or both; `held` is whether something no threshold lifts holds the work too. */
 function setupUsageOverSaid(
   over: readonly SetupUsageOver[],
   held: boolean,
@@ -1506,7 +1317,6 @@ function setupUsageOverSaid(
   };
 }
 
-/** What holds the person's work that raising a threshold would not lift, said with when it lifts where the read says, and whether the work starts by itself then. */
 function setupUsageHeldSaid(
   held: NonNullable<SetupUsage["held"]>,
   nowMs: number,
@@ -1536,13 +1346,11 @@ function setupUsageHeldSaid(
       };
 }
 
-/** What the person's usage says beside the next thing: where raising would lift a window and they have not said no, the offer, which is the next thing; where something raising would not lift holds the work, a line said before it. */
 interface SetupUsageThing {
   readonly thing: SetupThing | undefined;
   readonly said: Copy | undefined;
 }
 
-/** What the person's usage holds their work to, as read at `nowMs`. */
 export interface SetupUsageRead {
   readonly usage: SetupUsage;
   readonly nowMs: number;
@@ -1580,20 +1388,17 @@ function setupUsageThing(
   };
 }
 
-/** The platform the program runs on, and what `mcp` would find of its runner package here. */
 interface SetupMcpHere {
   readonly platform: SetupPlatform;
   readonly packaged: SetupMcpPackaged;
 }
 
-/** The project whose MCP step is the one next, which is when the runner package here is looked for before the next thing is named. */
 export function setupMcpDue(
   standing: SetupStanding,
 ): PartitionIdentity | undefined {
   return setupDue(standing, ["Mcp"]);
 }
 
-/** The folder's repository by its remote, where it has one. */
 function setupMine(standing: SetupStanding): string | undefined {
   return standing.remote === undefined
     ? undefined
@@ -1631,19 +1436,6 @@ function setupThing(
   );
 }
 
-/**
- * Names the one next thing and the choice every command printed with it
- * carries, where `answers` is what the run's own arguments named, which a
- * question about the other name keeps. `platform` is the one the program
- * runs on; `here` is what this machine showed where `setupRunnerDue` named a
- * project, and nothing where it was not looked at; `packaged` is what `mcp`
- * would find of the platform's runner package here, where `setupMcpDue`
- * named one; `offers` is what a ticket may be drawn under where
- * `setupTicketDue` named a project and it was read; `merge` is what the merge
- * offer turns on beyond the reads; `usage` is what the person's usage holds
- * their work to, where `setupUsageDue` named where and it was read, at
- * `nowMs`.
- */
 export function setupNext(
   standing: SetupStanding,
   answers: SetupAnswers,

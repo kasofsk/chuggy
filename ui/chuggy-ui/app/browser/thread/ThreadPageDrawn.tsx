@@ -1,18 +1,3 @@
-/**
- * A chat's own page: its head, and its conversation filling the page under it
- * as a column to read, Context's panel beside it while it is open.
- *
- * The head is drawn through `PageHeader`: the thread's title as the page's one
- * heading, the line naming what it belongs to, its standing and what its chat
- * host holds of it, and its controls — Context, whatever else the page
- * offers, and the menu the pane's header offers on a thread, by the pane's own
- * words. While a rename is open the menu stands aside and the editor is drawn
- * under the title.
- *
- * Where the reader can send the thread nothing, one line stands in the
- * composer's place, saying why before the way forward the page hands it.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -39,8 +24,6 @@ import { StatusBadge } from "../ui/StatusBadge.tsx";
 import { WordDetail } from "../ui/WordDetail.tsx";
 import { ThreadEntryRename } from "./ThreadEntryLabel.tsx";
 
-/** The thread's standing, which is all the bar standing in for the head
- * once it has scrolled away says of it. */
 function ThreadPageStandingBadge(props: {
   readonly thread: ThreadResponse;
 }): ReactNode {
@@ -52,8 +35,6 @@ function ThreadPageStandingBadge(props: {
   );
 }
 
-/** The thread's standing, then whether it is kept running and what its chat
- * host lets it do, after the words that say so. */
 function ThreadPageStanding(props: {
   readonly thread: ThreadResponse;
 }): ReactNode {
@@ -86,13 +67,10 @@ function ThreadPageStanding(props: {
 export function ThreadPageHeader(props: {
   readonly home: ThreadHome;
   readonly thread: ThreadResponse;
-  /** The reader may change no thread, so Rename and Close are not offered. */
   readonly viewOnly?: boolean;
-  /** What the thread belongs to, linked there. */
   readonly meta: ReactNode;
   readonly context: boolean;
   readonly onContext: (open: boolean) => void;
-  /** What the page offers between Context and the menu. */
   readonly offers?: ReactNode;
 }): ReactNode {
   const text = useCopyText();
@@ -131,7 +109,6 @@ export function ThreadPageHeader(props: {
   );
 }
 
-/** Why the reader can send this thread nothing, and the way forward. */
 function ThreadPageUnavailableLine(props: {
   readonly unavailable: ThreadPageUnavailable;
   readonly forward: ReactNode;
@@ -145,7 +122,6 @@ function ThreadPageUnavailableLine(props: {
   );
 }
 
-/** What the page hands the conversation it draws. */
 export interface ThreadPageConversation {
   readonly unavailable: ReactNode;
   readonly beside: ((held: SessionTranscriptHeld) => ReactNode) | undefined;
@@ -155,11 +131,8 @@ export function ThreadPageDrawn(props: {
   readonly home: ThreadHome;
   readonly thread: ThreadResponse;
   readonly viewOnly?: boolean;
-  /** What the thread belongs to, linked there. */
   readonly meta: ReactNode;
-  /** What the page offers between Context and the menu. */
   readonly offers?: ReactNode;
-  /** The way forward from a thread the reader can send nothing. */
   readonly forward: ReactNode;
   readonly conversation: (drawn: ThreadPageConversation) => ReactNode;
 }): ReactNode {

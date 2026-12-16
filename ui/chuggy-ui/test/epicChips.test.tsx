@@ -1,10 +1,3 @@
-/**
- * The epics a ticket names, drawn where it is: one link each, its number then
- * its title, named by the whole of both so the cut title is still read; an
- * archived one said so; the same chip in a list row as in the header; and
- * nothing for a ticket in none.
- */
-
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, expect, test, vi } from "vitest";
@@ -44,7 +37,6 @@ afterEach(cleanup);
 const titleLong =
   "Console theming, design system, and mobile and accessible experience";
 
-/** The chip's parts as drawn, in order: what never is cut, then what is. */
 function chipParts(chip: HTMLElement): readonly (string | null)[] {
   return [...chip.children].map((part) => part.textContent);
 }

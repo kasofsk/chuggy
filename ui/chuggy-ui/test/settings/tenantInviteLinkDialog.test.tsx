@@ -1,10 +1,3 @@
-/**
- * Making an invite link from the workspace's people page: the Invite dialog
- * gains the choice only where the workspace keeps links, a link's form names
- * no person, a refusal is the dialog's one line, and a link made is the whole
- * body until it is put away, after which nothing holds its token.
- */
-
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -84,7 +77,6 @@ function chose(mode: string): Promise<void> {
   return inviteModeChosen(dialog(), mode);
 }
 
-/** The dialog opened on a workspace that keeps links, and `Link` chosen. */
 async function linking(drawing: PeopleDrawing = {}): Promise<DrawnStrict> {
   const drawn = await drawPeople({
     links: () => answer({ links: [] }),

@@ -1,13 +1,3 @@
-/**
- * A live binding the project holds no configuration for, and its configuration
- * step asked for again.
- *
- * Why the step last deferred is not stored, so the row says only that it did
- * until a retry answers with a reason, which it keeps while the next is out. A
- * retry the route answers, or one that meets the binding retired, redraws the
- * listing.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -28,14 +18,11 @@ import { useProjectAbilities } from "../projectAbilities.tsx";
 import { Button } from "../ui/Button.tsx";
 import { StatusBadge } from "../ui/StatusBadge.tsx";
 
-/** What the row draws before any retry has answered. */
 const bindingConfigurationsDeferred: RepositoryStepStatus = {
   status: { id: "repositories-deferred" },
   retry: true,
 };
 
-/** One retry, from the request it sends to the status it leaves on the row. A
- * binding found retired is no refusal of it, because the listing redrawn says so. */
 function bindingConfigurationsRetryWrite(
   partition: PartitionIdentity,
   repository: string,

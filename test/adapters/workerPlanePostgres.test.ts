@@ -1,16 +1,3 @@
-/**
- * What the worker plane's PostgreSQL adapter sends, and what the schema it
- * sends it to permits: the statement each boundary is reached by, the
- * parameters bound to it, and the privileges the migrations grant the plane's
- * own role.
- *
- * THE TEXT ASSERTIONS READ THE DEFINITION THE SCHEMA RUNS, not the migration
- * that introduced it. A boundary a later migration replaces, or drops and
- * creates again, is a different body under the same name, so reading the
- * introduction would guard something no server holds; `currentOverloads` is
- * what keeps these pointed at the live one.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -32,11 +19,6 @@ import {
 } from "../../src/interpreter/executionScheduler.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
 
-/**
- * Each overload of a boundary the schema ends up running, keyed by its arity:
- * the last creation of each in the chain, in either spelling, less any a later
- * migration dropped, ordered by when each was last created.
- */
 function currentOverloads(name: string): readonly string[] {
   const touched = new RegExp(
     `(CREATE (?:OR REPLACE )?|DROP )FUNCTION (?:IF EXISTS )?(?:public\\.)?${name}\\(([^)]*)\\)`,
@@ -53,11 +35,6 @@ function currentOverloads(name: string): readonly string[] {
   return [...live.values()];
 }
 
-/**
- * The definition the schema ends up running, which is the last creation of it
- * in the chain rather than the one that introduced it. A later migration that
- * only overloads a boundary is that boundary's current definition too.
- */
 function currentDefinition(name: string): string {
   const latest = currentOverloads(name).at(-1);
   if (latest === undefined)
@@ -67,7 +44,6 @@ function currentDefinition(name: string): string {
   return latest;
 }
 
-/** The live overload of the worker's result door that carries its body. */
 function workerResultDefinition(): string {
   const carrying = currentOverloads("submit_worker_result").filter(
     (statement) =>
@@ -333,16 +309,6 @@ test("a current worker result persists its report in the completion transaction"
   );
 });
 
-/**
- * The five measured parameters, in the order the contract declares them.
- *
- * `cost_micros` and `duration_ms` are both `bigint` and both counts, so a swap
- * between them is type-clean: SafeQL under `check-queries` validates argument
- * types and cannot see it, and the durable suites would write and read the
- * swapped pair back unchanged; what refuses it is the position each value is
- * bound at, which is what this reads — off the parameter array the driver would
- * send, not off the source text.
- */
 const measured = {
   model: "claude-haiku-4-5",
   tokens: 48_182,
@@ -351,7 +317,6 @@ const measured = {
   tools: ["Bash", "Read"],
 };
 
-/** One statement as the driver would receive it: the text, and the values by position. */
 interface RecordedQuery {
   readonly text: string;
   readonly values: readonly unknown[];
@@ -366,7 +331,6 @@ function recordingPool(recorded: RecordedQuery[]): pg.Pool {
   } as unknown as pg.Pool;
 }
 
-/** The one statement a recorded answer asked, refusing a run that asked any other number. */
 function only(recorded: readonly RecordedQuery[]): RecordedQuery {
   const [statement, ...rest] = recorded;
   assert.equal(
@@ -379,7 +343,6 @@ function only(recorded: readonly RecordedQuery[]): RecordedQuery {
   return statement;
 }
 
-/** One answer over a pool that records rather than connects, its measurement and its readings optional. */
 function recordedAnswer(
   recorded: RecordedQuery[],
   measurement?: typeof measured,

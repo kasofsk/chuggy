@@ -1,19 +1,8 @@
-/**
- * The tool server's root: what it says about an environment it cannot start
- * under, that it listens and is ready with no issuer reachable, and that its
- * composition serves the core's tools to a verified bearer.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE. The composition is
- * imported inside a child program, where `.dependency-cruiser.cjs` does not
- * look, and no case reaches an issuer, an API or a database.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { planeRootRan } from "./harness.ts";
 
-/** Every variable the root refuses to start without, each naming nothing that answers. */
 const required: Readonly<Record<string, string>> = {
   CHUG_TOOL_SERVER_PUBLIC_ORIGIN: "https://tools.invalid",
   CHUG_TOOL_SERVER_API_URL: "http://127.0.0.1:1",
@@ -23,7 +12,6 @@ const required: Readonly<Record<string, string>> = {
   CHUG_TOOL_SERVER_CLIENTS: "claude",
 };
 
-/** What a child program reported on its own line, apart from the lines the server logged. */
 function reported(stdout: string): unknown {
   const line = stdout.split("\n").find((said) => said.startsWith("result "));
   return JSON.parse(line?.slice("result ".length) ?? "null");
@@ -68,7 +56,6 @@ test("a malformed value refuses the start naming what it refused", async () => {
   }
 });
 
-/** The server composed as `main` composes it, listening on a port of its own, asked whether it is ready. */
 const listening = `
   const { toolServerEnvironment, toolServerComposed } = await import('./src/roots/toolServer.ts');
   const app = toolServerComposed(toolServerEnvironment());
@@ -87,7 +74,6 @@ test("the server listens and is ready from its variables alone, with no issuer r
   assert.deepEqual(reported(answered.stdout), { ready: 200 });
 });
 
-/** The composition over an issuer double that verifies one bearer, asked for its tools under it. */
 const composed = `
   const { toolServerEnvironment, toolServerComposed } = await import('./src/roots/toolServer.ts');
   const app = toolServerComposed(toolServerEnvironment(), () => Promise.resolve({

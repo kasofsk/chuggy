@@ -1,9 +1,3 @@
-/**
- * A session holder driven with no browser present, shared by the suites that
- * need a real one rather than a double: the ports stand in for the network, the
- * clock, the timers, the two stores, the digest and the address bar.
- */
-
 import type { SessionHolderPorts } from "../app/core/sessionHolder.ts";
 import type { FormRequest } from "../app/core/authorization.ts";
 import { keyValueDouble } from "./keyValueDouble.ts";

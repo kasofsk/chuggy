@@ -1,12 +1,3 @@
-/**
- * The program a reader draws against the plan their configuration selects: one
- * who may not skip planned evaluations is offered no stage to remove and no
- * width narrower than its plan stage, and a program a draft already held
- * shorter than that is refused at the submit with nothing sent; one who may is
- * offered both, and sends what they drew. A plan's stages are picked by the
- * names they are written under and drawn by position.
- */
-
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -38,7 +29,6 @@ afterEach(() => {
 
 const offers = [creationGatedOffer()];
 
-/** A reader who may override and may not skip planned evaluations. */
 const nonholder = { mayOverride: true, maySkipPlanned: false };
 
 function api(): { readonly ports: ApiPorts; readonly sent: Sent[] } {

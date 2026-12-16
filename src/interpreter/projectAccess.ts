@@ -1,38 +1,3 @@
-/**
- * What a principal may do in one project, the port that answers it, and the
- * relation model the answer is asked of.
- *
- * IT STANDS APART FROM THE BOUNDARY THAT USES IT because every project-scoped
- * service takes it, and several of those are composed into the boundary itself.
- * Declared inside the boundary, a service that gates its own reads would import
- * the module that imports it, and the layer each of them belongs to would stop
- * being answerable.
- *
- * AUTHORIZATION ANSWERS WITH THE AUDITED AUTHORITY RATHER THAN A BOOLEAN, so no
- * transport can authorize one subject and record another.
- *
- * THE AUTHORITY IS DERIVED FROM THE PRINCIPAL AND STORED NOWHERE. Standing rule
- * 3 rejects the stored copy, and no row keeps one: an authorization answers a
- * permit and nothing else, so what a submission is audited to has to be a total
- * function of who made it. `memberAuthority` is that function and it is the
- * only one — the SQL that used to join a membership for an owner, an asker or
- * the wake bridge derives the same value, and a second encoder is what would
- * let one side record what the other cannot find.
- *
- * ONE KIND NAMES EVERY PRINCIPAL THIS PORT AUTHORIZES. A session bearer
- * resolves to its own row's principal and is authorized as that principal, once
- * the API has confined it to its own session's partition, so a kind that varied
- * by the route a request arrived on would give one person two authorities and
- * two idempotency scopes. It is neither of the two boundary
- * kinds `operation_completion_authority_is_its_boundary` reserves, which is
- * what keeps a member from submitting a boundary's completion.
- *
- * AN OUTAGE IS THROWN AND NEVER RETURNED. `undefined` is a decided refusal that
- * a caller turns into `NotFound`; a fault this side could not decide is
- * `ProjectAccessUnavailable`, which the boundary answers 503 with. Merging the
- * two would report an unreachable authority as a settled denial.
- */
-
 import {
   asAuthorityKind,
   asAuthoritySubject,
@@ -46,7 +11,6 @@ import {
   type TenantId,
 } from "./projectStore.ts";
 
-/** Every project access kind, and the declaration `ProjectAccessKind` derives from, so narrowing a supplied kind has one list to check. */
 export const allProjectAccessKinds = [
   "Read",
   "Mutate",
@@ -68,7 +32,6 @@ export const allProjectAccessKinds = [
 
 export type ProjectAccessKind = (typeof allProjectAccessKinds)[number];
 
-/** Narrows text to the access kind it names, refusing anything the relation model would not know. */
 export function asProjectAccessKind(value: string): ProjectAccessKind {
   const kind = allProjectAccessKinds.find((known) => known === value);
   if (kind === undefined)
@@ -76,12 +39,6 @@ export function asProjectAccessKind(value: string): ProjectAccessKind {
   return kind;
 }
 
-/**
- * Every tenant access kind. It is a roster of its own rather than more of
- * `ProjectAccessKind`, because the two are asked of different namespaces and a
- * single roster would let a caller ask the project namespace for a permit only
- * a tenant declares.
- */
 export const allTenantAccessKinds = [
   "AdministerTenant",
   "ExecuteHosted",
@@ -98,7 +55,6 @@ export const allTenantAccessKinds = [
 
 export type TenantAccessKind = (typeof allTenantAccessKinds)[number];
 
-/** Every site access kind, a roster of its own for `allTenantAccessKinds`' reason. */
 export const allSiteAccessKinds = [
   "AdministerSite",
   "CreateAccount",
@@ -108,23 +64,14 @@ export const allSiteAccessKinds = [
 
 export type SiteAccessKind = (typeof allSiteAccessKinds)[number];
 
-/** The namespace one project is an object in. */
 export const projectAccessNamespace = "Project";
 
-/** The namespace one tenant is an object in, which a project's `tenant` relation names. */
 export const projectAccessTenantNamespace = "Tenant";
 
-/** The namespace the site is an object in, which a tenant's `site` relation names. */
 export const projectAccessSiteNamespace = "Site";
 
-/** The site's one object, above every tenant. */
 export const projectAccessSiteObject = "main";
 
-/**
- * The permit each access kind asks the project namespace for. The record is
- * exhaustive over `ProjectAccessKind`, so a kind added to the roster without a
- * permit here is a compile error rather than a check that is always refused.
- */
 export const projectAccessPermits: Readonly<Record<ProjectAccessKind, string>> =
   {
     Read: "read",
@@ -145,10 +92,6 @@ export const projectAccessPermits: Readonly<Record<ProjectAccessKind, string>> =
     ManageProjectAuthorities: "manage_authorities",
   };
 
-/**
- * The permit each tenant access kind asks the tenant namespace for, exhaustive
- * over `TenantAccessKind` for `projectAccessPermits`' reason.
- */
 export const tenantAccessPermits: Readonly<Record<TenantAccessKind, string>> = {
   AdministerTenant: "administer",
   ExecuteHosted: "execute_hosted",
@@ -163,10 +106,6 @@ export const tenantAccessPermits: Readonly<Record<TenantAccessKind, string>> = {
   ManageSiteHeldAuthorities: "manage_site_held_authorities",
 };
 
-/**
- * The permit each site access kind asks the site namespace for, exhaustive
- * over `SiteAccessKind` for `projectAccessPermits`' reason.
- */
 export const siteAccessPermits: Readonly<Record<SiteAccessKind, string>> = {
   AdministerSite: "administer",
   CreateAccount: "create_account",
@@ -174,21 +113,10 @@ export const siteAccessPermits: Readonly<Record<SiteAccessKind, string>> = {
   ManageSiteAuthorities: "manage_authorities",
 };
 
-/**
- * The object string one partition is addressed by, length-prefixed for
- * `./principal.ts`'s reason: a tenant and a project are both arbitrary text
- * that may contain any separator, so a joined encoding would let one partition
- * name another's object.
- */
 export function projectAccessObject(partition: Partition): string {
   return `${projectAccessTenantObject(partition.tenant)}${partition.project}`;
 }
 
-/**
- * The partition a project object addresses, or nothing where `object` is not
- * one `projectAccessObject` writes. The leading length says where the tenant
- * ends, so the project is the whole of what follows it.
- */
 export function projectAccessObjectPartition(
   object: string,
 ): Partition | undefined {
@@ -208,12 +136,10 @@ export function projectAccessObjectPartition(
   }
 }
 
-/** The object string one tenant is addressed by, under the encoding a partition uses. */
 export function projectAccessTenantObject(tenant: string): string {
   return `${String(tenant.length)}:${tenant}`;
 }
 
-/** The tenant a tenant object addresses, or nothing where `object` is not one `projectAccessTenantObject` writes. */
 export function projectAccessObjectTenant(
   object: string,
 ): TenantId | undefined {
@@ -229,30 +155,14 @@ export function projectAccessObjectTenant(
   }
 }
 
-/**
- * The object and the subject a readiness probe names. Any string the model
- * accepts would do: the probe reads whether the relation is declared and
- * discards the verdict, so a deployment that happens to have granted this one
- * something answers the probe no differently.
- */
 export const projectAccessProbe = "readiness";
 
-/** The kind every authority this port derives carries, naming what the principal is. */
 export const memberAuthorityKind = asAuthorityKind("Member");
 
-/**
- * The authority a principal acts under, which is the principal itself under
- * that kind. A principal too wide to be an authority subject is refused rather
- * than authorized as one no row could record.
- */
 export function memberAuthority(principal: Principal): Authority {
   return { kind: memberAuthorityKind, subject: asAuthoritySubject(principal) };
 }
 
-/**
- * A fault that left the question undecided: the authority could not be
- * reached, would not answer, or answered something this side cannot read.
- */
 export class ProjectAccessUnavailable extends Error {
   constructor(why: string) {
     super(`project access: ${why}`);
@@ -260,16 +170,13 @@ export class ProjectAccessUnavailable extends Error {
   }
 }
 
-/** Where the authority is and how long one question may take, all of it plain data. */
 export interface ProjectAccessSettings {
   readonly readUrl: string;
   readonly requestTimeoutMs: number;
 }
 
-/** The bound one request runs under where a deployment names none. */
 export const projectAccessTimeoutMsDefault = 5_000;
 
-/** Narrows one of the authority's URLs, refusing what no adapter could act on. */
 export function checkedProjectAccessUrl(value: string, what: string): string {
   const url = new URL(value);
   if (url.protocol !== "http:" && url.protocol !== "https:")
@@ -279,7 +186,6 @@ export function checkedProjectAccessUrl(value: string, what: string): string {
   return url.toString();
 }
 
-/** Narrows a supplied bound, the default standing where a deployment names none. */
 export function checkedProjectAccessTimeoutMs(
   value: number | undefined,
   what: string,
@@ -290,7 +196,6 @@ export function checkedProjectAccessTimeoutMs(
   return timeout;
 }
 
-/** What one process reads the authority with, all of it plain data. */
 export function checkedProjectAccessSettings(input: {
   readonly readUrl: string;
   readonly requestTimeoutMs?: number | undefined;
@@ -304,14 +209,6 @@ export function checkedProjectAccessSettings(input: {
   };
 }
 
-/**
- * Current project access and the non-reassignable authority it resolves to.
- *
- * THE TENANT AND SITE QUESTIONS ARE ON THE SAME PORT because each is the same
- * authority asked the same way, and a second port would be a second place a
- * deployment could name a different one — a tenant administrator authorized
- * against an authority the project questions never reach.
- */
 export interface ProjectAccess {
   authorize(
     principal: Principal,
@@ -331,7 +228,6 @@ export interface ProjectAccess {
   ): Promise<Authority | undefined>;
 }
 
-/** Whether the tenant grants a principal hosted runs, which every turn on the shared credential spends. */
 export async function hostedRunsGranted(
   access: ProjectAccess,
   principal: Principal,
@@ -343,12 +239,6 @@ export async function hostedRunsGranted(
   );
 }
 
-/**
- * The authority each principal named on one page acts under, and nothing for
- * the ones the project no longer admits. One question is asked per DISTINCT
- * principal, so a page of many rows owned by few people costs few questions,
- * and the caller's own page bound is what bounds them.
- */
 export async function memberAuthorities(
   access: ProjectAccess,
   partition: Partition,

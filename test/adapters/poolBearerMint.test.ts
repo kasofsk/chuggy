@@ -1,8 +1,3 @@
-/**
- * Structural rather than sampled: the property is that no hex draw can match
- * the session-bearer pattern at all.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

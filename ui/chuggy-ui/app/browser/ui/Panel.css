@@ -1,11 +1,3 @@
-/* Panel: the head with its meta slot, the body, and the trigger the
-   collapsible form opens from. The frame is utilities on the root, so the
-   quiet variant drops it by not asking for it. The head's names and the body
-   are one column no wider than the panel, so a long identifier or a line of
-   output wraps or scrolls inside it rather than widening the page, and a
-   panel too narrow to hold its names beside its meta puts the meta under
-   them rather than squeezing the line about the region a word to a line. */
-
 @layer ui {
   .panel-head {
     display: flex;
@@ -36,8 +28,6 @@
     line-height: var(--leading-dense);
   }
 
-  /* The section variant: a settings card, where the head and the foot are
-     ruled off from the body a reader edits between them. */
   .panel-head-ruled {
     align-items: flex-start;
     border-bottom: var(--hairline) solid var(--edge);
@@ -67,13 +57,10 @@
     gap: var(--space-3);
   }
 
-  /* After `.panel-body`, whose shorthand would otherwise take the top back. */
   .panel-body-ruled {
     padding-top: var(--space-4);
   }
 
-  /* A button carries the browser's own box until something takes it off, and
-     this trigger is a heading to press rather than a control. */
   .panel-trigger {
     appearance: none;
     background: transparent;

@@ -1,25 +1,3 @@
-/**
- * One project authority answering beside another it shadows: the authority's
- * answer is every caller's, and the shadow is written and asked beside it so
- * that where the two disagree is counted.
- *
- * A CHECK NEVER WAITS ON THE SHADOW. Both are asked at once, the caller is
- * handed the authority's promise alone, and the shadow's answer is compared
- * when it settles, and not where the authority faulted. Shadow questions in
- * flight are bounded per composition, and one past the bound is not asked.
- *
- * A WRITE REACHES THE AUTHORITY FIRST. Its failure is the caller's and leaves
- * the shadow unwritten; after it succeeds the shadow is written and awaited,
- * and a shadow failure is observed rather than raised.
- *
- * LISTINGS AND READINESS ARE THE AUTHORITY'S ALONE: a page token belongs to
- * one server, and a shadow in readiness would let its outage take pods down.
- *
- * AN OBSERVATION NAMES ONLY CLOSED ROSTERS, never a tenant, project,
- * principal, object or error, and reaches its sink through `observe`, so a
- * sink that throws fails no call.
- */
-
 import type { AccessTupleReader } from "./accessPlane.ts";
 import type {
   ProjectAccess,
@@ -32,16 +10,12 @@ import type { ProjectGrantWriter } from "./projectGrant.ts";
 import { observe } from "./ticketService.ts";
 import type { AccessErasure } from "./unrunDeletion.ts";
 
-/** The server one side of a composition is. */
 export type AccessShadowServer = "Keto" | "Spicedb";
 
-/** What a compared answer was asked of. */
 export type AccessShadowQuestion = "Project" | "Tenant" | "Site" | "Claim";
 
-/** A shadow call that asks. */
 export type AccessShadowAsked = "Check" | "Claim";
 
-/** A shadow call, asking or writing. */
 export type AccessShadowCall =
   | AccessShadowAsked
   | "Write"
@@ -50,14 +24,12 @@ export type AccessShadowCall =
   | "ProjectErased"
   | "TenantErased";
 
-/** A disagreement, by its question and that question's kind, the claim having none. */
 export type AccessShadowDisagreement =
   | { readonly question: "Project"; readonly access: ProjectAccessKind }
   | { readonly question: "Tenant"; readonly access: TenantAccessKind }
   | { readonly question: "Site"; readonly access: SiteAccessKind }
   | { readonly question: "Claim" };
 
-/** One thing a composition observed. */
 export type AccessShadowObservation =
   | { readonly observed: "Agreed"; readonly question: AccessShadowQuestion }
   | ({
@@ -71,16 +43,13 @@ export type AccessShadowObservation =
     }
   | { readonly observed: "Shed"; readonly call: AccessShadowAsked };
 
-/** Where a composition's observations go, and what ends them. */
 export interface AccessShadowSink {
   observed(observation: AccessShadowObservation): void;
   close(): void;
 }
 
-/** The most shadow questions one composition has in flight. */
 export const accessShadowInFlightMax = 256;
 
-/** Every port that reads one side. */
 export interface AccessShadowReading {
   readonly access: ProjectAccess;
   readonly claims: TenantClaims;
@@ -88,19 +57,16 @@ export interface AccessShadowReading {
   readonly tuples: AccessTupleReader;
 }
 
-/** The ports one side composes. */
 export interface AccessShadowPorts {
   readonly reading: AccessShadowReading | undefined;
   readonly grants: ProjectGrantWriter | undefined;
   readonly erasure: AccessErasure | undefined;
 }
 
-/** One side of a composition, naming its server. */
 export interface AccessShadowSide extends AccessShadowPorts {
   readonly server: AccessShadowServer;
 }
 
-/** What every wrapped port shares: both servers, the sink, and the shadow's questions in flight. */
 interface AccessShadowState {
   readonly authority: AccessShadowServer;
   readonly shadow: AccessShadowServer;
@@ -118,7 +84,6 @@ function accessShadowObserved(
   });
 }
 
-/** The shadow's promise, a synchronous throw from its port rejecting the promise instead. */
 function accessShadowCalled<Answer>(
   call: () => Promise<Answer>,
 ): Promise<Answer> {
@@ -129,11 +94,6 @@ function accessShadowCalled<Answer>(
   }
 }
 
-/**
- * Asks the authority and, where the bound admits it, the shadow at once,
- * answering with the authority's promise alone and comparing the shadow's
- * answer when it settles.
- */
 function accessShadowAsked<Answer>(
   state: AccessShadowState,
   call: AccessShadowAsked,
@@ -194,7 +154,6 @@ function accessShadowCompared(
   );
 }
 
-/** Writes the authority, then the shadow, a shadow failure observed and never raised. */
 async function accessShadowWritten(
   state: AccessShadowState,
   call: AccessShadowCall,
@@ -327,7 +286,6 @@ function accessShadowErasure(
   };
 }
 
-/** One of `shadow`'s ports beside the authority's, refused where the shadow lacks one the authority has. */
 function accessShadowBeside<Port, Wrapped>(
   name: string,
   authority: Port | undefined,
@@ -340,10 +298,6 @@ function accessShadowBeside<Port, Wrapped>(
   return wrapped(authority, shadow);
 }
 
-/**
- * `authority`'s ports, each the shadow composes beside it asked or written
- * beside it as this module describes, observed into `sink`.
- */
 export function accessShadow(
   authority: AccessShadowSide,
   shadow: AccessShadowSide,
@@ -383,19 +337,12 @@ export function accessShadow(
   };
 }
 
-/** The fields one observation is logged and keyed by. */
 function accessShadowFields(
   observation: AccessShadowObservation,
 ): Record<string, string> {
   return { ...observation };
 }
 
-/**
- * A sink writing one JSON object per line: a key's count on its first
- * observation and each time its count doubles, and every key's total in one
- * line at close, after which it writes nothing. Its keys are the closed
- * rosters' combinations, which bound what it remembers.
- */
 export function accessShadowProcessLog(
   write: (line: string) => void,
 ): AccessShadowSink {

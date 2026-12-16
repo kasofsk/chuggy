@@ -1,17 +1,3 @@
-/**
- * A report read while it is still being written.
- *
- * The cases say what each half-written mark draws as. The properties walk
- * every prefix of answers as a model writes them, because a reader watches
- * every one go by: no block turns into another kind of block, and nothing a
- * reader was drawn is taken away or loses the mark it was drawn in.
- *
- * Four things are allowed to arrive late, and each is pinned here as a case
- * rather than left out of a property in silence: words a writer did mean in
- * brackets, an underscore pair, a pair of stars opened inside a word, and a
- * table written without its leading pipe.
- */
-
 import { describe, expect, test } from "vitest";
 
 import {
@@ -373,8 +359,6 @@ describe("a table, half written", () => {
   });
 });
 
-/** Texts written to break the writing: marks that are not marks, marks inside
- * each other, and blocks inside blocks. */
 const hostile: Readonly<Record<string, string>> = {
   linked: "See [the brief](https://example.com/brief) for the rest.",
   nested: "Pass `[[1, 2], [3, 4]]` and [[ticket:40]] to it.",
@@ -401,7 +385,6 @@ const hostile: Readonly<Record<string, string>> = {
   returns: "# Title\rThe answer\r\ngoes on.\r\r- one\r- two\r\rEnd.",
 };
 
-/** Every prefix of a text as it is drawn, with the one before it. */
 function moments(
   text: string,
   stride: number,

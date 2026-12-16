@@ -1,26 +1,3 @@
-/**
- * A person has this deployment merge the pull request a ticket's landing
- * opened, through the portal app, on their own word.
- *
- * IT IS AUTHORIZED AS THE TICKET'S READ IS, AND THEN BY `MergeProposals`. A
- * ticket the caller may not read is answered as one that does not exist, and
- * a reader who may not merge is told so apart from it.
- *
- * THE PULL REQUEST IS THE ONE THE TICKET'S NEWEST SUCCESSFUL LANDING OPENED,
- * by the number its proved evidence records, and its merge is conditional on
- * the head that landing evaluated. A newest success that opened none, or whose
- * evidence holds no number, is nothing to merge.
- *
- * IT IS READ BEFORE IT IS MERGED. One merged already answers `Merged`, so a
- * second press is harmless; one closed, conflicting, blocked, behind, or no
- * longer between the landing's repository, head and base, is refused by name
- * and no merge is asked for. A refusal the forge gave no reason for, and an
- * answer nobody could read, are read back once and named by that reading.
- *
- * NOTHING IS WRITTEN AND NO TICKET MOVES. The merge is the forge's, as one a
- * person pressed there is, and what follows it is read as that would be.
- */
-
 import { isActionReportLink } from "../contract/actionReport.ts";
 import type { ProposalMergeRefusal } from "../contract/rosters.ts";
 import { assertNever } from "../domain/assertNever.ts";
@@ -39,15 +16,9 @@ import type { Principal } from "./principal.ts";
 import type { ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/**
- * The credential reference every merge asked here names. The portal app's
- * minted credential is selected by the repository's host and never reads it,
- * and a repository on any other host is refused rather than read from a file.
- */
 export const ticketProposalMergeCredential =
   asForgeCredentialReference("portal-app");
 
-/** The pull request a ticket's newest successful landing opened, as its row records it. */
 export interface TicketProposedLanding {
   readonly repository: RepositoryId;
   readonly request: ChangeProposalRequestIdentity;
@@ -58,14 +29,12 @@ export interface TicketProposedLanding {
 }
 
 export interface TicketProposedLandingStore {
-  /** The pull request the ticket's newest successful landing opened, nothing where it opened none the store can address. */
   proposed(
     partition: Partition,
     ticket: TicketId,
   ): Promise<TicketProposedLanding | undefined>;
 }
 
-/** What a press of a ticket's merge answers. */
 export type TicketProposalMerged =
   | { readonly result: "NotFound" }
   | { readonly result: "Forbidden" }
@@ -92,17 +61,14 @@ export interface TicketProposalMerges {
 export interface TicketProposalMergePorts {
   readonly access: ProjectAccess;
   readonly store: TicketProposedLandingStore;
-  /** The forge the portal app acts on, absent where this deployment holds no portal key. */
   readonly proposals?: Pick<ChangeProposalPort, "readByNumber" | "merge">;
 }
 
-/** What one reading of the pull request says of merging it: merged, refused by name, or nothing that stops a merge. */
 type TicketProposalMergeReading =
   | { readonly reading: "Merged"; readonly mergeCommit?: GitObjectId }
   | { readonly reading: "Refused"; readonly refused: ProposalMergeRefusal }
   | { readonly reading: "Open" };
 
-/** The merge request one landing's pull request is asked under. */
 function ticketProposalMergeRequest(
   partition: Partition,
   landing: TicketProposedLanding,
@@ -120,7 +86,6 @@ function ticketProposalMergeRequest(
   };
 }
 
-/** What one found pull request says of merging it, a pull request no longer where the landing opened it being one not to merge. */
 function ticketProposalMergeFound(
   landing: TicketProposedLanding,
   read: Extract<ChangeProposalRead, { read: "Found" }>,
@@ -153,11 +118,6 @@ function ticketProposalMergeFound(
   }
 }
 
-/**
- * What a reading taken after the forge did not merge names: what the proposal
- * now stands at, and `NotMergeable` where it stands open or could not be read,
- * since the forge has already declined this merge once.
- */
 function ticketProposalMergeReread(
   landing: TicketProposedLanding,
   read: ChangeProposalRead,
@@ -170,7 +130,6 @@ function ticketProposalMergeReread(
     : found;
 }
 
-/** The answer one reading comes to, carrying the pull request's link where a report could carry it. */
 function ticketProposalMergeAnswered(
   landing: TicketProposedLanding,
   reading: Exclude<TicketProposalMergeReading, { reading: "Open" }>,
@@ -190,7 +149,6 @@ function ticketProposalMergeAnswered(
     : { result: "Refused", refused: reading.refused, ...url };
 }
 
-/** Asks the forge to merge a pull request read open, and names what it answered. */
 async function ticketProposalMergeAsked(
   proposals: NonNullable<TicketProposalMergePorts["proposals"]>,
   landing: TicketProposedLanding,
@@ -229,7 +187,6 @@ async function ticketProposalMergeAsked(
   }
 }
 
-/** Reads the landing's pull request, and merges it only where that reading stops nothing. */
 async function ticketProposalMergeRead(
   proposals: NonNullable<TicketProposalMergePorts["proposals"]>,
   partition: Partition,

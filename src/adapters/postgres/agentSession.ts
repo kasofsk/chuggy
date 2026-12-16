@@ -1,20 +1,3 @@
-/**
- * The provisioning half of an agent session against PostgreSQL: opening one,
- * closing one, giving one a turn, and reading back the row and the mailbox
- * those three wrote.
- *
- * EVERY MOVE IS ONE SERVER FUNCTION AND THIS FILE DECIDES NOTHING. A session's
- * admission rules — a member's open threads within their limit — are a partial index and a boundary body, so an adapter that checked
- * them first would be a second opinion racing the first.
- * The account and cluster a session draws are not arguments either: the server
- * takes them from the project's own capacity account, because a caller naming
- * them could name another project's.
- *
- * THE PORTS ARE `src/interpreter/agentSession.ts`'S, and this module is one
- * implementation of them: the inner layer declares what a session authority
- * answers and the outer says how PostgreSQL answers it.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -33,12 +16,6 @@ import type { Partition } from "../../interpreter/projectStore.ts";
 import { projectRowCounter } from "./rows.ts";
 import { agentSessionRowOf, sessionTurnRowOf } from "./sessionRows.ts";
 
-/**
- * The two relations read straight rather than through a boundary, where the
- * server declares every column the relation does. The shared row shapes admit a
- * null in each, because a set-returning function's columns are nullable to the
- * query checker.
- */
 interface AgentSessionStoredRow {
   readonly tenant: string;
   readonly project: string;
@@ -67,7 +44,6 @@ interface SessionTurnStoredRow {
   readonly batch_last: string | null;
 }
 
-/** The verdict `open_agent_session` answered, refusing anything else. */
 function agentSessionOpened(
   value: string | null | undefined,
 ): AgentSessionOpened {
@@ -76,7 +52,6 @@ function agentSessionOpened(
   throw new Error(`postgres agent session: opening answered ${String(value)}`);
 }
 
-/** The verdict `enqueue_session_turn` answered, with the ordinal each arm carries. */
 function sessionTurnEnqueued(
   enqueued: string | null | undefined,
   ordinal: string | null,
@@ -109,7 +84,6 @@ async function agentSessionOpen(
   return agentSessionOpened(opened.rows[0]?.opened);
 }
 
-/** A provisioned turn asks no grant, so it is stamped with whatever its session's kind resolves to now. */
 async function agentSessionEnqueue(
   pool: pg.Pool,
   offering: SessionTurnOffering,
@@ -133,7 +107,6 @@ async function agentSessionEnqueue(
   return sessionTurnEnqueued(row.enqueued, row.ordinal);
 }
 
-/** The verdict `set_session_capabilities` answered, refusing anything else. */
 function sessionCapabilitiesSet(
   value: string | null | undefined,
 ): SessionCapabilitiesSet {
@@ -180,7 +153,6 @@ async function agentSessionTurns(
   return found.rows.map(sessionTurnRowOf(partition, session));
 }
 
-/** The three provisioning doors and the two reads, over a pool the root supplied. */
 export function postgresAgentSessions(pool: pg.Pool): AgentSessionStore {
   return {
     writer: async () => {

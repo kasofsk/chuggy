@@ -1,42 +1,5 @@
-/**
- * A session's stored transcript, read the way the agent runtime itself reads
- * it: entries linked by `parentUuid`, and the compaction boundary that says
- * which of them the context still holds.
- *
- * THE WALK IS OURS RATHER THAN THE SDK'S. `getSessionMessages` answers the same
- * chain, but it lives in a package whose optional platform dependency is the
- * Claude Code CLI, and an API image carrying a CLI to avoid a chain walk is the
- * wrong trade. The suite proves this walk against a real store's bytes under
- * `test/fixtures/sessionStore/` rather than against a hand-written shape.
- *
- * ONLY THE DISK SHAPE IS PARSED. The store holds `compactMetadata` and
- * `preservedMessages`; the same facts on the runtime's message stream are
- * spelled `compact_metadata` and `preserved_messages`, and nothing in the
- * control plane ever sees that stream. A parser that accepted both would be
- * claiming a source this tree has no reader for.
- *
- * A LEAF IS THE LAST ENTRY APPENDED. The store is append-only, so the newest
- * uuid-bearing entry is the tip of the chain that is still being written. A
- * compaction boundary carries no parent and hangs from a logical one instead, so
- * the walk follows that where there is no parent; without it a page ending on a
- * boundary walks to the boundary and stops.
- *
- * TWO LIVE BRANCHES SURVIVE A COMPACTION and both are walked. A compaction's
- * summary hangs off the boundary rather than off the entry the next turn
- * attaches to, so a walk from the tip alone loses the one entry that stands for
- * everything the cut dropped. Parents-first is then the append order itself: an
- * entry's parent is always written before it, so ordering the walked set by
- * where it was appended orders every branch against every other.
- *
- * A META ENTRY IS THE RUNTIME TALKING TO THE READER, not the conversation, and
- * it is dropped for the same reason the bookkeeping types are. The suite pins
- * the chain and what it holds against what the SDK's own accessor answered for
- * the same bytes.
- */
-
 import type { RunCompactionTrigger } from "../contract/rosters.ts";
 
-/** A value JSON can carry, which is what a store entry's free-form fields hold. */
 export type JsonValue =
   | null
   | boolean
@@ -45,34 +8,24 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-/** One entry of the raw store, parsed no further than a reader draws it. */
 export interface SessionStoreEntry {
   readonly uuid?: string;
   readonly parentUuid?: string;
-  /** What a compaction boundary hangs from, which is the only link it carries. */
   readonly logicalParentUuid?: string;
   readonly type: string;
   readonly subtype?: string;
   readonly timestamp?: string;
   readonly message?: JsonValue;
   readonly compactMetadata?: JsonValue;
-  /** The runtime's own note to the reader, which is not part of the conversation. */
   readonly isMeta?: boolean;
 }
 
-/** Where the last compaction cut, and which entries it kept on the far side of the cut. */
 export interface SessionTranscriptCompaction {
   readonly boundary: SessionStoreEntry;
   readonly preserved: readonly string[];
-  /**
-   * The summary the compaction wrote in place of what it dropped. It is named
-   * apart from `preserved` because it did not survive the cut: it replaced what
-   * did not.
-   */
   readonly anchor?: string;
 }
 
-/** One compaction boundary, and what the store kept of what set it off and how much the window held around it. */
 export interface SessionTranscriptBoundary {
   readonly boundary: string;
   readonly at?: string;
@@ -81,10 +34,8 @@ export interface SessionTranscriptBoundary {
   readonly tokensAfter?: number;
 }
 
-/** The entry types a reader is shown; every other type is the runtime's bookkeeping. */
 const transcriptTypes = ["user", "assistant"];
 
-/** The system entry a compaction writes, which is the only machine-identifiable half of one. */
 const compactionSubtype = "compact_boundary";
 
 function optionalText(value: unknown): string | undefined {
@@ -121,12 +72,6 @@ function entryOf(value: unknown): SessionStoreEntry | undefined {
   };
 }
 
-/**
- * The entries one store text holds. A line the reader cannot speak for is
- * dropped rather than fatal: a page is assembled from batches whose last one
- * may be the batch a dead run left half-written, and the entries beside it are
- * what a reader came for.
- */
 export function sessionStoreEntries(
   text: string,
 ): readonly SessionStoreEntry[] {
@@ -145,12 +90,6 @@ export function sessionStoreEntries(
   return entries;
 }
 
-/**
- * The first entry each uuid names. A fork re-appends its parent's entries with
- * their uuids unchanged, so a stream concatenated with the one it forked from
- * holds two entries under one identity; keeping the first is what makes the walk
- * total over any set of entries rather than only over one stream's.
- */
 function entriesByUuid(
   entries: readonly SessionStoreEntry[],
 ): ReadonlyMap<string, SessionStoreEntry> {
@@ -161,7 +100,6 @@ function entriesByUuid(
   return byUuid;
 }
 
-/** Walks one entry's ancestry into `walked`, stopping at anything already there. */
 function walkAncestry(
   from: SessionStoreEntry | undefined,
   byUuid: ReadonlyMap<string, SessionStoreEntry>,
@@ -177,10 +115,6 @@ function walkAncestry(
   }
 }
 
-/**
- * The chain the agent itself sees: user and assistant entries, parents first,
- * walked from the tip and from the last compaction's summary alike.
- */
 export function sessionTranscriptChain(
   entries: readonly SessionStoreEntry[],
 ): readonly SessionStoreEntry[] {
@@ -221,18 +155,11 @@ function preservedUuids(metadata: JsonValue | undefined): readonly string[] {
   return listed.filter((uuid): uuid is string => typeof uuid === "string");
 }
 
-/** The summary a compaction wrote, which is what the context holds in place of the cut. */
 function anchorUuid(metadata: JsonValue | undefined): string | undefined {
   const named = preservedMessages(metadata)?.["anchorUuid"];
   return typeof named === "string" && named.length > 0 ? named : undefined;
 }
 
-/**
- * Where the last compaction cut, and which entries survived it. The boundary is
- * found by its own entry rather than by the summary's prose: the summary is an
- * ordinary user entry, and keying on its text would key a machine decision on
- * words a model wrote.
- */
 export function sessionTranscriptCompaction(
   entries: readonly SessionStoreEntry[],
 ): SessionTranscriptCompaction | undefined {
@@ -249,11 +176,6 @@ export function sessionTranscriptCompaction(
   };
 }
 
-/**
- * What the context currently holds: the entries the last compaction preserved,
- * and everything appended after it. Without a compaction that is the whole
- * chain, because nothing has been dropped from it.
- */
 export function sessionTranscriptHeld(
   entries: readonly SessionStoreEntry[],
 ): readonly SessionStoreEntry[] {
@@ -271,7 +193,6 @@ export function sessionTranscriptHeld(
   );
 }
 
-/** How the store spells what set a compaction off, and the trigger each spelling is. */
 const compactionTriggers: Readonly<Record<string, RunCompactionTrigger>> = {
   auto: "Auto",
   manual: "Manual",
@@ -298,13 +219,6 @@ function metadataTrigger(
     : undefined;
 }
 
-/**
- * Every compaction boundary among `entries`, in the order they were appended,
- * each with the trigger and the token counts its metadata names. A boundary
- * the store wrote without a uuid is one no reader could name, and is skipped;
- * a fact the metadata does not hold, or holds in a shape the runtime does not
- * write, is absent.
- */
 export function sessionTranscriptBoundaries(
   entries: readonly SessionStoreEntry[],
 ): readonly SessionTranscriptBoundary[] {

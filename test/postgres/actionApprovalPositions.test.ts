@@ -1,15 +1,3 @@
-/**
- * The approval positions of the cycle a ticket landed through, as the API
- * reads them from a real server for what was approved for a commit: each
- * position's newest execution, whether it was answered `Approve`, its
- * destructive rule out of the ticket's pinned configuration, and where the
- * change summary it turns on was handed back.
- *
- * A ticket is brought to its approval by real decisions and the approval is
- * answered through the mailbox as a member, as `./approvalShows.test.ts` and
- * `./approvalAnswer.test.ts` build theirs.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -72,7 +60,6 @@ async function drain(at: { project: SchedulerProject; memory: ProjectMemory }) {
   ).memory;
 }
 
-/** The next admitted execution passed, handing back `handoffs`, and decided; returns its execution. */
 async function passed(
   at: { project: SchedulerProject; memory: ProjectMemory },
   label: string,
@@ -87,7 +74,6 @@ async function passed(
   return placed.attempt.execution;
 }
 
-/** A ticket whose plan passed handing back its plan and summary, its approval asked in work cycle 1. */
 async function asking(label: string, destructive: boolean): Promise<Asking> {
   const project = await schedulerProject(
     rig,
@@ -112,7 +98,6 @@ async function asking(label: string, destructive: boolean): Promise<Asking> {
   return { ...at, plan };
 }
 
-/** Answers the ticket's open approval `Approve` as a member, and decides what that leaves. */
 async function approved(at: Asking): Promise<void> {
   const [open] = (await rig.harness.query(
     `SELECT action, authorizing_seq::int AS seq FROM native_action
@@ -138,7 +123,6 @@ async function approved(at: Asking): Promise<void> {
   await drain(at);
 }
 
-/** The positions read of the ticket as landed through `workCycle`. */
 function positionsOf(at: Asking, workCycle = 1) {
   const ticket = asTicketId(at.project.ticket);
   return store.positions(at.project.partition, [

@@ -1,13 +1,3 @@
-/**
- * The model and effort a project chooses for its threads:
- * held on the session it opened under, served in that session's facts, and
- * bounded by the columns as the door bounds them.
- *
- * A SESSION KEEPS WHAT IT OPENED UNDER. A thread reads the project's thread
- * model and effort as they stand when it opens, as it reads its system prompt,
- * so a change reaches the threads opened after it and no thread already open.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -54,12 +44,10 @@ const administrator = {
   subject: asAuthoritySubject("models-admin"),
 };
 
-/** What a session's pod is told of it, through the plane's own authentication. */
 function factsOf(partition: Partition, session: SessionId, label: string) {
   return threadRigFacts(rig, partition, session, label);
 }
 
-/** What a thread's pod is told of it, once a member's turn waits on it. */
 async function threadFactsOf(
   partition: Partition,
   thread: SessionId,
@@ -69,7 +57,6 @@ async function threadFactsOf(
   return factsOf(partition, thread, label);
 }
 
-/** Writes the project's whole override set over `revision`, refusing anything but a written row. */
 async function settingsWritten(
   partition: Partition,
   revision: number,
@@ -84,7 +71,6 @@ async function settingsWritten(
   assert.equal(written.written, "Settings");
 }
 
-/** Opens a thread of `member`'s through the API's own door, as the console does. */
 async function threadOpenedThroughTheDoor(
   partition: Partition,
   member: ReturnType<typeof threadRigMember>,
@@ -140,7 +126,6 @@ test("a thread keeps the model it opened under when the project's thread model m
   assert.deepEqual([moved.model, "effort" in moved], ["haiku", false]);
 });
 
-/** Model names the door refuses, each of which a column must refuse too. */
 const modelsRefused: readonly string[] = [
   "claude sonnet",
   "claude\tsonnet",

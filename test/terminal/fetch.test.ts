@@ -1,11 +1,3 @@
-/**
- * The setup program's two ways of asking over HTTP, against real servers.
- *
- * Neither follows a redirect, so a token meant for one address is never
- * carried to another, and each ends at its bound: the JSON one at the bound
- * it was built with, the API one when its caller's signal says so.
- */
-
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
@@ -30,11 +22,9 @@ after(() => {
 
 interface Served {
   readonly at: string;
-  /** Each request as its method, path and authorization header. */
   readonly asked: string[];
 }
 
-/** A server answering every request with `status` and `location`, or never where there is no status. */
 function served(status?: number, location?: string): Promise<Served> {
   const asked: string[] = [];
   const server = createServer((request, response) => {

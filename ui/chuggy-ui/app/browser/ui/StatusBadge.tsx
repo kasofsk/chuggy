@@ -1,14 +1,3 @@
-/**
- * One state as a small mark: its word in its tone, on its tone's own ground,
- * after a mark whose shape is the tone's, and where it is given one, a figure
- * after the word in tabular digits.
- *
- * Total over `toneRoster`, and no two tones share a mark, so a reader who sees
- * no colour still tells every state apart. The word is always in the document:
- * the compact form hides it from the eye and leaves it to assistive technology,
- * and the mark is decorative in both.
- */
-
 import type { ReactNode } from "react";
 
 import { toneRoster } from "../../core/tones.ts";
@@ -32,7 +21,6 @@ export const statusBadgeMarks = [
 ] as const;
 export type StatusBadgeMark = (typeof statusBadgeMarks)[number];
 
-/** The mark each tone is drawn with: one tone, one shape. */
 export const statusBadgeMarkOf = {
   pass: "Tick",
   fail: "Cross",
@@ -91,7 +79,6 @@ export function StatusBadge(props: {
   readonly tone: Tone;
   readonly size: StatusBadgeSize;
   readonly compact?: boolean | undefined;
-  /** How many stand in the state, drawn in compact form too. */
   readonly figure?: string | undefined;
   readonly children: ReactNode;
 }): ReactNode {

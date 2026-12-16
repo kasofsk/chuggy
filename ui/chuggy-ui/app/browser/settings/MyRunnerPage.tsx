@@ -1,26 +1,3 @@
-/**
- * The reader's own runners in this workspace, as a list: a row each, saying
- * what it declared and runs, what it is running now and whether it is
- * polling, and taking it off; the projects every one of them takes work in,
- * each at the priority the reader gives it and with how many attempts wait
- * there; registering one more, where the workspace lets them and they hold
- * fewer than a member may, by the line that has their coding agent run the
- * setup program for a project of theirs, and their chat host too where they
- * hold none, or by hand;
- * their chat host; and each agent their runners are paused for, which none of
- * them takes work for until the pause ends.
- *
- * A PROJECT IS OFFERED ONLY WHERE THE READER READS IT. The list it is chosen
- * from is the reader's own inventory narrowed to this workspace, which is the
- * read the API answers an allowlist addition by, so nothing is offered that the
- * server would refuse for that reason.
- *
- * A RUNNER THE READER HOLDS IS DRAWN WHETHER OR NOT THEY MAY REGISTER ONE NOW,
- * so a member whose permission was taken away can still see and remove theirs.
- * The ask and the steps a registration is handed over in stand through the
- * list's reads, whatever they answer, until the reader is done with them.
- */
-
 import { Link, useParams } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -120,15 +97,12 @@ type PersonalRunnerListed = PersonalRunnerResponse["runners"][number];
 
 type PersonalRunnerProjectListed = PersonalRunnerResponse["projects"][number];
 
-/** A project the reader's runners take work in, at `priority` where it is named, or stop taking it in. */
 interface MyRunnerServed {
   readonly project: string;
   readonly served: boolean;
   readonly priority?: PersonalRunnerPriority;
 }
 
-/** The runners read again whatever a change answered, and a removal a 404
- * answers taken as done already. */
 async function myRunnerWritten(
   client: QueryClient,
   tenant: string,
@@ -194,8 +168,6 @@ function myRunnerTokenWrite(
   };
 }
 
-/** One change at a time: a runner taken off or a project moved, each pressed
- * only while neither is under way, and the refusal of the last pressed. */
 interface MyRunnerWriting {
   readonly removing: ConsoleWriting<string, undefined>;
   readonly serving: ConsoleWriting<MyRunnerServed, undefined>;
@@ -216,12 +188,10 @@ function useMyRunnerWriting(tenant: string): MyRunnerWriting {
   };
 }
 
-/** Beside the list's count: the press that opens the ask a token is minted for, where the reader may register one more, and the line that says they may not where the bound is why. */
 function MyRunnerRegister(props: {
   readonly granted: boolean;
   readonly room: boolean;
   readonly minting: RunnerMinting;
-  /** Drawn as the one thing to do, which it is where the reader holds none. */
   readonly leading: boolean;
 }): ReactNode {
   const text = useCopyText();
@@ -244,13 +214,10 @@ function MyRunnerRegister(props: {
   );
 }
 
-/** The panel a runner is registered in: the line for the project chosen, chosen only where the page is framed in none and the reader reads more than one, and the ask and the steps by hand. */
 function MyRunnerRegistering(props: {
   readonly tenant: string;
   readonly minting: RunnerMinting;
-  /** The projects the line may be made for, the first chosen until another is. */
   readonly projects: readonly string[];
-  /** Whether the line makes the machine the reader's chat host too. */
   readonly chat: boolean;
   readonly onDone: () => void;
 }): ReactNode {
@@ -291,9 +258,7 @@ function MyRunnerRegistering(props: {
   );
 }
 
-/** One runner's removal at a time, from its press through its question to its answer. */
 interface MyRunnerRemoving {
-  /** The runner whose removal is asked and not yet answered. */
   readonly asking: string | undefined;
   readonly busy: boolean;
   readonly press: (runner: string) => void;
@@ -326,7 +291,6 @@ function useMyRunnerRemoving(
   };
 }
 
-/** What a runner is running: each attempt it holds, by its ticket and what it runs, or Idle where it holds none. */
 function MyRunnerRunning(props: {
   readonly tenant: string;
   readonly runner: PersonalRunnerListed;
@@ -384,7 +348,6 @@ type MyRunnerColumn =
   | "registered"
   | "remove";
 
-/** One runner's cells: its name first, then whether it is polling, its version, when it last polled, what it runs, when it registered, and its removal. */
 function myRunnerCells(
   runner: PersonalRunnerListed,
   props: {
@@ -438,7 +401,6 @@ function myRunnerCells(
   };
 }
 
-/** Under the roster, the question a runner's removal waits on. */
 function MyRunnerAsked(props: {
   readonly runner: PersonalRunnerListed;
   readonly last: boolean;
@@ -524,7 +486,6 @@ function MyRunnersTable(props: {
   );
 }
 
-/** What heads the list of projects: the menu of those the reader may add, where there are any. */
 function MyRunnerProjectAdd(props: {
   readonly addable: readonly string[] | undefined;
   readonly named: (project: string) => string;
@@ -549,7 +510,6 @@ function MyRunnerProjectAdd(props: {
   );
 }
 
-/** The menu a project's priority is chosen from. */
 function MyRunnerProjectPriority(props: {
   readonly served: PersonalRunnerProjectListed;
   readonly name: string;
@@ -623,9 +583,6 @@ function myRunnerProjectCells(
   };
 }
 
-/** The projects every runner of the reader's takes work in, each with the
- * menu its priority is chosen from, how many attempts wait in it, and the
- * press that removes it. */
 function MyRunnerProjectsTable(props: {
   readonly projects: readonly PersonalRunnerProjectListed[];
   readonly named: (project: string) => string;
@@ -670,7 +627,6 @@ function MyRunnerProjectsTable(props: {
   );
 }
 
-/** The projects every runner of the reader's takes work in, each removable, and the ones they may be given. */
 function MyRunnerProjects(props: {
   readonly tenant: string;
   readonly held: PersonalRunnerResponse;
@@ -729,7 +685,6 @@ function MyRunnerProjects(props: {
   );
 }
 
-/** The runners the reader holds under the line `listed` heads them with, their projects, and what a refused change left. */
 function MyRunnersHeld(props: {
   readonly tenant: string;
   readonly held: PersonalRunnerResponse;
@@ -762,21 +717,12 @@ function MyRunnersHeld(props: {
   );
 }
 
-/**
- * The list, or the one line that stands for it: the read's own while neither
- * it nor the permit is read, and why none may be registered where the reader
- * holds none and the workspace does not let them. The ask and the steps are
- * held here, above both, so a read that finds the runner they registered
- * leaves them standing.
- */
 function MyRunners(props: {
   readonly tenant: string;
   readonly runner: PanelState<PersonalRunnerResponse>;
   readonly permit: PanelState<PersonalRunnerPermitResponse>;
   readonly addable: readonly string[] | undefined;
-  /** The projects a registration's line may be made for. */
   readonly lineProjects: readonly string[];
-  /** Whether a registration's line makes the machine the reader's chat host too. */
   readonly chat: boolean;
 }): ReactNode {
   const text = useCopyText();
@@ -834,7 +780,6 @@ function MyRunners(props: {
   );
 }
 
-/** Where the reader's agent accounts are set, in the frame the page is drawn in. */
 function MyRunnerUsageLink(props: { readonly tenant: string }): ReactNode {
   const text = useCopyText();
   const usage = text({ id: "runners-personal-usage" });
@@ -853,7 +798,6 @@ function MyRunnerUsageLink(props: { readonly tenant: string }): ReactNode {
   );
 }
 
-/** Each agent the reader's runners are paused for, as the read of them answers it, and nothing where none is. */
 function MyRunnerPauses(props: { readonly tenant: string }): ReactNode {
   const text = useCopyText();
   const runner = usePersonalRunner(props.tenant);

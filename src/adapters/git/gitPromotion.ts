@@ -1,47 +1,3 @@
-/**
- * The adapter behind `GitPromotionPort`: the remote reads a preparation pins,
- * the one conditional ref update a permit authorizes, and the ancestry proof
- * that says what the ref holds, a ref the remote does not hold being an answer
- * of its own rather than an unreadable one.
- *
- * A PROMOTION MAY BE AMBIGUOUS AND THAT IS AN ANSWER. The push either advanced
- * the ref, or was refused because the candidate was not a fast-forward of what
- * the remote holds — information rather than failure — or stopped without
- * saying which. A stopped push is `Ambiguous` even where nothing could plausibly
- * have been sent, because collapsing it into a refusal would let a candidate be
- * promoted twice, and the repository is the only authority that can settle it.
- *
- * A DECLINED PUSH IS AMBIGUOUS TOO, AND ITS EVIDENCE SAYS WHO DECLINED IT. A
- * repository that would not take the update for a reason of its own answers
- * `RemoteDeclined`, and GitHub refusing a credential that may not change a
- * workflow file answers `WorkflowsRefused`, read off the reason GitHub gives.
- * Neither is a refusal: a decline says nothing of the target, so neither is
- * sent to the re-read that means it moved, and the reading proves where it is.
- *
- * A CANDIDATE THE SCRATCH DOES NOT HOLD IS PROVED FROM THE TIP'S HISTORY. A
- * scratch may not outlive its process, so a candidate it lacks is proved from
- * that history: one still missing once every commit of it has been read is not
- * in it.
- *
- * A SOURCE THAT DOES NOT DESCEND FROM ITS BASE IS PROVED THE SAME WAY. A worker
- * that rewrote the history it was handed publishes a commit whose history no
- * longer holds the base it declares, and that is `Undescended` only once that
- * whole history has been read.
- *
- * REFUSAL IS THE RECEIVING REPOSITORY'S AND IS NEVER FORCED. The refspec is
- * plain, so a target that moved after it was observed refuses the update by
- * itself; forcing it, with or without a lease, would put the decision here,
- * where the observation is already stale.
- *
- * A CREDENTIAL IS RESOLVED PER ACT AND NEVER HELD. The port answers it, the
- * composition root answers the port, and a denial and an outage are kept apart
- * all the way into the evidence a caller records.
- *
- * NOTHING HERE READS OR WRITES A DATABASE. The durable state this serves is
- * another adapter's, which is what makes it structural rather than careful that
- * no git call happens inside a project decision transaction.
- */
-
 import { assertNever } from "../../domain/assertNever.ts";
 import type {
   AncestryProof,
@@ -106,7 +62,6 @@ import {
 } from "./gitScratch.ts";
 import { gitTimeoutMs, type GitEnvironment } from "./gitRun.ts";
 
-/** Everything the adapter is composed with, the credential port among them because nothing here reads an environment, and each timeout named in whole seconds or in milliseconds. */
 export interface GitPromotionOptions {
   readonly scratchDirectory: string;
   readonly identity: GitCommitIdentity;
@@ -121,7 +76,6 @@ export interface GitPromotionOptions {
   readonly promotionTimeoutMsMax?: number;
 }
 
-/** The bounds and the user a deployment gets when it names none. */
 export const gitPromotionDefaults = {
   credentialUsername: "chuggy",
   localTimeoutSecsMax: 60,
@@ -129,13 +83,11 @@ export const gitPromotionDefaults = {
   promotionTimeoutSecsMax: 300,
 } as const;
 
-/** What the adapter holds across acts: its scratch, and the port its credentials come from. */
 interface GitPromotionState {
   readonly scratch: GitScratch;
   readonly credentials: RepositoryCredentialPort;
 }
 
-/** Whether one act is authorized, a denial kept apart from an outage all the way into the evidence. */
 type GitPromotionAuthorized =
   | {
       readonly authorized: "Credential";
@@ -143,7 +95,6 @@ type GitPromotionAuthorized =
     }
   | { readonly authorized: "Refused"; readonly evidence: GitEvidence };
 
-/** Resolves what authorizes one remote act, which is never stored and never folded into anything. */
 async function gitPromotionCredentialOf(
   own: GitPromotionState,
   repository: RepositoryBinding,
@@ -161,7 +112,6 @@ async function gitPromotionCredentialOf(
   }
 }
 
-/** Re-reads the remote's default branch, which every preparation pins and none remembers. */
 async function gitPromotionObserve(
   own: GitPromotionState,
   repository: RepositoryBinding,
@@ -208,7 +158,6 @@ async function gitPromotionObserve(
   }
 }
 
-/** Builds the candidate for one preparation against the target it pinned. */
 async function gitPromotionPrepare(
   own: GitPromotionState,
   preparation: CandidatePreparation,
@@ -223,7 +172,6 @@ async function gitPromotionPrepare(
   return candidatePrepare(own.scratch, authorized.credential, preparation);
 }
 
-/** Imports a worker candidate only where the remote ref, commit and base agree. */
 async function gitPromotionPrepareSource(
   own: GitPromotionState,
   preparation: CandidateSourcePreparation,
@@ -265,12 +213,6 @@ async function gitPromotionPrepareSource(
   return gitPromotionSourceDescends(own, repository, preparation);
 }
 
-/**
- * Whether a fetched source commit descends from its declared base. Git says
- * no both of a base it does not hold and of a walk that met a commit it could
- * not read, so a no is `Undescended` only once the commit's whole history has
- * been read; any read that did not look is a failure to read, not an answer.
- */
 async function gitPromotionSourceDescends(
   own: GitPromotionState,
   repository: RepositoryId,
@@ -297,7 +239,6 @@ async function gitPromotionSourceDescends(
   }
 }
 
-/** Integrates one candidate against one observed target. */
 async function gitPromotionIntegrate(
   own: GitPromotionState,
   integration: CandidateIntegration,
@@ -312,7 +253,6 @@ async function gitPromotionIntegrate(
   return candidateIntegrate(own.scratch, authorized.credential, integration);
 }
 
-/** Merges a stack and publishes it, a credential refused being a stack not minted. */
 async function gitPromotionMintStack(
   own: GitPromotionState,
   minting: StackMinting,
@@ -323,7 +263,6 @@ async function gitPromotionMintStack(
   return stackMint(own.scratch, authorized.credential, minting);
 }
 
-/** Merges a stack and publishes nothing, a credential refused being a stack not folded. */
 async function gitPromotionFoldStack(
   own: GitPromotionState,
   folding: StackFolding,
@@ -334,7 +273,6 @@ async function gitPromotionFoldStack(
   return stackFold(own.scratch, authorized.credential, folding);
 }
 
-/** Deletes a published stack's ref. */
 async function gitPromotionRemoveStack(
   own: GitPromotionState,
   removal: Parameters<GitPromotionPort["removeStack"]>[0],
@@ -349,7 +287,6 @@ async function gitPromotionRemoveStack(
   });
 }
 
-/** Deletes the ref of a stack that may have been published unrecorded. */
 async function gitPromotionRemoveUnrecordedStack(
   own: GitPromotionState,
   removal: Parameters<GitPromotionPort["removeUnrecordedStack"]>[0],
@@ -364,11 +301,9 @@ async function gitPromotionRemoveUnrecordedStack(
   });
 }
 
-/** The reason GitHub declines a push with where the credential behind it may not create or update a workflow file. */
 const gitPromotionWorkflowsRefusal =
   "refusing to allow a GitHub App to create or update workflow ";
 
-/** What the remote holds now, which is the read that turns a refusal into information. */
 async function gitPromotionRefusedBy(
   own: GitPromotionState,
   promotion: CandidatePromotion,
@@ -391,7 +326,6 @@ async function gitPromotionRefusedBy(
   }
 }
 
-/** Advances the target ref to the candidate, conditionally on the target the candidate was built over. */
 async function gitPromotionPromote(
   own: GitPromotionState,
   promotion: CandidatePromotion,
@@ -432,11 +366,6 @@ async function gitPromotionPromote(
   }
 }
 
-/**
- * What a fetched tip proves about a candidate the scratch did not hold, and
- * `undefined` where reading the tip's history brought it. Nothing is proved
- * until every commit of that history has been read.
- */
 async function gitPromotionProveMissing(
   own: GitPromotionState,
   repository: RepositoryId,
@@ -461,7 +390,6 @@ async function gitPromotionProveMissing(
   }
 }
 
-/** Reads what the target ref proves about the immutable candidate identity. */
 async function gitPromotionProve(
   own: GitPromotionState,
   proof: AncestryProof,
@@ -514,7 +442,6 @@ async function gitPromotionProve(
     : { proved: "NotAncestor", observed };
 }
 
-/** Reads whether the target a ticket lands on already holds its candidate, a credential refused being no answer. */
 async function gitPromotionHeld(
   own: GitPromotionState,
   question: CandidateHeldQuestion,
@@ -524,7 +451,6 @@ async function gitPromotionHeld(
   return candidateHeld(own.scratch, authorized.credential, question);
 }
 
-/** Reads whether the target's tip is in the candidate's history, a credential refused being no answer. */
 async function gitPromotionContained(
   own: GitPromotionState,
   question: CandidateHeldQuestion,
@@ -534,7 +460,6 @@ async function gitPromotionContained(
   return candidateContains(own.scratch, authorized.credential, question);
 }
 
-/** Reads whether a proposal's head is its pinned head brought up to date with its base, a credential refused being no answer. */
 async function gitPromotionAdoptable(
   own: GitPromotionState,
   question: HeadAdoptionQuestion,
@@ -544,7 +469,6 @@ async function gitPromotionAdoptable(
   return candidateAdoptable(own.scratch, authorized.credential, question);
 }
 
-/** Reads which files under some paths a target differs from a candidate in, a credential refused being no answer. */
 async function gitPromotionPathsDiffering(
   own: GitPromotionState,
   question: PathsDifferingQuestion,
@@ -554,7 +478,6 @@ async function gitPromotionPathsDiffering(
   return candidatePathsDiffering(own.scratch, authorized.credential, question);
 }
 
-/** Reads the tree one commit records, a credential refused being no answer. */
 async function gitPromotionCommitTree(
   own: GitPromotionState,
   question: Parameters<GitPromotionPort["readCommitTree"]>[0],
@@ -564,7 +487,6 @@ async function gitPromotionCommitTree(
   return candidateCommitTree(own.scratch, authorized.credential, question);
 }
 
-/** The adapter over its options, refusing at construction what it could never serve. */
 export function gitPromotion(options: GitPromotionOptions): GitPromotionPort {
   const own: GitPromotionState = {
     scratch: scratchOpen({

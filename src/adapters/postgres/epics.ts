@@ -1,12 +1,3 @@
-/**
- * PostgreSQL side of a project's epics: the door an epic is saved through and
- * the reads of its list, its view, its history and its graph.
- *
- * Progress and status are derived from the members' phases at read time and
- * stored nowhere. A multi-query read runs in one snapshot, so a list's
- * members and its counts name the same moment.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -124,7 +115,6 @@ function savedOutcome(row: SaveRow | undefined): EpicOutcome {
   return { kind: "Refused", reason };
 }
 
-/** The write: one call of the door, which takes the project's lock and decides. */
 async function epicSave(
   pool: Queryable,
   partition: Partition,
@@ -158,11 +148,6 @@ interface DependencyRow {
   readonly dependency: string | null;
 }
 
-/**
- * Where the members of each epic named stand, counted by the database. A
- * member the projection does not hold is a draft, the one other number a save
- * admits and a deletion takes out.
- */
 async function epicMemberStates(
   client: Queryable,
   partition: Partition,
@@ -188,7 +173,6 @@ async function epicMemberStates(
   return states;
 }
 
-/** The tickets outside each epic that a Pending member of it depends on and that are not Done, at most a page of the lowest. */
 async function epicWaiting(
   client: Queryable,
   partition: Partition,
@@ -260,7 +244,6 @@ async function epicSummaries(
   });
 }
 
-/** Runs reads in one snapshot, as the project read does. */
 async function epicSnapshot<Result>(
   pool: pg.Pool,
   read: (client: pg.PoolClient) => Promise<Result>,
@@ -384,7 +367,6 @@ function epicRevisionField(value: string): EpicRevisionField {
   return found;
 }
 
-/** A change row is revision 1 exactly where no revision precedes it. */
 function epicRevisionChanges(row: RevisionRow): EpicRevisionChanges {
   const revision = projectRowCounter(row.revision, "epic revision");
   if (row.created !== (revision === 1))
@@ -480,7 +462,6 @@ interface DraftNodeRow {
   readonly title: string;
 }
 
-/** Every dependency of every member, whatever the member's phase. */
 async function epicEdges(
   client: Queryable,
   partition: Partition,
@@ -508,7 +489,6 @@ async function epicEdges(
   return found.rows;
 }
 
-/** The tickets named that the projection holds. */
 async function epicNodes(
   client: Queryable,
   partition: Partition,
@@ -528,7 +508,6 @@ async function epicNodes(
   return found.rows;
 }
 
-/** The members named that the projection does not hold, which are drafts, by their briefs' titles. */
 async function epicDraftNodes(
   client: Queryable,
   partition: Partition,
@@ -608,7 +587,6 @@ interface ReferenceRow {
   readonly visibility: string;
 }
 
-/** Each ticket's epics in epic order, archived ones included, at most a page of the lowest-numbered, in one query. */
 export async function epicsForTickets(
   client: Queryable,
   partition: Partition,
@@ -641,7 +619,6 @@ export async function epicsForTickets(
   return references;
 }
 
-/** The API's epic store over its pool. */
 export function postgresEpics(pool: pg.Pool): EpicStore {
   return {
     save: (partition, command, actor) =>

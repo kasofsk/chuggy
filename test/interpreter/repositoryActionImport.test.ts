@@ -1,9 +1,3 @@
-/**
- * One commit's action declarations, imported through a reader and a store this
- * suite stands in for: what each read comes to, and that a store is asked only
- * for a set every document of which was read.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -48,7 +42,6 @@ interface Imported {
   readonly stored: readonly (readonly RepositoryActionDeclaration[])[];
 }
 
-/** Imports at the commit through a reader answering `read` and a store answering `imported`. */
 async function imported(
   read: RepositoryDeclarationSnapshotRead,
   answered: RepositoryActionsImported["imported"] = "Imported",

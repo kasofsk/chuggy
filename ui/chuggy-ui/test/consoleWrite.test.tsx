@@ -1,17 +1,3 @@
-/**
- * A console write outlives the screen that made it: a refusal whose screen was
- * left is drawn once, as a toast, and one whose screen is still there is that
- * screen's own line and no toast; a screen that comes back while the write is
- * in flight draws it as pending; a write is sent once, whatever it answers;
- * a write that says its landing says it as a success toast, whether or not
- * its screen is still drawn, while one that says none toasts nothing; and a
- * screen drawn again watches its write's key once for as long as the key's
- * parts stay the same.
- *
- * Drawn over the placement settings, a write of evaluation's route alone,
- * beside the toasts the shell mounts once.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import type { RenderResult } from "@testing-library/react";
@@ -67,7 +53,6 @@ const placement = {
   choices: ["Pool", "InCluster"],
 };
 
-/** The placement once evaluation is written hosted. */
 const placementWritten = {
   ...placement,
   evaluation: { route: "InCluster", source: "Project" },
@@ -82,18 +67,14 @@ const sessions = {
   runners: { mine: "Live", project: "Unregistered" },
 };
 
-/** The sentence the section draws for the refusal every case is answered. */
 const refusedSentence = "Server error";
 
 interface Drawn {
   readonly view: RenderResult;
   readonly sent: readonly SentRequest[];
-  /** The section drawn or left, the toasts staying mounted either way. */
   readonly shown: (shown: boolean) => Promise<void>;
 }
 
-/** The section and the toasts under one cache, every write answered by
- * `written` and every read as the placement on runners. */
 async function drawn(
   client: QueryClient,
   written: () => Response | Promise<Response>,
@@ -138,7 +119,6 @@ async function pressInSection(name: string): Promise<void> {
   });
 }
 
-/** Evaluation moved to hosted runs and saved, which is one write. */
 async function saved(): Promise<void> {
   await pressInSection("Edit");
   await turned(() => {
@@ -286,8 +266,6 @@ test("a creation refused for its held draft's failed read says that read's code 
   expect(toastLines()).toStrictEqual([`${sentence} · InternalError`]);
 });
 
-/** A write answering `7` once released, saying `ticket-authoring-edit-saved`
- * of its landing where `says`. */
 function landingWrite(
   released: Promise<void>,
   says: boolean,
@@ -326,8 +304,6 @@ function LandingPress(props: {
   );
 }
 
-/** The press drawn beside the toasts, pressed, its screen left, and its
- * write then answered. */
 async function landedLeft(says: boolean): Promise<void> {
   let release = (): void => undefined;
   const released = new Promise<void>((resolve) => {
@@ -374,7 +350,6 @@ test("a write that says nothing of its landing toasts nothing", async () => {
   expect(toastLines()).toStrictEqual([]);
 });
 
-/** A write under `key` that is never sent. */
 function keyedWrite(key: readonly string[]): ConsoleWrite<undefined, number> {
   return {
     mutationKey: consoleWriteKey(...key),

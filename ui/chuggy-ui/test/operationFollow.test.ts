@@ -1,11 +1,3 @@
-/**
- * The operation machine's transitions and the one budget they all draw from.
- *
- * The budget is the part that goes wrong quietly: a step that forgets to spend
- * it turns a server which never settles into a tab that polls forever, and a
- * screen showing "waiting" is what that looks like from outside.
- */
-
 import { expect, test } from "vitest";
 
 import { operationStates } from "../../../src/contract/rosters.ts";
@@ -151,7 +143,6 @@ test("a refusal the boundary decided settles carrying its code alone", () => {
   });
 });
 
-/** Each state as the wire's own union writes it, so every arm is polled. */
 function answered(state: OperationState): OperationResponse {
   const identity = { operation: "op-1", acceptedAt };
   switch (state) {
@@ -299,9 +290,6 @@ test("a fault carries its own cause and asks for nothing further", () => {
   expect(operationAnswered(step)).toBe(false);
 });
 
-/** The two ways a follow ends without an operation to show for it, which a
- * screen holding the identity must tell apart: the API declining to make one,
- * and the console never learning whether it did. */
 test("only a refusal says the identity will never be an operation", () => {
   const failure = {
     outcome: "Conflict",

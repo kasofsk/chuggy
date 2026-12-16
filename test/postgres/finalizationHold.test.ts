@@ -1,8 +1,3 @@
-/**
- * A finalization held unavailable at the installed schema: the hold column, the
- * pass that records a hold, and the doors that weigh it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -70,7 +65,6 @@ test("the finalizer's door concludes at either spelling of the outcome it needs 
   });
 });
 
-/** A claimed request with no attempt behind it, which is what a held pass leaves. */
 const heldRequest = `${deletionJournalRow(1, journalledRevocation)};
   UPDATE project SET ingress_next=2 WHERE tenant='tenant-5' AND project='project-5';
   INSERT INTO finalization_request
@@ -80,11 +74,9 @@ const heldRequest = `${deletionJournalRow(1, journalledRevocation)};
   VALUES('tenant-5','project-5','request-5',1,0,1,1,1,'Registered','owner-5',1,
          now()+make_interval(secs=>60),'epoch-5','RunFinalizer',1,1)`;
 
-/** The hold door, by the signature a privilege is asked about. */
 const heldFunction =
   "record_finalization_hold(text,text,text,text,text,bigint,bigint,text,text[],boolean,text[],boolean)";
 
-/** The kind the cases below hold a request at, and the one they move it to. */
 const heldKind = "TargetUnreadable";
 
 const heldOther = "ProposalDenied";
@@ -95,7 +87,6 @@ interface HeldRow {
   readonly held_since: Date | null;
 }
 
-/** A pool whose sessions act as one deployment role, so a grant is exercised rather than asked about. */
 function heldRolePool(url: string, role: string): pg.Pool {
   const at = new URL(url);
   at.searchParams.set("options", `-c role=${role}`);
@@ -147,7 +138,6 @@ async function heldRow(subject: pg.Pool): Promise<HeldRow | undefined> {
   ).rows[0];
 }
 
-/** When the hold began, at the server's own precision, which a `Date` truncates to the millisecond. */
 async function heldSince(subject: pg.Pool): Promise<string | null | undefined> {
   return (
     await subject.query<{ held_since: string | null }>(
@@ -156,7 +146,6 @@ async function heldSince(subject: pg.Pool): Promise<string | null | undefined> {
   ).rows[0]?.held_since;
 }
 
-/** The members a roster check installs, read off the constraint the server holds. */
 async function heldRosterOf(
   subject: pg.Pool,
   relation: string,
@@ -379,7 +368,6 @@ test("a hold no job can clear records the files it is over, which go with it and
   });
 });
 
-/** The failed checks one removal names, as the hold door is handed them. */
 interface HeldChecks {
   readonly names: readonly string[];
   readonly truncated: boolean;
@@ -387,7 +375,6 @@ interface HeldChecks {
 
 const exhausted = "ProposalMergesExhausted";
 
-/** The failed checks request-5's hold names, as its columns hold them. */
 async function heldChecks(subject: pg.Pool): Promise<unknown> {
   return (
     await subject.query(
@@ -396,7 +383,6 @@ async function heldChecks(subject: pg.Pool): Promise<unknown> {
   ).rows[0];
 }
 
-/** A pass recording request-5's hold at `kind`, naming `failed`. */
 function heldWithChecks(
   subject: pg.Pool,
   kind: string | null,

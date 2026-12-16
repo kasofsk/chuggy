@@ -1,17 +1,3 @@
-/**
- * Which public mutations a ticket's phase enables, as a pure function of the
- * ticket the wire answers with.
- *
- * The predicates are the model's `revocableIn`, `retryableIn` and
- * `revisablesIn`, restated because a browser reaches only `src/contract/`, and
- * held phase by phase against `src/domain/enablement.ts` by
- * `test/ui/ticketActions.test.ts` — the
- * arrangement `no-console-sees-another` names for a value two trees both need.
- * A phase is less than the model checks: a resume also needs a modeled
- * resumption, and the wire does not carry that, so this offers what the phase
- * permits and the server refuses the rest by code.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type {
   EscalationKind,
@@ -26,23 +12,14 @@ import type {
 
 import type { Copy } from "./copy.ts";
 
-/** Settled, or past the point of no return: the complement of `revocableIn`. */
 export const ticketUnrevocablePhases: readonly TicketPhase[] = [
   "Done",
   "Revoked",
   "Finalization",
 ];
 
-/** The phases a parked ticket waits in, which is `retryableIn`'s first term. */
 export const ticketResumablePhases: readonly TicketPhase[] = ["Escalated"];
 
-/**
- * Every word a button in this console carries. `actionsFor` reaches the first
- * two from the phase alone; the rest arrive with an open native action, whose
- * admitted answers `nativeActionAnswers.ts` maps onto this same pair of fields
- * so that one component draws both; `Release` is a draft's, which no phase
- * reaches, and `ApproveEvaluation` is an evaluation approval's.
- */
 export type TicketActionName =
   "Dispatch" | "Resume" | "Revoke" | "ApproveEvaluation" | "Reject" | "Release";
 
@@ -59,13 +36,10 @@ export function ticketResumable(phase: TicketPhase): boolean {
   return ticketResumablePhases.includes(phase);
 }
 
-/** Whether an update is admitted, which only a Pending ticket's is. It is not a
- * `TicketAction`: what it submits is written on the edit screen, not here. */
 export function ticketRevisable(phase: TicketPhase): boolean {
   return phase === "Pending";
 }
 
-/** Resume before revoke, because the destructive answer is never the first one. */
 export function actionsFor(ticket: TicketResponse): readonly TicketAction[] {
   const offered: TicketAction[] = [];
   if (ticketResumable(ticket.phase))
@@ -81,22 +55,13 @@ export function actionsFor(ticket: TicketResponse): readonly TicketAction[] {
   return offered;
 }
 
-/**
- * A submission a panel is still following, and the identity it was drawn under.
- * Whether the API took it is not a field: the identity is drawn before the
- * submission is made, so a record can name one the API never heard of, and only
- * the API can say which — which is what a pick-up's first poll asks.
- */
 export interface TicketAttempt {
   readonly action: TicketAction;
   readonly operation: string;
 }
 
-/** Every attempt a tab holds, at most one per ticket of each project. */
 export type TicketAttempts = Readonly<Record<string, TicketAttempt>>;
 
-/** What a ticket's attempt is filed under, its names encoded rather than
- * joined so that no two tickets share one. */
 function ticketAttemptName(
   partition: PartitionIdentity,
   ticket: number,
@@ -112,7 +77,6 @@ export function ticketAttemptOf(
   return attempts[ticketAttemptName(partition, ticket)];
 }
 
-/** The ticket's attempt held, in place of any held before it. */
 export function ticketAttemptWith(
   attempts: TicketAttempts,
   partition: PartitionIdentity,
@@ -132,8 +96,6 @@ export function ticketAttemptWithout(
   return written;
 }
 
-/** The Release of a draft, fenced at the authoring version and configuration
- * it was read at, as the creation form releases one. */
 export function draftReleaseAction(draft: DraftResponse): TicketAction {
   return {
     action: "Release",
@@ -146,8 +108,6 @@ export function draftReleaseAction(draft: DraftResponse): TicketAction {
   };
 }
 
-/** The Dispatch that names the ticket version its press expects, which the
- * actor refuses as `TicketChanged` once the ticket has moved past it. */
 export function manualDispatchAction(
   ticket: number,
   expectedTicketVersion: number,
@@ -158,8 +118,6 @@ export function manualDispatchAction(
   };
 }
 
-/** The Dispatch the dispatch view offers the ticket, at the version it gives
- * the candidate, and none where it lists no such candidate. */
 export function manualDispatchActionOf(
   ticket: number,
   view: DispatchViewResponse,
@@ -171,10 +129,6 @@ export function manualDispatchActionOf(
     : manualDispatchAction(ticket, candidate.ticketVersion);
 }
 
-/**
- * What a page knows about the ticket beyond its phase, where a sentence needs
- * it. Each field is absent on a page that does not read it.
- */
 export interface TicketActionContext {
   readonly kind?: EscalationKind | undefined;
 }
@@ -183,11 +137,6 @@ const resumeDefaultCopy: Copy = {
   id: "ticket-actions-sentence-resume-default",
 };
 
-/** What the rework wall's Resume does, which is a fresh cycle rather than a
- * pick-up of the one that failed. Every other wall, and a page that has not
- * read the kind, continues from where the ticket was escalated — named per
- * kind rather than as a fallback, so a kind the roster gains is a case here
- * too. */
 function resumeSentence(context: TicketActionContext): Copy {
   const kind = context.kind;
   if (kind === undefined) return resumeDefaultCopy;
@@ -202,10 +151,6 @@ function resumeSentence(context: TicketActionContext): Copy {
   }
 }
 
-/**
- * What the button says, and what answering it does to the ticket. Resume is
- * the one answer whose effect the wall decides, so it reads the context.
- */
 export function ticketActionSentence(
   action: TicketActionName,
   context: TicketActionContext = {},

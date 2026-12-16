@@ -1,13 +1,3 @@
-/**
- * Signing in from a terminal, end to end over a machine and an installation
- * that are both doubles: the command, the listener it leaves behind and the
- * person's browser, which each case plays itself.
- *
- * What is checked is what a person's agent is told and what is left on the
- * machine afterwards: the remembered sign-in, the lock and the listener's
- * note. A case that ends signed in also checks the three things that means.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -44,13 +34,11 @@ function ended(ending: string) {
   return { report: "SignInEnded", site: machineSite, ended: ending };
 }
 
-/** The note a sign-in page left, as it reads now. */
 function noted(machine: SetupMachine): unknown {
   const text = machine.files.get(setupFiles.signIn);
   return text === undefined ? undefined : JSON.parse(text);
 }
 
-/** A page that could not be started, as the `sign-in` that tried reports it. */
 const unstarted = {
   report: "Faulted",
   asked: "SignIn",
@@ -58,18 +46,15 @@ const unstarted = {
   fault: { fault: "Unstarted" },
 };
 
-/** An address on the listener's port that the issuer answers at, carrying whatever a case puts in it. */
 function answer(machine: SetupMachine, query: string): string {
   return `http://127.0.0.1:${String(machine.listening())}/callback?${query}`;
 }
 
-/** The state the page sent the browser to the issuer with. */
 async function sent(machine: SetupMachine, address: string): Promise<string> {
   const first = await machine.browse(address);
   return new URL(first.location ?? "").searchParams.get("state") ?? "";
 }
 
-/** A machine whose person signs in as soon as the page opens. */
 function prompt(allowed = true): SetupMachine {
   const machine = setupMachine();
   machine.opened = async () => {
@@ -100,7 +85,6 @@ test("a sign-in the person finishes leaves neither record another program kept b
   expect(machineRecordsLeft(machine, other)).toHaveLength(2);
 });
 
-/** The lines a command's report prints. */
 async function said(
   machine: SetupMachine,
   argv: readonly string[],
@@ -324,7 +308,6 @@ test("each platform's own opener is what is run, and a platform this program kno
   ).toBeUndefined();
 });
 
-/** A machine whose person signs in, and whose browser is answered with whatever the page threw, as a real listener's is with a status. */
 function thrown(): { machine: SetupMachine; faults: unknown[] } {
   const machine = setupMachine();
   const faults: unknown[] = [];

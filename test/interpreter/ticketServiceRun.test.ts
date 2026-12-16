@@ -98,7 +98,6 @@ const executionSources = {
   spawnSource: () => unreachablePromise<undefined>(),
 };
 
-/** The pass's service around the two ports every case here is actually about. */
 function passService(
   projects: ProjectStore,
   discovery: ProjectDiscovery,
@@ -120,13 +119,8 @@ function passService(
   };
 }
 
-/** A per-partition fault a port raises, absent for the partitions it spares. */
 type FleetFault = (partition: Partition) => Error | undefined;
 
-/**
- * The two-project fleet the containment cases draw, recording every call it is
- * asked so a case can say which ports a failing project did and did not reach.
- */
 function recordingFleet(
   calls: string[],
   faults: { readonly acquire?: FleetFault; readonly load?: FleetFault },
@@ -168,7 +162,6 @@ function recordingFleet(
   return { projects, discovery };
 }
 
-/** The fault that poisons one partition and spares every other. */
 function poisonedBy(message: string): FleetFault {
   return (candidate) =>
     candidate.project === poisoned.project ? new Error(message) : undefined;
@@ -451,7 +444,6 @@ test("projects that fail every pass cannot hold the discovery window against a h
   assert.equal(second.resumeAfter, undefined);
 });
 
-/** An input as the inbox hands one over: the envelope, and the command the map built from it. */
 function arriving(
   ordinal: number,
   ticketCommand: TicketCommand,
@@ -480,7 +472,6 @@ function arriving(
   };
 }
 
-/** A scheduler completion, whose envelope carries the report it builds. */
 function completing(
   ordinal: number,
   report: TaskTerminalReport,
@@ -493,7 +484,6 @@ function completing(
   });
 }
 
-/** One project whose journal holds what `commands` journal, and whose inbox hands over `inbox` in order. */
 function projectHolding(
   commands: Parameters<typeof journalStep>[2][],
   inbox: DecisionInput[],
@@ -521,7 +511,6 @@ function projectHolding(
   return { projects, discovery };
 }
 
-/** One project whose journal holds a dispatched ticket, and whose inbox hands over `inbox` in order. */
 function dispatchedProject(inbox: DecisionInput[]): {
   projects: ProjectStore;
   discovery: ProjectDiscovery;
@@ -535,11 +524,6 @@ function dispatchedProject(inbox: DecisionInput[]): {
   );
 }
 
-/**
- * One pass carries a dispatched ticket through Work and Evaluation to Done:
- * every input the inbox hands over is decided and committed, and each commit
- * moves the ticket to the next phase.
- */
 test("one pass carries a dispatched ticket from Work through Evaluation to Done", async () => {
   const { projects, discovery } = dispatchedProject([
     completing(1, producedReport(workTaskIdentity(1, 1))),
@@ -599,7 +583,6 @@ test("one pass carries a dispatched ticket from Work through Evaluation to Done"
   );
 });
 
-/** One project whose journal holds `ticket` released and Pending, and whose inbox hands over `inbox` in order. */
 function releasedProject(inbox: DecisionInput[]): {
   projects: ProjectStore;
   discovery: ProjectDiscovery;
@@ -607,7 +590,6 @@ function releasedProject(inbox: DecisionInput[]): {
   return projectHolding([createTicketCommand(plainDefinitionOf(1))], inbox);
 }
 
-/** The ticket's second revision, which is what an update of it resolves. */
 const updated = revisedTicketOf(
   1,
   2,
@@ -615,7 +597,6 @@ const updated = revisedTicketOf(
   plainDefinitionOf(1).evaluationPlan.stages,
 );
 
-/** An update of ticket 1 from its first revision to `updated`, through the fence its draft reopened at. */
 function updating(ordinal: number): DecisionInput {
   const input = arriving(ordinal, updateTicketCommand(id(1), 1, updated), {
     version: 1,
@@ -642,7 +623,6 @@ function updating(ordinal: number): DecisionInput {
   };
 }
 
-/** A work result carried at the task definition `definition` rather than the one the fixture releases. */
 function workedAt(definition: TaskDefinition): TaskTerminalReport {
   const task = workTaskIdentity(1, 1);
   return {
@@ -658,7 +638,6 @@ function workedAt(definition: TaskDefinition): TaskTerminalReport {
   };
 }
 
-/** A store that commits what journals and refuses what does not, recording each decision it is handed. */
 function recordedDecisions(committed: Decision[]): ProjectDecision {
   return {
     decide: (decision) => {
@@ -675,12 +654,6 @@ function recordedDecisions(committed: Decision[]): ProjectDecision {
   };
 }
 
-/**
- * An update then a dispatch runs what the update released: the ticket moves to
- * its next revision under the configuration the update pinned, and the work it
- * is dispatched to is owed at the updated definition, so a result carried at
- * the one it was first released with is not the work it owes.
- */
 test("an update then a dispatch runs the updated definition", async () => {
   const { projects, discovery } = releasedProject([
     updating(1),

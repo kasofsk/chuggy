@@ -1,15 +1,3 @@
-/**
- * Code fenced under a list item or inside a quote: that it is drawn as the
- * code it is and the words around it as words, whole and while it is written,
- * that no piece of a text begins inside it, and that what it holds is charged
- * as code only for as long as the grammar is sure to read it as code. And how
- * many list items the lines above may have left open, which is what a line
- * held deep is charged by.
- *
- * Every answer here is built a part at a time, so what each block of code must
- * hold is known from how the text was made and never from a reading of it.
- */
-
 import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 
@@ -29,21 +17,16 @@ import type { MarkdownNode } from "../app/browser/ui/markdownTree.ts";
 import { prefixes } from "./markdownShape.ts";
 import { renderCopied } from "./copied.tsx";
 
-/** One part of an answer: what is written, and either the code a fence holds
- * or what a reader is drawn of the words. */
 interface Part {
   readonly text: string;
   readonly code?: string;
   readonly said?: string;
 }
 
-/** An answer, and what of it is code. */
 interface Answer {
   readonly text: string;
   readonly codes: readonly string[];
-  /** Everything drawn outside a block of code, with nothing between. */
   readonly prose: string;
-  /** Where each fence's opening line begins and its closing line ends. */
   readonly fences: readonly (readonly [number, number])[];
 }
 
@@ -51,8 +34,6 @@ function words(text: string, said: string): Part {
   return { text, said };
 }
 
-/** A fence whose every line opens with `under`, a blank line of its code
- * being written as `under` with no space after it. */
 function fenced(
   under: string,
   lines: readonly string[],
@@ -94,8 +75,6 @@ const python = [
   "",
 ];
 
-/** Numbered steps, each a line of words and then the parts `held` gives for
- * the blank its words stand at and the lines of its code. */
 function stepped(
   count: number,
   lines: number,
@@ -119,7 +98,6 @@ function stepped(
   return answer(parts);
 }
 
-/** Numbered steps, each a line of words, a block of Python and a line more. */
 function steps(count: number, lines: number): Answer {
   return stepped(count, lines, (pad, code) => [
     fenced(pad, code, "```", "python"),
@@ -130,8 +108,6 @@ function steps(count: number, lines: number): Answer {
   ]);
 }
 
-/** Numbered steps, each a line of its own, then a sentence under it and a
- * block of Python under that. */
 function explained(count: number, lines: number): Answer {
   const said =
     "First edit the file so that it reads as below, keeping the rest.";
@@ -156,7 +132,6 @@ function codes(root: Element): readonly string[] {
   );
 }
 
-/** Everything drawn that is neither a block of code nor the bar over one. */
 function prose(root: Element): string {
   const copy = root.cloneNode(true);
   if (!(copy instanceof Element)) throw new Error("no report is drawn");
@@ -165,8 +140,6 @@ function prose(root: Element): string {
   return copy.textContent;
 }
 
-/** A text written `stride` characters at a time into one mounted report,
- * `each` being handed what is drawn at every moment. */
 function written(
   text: string,
   stride: number,
@@ -180,7 +153,6 @@ function written(
   return view.container;
 }
 
-/** Whether every block of code drawn is the opening of the code it will be. */
 function opening(root: Element, built: Answer): boolean {
   return codes(root).every((code, at) => built.codes[at]?.startsWith(code));
 }
@@ -264,8 +236,6 @@ describe("an answer of more steps than one call may cost", () => {
 });
 
 describe("steps of a sentence and then a block of code, more than one call may cost", () => {
-  /** How many lines each step's code is, which moves the line a call's
-   * allowance is spent on from one part of a step to another. */
   const lengths = [4, 6, 8, 12, 20];
 
   test.each(lengths)(
@@ -293,8 +263,6 @@ describe("steps of a sentence and then a block of code, more than one call may c
   );
 });
 
-/** A file of markdown as it is written out under a step: lines of words with
- * marks in them, blank lines, and a fence of three ticks every few lines. */
 function fileWritten(lines: number): readonly string[] {
   return Array.from({ length: lines }, (_unused, at) =>
     at % 9 === 3
@@ -329,7 +297,6 @@ describe("a step that holds a fence of four ticks, and in it fences of three", (
   });
 });
 
-/** A text with every line of it written inside one quote. */
 function quoted(text: string): string {
   const lines = text.trimEnd().split("\n");
   return `${lines.map((line) => (line === "" ? ">" : `> ${line}`)).join("\n")}\n`;
@@ -485,12 +452,10 @@ describe("code fenced where a model also writes it", () => {
   });
 });
 
-/** The kinds of the pieces a text is split into, in order. */
 function kinds(text: string): readonly string[] {
   return markdownPiecesFrom(text, 0, 0).map((piece) => piece.kind);
 }
 
-/** Lines that are dear as words and cost nothing as code. */
 function hostile(under: string, lines: number): string {
   return `${under}${"a* ".repeat(24)}[b](c \`d\n`.repeat(lines);
 }
@@ -610,8 +575,6 @@ describe("a fence under an item that is one no longer, or is not surely one", ()
   });
 });
 
-/** The most list items that may be holding a line after each line of a text
- * has been taken. */
 function held(text: string): readonly number[] {
   const nesting = markdownNestingBegun();
   let start = 0;
@@ -656,7 +619,6 @@ describe("how many list items may be holding a line", () => {
   });
 });
 
-/** A source of numbers that is the same every run. */
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -682,7 +644,6 @@ const coded = [
   "",
 ];
 
-/** An answer of items and quotes that hold fences, drawn from a seed. */
 function shaped(seed: number): Answer {
   const random = seeded(seed);
   const pick = <Kind,>(from: readonly Kind[]): Kind =>

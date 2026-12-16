@@ -1,17 +1,4 @@
 #!/bin/sh
-# Shell test for core.sh, against a repository this suite builds: its main
-# holds a commit with no lock, then one whose lock installs no contract, then
-# two releases, then a release on a zod the image does not install; a branch off
-# main holds a commit nobody merged, and a tag names a release by an object that
-# is not a commit.
-# The script runs from a copy beside a `core.json` and a Dockerfile of the
-# suite's own, so the tree's pin is never moved.
-#
-# EACH REFUSAL HAS A MIRROR. A guard that refuses everything reads exactly like
-# one that works, so an ancestor of main that is not its tip is fetched and
-# bumped to as well.
-#
-# Run:  images/worker/core.test.sh
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -25,7 +12,7 @@ mkdir -p "$WORK/worker"
 cp "$HERE/core.sh" "$SCRIPT"
 printf 'ARG ZOD_VERSION=4.5.4\n' >"$WORK/worker/Dockerfile"
 
-commit_lock() { # <release, or nothing for a lock without the contract> <zod> <message>
+commit_lock() {
 	if [ -n "$1" ]; then
 		printf '{ "packages": { "node_modules/@chuggy/worker-contract": { "version": "%s" }, "node_modules/zod": { "version": "%s" } } }\n' "$1" "$2"
 	else
@@ -52,25 +39,24 @@ git -C "$CORE" tag -a -m "the first release" first "$FIRST"
 TAG="$(git -C "$CORE" rev-parse first)"
 ABSENT=0123456789abcdef0123456789abcdef01234567
 
-pin() { # <commit> <release>
+pin() {
 	printf '{\n  "commit": "%s",\n  "contractRelease": "%s"\n}\n' "$1" "$2"
 }
 
-run() { # <args>...
+run() {
 	set +e
 	CHUG_WORKER_CORE_REPOSITORY="${REPOSITORY:-$CORE}" sh "$SCRIPT" "$@" >"$OUT" 2>&1
 	RC=$?
 	set -e
 }
 
-fetch_at() { # <commit>
+fetch_at() {
 	rm -rf "$FETCHED"
 	pin "$1" 1.0.0 >"$PIN"
 	run fetch "$FETCHED"
 }
 
-# Byte for byte, because the file is committed in the formatter's shape.
-pinned() { # <commit> <release>
+pinned() {
 	pin "$1" "$2" >"$WORK/expected"
 	if cmp -s "$WORK/expected" "$PIN"; then
 		echo "pinned $1 $2"
@@ -78,8 +64,6 @@ pinned() { # <commit> <release>
 		diff "$WORK/expected" "$PIN" || true
 	fi >"$OUT"
 }
-
-# --- fetch -------------------------------------------------------------------
 
 fetch_at "$FIRST"
 check "an ancestor of main is fetched" 0 "$RC" "$FIRST checked out"
@@ -115,8 +99,6 @@ done
 
 run fetch
 check "fetch without a directory is a usage error" 2 "$RC" "usage:"
-
-# --- bump --------------------------------------------------------------------
 
 pin "$FIRST" 1.0.0 >"$PIN"
 run bump "$LATEST"

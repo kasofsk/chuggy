@@ -1,12 +1,3 @@
-/**
- * A project's banner over its tickets list: what is under it held until it
- * is known whether there is one; nothing drawn, and no image read, where the
- * project names none, its read of its images fails, the image's
- * read fails or the image cannot be drawn, or the reader hides banners; the
- * band drawn before the image's read answers and the image in it once it
- * does, saying nothing of itself; and the sheet's every value a token.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -50,8 +41,6 @@ function bannerAnswered(
   };
 }
 
-/** The banner as the tickets list draws it, with a line standing for what
- * the list draws under it once whether there is a banner is known. */
 function Banner(): ReactNode {
   const held = useProjectBannerHeld(atlas);
   return (

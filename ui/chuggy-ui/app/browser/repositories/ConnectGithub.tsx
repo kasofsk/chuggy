@@ -1,11 +1,3 @@
-/**
- * Connecting GitHub accounts: the person authorizes the portal app at the
- * forge, and the accounts it proves they own are what this tenant claims. It is
- * offered only where this deployment answers a client to authorize, and where
- * it answers none the button says why beside itself. A page whose one way
- * forward it is draws it as its primary action.
- */
-
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -28,8 +20,6 @@ export function ConnectGithub(props: {
   const tenant = props.tenant;
   const state = usePanelState(forgeAppsQuery(tenant));
   const [leaving, setLeaving] = useState(false);
-  /** A page the browser restores as it was left still says it is leaving, and
-   * the person who came back to it has nothing else to press. */
   useEffect(
     () =>
       pageRestoredHeard(() => {

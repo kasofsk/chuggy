@@ -1,11 +1,3 @@
-/**
- * The cell every measured number is drawn in.
- *
- * Every kind is rendered, because the roster is what the primitive claims to be
- * total over; the basis tag and the hover are checked as themselves, because
- * each is a fact the reader would otherwise have to take on trust.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -143,8 +135,6 @@ test("an open span is drawn live and a closed one is not", () => {
   ).toBe(false);
 });
 
-/** A narrow cell wraps a span between its parts, never inside one, so
- * `1h 59m` is not split across lines. */
 test("a span breaks only between its parts", () => {
   const { container } = renderCopied(
     <Figure
@@ -165,9 +155,6 @@ test("a span breaks only between its parts", () => {
   expect(container.querySelectorAll("wbr")).toHaveLength(2);
 });
 
-/** A ceiling and what it counts are read together, so the unit is drawn beside
- * the digits rather than left to the column head a settings row does not have,
- * and a space in the text keeps the two words apart wherever it is read as text. */
 test("a quantity draws its unit beside its digits", () => {
   const { container } = renderCopied(
     <Figure

@@ -1,14 +1,3 @@
-/**
- * The finalizer vocabulary's own refusals and the pure pass's transitions: what
- * an observed view authorizes, what it never authorizes, and the bounds a
- * configuration must satisfy before a pass runs on it.
- *
- * THE NEGATIVE SPACE IS HALF THE POINT. An ambiguous promotion reaching a
- * conclusive outcome and a hold being priced as a failure are the two ways this
- * slice could forge a domain outcome, so both are driven over every view this
- * machine can be handed rather than over one example of each.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -65,12 +54,10 @@ import { assertBoundsAreRefused } from "./configBounds.ts";
 import { populated } from "./roster.ts";
 import type { TicketId } from "../../src/domain/ids.ts";
 
-/** Every bound a deployment names, read from the defaults so a field added later is covered. */
 const bounds = Object.keys(
   finalizerDefaults,
 ) as readonly (keyof FinalizerConfig)[];
 
-/** The defaults with one bound replaced, which is how a case varies one thing. */
 function configWith(
   name: keyof FinalizerConfig,
   value: number,
@@ -95,7 +82,6 @@ const target: ObservedTarget = {
   commit: base,
 };
 
-/** A prepared attempt against the observed target, which is the view every later case varies. */
 const prepared: FinalizationAttempt = {
   attempt: attemptId,
   request: "request-1",
@@ -110,7 +96,6 @@ const prepared: FinalizationAttempt = {
   attemptDigest: "e".repeat(64),
 };
 
-/** The failed attempt of the named kind, built rather than spread so it pins no candidate. */
 function attemptFailed(
   kind: (typeof allFinalizationFailureKinds)[number],
 ): FinalizationAttempt {
@@ -129,17 +114,11 @@ function attemptFailed(
   };
 }
 
-/** What a case may vary, an explicitly absent row among the values it may name. */
 type ViewOverrides = {
   readonly [Named in keyof FinalizationView]?:
     FinalizationView[Named] | undefined;
 };
 
-/**
- * The smallest well-formed view with the named rows replaced. A named row whose
- * value is `undefined` is dropped rather than set, which is what an absent
- * durable row looks like to the machine.
- */
 function viewWith(overrides: ViewOverrides): FinalizationView {
   const smallest: FinalizationView = {
     lifecycle: "Active",
@@ -166,7 +145,6 @@ function viewWith(overrides: ViewOverrides): FinalizationView {
   ) as unknown as FinalizationView;
 }
 
-/** A permit in the named state, which is the second half of every post-promotion view. */
 function permitIn(state: CommitPermitState): CommitPermit {
   return {
     permit: permitId,
@@ -177,7 +155,6 @@ function permitIn(state: CommitPermitState): CommitPermit {
   };
 }
 
-/** A reconciliation carrying the named verdict, an unreadable ref among them. */
 function reconciliationOf(
   verdict: ReconciliationVerdict,
 ): FinalizationReconciliation {
@@ -642,7 +619,6 @@ test("a concluded reconciliation promotes or restarts where no decline is kept",
   );
 });
 
-/** The reading a declined push over a ref holding `observed` records. */
 function declinedOver(
   declined: PromotionDecline,
   observed: GitObjectId,
@@ -650,19 +626,12 @@ function declinedOver(
   return { ...reconciliationOf("NotPromoted"), observed, declined };
 }
 
-/** A prepared attempt whose permit concluded, the view a reading is decided over. */
 const concluded = {
   attempt: prepared,
   attemptsMade: 1,
   permit: permitIn("Concluded"),
 };
 
-/**
- * A workflow refusal over a target that did not move is held at once, since
- * preparing again builds what the same repository refuses again; any other
- * decline is prepared again until the restarts are spent, then held as
- * declined; a moved target is the information a restart needs.
- */
 test("a push the repository declined holds under its own kind, at once for a workflow refusal and once restarts are spent for any other, unless the target moved", () => {
   assert.deepEqual(
     ["RemoteDeclined", "WorkflowsRefused"],
@@ -777,7 +746,6 @@ test("a closing project aborts whatever the push met, and a decline beside a pro
   }
 });
 
-/** The reading a ref proving the candidate absent by being absent itself records, beside the decline the push met. */
 function readAbsent(declined?: PromotionDecline): FinalizationReconciliation {
   return {
     permit: permitId,
@@ -788,11 +756,6 @@ function readAbsent(declined?: PromotionDecline): FinalizationReconciliation {
   };
 }
 
-/**
- * A decline that left the ref absent is held as one over a target that did not
- * move, whatever the base the branch would be created from has done since; a
- * ref read as absent beside no decline is no reading this machine concludes.
- */
 test("a push declined onto a branch the remote does not hold holds as one declined over an unmoved target", () => {
   assert.deepEqual(
     finalizationNext(
@@ -836,7 +799,6 @@ test("a push declined onto a branch the remote does not hold holds as one declin
   );
 });
 
-/** A prepared attempt whose target the remote did not hold, its commit read from the binding's own branch. */
 const preparedUnheld: FinalizationAttempt = {
   ...prepared,
   target: {
@@ -846,11 +808,6 @@ const preparedUnheld: FinalizationAttempt = {
   },
 };
 
-/**
- * A ref read absent beside no decline, onto a target the attempt found unheld,
- * goes where any reading that is not promoted and kept no decline goes: the
- * revision fence, a restart while restarts remain, then the restarts held.
- */
 test("a ref still absent onto a target nobody held at preparation is prepared again, then held once restarts are spent", () => {
   const unheld = {
     ...concluded,
@@ -901,11 +858,6 @@ test("a ref still absent onto a target nobody held at preparation is prepared ag
   );
 });
 
-/**
- * A request whose ticket's earlier permit is held under an unread reading holds
- * as that reading does, before anything is built or a permit asked for, while a
- * recorded failure and a closing project still decide first.
- */
 test("a request beside its ticket's unsettled permit holds as the reading does and is never promoted", () => {
   const heldPermit = asCommitPermitId("permit-earlier");
   for (const varied of [{}, { attempt: prepared, attemptsMade: 1 }]) {
@@ -1003,10 +955,6 @@ test("a promoted candidate whose brief proposes is not concluded by the promotio
   );
 });
 
-/**
- * Every finalization but the one that lands nothing, which is decided before
- * anything else is read and so has nothing in common with the rest.
- */
 const landingFinalizations: readonly BriefFinalizationOf<GitRefName>[] = [
   ...populated(briefGitMergeModes, "briefGitMergeModes").flatMap((mode) =>
     populated(briefGitMergePolicies, "briefGitMergePolicies").map(
@@ -1036,11 +984,6 @@ test("nothing before the promotion is decided by the finalization a brief names"
   }
 });
 
-/**
- * A landing that lands nothing is concluded where it is read, so no forge
- * fact reaches the decider: whatever an attempt, a permit or a reconciliation
- * says, the answer is the one conclusion.
- */
 test("a brief that lands nothing succeeds before anything is prepared", () => {
   for (const varied of [
     {},

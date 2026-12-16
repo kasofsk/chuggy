@@ -1,12 +1,3 @@
-/**
- * One authority answering with a shadow beside it, over recording fakes of
- * both: every caller is handed the authority's answer or fault, a check never
- * waits on the shadow, writes reach the authority first, and what is observed
- * names only closed rosters.
- *
- * EVERY WAIT IS ON A SIGNAL: a fake's held promise, or the sink's own count.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -41,10 +32,8 @@ const grant: ProjectGrant = {
 };
 const allowed = { kind: "Read" } as unknown as Authority;
 
-/** How a fake answers one call. */
 type Answer = "Allow" | "Refuse" | "Fault" | "Pending";
 
-/** A promise a case settles itself. */
 interface Held {
   readonly promise: Promise<unknown>;
   resolve(value: unknown): void;
@@ -61,13 +50,11 @@ function held(): Held {
   return { promise, resolve, reject };
 }
 
-/** A fake side, every call it is asked recorded in `order` under its server. */
 interface Fake {
   readonly side: AccessShadowSide;
   readonly calls: string[];
   readonly held: Held[];
   answer: Answer;
-  /** Run on every call, after it is recorded. */
   onCall: () => void;
 }
 
@@ -156,7 +143,6 @@ function reading(ports: AccessShadowPorts) {
   return ports.reading;
 }
 
-/** Each compared call, asked of the composed ports, and what an allowing answer and a refusing one are. */
 const asked: readonly {
   readonly call: string;
   readonly ask: (ports: AccessShadowPorts) => Promise<unknown>;
@@ -279,7 +265,6 @@ test("past the bound on shadow questions in flight, a check asks the authority a
   assert.equal(shadow.calls.length, accessShadowInFlightMax + 1);
 });
 
-/** Each write call, made through the composed ports. */
 const writes: readonly {
   readonly call: string;
   readonly observed: string;

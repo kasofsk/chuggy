@@ -1,10 +1,3 @@
-/**
- * The shared sign-in store as each program that keeps a sign-in in it reads
- * it: where it is on every platform it is defined for, what a site's file
- * holds, what the records beside it hold and for whom, which names are drafts
- * a lock holder removes, and when a lock is nobody's.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";

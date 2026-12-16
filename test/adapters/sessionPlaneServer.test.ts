@@ -1,21 +1,3 @@
-/**
- * The worker plane's session routes against fakes: the facts a pod is told, the
- * mailbox it waits on, and the store its transcript lands in.
- *
- * EVERY ROUTE IS THE SESSION BEARER'S. A token that is not written in the
- * bearer language never reaches the session authority, and a session whose
- * attempt is no longer live is refused before any port is touched — so every
- * case below asserts the ports were not reached as well as the status.
- *
- * THE PLANE READS NO PAYLOAD. What it derives from a batch's bytes is their
- * length, their digest and how many newlines they carry, and the cases here pin
- * exactly those three; nothing else about a batch is ever a decision.
- *
- * BYTES FIRST, ROW SECOND. An object no row names is inert, while a row whose
- * object is absent is a hole, so the order is asserted rather than described and
- * a store that could not keep the bytes must record nothing.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
@@ -78,7 +60,6 @@ import {
 } from "./planeBodies.ts";
 import { inertSessionPlane, inertWorkerPlane } from "./workerPlaneFixtures.ts";
 
-/** One bearer in the session language, which is the only token these routes read. */
 const secret = `chgs_${"a".repeat(32)}`;
 const held = { authorization: `Bearer ${secret}` };
 const octets = { "content-type": "application/octet-stream" };
@@ -94,12 +75,10 @@ const identity: SessionPlaneIdentity = {
   credentialSlot: "claude-code",
 };
 
-/** Every session port answering the least it can, which a case overrides one of. */
 const inertSessions = inertSessionPlane({
   authenticate: () => Promise.resolve(identity),
 });
 
-/** One batch of the caller's own store, which the cases about a page's shape share. */
 const oneOwnBatch = {
   batches: () =>
     Promise.resolve([
@@ -108,7 +87,6 @@ const oneOwnBatch = {
   streams: () => Promise.resolve([]),
 };
 
-/** The attempt half of the plane, inert throughout: no case here is about a run. */
 const inertAttempt = inertWorkerPlane(sessionStoreBatchBytesMax * 2);
 
 function sessionPlane(over: Partial<SessionPlaneService> = {}) {
@@ -118,7 +96,6 @@ function sessionPlane(over: Partial<SessionPlaneService> = {}) {
   });
 }
 
-/** Every session route, as one method, one url and one body that would otherwise be taken. */
 const sessionCalls = [
   ["GET", "/v1/session", undefined, {}],
   ["POST", "/v1/session/heartbeat", undefined, {}],
@@ -222,7 +199,6 @@ test("a session pod of every kind is told the model and effort it runs on", asyn
   }
 });
 
-/** The plane over a thread holding `capabilities`, and the roster it names to a pod offering `release`. */
 function sessionPlaneNamed(capabilities: readonly SessionCapability[]) {
   const app = sessionPlane({
     authority: {
@@ -323,7 +299,6 @@ test("an offer's reply is handed to a pod whose release reads it as itself, and 
   await app.close();
 });
 
-/** What the plane answers a pod offering `release` for a session of `over`. */
 async function factsAnswered(
   over: Partial<SessionPlaneIdentity>,
   release: string | undefined,
@@ -368,7 +343,6 @@ test("a session whose shell is handed its credential is told so, and a session t
   assert.equal("shellCredentialHanded" in answered.json<object>(), false);
 });
 
-/** What a loss port's read answers for a live attempt on an open session that failed no turn. */
 const open: SessionPodEnding = { turnFailure: undefined, sessionClosed: false };
 
 test("no session route answers a bearer that is not a live session", async () => {
@@ -592,12 +566,6 @@ test("a mailbox already holding its most waiters answers at once rather than que
   await app.close();
 });
 
-/**
- * The bound is backpressure and never a latch. It is the claiming path that the
- * case above does not reach, and a slot it fails to give back is a mailbox that
- * answers empty for the life of the process — every thread on the plane
- * stopping, with only a restart to recover it.
- */
 test("claiming a turn gives the mailbox slot back, so the bound never latches shut", async () => {
   const claimed = {
     turn: asSessionTurnId("turn-1"),
@@ -624,7 +592,6 @@ test("claiming a turn gives the mailbox slot back, so the bound never latches sh
   await app.close();
 });
 
-/** A claim that raises must give the slot back too, which no returning path does for it. */
 test("a mailbox whose claim raises still gives its slot back", async () => {
   let claims = 0;
   const app = sessionPlane({
@@ -675,11 +642,6 @@ test("a watch waits while the caller holds its turn claimed, and answers the tur
   await app.close();
 });
 
-/**
- * A turn that ended any other way will never be stopped, and one the caller
- * does not hold is not its to wait on: it is answered on the first asking, so
- * a runner asking after a turn nobody will stop holds no slot for it.
- */
 test("a watch on a turn the caller neither holds nor had stopped is answered empty at once", async () => {
   let asked = 0;
   const app = sessionPlane({
@@ -726,12 +688,6 @@ test("a watch on a turn nobody stops answers empty when its window is spent", as
   await app.close();
 });
 
-/**
- * A session holds the mailbox or a watch and never both, so the two draw on
- * one bound: a watch held is a mailbox slot taken, and the other way round.
- * Were they bounded apart, a plane of running turns would hold twice the
- * connections a plane of idle sessions is allowed.
- */
 test("a watch and the mailbox share one bound on how many wait at once", async () => {
   for (const first of ["watch", "mailbox"] as const) {
     let arrived = () => undefined as void;
@@ -841,11 +797,6 @@ test("a watch body that does not name exactly one turn a row could hold reaches 
   await app.close();
 });
 
-/**
- * `asSessionTurnId` refuses more than a length, and a raise inside a handler is
- * a five-hundred carrying an internal message where the route's status map
- * names four-hundred and the pod has no arm to read.
- */
 test("a turn id or reference no stored row holds is refused at the door", async () => {
   let reached = 0;
   const counted = () => {
@@ -997,10 +948,6 @@ test("a failed turn names a failure the pod itself witnessed and nothing else", 
   await app.close();
 });
 
-/**
- * The hold names no turn and carries no body, so the fence and the bearer are
- * the whole of what the route has to get right.
- */
 test("a hold reaches the boundary under its own generation, and a fenced one is told to stop", async () => {
   const holds: unknown[] = [];
   const app = sessionPlane({
@@ -1030,7 +977,6 @@ test("a hold reaches the boundary under its own generation, and a fenced one is 
   await app.close();
 });
 
-/** One post of live events as a runner sends it: a block begun, some of its text, and the turn's end. */
 const livePost = {
   turn: "turn-1",
   events: [
@@ -1085,7 +1031,6 @@ test("a publish that could not be made tells the runner to offer its next events
   await app.close();
 });
 
-/** A plane whose publisher answers `published` and whose watch finds the turn `watched`, with every watch read it is asked. */
 function livePlaneOver(
   published: "Published" | "Unheld" | "Unavailable",
   watched: "Stopped" | "Held" | undefined,
@@ -1113,11 +1058,6 @@ function livePlaneOver(
   return { app, reads, posted };
 }
 
-/**
- * A runner that is writing posts as it writes, so the answer to a post is the
- * soonest it can hear of a stop: the watch is answered only when the plane
- * next looks.
- */
 test("a live post of a turn its member stopped is answered with the turn, read from the caller's own watch", async () => {
   const { app, reads, posted } = livePlaneOver("Unheld", "Stopped");
   const told = await posted(workerContractRelease);
@@ -1152,11 +1092,6 @@ test("a live post the plane could not publish is told to come back, whatever bec
   await app.close();
 });
 
-/**
- * A runner built before the answer existed reads any status but the one it
- * knows as a post the plane refused, and nothing says what it then does. So it
- * is answered as it always was, and the turn is not asked after for it.
- */
 test("a live post of a stopped turn from a runner naming an earlier release, or none, is answered as it always was", async () => {
   const { app, reads, posted } = livePlaneOver("Unheld", "Stopped");
   for (const release of ["1.4.0", "1.0.0", undefined]) {
@@ -1349,7 +1284,6 @@ test("a settlement body the row could not hold reaches no boundary", async () =>
   await app.close();
 });
 
-/** What a pod measured of one turn, whole, which is the only way the row holds it. */
 const measured = {
   model: "claude-haiku-4-5",
   tokens: 48_182,
@@ -1388,13 +1322,6 @@ test("what a pod measured of a turn is carried through whole, and absent where i
   await app.close();
 });
 
-/**
- * The bound is the session's own identity bound and not a run usage row's. The
- * read side answers a model of this length, so a write side refusing one would
- * be a turn the pod cannot settle over an identity the console would have
- * shown; only asserting the refusal above the bound would leave every tighter
- * bound passing.
- */
 test("a model as long as a stored row holds is taken, not refused", async () => {
   const settled: unknown[] = [];
   const app = sessionPlane({
@@ -1432,12 +1359,6 @@ test("a model as long as a stored row holds is taken, not refused", async () => 
   await app.close();
 });
 
-/**
- * The five are one measurement, so four of them is a hole rather than a partial
- * answer, and every figure is a whole count and every text one a row holds — a
- * body the boundary would refuse is refused here, where the pod has an arm for
- * it.
- */
 test("a measurement with a hole, a figure or a name no row holds reaches no boundary", async () => {
   let reached = 0;
   const app = sessionPlane({
@@ -1735,12 +1656,6 @@ test("a page of a stream carries every batch's bytes, and marks the ones it has 
   await app.close();
 });
 
-/**
- * The address of an object is the session its row names, which need not be the
- * reader's. The store here holds another session's objects and NOTHING under
- * the caller's own, so a route that addressed the caller reads a hole and
- * reports every batch missing (kasofsk/chuggy#551).
- */
 test("each object of a page is read under the session its row names", async () => {
   const parent = asSessionId("writer-1");
   const forked: SessionPlaneIdentity = {
@@ -1911,11 +1826,6 @@ test("the streams a session holds are answered whole, or narrowed by the prefix 
   await app.close();
 });
 
-/**
- * A cut list is a resume that materialises some of a session's subagent history
- * and reports success, which is the silent wrongness the store exists to
- * prevent. There is no cursor to page by, so the answer is refused whole.
- */
 test("more streams than one answer holds is refused, never quietly cut", async () => {
   const many = Array.from(
     { length: nativeHttpPageItemsMax + 1 },
@@ -1950,20 +1860,12 @@ test("more streams than one answer holds is refused, never quietly cut", async (
   await app.close();
 });
 
-/**
- * `artifactStore` refuses its own options at construction for this reason: a
- * poll interval of zero derives an unbounded loop with no wait in it, and a
- * ceiling of zero is a mailbox that answers empty forever. Neither is anything
- * a later call could work around.
- */
 const json = { "content-type": "application/json" };
 
-/** A live event's text at its weight, in characters a JSON writer can escape to weigh the most on the wire. */
 const liveTextHeaviest = "a".repeat(
   sessionLiveTextBytesMax - jsonTextBytes(""),
 );
 
-/** The heaviest event a post carries: its message at its bound, and its text at its own, ending where a block's text may. */
 const liveEventHeaviest = {
   live: "Text",
   message: planeTextHeaviest(sessionLiveMessageCharsMax),
@@ -1972,13 +1874,11 @@ const liveEventHeaviest = {
   text: liveTextHeaviest,
 } as const;
 
-/** The heaviest post of live events, every character of every text written as its escape. */
 const livePostHeaviest = planeJsonHeaviest({
   turn: planeTextHeaviest(sessionIdentityCharsMax),
   events: Array.from({ length: sessionLiveEventsMax }, () => liveEventHeaviest),
 }).replaceAll(liveTextHeaviest, "\\u0061".repeat(liveTextHeaviest.length));
 
-/** The heaviest body each session route is sent, or nothing where the route reads none. */
 const sessionHeaviest: Readonly<
   Record<SessionPlaneRouteName, PlaneHeaviest | undefined>
 > = {
@@ -2125,12 +2025,6 @@ test("a plane composed with no session plane serves no session route at all", as
   await app.close();
 });
 
-/**
- * The session's credential route. It is the one session route that names
- * something, so what it names is checked here: the plane is handed the caller's
- * own partition and never the pod's word for it, and a body that is not one
- * repository reaches no minting.
- */
 const sessionCredential = {
   username: "x-access-token",
   password: "ghs_0123456789abcdefghij",

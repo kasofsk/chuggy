@@ -1,22 +1,3 @@
-/**
- * Repository-declared configurations before any repository or database I/O.
- *
- * AN IMPORT NAMES THE REPOSITORY IT READS, and works against that repository's
- * binding rather than against whichever the project bound first.
- *
- * A VERSION SEQUENCE STAYS PER PROJECT AND NAME. A name is the project's handle
- * for a configuration — a ticket selects by it — so two repositories declaring one
- * name are two sources of one named thing, their numbers interleave into its
- * chronology, and the provenance row is what tells the sources apart.
- *
- * AN IMPORT REFUSES A LANDING APPROVAL, AND A STORED REVISION STILL READS ONE.
- * A person's approval is an `Approval` evaluator in a plan, so a version 1
- * configuration's `finalizationApprovalRequired` and a catalog finalizer's
- * `approvalRequired` are refused `ApprovalOutsidePlan` here, ahead of the
- * reader every stored revision is read through, which takes either key and
- * ignores it.
- */
-
 import {
   asCanonicalConfiguration,
   asConfigurationRevisionId,
@@ -76,30 +57,17 @@ import {
 export * from "./repositoryConfigurationIdentity.ts";
 export type { RepositoryConfigurationReferenced } from "../contract/repositoryConfigurationReference.ts";
 
-/**
- * What under `.chug/` an import that found no configuration read none of, a
- * directory named once with its trailing slash. `truncated` says there is more
- * than `paths` names.
- */
 export interface RepositoryConfigurationIgnored {
   readonly paths: readonly string[];
   readonly truncated: boolean;
 }
 
-/** The `ignored` a read or an outcome carries, which is none where nothing was named. */
 export function repositoryConfigurationIgnoredField(
   ignored: RepositoryConfigurationIgnored | undefined,
 ): { readonly ignored?: RepositoryConfigurationIgnored } {
   return ignored === undefined ? {} : { ignored };
 }
 
-/**
- * What one commit's `.chug/` holds that its configuration import reads none
- * of: each entry directly under it but the configuration directory, and each
- * file `skipped` names there for not being JSON. It is nothing where there is
- * nothing to name, and where `.chug/` went unlisted, which says nothing either
- * way.
- */
 export function repositoryConfigurationIgnored(input: {
   readonly listing: RepositoryDeclarationListing;
   readonly skipped: readonly string[];
@@ -126,7 +94,6 @@ export function repositoryConfigurationIgnored(input: {
   return paths.length === 0 && !truncated ? undefined : { paths, truncated };
 }
 
-/** What reading an immutable repository view found before its declarations are interpreted. */
 export type RepositoryConfigurationSnapshotRead =
   | {
       readonly read: "Snapshot";
@@ -144,10 +111,6 @@ export type RepositoryConfigurationSnapshotRead =
       readonly refused: "Credential" | "Snapshot";
     };
 
-/**
- * What reading the files a catalog names came to: each as found, or why none
- * was read, which is what a snapshot of the same commit would have said.
- */
 export type RepositoryConfigurationReferencedRead =
   | {
       readonly read: "Referenced";
@@ -159,24 +122,16 @@ export type RepositoryConfigurationReferencedRead =
       | { readonly absent: "ConfigurationDirectory" }
     >;
 
-/** Reads repository configuration bytes at exactly the commit the application pins. */
 export interface RepositoryConfigurationSnapshotPort {
   snapshot(
     request: RepositoryDeclarationSnapshotRequest,
   ): Promise<RepositoryConfigurationSnapshotRead>;
-  /** The files at `paths` in the same commit, each a regular file, a symbolic link, too large, or absent. */
   referenced(
     request: RepositoryDeclarationSnapshotRequest,
     paths: readonly string[],
   ): Promise<RepositoryConfigurationReferencedRead>;
 }
 
-/**
- * What reading where a repository's own HEAD points came to. `Absent` is a
- * repository holding no commit under it, which is what a repository created
- * empty is, and is not an outage: there is nothing there to read at this commit
- * or any other.
- */
 export type RepositoryDefaultBranchRead =
   | {
       readonly read: "Branch";
@@ -189,12 +144,6 @@ export type RepositoryDefaultBranchRead =
       readonly evidence?: RepositoryReadEvidence;
     };
 
-/**
- * Where a repository's own HEAD points, asked of the remote rather than
- * remembered. It is what a caller holding no ticket to take a commit from
- * imports at, and a binding that named its own branch would be a second place
- * the answer could be stale.
- */
 export interface RepositoryDefaultBranchPort {
   defaultBranch(
     repository: RepositoryBinding,
@@ -209,17 +158,11 @@ export interface RepositoryConfigurationDeclaration {
   readonly revision: ConfigurationRevisionId;
   readonly canonical: CanonicalConfiguration;
   readonly configuration: DeclaredConfiguration;
-  /** The file each catalog workload named by path was read from, by the name it is held under. */
   readonly workloadPaths: Readonly<Record<string, string>>;
 }
 
 export type { RepositoryConfigurationFault };
 
-/**
- * A file refused, as an import keeps it: the shared judgment's refusal, its
- * configuration's fault being any a release names, since a kept attempt is read
- * back as whatever was stored.
- */
 export interface RepositoryConfigurationRefusal extends Omit<
   JudgedRepositoryConfigurationRefusal,
   "configurationFault"
@@ -252,11 +195,6 @@ export interface RepositoryConfigurationStore {
 }
 
 export interface ProjectRepositoryBindingRead {
-  /**
-   * The binding of the repository named, or of the project's oldest where a
-   * caller names none — which is what a caller holding no ticket to take one
-   * from still asks for.
-   */
   binding(
     partition: Partition,
     repository?: RepositoryId,
@@ -270,7 +208,6 @@ export interface RepositoryConfigurationImportPorts {
   readonly attempts: RepositoryConfigurationImportAttempts;
 }
 
-/** An import's ports and where a repository's default branch points, which every import is made at. */
 export interface RepositoryConfigurationHeadImportPorts extends RepositoryConfigurationImportPorts {
   readonly heads: RepositoryDefaultBranchPort;
 }
@@ -297,13 +234,11 @@ export type RepositoryConfigurationImportOutcome =
   | { readonly result: "StaleBinding" }
   | { readonly result: "Imported"; readonly declarations: number };
 
-/** An outcome an import reached once it had read a binding, which is every outcome an attempt is kept for. */
 export type RepositoryConfigurationImportAttempted = Exclude<
   RepositoryConfigurationImportOutcome,
   { readonly result: "NotFound" } | { readonly result: "RepositoryAbsent" }
 >;
 
-/** Every word an attempt is kept under, which are its outcome's own. */
 export const allRepositoryConfigurationImportAttemptResults = [
   "Imported",
   "SnapshotAbsent",
@@ -314,19 +249,11 @@ export const allRepositoryConfigurationImportAttemptResults = [
   "StaleBinding",
 ] as const satisfies readonly RepositoryConfigurationImportAttempted["result"][];
 
-/** What an absent snapshot lacked: the commit, or the configuration directory at it. */
 export const allRepositoryConfigurationImportAbsences = [
   "Commit",
   "ConfigurationDirectory",
 ] as const;
 
-/**
- * How one import came out, as its attempt is kept: the outcome's word, what was
- * absent where that word is `SnapshotAbsent`, and where it is
- * `DeclarationsRefused` the first refusals and how many there were, which one
- * kept before refusals were holds none. What an outcome carries only for its
- * own answer is not kept.
- */
 export type RepositoryConfigurationImportAttemptOutcome =
   | {
       readonly result: Exclude<
@@ -342,13 +269,11 @@ export type RepositoryConfigurationImportAttemptOutcome =
       readonly result: "DeclarationsRefused";
     } & RepositoryConfigurationImportRefusalsKept);
 
-/** A refused import's first refusals as its attempt keeps them, and how many it was refused for. */
 export interface RepositoryConfigurationImportRefusalsKept {
   readonly refusals: readonly RepositoryConfigurationRefusal[];
   readonly refusalCount: number;
 }
 
-/** The refusals one refused import keeps, which are its first. */
 export function repositoryConfigurationImportRefusalsKept(
   faults: readonly RepositoryConfigurationRefusal[],
 ): RepositoryConfigurationImportRefusalsKept {
@@ -360,18 +285,12 @@ export function repositoryConfigurationImportRefusalsKept(
   };
 }
 
-/**
- * The import of one binding that finished last, `attemptedAt` the instant it
- * was kept. `commit` is the one it was read at, and is absent where the default
- * branch named none or could not be read.
- */
 export interface RepositoryConfigurationImportAttempt {
   readonly attemptedAt: string;
   readonly commit?: GitObjectId;
   readonly outcome: RepositoryConfigurationImportAttemptOutcome;
 }
 
-/** Keeps how one binding's import came out, in place of the attempt kept before it. */
 export interface RepositoryConfigurationImportAttempts {
   record(attempt: {
     readonly partition: Partition;
@@ -381,7 +300,6 @@ export interface RepositoryConfigurationImportAttempts {
   }): Promise<void>;
 }
 
-/** One outcome as its attempt is kept. */
 function importRepositoryConfigurationsAttemptOutcome(
   outcome: RepositoryConfigurationImportAttempted,
 ): RepositoryConfigurationImportAttemptOutcome {
@@ -404,7 +322,6 @@ function importRepositoryConfigurationsAttemptOutcome(
   }
 }
 
-/** Keeps how one binding's import came out, and answers that outcome. */
 async function importRepositoryConfigurationsKept(
   attempts: RepositoryConfigurationImportAttempts,
   binding: RepositoryBinding,
@@ -420,7 +337,6 @@ async function importRepositoryConfigurationsKept(
   return outcome;
 }
 
-/** Imports the declarations at one exact repository commit under an already-resolved authority, and keeps how it came out. */
 export async function importRepositoryConfigurations(input: {
   readonly partition: Partition;
   readonly repository: RepositoryId;
@@ -441,10 +357,6 @@ export async function importRepositoryConfigurations(input: {
   );
 }
 
-/**
- * Imports at whatever the repository's own default branch points at now, which
- * is what a caller holding no commit asks for, and keeps how it came out.
- */
 export async function importRepositoryConfigurationsAtHead(input: {
   readonly partition: Partition;
   readonly repository: RepositoryId;
@@ -475,12 +387,6 @@ export async function importRepositoryConfigurationsAtHead(input: {
   );
 }
 
-/**
- * A default branch that named no commit, as the outcome an import at it comes
- * to, kept as the binding's attempt: a repository holding no commit is its
- * commit absent, and a read that failed is the repository unavailable, or its
- * credential where only the credential answered.
- */
 export function importRepositoryConfigurationsHeadUnread(
   attempts: RepositoryConfigurationImportAttempts,
   binding: RepositoryBinding,
@@ -510,7 +416,6 @@ export function importRepositoryConfigurationsHeadUnread(
   }
 }
 
-/** The declarations at one commit of a binding already read, imported. */
 async function importRepositoryConfigurationsBound(input: {
   readonly binding: RepositoryBinding;
   readonly commit: GitObjectId;
@@ -541,10 +446,6 @@ async function importRepositoryConfigurationsBound(input: {
   }
 }
 
-/**
- * What one commit's declarations read as, short of storing any: what an
- * import of it would be refused with, or every declaration ready to store.
- */
 export type RepositoryConfigurationRead =
   | Extract<
       RepositoryConfigurationImportOutcome,
@@ -561,7 +462,6 @@ export type RepositoryConfigurationRead =
       readonly declarations: readonly RepositoryConfigurationDeclaration[];
     };
 
-/** Reads one commit's declarations and every file they name, as an import of it would. */
 export async function readRepositoryConfigurations(
   snapshots: RepositoryConfigurationSnapshotPort,
   request: RepositoryDeclarationSnapshotRequest,
@@ -603,7 +503,6 @@ export async function readRepositoryConfigurations(
   }
 }
 
-/** What a repository's default branch declares now, read as an import would and stored nowhere. */
 export type RepositoryConfigurationHeadOutcome =
   | { readonly result: "NotFound" }
   | { readonly result: "RepositoryAbsent" }
@@ -619,17 +518,11 @@ export type RepositoryConfigurationHeadOutcome =
       >;
     };
 
-/** An import at the head's ports short of the two that write. */
 export type RepositoryConfigurationHeadPorts = Pick<
   RepositoryConfigurationHeadImportPorts,
   "bindings" | "snapshots" | "heads"
 >;
 
-/**
- * Reads a binding's default branch where it points now, as an import of it
- * would, so a reader can see what the next import makes before anything runs
- * it.
- */
 export async function readRepositoryConfigurationHead(input: {
   readonly partition: Partition;
   readonly repository: RepositoryId;
@@ -666,7 +559,6 @@ export async function readRepositoryConfigurationHead(input: {
   }
 }
 
-/** Every file the snapshot's catalogs name, read at the snapshot's commit as the shared judgment reads them. */
 async function readRepositoryConfigurationsReferenced(
   snapshots: RepositoryConfigurationSnapshotPort,
   request: RepositoryDeclarationSnapshotRequest,
@@ -687,7 +579,6 @@ async function readRepositoryConfigurationsReferenced(
   return read.read === "Referenced" ? read.referenced : read.stopped;
 }
 
-/** A reference read that found nothing to read, as the outcome a snapshot saying the same is. */
 function readRepositoryConfigurationsUnread(
   read: Exclude<
     RepositoryConfigurationReferencedRead,
@@ -711,7 +602,6 @@ export interface RepositoryConfigurationPartitionImport {
   readonly outcome: RepositoryConfigurationImportOutcome;
 }
 
-/** Attempts every named partition at one repository commit, preserving each outcome for the caller to report. */
 export async function importRepositoryConfigurationPartitions(input: {
   readonly partitions: readonly Partition[];
   readonly repository: RepositoryId;
@@ -735,48 +625,29 @@ export async function importRepositoryConfigurationPartitions(input: {
   return imports;
 }
 
-/**
- * The most bindings one importer run takes, and the ceiling the door it reads
- * them through enforces. A run that filled it imported a prefix of the estate
- * and says so, rather than reading an estate of unbounded size into one pass.
- */
 export const repositoryBindingsPerImportMax = 1_000;
 
-/** One binding a listing answered with: which project binds which repository, and since when. */
 export interface RepositoryBindingListed {
   readonly partition: Partition;
   readonly repository: RepositoryId;
   readonly boundAt: string;
 }
 
-/**
- * Every binding there is, oldest first and bounded. It crosses partitions
- * because its only caller has no caller of its own: the importer's job is every
- * project's declarations, so a listing that took a partition would need it to
- * already know the answer it is asking for.
- */
 export interface RepositoryBindingListing {
   bindings(max: number): Promise<readonly RepositoryBindingListed[]>;
 }
 
-/** Why one bound repository was passed over rather than imported or failed. */
 export type BoundRepositoryImportSkip =
   | "Unbound"
   | "RepositoryEmpty"
   | "CommitAbsent"
   | "ConfigurationDirectoryAbsent";
 
-/** Why a bound repository's actions were passed over, which is never a directory its head lacks: such a head declares none. */
 export type BoundRepositoryActionImportSkip = Exclude<
   BoundRepositoryImportSkip,
   "ConfigurationDirectoryAbsent"
 >;
 
-/**
- * Why one bound repository could not be imported. Every term is a variant or an
- * integer but a tree path `ls-tree` answered, which is the one text here a
- * forge supplied.
- */
 export type BoundRepositoryImportFailure<
   Outcome = RepositoryConfigurationImportOutcome,
 > =
@@ -787,12 +658,6 @@ export type BoundRepositoryImportFailure<
   | { readonly failure: "Raised" }
   | { readonly failure: "Import"; readonly outcome: Outcome };
 
-/**
- * What one bound repository came to. A skip is not a failure: a repository
- * holding no commit, or holding no configuration directory at its head, is a
- * repository this run has nothing to do with, and the bootstrap that seeds one
- * belongs to the bind and to the configuration route that runs its step again.
- */
 export type BoundRepositoryImportResult<
   Skip = BoundRepositoryImportSkip,
   Outcome = RepositoryConfigurationImportOutcome,
@@ -812,13 +677,11 @@ export type BoundRepositoryImportResult<
       readonly failure: BoundRepositoryImportFailure<Outcome>;
     };
 
-/** What one bound repository's actions came to, in the terms its configurations are reported in. */
 export type BoundRepositoryActionImportResult = BoundRepositoryImportResult<
   BoundRepositoryActionImportSkip,
   RepositoryActionImportOutcome
 >;
 
-/** One binding's two imports at one head: `result` is its configurations' and `actions` its actions'. */
 export interface BoundRepositoryImport {
   readonly partition: Partition;
   readonly repository: RepositoryId;
@@ -831,7 +694,6 @@ export interface BoundRepositoryImportPorts
   readonly listing: RepositoryBindingListing;
 }
 
-/** The head one binding is imported at, or what the run reports of everything it would have imported there. */
 type BoundRepositoryHead =
   | {
       readonly head: "Commit";
@@ -851,11 +713,6 @@ const importBoundRepositoryRaised = {
   failure: { failure: "Raised" },
 } as const;
 
-/**
- * Where one binding's own default branch points now, read through ports each
- * of which may raise. A branch naming no commit is kept as the binding's
- * configuration import attempt, which is all an import at it would have been.
- */
 async function importBoundRepositoryHead(
   bound: RepositoryBindingListed,
   ports: BoundRepositoryImportPorts,
@@ -903,7 +760,6 @@ async function importBoundRepositoryHead(
   }
 }
 
-/** One import's result, where a port that raised is that import's failure and carries nothing of what it raised with. */
 async function importBoundRepositoryAttempted<Result>(
   attempt: () => Promise<Result>,
 ): Promise<Result | typeof importBoundRepositoryRaised> {
@@ -914,7 +770,6 @@ async function importBoundRepositoryAttempted<Result>(
   }
 }
 
-/** One import's outcome in the terms a run over every binding reports. */
 function boundRepositoryImportResult(
   commit: GitObjectId,
   outcome: RepositoryConfigurationImportOutcome,
@@ -932,7 +787,6 @@ function boundRepositoryImportResult(
   return { result: "Failed", failure: { failure: "Import", outcome } };
 }
 
-/** One action import's outcome in the terms a run over every binding reports. */
 function boundRepositoryActionImportResult(
   commit: GitObjectId,
   outcome: RepositoryActionImportOutcome,
@@ -944,11 +798,6 @@ function boundRepositoryActionImportResult(
   return { result: "Failed", failure: { failure: "Import", outcome } };
 }
 
-/**
- * One bound repository, imported at whatever its own default branch points at
- * now. Its configurations and its actions are each attempted for themselves, so
- * what one is refused for or raised with is never the other's result.
- */
 async function importBoundRepository(
   bound: RepositoryBindingListed,
   authority: Authority,
@@ -980,22 +829,11 @@ async function importBoundRepository(
   };
 }
 
-/**
- * What one run over the estate came to. `truncated` is a listing that came back
- * at the bound, which means the run imported a prefix and the bindings past it
- * were never attempted.
- */
 export interface BoundRepositoryImportRun {
   readonly imports: readonly BoundRepositoryImport[];
   readonly truncated: boolean;
 }
 
-/**
- * Imports every binding in the estate at its own default-branch head, one
- * binding's outcome never deciding another's: a forge that is down for one
- * owner, or a repository whose declarations are refused, leaves every other
- * binding imported and is reported on its own line.
- */
 export async function importBoundRepositories(input: {
   readonly authority: Authority;
   readonly ports: BoundRepositoryImportPorts;
@@ -1013,18 +851,15 @@ export async function importBoundRepositories(input: {
   return { imports, truncated: listed.length >= bindingsMax };
 }
 
-/** The binding a line is about. */
 export function boundRepositoryImportLineWhere(
   bound: Pick<BoundRepositoryImport, "partition" | "repository">,
 ): string {
   return `${bound.partition.tenant}/${bound.partition.project} ${bound.repository}`;
 }
 
-/** Either import's outcome, as a line reads it. */
 type BoundRepositoryImportOutcome =
   RepositoryConfigurationImportOutcome | RepositoryActionImportOutcome;
 
-/** One failure as it may be printed, its evidence held to the range each integer can honestly take. */
 function boundRepositoryImportFailureHeld(
   failure: BoundRepositoryImportFailure<BoundRepositoryImportOutcome>,
 ): BoundRepositoryImportFailure<BoundRepositoryImportOutcome> {
@@ -1054,17 +889,12 @@ function boundRepositoryImportFailureHeld(
   }
 }
 
-/** What under `.chug/` a line says its import read none of, which is nothing where it names none. */
 function boundRepositoryImportLineIgnored(
   ignored: RepositoryConfigurationIgnored | undefined,
 ): string {
   return ignored === undefined ? "" : `; ignored: ${JSON.stringify(ignored)}`;
 }
 
-/**
- * One result as the words a line ends in. Every term is a variant of the run's
- * own types or a held integer but a tree path, which `JSON.stringify` escapes.
- */
 function boundRepositoryImportLineWords(
   result: BoundRepositoryImportResult<string, BoundRepositoryImportOutcome>,
 ): string {
@@ -1080,27 +910,23 @@ function boundRepositoryImportLineWords(
   }
 }
 
-/** One binding's configurations as a line. */
 export function boundRepositoryImportLine(
   bound: BoundRepositoryImport,
 ): string {
   return `${boundRepositoryImportLineWhere(bound)} ${boundRepositoryImportLineWords(bound.result)}`;
 }
 
-/** One binding's actions as a line, which one word tells from its configurations' line. */
 export function boundRepositoryActionImportLine(
   bound: BoundRepositoryImport,
 ): string {
   return `${boundRepositoryImportLineWhere(bound)} actions ${boundRepositoryImportLineWords(bound.actions)}`;
 }
 
-/** One line of what a run reports, and whether it is a failure's. */
 export interface BoundRepositoryImportReported {
   readonly line: string;
   readonly failed: boolean;
 }
 
-/** What a run reports of one binding: its configurations and then its actions, each on a line its own result marks. */
 export function boundRepositoryImportReport(
   bound: BoundRepositoryImport,
 ): readonly BoundRepositoryImportReported[] {
@@ -1116,11 +942,6 @@ export function boundRepositoryImportReport(
   ];
 }
 
-/**
- * Why a run may not leave zero: a listing it filled, which leaves every binding
- * past the bound unimported. A binding that failed is not a reason; it is
- * reported, and counted by `boundRepositoryImportFinding`.
- */
 export function boundRepositoryImportTruncation(
   run: BoundRepositoryImportRun,
   bindingsMax: number,
@@ -1130,10 +951,6 @@ export function boundRepositoryImportTruncation(
     : undefined;
 }
 
-/**
- * What a run that may still leave zero says of what failed in it: the bindings
- * it could not import whole, and the tickets or bindings following failed on.
- */
 export function boundRepositoryImportFinding(
   run: BoundRepositoryImportRun,
   followingFailed: number,
@@ -1160,7 +977,6 @@ function repositoryConfigurationRevision(
   return asConfigurationRevisionId(`repository:${commit}:${name}`);
 }
 
-/** One file the shared judgment found ready, as the declaration an import of `commit` stores. */
 function repositoryConfigurationDeclaration(
   ready: RepositoryConfigurationFileReady,
   repository: RepositoryId,
@@ -1182,10 +998,6 @@ function repositoryConfigurationDeclaration(
   };
 }
 
-/**
- * Parses one bounded repository snapshot atomically into ready declarations or
- * refusals, with the files its catalogs name as they were read.
- */
 export function repositoryConfigurationImportReadiness(input: {
   readonly repository: RepositoryId;
   readonly commit: GitObjectId;

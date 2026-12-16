@@ -1,9 +1,3 @@
-/**
- * A part drawn under a real router, which one that draws a route link needs:
- * a memory history at the root and one root route drawing what the case hands
- * it, so the providers around it reach it as they would without the router.
- */
-
 import {
   createMemoryHistory,
   createRootRoute,

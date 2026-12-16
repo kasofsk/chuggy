@@ -1,8 +1,3 @@
-/**
- * The setup program's arguments: a closed grammar, read to what was asked or
- * to which part of it could not be read.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -71,7 +66,6 @@ test("the bare command and sign-in each read a workspace and a project, either a
   );
 });
 
-/** Names a site may hold that a shell, or this program's own grammar, could read as something else. */
 const awkward = [
   "acme",
   "two words",

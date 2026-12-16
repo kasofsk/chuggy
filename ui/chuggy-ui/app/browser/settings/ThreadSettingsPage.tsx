@@ -1,18 +1,3 @@
-/**
- * The project's thread settings: what its threads run under, the setting groups
- * a reader edits one at a time, and every revision that got it here.
- *
- * A WRITE THE REVISION MOVED UNDER IS NOT RETRIED. The route answers `409` with
- * the settings that moved; the section names the revision and stops, and the
- * boxes this reader never touched take what now stands rather than carrying
- * their stale copy of it back over another administrator's write. Every box
- * left empty is an override cleared, which is what the route means by omitting
- * a field, and the default stands in the section instead.
- *
- * EVERY WRITE ON THIS PAGE IS THE WHOLE OVERRIDE SET. A section's Save and a
- * revision's Restore both go through `selectorSettingsWriting.ts`'s one door.
- */
-
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -58,12 +43,8 @@ import { SelectorTextSection } from "./threads/SelectorTextSection.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { ProjectDeletion } from "./UnrunDeletion.tsx";
 
-/** Which part of the page the last write belongs to, so its answer is drawn
- * where it was asked for and nowhere else. */
 type SelectorSettingsWriter = SelectorSettingsSectionName | "revisions";
 
-/** What one section is handed: its own slice of the draft, whether it is the
- * open one, and the answer to its own last write. */
 interface SelectorSettingsSectionChrome {
   readonly draft: SelectorSettingsDraft;
   readonly settings: SelectorProjectSettingsResponse;
@@ -75,7 +56,6 @@ interface SelectorSettingsSectionChrome {
   readonly onCancel: (name: SelectorSettingsSectionName) => void;
 }
 
-/** The Models section's chrome, as the page holds it. */
 function selectorModelsChrome(
   chrome: SelectorSettingsSectionChrome,
   ready: boolean,
@@ -145,8 +125,6 @@ function SelectorSettingsSections(props: {
   );
 }
 
-/** What a landed write's toast says: the section saved, or the revision a
- * restore was written as. */
 function selectorSettingsLandedSaid(
   settings: SelectorProjectSettingsResponse,
   pressed: SelectorSettingsPressed<SelectorSettingsWriter>,

@@ -1,7 +1,3 @@
-/**
- * The console's store: a store per call, so what one holds no other sees.
- */
-
 import { expect, test } from "vitest";
 
 import {

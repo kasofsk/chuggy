@@ -1,14 +1,3 @@
-/**
- * The box a passage is written in, grown to the text it holds and stopping at
- * the height a quoted block stops at, where it scrolls instead.
- *
- * `rows` is the fallback for a browser without `field-sizing`, so a box that
- * cannot grow still opens taller than one line rather than at the browser's own
- * default of two.
- *
- * Named by its `aria-label`, or by a label drawn over it with `labelShown`.
- */
-
 import type { ReactNode } from "react";
 
 import { FormFieldControl } from "./FormField.tsx";
@@ -16,7 +5,6 @@ import type { FormFieldLabelling } from "./FormField.tsx";
 
 import "./Textarea.css";
 
-/** How tall the box opens where it cannot grow with its text. */
 export const textareaRowsLeast = 6;
 
 export function Textarea(

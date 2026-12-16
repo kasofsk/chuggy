@@ -1,20 +1,3 @@
-/**
- * An `OnChange` evaluator's passing verdict carried to a later work cycle of
- * its ticket, against a real server: what the launch read decides, and what
- * settling on it leaves behind.
- *
- * THE WORK CYCLES ARE ROWS A CASE PLACES. A second work cycle over the same
- * diff is what a Serialized re-check spawns, and the scheduler reads only the
- * spawn requests it leaves, so each cycle here is a work request and an
- * evaluation request written beside the harness ticket's own, the evaluation's
- * bundle pinning the change identity its spawn observed. What runs for real is
- * the scheduler: registration, admission, the launch read under its lock, the
- * settlement and the door it submits through. A stack's landings are the rows
- * the finalizer leaves, written with the checks that tie them to other rows
- * switched off for that one transaction, because the tickets beneath are not
- * tickets of this project.
- */
-
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -74,7 +57,6 @@ const worker = {
   files: [],
 };
 
-/** A catalog whose one stage is a review and the tests, each carried as its `reevaluate` says; the tests' is absent unless given. */
 function catalogOf(
   review: {
     readonly prompt?: string;
@@ -100,7 +82,6 @@ function catalogOf(
   });
 }
 
-/** A case's project and the task numbers and effect positions it has spent. */
 interface Carrying {
   readonly project: SchedulerProject;
   readonly label: string;
@@ -108,7 +89,6 @@ interface Carrying {
   position: number;
 }
 
-/** The ticket's evaluations of one work cycle, by evaluator. */
 interface Evaluated {
   readonly review: ExecutionId;
   readonly tests: ExecutionId;
@@ -136,7 +116,6 @@ function key(at: Carrying): readonly [string, string] {
   return [at.project.partition.tenant, at.project.partition.project];
 }
 
-/** A bundle of its own for a spawn request, the harness request's references copied and `changeIdentity` and the `reworked` finalization attempt pinned where given. */
 async function bundleOf(
   at: Carrying,
   changeIdentity: string | undefined,
@@ -177,7 +156,6 @@ async function bundleOf(
   return { bundle, digest };
 }
 
-/** A configuration revision of the project holding `canonical`, which a later request may pin. */
 async function revisionOf(
   at: Carrying,
   canonical: string,
@@ -193,7 +171,6 @@ async function revisionOf(
   return { revision, digest };
 }
 
-/** A spawn request on the ticket beside the harness one, declaring `tasks`. */
 async function spawned(
   at: Carrying,
   kind: "SpawnWork" | "SpawnEvaluation",
@@ -271,7 +248,6 @@ async function registered(at: Carrying, request: string): Promise<void> {
   assert.equal(outcome.registered, "Registered");
 }
 
-/** Admits every execution the cluster has queued, `count` of them. */
 async function admitted(at: Carrying, count: number): Promise<void> {
   for (let each = 0; each < count; each += 1) {
     const admission = await rig.store.admit(at.project.cluster);
@@ -291,10 +267,6 @@ function openingOf(at: Carrying, execution: ExecutionId): AttemptOpening {
   };
 }
 
-/**
- * A worker's report on `attempt`, sealed by the acceptance a real ingress
- * applies. With no `report` it is a version 2 manifest, which keeps none.
- */
 function reportOf(
   attempt: PhysicalAttempt,
   verdict: "Pass" | "Fail",
@@ -335,7 +307,6 @@ function reportOf(
   return { ...attempt, manifest: accepted.manifest };
 }
 
-/** Opens an attempt on `execution` and settles it as a worker would report it. */
 async function settled(
   at: Carrying,
   execution: ExecutionId,
@@ -354,7 +325,6 @@ async function settled(
   assert.equal(outcome.terminalized, "Terminalized");
 }
 
-/** The execution registered for one task of a request. */
 async function executionOf(
   at: Carrying,
   request: string,
@@ -369,12 +339,6 @@ async function executionOf(
   return String(row["execution"]) as ExecutionId;
 }
 
-/**
- * Passes one work cycle and registers and admits its evaluations, which pin
- * `changeIdentity` where one is given. Cycle 1's work is the harness ticket's
- * own request; a later one's pins the `reworked` finalization attempt where
- * one is given.
- */
 async function cycle(
   at: Carrying,
   number: number,
@@ -427,7 +391,6 @@ async function cycle(
   };
 }
 
-/** Settles both of a cycle's evaluations, the review as `review` says. */
 async function evaluated(
   at: Carrying,
   evaluations: Evaluated,
@@ -449,7 +412,6 @@ async function evaluated(
   await settled(at, evaluations.tests, "Pass", "npm test passed.");
 }
 
-/** The workload digests two executions were registered under, which a case asserts recorded before reading a launch. */
 async function digestsOf(
   at: Carrying,
   executions: readonly ExecutionId[],
@@ -465,7 +427,6 @@ async function digestsOf(
   );
 }
 
-/** Asserts both reviews recorded a digest and that they differ, so the launch reran on the workload alone. */
 async function workloadChanged(
   at: Carrying,
   first: ExecutionId,
@@ -480,7 +441,6 @@ async function workloadChanged(
 const change = "1".repeat(40);
 const otherChange = "2".repeat(40);
 
-/** A cycle-1 review settled as `review` says, and the cycle-2 review's launch answer. */
 async function launchedAfter(
   label: string,
   review: Parameters<typeof evaluated>[2] = {},
@@ -799,7 +759,6 @@ test("a review that passed with handoffs is not carried", async () => {
 
 const landingTarget = "refs/heads/main";
 
-/** Records the stack `workCycle` was evaluated over, one ticket beneath it accepted at `beneath`. */
 async function stackedAt(
   at: Carrying,
   workCycle: number,
@@ -829,7 +788,6 @@ async function stackedAt(
   );
 }
 
-/** The rows a promoted landing of `ticket` onto `onto` leaves, accepted at `accepted`. */
 async function landed(
   at: Carrying,
   landing: {
@@ -971,7 +929,6 @@ test("a review earned unstacked carries into a cycle re-stacked over the same di
   );
 });
 
-/** A finalization attempt of the ticket that failed as `kind`, as the finalizer records one, and its identity. */
 async function failedLanding(
   at: Carrying,
   kind: "QueueChecksFailed" | "MergeConflict" = "QueueChecksFailed",

@@ -1,19 +1,3 @@
-/**
- * The implemented bundle's membership, held against `model/domain.qnt` at run
- * time.
- *
- * WHAT IT CATCHES IS SILENCE. An invariant added to the model with no
- * counterpart here would otherwise cost nothing: every existing check would
- * stay green, the replay would stay green, and this tree would quietly be
- * proving less than the specification does. Reading the model's own bundle is
- * what turns that into a failure.
- *
- * THE WITNESSES ARE CHECKED OUT rather than in. The model expects them
- * violated, so one folded into the bundle would make a run report a failure
- * that is the machine working — which is why they carry a type that does not
- * fit and a name this roster refuses.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -32,7 +16,6 @@ const ROOT = join(import.meta.dirname, "..", "..");
 const config = modelInstance;
 const fleet = healthyFleet(config);
 
-/** A view of one world, graph and ledgers as given. */
 const worldView = (state: World) => initialView(state.graph, state.ledgers);
 
 const healthy = worldView(fleetBut(fleet, 0, {}));

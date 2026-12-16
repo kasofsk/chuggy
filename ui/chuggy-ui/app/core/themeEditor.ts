@@ -1,17 +1,3 @@
-/**
- * What the theme editor decides: the roles it shows and in which groups, the
- * draft it edits and whether that differs from where it started, each pairing
- * the contract's contrast rule checks with its ratio, the nearest value that
- * passes for a role that fails, and whether the draft may be saved.
- *
- * A draft carries both schemes, so a theme made here is always `Both`. A
- * colour field holds what was typed; a text that reads as no colour is kept
- * beside the draft rather than in it, so the draft is always a theme and the
- * field that does not read blocks saving until it does. Whether a pairing
- * passes is the contract's `themeContrastFailures`, whose verdict the server
- * repeats before it keeps anything.
- */
-
 import {
   contrastRatio,
   themeColourSchema,
@@ -50,7 +36,6 @@ export const themeEditorGroups = [
 ] as const;
 export type ThemeEditorGroup = (typeof themeEditorGroups)[number];
 
-/** The group each role of the contract's roster is shown in. */
 export const themeEditorRoleGroups: Readonly<
   Record<ThemeRole, ThemeEditorGroup>
 > = {
@@ -70,7 +55,6 @@ export const themeEditorRoleGroups: Readonly<
   "ink-on-accent": "Accent",
 };
 
-/** The roles that give the console its character, shown before the rest. */
 export const themeEditorRolesLead: readonly ThemeRole[] = [
   "surface-0",
   "surface-1",
@@ -84,8 +68,6 @@ export interface ThemeEditorRoleGroup {
   readonly roles: readonly ThemeRole[];
 }
 
-/** The lead roles, or the rest, by group in the roster's order; a group
- * with none of them is left out. */
 export function themeEditorGroupsOf(
   lead: boolean,
 ): readonly ThemeEditorRoleGroup[] {
@@ -101,7 +83,6 @@ export function themeEditorGroupsOf(
     .filter((held) => held.roles.length > 0);
 }
 
-/** A theme as the editor holds it: both schemes' colours, always. */
 export interface ThemeDraft {
   readonly name: string;
   readonly colours: Readonly<Record<ThemeScheme, ThemeColours>>;
@@ -109,8 +90,6 @@ export interface ThemeDraft {
   readonly font: ThemeFont;
 }
 
-/** A copy of `theme` under `name`, a scheme it does not carry being the
- * sheet's, which is what the console draws for it. */
 export function themeDraftOf(theme: ThemeDocument, name: string): ThemeDraft {
   return {
     name,
@@ -123,7 +102,6 @@ export function themeDraftOf(theme: ThemeDocument, name: string): ThemeDraft {
   };
 }
 
-/** The document a draft is saved as, its name trimmed. */
 export function themeDraftDocument(draft: ThemeDraft): ThemeDocument {
   return {
     name: draft.name.trim(),
@@ -137,15 +115,12 @@ export function themeDraftDocument(draft: ThemeDraft): ThemeDocument {
   };
 }
 
-/** A colour field's text that reads as no colour, kept until it does. */
 export interface ThemeEditorUnread {
   readonly scheme: ThemeScheme;
   readonly role: ThemeRole;
   readonly typed: string;
 }
 
-/** What the editor holds: where it started, the draft, and the fields whose
- * text reads as no colour. */
 export interface ThemeEditing {
   readonly start: ThemeDraft;
   readonly draft: ThemeDraft;
@@ -156,16 +131,12 @@ export function themeEditingOf(start: ThemeDraft): ThemeEditing {
   return { start, draft: start, unread: [] };
 }
 
-/** A colour as the contract writes one, from what was typed: any case, with
- * or without its `#`; none where it is not six hex digits. */
 export function themeEditorColourRead(typed: string): string | undefined {
   const written = typed.trim().toLowerCase();
   const hashed = written.startsWith("#") ? written : `#${written}`;
   return themeColourSchema.safeParse(hashed).success ? hashed : undefined;
 }
 
-/** The editing with `typed` in the field of `role` in `scheme`: put in the
- * draft where it reads as a colour, kept beside it where it does not. */
 export function themeEditingColourTyped(
   editing: ThemeEditing,
   scheme: ThemeScheme,
@@ -192,8 +163,6 @@ export function themeEditingColourTyped(
   };
 }
 
-/** What a colour field shows: what was typed where it reads as no colour,
- * the draft's colour otherwise. */
 export function themeEditingColourText(
   editing: ThemeEditing,
   scheme: ThemeScheme,
@@ -218,8 +187,6 @@ function themeEditorDraftsSame(first: ThemeDraft, second: ThemeDraft): boolean {
   );
 }
 
-/** Whether anything was changed since the editor opened, a field that reads
- * as no colour included. */
 export function themeEditingDirty(editing: ThemeEditing): boolean {
   return (
     editing.unread.length > 0 ||
@@ -227,14 +194,10 @@ export function themeEditingDirty(editing: ThemeEditing): boolean {
   );
 }
 
-/** Whether the name is one the contract keeps. */
 export function themeEditorNamed(name: string): boolean {
   return themeNameSchema.safeParse(name.trim()).success;
 }
 
-/** The role of the draft a pairing is changed by: its foreground where the
- * theme sets that, else its ground, a wash being its panel's and a fill its
- * page's. */
 export function themeEditorContrastRole(pair: ThemeContrastPair): ThemeRole {
   const role = (colour: string): ThemeRole | undefined =>
     themeRoles.find((held) => held === colour);
@@ -260,7 +223,6 @@ function themeEditorSchemeColour(
   return themeFixedColours[scheme][colour as ThemeFixedRole];
 }
 
-/** One pairing as the editor shows it, beside the role that changes it. */
 export interface ThemeEditorContrast {
   readonly pair: ThemeContrastPair;
   readonly role: ThemeRole;
@@ -298,8 +260,6 @@ function themeEditorFailingKeys(
   );
 }
 
-/** Every pairing the contrast rule checks in `scheme`, with its ratio and
- * the contract's verdict on it. */
 export function themeEditorContrasts(
   draft: ThemeDraft,
   scheme: ThemeScheme,
@@ -317,18 +277,14 @@ export function themeEditorContrasts(
   }));
 }
 
-/** A ratio as the editor writes it, cut rather than rounded to one place, so
- * a pairing just short of its minimum never reads as meeting it. */
 export function themeEditorRatioText(ratio: number): string {
   return (Math.floor(ratio * 10) / 10).toFixed(1);
 }
 
-/** The most steps the nearest passing value is looked for in, each way. */
 export const themeEditorNearestStepsMax = 100;
 
 type ThemeEditorToward = "Lighter" | "Darker";
 
-/** `colour` moved `percent` of the way to white or to black. */
 function themeEditorShifted(
   colour: string,
   toward: ThemeEditorToward,
@@ -343,11 +299,6 @@ function themeEditorShifted(
   return `#${channels.join("")}`;
 }
 
-/**
- * The value nearest to `role`'s in `scheme` at which no pairing it changes
- * fails and no pairing that passed now fails, moving it towards white or
- * black a step at a time; none where no step within the bound does.
- */
 export function themeEditorNearest(
   draft: ThemeDraft,
   scheme: ThemeScheme,
@@ -374,7 +325,6 @@ export function themeEditorNearest(
   return undefined;
 }
 
-/** Whether the draft may be saved, and where it may not, why. */
 export type ThemeEditorSaving =
   | { readonly kind: "Saveable"; readonly document: ThemeDocument }
   | { readonly kind: "Unchanged" }
@@ -385,8 +335,6 @@ export type ThemeEditorSaving =
       readonly failures: readonly ThemeContrastFailure[];
     };
 
-/** A new theme may be saved as it opened, since it is a copy; a theme being
- * edited only once it differs. */
 export function themeEditorSavingOf(
   editing: ThemeEditing,
   creating: boolean,
@@ -401,7 +349,6 @@ export function themeEditorSavingOf(
     : { kind: "Inaccessible", failures };
 }
 
-/** The roles that fail in `scheme`, each once, in the roster's order. */
 export function themeEditorFailingRoles(
   draft: ThemeDraft,
   scheme: ThemeScheme,

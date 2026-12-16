@@ -1,38 +1,3 @@
-/**
- * The claim a member's runner makes against PostgreSQL, held to
- * `workerPoolCanAssign` over the rows of `test/interpreter/runnerCases.ts`:
- * each case the database can express is planted as rows and claimed under the
- * roles the deployment runs, and the claim takes the attempt exactly where the
- * case says the model assigns it.
- *
- * A CASE IS PLANTED IN A PROJECT OF ITS OWN. The case's partition is that
- * project, and a partition it names beside it is the same one with the
- * other's tenant or project name appended; its principals and assignment carry
- * a suffix of the case's own, since both are unique across the installation.
- * The session is the identity the claim is asked under, and the placement is
- * an execution released with the case's requirement and size, opened and
- * invoked. A slot a session holds is an attempt its runner claimed first, and
- * a bound identity or an assigned phase is an attempt planted as claimed by an
- * owner the case does not name.
- *
- * ONLY A MEMBER'S RUNNER CLAIMS, since the pool plane admits no pool's poll. A
- * case's runner is a pool with an owner, planted as its row and its allowlist
- * in its partition's tenant and claimed as one. An execution's owner is its
- * column. A runner is live where it makes a poll whose token is open, which is
- * a last poll the claim reads as recent.
- *
- * A CASE THE DATABASE CANNOT EXPRESS IS NAMED WITH THE REASON, derived from
- * the case rather than listed, so a case added to the table is planted or
- * named here without an edit.
- *
- * BESIDE THE TABLE is what no row of it states: a runner reporting less than it
- * holds, two claims of one runner made at once, the image and size a claim
- * hands out, a claim passing over a job whose account has paused its agent,
- * and the order a claim takes what it may in, both of which the model leaves
- * to be chosen outside it. A ticket's age and whether it was started are read
- * from its executions' registrations, which a case plants by moving them back;
- * a second ticket in one project is an execution planted under another number.
- */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -154,7 +119,6 @@ after(async () => {
 
 const assignments = postgresWorkerPoolAssignments(planePool);
 
-/** The pool plane's ports with no session ever waiting, since every case here is an execution's. */
 function polling(mint: () => string): WorkerPoolPorts {
   return {
     assignments,
@@ -173,7 +137,6 @@ function polling(mint: () => string): WorkerPoolPorts {
   };
 }
 
-/** The ports `polling` names, under an authority that lets every owner read every project, as a runner's poll asks before it claims. */
 function pollingRead(mint: () => string): WorkerPoolPorts {
   const ports = polling(mint);
   return {
@@ -185,22 +148,17 @@ function pollingRead(mint: () => string): WorkerPoolPorts {
   };
 }
 
-/** How long a claim's lease runs for, past the duration of any case here. */
 const leaseSecs = 300;
 
-/** The size a claim reads an execution naming no memory as, which no case's size is. */
 const memoryMibDefault = 256;
 
-/** The member's read of their runners, which counts what waits for them as the API answers it. */
 const personalRunners = postgresPersonalRunnerRegistry(
   apiPool,
   memoryMibDefault,
 );
 
-/** The owner's read of a run, which says what it waits on of their runners as the API answers it. */
 const operationalReads = postgresOperationalReads(apiPool, memoryMibDefault);
 
-/** How many attempts the owner's read counts waiting in each of `projects`, every project read. */
 async function waitingCounted(
   identity: PersonalRunnerIdentity,
   projects: readonly ProjectId[],
@@ -216,12 +174,10 @@ async function waitingCounted(
   );
 }
 
-/** The sum of what `counted` names. */
 function waitingSum(counted: ReadonlyMap<ProjectId, number>): number {
   return [...counted.values()].reduce((sum, each) => sum + each, 0);
 }
 
-/** Whether `identity` is the only runner its owner holds in its tenant. */
 async function runnerAlone(identity: PersonalRunnerIdentity): Promise<boolean> {
   const [row] = (await rig.harness.query(
     `SELECT count(*)::int AS held FROM personal_runner WHERE tenant=$1 AND owner=$2`,
@@ -230,12 +186,10 @@ async function runnerAlone(identity: PersonalRunnerIdentity): Promise<boolean> {
   return row?.held === 1;
 }
 
-/** Whether a pool owns something, which is what makes it a member's runner. */
 function runnerOwned(pool: WorkerPoolRunner): boolean {
   return pool.owner !== undefined;
 }
 
-/** The policy a pool varies that its row has no column for. */
 function policyUnplanted(pool: WorkerPoolRunner): readonly string[] {
   const columns: readonly (keyof WorkerPoolPolicy)[] = ["owner", "allowlist"];
   return (
@@ -247,10 +201,8 @@ function policyUnplanted(pool: WorkerPoolRunner): readonly string[] {
   );
 }
 
-/** The demand an execution carries a column for: its owner. */
 const demandPlanted: readonly (keyof WorkerPoolDemand)[] = ["ownerOf"];
 
-/** Why a member's runner cannot be planted as the case states it, or undefined where it can. */
 function runnerUnplanted(
   { pool, session }: WorkerPoolEnrolment,
   home: Partition,
@@ -273,7 +225,6 @@ function runnerUnplanted(
   return undefined;
 }
 
-/** Why the claim cannot be asked a case, or undefined where it can. */
 function inexpressible(c: RunnerCase): string | undefined {
   if (c.session === undefined)
     return "only a poll claims, so a pool making none asks for nothing";
@@ -303,7 +254,6 @@ function inexpressible(c: RunnerCase): string | undefined {
   return undefined;
 }
 
-/** The case's names made concrete in the project planted for it. */
 interface Planted {
   readonly project: SchedulerProject;
   readonly partition: (named: Partition) => Partition;
@@ -334,17 +284,10 @@ function planted(c: RunnerCase, project: SchedulerProject): Planted {
   };
 }
 
-/** The image every task of the harness configuration is released in. */
 const harnessImage = (
   JSON.parse(String(postgresHarnessConfiguration)) as { readonly image: string }
 ).image;
 
-/**
- * A project whose every execution runs `requirement`, and with the size
- * `resources` names where it names one, written into the release before
- * registration copies it out, on the capacity `capacity` names beside the
- * harness's own.
- */
 async function releasedUnder(
   label: string,
   requirement: ExecutionRequirement,
@@ -406,14 +349,12 @@ async function releasedUnder(
   return project;
 }
 
-/** The owner an execution is planted with, NULL where the case's demand has none. */
 interface Owned {
   readonly owner: string | null;
 }
 
 const unowned: Owned = { owner: null };
 
-/** An invocation whose worker spends each agent, Claude by the bare arguments that predate modes too, or none where it runs commands. */
 const spending = {
   Claude: {
     ...schedulerInvocation,
@@ -450,14 +391,12 @@ const spending = {
   },
 } as const satisfies Record<string, WorkTaskInvocation>;
 
-/** The invocation an attempt running `agent` is invoked with, or one running commands where it runs none. */
 function invocationRunning(
   agent: AccountAgent | undefined,
 ): WorkTaskInvocation {
   return agent === undefined ? spending.Commands : spending[agent];
 }
 
-/** The next execution admitted and opened as an attempt, invoked with `invocation` unless that is null, marked for a pool unless `inCluster`, and owned as `owned` says. */
 async function opened(
   project: SchedulerProject,
   inCluster = false,
@@ -497,7 +436,6 @@ async function opened(
   return { execution: admitted.execution, attempt: attempt.attempt.attempt };
 }
 
-/** Makes a project of the case's tenant where it is not the case's own and no case step made it yet. */
 async function projectPlanted(
   partition: Partition,
   home: Partition,
@@ -511,7 +449,6 @@ async function projectPlanted(
   if (found.length === 0) await rig.harness.store.createProject(partition);
 }
 
-/** A member's runner as its row and allowlist, polled `polledSecsAgo` before now where it is `live` and never otherwise, under the ceiling it names. */
 async function plantedRunner(
   named: Planted,
   pool: WorkerPoolRunner,
@@ -540,7 +477,6 @@ async function plantedRunner(
   return identity;
 }
 
-/** A runner's row and the projects it is allowed into, polled `polledSecsAgo` before now where that is named and never otherwise, under `memoryCeilingMib` where that is named, and advertising its agents where `agentsAdvertised` says so. */
 async function plantedRunnerRows(
   identity: PersonalPlaneIdentity,
   capabilities: readonly string[],
@@ -576,7 +512,6 @@ type PersonalPlaneIdentity = PersonalRunnerIdentity & {
   readonly kind: "Personal";
 };
 
-/** Whether the claim `takes` would make on these terms would take anything in `home`, asked of the probe that takes nothing. */
 function waiting(
   identity: PersonalPlaneIdentity,
   terms: WorkerPoolClaimTerms,
@@ -589,11 +524,6 @@ function waiting(
   );
 }
 
-/**
- * Whether a runner claims the oldest placeable attempt it may in `home`,
- * under `assignment` and within `memoryRoomMib` where it is named; the probe
- * is asked first, and answers what the claim then does.
- */
 async function takes(
   identity: PersonalPlaneIdentity,
   home?: Partition,
@@ -608,13 +538,6 @@ async function takes(
   );
 }
 
-/**
- * Whether a runner claims an attempt across `projects`, under `assignment`
- * and within `memoryRoomMib` where it is named, the probe asked first and held
- * to the claim's answer. Where it names no room, its owner's count of what
- * waits is held to the claim too: something waits where the owner's only
- * runner takes something, and what it takes was counted.
- */
 async function takesAmong(
   identity: PersonalPlaneIdentity,
   projects: readonly ProjectId[],
@@ -658,7 +581,6 @@ async function takesAmong(
   return claimed !== undefined;
 }
 
-/** Claims the oldest placeable attempt in `home` for a runner that must get one. */
 async function claimedBy(
   identity: PersonalPlaneIdentity,
   assignment: string,
@@ -668,7 +590,6 @@ async function claimedBy(
     throw new Error("worker pool claim suite: a planted claim took nothing");
 }
 
-/** Plants `attempt` as claimed under `assignment` by a runner of an owner no case names, holding its lease, as a claim writes it. */
 async function claimPlanted(
   attempt: string,
   assignment: string,
@@ -684,7 +605,6 @@ async function claimPlanted(
   );
 }
 
-/** What a pool declaring everything declares for one requirement: its platform, both agents, and every capability it names. */
 function declaringAll(requirement: ExecutionRequirement): readonly string[] {
   return [
     ...new Set([
@@ -696,7 +616,6 @@ function declaringAll(requirement: ExecutionRequirement): readonly string[] {
   ];
 }
 
-/** The case's runner as planted. */
 async function plantedPools(
   c: RunnerCase,
   named: Planted,
@@ -710,7 +629,6 @@ async function plantedPools(
   );
 }
 
-/** Moves an execution to a status no attempt is opened under, which only standing its trigger down can plant. */
 async function statusPlanted(
   partition: Partition,
   execution: string,
@@ -728,7 +646,6 @@ async function statusPlanted(
   );
 }
 
-/** The owner the case's execution is planted with. */
 function ownedAs(c: RunnerCase, named: Planted): Owned {
   const { ownerOf } = c.placement.demand;
   return {
@@ -736,7 +653,6 @@ function ownedAs(c: RunnerCase, named: Planted): Owned {
   };
 }
 
-/** The case's attempt, opened after the slots its runner holds and the identity already bound, and placed as the case says. */
 async function plantedTarget(
   c: RunnerCase,
   held: number,
@@ -764,7 +680,6 @@ async function plantedTarget(
   return target;
 }
 
-/** The case's claim, asked under its session; an identity already bound fails the statement, and that binds nothing. */
 async function claimAsked(
   identity: PersonalPlaneIdentity,
   heldMax: number,
@@ -786,7 +701,6 @@ async function claimAsked(
   }
 }
 
-/** That the owner counts something waiting in `home` exactly where their runner's registration could take it, its slots aside, as the probe held to the claim answers. */
 async function waitingCountedProbed(
   runner: PersonalPlaneIdentity,
   home: Partition,
@@ -807,7 +721,6 @@ async function waitingCountedProbed(
   );
 }
 
-/** Whether the case's run waits on its owner's runner, live under a current poll and not draining, configured for it and offered its agent, by the model's terms and a poll `polledSecsAgo` before now. */
 function waitsOnLive(c: RunnerCase, polledSecsAgo: number): boolean {
   const { placement, pool, session } = c;
   return (
@@ -825,12 +738,6 @@ function waitsOnLive(c: RunnerCase, polledSecsAgo: number): boolean {
   );
 }
 
-/**
- * That the owner's read of the case's run says it waits on their live runners
- * exactly where the model has a live runner of theirs offered its agent. A
- * runner's row keeps no poll made under a principal registered over, nor
- * knows a permit the case revokes.
- */
 async function runnerWaitRead(
   c: RunnerCase,
   named: Planted,
@@ -857,7 +764,6 @@ async function runnerWaitRead(
   );
 }
 
-/** Whether the case's claim took its execution's attempt, from the rows the case planted, a live runner's last poll `polledSecsAgo` before now. */
 async function claimTook(
   c: RunnerCase,
   label: string,
@@ -942,7 +848,6 @@ test("the claim is asked cases it takes and cases it refuses", () => {
   assert.ok(asked.some((c) => !c.canAssign));
 });
 
-/** A poll's settings, holding one assignment at a time unless a case says otherwise. */
 const settings: WorkerPoolPollSettings = {
   leaseSecs,
   cpuMillis: 500,
@@ -967,7 +872,6 @@ const pinned: ExecutionRequirement = {
   image: pinnedImage,
 };
 
-/** An owner's runner for `project` alone, live and declaring all `pinned` asks, under `memoryCeilingMib` where it is named. */
 async function ownersRunner(
   project: SchedulerProject,
   label: string,
@@ -1063,12 +967,6 @@ test("a probe and a claim answer alike for an unstarted attempt while a completi
   }
 });
 
-/**
- * The first claim is held open at its commit, so the second is made while the
- * first's attempt is claimed and not yet committed: it waits on the owner's
- * lock and then counts that attempt, where without the lock it would count
- * nothing and take the other.
- */
 test("a claim made while the same runner's last is still open waits for it and counts it", async () => {
   const project = await releasedUnder("claim-racing", pinned, 2);
   const runner = await ownersRunner(project, "racing");
@@ -1110,7 +1008,6 @@ test("a claim made while the same runner's last is still open waits for it and c
   );
 });
 
-/** The one assignment an owner's runner's poll is handed for a project released under `requirement`, sized as `resources` names. */
 async function handedOut(
   label: string,
   requirement: ExecutionRequirement,
@@ -1309,7 +1206,6 @@ test("a claim and its probe take nothing of a project that is not Active, nor an
   );
 });
 
-/** Ends an attempt as a lapse ends one no runner claimed: withdrawn, holding no lease. */
 async function withdrawnUnclaimed(attempt: string): Promise<void> {
   await rig.harness.query(
     `UPDATE execution_attempt SET state='Withdrawn', evidence='PlacementUnavailable',
@@ -1319,19 +1215,16 @@ async function withdrawnUnclaimed(attempt: string): Promise<void> {
   );
 }
 
-/** A case's project, its owner's runner in it, and the ownership its jobs are opened under. */
 interface RunnerPlanted {
   readonly project: SchedulerProject;
   readonly runner: PersonalPlaneIdentity;
   readonly owned: Owned;
 }
 
-/** Asks the claim as the case's runner, of the case's project. */
 function runnerAsked({ runner, project }: RunnerPlanted): Promise<boolean> {
   return takes(runner, project.partition);
 }
 
-/** Opens the case project's next job as its runner's owner's. */
 function runnerOpened({
   project,
   owned,
@@ -1339,7 +1232,6 @@ function runnerOpened({
   return opened(project, false, owned);
 }
 
-/** Each way an owner's runner is asked for a job it may not take: a label, what its project is released under, and how its job is opened and the claim asked. */
 const runnerTakesNothing: readonly (readonly [
   string,
   ExecutionRequirement,
@@ -1536,12 +1428,10 @@ test("a capability requirement's assignment names no image", async () => {
   assert.equal("image" in assignment, false);
 });
 
-/** A limit whose reset is ahead, which pauses an agent until a reading after it or a press. */
 const limited: AgentAccountHarnessState = {
   limit: { observedSecs: -60, resetsSecs: 3600 },
 };
 
-/** `owner`'s live runner for `project` alone, declaring everything `pinned` asks. */
 async function ownedRunner(
   project: SchedulerProject,
   label: string,
@@ -1559,7 +1449,6 @@ async function ownedRunner(
   return runner;
 }
 
-/** The agent of the attempt `assignment` bound, or none where it bound nothing. */
 async function agentClaimed(
   assignment: string,
 ): Promise<string | null | undefined> {
@@ -1570,7 +1459,6 @@ async function agentClaimed(
   return row?.agent;
 }
 
-/** What each of `claims` claims in turn, as the agent of what it bound, the probe asked before each and held to its answer. */
 async function claimedInTurn(
   identity: PersonalPlaneIdentity,
   home: Partition,
@@ -1585,7 +1473,6 @@ async function claimedInTurn(
   return agents;
 }
 
-/** A project with an attempt spending each of Claude, Codex and commands, oldest first, owned by `owner` for their runner. */
 async function spendingEach(
   label: string,
   owner: Principal,
@@ -1659,7 +1546,6 @@ test("a press lets no claim through a threshold its account is over", async () =
   assert.equal(await takes(runner, project.partition), false);
 });
 
-/** `runner` as its poll names `agents` among its capabilities beside `pinned`'s platform, advertising them as the agents it takes where `advertised` says so. */
 async function runnerAdvertised(
   runner: PersonalPlaneIdentity,
   agents: readonly string[],
@@ -1674,7 +1560,6 @@ async function runnerAdvertised(
   );
 }
 
-/** A member's live runner of `project`, naming `pinned`'s platform alone until a poll names more. */
 async function advertisingRunner(
   project: SchedulerProject,
   label: string,
@@ -1757,7 +1642,6 @@ test("every poll writes afresh whether its runner advertises its agents, so a ru
   assert.equal(await takes(runner, project.partition), true);
 });
 
-/** `claimant`'s poll as it names `credentials`, a runner's capabilities and its advertising as `capabilities` and `advertised` say, or left as they are where it names none. */
 async function credentialsNamed(
   claimant: PersonalPlaneIdentity,
   credentials: WorkerRunnerCredentials,
@@ -1774,7 +1658,6 @@ async function credentialsNamed(
   );
 }
 
-/** The credentials `claimant`'s row keeps, as its newest poll named them. */
 async function credentialsKept(
   claimant: PersonalPlaneIdentity,
 ): Promise<unknown> {
@@ -1785,10 +1668,6 @@ async function credentialsKept(
   return row?.credentials_named;
 }
 
-/**
- * A project with Claude attempts of `member`'s, and their live runner of it
- * naming `credentials` of Claude on their account.
- */
 async function namingRunner(
   label: string,
   member: Principal,
@@ -1806,7 +1685,6 @@ async function namingRunner(
   return { project, claimant };
 }
 
-/** A limit of `credential` whose reset is `resetsSecs` ahead, arrived a minute ago. */
 function limitOf(
   credential: string,
   resetsSecs = 3600,
@@ -1814,7 +1692,6 @@ function limitOf(
   return { observedSecs: -60, resetsSecs, credential };
 }
 
-/** Whether `member`'s press of Claude is still unspent. */
 async function pressUnspent(member: Principal): Promise<boolean> {
   const [row] = (await rig.harness.query(
     `SELECT spent_at IS NULL AS unspent FROM agent_account_press
@@ -2013,14 +1890,8 @@ test("a personal runner is answered each named credential its owner turned off a
   assert.equal(await takes(claimant, project.partition), true, "one on");
 });
 
-/** How many claims a case asking for an order makes at most, past the attempts any of them opens. */
 const orderClaimsMax = 8;
 
-/**
- * Moves an execution's registration `secsAgo` back, under `ticket` where one
- * is named: a ticket and a registration nothing writes after registering, so
- * they are written past the triggers that hold them.
- */
 async function registeredAs(
   project: SchedulerProject,
   execution: string,
@@ -2049,7 +1920,6 @@ async function registeredAs(
   }
 }
 
-/** What a case planted at `index` of `list`. */
 function plantedAt<Planted>(list: readonly Planted[], index: number): Planted {
   const found = list[index];
   if (found === undefined)
@@ -2057,7 +1927,6 @@ function plantedAt<Planted>(list: readonly Planted[], index: number): Planted {
   return found;
 }
 
-/** The execution an assignment bound. */
 async function executionAssigned(assignment: string): Promise<string> {
   const [row] = (await rig.harness.query(
     `SELECT execution FROM execution_attempt WHERE assignment=$1`,
@@ -2068,7 +1937,6 @@ async function executionAssigned(assignment: string): Promise<string> {
   return row.execution;
 }
 
-/** The executions a runner takes across `projects`, one claim after another until one takes nothing, each within `memoryRoomMib` where it is named. */
 async function takenInTurn(
   identity: PersonalPlaneIdentity,
   projects: readonly SchedulerProject[],
@@ -2091,7 +1959,6 @@ async function takenInTurn(
   throw new Error("worker pool claim suite: an order took more than its bound");
 }
 
-/** An owner's runner across projects of one tenant, each released with `tasks` executions sized as `resources` names and on the runner's allowlist at its priority. */
 async function prioritizedRunner(
   label: string,
   priorities: readonly PersonalRunnerPriority[],
@@ -2144,11 +2011,6 @@ async function prioritizedRunner(
   };
 }
 
-/**
- * A ticket a runner has started: of a project's two executions, the first,
- * registered an hour back, ended without a claim, and the second opened,
- * which is its ticket's next stage.
- */
 async function startedOpened(
   project: SchedulerProject,
   owned: Owned,
@@ -2250,7 +2112,6 @@ test("an execution an earlier attempt of was claimed is started, and one whose e
   }
 });
 
-/** Two runners of one owner in one project released with `tasks` executions, and the owner. */
 async function contendedRunners(
   label: string,
   tasks: number,
@@ -2288,7 +2149,6 @@ async function contendedRunners(
   return { project, busy, idle, owned: { owner } };
 }
 
-/** What the owner's read answers of one runner, found by its principal. */
 async function runnerRead(identity: PersonalRunnerIdentity) {
   const [row] = (await rig.harness.query(
     `SELECT client_id FROM personal_runner WHERE principal=$1`,

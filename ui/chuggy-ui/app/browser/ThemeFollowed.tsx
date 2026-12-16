@@ -1,10 +1,3 @@
-/**
- * The theme the console wears, following the route: the project's resolved
- * theme inside a project, and the reader's global choice outside every one.
- * It draws nothing. A read that has not answered, or failed, wears what was
- * kept for the scope; each answer, a write's included, is worn as it lands.
- */
-
 import { useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useEffect } from "react";

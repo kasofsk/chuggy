@@ -1,9 +1,3 @@
-/**
- * The Context view as a reader sees it, in the four states a run's tab is in
- * and in the compact form beside a session: a run with a reading, a run with
- * none, a run that compacted and called a subagent, and a run with no calls.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -57,7 +51,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The tab drawn as the run adapter draws it from these reads. */
 function drawnOf(
   rows: readonly RunTurnRowFixture[],
   readings: readonly RunContextReading[],

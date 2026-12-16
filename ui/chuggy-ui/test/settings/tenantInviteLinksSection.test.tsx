@@ -1,10 +1,3 @@
-/**
- * What became of each of a workspace's invite links, on its people page: a
- * section between the people and the other identities, a row a link in the
- * plane's order saying what it carries, where it stands, who used it and who
- * made it, and a revocation offered only on an open link the reader may end.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -230,7 +223,6 @@ const two: AccessInviteLinks = {
   links: [linkListed("l-one"), linkListed("l-two", { role: "Admin" })],
 };
 
-/** A list of two open links, the first read again as revoked once a revocation is answered. */
 function revoking(changed: () => Response | Promise<Response>): {
   readonly links: () => Response;
   readonly changed: () => Response | Promise<Response>;

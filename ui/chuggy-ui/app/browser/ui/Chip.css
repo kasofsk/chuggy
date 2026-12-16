@@ -1,11 +1,3 @@
-/* Chip: a name that clips in a box on the sunken surface, and the round button
-   that takes the chip away. The button is the height of the chip's line, so a
-   chip with one stands no taller than a chip without, and its press reaches
-   past its edge for a finger but never past the chip's end, where the next
-   control stands: under a coarse pointer it is a square a control's height,
-   centred on the button's line and ending where the chip does. The focus ring
-   is the chip's, since the button's own would lie over the name. */
-
 @layer ui {
   .chip {
     display: inline-flex;

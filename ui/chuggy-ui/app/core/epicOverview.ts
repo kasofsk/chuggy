@@ -1,10 +1,3 @@
-/**
- * What the epic page's Overview draws beside the description: the members
- * running, the ones next, and the graph in small, its layers lines of tiles
- * filled by state, the longest chain threaded through them, and the goal a
- * bar that fills as what it waits on is done.
- */
-
 import type { EpicGraphPoint } from "./epicGraph.ts";
 import type { EpicGraphLayered } from "./epicGraphLayers.ts";
 import { epicTicketsGroupOf } from "./epicTickets.ts";
@@ -16,11 +9,6 @@ export interface EpicOverviewLists {
   readonly next: readonly EpicTicketsMember[];
 }
 
-/**
- * The members running, and the ones next: the Ready ones, or where there are
- * none, the Blocked ones whose every unfinished dependency is running. Each
- * keeps the order it was handed, which is the Tickets tab's.
- */
 export function epicOverviewListsOf(
   members: readonly EpicTicketsMember[],
   standings: ReadonlyMap<number, TicketStateStanding>,
@@ -45,12 +33,9 @@ export function epicOverviewListsOf(
   };
 }
 
-/** The aside's inner width, which the small graph is drawn to fill. */
 export const epicOverviewGraphWidth = 230;
-/** Left of the tiles, where each layer's spine stands. */
 export const epicOverviewGraphGutter = 10;
 export const epicOverviewGraphSpine = 2;
-/** The larger tile sizes tried, largest first, each with the gap between its tiles. */
 export const epicOverviewGraphSizes: readonly {
   readonly size: number;
   readonly gap: number;
@@ -58,9 +43,7 @@ export const epicOverviewGraphSizes: readonly {
   { size: 28, gap: 6 },
   { size: 20, gap: 5 },
 ];
-/** The size taken where no larger one keeps the widest layer on one line. */
 export const epicOverviewGraphSizeLeast = { size: 14, gap: 4 } as const;
-/** The size at which a tile carries its number. */
 export const epicOverviewGraphNumbered = 28;
 
 export interface EpicOverviewTile {
@@ -68,19 +51,15 @@ export interface EpicOverviewTile {
   readonly group: EpicTicketsGroup;
   readonly x: number;
   readonly y: number;
-  /** On the longest chain, which rings it. */
   readonly step: boolean;
 }
 
-/** A layer's spine, filled from its top to the share of the layer done. */
 export interface EpicOverviewSpine {
   readonly y: number;
   readonly height: number;
   readonly filled: number;
 }
 
-/** The goal as a bar across the tiles, filled to the share of what it waits on
- * that is done. */
 export interface EpicOverviewGoal {
   readonly ticket: number;
   readonly group: EpicTicketsGroup;
@@ -92,7 +71,6 @@ export interface EpicOverviewGoal {
   readonly step: boolean;
 }
 
-/** One step of the longest chain to the next, bottom centre to top centre. */
 export interface EpicOverviewLink {
   readonly from: EpicGraphPoint;
   readonly to: EpicGraphPoint;
@@ -109,8 +87,6 @@ export interface EpicOverviewGraph {
   readonly height: number;
 }
 
-/** The largest tile that keeps the widest layer on one line, and the smallest
- * where none does. */
 export function epicOverviewGraphSizeOf(
   widest: number,
   room: number,
@@ -129,7 +105,6 @@ function epicOverviewGraphShareDone(
   return done / standings.length;
 }
 
-/** A layer's tiles in centred lines, as many to a line as the room takes. */
 function epicOverviewGraphLinesOf(
   layer: EpicGraphLayered["layers"][number],
   top: number,
@@ -157,8 +132,6 @@ function epicOverviewGraphLinesOf(
   return { tiles, height: lines * size + (lines - 1) * gap };
 }
 
-/** Each step of the chain to the next: tile to tile, and into the goal
- * straight down. */
 function epicOverviewGraphLinksOf(
   chain: readonly number[],
   tiles: ReadonlyMap<number, EpicOverviewTile>,
@@ -180,13 +153,6 @@ function epicOverviewGraphLinksOf(
   return links;
 }
 
-/**
- * The layering in small, as wide as it is given: a spine in the gutter for
- * each layer, each layer's tiles in centred lines, the goal a bar across the
- * last, and the longest chain threaded through. The layering is drawn as it
- * is handed, so the tickets outside the epic are left out by leaving them out
- * of it.
- */
 export function epicOverviewGraphOf(
   layered: EpicGraphLayered,
   width: number,
@@ -239,8 +205,6 @@ export function epicOverviewGraphOf(
   };
 }
 
-/** The goal's bar under the last layer, filled to the share of every other
- * ticket shown that is done, each of which it waits on. */
 function epicOverviewGraphGoalOf(
   layered: EpicGraphLayered,
   top: number,

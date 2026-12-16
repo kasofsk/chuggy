@@ -1,5 +1,3 @@
-/* OfferedAction: the button and what it does. */
-
 @layer ui {
   .act {
     display: grid;

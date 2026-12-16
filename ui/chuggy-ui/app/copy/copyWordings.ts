@@ -1,9 +1,3 @@
-/**
- * Every wording the console can be drawn in, and the bundle of each: the base
- * language, the pseudo wording over it, and each vernacular the catalog holds,
- * by its name.
- */
-
 import type { FluentBundle } from "@fluent/bundle";
 
 import { copyCatalogEn, copyLocale } from "./catalog.ts";
@@ -12,7 +6,6 @@ import { copyPseudoBundleOf, copyPseudoLocale } from "./copyPseudo.ts";
 
 export type CopyVernaculars = Readonly<Record<string, readonly string[]>>;
 
-/** The wordings offered, the base language first. */
 export function copyWordingsOf(
   vernaculars: CopyVernaculars,
 ): readonly string[] {

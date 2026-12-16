@@ -1,19 +1,3 @@
-/**
- * A member takes a released ticket, which makes them its owner, and its taker
- * returns it to its creator.
- *
- * WORK MOVES ONTO A MEMBER'S RUNNER AND ACCOUNT ONLY BY THAT MEMBER'S OWN ACT.
- * A take names no member: the store records the caller's own authority, so no
- * door here makes anyone but the caller an owner. A thread's bearer reaches
- * this door as its owner, since a thread's session acts under its member's own
- * principal; every other session bearer is refused at the route.
- *
- * THE PERMIT IS `Mutate`, the one filing a draft asks, since filing is what
- * makes a member an owner and a take is that same ownership of work already
- * filed. A caller who may read and not mutate is told so, apart from one who
- * cannot read the project, as an epic's write tells them.
- */
-
 import type {
   TicketTakeOutcomeKind,
   TicketTakeRefusalCode,
@@ -24,10 +8,8 @@ import type { Principal } from "./principal.ts";
 import type { ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/** Which of the two acts: taking a ticket, or returning it to its creator. */
 export type TicketTakeKind = "Take" | "Return";
 
-/** Why the store wrote nothing, beside a ticket it does not hold. */
 export const ticketTakeStoreRefusals = [
   "Unreleased",
   "TicketDone",
@@ -36,17 +18,14 @@ export const ticketTakeStoreRefusals = [
 ] as const satisfies readonly TicketTakeRefusalCode[];
 export type TicketTakeStoreRefusal = (typeof ticketTakeStoreRefusals)[number];
 
-/** What the store's door answered. */
 export type TicketTakeStored =
   | { readonly stored: "MissingTicket" }
   | { readonly stored: "Refused"; readonly reason: TicketTakeStoreRefusal }
   | {
       readonly stored: TicketTakeOutcomeKind;
-      /** The member the ticket's next execution is placed for now, absent where none is. */
       readonly owner?: string;
     };
 
-/** The door a take or a return is written through, under the caller's own authority. */
 export interface TicketTakeStore {
   write(
     partition: Partition,
@@ -56,7 +35,6 @@ export interface TicketTakeStore {
   ): Promise<TicketTakeStored>;
 }
 
-/** What a take or a return answers: not found, forbidden the permit, refused, or done. */
 export type TicketTakeWritten =
   | { readonly result: "NotFound" }
   | { readonly result: "Forbidden" }
@@ -67,7 +45,6 @@ export type TicketTakeWritten =
       readonly owner?: string;
     };
 
-/** A project's takes and returns, as the API serves them. */
 export interface TicketTakes {
   write(
     principal: Principal,

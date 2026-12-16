@@ -1,13 +1,3 @@
-/**
- * Where a thread is kept: a project's partition, or its member's own chat at
- * their tenant, which the wire names a session's `scope`.
- *
- * A MEMBER'S OWN THREAD HAS EVERY DOOR A PROJECT'S HAS, at its tenant's chat
- * rather than under a project, and answers each the same way, so the thread
- * surface asks its doors here and is otherwise the same surface wherever the
- * thread is kept.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type { threadMessageSchema } from "../../../../src/contract/requests.ts";
 import type { z } from "zod";
@@ -39,8 +29,6 @@ export function threadHomeOf(partition: PartitionIdentity): ThreadHome {
   return { scope: "Project", partition };
 }
 
-/** The home as one string, the same while it is the same home, for what an
- * effect depends on. */
 export function threadHomeNamed(home: ThreadHome): string {
   return JSON.stringify(
     home.scope === "Project"
@@ -49,7 +37,6 @@ export function threadHomeNamed(home: ThreadHome): string {
   );
 }
 
-/** The home a `threadHomeNamed` string names. */
 export function threadHomeFromNamed(named: string): ThreadHome {
   const [scope, tenant, project] = JSON.parse(named) as readonly string[];
   if (tenant === undefined) throw new TypeError("a thread home names a tenant");

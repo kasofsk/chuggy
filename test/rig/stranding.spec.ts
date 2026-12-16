@@ -1,15 +1,3 @@
-/**
- * Drill two: revoking a ticket another one depends on strands the second, and
- * the row it leaves behind says so without a reload.
- *
- * A revoke transitions its own ticket and nothing else, so the dependent stays
- * Pending on a dependency that will never be Done until an update drops it or
- * the dependent is revoked too. Nothing is parked on the desk for it: the
- * badge is read before and asserted unmoved after the stranded row has
- * arrived, rather than on a timer, because a badge that has not moved yet
- * looks exactly like one that will not.
- */
-
 import { expect } from "@playwright/test";
 
 import {

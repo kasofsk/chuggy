@@ -1,42 +1,22 @@
-/**
- * The lines an epic's graph is drawn with for one look at it. At rest the
- * longest chain is threaded from each step's card to the next step's port.
- * With a ticket in focus, a strong line runs from each of its dependencies to
- * its port for that one and from it to the port each dependent holds for it,
- * met where the dependency is Done, with a knot where each starts; where the
- * focus's chain up and down is small enough to read, its reduced edges are
- * drawn faint beneath. Each kind is one path's `d`, so a look is a handful of
- * elements however many lines it holds.
- *
- * Every line is a cubic from the bottom centre of the dependency's card to the
- * centre of the port, or to the top centre of a card with no port for it.
- */
-
 import { epicGraphEdgeKey, epicGraphTraced } from "./epicGraph.ts";
 import type { EpicGraphPoint } from "./epicGraph.ts";
 import type { EpicGraphLayered } from "./epicGraphLayers.ts";
 
-/** A card where it was measured, against the drawing its lines are in. */
 export interface EpicGraphPlacedCard {
   readonly top: EpicGraphPoint;
   readonly bottom: EpicGraphPoint;
 }
 
-/** Where the cards and their ports were measured, each port by the key of
- * the edge from its dependency to the card holding it. */
 export interface EpicGraphPlaced {
   readonly cards: ReadonlyMap<number, EpicGraphPlacedCard>;
   readonly ports: ReadonlyMap<string, EpicGraphPoint>;
 }
 
-/** What the lines are drawn for: the ticket in focus, or the longest chain
- * while nothing is, where it is drawn. */
 export interface EpicGraphLook {
   readonly focus: number | undefined;
   readonly chain: boolean;
 }
 
-/** Each kind of line as one path's `d`, empty where it draws nothing. */
 export interface EpicGraphLines {
   readonly faint: string;
   readonly strong: string;
@@ -45,10 +25,7 @@ export interface EpicGraphLines {
   readonly knots: string;
 }
 
-/** The most tickets a focus's chain may hold for its reduced edges to be
- * drawn faint. */
 export const epicGraphLinesFaintTicketsMax = 16;
-/** The least a curve leaves its card and enters its port by. */
 export const epicGraphLinesBendLeast = 26;
 export const epicGraphLinesKnotRadius = 2.5;
 
@@ -57,7 +34,6 @@ export const epicGraphPlacedNone: EpicGraphPlaced = {
   ports: new Map(),
 };
 
-/** Whether two looks draw the same lines. */
 export function epicGraphLookSame(
   left: EpicGraphLook,
   right: EpicGraphLook,
@@ -73,7 +49,6 @@ function epicGraphLinesPoint(point: EpicGraphPoint): string {
   return `${epicGraphLinesFigure(point.x)},${epicGraphLinesFigure(point.y)}`;
 }
 
-/** The cubic from one point down to another. */
 export function epicGraphLinesCurve(
   from: EpicGraphPoint,
   to: EpicGraphPoint,
@@ -89,8 +64,6 @@ function epicGraphLinesKnot(at: EpicGraphPoint): string {
   return `M${epicGraphLinesPoint({ x: at.x - radius, y: at.y })}${arc} ${across},0${arc} -${across},0`;
 }
 
-/** The line from a dependency to what waits on it, where both were measured:
- * its start, and its `d`. */
 function epicGraphLinesEdge(
   placed: EpicGraphPlaced,
   from: number,
@@ -103,8 +76,6 @@ function epicGraphLinesEdge(
   return { start, d: epicGraphLinesCurve(start, end) };
 }
 
-/** The strong lines into and out of the ticket in focus, split by whether
- * the dependency is Done, and a knot at each start. */
 function epicGraphLinesStrongOf(
   layered: EpicGraphLayered,
   focus: number,
@@ -133,8 +104,6 @@ function epicGraphLinesStrongOf(
   };
 }
 
-/** The reduced edges along the focus's chain up and down, where that chain
- * holds few enough tickets. */
 function epicGraphLinesFaintOf(
   layered: EpicGraphLayered,
   focus: number,
@@ -179,8 +148,6 @@ export function epicGraphLinesOf(
   };
 }
 
-/** Whether a card's port for a dependency is lit: a strong line lands on it,
- * because the card or that dependency is the ticket in focus. */
 export function epicGraphPortLit(
   focus: number | undefined,
   holder: number,

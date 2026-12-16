@@ -36,7 +36,6 @@ const relation = (
 ): v1.ReflectionRelation =>
   v1.ReflectionRelation.create({ name, subjectTypes });
 
-/** A schema as `ReflectSchema` answers one, in the shape `schema.zed` has. */
 const reflected = v1.ReflectSchemaResponse.create({
   definitions: [
     v1.ReflectionDefinition.create({ name: "user" }),

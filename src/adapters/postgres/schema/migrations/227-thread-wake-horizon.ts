@@ -1,28 +1,3 @@
-/**
- * The wake pass reads the change log only as far as no row below can still
- * commit, and finds a change's draft or ticket by its whole key.
- *
- * `thread_wake_cursor` GAINS `horizon`, the highest sequence below which every
- * appending transaction has ended, and the fence it is raised from:
- * `fence_sequence`, the head when it was set, and `fence_holders`, the virtual
- * transactions then holding `project_change` open for writing. Every row
- * inserted is inserted under that lock, taken before its sequence is drawn and
- * held to its transaction's end, so a head read before the holders are listed
- * is passed only by rows whose transactions are in that list or have ended.
- *
- * `thread_wake_horizon` RAISES THE HORIZON AND ANSWERS IT, waiting on nobody:
- * to the head at once when nothing holds the lock, and to a fence's head once
- * every holder it listed has ended, a rolled-back one included. A fence is
- * replaced only once it has settled, so appends that keep overlapping delay
- * the horizon by one fence rather than holding it.
- *
- * `thread_wake_candidates` IS REPLACED WHOLE, reading `(in_after, in_through]`
- * and joining `draft` on its whole key. `append_project_change`'s reading door
- * is replaced whole to find its draft or ticket the same way. A resource that
- * is not the canonical decimal of a ticket number keys no row and raises
- * nothing, as the cast compare it replaces matched nothing.
- */
-
 import {
   boundaryOwnerRole,
   schedulerRole,
@@ -38,7 +13,6 @@ const candidatesSignature =
 const appendSignature =
   "public.append_project_change(in_tenant text, in_project text, in_kind text, in_resource text)";
 
-/** The ticket a change's resource names, or NULL where it names none a bigint holds. */
 function ticketKeyed(resource: string): string {
   return `(CASE WHEN ${resource} ~ '^[1-9][0-9]{0,18}$'
                  AND (length(${resource})<19

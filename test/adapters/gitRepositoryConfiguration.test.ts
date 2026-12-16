@@ -1,5 +1,3 @@
-/** The Git snapshot adapter against real repositories and immutable commits. */
-
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -113,18 +111,15 @@ function fixtureCredentials(
   return { credential: () => Promise.resolve(resolved) };
 }
 
-/** The credential every port is given unless a test says otherwise. */
 const fixtureCredential: CredentialResolved = {
   resolved: "Credential",
   credential: asRepositoryCredential("credential"),
 };
 
-/** The root every port of one fixture opens its scratch beneath. */
 function fixtureScratch(fixture: Fixture): string {
   return join(fixture.directory, "scratch");
 }
 
-/** What a port may be told of its failed remote reads with and how it retries them, none of which a port is given unless a test says so. */
 type FixtureReader = Pick<
   GitRepositoryConfigurationOptions,
   "remoteFailed" | "remoteRetry" | "monotonicNowMs"
@@ -148,7 +143,6 @@ function fixturePort(
   });
 }
 
-/** A port whose calls of one verb go through the git stand-in one way, every other call reaching git as it is. */
 function fixtureStoodIn(
   fixture: Fixture,
   verb: string,
@@ -255,7 +249,6 @@ test("non-JSON files beside declarations are ignored", async (t) => {
   );
 });
 
-/** A tree whose `.chug/` holds a format no import reads, beside whatever `configurations` it is given. */
 function fixtureOtherFormat(fixture: Fixture): void {
   const chug = repositoryDeclarationRoot;
   fixtureWrite(fixture, `${chug}project.yaml`, "version: 2\n");
@@ -576,7 +569,6 @@ test("what git wrote when it failed reaches nothing the read answers", async (t)
   }
 });
 
-/** A port whose calls of one verb take each fault named in turn, with every remote read that failed told to the list it answers beside it. */
 function fixtureTold(
   fixture: Fixture,
   verb: string,
@@ -604,10 +596,8 @@ function fixtureTold(
   return { port, told, calls };
 }
 
-/** The retries a retrying port is given unless a test says otherwise: a pause too short to wait on, and room for every retry a test makes. */
 const fixtureRetry = { pauseMs: 1, elapsedMsMax: 60_000 };
 
-/** One commit declaring one configuration, and the snapshot a read of it answers. */
 function fixtureDeclared(fixture: Fixture) {
   fixtureWrite(fixture, `${repositoryConfigurationRoot}work.json`, "one\n");
   return {
@@ -889,7 +879,6 @@ test("a retry bound that is not a count of milliseconds is refused at constructi
     );
 });
 
-/** What the action directory holds at one commit of the fixture's remote. */
 function fixtureActions(fixture: Fixture, commit: string) {
   return fixturePort(fixture).actionSnapshot({
     repository: fixtureBinding(fixture.remote),
@@ -1028,7 +1017,6 @@ test("an action directory holding as many documents as one read takes is read wh
   );
 });
 
-/** Where the reference tests write the files a catalog would name. */
 const promptRoot = `${repositoryDeclarationRoot}prompts/`;
 
 test("a referenced path is read exactly: a file's text, a symbolic link, and nothing a file as absent", async (t) => {
@@ -1093,17 +1081,14 @@ test("a referenced read of a commit the remote does not hold says so as a snapsh
   );
 });
 
-/** Has the fixture's remote honour a filter, as a forge does, so a fetch asking for less than everything is given less. */
 function fixtureFiltering(fixture: Fixture): void {
   fixtureGit(fixture.remote, "config", "uploadpack.allowFilter", "true");
 }
 
-/** The blob one path stands at in one commit of the seed. */
 function fixtureBlob(fixture: Fixture, commit: string, path: string): string {
   return fixtureGit(fixture.seed, "rev-parse", `${commit}:${path}`);
 }
 
-/** Every repository under the scratch root. */
 function fixtureRepositories(fixture: Fixture): string[] {
   const root = fixtureScratch(fixture);
   return readdirSync(root, { recursive: true, encoding: "utf8" })
@@ -1112,10 +1097,6 @@ function fixtureRepositories(fixture: Fixture): string[] {
     .filter((repository) => existsSync(join(repository, "objects")));
 }
 
-/**
- * Every object of one type held in any repository under the scratch root,
- * listed from each object store alone, which no listing fetches into.
- */
 function fixtureHeld(fixture: Fixture, type: "commit" | "blob"): string[] {
   return fixtureRepositories(fixture)
     .flatMap((repository) =>
@@ -1214,18 +1195,8 @@ test("from a remote honouring the filter, each file arrives as its directory or 
   );
 });
 
-/**
- * How long the remote holds each pack it serves where a case asks it to, which
- * is the window in which another read of the same repository must neither
- * fetch nor resolve the credential its turn fetches under.
- */
 const fixturePackHeldSecs = 1;
 
-/**
- * What the remote runs in place of building a pack directly: it writes the
- * secret the fetch that asked was given, read through the adapter's own
- * helper text, pauses as long as it is told, and then builds the pack.
- */
 function fixtureServeText(pauseSecs: number): string {
   return [
     "#!/bin/sh",
@@ -1237,7 +1208,6 @@ function fixtureServeText(pauseSecs: number): string {
   ].join("\n");
 }
 
-/** The environment of a port whose remote writes the secret of each fetch it serves a pack to, in order, and can take a while over each pack, so that a fetch holds what it locks while another read could reach it. */
 function fixtureServing(fixture: Fixture, pauseSecs = 0): GitEnvironment {
   const here = fixture.directory;
   writeFileSync(join(here, "helper"), gitCredentialHelperText, { mode: 0o700 });
@@ -1251,7 +1221,6 @@ function fixtureServing(fixture: Fixture, pauseSecs = 0): GitEnvironment {
   return { ...process.env, GIT_CONFIG_GLOBAL: join(here, "gitconfig") };
 }
 
-/** The secret each fetch the remote served a pack to was given, in the order served. */
 function fixtureServed(fixture: Fixture): readonly string[] {
   const served = join(fixture.directory, "served");
   if (!existsSync(served)) return [];
@@ -1360,10 +1329,8 @@ test("reads of one repository begun together each answer their own commit, wheth
   );
 });
 
-/** How long each housekeeping holds before it does anything, which is the window in which the read that set it off must not answer. */
 const fixtureHousekeepingHeldSecs = 1;
 
-/** The environment of a port whose scratch is housekept at every pack past its first, by gc on every git, each housekeeping writing that it began and then holding before it does anything. */
 function fixtureHousekeeping(fixture: Fixture): GitEnvironment {
   const hooks = join(fixture.directory, "hooks");
   mkdirSync(hooks);
@@ -1382,7 +1349,6 @@ function fixtureHousekeeping(fixture: Fixture): GitEnvironment {
   };
 }
 
-/** The packs each repository under the scratch root holds, counted from its object store alone. */
 function fixturePacks(fixture: Fixture): number[] {
   return fixtureRepositories(fixture).map((repository) =>
     Number(
@@ -1428,7 +1394,6 @@ test("a read answers once the housekeeping its fetches set off has ended, and le
   );
 });
 
-/** A read as the shape of its answer alone, which is what reads begun together are told apart by. */
 function fixtureAnswer(read: {
   readonly read: string;
   readonly absent?: string;

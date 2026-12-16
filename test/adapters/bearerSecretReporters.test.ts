@@ -1,13 +1,3 @@
-/**
- * The `BearerSecret` scheme against real files: what a request must present to
- * be its reporter's, and every way a file can hold no secret.
- *
- * THE NEGATIVE SPACE IS THE POINT. A file that holds nothing must verify
- * nobody rather than whoever presents nothing, a file bigger than a secret may
- * be must be refused rather than truncated into a different one, and a secret
- * must be read afresh for every request rather than remembered from the first.
- */
-
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,7 +30,6 @@ function directory(t: TestContext): string {
   return made;
 }
 
-/** A file holding what a case writes, in a directory of the case's own. */
 function fileHolding(t: TestContext, held: string | Uint8Array): string {
   const path = join(directory(t), "token");
   writeFileSync(path, held);
@@ -49,7 +38,6 @@ function fileHolding(t: TestContext, held: string | Uint8Array): string {
 
 const document = JSON.stringify({ version: 1, commit, outcome: "Succeeded" });
 
-/** One report of the action, carrying the authorization and the body a case chooses. */
 function request(
   authorization: string | readonly string[] | undefined,
   body: string | Uint8Array = document,
@@ -224,7 +212,6 @@ test("the blanks around a file's secret are not part of it", async (t) => {
   );
 });
 
-/** Secrets beginning or ending in a byte a decoder trims and this scheme does not, each beside what it is without that byte. */
 function edgedSecrets(): readonly (readonly [
   written: Buffer,
   without: Buffer,
@@ -243,7 +230,6 @@ function edgedSecrets(): readonly (readonly [
   ];
 }
 
-/** A file holding one such secret and a line end after it. */
 function fileEnding(t: TestContext, written: Buffer): string {
   return fileHolding(t, Buffer.concat([written, Buffer.from("\n")]));
 }

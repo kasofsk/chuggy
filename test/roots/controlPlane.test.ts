@@ -492,7 +492,6 @@ test("a contained fault reaches an operator on stderr and leaves the loop live",
   );
 });
 
-/** The service the finalizer root composes, asked only where its holds go, so no database is reached. */
 test("the composed finalizer writes a held request to stderr, and not on every pass", async () => {
   const program = `
     const roots = await import('./src/roots/controlPlane.ts');
@@ -522,7 +521,6 @@ test("the composed finalizer writes a held request to stderr, and not on every p
   );
 });
 
-/** The same composition, asked what a forge answered and where a hold was recorded. */
 test("the composed finalizer writes one JSON line to stderr per forge act and per hold", async () => {
   const program = `
     const roots = await import('./src/roots/controlPlane.ts');

@@ -1,14 +1,3 @@
-/**
- * PostgreSQL side of a person's own agent accounts: the read of each agent of
- * one account and of each credential it holds, in one snapshot, and the doors
- * its settings, its press, a credential's retirement and a credential's
- * turning off and on are written through, all seven granted to the API and
- * each handed the one principal it serves.
- *
- * A pause held only by credentials turned off is marked `off` in each read's
- * SQL by its reasons, and answers no end, since it never ends by itself.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -68,7 +57,6 @@ interface AgentAccountCredentialRow {
   readonly admitted_by_press: boolean | null;
 }
 
-/** The columns a reading of each window and a pause are read from, as both rows hold them. */
 type AgentAccountHeld = Omit<AgentAccountCredentialRow, "agent" | "credential">;
 
 function agentAccountKnown<Value extends string>(
@@ -86,7 +74,6 @@ function agentAccountRequired<Value>(value: Value | null, what: string): Value {
   return value;
 }
 
-/** One window's reading, or none where the window holds no row. */
 function agentAccountReading(
   window: AgentAccountReading["window"],
   utilization: number | null,
@@ -170,7 +157,6 @@ function agentAccountCredential(
   };
 }
 
-/** Each agent's credentials, in the read's own order, held to the bound the wire names. */
 function agentAccountCredentialsOf(
   rows: readonly AgentAccountCredentialRow[],
   agent: AccountAgent,
@@ -183,11 +169,6 @@ function agentAccountCredentialsOf(
   return credentials;
 }
 
-/**
- * The agent's pause with the names the read gave of the credentials holding
- * it, held to name some, each a credential the agent's own are listed with,
- * in their order.
- */
 function agentAccountHeldPause(
   row: AgentAccountRow,
   credentials: readonly AgentAccountCredential[],
@@ -241,7 +222,6 @@ function agentAccountView(
   };
 }
 
-/** Both reads in one snapshot, so a credential's pause and its agent's are taken at one instant. */
 async function agentAccountSnapshot(
   pool: pg.Pool,
   principal: string,
@@ -301,7 +281,6 @@ const agentAccountTurnsOff: readonly AgentAccountTurnedOff[] = [
 
 const agentAccountTurnsOn: readonly AgentAccountTurnedOn[] = ["On", "NotOff"];
 
-/** The API's read of one person's agent accounts and the doors their settings, press, retirements and credentials turned off and on are written through. */
 export function postgresAgentAccounts(pool: pg.Pool): AgentAccountService {
   return {
     accounts: async (principal) => {

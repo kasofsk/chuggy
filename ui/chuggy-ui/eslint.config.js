@@ -1,23 +1,3 @@
-// The console's own lint, because the root's is scoped to a tree this
-// directory is not in: `eslint.config.js` at the root gives browser globals to
-// `ui/**/*.js` and takes its type-aware program from the root `tsconfig.json`,
-// and this console is TypeScript outside that program. So the root declines
-// this directory and what runs over it is here, reached by `npm run lint`,
-// which is what `.chug/tasks/check-console.sh` calls.
-//
-// THE HOUSE RULES THAT ARE ESLINT'S ARE SHARED, NOT INHERITED. Rules 3, 4
-// and 5 are the list in `lint/houseRules.js`, which the root's config imports
-// too, so a second program is held to the same rule rather than a second
-// version of it: a console exempt from exhaustive switching or the
-// function-length cap would be exempt for no reason anyone could state.
-//
-// `no-undef` IS OFF AND `tsconfig.json`'s `lib` IS WHAT REPLACES IT. The root
-// keeps a hand-written roster of browser globals because its console is
-// JavaScript that no program typechecks with a DOM library. This one is
-// typechecked against `["es2023", "dom", "dom.iterable"]` and nothing else, so
-// a capability outside that list is a compile error with a better message, and
-// `no-undef` over TypeScript reports every ambient type as undefined.
-
 import eslint from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
@@ -25,8 +5,6 @@ import tseslint from "typescript-eslint";
 import { copyPlugin } from "./lint/copyText.js";
 import { houseRules } from "./lint/houseRules.js";
 
-// A later block setting `no-restricted-syntax` replaces this list for the
-// files it matches, so it spreads this list into its own.
 const consoleQueriesKept = [
   {
     selector: "MemberExpression[property.name='removeQueries']",
@@ -70,8 +48,6 @@ export default tseslint.config(
       "no-restricted-syntax": ["error", ...consoleQueriesKept],
     },
   },
-  // What a reader is shown is the copy catalog's, and no file opts out:
-  // `.chug/tasks/check-comments.sh` refuses any disable of this rule.
   {
     files: ["app/**/*.tsx"],
     plugins: { copy: copyPlugin },
@@ -119,9 +95,6 @@ export default tseslint.config(
       ],
     },
   },
-  // What a new holder would keep is a slice's. These four subscribe to what
-  // the store cannot hold: the session, the viewport, the query cache and a
-  // write's own progress.
   {
     files: ["app/**/*.ts", "app/**/*.tsx"],
     ignores: [
@@ -159,8 +132,6 @@ export default tseslint.config(
     files: ["tools/rendered/driver.ts"],
     rules: { "no-empty-pattern": "off" },
   },
-  // This file, which no program of the console's typechecks and which runs on
-  // Node rather than in a browser.
   {
     files: ["**/*.js"],
     extends: [tseslint.configs.disableTypeChecked],

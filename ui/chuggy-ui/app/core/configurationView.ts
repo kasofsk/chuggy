@@ -1,15 +1,3 @@
-/**
- * A configuration's canonical JSON, read into what the Configuration panel
- * draws: the settings a run is given, the brief and instructions each role is
- * briefed with, and the evaluation stages that judge it.
- *
- * The canonical document is authored bytes whose real schema belongs to
- * `src/interpreter/`, which this console may not import. So every field here
- * is read on its own — `.catch(undefined)` at each leaf — and a field this
- * reader does not recognise, or a document that is not even JSON, degrades to
- * an absent field rather than a failed panel.
- */
-
 import { z } from "zod";
 
 import type { Copy, CopyOrData } from "./copy.ts";
@@ -88,8 +76,6 @@ const configurationDocumentSchema = z.looseObject({
 
 type ConfigurationDocument = z.infer<typeof configurationDocumentSchema>;
 
-/** The bytes as the loose document they hold, or an empty one where they are
- * not even JSON, an object, or where nothing here recognises them. */
 function configurationDocumentOf(canonical: string): ConfigurationDocument {
   let parsed: unknown;
   try {
@@ -100,8 +86,6 @@ function configurationDocumentOf(canonical: string): ConfigurationDocument {
   return configurationDocumentSchema.safeParse(parsed).data ?? {};
 }
 
-/** The model a run is given, read from its own flag rather than assumed, and
- * none where the mode names none and the run takes its agent's default. */
 export interface ConfigurationModel {
   readonly label: string | undefined;
   readonly argument: string | undefined;
@@ -111,8 +95,6 @@ function capitalized(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-/** A Codex mode names its model as a field the worker passes itself; a Claude
- * mode names it, if at all, as a flag among its arguments. */
 function configurationModelOf(
   mode: z.infer<typeof workerModeSchema> | undefined,
 ): ConfigurationModel {
@@ -128,17 +110,10 @@ function configurationModelOf(
   };
 }
 
-/** The model any document's mode names, labelled as the panel labels it. */
 export function configurationModelLabelOf(mode: unknown): ConfigurationModel {
   return configurationModelOf(workerModeSchema.parse(mode));
 }
 
-/**
- * A worker's mode exactly as the document writes it. Unlike every reader
- * above, nothing in it is dropped for being unrecognised: a mode is sent back
- * whole as an override, and one read leaf by leaf would lose what it did not
- * know.
- */
 export type ConfigurationMode = Readonly<Record<string, unknown>>;
 
 function configurationIsRecord(
@@ -147,7 +122,6 @@ function configurationIsRecord(
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The document's `worker.mode`, absent for a worker that predates modes. */
 export function configurationModeOf(
   document: unknown,
 ): ConfigurationMode | undefined {
@@ -165,8 +139,6 @@ function configurationModeArguments(
   return Array.isArray(held) ? held : [];
 }
 
-/** The model a mode names, as written: its own field where it carries one,
- * its `--model=` argument otherwise, and none where it names neither. */
 export function configurationModeModel(
   mode: ConfigurationMode,
 ): string | undefined {
@@ -179,12 +151,6 @@ export function configurationModeModel(
   return argument?.slice(modelArgumentPrefix.length);
 }
 
-/**
- * The mode with its model alone changed: the field replaced where the mode
- * carries one, the argument replaced where it names one, and an argument
- * added where it names none. No model removes the argument and leaves a field
- * as it was.
- */
 export function configurationModeWithModel(
   mode: ConfigurationMode,
   model: string | undefined,
@@ -204,8 +170,6 @@ export function configurationModeWithModel(
   return { ...mode, arguments: changed };
 }
 
-/** `Claude` briefs an agent this console calls by its product name; every
- * other agent identity is drawn as the document names it. */
 function configurationAgentLabel(
   agent: string | undefined,
 ): CopyOrData | undefined {
@@ -222,7 +186,6 @@ function configurationAgentDetail(
     : type;
 }
 
-/** What a workload may do to its working directory, the filesystem it is given. */
 function configurationFilesystemLabel(
   filesystem: string | undefined,
 ): Copy | undefined {
@@ -261,8 +224,6 @@ function configurationAccessLine(
   );
 }
 
-/** The tools a run may reach: the flag a `SingleAgent` Claude run is launched
- * with where one is named, and the authority's own list otherwise. */
 function configurationToolsOf(
   args: readonly string[] | undefined,
   authorityTools: readonly string[] | undefined,
@@ -277,7 +238,6 @@ function configurationToolsOf(
   return named.length === 0 ? authorityTools : named;
 }
 
-/** The worker image, shortened for a cell and kept whole for the hover. */
 export interface ConfigurationWorker {
   readonly short: string;
   readonly full: string;
@@ -291,7 +251,6 @@ function configurationWorkerOf(
     : { short: imageShortened(image), full: image };
 }
 
-/** What one run under this configuration is given, before it is briefed with anything. */
 export interface ConfigurationSettings {
   readonly model: ConfigurationModel;
   readonly agent: CopyOrData | undefined;
@@ -322,7 +281,6 @@ function configurationSettingsOf(
   };
 }
 
-/** The claim shared by every role briefed under this configuration. */
 export interface ConfigurationBrief {
   readonly motivation: readonly string[];
   readonly acceptanceCriteria: readonly string[];
@@ -339,15 +297,12 @@ function configurationBriefOf(
   };
 }
 
-/** What one role — work or review — is told beyond the shared brief. */
 export interface ConfigurationRole {
   readonly instructions: readonly string[] | undefined;
   readonly commands: readonly string[] | undefined;
   readonly practices: readonly string[] | undefined;
 }
 
-/** Work is briefed with no practices where it runs commands, and otherwise
- * with the configuration's, its block keeping none of its own. */
 function configurationWorkOf(
   document: ConfigurationDocument,
 ): ConfigurationRole {
@@ -364,9 +319,6 @@ function configurationWorkOf(
   };
 }
 
-/** The review block is briefed only where no evaluation stages are declared,
- * each stage otherwise briefing from its own; it runs no commands and keeps no
- * practices of its own, so its run is given the configuration's. */
 function configurationReviewOf(
   document: ConfigurationDocument,
 ): ConfigurationRole | undefined {
@@ -380,7 +332,6 @@ function configurationReviewOf(
   };
 }
 
-/** One evaluation stage: what it checks itself, or what it briefs a reviewer with. */
 export interface ConfigurationEvaluation {
   readonly purpose: string | undefined;
   readonly checks: readonly string[] | undefined;
@@ -399,12 +350,10 @@ function configurationEvaluationsOf(
   }));
 }
 
-/** Everything the Configuration panel draws, over one canonical document. */
 export interface ConfigurationView {
   readonly settings: ConfigurationSettings;
   readonly brief: ConfigurationBrief;
   readonly work: ConfigurationRole;
-  /** Absent where the evaluation stages brief the review instead. */
   readonly review: ConfigurationRole | undefined;
   readonly evaluations: readonly ConfigurationEvaluation[];
 }
@@ -420,9 +369,6 @@ export function configurationViewOf(canonical: string): ConfigurationView {
   };
 }
 
-/** A practice identity as the words it names: `RegressionCoverage` reads as
- * "Regression coverage". An identity this cannot split into words is drawn as
- * itself rather than as nothing. */
 export function practiceLabel(id: string): string {
   const words = id.match(/[A-Z][a-z0-9]*/gu) ?? [id];
   return words

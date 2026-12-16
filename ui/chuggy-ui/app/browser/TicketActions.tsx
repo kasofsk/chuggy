@@ -1,30 +1,3 @@
-/**
- * The mutations this ticket's phase enables, submitted and followed to
- * settlement.
- *
- * Which buttons exist is `ticketOffers`', and a read that has not answered
- * draws its own state where they would be. What happens after the click is
- * `followOperation`'s, and every step it passes through is drawn as it arrives
- * — including the ones it reaches by throwing — so a submission the API is
- * deferring reads as that rather than as a screen doing nothing, and one that
- * fell over reads as that rather than as a panel busy for ever. The confirmed
- * ticket is written into the cache the page reads, which is what makes it read
- * its own write.
- *
- * AN ANSWERED QUESTION IS RE-READ RATHER THAN ASSUMED GONE. Answering an
- * approval settles without journalling anything, so no `Ticket` frame follows
- * it; the open actions are read again once the follow ends, and the live
- * `NativeAction` frame empties them wherever the stream is carrying changes.
- *
- * AN ATTEMPT OUTLIVES THE PANEL THAT MADE IT. The follow is a console write,
- * so a page that unmounts with it in flight leaves it running and a page that
- * mounts again draws it. Its identity is held before the submission is made
- * and outlives the follow too, because a follow can end without the API ever
- * saying what it did: the record is what a mount picks up and a press reaches
- * by the same path, `ticketAttemptPressed`, and the pick-up polls, because
- * only the API can say whether the identity it names ever arrived.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
@@ -132,14 +105,10 @@ function StepNote(props: {
   );
 }
 
-/** What the cancellation answered: the attempt is over, or it is not and this
- * is what said so. */
 type Cancellation =
   | { readonly accepted: true }
   | { readonly accepted: false; readonly said: string };
 
-/** It answers rather than rejects, so that the one caller has one thing to
- * read whichever way the request ended. */
 async function cancelOperation(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -162,23 +131,12 @@ async function cancelOperation(
   }
 }
 
-/**
- * Why a request threw, so that a throw is drawn where a returned failure is:
- * `apiSend` answers most transport failures as an `Unreachable` outcome, but
- * the wait it takes between a server's retries is outside that, so both a
- * follow and a cancellation can reject — and a rejection nobody reads is a
- * panel left busy with nothing said. What comes back is half a line: the reason
- * is a thrown message and is somebody else's words, so every caller puts the
- * console's own subject in front of it.
- */
 function faultReason(thrown: unknown): CopyOrData {
   return thrown instanceof Error
     ? thrown.message
     : { id: "ticket-actions-request-failed" };
 }
 
-/** What the follow learned, written into the caches this page reads from and
- * answered before the write is over. */
 async function followWrittenBack(
   client: QueryClient,
   partition: PartitionIdentity,
@@ -207,8 +165,6 @@ async function followWrittenBack(
   );
 }
 
-/** One press, or one pick-up: the identity it follows, the step it starts
- * from, where it reports its steps, and what stops it. */
 interface TicketActionPressed {
   readonly held: TicketAttempt;
   readonly startedFrom: OperationStep;
@@ -240,7 +196,6 @@ function ticketActionWriteKey(
   );
 }
 
-/** The follow under way for the ticket, wherever it was pressed. */
 function ticketActionRunning(
   client: QueryClient,
   partition: PartitionIdentity,
@@ -256,11 +211,6 @@ function ticketActionRunning(
     .at(-1)?.state.variables as TicketActionPressed | undefined;
 }
 
-/**
- * One follow, run to whichever end it reaches and drawn step by step. A throw
- * ends it as abandoned, and a follow the reader cancelled ends there and
- * reports nothing more, because the cancellation has said its last word.
- */
 async function ticketActionFollowed(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -295,13 +245,6 @@ async function ticketActionFollowed(
   }
 }
 
-/**
- * A ticket's action, submitted and followed to settlement. A record goes when
- * the API has said what became of the submission and stays when it has not,
- * which `operationAnswered` is, so a panel that comes back asks again under the
- * same identity; an ending other than success is the write's refusal, in the
- * words its step is drawn in.
- */
 function ticketActionWrite(
   partition: PartitionIdentity,
   ticket: number,
@@ -336,14 +279,6 @@ function ticketActionWrite(
   };
 }
 
-/**
- * An accepted cancellation ends the attempt, so it is drawn as the attempt's
- * own last step rather than as a line beside a follow still saying it is
- * waiting — unless the follow reached an end of its own while the cancellation
- * was in flight, which is the truer answer and stands. A refused cancellation
- * ends nothing: the operation is still the actor's, and the follow goes on
- * watching it.
- */
 function attemptCancelled(
   dispatch: ConsoleDispatch,
   partition: PartitionIdentity,
@@ -365,16 +300,6 @@ function attemptCancelled(
   dispatch(ticketAttemptDroppedAt({ partition, ticket }));
 }
 
-/**
- * WHAT A CANCELLATION ANSWERS ABOUT IS ONE OPERATION, AND WHAT IT IS APPLIED
- * TO IS THE FOLLOW UNDER WAY WHEN THE ANSWER ARRIVES — so it is applied only
- * where those are the same operation, because a cancelled attempt that settles
- * on its own before the answer comes, and a second attempt started after it,
- * are the case that reads as one panel and is two: the answer names the first,
- * and applying it to the second would abort a live follow, name the wrong
- * operation on screen, and drop the record that is the only thing holding the
- * second one's identity. A refusal nobody is following any more says nothing.
- */
 function ticketCancelWrite(
   partition: PartitionIdentity,
   ticket: number,
@@ -421,16 +346,10 @@ function ticketCancelWrite(
   };
 }
 
-/** Whether a press of the action asks before it submits: Dispatch to be
- * sure, and Reject for the feedback it is sent with. */
 function ticketActionAsks(action: TicketAction): boolean {
   return action.action === "Dispatch" || action.action === "Reject";
 }
 
-/** What a header's actions share: the ticket, what answering each would do,
- * and the one of them whose question is open. A resume's effect names the
- * exits it leaves, which are every action offered and not only the ones
- * drawn beside it. */
 interface TicketHeaderPressing {
   readonly ticket: number;
   readonly exits: readonly TicketActionName[];
@@ -441,7 +360,6 @@ interface TicketHeaderPressing {
   readonly onChoose: (action: TicketAction) => void;
 }
 
-/** The press of `action`: its question, where it asks one, or its submission. */
 function ticketHeaderPress(
   pressing: TicketHeaderPressing,
   action: TicketAction,
@@ -455,8 +373,6 @@ function ticketHeaderPress(
       };
 }
 
-/** The question a press of `action` opens before it submits, where it opens
- * one, wherever the press was drawn. */
 function TicketActionAsk(props: {
   readonly pressing: TicketHeaderPressing;
   readonly action: TicketAction;
@@ -498,8 +414,6 @@ function TicketActionAsk(props: {
   );
 }
 
-/** The one action the header leads with, and what the machine charges for
- * it, said before it is pressed. */
 function TicketHeaderPrimary(props: {
   readonly pressing: TicketHeaderPressing;
   readonly action: TicketAction;
@@ -527,7 +441,6 @@ function TicketHeaderPrimary(props: {
   );
 }
 
-/** An action the header offers beside its primary one, as its menu's entry. */
 function ticketHeaderMenuAction(
   pressing: TicketHeaderPressing,
   action: TicketAction,
@@ -546,12 +459,6 @@ function ticketHeaderMenuAction(
   };
 }
 
-/**
- * An attempt this page left standing, drawn from the first render rather than
- * after one: the pick-up below re-reads the operation, and a screen that drew
- * the button that started it in the meantime would offer the same submission a
- * second time.
- */
 function attemptHeld(held: TicketAttempt | undefined): Attempt | undefined {
   return held === undefined
     ? undefined
@@ -565,8 +472,6 @@ interface Submitting {
   readonly cancel: (operation: string) => void;
 }
 
-/** The attempt drawn: the step the write under way or last made has reached,
- * else the record a follow left standing. */
 function useTicketActionAttempt(
   pressed: TicketActionPressed | undefined,
   standing: TicketAttempt | undefined,
@@ -579,14 +484,6 @@ function useTicketActionAttempt(
   };
 }
 
-/**
- * One submission at a time, followed to settlement and merged into the ticket
- * this page reads. The confirmed row goes through `ticketArrival` because it
- * is a narrower projection than the ticket's own read and a live frame may
- * already have written a later one, and the open actions are read again rather
- * than written because what the follow learned is that the question was
- * answered and not what is open now.
- */
 function useTicketActionWrite(
   partition: PartitionIdentity,
   ticket: number,
@@ -648,9 +545,6 @@ function useTicketActionWrite(
   return { submitting, busy: writing.isPending || following };
 }
 
-/** One ticket's submission and whether it is still going, shared by every
- * place a button for the ticket is drawn so that there is one follow and not
- * one per place. */
 export interface TicketActing {
   readonly submitting: Submitting;
   readonly busy: boolean;
@@ -667,19 +561,9 @@ function TicketActingHeld(props: {
   );
 }
 
-/**
- * The submission, keyed by the ticket it is about, which is what makes the
- * pick-up above per ticket rather than per mount and is why its effect names no
- * dependency. THE KEY IS HERE AND NOT AT THE CALL SITE, which is where the
- * idiom would put it, because a caller who left it off would get a page
- * drawing the last ticket's attempt over this one rather than an error, and a
- * component that cannot be mounted wrongly is worth more here than the idiom.
- */
 export function TicketActingScope(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
-  /** Whether the children draw `FollowNotes` where they stand now, which is
-   * where either write's refusal is said. */
   readonly drawn: boolean;
   readonly children: (acting: TicketActing) => ReactNode;
 }): ReactNode {
@@ -696,8 +580,6 @@ export function TicketActingScope(props: {
   );
 }
 
-/** Where the submission has got to, the Cancel that stops it, and what a
- * refused Cancel said. */
 export function FollowNotes(props: {
   readonly submitting: Submitting;
 }): ReactNode {
@@ -731,25 +613,18 @@ export function FollowNotes(props: {
 export interface TicketHeaderActionsProps {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
-  /** The ticket's phase as read, absent while the read is. */
   readonly phase: TicketPhase | undefined;
   readonly acting: TicketActing;
   readonly offers: TicketOffers;
   readonly openState: PanelState<TicketNativeActionsResponse>;
   readonly dispatchState: PanelState<DispatchViewResponse>;
   readonly resume: ResumeOffer;
-  /** Offered actions the page holds back for now. */
   readonly withheld: readonly TicketActionName[];
-  /** Whether the reader may start a new ticket from this one. */
   readonly duplicates: boolean;
-  /** Whether a Dispatch gave way because the project's work has no runner. */
   readonly noRunner: boolean;
-  /** The one of Take and Return the reader is offered, for themselves. */
   readonly take: TicketTakeOffer;
 }
 
-/** Where Dispatch would be drawn in a project whose work has no runner to go
- * to: the words the creation form says it in, and the way to add one. */
 function NoRunnerLine(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -794,8 +669,6 @@ function headerActionsOf(props: TicketHeaderActionsProps) {
       );
 }
 
-/** The edit screen, as the header's menu offers it: a link and not a
- * submission, because what an update sends is written on that screen. */
 function ticketHeaderEditItem(
   partition: PartitionIdentity,
   ticket: number,
@@ -814,8 +687,6 @@ function ticketHeaderEditItem(
   };
 }
 
-/** The one primary action that fits the ticket's state, and the menu holding
- * the rest: the other main actions, Edit, Take or Return, and the menu's own. */
 export function TicketHeaderActions(
   props: TicketHeaderActionsProps,
 ): ReactNode {
@@ -877,8 +748,6 @@ export function TicketHeaderActions(
   );
 }
 
-/** What stands in the way of the actions, and the follow of whichever was
- * pressed, wherever it was pressed. */
 export function TicketHeaderNotes(props: TicketHeaderActionsProps): ReactNode {
   const text = useCopyText();
   return (
@@ -898,17 +767,12 @@ export function TicketHeaderNotes(props: TicketHeaderActionsProps): ReactNode {
   );
 }
 
-/** The press a ready row's state chip answers, where the row may be dispatched,
- * which asks before anything is sent. */
 export interface TicketRowDispatch {
   readonly busy: boolean;
-  /** This tab does not reach the network, so a press would not be sent. */
   readonly offline: boolean;
   readonly press: () => void;
 }
 
-/** The notes beside a row's Dispatch: that it waits while this tab is
- * offline, and what its follow draws. */
 function TicketRowDispatchNotes(props: {
   readonly online: boolean;
   readonly submitting: Submitting;
@@ -929,7 +793,6 @@ function TicketRowDispatchNotes(props: {
   );
 }
 
-/** The Dispatch a ready row's reader and runner leave it offering, if any. */
 function useRowDispatchOffered(row: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
@@ -957,20 +820,10 @@ function useRowDispatchOffered(row: {
     : undefined;
 }
 
-/**
- * The Dispatch a ready row of the ticket list offers, expecting the version the
- * row was drawn at, as the press its state chip answers and the notes beside
- * it: that it waits while this tab is offline, and what its follow draws. The
- * reader's abilities and the project's runner take it away as they take it on
- * the ticket page, a press asks the question the ticket page asks, and only its
- * confirm sends the same submission the ticket page would follow.
- */
 export function TicketRowDispatchScope(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
   readonly sequence: number;
-  /** The member the ticket's next execution is placed for, as its read names
-   * it, absent where it names none. */
   readonly owner: string | undefined;
   readonly children: (
     dispatch: TicketRowDispatch | undefined,

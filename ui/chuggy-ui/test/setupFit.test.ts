@@ -1,11 +1,3 @@
-/**
- * What a machine is short of for a job naming no memory or platform, as the
- * bare command offers it, saying only what is done or to be done and the size
- * Colima's VM is given, and `runner` mends it on the person's yes: a fake
- * Apple-silicon Mac whose docker runs in a small vz Colima VM, and a small
- * Linux box.
- */
-
 import { expect, test } from "vitest";
 import { copyTextEn } from "../app/copy/catalog.ts";
 import { setupAnswersAsked } from "../app/core/setupArguments.ts";
@@ -30,7 +22,6 @@ const runner = ["runner", "--workspace", "acme", "--project", "widgets"];
 const takes =
   "Your runner will take work for acme/widgets. Say if you'd rather it didn't.";
 
-/** A small vz VM on Apple silicon, running, with no Rosetta asked or on. */
 function vmSmall(): BoxColimaVm {
   return {
     running: true,
@@ -42,7 +33,6 @@ function vmSmall(): BoxColimaVm {
   };
 }
 
-/** A Mac signed in to a site that lacks only the project's runner, chuggy-darwin installed, and its Colima as `mac` says. */
 async function macOf(
   mac: Partial<Omit<BoxMac, "vm">> & { readonly vm: BoxColimaVm | undefined },
 ): Promise<SetupMachine> {
@@ -77,7 +67,6 @@ async function said(
   };
 }
 
-/** What the bare command tells the person of the runner step. */
 async function offered(machine: SetupMachine): Promise<string> {
   const { lines } = await said(machine, []);
   return (

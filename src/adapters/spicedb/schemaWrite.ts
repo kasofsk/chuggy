@@ -1,22 +1,3 @@
-/**
- * Writing `./schema.zed` into SpiceDB, and what an operator reads of it.
- *
- * IT ASKS `DiffSchema` FIRST, fully consistent, and writes nothing where
- * nothing differs, so an unchanged release makes no schema revision.
- *
- * IT WRITES WITHOUT BEING FORCED ONLY WHAT ADDS OR REWORDS: a definition,
- * relation, permission or caveat the running schema lacks, or a comment. The
- * release before's pods still run while this does, and their readiness fails
- * on an asked member removed or changed, so any other difference, an unread
- * one included, refuses the whole write. Forcing admits every difference.
- *
- * A REFUSAL SPICEDB ANSWERS IS REPORTED BY ITS CALL, ITS STATUS CODE AND THE
- * SCHEMA NAMES ITS `ErrorInfo` CARRIES, never its message or the relationship
- * it quotes, which are data. A failed `WriteSchema` is never a could-not-run:
- * the read-only endpoint refuses as a dead one does, and a write that timed
- * out may have been committed.
- */
-
 import { readFile } from "node:fs/promises";
 
 import { v1 } from "@authzed/authzed-node";
@@ -30,7 +11,6 @@ import {
   type SpicedbDifference,
 } from "./projectAccess.ts";
 
-/** One call SpiceDB failed, by what this tree may print of it. */
 export interface SpicedbSchemaFailure {
   readonly call: "DiffSchema" | "WriteSchema";
   readonly code: number | undefined;
@@ -38,7 +18,6 @@ export interface SpicedbSchemaFailure {
   readonly relation: string | undefined;
 }
 
-/** How one run ended, and every difference it read. */
 export type SpicedbSchemaWrite =
   | { readonly written: "CouldNotRun"; readonly why: string }
   | { readonly written: "CouldNotAsk"; readonly failure: SpicedbSchemaFailure }
@@ -61,7 +40,6 @@ export type SpicedbSchemaWrite =
       readonly attempted: readonly SpicedbDifference[];
     };
 
-/** What a run exits with, and the lines it prints, the outcome last. */
 export interface SpicedbSchemaExit {
   readonly code: 0 | 1 | 2;
   readonly lines: readonly string[];
@@ -101,11 +79,9 @@ const spicedbSchemaErrorInfo = new MessageType<{
 
 const spicedbSchemaErrorInfoType = "type.googleapis.com/google.rpc.ErrorInfo";
 
-/** What SpiceDB names a definition or relation; a value of any other shape is not printed. */
 const spicedbSchemaNamePattern =
   /^([a-z][a-z0-9_]{1,62}[a-z0-9]\/)*[a-z][a-z0-9_]{1,62}[a-z0-9]$/u;
 
-/** The `ErrorInfo` metadata a failure carries, or none where it carries none this can read. */
 function spicedbSchemaFailureInfo(
   failure: object,
 ): Readonly<Record<string, string>> {
@@ -129,7 +105,6 @@ function spicedbSchemaFailureInfo(
   }
 }
 
-/** One schema name of a failure's `ErrorInfo`, where it has the shape of one. */
 function spicedbSchemaFailureName(
   info: Readonly<Record<string, string>>,
   key: string,
@@ -163,7 +138,6 @@ function spicedbSchemaFailure(
   };
 }
 
-/** Whether a difference is written without the run being forced. */
 export function spicedbSchemaAdmits(difference: SpicedbDifference): boolean {
   switch (difference.direction) {
     case "Added":
@@ -176,7 +150,6 @@ export function spicedbSchemaAdmits(difference: SpicedbDifference): boolean {
   }
 }
 
-/** Writes `./schema.zed` where it differs and every difference is admitted, then asks readiness of what it wrote. */
 export async function spicedbSchemaWritten(
   client: SpicedbClient,
   settings: { readonly force: boolean },
@@ -221,7 +194,6 @@ export async function spicedbSchemaWritten(
     : { written: "Unready", attempted };
 }
 
-/** One difference as a line: its kind, then its definition and member where it names them. */
 function spicedbSchemaExitDifference(
   verb: string,
   difference: SpicedbDifference,
@@ -248,7 +220,6 @@ function spicedbSchemaExitFailure(failure: SpicedbSchemaFailure): string {
   return `${failure.call} failed with ${code}${resourceType}${relation}`;
 }
 
-/** What a run exits with and prints. */
 export function spicedbSchemaExit(
   result: SpicedbSchemaWrite,
 ): SpicedbSchemaExit {

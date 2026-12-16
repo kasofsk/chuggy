@@ -1,40 +1,17 @@
-/**
- * Metric families written in the Prometheus text exposition format, version
- * 0.0.4, or in OpenMetrics text, version 1.0.0, whichever the scraper's
- * `Accept` ranks highest of the two.
- *
- * THE TEXT FORMAT is a `# HELP` and a `# TYPE` line per family, then its
- * samples, a histogram's as its cumulative `_bucket` series ending at `+Inf`,
- * its `_sum` and its `_count`. It carries no time a series began.
- *
- * OPENMETRICS names a counter's family without its `_total`, which its samples
- * carry, writes `le` canonically, follows a sample naming when its series began
- * with that series' `_created`, and ends the page `# EOF`.
- *
- * A NAME THE FORMAT CANNOT CARRY IS REFUSED, NEVER REWRITTEN. A family or a
- * label is named in the code that builds it, so a bad one is that code's fault,
- * and a page written with it would be refused whole by the scraper. So is, in
- * OpenMetrics, a counter not named `_total`, a gauge naming when it began, and
- * two families writing a sample of the same name.
- */
-
 import type {
   MetricsFamily,
   MetricsHistogramSample,
   MetricsLabels,
 } from "../../interpreter/metricsFamily.ts";
 
-/** The media type a page in the text format is served as. */
 export const metricsExpositionContentType =
   "text/plain; version=0.0.4; charset=utf-8";
 
-/** The media type a page in OpenMetrics is served as. */
 export const metricsExpositionOpenMetricsContentType =
   "application/openmetrics-text; version=1.0.0; charset=utf-8";
 
 export type MetricsExpositionFormat = "Text" | "OpenMetrics";
 
-/** The most `Accept` ranges read; any past them are ignored. */
 const metricsExpositionAcceptRangesMax = 64;
 
 const metricsExpositionWeightPattern =
@@ -52,7 +29,6 @@ function metricsExpositionName(name: string): string {
   return name;
 }
 
-/** A label name, refusing what the format reserves: a leading `__`, and `le` beside a histogram's own. */
 function metricsExpositionLabelName(name: string, histogram: boolean): string {
   if (
     !labelNamePattern.test(name) ||
@@ -96,7 +72,6 @@ function metricsExpositionLabels(
   return pairs.length === 0 ? "" : `{${pairs.join(",")}}`;
 }
 
-/** One histogram sample's lines: every bucket counting what fell at or below it, then its sum and its count. */
 function metricsExpositionHistogram(
   name: string,
   bounds: readonly number[],
@@ -120,7 +95,6 @@ function metricsExpositionHistogram(
   return lines;
 }
 
-/** Whether a histogram's bounds are finite and each above the one before it. */
 function metricsExpositionBoundsAscend(bounds: readonly number[]): boolean {
   return bounds.every(
     (bound, index) =>
@@ -152,7 +126,6 @@ function metricsExpositionFamily(family: MetricsFamily): readonly string[] {
   ];
 }
 
-/** The page `families` are written as, every line ended by a line feed. */
 export function metricsExposition(families: readonly MetricsFamily[]): string {
   return families
     .flatMap(metricsExpositionFamily)
@@ -160,7 +133,6 @@ export function metricsExposition(families: readonly MetricsFamily[]): string {
     .join("");
 }
 
-/** The format one `Accept` range names, and its weight, or none where it names neither format. */
 function metricsExpositionRange(
   range: string,
 ):
@@ -190,7 +162,6 @@ function metricsExpositionRange(
   return format === undefined ? undefined : { format, weight: Number(q) };
 }
 
-/** The format `accept` ranks highest, the earlier range on a tie, and the text format where it ranks neither. */
 export function metricsExpositionNegotiated(
   accept: string | undefined,
 ): MetricsExpositionFormat {
@@ -211,14 +182,12 @@ function metricsExpositionOpenMetricsHelp(help: string): string {
   return metricsExpositionHelp(help).replaceAll('"', '\\"');
 }
 
-/** A bound as OpenMetrics writes `le`: an integer with its `.0`. */
 function metricsExpositionOpenMetricsBound(bound: number): string {
   return Number.isInteger(bound)
     ? bound.toFixed(1)
     : metricsExpositionNumber(bound);
 }
 
-/** The `_created` line of a sample naming when its series began, or none. */
 function metricsExpositionOpenMetricsCreated(
   name: string,
   labels: string,
@@ -256,7 +225,6 @@ function metricsExpositionOpenMetricsHistogram(
 
 const metricsExpositionOpenMetricsCounterSuffix = "_total";
 
-/** A family's name in OpenMetrics, and every sample name it writes. */
 function metricsExpositionOpenMetricsNames(family: MetricsFamily): {
   readonly name: string;
   readonly written: readonly string[];
@@ -320,7 +288,6 @@ function metricsExpositionOpenMetricsFamily(
   ];
 }
 
-/** The OpenMetrics page `families` are written as, ended by `# EOF`. */
 export function metricsExpositionOpenMetrics(
   families: readonly MetricsFamily[],
 ): string {
@@ -337,7 +304,6 @@ export function metricsExpositionOpenMetrics(
   return [...lines, "# EOF"].map((line) => `${line}\n`).join("");
 }
 
-/** The page `families` are written as in `format`, and the media type it is served as. */
 export function metricsExpositionPage(
   families: readonly MetricsFamily[],
   format: MetricsExpositionFormat,

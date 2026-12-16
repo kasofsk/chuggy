@@ -1,21 +1,10 @@
-/**
- * The ways a bare repository on disk declines a push the way a forge does,
- * shared by the suites that drive a declined promotion over a real remote.
- */
-
 import { execFileSync } from "node:child_process";
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** The reason GitHub declines a workflow change with, where the credential lacks the permission. */
 export const gitDeclineWorkflowsReason =
   "refusing to allow a GitHub App to create or update workflow `.github/workflows/ci.yml` without `workflows` permission";
 
-/**
- * Installs a `proc-receive` hook in the bare repository at `remote` answering
- * every branch it is handed with the reason given. This is how a repository on
- * disk declines with a reason of its own rather than the way a hook's exit does.
- */
 export function gitDeclineByProcReceive(remote: string, reason: string): void {
   execFileSync("git", [
     "-C",

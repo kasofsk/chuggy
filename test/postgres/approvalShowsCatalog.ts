@@ -1,14 +1,6 @@
-/**
- * The catalogs the suites of what an approval shows evaluate under: a plan
- * shown alone, a change summary shown beside it, and that summary under a
- * destructive rule, and the release of two evaluation stages
- * they are taken under.
- */
-
 import { canonicalConfigurationOf } from "../../src/interpreter/authoring.ts";
 import { plainAuthoring, refinementInstance } from "../actor/harness.ts";
 
-/** A catalog whose approval shows the plan its command evaluator hands back. */
 export const approvalShowsCatalog = canonicalConfigurationOf({
   version: 2,
   image: "worker:v2",
@@ -50,10 +42,8 @@ export const approvalShowsCatalog = canonicalConfigurationOf({
   ],
 });
 
-/** Where the plan evaluator hands back its change summary. */
 export const approvalShowsChangesPath = "changes.json";
 
-/** `approvalShowsCatalog` with its approval naming a change summary its evaluator hands back beside the plan. */
 export const approvalShowsChangesCatalog = (() => {
   const parsed = JSON.parse(approvalShowsCatalog) as {
     workloads: {
@@ -66,7 +56,6 @@ export const approvalShowsChangesCatalog = (() => {
   return canonicalConfigurationOf(parsed);
 })();
 
-/** `approvalShowsChangesCatalog` with its approval holding a destructive rule naming admins. */
 export const approvalShowsDestructiveCatalog = (() => {
   const parsed = JSON.parse(approvalShowsChangesCatalog) as {
     workloads: { approval: { destructive?: { approvers: string } } };
@@ -75,7 +64,6 @@ export const approvalShowsDestructiveCatalog = (() => {
   return canonicalConfigurationOf(parsed);
 })();
 
-/** A release of two evaluation stages, each of one evaluator. */
 export const approvalShowsRelease = {
   authoring: {
     ...plainAuthoring,

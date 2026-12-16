@@ -1,12 +1,3 @@
-/**
- * The API asking the agreement plane about a person before their route runs,
- * driven through the whole app against a plane's second listener this suite
- * starts, or a stand-in serving what a plane must not.
- *
- * EVERY ASK IS COUNTED WHERE IT ARRIVES, so a request let through without one
- * is told apart from one let through by the plane's answer.
- */
-
 import assert from "node:assert/strict";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -68,7 +59,6 @@ const sessionIdentity: SessionBearerIdentity = {
   capabilities: ["ProjectRead"],
 };
 
-/** The three bearers, each answered as `person`. */
 const authentication = threeBearerAuthentication(
   {
     authenticateBearer: (token) =>
@@ -99,7 +89,6 @@ const authentication = threeBearerAuthentication(
   },
 );
 
-/** A web whose inventory answers an empty page and records it ran, every other port recorded and failing. */
 function inventoryWeb(reached: string[]): never {
   const others = recordedPort(reached, "web") as Record<string, unknown>;
   return new Proxy(
@@ -136,7 +125,6 @@ async function listening(t: TestContext, server: Server): Promise<string> {
   return `http://127.0.0.1:${String(port)}`;
 }
 
-/** A plane's second listener over a store in memory, its policies `settings.policies` as each ask finds them, counting every ask. */
 async function servedPlane(
   t: TestContext,
   policies: readonly AgreementPolicyEntry[],
@@ -270,7 +258,6 @@ test("a session bearer, an access token and a public route are answered as witho
   assert.deepEqual(plane.asked, []);
 });
 
-/** A stand-in for the plane answering every ask with `answer`. */
 function standIn(answer: (response: ServerResponse) => void): Server {
   return createServer((_request, response) => {
     answer(response);

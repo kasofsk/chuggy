@@ -1,12 +1,3 @@
-/**
- * The identity issuer a deployment names: its base URL and the files of its
- * signing keys, named together or not at all.
- *
- * THE BASE URL IS READ EXACTLY. Tenants copy it into trust policies, so a URL
- * that would read back as other text, or whose path a router could take for a
- * parameter, is refused rather than normalised.
- */
-
 import { z } from "zod";
 
 import {
@@ -15,13 +6,10 @@ import {
   type JobIdentitySigner,
 } from "./jobIdentityToken.ts";
 
-/** The most key files one issuer is named with. */
 export const jobIdentityKeyFilesMax = 16;
 
-/** The longest path a key file is named by. */
 export const jobIdentityKeyFileCharsMax = 4_096;
 
-/** The variables one process names its identity issuer by. */
 export interface JobIdentityIssuerVariables {
   readonly issuerBaseUrl: string;
   readonly keyFiles: string;
@@ -36,7 +24,6 @@ export type JobIdentityIssuerSettingsRead =
     }
   | { readonly read: "Refused"; readonly why: string };
 
-/** What a process holding an identity issuer signs and publishes with. */
 export interface JobIdentityIssuing {
   readonly issuerBaseUrl: string;
   readonly signer: JobIdentitySigner;
@@ -47,13 +34,11 @@ const jobIdentityKeyFilesSchema = z
   .min(1)
   .max(jobIdentityKeyFilesMax);
 
-/** The path every tenant's issuer is under, empty where the base URL has none. */
 export function jobIdentityIssuerBasePath(issuerBaseUrl: string): string {
   const { pathname } = new URL(issuerBaseUrl);
   return pathname === "/" ? "" : pathname;
 }
 
-/** Why `text` is no issuer base URL, or nothing where it is one. */
 function jobIdentityIssuerBaseUrlRefusal(text: string): string | undefined {
   let url: URL;
   try {
@@ -81,7 +66,6 @@ function jobIdentityIssuerBaseUrlRefusal(text: string): string | undefined {
   return undefined;
 }
 
-/** The key files `encoded` lists, or why it lists none. */
 function jobIdentityKeyFilesRead(
   encoded: string,
 ): readonly string[] | { readonly why: string } {
@@ -97,7 +81,6 @@ function jobIdentityKeyFilesRead(
     : { why: "is not a non-empty JSON list of file paths" };
 }
 
-/** The issuer a deployment names, without reading its files. */
 export function jobIdentityIssuerSettings(
   named: JobIdentityIssuerVariables,
   environment: Readonly<Record<string, string | undefined>>,

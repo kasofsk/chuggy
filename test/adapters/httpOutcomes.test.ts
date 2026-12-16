@@ -917,11 +917,6 @@ test("the largest image an upload admits is answered within what fetch_image rea
   }
 });
 
-/**
- * The heaviest text a character can make as JSON escapes it, and one that JSON
- * leaves as it is: a control character, one byte that escapes to six, and a
- * character of four bytes.
- */
 const runTextExtremes = [
   ["control characters", "\u0001", 1],
   ["four-byte characters", "\u{1F600}", 4],
@@ -963,7 +958,6 @@ test("a page of the largest transcript batches is answered within what read_run_
   }
 });
 
-/** The longest member of a roster, which is the heaviest code a field naming it carries. */
 function landingCodeHeaviest<T extends string>(roster: readonly T[]): T {
   const [first, ...rest] = roster;
   assert.ok(first !== undefined, "an empty roster names no code");
@@ -977,18 +971,14 @@ const landingCommitHeaviest = asGitObjectId("f".repeat(64));
 const landingInstant = asPublicInstant("2026-10-25T12:00:00.000000Z");
 const landingCountHeaviest = Number.MAX_SAFE_INTEGER;
 
-/** A reference name of control characters at its bound, each of which JSON escapes to six bytes. */
 const landingRefHeaviest = "\u0001".repeat(ticketLandingRefCharsMax);
 
-/** A merge queue's word at its bound, of control characters. */
 const landingQueueWordHeaviest = asProposalQueueWord(
   "\u0001".repeat(proposalQueueWordCharsMax),
 );
 
-/** A link a report could carry at its bound, of the visible character JSON escapes. */
 const landingLinkHeaviest = `https://h/${"\\".repeat(actionReportLinkCharsMax - "https://h/".length)}`;
 
-/** The newest merge's answer with every field present and every text escaping each character. */
 const landingMergeAnswerHeaviest = {
   askedAt: landingInstant,
   answeredAt: landingInstant,
@@ -999,11 +989,6 @@ const landingMergeAnswerHeaviest = {
   messageCut: true as const,
 };
 
-/**
- * As many failed checks as one removal keeps, each at its bound in the
- * character a briefing line may carry that weighs most in a JSON string for
- * each code point, the last telling them apart.
- */
 const landingFailedChecksHeaviest = {
   names: Array.from(
     { length: queueFailedChecksMax },
@@ -1014,7 +999,6 @@ const landingFailedChecksHeaviest = {
   truncated: true,
 };
 
-/** One request's rows as the heaviest of them hold it, in each state that carries a field of its own. */
 function landingRecordsHeaviest(): readonly TicketLandingRecord[] {
   const base = {
     cycle: landingCountHeaviest,
@@ -1086,7 +1070,6 @@ function landingRecordsHeaviest(): readonly TicketLandingRecord[] {
   ];
 }
 
-/** The deepest stack there may be, its cycle and its tickets at the largest numbers a ticket's may be and its reference at its bound. */
 function landingStackHeaviest(): TicketLandingStack {
   return {
     cycle: landingCountHeaviest,
@@ -1100,11 +1083,6 @@ function landingStackHeaviest(): TicketLandingStack {
   };
 }
 
-/**
- * A ticket's read over a store answering `record` as often as it is asked, and
- * a manifest naming more paths of `character` than one landing's conflict
- * holds.
- */
 async function landingsReadHeaviest(
   record: TicketLandingRecord,
   character: string,
@@ -1156,7 +1134,6 @@ async function landingsReadHeaviest(
   return read;
 }
 
-/** The characters a conflict's paths are weighed in: the most paths, the most escaped, and the widest. */
 const landingPathCharacters = ["a", "\u0001", "\u{1F600}"] as const;
 
 test("a landing's reference names are bounded as a stored row's are", () => {
@@ -1200,12 +1177,6 @@ test("the heaviest landings a ticket's read answers are answered within what rea
     }
 });
 
-/**
- * As many queues as one read answers tickets, each its own holder at the
- * largest number a ticket's may be, in its longest phase and holding from the
- * last instant its schema writes, on a repository and a target of control
- * characters at their bounds, the target's last three telling them apart.
- */
 function landingQueuesHeaviest() {
   return landingQueuesOf(partition, {
     candidates: Array.from(

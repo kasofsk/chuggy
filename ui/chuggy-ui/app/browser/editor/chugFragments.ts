@@ -1,17 +1,3 @@
-/**
- * The catalog names a ticket's text writes, drawn as references: each one can
- * be looked through beneath its line, a level at a time, and a workload or a
- * prompt file can be taken into the text to be edited there.
- *
- * WHAT A NAME RESOLVES TO IS HANDED IN, as the catalog the text's
- * configuration is, so the editor reads nothing and a text naming another
- * configuration is redrawn by the next one handed in.
- *
- * A PREVIEW IS READ-ONLY AND OWNS ITS OWN NESTING. The references inside one
- * open and close within it, and only taking something into the text changes
- * the document.
- */
-
 import { yamlLanguage } from "@codemirror/lang-yaml";
 import type { HighlightStyle } from "@codemirror/language";
 import {
@@ -35,7 +21,6 @@ import type {
   TicketYamlReference,
 } from "./ticketYamlFragments.ts";
 
-/** How deep a preview nests before its references stop opening. */
 const chugFragmentsDepthMax = 8;
 
 interface ChugFragmentsState {
@@ -71,7 +56,6 @@ function chugFragmentsButton(
   return node;
 }
 
-/** The document with one reference taken into it, where it still says what the reference was read from. */
 function chugFragmentsMaterialize(
   view: EditorView,
   reference: TicketYamlReference,
@@ -88,7 +72,6 @@ function chugFragmentsMaterialize(
   view.focus();
 }
 
-/** One line of a fragment as highlighted spans, a reference's characters marked as one. */
 function chugFragmentsLine(
   text: string,
   offset: number,
@@ -131,7 +114,6 @@ function chugFragmentsLine(
   return line;
 }
 
-/** A fragment's text as lines of highlighted spans, each with where it starts. */
 function chugFragmentsHighlighted(
   text: string,
   highlighter: HighlightStyle,
@@ -160,7 +142,6 @@ function chugFragmentsHighlighted(
   return lines;
 }
 
-/** How a fragment is drawn: its highlighting, and the words of its controls. */
 interface ChugFragmentsDrawing {
   readonly highlighter: HighlightStyle;
   readonly text: CopyText;
@@ -171,7 +152,6 @@ interface ChugFragmentsPreviewOptions extends ChugFragmentsDrawing {
   readonly view: EditorView;
 }
 
-/** What a preview is headed with: the kind of fragment, and its name. */
 function chugFragmentsLabel(root: TicketYamlFragmentRoot, name: string): Copy {
   switch (root) {
     case "Ticket":
@@ -187,7 +167,6 @@ function chugFragmentsLabel(root: TicketYamlFragmentRoot, name: string): Copy {
   }
 }
 
-/** One fragment looked through: its text, each reference in it able to open beneath its own line. */
 function chugFragmentsPreview(
   root: TicketYamlFragmentRoot,
   name: string,
@@ -236,7 +215,6 @@ function chugFragmentsPreview(
   return section;
 }
 
-/** The actions on a reference inside a preview: open it beneath, and take a workload into the text. */
 function chugFragmentsNestedActions(
   reference: TicketYamlReference,
   nested: HTMLElement,
@@ -440,7 +418,6 @@ function chugFragmentsDecorations(
   );
 }
 
-/** The state the references are drawn from: the catalog, which are open, and what that draws. */
 function chugFragmentsField(drawing: ChugFragmentsDrawing) {
   return StateField.define<
     ChugFragmentsState & {
@@ -482,7 +459,6 @@ function chugFragmentsField(drawing: ChugFragmentsDrawing) {
   });
 }
 
-/** The references a ticket's text writes, as an extension and the two ways it is told of a catalog and of expanding. */
 export function chugFragments(
   highlighter: HighlightStyle,
   text: CopyText,

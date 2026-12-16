@@ -1,9 +1,3 @@
-/**
- * The size one task of a configuration runs with, field by field: its kind's,
- * then the configuration's, then none, which a placement reads as its
- * deployment's own.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -12,7 +6,6 @@ import {
   materializeTaskResources,
 } from "../../src/interpreter/taskResources.ts";
 
-/** A configuration naming `resources`, with its evaluations listed where `listed`. */
 function sized(resources: unknown, listed = false): unknown {
   return {
     version: 1,

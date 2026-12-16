@@ -1,17 +1,3 @@
-/**
- * One choice out of a short roster, drawn as a menu of radio items, and any
- * action that belongs beside the roster under it. The trigger is no wider
- * than its place and clips the chosen text to that, so a hint is how a caller
- * keeps the whole of it reachable.
- *
- * Inside a `FormField` the trigger takes the field's binding: the drawn label
- * and the chosen text together are its name, so the label names it without
- * hiding what is chosen, and the field's hint and error describe it.
- *
- * `modal={false}` keeps `react-remove-scroll` out of the tree: it appends a
- * `<style>` element the served `style-src 'self'` refuses.
- */
-
 import { DropdownMenu } from "radix-ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -26,17 +12,14 @@ import "./Picker.css";
 export interface PickerOption {
   readonly value: string;
   readonly text: string;
-  /** A mark drawn before the option's text, which the text names. */
   readonly glyph?: ReactNode;
 }
 
-/** An item under the roster that does something rather than choosing a value. */
 export interface PickerAction {
   readonly text: string;
   readonly onSelect: () => void;
 }
 
-/** The actions under the roster, set off from it where it holds any option. */
 function PickerActions(props: {
   readonly actions: readonly PickerAction[];
   readonly separated: boolean;
@@ -61,7 +44,6 @@ function PickerActions(props: {
   );
 }
 
-/** The trigger, its text hidden where the glyph alone is drawn. */
 function PickerTrigger(props: {
   readonly label: string;
   readonly glyph: ReactNode;
@@ -99,24 +81,16 @@ function PickerTrigger(props: {
 
 export function Picker(props: {
   readonly label: string;
-  /** A mark drawn before the trigger's text, saying what the choice is about. */
   readonly glyph?: ReactNode;
-  /** The trigger is the glyph alone, the label and the choice on hover. */
   readonly iconOnly?: boolean;
   readonly value: string;
   readonly options: readonly PickerOption[];
   readonly onChoose: (value: string) => void;
   readonly sideOffset?: number;
-  /** The edge of the trigger the menu lines up with, its middle where none is
-   * named. */
   readonly align?: "start" | "end";
-  /** What the trigger says while the held value is none of the options, so a
-   * choice nobody has made yet reads as one rather than as a blank control. */
   readonly placeholder?: string;
-  /** What hovering or focusing the trigger reveals. */
   readonly hint?: string | undefined;
   readonly actions?: readonly PickerAction[];
-  /** The binding of the `FormField` the picker is drawn in. */
   readonly field?: FormFieldBinding;
 }): ReactNode {
   const chosen = props.options.find(

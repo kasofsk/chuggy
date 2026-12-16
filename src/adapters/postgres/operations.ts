@@ -1,42 +1,3 @@
-/**
- * Acceptance and cancellation: the two server-owned transactions that make an
- * authorized mutation durable and can take it back.
- *
- * ACCEPTANCE IS ONE TRANSACTION AND THE ORDINAL IS ALLOCATED BY THE STATEMENT
- * THAT CHECKS ADMISSION. A conditional `UPDATE` of the ingress counter
- * re-evaluates its condition against whatever a racing lifecycle transition
- * committed while it waited, and returns the ordinal it just allocated — so a
- * suspension that commits first leaves no operation behind it, and one that
- * commits second finds the operation already accounted for.
- *
- * THE API CALLS ONE SECURITY-DEFINER BOUNDARY. That function locks the project,
- * checks admission and capacity, allocates the ordinal, claims the operation,
- * publishes its typed decision input and raises readiness. The API role can
- * read operation standing, but cannot construct any of those writes directly.
- *
- * THE IDEMPOTENCY LOOKUP COMES FIRST AND THE CLAIM IS THE OPERATION INSERT.
- * The function receives paired key and payload digests for every retained key
- * version, because it must recognize and compare a retry accepted before a
- * rotation without receiving either plaintext keys or digest secrets. The
- * project lock serializes the lookup and current-key claim within a partition.
- *
- * NOTHING HERE CONSUMES. Acceptance publishes a pending decision input;
- * cancellation or the decision transaction alone may terminalize it.
- *
- * CANCELLATION LOCKS THE DECISION INPUT AND NOTHING ELSE. It takes no lease, no
- * lifecycle and no project row, because 006 requires it to remain available
- * without a healthy project writer — and it races that writer on the one row
- * lock they share, with the server's own trigger refusing whichever of them
- * arrives second.
- *
- * IT ALSO TAKES THAT LOCK INSIDE THE SERVER RATHER THAN AROUND IT. The whole
- * transition belongs to `./schema.ts`'s cancellation function, because the API
- * role is granted no `UPDATE` on `operation` at all — which is what stops a
- * caller deciding one — and a role that may not update the relation may not
- * lock its rows either. So this file calls that function and reports the state
- * it found, and the row it reads afterwards is a row it already holds.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -80,7 +41,6 @@ import {
 import { postgresTransaction } from "./pool.ts";
 import { projectRowCounter, projectRowLifecycle } from "./rows.ts";
 
-/** One operation row with the ordinal of its decision input. */
 export interface OperationRow {
   readonly tenant: string;
   readonly project: string;
@@ -92,7 +52,6 @@ export interface OperationRow {
   readonly ordinal: string;
 }
 
-/** Narrows a state column to the closed set, refusing a value no migration can have written. */
 function operationRowState(value: string): OperationState {
   if (value === "Journaled") return "Succeeded";
   const found = allOperationStates.find((state) => state === value);
@@ -102,7 +61,6 @@ function operationRowState(value: string): OperationState {
   return found;
 }
 
-/** Narrows an admission column to the closed set the matrix is declared over. */
 function operationRowAdmission(value: string): AdmissionClass {
   const found = allAdmissionClasses.find((admission) => admission === value);
   if (found === undefined) {
@@ -113,7 +71,6 @@ function operationRowAdmission(value: string): AdmissionClass {
   return found;
 }
 
-/** What the row says about itself. */
 export function operationRowStanding(row: OperationRow): OperationStanding {
   return {
     partition: {
@@ -132,7 +89,6 @@ export function operationRowStanding(row: OperationRow): OperationStanding {
   };
 }
 
-/** What a key is scoped by, which 006 limits to the project and the authority kind. */
 function operationsScope(
   partition: Partition,
   authorityKind: AuthorityKind,
@@ -242,11 +198,6 @@ function acceptanceResult(
   }
 }
 
-/**
- * Calls the acceptance boundary the submission's command class is granted:
- * the two server functions share one signature and differ only in name, and
- * a query the checker can read must carry each name as literal text.
- */
 async function operationsAcceptCall(
   client: pg.PoolClient,
   submission: Submission,
@@ -284,7 +235,6 @@ async function operationsAcceptCall(
       );
 }
 
-/** Accepts one submission, writing its operation, decision input and readiness generation together. */
 export async function postgresOperationsAccept(
   pool: pg.Pool,
   keying: IdempotencyKeying,
@@ -331,7 +281,6 @@ export async function postgresOperationsAccept(
   });
 }
 
-/** The single row a statement that changes exactly one operation must have returned. */
 function operationsRow(result: pg.QueryResult<OperationRow>): OperationRow {
   const row = result.rows[0];
   if (row === undefined || result.rows.length !== 1) {
@@ -342,11 +291,6 @@ function operationsRow(result: pg.QueryResult<OperationRow>): OperationRow {
   return row;
 }
 
-/**
- * Runs the whole cancellation and reports the state the operation was in when
- * the server locked it, or undefined when this partition has no such
- * operation.
- */
 async function operationsWithdraw(
   client: pg.PoolClient,
   cancellation: Cancellation,
@@ -363,7 +307,6 @@ async function operationsWithdraw(
   return row.locked === null ? undefined : operationRowState(row.locked);
 }
 
-/** What the operation says about itself under the lock the cancellation just took on it. */
 async function operationsSettled(
   client: pg.PoolClient,
   cancellation: Cancellation,
@@ -382,7 +325,6 @@ async function operationsSettled(
   return operationRowStanding(operationsRow(found));
 }
 
-/** Cancels a still-pending operation, under the row lock a deciding writer takes on the same row. */
 export async function postgresOperationsCancel(
   pool: pg.Pool,
   cancellation: Cancellation,
@@ -411,7 +353,6 @@ export async function postgresOperationsCancel(
   });
 }
 
-/** What an accepted operation says about itself, without taking any lock on it. */
 export async function postgresOperationsRead(
   pool: pg.Pool,
   partition: Partition,

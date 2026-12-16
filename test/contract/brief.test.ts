@@ -1,13 +1,3 @@
-/**
- * The brief's wire bounds, and the interpreter bounds each of them is taken
- * from.
- *
- * `src/contract/` reaches nothing outside itself but the parser, so it cannot
- * import the constants it is bounded by and states them again. A restated
- * bound that nothing ties down is two bounds within a year, so the tie is
- * here: this suite is what fails when either side moves alone.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -157,7 +147,6 @@ test("the longest check the wire accepts is the longest one the server brands", 
   assert.throws(() => asBriefCheckLine(lineOf(briefLineCharsMax + 1), 0));
 });
 
-/** The whole text an intent may be, written as one line and as a line to every character. */
 const intentsAtTheBound = [
   "a".repeat(briefIntentCharsMax),
   Array.from({ length: briefIntentCharsMax / 2 }, () => "a").join("\n"),
@@ -184,7 +173,6 @@ test("the most characters the wire accepts is the most the server brands", () =>
   assert.throws(() => asBriefIntent(""), RangeError);
 });
 
-/** A browser sends the newline its platform uses, and the server stores one. */
 test("an intent is stored under one newline, whichever a browser sent", () => {
   for (const sent of ["first line\r\nsecond line", "first line\rsecond line"]) {
     assert.ok(briefSchema.safeParse({ intent: sent, links: [] }).success);
@@ -256,7 +244,6 @@ test("a brief names the images it carries, up to the bound, and reads them back"
   );
 });
 
-/** Every finalization a brief may name, one per kind, mode and policy. */
 const everyFinalization = [
   ...briefGitMergeModes.flatMap((mode) =>
     briefGitMergePolicies.map((policy) => ({
@@ -269,11 +256,6 @@ const everyFinalization = [
   { kind: "None" as const },
 ];
 
-/**
- * A landing the writer may take is one the reader can spell, or a ticket
- * written under it is unreadable on every validating read, its project's
- * change log included.
- */
 test("every landing a brief may be written with is read back", () => {
   for (const finalization of everyFinalization) {
     const written = briefSchema.parse({
@@ -290,7 +272,6 @@ test("every landing a brief may be written with is read back", () => {
   }
 });
 
-/** Both finalizations that open a proposal, which pair with a branch and a target the same way. */
 const proposing = [
   { kind: "PullRequest" },
   { kind: "GitMerge", mode: "PullRequestMerge", policy: "Direct" },
@@ -521,12 +502,6 @@ test("a brief that proposes is opened from a branch of its own into another", ()
   );
 });
 
-/**
- * The read schema is the write schema's fields read loosely, and the loosening
- * is what could silently drop the pairing the write refuses under. So the same
- * three shapes are put to it directly: a brief is one thing in both directions
- * or the reader is served a landing the writer would never have taken.
- */
 test("a brief read back is refused the pairings a written one is", () => {
   const reading = (brief: Readonly<Record<string, unknown>>) =>
     briefResponseSchema.safeParse({ intent: "Do it.", links: [], ...brief });

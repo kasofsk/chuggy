@@ -34,7 +34,6 @@ import {
   type PostgresHarness,
 } from "./harness.ts";
 
-/** UTC ISO 8601, the form a binding answers its instants in. */
 const repositoryBindingInstantForm =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/u;
 
@@ -61,7 +60,6 @@ async function fixtureStanding(label: string): Promise<FixtureStanding> {
   };
 }
 
-/** A project provisioned at a partition the case built itself, for holding one term fixed. */
 async function fixtureStandingAt(
   partition: Partition,
 ): Promise<FixtureStanding> {
@@ -88,7 +86,6 @@ function fixtureCommand(
   });
 }
 
-/** A project holding one binding, made through the door the cases exercise. */
 async function fixture(label: string) {
   const standing = await fixtureStanding(label);
   const command = fixtureCommand(
@@ -113,7 +110,6 @@ async function fixtureRepositories(standing: FixtureStanding) {
   ).map((row) => String(row["repository"]));
 }
 
-/** A replay changed from `command` in one argument, which the door always refuses. */
 async function assertReplayConflicts(
   administration: ReturnType<typeof postgresRepositoryBinding>,
   command: ReturnType<typeof fixtureCommand>,
@@ -121,7 +117,6 @@ async function assertReplayConflicts(
   assert.equal(await administration.bind(command), "OperationConflict");
 }
 
-/** The arguments the door takes, in the order it declares them. */
 function fixtureArguments(command: ReturnType<typeof fixtureCommand>) {
   return [
     command.partition.tenant,
@@ -332,11 +327,6 @@ test("a repository bound to another project is refused", async () => {
   assert.deepEqual(await fixtureRepositories(foreign), [foreign.repository]);
 });
 
-/**
- * `holding` binds a fresh repository and `reaching`, whose partition differs
- * from it in exactly one term, is refused it. The caller builds the pair so
- * that each term of the door's holder comparison is proved alone.
- */
 async function assertHeldElsewhere(
   holding: FixtureStanding,
   reaching: FixtureStanding,
@@ -497,15 +487,6 @@ test("a bind for a different repository under the same operation waits for the f
   ]);
 });
 
-/**
- * The per-project listing, which is the read a project's own members are
- * answered from and which is a door rather than a grant, so the cases assert
- * that the relation behind it still refuses the same role. THE ORDER IS THE
- * ELECTION: `read_project_repository_binding` picks the oldest binding when a
- * caller names no repository, so a listing in another order would put a
- * different repository at the head than the one every such caller works
- * against.
- */
 test("the listing answers one project's bindings, oldest first", async () => {
   const standing = await fixtureStanding("binding-listing");
   const first = fixtureCommand(
@@ -535,7 +516,6 @@ test("the listing answers one project's bindings, oldest first", async () => {
   );
 });
 
-/** What one partition's listing named, which is the string form every case compares by. */
 async function fixtureListed(
   standing: FixtureStanding,
 ): Promise<readonly string[]> {
@@ -545,13 +525,6 @@ async function fixtureListed(
   return listed.map((bound) => String(bound.repository));
 }
 
-/**
- * Both terms of the listing's partition, each held while the other varies. A
- * tenant-only filter answers one project's question with every project in the
- * tenant, and a project-only filter answers it across tenants; the suite's own
- * fixtures separate on both terms at once, so neither failure would show
- * without a pair that agrees on one of them.
- */
 test("a listing names its own project's bindings and no sibling project's", async () => {
   const tenant = asTenantId(`tenant-listing-tenant-${randomUUID()}`);
   const mine = await fixtureStandingAt({
@@ -596,12 +569,6 @@ test("a listing names its own tenant's bindings and no other tenant's project of
   assert.deepEqual(await fixtureListed(stranger), [theirs.repository]);
 });
 
-/**
- * The epoch a binding is made under is the one this adapter reads for itself,
- * which is the standing one and not the database's first. A reader that elected
- * the other way would answer `RecoveryEpochMismatch` to every bind forever on a
- * deployment that has had a single recovery.
- */
 test("the binding adapter reads the standing epoch and binds under it", async () => {
   const partition = await postgresHarnessProject(harness.store, "binding-own");
   await harness.store.establishRecoveryEpoch(
@@ -638,11 +605,6 @@ test("the API reads a project's bindings through the door and not the relation",
   );
 });
 
-/**
- * The estate listing, which the importer runs over. It crosses partitions because
- * the importer's job is every partition's declarations: a run told to import
- * one project's would need the list it is asking for before it could ask.
- */
 test("the estate listing names every partition's bindings, oldest first", async () => {
   const mine = await fixtureStandingAt({
     tenant: asTenantId(`tenant-estate-mine-${randomUUID()}`),
@@ -685,12 +647,6 @@ test("the estate listing is bounded by what the caller asks for", async () => {
   assert.equal(listed.length <= 1, true);
 });
 
-/**
- * The door's own ceiling, which a caller may narrow and may not widen. The
- * bindings are dated past every other case's so that a listing this case fills
- * is still the oldest prefix for the cases that read one;
- * `project_repository_is_immutable` lets nobody take them out again.
- */
 test("a caller asking the estate listing for more than the bound gets the bound", async () => {
   const standing = await fixtureStanding("binding-estate-ceiling");
   await harness.query(

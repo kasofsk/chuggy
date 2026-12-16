@@ -1,13 +1,3 @@
-/**
- * Every recorded revision of these settings, what each one moved, and the one
- * action that puts a revision's overrides back.
- *
- * What changed is derived in the browser from the override sets the history
- * already carries, so this costs the server nothing; the oldest row of a page
- * has no predecessor to compare against and says so rather than claiming the
- * revision set everything.
- */
-
 import { Collapsible } from "radix-ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -33,8 +23,6 @@ import { SelectorSettingsRefusedLine } from "./SelectorSection.tsx";
 
 import "./selector.css";
 
-/** How many revisions stand before the rest are asked for, which is as many as
- * a reader scans without the list becoming the page. */
 export const selectorRevisionsShownMax = 5;
 
 function SelectorRevisionChanged(props: {

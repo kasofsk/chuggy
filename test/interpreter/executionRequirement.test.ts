@@ -17,7 +17,6 @@ const container = (
   architecture: "Amd64" as const,
   image,
 });
-/** Two well-formed digest references, which a configuration's image has to be. */
 const pinnedImage = `pinned-worker@sha256:${"842a".repeat(16)}`;
 const otherImage = `other-worker@sha256:${"de14".repeat(16)}`;
 const codexWorker = {

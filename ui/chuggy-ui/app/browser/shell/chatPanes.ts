@@ -1,16 +1,3 @@
-/**
- * The chat pane as the console holds it: where it sits and how much of the
- * frame it takes, and a record per project of the thread the reader picked,
- * the thread held for a reader who picked none, New's open key, and a first
- * message's hand-over to the thread it opened. What each move does is
- * `core/chatPane.ts`'s.
- *
- * A store a browser refuses is read as empty and written to in vain, so what is
- * drawn is the state held here and never a re-read. A pick is not stored,
- * because it is only worth keeping for the tab. A thread's own page draws no
- * pane, and returning from one draws the pick again.
- */
-
 import { createSlice } from "@reduxjs/toolkit";
 import type {
   PayloadAction,
@@ -50,13 +37,11 @@ export interface ChatPanesHeld {
   readonly records: ChatPaneRecords;
 }
 
-/** Which project's record an action writes, and the thread it names. */
 interface ChatPaneSessionAt {
   readonly partition: PartitionIdentity;
   readonly session: string;
 }
 
-/** The pane's records with one project's moved by `move`. */
 function chatPanesWith(
   held: ChatPanesHeld,
   partition: PartitionIdentity,
@@ -162,8 +147,6 @@ type ChatPanesThunk<T> = ThunkAction<
   UnknownAction
 >;
 
-/** The pane moved, written to the browser's store where it is stored, and held
- * as the write answered. */
 export function chatPaneMoved(
   next: ChatPaneState,
   twoColumn: boolean,
@@ -178,9 +161,6 @@ export function chatPaneMoved(
   };
 }
 
-/** The key a press of New asks its open under: the one standing, which an
- * open whose answer was lost may have opened a thread under, or one drawn and
- * held before the open is made. */
 export function chatPaneOpenPressed(
   partition: PartitionIdentity,
 ): ChatPanesThunk<string> {

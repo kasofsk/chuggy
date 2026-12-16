@@ -1,10 +1,3 @@
-/**
- * What a member does next: a turn stopped, and a message sent after it — the
- * same words or other ones. The column is read at every step, by a page open
- * throughout and by one opened at that step, over a mailbox that lists the
- * thread from its first turn and over one that lists only its tail.
- */
-
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -52,14 +45,8 @@ const asked = "where does 41 stand";
 const heard = "It is blocked by 40, and 40 is";
 const answer = "41 waits on 40.";
 
-/** What the turn stopped had stored when it was: nothing where it was still
- * waiting or only just taken, its message where no word of an answer had been
- * written, and some of its answer after that. */
 const lefts = ["nothing", "its message", "half an answer"] as const;
 
-/** One way the sequence goes: what is sent after the stop, what the turn
- * stopped left in the store, and the ordinal of the oldest turn the mailbox
- * lists. */
 interface Resend {
   readonly words: string;
   readonly again: string;
@@ -89,8 +76,6 @@ type Step = (typeof steps)[number];
 
 type Ended = Parameters<typeof stageTurn>[3];
 
-/** What the second turn is listed as at each step, and nothing before it is
- * sent. */
 const secondAt: Record<Step, Ended | undefined> = {
   "the turn is stopped": undefined,
   "the second is queued": "Queued",
@@ -99,8 +84,6 @@ const secondAt: Record<Step, Ended | undefined> = {
   "the second is answered": { answer },
 };
 
-/** The store's batches at a step: what the stopped turn left, and what the
- * second has come to. */
 function storeAt(resend: Resend, step: Step): readonly StageEntry[][] {
   const at = steps.indexOf(step);
   const { left } = resend;
@@ -115,7 +98,6 @@ function storeAt(resend: Resend, step: Step): readonly StageEntry[][] {
   ];
 }
 
-/** The mailbox read at a step, the second turn under the name it was sent. */
 function threadAt(resend: Resend, step: Step, second: string): ThreadResponse {
   const { oldest, again } = resend;
   const sent = secondAt[step];
@@ -131,8 +113,6 @@ function threadAt(resend: Resend, step: Step, second: string): ThreadResponse {
   });
 }
 
-/** The column a member is to be shown at a step: the stopped turn once, with
- * what was stopped of it, and the second under it. */
 function columnAt(resend: Resend, step: Step): readonly string[] {
   const stopped =
     resend.left === "half an answer" ? `${heard} (Stopped)` : "(Stopped)";
@@ -142,7 +122,6 @@ function columnAt(resend: Resend, step: Step): readonly string[] {
   return [...column, `> ${resend.again}`, under];
 }
 
-/** A page opened on the thread while the turn to be stopped is out. */
 async function pageOpen(resend: Resend): Promise<Stage> {
   const stage = stageMounted(
     threadBody({
@@ -168,7 +147,6 @@ async function pageOpen(resend: Resend): Promise<Stage> {
   return stage;
 }
 
-/** The store and the mailbox moved to a step, on a page already open. */
 async function moved(
   stage: Stage,
   resend: Resend,
@@ -213,9 +191,6 @@ describe("a turn stopped and a message sent after it, with the page open through
   );
 });
 
-/** Whether a page opened at a step meets the one accepted limit of a turn
- * read without proof its message was stored: the stopped turn's words sit
- * under the second, of the same words, until the second's own are stored. */
 function limited(resend: Resend, step: Step): boolean {
   return (
     resend.left === "half an answer" &&
@@ -228,7 +203,6 @@ const openings = resends.flatMap((resend) =>
   steps.map((step) => ({ ...resend, step })),
 );
 
-/** A page opened on the thread as a step left it. */
 async function pageOpenedAt(
   resend: Resend,
   step: Step,

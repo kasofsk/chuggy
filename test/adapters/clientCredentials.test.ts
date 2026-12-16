@@ -73,7 +73,6 @@ interface DrivenGrant {
   readonly expiresInSeconds: number;
 }
 
-/** A source whose issuer numbers the tokens it grants and whose clock only moves when a test moves it. */
 function drivenTokenSource({
   refreshMarginMs,
   mintCooldownMs,
@@ -119,7 +118,6 @@ interface GrantedOnce {
   move(milliseconds: number): void;
 }
 
-/** A source whose issuer grants once and answers every later attempt with a failure. */
 function grantedOnceTokenSource(): GrantedOnce {
   const minted: MintedRequest[] = [];
   let nowEpochMs = 1_000_000;
@@ -539,10 +537,6 @@ test("a held token past its expiry is not presented through a cooldown", async (
   assert.equal(granted.minted.length, 2);
 });
 
-/**
- * The binding and not the function: a source given no clock must reach for the
- * monotonic one, which a wall clock stepping backwards is what distinguishes.
- */
 test("a source given no clock does not measure its cooldown on the wall clock", async () => {
   const minted: MintedRequest[] = [];
   const served = Date.now;
@@ -575,10 +569,6 @@ test("a source given no clock does not measure its cooldown on the wall clock", 
   }
 });
 
-/**
- * The issuer takes longer to answer than the life it grants, which is the
- * shape that turns a grant-derived bound into a mint per read.
- */
 test("a grant too short-lived to keep a cooldown around is refused, once per cooldown", async () => {
   const minted: MintedRequest[] = [];
   let nowEpochMs = 1_000_000;
@@ -618,10 +608,6 @@ test("a grant too short-lived to keep a cooldown around is refused, once per coo
   assert.match(answers[99] ?? "", /within its cooldown/u);
 });
 
-/**
- * The ordering the cooldown is easiest to get wrong in: a grant that succeeded
- * says nothing about how long to wait after the attempt that did not.
- */
 test("a failure after a success still waits the whole configured cooldown", async () => {
   const granted = grantedOnceTokenSource();
   assert.equal(await granted.source.token(bounded()), "token-1");
@@ -635,7 +621,6 @@ test("a failure after a success still waits the whole configured cooldown", asyn
   assert.equal(granted.minted.length, 3);
 });
 
-/** A failed attempt has no lifetime to shorten its cooldown by. */
 test("a failed attempt still waits the whole configured cooldown", async () => {
   const minted: MintedRequest[] = [];
   let elapsedMs = 0;
@@ -670,7 +655,6 @@ interface ScriptedTokenSource {
   advance(milliseconds: number): void;
 }
 
-/** A source whose issuer answers each attempt as `answer` says and whose clock only moves when a test moves it. */
 function scriptedTokenSource(
   answer: (attempt: number) => Response,
   bounds: { readonly responseBytesMax?: number } = {},
@@ -710,7 +694,6 @@ function refusalResponse(status: number, body: unknown): Response {
   });
 }
 
-/** What one read of `source` failed with, by name and message. */
 async function failureOf(
   source: AccessTokenSource,
 ): Promise<{ readonly name: string; readonly message: string }> {

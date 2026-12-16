@@ -1,10 +1,3 @@
-/**
- * GitHub's side of `ForgeUserAuthorization`: the code redeemed at the web host
- * the app describes, with a client secret read per redemption, and the token
- * presented to the API host for this one call and then dropped. A refusal
- * reaches the caller as its kind and never GitHub's words.
- */
-
 import { z } from "zod";
 
 import { forgeAuthorizationAccountsAnsweredMax } from "../../contract/http.ts";
@@ -36,50 +29,41 @@ import {
   type GithubRequestOptions,
 } from "./githubAppRequest.ts";
 
-/** Everything the adapter is composed with: the app a person authorizes, its secret, and how far it pages. */
 export interface GithubUserAuthorizationOptions extends GithubRequestOptions {
   readonly app: ForgeApps;
   readonly appId: string;
   readonly clientSecretPath: string;
   readonly clientSecretBytesMax?: number;
   readonly installationsMax?: number;
-  /** Told when the forge refuses this deployment's own client id and secret, which only an operator can put right. */
   readonly credentialsRefused?: () => void;
 }
 
-/** Says the deployment's credentials were refused on the process's own error stream, naming the cause and never the secret. */
 export function githubCredentialsRefusedDefault(): void {
   process.stderr.write(
     "github user authorization: the forge refused the portal app's client id and secret\n",
   );
 }
 
-/** The bounds a deployment gets when it names none. */
 export const githubUserAuthorizationDefaults = {
   clientSecretBytesMax: 1_024,
   installationsMax: forgeAuthorizationAccountsAnsweredMax,
   pageSize: 100,
 } as const;
 
-/** The status every answer read here arrives with, a redemption's refusal included. */
 const githubAnsweredStatus = 200;
 
-/** The refusal the web host answers for a client id and secret that are not the app's, which is the deployment's fault and never the person's. */
 const githubCredentialsRefusedError = "incorrect_client_credentials";
 
-/** What the web host redeems a code as: a token, or its refusal to issue one. */
 const githubRedemptionSchema = z.object({
   access_token: z.string().min(1).optional(),
   error: z.string().optional(),
 });
 
-/** The fields of the person this tree reads. */
 const githubUserSchema = z.object({
   id: z.number().int().positive(),
   login: z.string().min(1),
 });
 
-/** The fields of one page of the installations the person reaches. */
 const githubUserInstallationsSchema = z.object({
   total_count: z.number().int().nonnegative(),
   installations: z.array(
@@ -99,14 +83,12 @@ type GithubUserInstallationRow = z.infer<
   typeof githubUserInstallationsSchema
 >["installations"][number];
 
-/** The fields of the person's membership of one organization. */
 const githubMembershipSchema = z.object({
   state: z.string(),
   role: z.string(),
   organization: z.object({ id: z.number().int().positive() }),
 });
 
-/** What the adapter holds across redemptions, none of it the person's. */
 interface GithubUserAuthorizationState {
   readonly bounds: GithubRequestBounds;
   readonly app: ForgeApps;
@@ -118,13 +100,11 @@ interface GithubUserAuthorizationState {
   readonly credentialsRefused: () => void;
 }
 
-/** What one read came to, a refusal kept apart from an outage. */
 type GithubRead<T> =
   | { readonly read: "Answer"; readonly value: T }
   | { readonly read: "Refused" }
   | { readonly read: "Unavailable" };
 
-/** One request under the person's token, read as the schema it is answered in. */
 async function githubUserRead<T>(
   own: GithubUserAuthorizationState,
   url: URL,
@@ -139,7 +119,6 @@ async function githubUserRead<T>(
   return githubAnswerRead(own, answered, schema);
 }
 
-/** One answer read as the schema it arrives in, anything but the status asked for being a refusal or an outage. */
 async function githubAnswerRead<T>(
   own: GithubUserAuthorizationState,
   answered: GithubAppAnswered,
@@ -153,17 +132,11 @@ async function githubAnswerRead<T>(
     : { read: "Answer", value };
 }
 
-/** What reading the client secret came to: the secret, a file holding none, or a file that could not be read. */
 type GithubClientSecretRead =
   | { readonly read: "Secret"; readonly secret: string }
   | { readonly read: "Absent" }
   | { readonly read: "Unreadable" };
 
-/**
- * The client secret, surrounding whitespace trimmed. A file that is not there
- * and one that holds only whitespace are both a secret this deployment was not
- * given, which a deployment mounting an optional one is.
- */
 async function githubClientSecretRead(
   own: Pick<
     GithubUserAuthorizationState,
@@ -185,7 +158,6 @@ async function githubClientSecretRead(
   return secret.length === 0 ? { read: "Absent" } : { read: "Secret", secret };
 }
 
-/** One grant redeemed at the web host the app's own description names. */
 async function githubRedeemed(
   own: GithubUserAuthorizationState,
   grant: ForgeAuthorizationGrant,
@@ -222,7 +194,6 @@ async function githubRedeemed(
     : { read: "Refused" };
 }
 
-/** One page of the installations the person reaches. */
 function githubUserInstallationsUrl(
   own: GithubUserAuthorizationState,
   page: number,
@@ -233,13 +204,11 @@ function githubUserInstallationsUrl(
   return url;
 }
 
-/** The installations of this app the person reaches, and whether they reach more than were read. */
 interface GithubUserInstallationRows {
   readonly rows: readonly GithubUserInstallationRow[];
   readonly truncated: boolean;
 }
 
-/** Pages the installations the person reaches, stopping at the bound or at the last page. */
 async function githubUserInstallationRows(
   own: GithubUserAuthorizationState,
   token: string,
@@ -268,7 +237,6 @@ async function githubUserInstallationRows(
   };
 }
 
-/** The person's own membership of one organization, as the forge answers them. */
 async function githubMembership(
   own: GithubUserAuthorizationState,
   token: string,
@@ -292,7 +260,6 @@ async function githubMembership(
   };
 }
 
-/** One installation as the interpreter proves it, an organization's carrying the person's membership. */
 async function githubUserInstallation(
   own: GithubUserAuthorizationState,
   token: string,
@@ -312,7 +279,6 @@ async function githubUserInstallation(
       };
 }
 
-/** Everything the token reaches, read under it and answered without it; the code is spent by now, so any failure is `Spent`. */
 async function githubReached(
   own: GithubUserAuthorizationState,
   token: string,
@@ -345,7 +311,6 @@ async function githubReached(
   }
 }
 
-/** The adapter over its options, refusing at construction what it could never serve. */
 export function githubUserAuthorization(
   options: GithubUserAuthorizationOptions,
 ): ForgeUserAuthorization {
@@ -385,11 +350,6 @@ export function githubUserAuthorization(
   };
 }
 
-/**
- * Whether a deployment's client secret file holds a secret, holds none, or
- * cannot be read at all, which a deployment decides once as it starts. The
- * secret itself is read again for every redemption and never held.
- */
 export async function githubClientSecretPresence(
   options: Pick<
     GithubUserAuthorizationOptions,

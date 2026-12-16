@@ -1,8 +1,3 @@
-/**
- * One project's icon and banner held in memory, over an access double granting
- * `acme/atlas` alone and an artifact store holding each project's own uploads.
- */
-
 import type {
   ImageMediaType,
   ProjectImageRole,
@@ -50,7 +45,6 @@ export const developer = asPrincipal("developer");
 export const administrator = asPrincipal("administrator");
 export const stranger = asPrincipal("stranger");
 
-/** The kinds each caller holds on `acme/atlas`, and on no other project. */
 const granted: ReadonlyMap<Principal, readonly ProjectAccessKind[]> = new Map([
   [reader, ["Read"]],
   [developer, ["Read", "Mutate"]],
@@ -70,7 +64,6 @@ export const projectImagesAccess: ProjectAccess = {
   authorizeSite: projectAccessSiteRefused,
 };
 
-/** An artifact identity of `mediaType`, as an upload would mint one. */
 export function projectImagesArtifact(
   mediaType: ImageMediaType,
   token: string,
@@ -78,7 +71,6 @@ export function projectImagesArtifact(
   return asProjectArtifactId(projectArtifactIdentityText(mediaType, token));
 }
 
-/** What the fixture holds: each project's artifacts, its images, and every write the door was asked for. */
 export interface ProjectImagesHeld {
   readonly artifacts: Map<string, Map<ProjectArtifactId, Uint8Array>>;
   images: ProjectImages;
@@ -89,7 +81,6 @@ export interface ProjectImagesHeld {
 const partitionKey = (partition: Partition) =>
   `${partition.tenant}/${partition.project}`;
 
-/** `bytes` stored as `artifact` of `partition`. */
 export function projectImagesStored(
   held: ProjectImagesHeld,
   partition: Partition,
@@ -134,7 +125,6 @@ function projectImagesFixtureArtifacts(
   };
 }
 
-/** A service over a project with no images, the artifacts it reads, and what it holds. */
 export function projectImagesFixture(): {
   readonly held: ProjectImagesHeld;
   readonly artifacts: ProjectArtifactPort;

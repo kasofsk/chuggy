@@ -1,18 +1,3 @@
-/**
- * The control that copies what it is beside: a mark to press, and a tick with
- * one word once the clipboard has it.
- *
- * THE WORD IS SAID, AND SHOWN ONLY WHERE THERE IS ROOM FOR IT. It is a status
- * a screen reader hears either way; `worded` draws it beside the mark, which a
- * code block's own bar has the room for and the line under an answer does not.
- * `labelled` draws the control's name as a word on it instead, and the status
- * in the name's place once pressed; the name is what it is heard as either way.
- *
- * NOTHING IS CLAIMED THE BROWSER DID NOT DO. The tick is drawn once the write
- * answers that it happened, and a write that was refused leaves the control as
- * it was.
- */
-
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -21,7 +6,6 @@ import { useCopyHeld } from "./copyHeld.tsx";
 
 import "./CopyButton.css";
 
-/** How long the control says it copied before it offers to again. */
 export const copySaidMilliseconds = 2000;
 
 function CopyMark(props: { readonly copied: boolean }): ReactNode {
@@ -39,9 +23,6 @@ function CopyMark(props: { readonly copied: boolean }): ReactNode {
   );
 }
 
-/** The press of a copy control drawn in a look of its own, and whether the
- * clipboard took the last one recently enough to say so. Nothing where no
- * write is held, so nothing is drawn. */
 export interface CopyPress {
   readonly copied: boolean;
   readonly press: (text: string) => void;
@@ -73,7 +54,6 @@ export function useCopyPress(): CopyPress | undefined {
   };
 }
 
-/** What the control says once the clipboard has the text, heard either way. */
 export function CopySaid(props: {
   readonly copied: boolean;
   readonly worded?: boolean;
@@ -89,8 +69,6 @@ export function CopySaid(props: {
   );
 }
 
-/** The word on a labelled control: its name, or the status once pressed, in a
- * cell as wide as the wider of them so the press moves nothing beside it. */
 function CopyButtonWord(props: {
   readonly copied: boolean;
   readonly label: string;
@@ -110,12 +88,9 @@ function CopyButtonWord(props: {
 }
 
 export function CopyButton(props: {
-  /** What is copied, read when the control is pressed. */
   readonly text: string;
-  /** What the control is called before it is pressed. */
   readonly label: string;
   readonly worded?: boolean;
-  /** Whether the name is drawn on the control as a word beside its mark. */
   readonly labelled?: boolean;
 }): ReactNode {
   const copy = useCopyPress();

@@ -1,10 +1,3 @@
-/**
- * An approval workload of a version 2 catalog: an evaluator a person answers,
- * which a plan stage lists by name and which is never the work. A release
- * drawing one is ready, and a scheduler reading one to place is told it runs
- * on no runner.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -44,7 +37,6 @@ const build = {
   worker: { mode: claude, setup: [], files: [] },
 };
 
-/** A catalog whose plans list an approval alone, beside a commanded evaluator, and not at all. */
 function catalogOf(approval: object = {}): object {
   return {
     version: 2,
@@ -74,13 +66,11 @@ const checkedBrief = {
   repository,
 };
 
-/** The program a draft of the `gated` plan starts from: every evaluator of both stages. */
 const gatedProgram: ReleaseAuthoringProgram = [
   { key: 1, evaluators: [{ key: 1 }, { key: 2 }] },
   { key: 2, evaluators: [{ key: 1 }] },
 ];
 
-/** The ticket a draft releases on, failing the case where it is not ready. */
 function ticketOf(
   catalog: object,
   selection?: Parameters<typeof ticketConfigurationReadiness>[3],
@@ -99,7 +89,6 @@ function ticketOf(
   return readiness.ticket;
 }
 
-/** The fault one draft of a catalog is refused at release for, or Ready. */
 function releaseFault(
   catalog: object,
   options: {

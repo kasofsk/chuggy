@@ -1,11 +1,3 @@
-/**
- * The project's own reads that no frame names: what the reader may do, where
- * its work and its sessions run, its thread settings, its bindings and its
- * people. Each is under the partition and under no kind, so the partition's
- * refetch is what reaches it, and a write that changes one invalidates it by
- * the query's own key.
- */
-
 import type { QueryClient } from "@tanstack/query-core";
 
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
@@ -35,14 +27,12 @@ export function projectAbilitiesQuery(partition: PartitionIdentity) {
   );
 }
 
-/** The project's access tokens the reader may see. */
 export function accessTokensQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(partition, "access-tokens", (ports) =>
     apiAccessTokens(ports, partition),
   );
 }
 
-/** What holds the project from deletion, absent to a reader who may not delete it. */
 export function projectDeletionQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(partition, "deletion", (ports) =>
     apiProjectDeletion(ports, partition),
@@ -55,7 +45,6 @@ export function executionPlacementQuery(partition: PartitionIdentity) {
   );
 }
 
-/** Polled, since nothing names the placement or a runner's poll. */
 export function sessionPlacementQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(
     partition,
@@ -79,14 +68,12 @@ export function selectorSettingsHistoryQuery(partition: PartitionIdentity) {
   );
 }
 
-/** The project's connectors. */
 export function connectorsQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(partition, "connectors", (ports) =>
     apiConnectors(ports, partition),
   );
 }
 
-/** One page of the project's connector changes: the newest, or those older than `before`. */
 export function connectorHistoryQuery(
   partition: PartitionIdentity,
   before?: number,
@@ -100,8 +87,6 @@ export function connectorHistoryQuery(
   );
 }
 
-/** The connectors and the newest page of their history, read again after a
- * write: an older page holds changes that are past, and is never read again. */
 export async function connectorsReread(
   client: QueryClient,
   partition: PartitionIdentity,
@@ -123,20 +108,12 @@ export function hostedRunsQuery(partition: PartitionIdentity) {
   );
 }
 
-/** The site's apps as the project's repositories page reads them, apart from
- * the tenant's entry `forgeAppsQuery` keeps. */
 export function projectForgeAppsQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(partition, "forge-apps", (ports) =>
     apiForgeApps(ports),
   );
 }
 
-/**
- * The project's bindings, asking what the worker App reaches of each. A bind
- * raises no frame, so it invalidates both this and
- * `projectRepositoriesReachUnaskedQuery`, which do not ask the same thing and
- * so hold different answers under different keys.
- */
 export function projectRepositoriesQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(partition, "project-repositories", (ports) =>
     apiProjectRepositories(ports, partition, { reach: true }),
@@ -153,7 +130,6 @@ export function projectRepositoriesReachUnaskedQuery(
   );
 }
 
-/** Both reads of a project's bindings, which a write to a binding leaves stale. */
 export async function projectRepositoriesInvalidated(
   client: QueryClient,
   partition: PartitionIdentity,
@@ -178,8 +154,6 @@ export function projectPeopleQuery(partition: PartitionIdentity) {
   );
 }
 
-/** The artifacts the project names its icon and its banner, and whether the
- * reader may change them. */
 export function projectImagesQuery(partition: PartitionIdentity) {
   return consolePartitionQuery(
     partition,
@@ -188,7 +162,6 @@ export function projectImagesQuery(partition: PartitionIdentity) {
   );
 }
 
-/** One image, beside the project's other reads. */
 export function projectImageQuery(
   partition: PartitionIdentity,
   artifact: string,

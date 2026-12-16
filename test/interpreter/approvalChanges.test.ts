@@ -1,9 +1,3 @@
-/**
- * An approval's change summary: which catalogs may name one, which run's
- * handoff it is, how its bytes are drawn and answered, and that every read of
- * an approval answers it without disturbing the rest of that read.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -56,7 +50,6 @@ const changesPath = "plan/changes.json";
 
 const encoder = new TextEncoder();
 
-/** A catalog whose approval shows the plan its `planner` evaluator hands back, and names `changes` as its summary. */
 function catalogNaming(changes: string, handoffs: readonly string[]): unknown {
   return {
     version: 2,
@@ -114,7 +107,6 @@ test("a catalog is not ready where an approval names a change summary its shown 
   );
 });
 
-/** The summary's handoff, recorded at `bytes`. */
 function artifact(bytes: number, execution = "x-plan"): HandoffArtifact {
   return {
     execution: asExecutionId(execution),
@@ -125,7 +117,6 @@ function artifact(bytes: number, execution = "x-plan"): HandoffArtifact {
   };
 }
 
-/** A store answering `answer` to every read and keeping what it was asked. */
 function store(answer: (request: HandoffRequest) => HandoffRead) {
   const asked: HandoffRequest[] = [];
   const port: HandoffContentPort = {
@@ -137,7 +128,6 @@ function store(answer: (request: HandoffRequest) => HandoffRead) {
   return { port, asked };
 }
 
-/** A store answering `content` at whatever it is asked for. */
 function holding(content: Uint8Array) {
   return store((request) => ({
     read: "Files",
@@ -254,7 +244,6 @@ const shows: EvaluationApprovalShows = {
   ],
 };
 
-/** A run of the shown evaluator at `stage`, holding the summary where `holds` says. */
 function run(
   stage: number,
   execution: string,
@@ -318,14 +307,12 @@ const approval: EvaluationApprovalAsked = {
   shown: shownDocument,
 };
 
-/** The rule an approval with no destructive rule is read under, whatever its summary says. */
 const ownRule = {
   inForce: "Workload",
   because: "NoDestructiveRule",
   approvers: [approver],
 } as const;
 
-/** One open approval as the store reads it, locating its summary at `changesAt` where given. */
 function action(
   changesAt?: EvaluationApprovalChangesAt,
 ): TicketNativeActionAsked {
@@ -344,7 +331,6 @@ function action(
 const [unaskedReads, unaskedInbox, authoring, notifications, backlog] =
   unaskedNativeWebPorts;
 
-/** The web over `actions`, drawing summaries from `handoffs`. */
 function web(
   actions: readonly TicketNativeActionAsked[],
   handoffs: HandoffContentPort,
@@ -472,7 +458,6 @@ test("judging an answer reads the approval's summary, and a store outage does no
   assert.equal(outage.asked.length, 1);
 });
 
-/** The inbox over one ticket holding one approval locating its summary, drawing it from `handoffs`. */
 function inboxOver(handoffs: HandoffContentPort) {
   const access = memoryProjectAccess();
   access.grant({ partition, principal: approver, access: new Set(["Read"]) });
@@ -490,7 +475,6 @@ function inboxOver(handoffs: HandoffContentPort) {
   });
 }
 
-/** The approvals the inbox answers. */
 async function inboxApprovals(handoffs: HandoffContentPort) {
   const page = await inboxOver(handoffs).read(approver, partition, {
     limit: 1,

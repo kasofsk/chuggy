@@ -1,9 +1,3 @@
-/**
- * Where the project's threads run and the runners they would run on,
- * as every screen that says so reads it, and the one line that says a runner,
- * or the reader's chat host, cannot take a turn now.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -27,7 +21,6 @@ export function useSessionPlacement(
   return usePanelState(sessionPlacementQuery(partition));
 }
 
-/** Why no runner can take one session's turn, once the placement is read. */
 export function useSessionRunnerShort(
   partition: PartitionIdentity,
   runners: keyof SessionPlacementResponse["runners"],
@@ -39,13 +32,10 @@ export function useSessionRunnerShort(
   );
 }
 
-/** How many times the placement has answered: every read that landed and
- * every write held as one moves it, and a failed read does not. */
 export function useSessionPlacementReads(partition: PartitionIdentity): number {
   return usePanelAnswers(sessionPlacementQuery(partition).queryKey);
 }
 
-/** A thread's missing runner is added on its member's own page. */
 function SessionRunnerAddLink(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -57,9 +47,6 @@ function SessionRunnerAddLink(props: {
   );
 }
 
-/** Why no runner can take a turn now, and the link to the reader's own
- * runner's page, where one is added where none is and an offline one is
- * replaced. */
 function SessionRunnerNoticeLine(props: {
   readonly short: SessionRunnerShort;
   readonly add: ReactNode;
@@ -79,7 +66,6 @@ function SessionRunnerNoticeLine(props: {
   );
 }
 
-/** A session's line above, linked to the page its runner is added on. */
 export function SessionRunnerNotice(props: {
   readonly partition: PartitionIdentity;
   readonly short: SessionRunnerShort;
@@ -92,8 +78,6 @@ export function SessionRunnerNotice(props: {
   );
 }
 
-/** Why the reader's chat host cannot take a turn of their own chat now, with
- * their own page in the workspace. */
 export function ChatHostNotice(props: {
   readonly tenant: string;
   readonly short: SessionRunnerShort;

@@ -1,26 +1,3 @@
-/**
- * Whether a Pending ticket that follows its configuration's newest revision
- * moves to the revision a repository's head declares under the same name.
- *
- * THE ANSWER IS ABOUT WHAT THE TICKET RUNS, NOT WHICH COMMIT NAMED IT. A head
- * declaring the same configuration under a new commit, or changing only
- * workloads the ticket's selection does not reach, leaves it `Current`. What
- * it runs is the definition its release resolves, and beside it the three
- * things of a catalog no definition folds: the selected finalizer, the names of
- * the plan's stages and the catalog's outputs. A difference in any of them
- * `Moves` the ticket, onto the head's default program for its selected plan.
- *
- * A TRIMMED TICKET STAYS. A program running less than its plan, or plans its
- * overrides replace running less than the catalog's, was signed off against
- * the plan it saw, so it is answered before the head is read at all. A ticket
- * that would move onto a head whose plan its overrides run less than is
- * trimmed too, as nobody signed that off.
- *
- * A REVISION NOT READY FOR THE TICKET HOLDS IT, the held one or the head's,
- * with the fault a release would be refused for. Nothing here remembers that
- * answer: asked again of a later head, it is answered again.
- */
-
 import { releaseConfigurationVersion } from "../contract/configurationDocument.ts";
 import type { ConfigurationOverrides } from "../contract/configurationOverrides.ts";
 import {
@@ -47,7 +24,6 @@ import { parkedOverridesDefinitionDigest } from "./parkedOverrides.ts";
 import type { DraftBrief } from "./ticketBrief.ts";
 import { materialDigest } from "./ticketDefinition.ts";
 
-/** One released ticket as it stands, with the revision it holds and the one its repository's head declares under the same name. */
 export interface ConfigurationFollowingTicket {
   readonly held: CanonicalConfiguration;
   readonly head: CanonicalConfiguration;
@@ -56,7 +32,6 @@ export interface ConfigurationFollowingTicket {
   readonly selection: ConfigurationSelection | undefined;
   readonly program: ReleaseAuthoringProgram;
   readonly dependencies: ReadonlySet<number>;
-  /** The repository both revisions were imported from. */
   readonly repository: RepositoryId;
 }
 
@@ -66,7 +41,6 @@ export type ConfigurationFollowingVerdict =
   | { readonly verdict: "Held"; readonly fault: ReleaseConfigurationFault }
   | { readonly verdict: "Trimmed" };
 
-/** What a catalog ticket runs that its definition does not fold, as one digest; a document has none of it. */
 function configurationFollowingSurface(ticket: TicketConfiguration): string {
   return ticket.version === 1
     ? materialDigest({})
@@ -77,7 +51,6 @@ function configurationFollowingSurface(ticket: TicketConfiguration): string {
       });
 }
 
-/** The digest of the definition one revision resolves under one program, or the fault where it resolves none. */
 function configurationFollowingDigest(
   ticket: ConfigurationFollowingTicket,
   configuration: CanonicalConfiguration,
@@ -98,7 +71,6 @@ function configurationFollowingDigest(
   );
 }
 
-/** Whether the ticket, resolved from one revision, runs less under a program than that revision plans for it. */
 function configurationFollowingRunsLess(
   ticket: ConfigurationFollowingTicket,
   configuration: CanonicalConfiguration,
@@ -114,7 +86,6 @@ function configurationFollowingRunsLess(
   );
 }
 
-/** Judges the held revision, the trim, the head's readiness under its default program, and then what the ticket would run. */
 export function configurationFollowingVerdict(
   ticket: ConfigurationFollowingTicket,
 ): ConfigurationFollowingVerdict {
@@ -186,13 +157,6 @@ export function configurationFollowingVerdict(
     : { verdict: "Moves", program };
 }
 
-/**
- * What a ticket's own read says of its following: the verdict the importer
- * would reach against `head`, a held one under the code a release would be
- * refused with, and nothing where the ticket's choice, then its held catalog's
- * default, pins it. A ticket holding the head's own revision is `Current`, as
- * the importer never judges it.
- */
 export function configurationFollowingRead(
   ticket: ConfigurationFollowingTicket,
   holdsHead: boolean,

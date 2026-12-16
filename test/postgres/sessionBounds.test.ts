@@ -1,5 +1,3 @@
-/** The bounds an installed session holds, against the runtime that writes them. */
-
 import {
   leadObservationTokensPerDecisionAt009,
   leadObservationTokensPerDecisionAt011,
@@ -116,10 +114,6 @@ test("the installed session constraints match the runtime", async () => {
   });
 });
 
-/**
- * The mailbox bound is the one version 11 widened version 9's to: a stage
- * weighs its roster, so the widest observation is wider.
- */
 test("the roster arriving widens the mailbox bound", async () => {
   await migratedDatabase("evaluatorkeys_mailbox", async (subject) => {
     const bound = (

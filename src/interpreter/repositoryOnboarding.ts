@@ -1,70 +1,3 @@
-/**
- * Connecting a forge account to a tenant and a repository to a project: the
- * authorized service the API's onboarding routes answer from.
- *
- * EVERY QUESTION OF STANDING IS A PERMIT AND NOTHING ELSE. A tenant's
- * administrator claims an installation and reads what it grants; a project's
- * administrator binds one of those repositories; a project's readers see what
- * it binds. No row here records who may do any of that, and the authority a
- * write is audited to is the one the permit answered with, so no transport can
- * authorize one subject and record another.
- *
- * A REFUSED PERMIT IS `NotFound`, as it is at every other route in this tree: a
- * caller who may not see a tenant is not told which of its accounts are
- * claimed, and one who may not administer a project is not told whether it
- * exists.
- *
- * THE FORGE DECIDES WHAT AN INSTALLATION HOLDS, AND A ROW DECIDES WHOSE IT IS.
- * A tenant claims only the accounts a person's own authorization proves they
- * own; binding mints against the claim the repository's own owner is covered
- * by, so a repository no claimed installation grants is refused without this
- * tree holding a roster of what an installation contains.
- *
- * BINDING IS NOT CREATING. The project is the door's to find, and a project
- * that is not there is `NotFound` rather than a project this route makes: who
- * may make one is `./projectCreation.ts`'s question, and a route that created
- * one on the way past would answer it a second way.
- *
- * A TENANT INSTALLS TWO APPS AND A CLAIM NAMES WHICH. The portal app is what a
- * person authorizes and what this deployment mints through, and the worker app
- * is the plane's, found on each proven account under the worker's own key.
- *
- * A DEPLOYMENT HOLDING NO APP STILL BINDS. Only the questions that are the
- * forge's — what the app is, where it is installed, what one grants, and
- * whether one has accepted what its app asks for — need an app key, and each
- * of them is `NotConfigured` without one. Binding proves a repository through
- * the composed credential source, so a deployment whose credentials come from
- * files binds exactly as it always did, and one that mints is refused by the
- * same `Denied` the minting source already answers an unclaimed owner with.
- *
- * A NEWLY BOUND REPOSITORY IS LEFT CONFIGURED EITHER WAY. A project that binds
- * a repository declaring configurations wanted them, and one that binds a
- * repository declaring none still needs something to run its first ticket on —
- * so the bind imports what is there and authors the bootstrap where there is
- * nothing, at the repository's own head because the caller holds no ticket to
- * take a commit from.
- *
- * THAT STEP IS BEST EFFORT AND THE BIND IS NOT. The binding is already durable
- * when it runs, so every way it can fail is a reason reported beside a
- * repository that is bound rather than a refusal that would claim it is not.
- * `AlreadyBound` runs nothing; a step that did not take is asked for again by
- * the configuration route, which runs it for a repository the project holds
- * nothing for and answers what the project holds for any other.
- *
- * A BOOTSTRAP IS ONE REPOSITORY'S, AT A REVISION NAMED FOR IT, so two steps
- * racing to author it author one row and two repositories' bootstraps are two:
- * the second step meets the first's revision as the one it already is. A
- * revision is never rewritten, so a stored bootstrap whose text differs, being
- * one the generator words otherwise or one the release rule has since
- * outgrown, is met as `BootstrapDiffers` rather than replaced, and only counts
- * as held for its own repository and while it still releases.
- *
- * WHETHER THE WORKER APP REACHES A REPOSITORY IS REPORTED, NOT REQUIRED. A bind
- * proves the portal claim, and a repository the worker App's installation does
- * not select is still bound, with that reason beside it at the bind and on
- * every listing, read afresh each time by `./repositoryWorkerReach.ts`.
- */
-
 import { assertNever } from "../domain/assertNever.ts";
 import {
   bootstrapConfigurationRevision,
@@ -141,23 +74,15 @@ import {
   type RepositoryWorkerReach,
 } from "./repositoryWorkerReach.ts";
 
-/** One app this deployment holds the key of, as its own forge describes it. */
 export interface ForgeAppSummary extends ForgeAppDescription {
   readonly app: ForgeApp;
 }
 
-/** The client a person authorizes to prove what they own, and where they are sent to do it. */
 export interface ForgeAuthorizationClient {
   readonly clientId: string;
   readonly authorizeUrl: string;
 }
 
-/**
- * What describing this deployment's apps came to: one app this side could not
- * read makes the whole listing a wait, since a partial roster would read as an
- * app the deployment does not hold. `authorization` is present only where this
- * deployment can redeem one.
- */
 export type ForgeAppsResult =
   | {
       readonly result: "Apps";
@@ -167,13 +92,11 @@ export type ForgeAppsResult =
   | { readonly result: "NotConfigured" }
   | { readonly result: "Unavailable" };
 
-/** What claiming one app on a proven account came to. */
 export interface ForgeAuthorizedApp {
   readonly app: ForgeApp;
   readonly claim: ForgeAppClaim;
 }
 
-/** One account a person's authorization reaches, whether it is theirs, and each app claimed on it where it is. */
 export interface ForgeAuthorizedAccount {
   readonly account: ForgeAccount;
   readonly accountKind: ForgeAccountKind;
@@ -181,7 +104,6 @@ export interface ForgeAuthorizedAccount {
   readonly apps: readonly ForgeAuthorizedApp[];
 }
 
-/** What redeeming one person's authorization for a tenant came to. */
 export type ForgeAuthorizationResult =
   | {
       readonly result: "Authorized";
@@ -194,7 +116,6 @@ export type ForgeAuthorizationResult =
   | { readonly result: "NotFound" }
   | { readonly result: "Unavailable" };
 
-/** What reading a tenant's claims came to, `truncated` saying it holds more. */
 export type ForgeInstallationsResult =
   | {
       readonly result: "Installations";
@@ -203,7 +124,6 @@ export type ForgeInstallationsResult =
     }
   | { readonly result: "NotFound" };
 
-/** What enumerating one claimed installation's repositories came to. */
 export type ForgeRepositoriesResult =
   | {
       readonly result: "Repositories";
@@ -216,7 +136,6 @@ export type ForgeRepositoriesResult =
   | { readonly result: "NotFound" }
   | { readonly result: "Unavailable" };
 
-/** What comparing one claimed installation's permissions with its app's came to. */
 export type ForgeInstallationPermissionsResult =
   | {
       readonly result: "Permissions";
@@ -227,12 +146,6 @@ export type ForgeInstallationPermissionsResult =
   | { readonly result: "NotFound" }
   | { readonly result: "Unavailable" };
 
-/**
- * Why a bound repository came away from the configuration step with no
- * configurations of its own. Every one of them is a step that did not run or
- * did not take, and none of them says anything about whether the repository is
- * bound.
- */
 export const allProjectRepositoryConfigurationsDeferrals = [
   "NotConfigured",
   "NoBootstrapImage",
@@ -254,7 +167,6 @@ export const allProjectRepositoryConfigurationsDeferrals = [
 export type ProjectRepositoryConfigurationsDeferral =
   (typeof allProjectRepositoryConfigurationsDeferrals)[number];
 
-/** What a project holds for one bound repository, which a step that deferred left none of. */
 export type ProjectRepositoryConfigurationsHeld =
   | { readonly result: "Imported"; readonly count: number }
   | {
@@ -262,12 +174,6 @@ export type ProjectRepositoryConfigurationsHeld =
       readonly revision: ConfigurationRevisionId;
     };
 
-/**
- * What configuring one bound repository came to, or what the project already
- * held for it. A bootstrap authored for a head declaring no configuration says
- * what under `.chug/` the head held instead; what the project held was answered
- * without reading one.
- */
 export type ProjectRepositoryConfigurationsResult =
   | { readonly result: "Imported"; readonly count: number }
   | {
@@ -280,18 +186,15 @@ export type ProjectRepositoryConfigurationsResult =
       readonly reason: ProjectRepositoryConfigurationsDeferral;
     };
 
-/** Why the worker App cannot be said to reach a bound repository, which a binding it reaches carries none of. */
 export type ProjectRepositoryWorkerUnreached = Exclude<
   RepositoryWorkerReach,
   { readonly reach: "Covered" }
 >;
 
-/** A binding's `workerReach`, absent where the worker App reaches it or this deployment asks no worker App. */
 type ProjectRepositoryWorkerReachField = {
   readonly workerReach?: ProjectRepositoryWorkerUnreached;
 };
 
-/** What binding one repository to one project came to. */
 export type ProjectRepositoryBindResult =
   | ({
       readonly result: "Bound";
@@ -307,14 +210,7 @@ export type ProjectRepositoryBindResult =
   | { readonly result: "NotFound" }
   | { readonly result: "Unavailable" };
 
-/**
- * One binding as the listing answers it. `configurationsHeld` is the names
- * this repository declared into the project, or the bootstrap that still
- * releases for it, and `configured` is its presence; where the project holds
- * neither, the configuration route runs the step again.
- */
 export type ProjectRepositoryListed = ProjectRepositoryBound & {
-  /** The last configuration import attempted of it, absent where none was. */
   readonly lastImport?: RepositoryConfigurationImportAttempt;
 } & ProjectRepositoryWorkerReachField &
   (
@@ -325,16 +221,10 @@ export type ProjectRepositoryListed = ProjectRepositoryBound & {
       }
   );
 
-/**
- * Whether a read of a project's bindings asks the forge what the worker App
- * reaches of each. A read that does not ask answers no `workerReach` on any
- * row, which says nothing about whether the worker App reaches it.
- */
 export interface ProjectRepositoriesQuery {
   readonly reach: boolean;
 }
 
-/** What reading a project's bindings came to. */
 export type ProjectRepositoriesResult =
   | {
       readonly result: "Repositories";
@@ -342,11 +232,6 @@ export type ProjectRepositoriesResult =
     }
   | { readonly result: "NotFound" };
 
-/**
- * What asking for one binding's configuration step came to. A retired binding
- * is refused rather than configured, because no ticket names it and binding it
- * again runs the step anyway.
- */
 export type ProjectRepositoryConfigureResult =
   | {
       readonly result: "Configurations";
@@ -357,11 +242,6 @@ export type ProjectRepositoryConfigureResult =
   | { readonly result: "NotBound" }
   | { readonly result: "NotFound" };
 
-/**
- * What writing one binding's settings came to. A conflict answers the binding
- * as it stands, because the writer's next act is to read it again; a repository
- * this project does not bind is the same miss as a project it may not see.
- */
 export type ProjectRepositoryLandingResult =
   | { readonly result: "Written"; readonly repository: ProjectRepositoryBound }
   | {
@@ -372,34 +252,24 @@ export type ProjectRepositoryLandingResult =
   | { readonly result: "NotFound" }
   | { readonly result: "Unavailable" };
 
-/**
- * What retiring one binding came to. `Retired` carries the row as it now
- * stands, which is what the caller reads to see that the retirement landed; a
- * repository this project does not bind is the same miss as a project it may
- * not see.
- */
 export type ProjectRepositoryRetirementResult =
   | { readonly result: "Retired"; readonly repository: ProjectRepositoryBound }
   | { readonly result: "NotBound" }
   | { readonly result: "NotFound" }
   | { readonly result: "Unavailable" };
 
-/** One authorization as a caller sends it: which forge, and what the person's authorization came back with. */
 export interface ForgeAuthorizationRequest extends ForgeAuthorizationGrant {
   readonly forge: ForgeId;
 }
 
-/** One binding as a caller sends it, under the identity that makes a retry one attempt. */
 export interface ProjectRepositoryBindRequest {
   readonly repository: RepositoryId;
   readonly operation: OperationId;
 }
 
-/** One app's half of the composition, composed for each app this deployment holds a key for. */
 export interface RepositoryOnboardingForgeApp {
   readonly forge: ForgeId;
   readonly app: ForgeApp;
-  /** A repository as this forge addresses it, nothing where the forge addresses no such repository. */
   readonly addressOf: (
     repository: string,
   ) => ForgeRepositoryAddress | undefined;
@@ -408,21 +278,12 @@ export interface RepositoryOnboardingForgeApp {
   readonly installationRepositories: ForgeInstallationRepositories;
 }
 
-/** The app a person authorizes, and the port that redeems what their authorization came back with. */
 export interface RepositoryOnboardingAuthorization {
   readonly forge: ForgeId;
   readonly app: ForgeApp;
   readonly user: ForgeUserAuthorization;
 }
 
-/**
- * What a project already holds from the configuration step: how many names
- * each repository asked about declared into it, a repository that declared none
- * absent, and the text of each bootstrap revision asked about that the project
- * holds, one it does not absent. The text rather than a flag, because whether a
- * stored revision still releases is the release rule's answer today and not the
- * one it gave when authored.
- */
 export interface RepositoryConfigurationsHeld {
   readonly declared: ReadonlyMap<RepositoryId, number>;
   readonly bootstraps: ReadonlyMap<
@@ -431,7 +292,6 @@ export interface RepositoryConfigurationsHeld {
   >;
 }
 
-/** Reads what a project holds from the configuration step, for the repositories it binds and their bootstraps' revisions. */
 export interface RepositoryConfigurationsHeldRead {
   held(query: {
     readonly partition: Partition;
@@ -440,7 +300,6 @@ export interface RepositoryConfigurationsHeldRead {
   }): Promise<RepositoryConfigurationsHeld>;
 }
 
-/** Reads the last configuration import attempted of each repository named, a repository never attempted absent. */
 export interface RepositoryConfigurationImportAttemptsRead {
   attempted(query: {
     readonly partition: Partition;
@@ -448,31 +307,18 @@ export interface RepositoryConfigurationImportAttemptsRead {
   }): Promise<ReadonlyMap<RepositoryId, RepositoryConfigurationImportAttempt>>;
 }
 
-/**
- * The half a bind's configuration step is composed with. `bootstrapImage` is
- * the worker image a bootstrap configuration commands, and a deployment naming
- * none imports what a repository declares and defers the rest: a configuration
- * commanding no image is one nothing could run.
- */
 export interface RepositoryConfigurationsPorts {
   readonly heads: RepositoryDefaultBranchPort;
   readonly imports: RepositoryConfigurationImportPorts;
   readonly authoring: Pick<AuthoringStore, "createConfiguration">;
   readonly bootstrapImage?: string;
-  /**
-   * The origin the API is publicly reached at, which a bootstrap names the
-   * configuration schema under; a deployment naming none tells its worker the
-   * route alone.
-   */
   readonly publicOrigin?: string;
 }
 
-/** Everything the service is composed with, one forge half per app a key is held for. */
 export interface RepositoryOnboardingPorts {
   readonly access: ProjectAccess;
   readonly forgeApps: readonly RepositoryOnboardingForgeApp[];
   readonly credentials: RepositoryCredentialPort;
-  /** The claim a repository's owner is minted under, looked up as the plane's mint looks it up. */
   readonly installations: ForgeInstallationStore;
   readonly recording: ForgeInstallationRecording;
   readonly claims: ForgeInstallationClaims;
@@ -486,7 +332,6 @@ export interface RepositoryOnboardingPorts {
   readonly authorization?: RepositoryOnboardingAuthorization;
 }
 
-/** The questions the onboarding routes ask, each behind the permit it needs. */
 export interface RepositoryOnboarding {
   forgeApps(): Promise<ForgeAppsResult>;
 
@@ -544,7 +389,6 @@ export interface RepositoryOnboarding {
   ): Promise<ProjectRepositoryConfigureResult>;
 }
 
-/** The half composed for one app on one forge, and nothing where this deployment holds no key for it. */
 function heldForgeApp(
   ports: RepositoryOnboardingPorts,
   forge: ForgeId,
@@ -555,7 +399,6 @@ function heldForgeApp(
   );
 }
 
-/** Every app this deployment holds, as each of their forges describes them. */
 async function describedForgeApps(
   ports: RepositoryOnboardingPorts,
 ): Promise<ForgeAppsResult> {
@@ -582,7 +425,6 @@ async function describedForgeApps(
   };
 }
 
-/** Whether this principal administers the tenant, which every claim question asks first. */
 function administersTenant(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -591,18 +433,12 @@ function administersTenant(
   return ports.access.authorizeTenant(principal, tenant, "AdministerTenant");
 }
 
-/** Everything one authorization's claims are recorded under. */
 interface ForgeAuthorizationContext {
   readonly authorization: RepositoryOnboardingAuthorization;
   readonly tenant: TenantId;
   readonly authority: Authority;
 }
 
-/**
- * One app claimed on a proven account. The authorized app's installation is the
- * one the person reached; any other app's is found under its own key, and is
- * claimed only where it stands on the same account number.
- */
 async function authorizedAppClaim(
   ports: RepositoryOnboardingPorts,
   context: ForgeAuthorizationContext,
@@ -635,7 +471,6 @@ async function authorizedAppClaim(
   return recorded === "AlreadyRecorded" ? "AlreadyClaimed" : "Claimed";
 }
 
-/** One account the person reaches: whether it is theirs, and each app claimed on it where it is. */
 async function authorizedAccount(
   ports: RepositoryOnboardingPorts,
   context: ForgeAuthorizationContext,
@@ -659,12 +494,6 @@ async function authorizedAccount(
   };
 }
 
-/**
- * A person's authorization redeemed for a tenant, which claims every account it
- * proves they own and nothing else. The permit is asked before the forge is, so
- * a caller who may not administer the tenant spends no request of this
- * deployment's.
- */
 async function authorizeForge(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -691,7 +520,6 @@ async function authorizeForge(
   return { result: "Authorized", accounts, truncated: read.truncated };
 }
 
-/** The claim one installation is held under and the half of its app, or why a reader is answered without either. */
 async function claimedForgeApp(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -713,11 +541,6 @@ async function claimedForgeApp(
   return { claim, forge };
 }
 
-/**
- * What one claimed installation grants, the claim itself being the tenant's
- * proof. The claim is looked up rather than searched for in the listing, whose
- * bound is a reader's and would refuse a tenant the claim it holds past it.
- */
 async function installationRepositories(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -751,10 +574,6 @@ async function installationRepositories(
   }
 }
 
-/**
- * Whether one claimed installation has accepted what its app asks for, read
- * under the claim's own app as `installationRepositories` reads what it grants.
- */
 async function installationPermissions(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -782,13 +601,6 @@ async function installationPermissions(
   }
 }
 
-/**
- * The bootstrap configuration authored as this repository's own, at the
- * revision named for it. Identical text is that revision and any other is
- * `BootstrapDiffers`, whether it was authored under another image, origin or
- * branch or in other words than the generator's, or no longer releases, and in
- * each case the repository declaring its own configurations is what clears it.
- */
 async function bindRepositoryBootstrapped(
   configurations: RepositoryConfigurationsPorts,
   binding: RepositoryBinding,
@@ -830,12 +642,6 @@ async function bindRepositoryBootstrapped(
   }
 }
 
-/**
- * What a newly bound repository declares, imported at its own head, and the
- * bootstrap where it declares nothing. A snapshot absent for want of the
- * configuration directory is the one outcome that is not a deferral: it is the
- * repository saying it has none, which is what the bootstrap is for.
- */
 async function bindRepositoryConfigurations(
   ports: RepositoryOnboardingPorts,
   binding: RepositoryBinding,
@@ -897,13 +703,6 @@ async function bindRepositoryConfigurations(
   }
 }
 
-/**
- * The configuration step under the binding it follows, contained. The binding
- * row is committed before this runs, so a port that raises rather than answers
- * — a store that lost its connection, a scratch the reader cannot write — is
- * reported as a deferral beside a repository that is bound, never as a failure
- * claiming it is not.
- */
 async function boundRepositoryConfigurations(
   ports: RepositoryOnboardingPorts,
   binding: RepositoryBinding,
@@ -916,11 +715,6 @@ async function boundRepositoryConfigurations(
   }
 }
 
-/**
- * The landing the row a bind just made stands at, read rather than assumed:
- * what a repository nobody has edited lands by is the durable column's default
- * and not a value this tree also holds.
- */
 async function boundRepositoryLanding(
   ports: RepositoryOnboardingPorts,
   partition: Partition,
@@ -932,12 +726,6 @@ async function boundRepositoryLanding(
   return bound.landing;
 }
 
-/**
- * What the worker App reaches of each repository named, under the project's
- * tenant, through the first worker App half this deployment holds; none held
- * is nothing asked. A binding is durable before this runs, so a question that
- * raised is every repository's `Unknown` rather than a failed bind or listing.
- */
 async function boundRepositoryWorkerReaches(
   ports: RepositoryOnboardingPorts,
   partition: Partition,
@@ -960,7 +748,6 @@ async function boundRepositoryWorkerReaches(
   );
 }
 
-/** A binding's reach as it is answered: nothing where the worker App reaches it or nothing was asked. */
 function projectRepositoryWorkerReachField(
   reach: RepositoryWorkerReach | undefined,
 ): ProjectRepositoryWorkerReachField {
@@ -969,7 +756,6 @@ function projectRepositoryWorkerReachField(
     : { workerReach: reach };
 }
 
-/** One binding as the bind route asks for it, which is the permit and then the act. */
 async function bindRepository(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -985,16 +771,6 @@ async function bindRepository(
   return boundRepository(ports, partition, authority, request);
 }
 
-/**
- * One binding under an already-resolved authority, proved against the
- * credential source before the door is asked: a repository this deployment
- * cannot get a credential for is one no act on it could ever run, so the source
- * that would have to answer at execution time is the one asked here, and the
- * token that comes back is read for its verdict and dropped. It is the portal
- * claim that is proved, the api's own reads minting under the portal app, and
- * whether the worker app reaches the repository is the plane's question at
- * execution time, reported beside the binding here rather than refused.
- */
 async function boundRepository(
   ports: RepositoryOnboardingPorts,
   partition: Partition,
@@ -1051,7 +827,6 @@ async function boundRepository(
   }
 }
 
-/** The authority a change to a project's repository settings is made under, or none for a caller who may not make one. */
 export function repositorySettingsAuthority(
   access: ProjectAccess,
   principal: Principal,
@@ -1060,7 +835,6 @@ export function repositorySettingsAuthority(
   return access.authorize(principal, partition, "Administer");
 }
 
-/** The authority a read of a project's repositories is made under, or none for a caller who may not read them. */
 export function repositoryReaderAuthority(
   access: ProjectAccess,
   principal: Principal,
@@ -1069,12 +843,6 @@ export function repositoryReaderAuthority(
   return access.authorize(principal, partition, "Read");
 }
 
-/**
- * One binding's settings written, behind the permit that binds: what a
- * repository lands by and whether its jobs may write its pipeline definitions
- * are the same administration as what a project binds, and a project this
- * caller may not administer is not there.
- */
 async function setLanding(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -1102,11 +870,6 @@ async function setLanding(
   }
 }
 
-/**
- * One binding retired, behind the permit that binds: ending a binding is the
- * same administration as making one, and a project this caller may not
- * administer is not there.
- */
 async function retireRepository(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -1132,7 +895,6 @@ async function retireRepository(
   }
 }
 
-/** What a project holds from the configuration step for the repositories named. */
 function heldConfigurations(
   ports: RepositoryOnboardingPorts,
   partition: Partition,
@@ -1145,11 +907,6 @@ function heldConfigurations(
   });
 }
 
-/**
- * What the step has already left one repository, or nothing: the names it
- * declared where it declared any, and otherwise the bootstrap authored for it
- * while that still releases.
- */
 function heldRepositoryConfigurations(
   held: RepositoryConfigurationsHeld,
   repository: RepositoryId,
@@ -1166,7 +923,6 @@ function heldRepositoryConfigurations(
   return undefined;
 }
 
-/** What one listing reads beside the bindings themselves. */
 interface ListedRepositoryReads {
   readonly held: RepositoryConfigurationsHeld;
   readonly attempted: ReadonlyMap<
@@ -1176,7 +932,6 @@ interface ListedRepositoryReads {
   readonly reaches: ReadonlyMap<RepositoryId, RepositoryWorkerReach>;
 }
 
-/** One binding beside what the step has left the project for it, the last import attempted of it, and what the worker App reaches of it. */
 function listedRepository(
   row: ProjectRepositoryBound,
   reads: ListedRepositoryReads,
@@ -1196,7 +951,6 @@ function listedRepository(
     : { ...listed, configured: true, configurationsHeld };
 }
 
-/** Every binding a reader may see, each with what the step has left the project for it and, where it is live and the query asks, what the worker App reaches of it. */
 async function projectRepositories(
   ports: RepositoryOnboardingPorts,
   principal: Principal,
@@ -1232,13 +986,6 @@ async function projectRepositories(
   };
 }
 
-/**
- * One binding's configuration step asked for again, behind the permit that
- * binds. What the project already holds for the repository is answered without
- * reading it; otherwise the step runs under a binding shaped as the bind's own,
- * and meets a bootstrap that no longer releases as the revision it cannot
- * replace.
- */
 async function configureRepository(
   ports: RepositoryOnboardingPorts,
   principal: Principal,

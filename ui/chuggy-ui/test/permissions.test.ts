@@ -1,10 +1,3 @@
-/**
- * A workspace's permissions and the site's, decided with no renderer: every
- * authority and group the contract rosters has its own name, and each answer
- * comes to rows whose holders are in the order drawn and say what they are,
- * and which of them a reader may remove, and what each row may be given.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -42,7 +35,6 @@ import {
   tenantPermissionRows,
 } from "../app/core/permissions.ts";
 
-/** A value with every descriptor in it formatted, as a reader is drawn it. */
 function drawn(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(drawn);
   if (typeof value !== "object" || value === null) return value;
@@ -266,7 +258,6 @@ test("only removing a holder of permission changes is asked first", () => {
   ]);
 });
 
-/** Each workspace permission held by its admins alone. */
 const tenantRowsAdminsOnly = tenantPermissionRows({
   tenant: "acme",
   authorities: accessTenantAuthorities.map((authority) => ({
@@ -463,7 +454,6 @@ test("a choice is sent as its holder, a person only once one is chosen, and each
   expect(permissionChoiceHolder(undefined, ada)).toBeUndefined();
 });
 
-/** Each project permission held by its starting holders, and a person on Grant Admin. */
 const projectRowsStarting = projectPermissionRows({
   tenant: "acme",
   project: "atlas",

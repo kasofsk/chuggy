@@ -1,22 +1,3 @@
-/**
- * The durable execution scheduler against a real server: that its
- * relations apply, that its triggers refuse what they exist to refuse, and
- * that its functions decide what their names claim.
- *
- * THE FRESH DATABASE IS THE GATE'S OWN. `.chug/tasks/check-postgres.sh`
- * creates a database per suite and drops it when the suite ends, so every case
- * here runs against a schema this run applied from nothing.
- *
- * THE REFUSALS ARE ATTEMPTED RATHER THAN LOOKED UP. A case that read a
- * catalogue row would prove the server had been told a rule, not that it
- * applies one — and every rule here exists because a scheduler that got past
- * it would settle work the ticket service alone may settle.
- *
- * EACH CASE GETS ITS OWN CLUSTER AND ACCOUNT, not just its own partition. What
- * a cluster and an account report is a fact about every project drawing on
- * them, so cases sharing one would be counting each other's registrations.
- */
-
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -69,22 +50,13 @@ after(async () => {
   await harness.close();
 });
 
-/** How wide a case's own cluster is, which is capacity rather than semantics. */
 const schedulerClusterSlots = 32;
 
-/** What a case's own account reserves and may borrow up to. */
 const schedulerAccountReserved = 12;
 const schedulerAccountMaximum = 16;
 
-/**
- * How many logical tasks a case's spawn request declares. The authoring
- * fixture's stage lists one evaluator, so the fixture widens the request the
- * way a longer roster would have — a case about capacity needs several slots
- * to fill.
- */
 const schedulerTasksPerRequest = 10;
 
-/** One case's registered project: the spawn request it draws work from, and the capacity it draws on. */
 interface SchedulerFixture {
   readonly partition: Partition;
   readonly cluster: string;
@@ -97,7 +69,6 @@ interface SchedulerFixture {
   readonly epoch: string;
 }
 
-/** The spawn request a released and dispatched ticket leaves, with the pins it carries. */
 async function schedulerRequest(partition: Partition): Promise<{
   request: string;
   ticket: string;
@@ -123,7 +94,6 @@ async function schedulerRequest(partition: Partition): Promise<{
   return found;
 }
 
-/** The request's declared work, widened to the slots a capacity case needs to fill. */
 async function schedulerTasks(
   partition: Partition,
   request: string,
@@ -151,7 +121,6 @@ async function schedulerTasks(
   ).map((row) => row.task);
 }
 
-/** A project with one dispatched ticket, a cluster of its own, and an account drawing on it. */
 async function schedulerFixture(label: string): Promise<SchedulerFixture> {
   const partition = await postgresHarnessProject(harness.store, label);
   await postgresHarnessHistory(
@@ -196,7 +165,6 @@ async function schedulerFixture(label: string): Promise<SchedulerFixture> {
   };
 }
 
-/** Registers one logical task of the fixture's spawn request, at the position given. */
 async function schedulerRegister(
   fixture: SchedulerFixture,
   label: string,
@@ -228,7 +196,6 @@ async function schedulerRegister(
   return execution;
 }
 
-/** Moves a registration through the statuses given, one legal move per statement. */
 async function schedulerAdvance(
   fixture: SchedulerFixture,
   execution: string,
@@ -242,7 +209,6 @@ async function schedulerAdvance(
   }
 }
 
-/** Opens an attempt on a registration, taking the next attempt number the row hands out. */
 async function schedulerAttempt(
   fixture: SchedulerFixture,
   execution: string,
@@ -277,14 +243,12 @@ async function schedulerAttempt(
   return attempt;
 }
 
-/** One recorded result: its identity, the digest it was verified under, and its project ordinal. */
 interface SchedulerResult {
   readonly manifest: string;
   readonly digest: string;
   readonly ordinal: string;
 }
 
-/** Records a verified result for an attempt, taking the project's next manifest ordinal. */
 async function schedulerResult(
   fixture: SchedulerFixture,
   execution: string,
@@ -320,12 +284,6 @@ async function schedulerResult(
   return { manifest, digest, ordinal: taken?.ordinal ?? "" };
 }
 
-/**
- * Records what a passing result was produced at: the commit the execution's
- * bundle pinned, on the ticket's own branch. The door refuses a passed work
- * result that records none, because the ticket's next spawn would have nowhere
- * to run.
- */
 async function schedulerResultSource(
   fixture: SchedulerFixture,
   execution: string,
@@ -356,7 +314,6 @@ async function schedulerResultSource(
   );
 }
 
-/** What the completion boundary answered, and the operation identity the caller offered it. */
 interface SchedulerSubmission {
   readonly result: string;
   readonly operation: string | null;
@@ -364,7 +321,6 @@ interface SchedulerSubmission {
   readonly offered: string;
 }
 
-/** Submits one completion, letting the caller name the binding it claims to hold. */
 async function schedulerSubmit(
   fixture: SchedulerFixture,
   execution: string,
@@ -410,7 +366,6 @@ async function schedulerSubmit(
   return { ...answered, offered };
 }
 
-/** A registration carried to `Running` with a verified result waiting, which is what a completion needs. */
 async function schedulerReported(
   fixture: SchedulerFixture,
   label: string,
@@ -575,14 +530,8 @@ test("a value outside the interpreter's vocabulary is refused by the roster that
   }
 });
 
-/**
- * The attempt-number band the roster case writes in. Its rows are made and
- * unmade one at a time, because one registration may hold only one attempt that
- * is still able to report and two of the states are that.
- */
 const schedulerRosterAttemptFrom = 1000;
 
-/** Each attempt state in turn, as the column that stored it answered. */
 async function schedulerStoredStates(
   scratch: PostgresTransaction,
   fixture: SchedulerFixture,
@@ -619,7 +568,6 @@ async function schedulerStoredStates(
   return stored;
 }
 
-/** Every incident kind in turn, read back from the rows that took them. */
 async function schedulerStoredKinds(
   scratch: PostgresTransaction,
   fixture: SchedulerFixture,
@@ -641,7 +589,6 @@ async function schedulerStoredKinds(
   ).map((row) => String(row["kind"]));
 }
 
-/** Every artifact role in turn, read back in the order they were declared. */
 async function schedulerStoredRoles(
   scratch: PostgresTransaction,
   fixture: SchedulerFixture,
@@ -998,11 +945,6 @@ test("the server folds a manifest digest exactly as the interpreter does", async
   );
 });
 
-/**
- * How many registrations each status holds while active work is counted. They
- * differ from each other on purpose: equal counts would agree with a function
- * that reported one status under another's name.
- */
 const schedulerActiveHeld: readonly (readonly [ExecutionStatus, number])[] = [
   ["Queued", 1],
   ["Admitted", 2],
@@ -1010,7 +952,6 @@ const schedulerActiveHeld: readonly (readonly [ExecutionStatus, number])[] = [
   ["Running", 4],
 ];
 
-/** Registers the counts above, each carried to its status, and says what was registered. */
 async function schedulerHeld(
   fixture: SchedulerFixture,
 ): Promise<readonly CapacityExecution[]> {
@@ -1104,7 +1045,6 @@ test("the backlog counts live work and the spawn tasks nobody has registered", a
   assert.deepEqual(await schedulerBacklog(fixture), before);
 });
 
-/** What the backlog guard reports for one project, and for the installation behind it. */
 async function schedulerBacklog(
   fixture: SchedulerFixture,
 ): Promise<{ project_backlog: string; installation_backlog: string }> {

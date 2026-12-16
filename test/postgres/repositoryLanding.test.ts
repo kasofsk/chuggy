@@ -1,10 +1,3 @@
-/**
- * A repository's landing default, whether its jobs may write its pipeline
- * definitions and whether they may start and read its pipeline runs, against
- * a real server: the columns, the narrowed immutability trigger, the fenced
- * write, and the listing that answers them.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -52,10 +45,8 @@ const push: RepositoryFinalization = {
 };
 const serialized: RepositoryFinalization = { ...push, policy: "Serialized" };
 
-/** A write leaving the pipeline definitions where a fresh binding has them. */
 const unchanged = { expected: false, wanted: false };
 
-/** A pool whose every query runs on the one client a case is holding a transaction open on. */
 function clientPool(client: pg.PoolClient): pg.Pool {
   return {
     query: (...parameters: readonly unknown[]) =>
@@ -72,12 +63,10 @@ interface FixtureBinding {
   readonly repository: string;
 }
 
-/** A project holding one binding, made through the door every other case reads. */
 async function fixture(label: string): Promise<FixtureBinding> {
   return fixtureAt(postgresHarnessPartition(label), label);
 }
 
-/** The same, at a partition the caller named, so a case can hold the tenant fixed. */
 async function fixtureAt(
   partition: Partition,
   label: string,
@@ -86,7 +75,6 @@ async function fixtureAt(
   return bindAt(partition, label);
 }
 
-/** One more repository bound into a project that already exists. */
 async function bindAt(
   partition: Partition,
   label: string,
@@ -209,11 +197,6 @@ test("a repository this project does not bind is not bound", async () => {
   );
 });
 
-/**
- * Two projects of one tenant. The tenant is held fixed on purpose: a door
- * fenced on the tenant alone would answer either project's binding to the
- * other, and a case whose projects were in different tenants would not see it.
- */
 test("a binding another project holds is not this project's to move", async () => {
   const tenant = asTenantId(`tenant-landing-peers-${randomUUID()}`);
   const mine = await fixtureAt(
@@ -596,11 +579,6 @@ test("a write moves the policy alone, and is fenced on it as on the rest of the 
   );
 });
 
-/**
- * Two writers reaching for one binding. The second is held at the row lock the
- * first took, so it decides against what the first wrote rather than against
- * what it read before the first ran.
- */
 test("a second writer decides against the landing the first left, not the one it read", async () => {
   const bound = await fixture("landing-row-lock");
   const rolePool = postgresHarnessRolePool(apiRole);

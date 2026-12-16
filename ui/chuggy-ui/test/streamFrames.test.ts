@@ -1,13 +1,3 @@
-/**
- * The event-stream decoder, held across every chunk boundary a network can put
- * one on.
- *
- * The frames a server sends are fixed and the split points are walked
- * exhaustively for one split and by a bounded sweep for two, because the defect
- * this exists for is a frame that decodes correctly only when a chunk happens
- * to end on a terminator.
- */
-
 import { expect, test } from "vitest";
 
 import {

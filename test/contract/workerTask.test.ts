@@ -1,9 +1,3 @@
-/**
- * The documents a pod is launched with, held against what the launchers build
- * and against the interpreter's grant, worker configuration and execution
- * profile they restate, and read by each release replayed on a plane.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -47,10 +41,8 @@ import {
   workerContractWireOf,
 } from "./workerContractReleases.ts";
 
-/** Every key any member of a union names, the optional ones included. */
 type KeysOf<Value> = Value extends unknown ? keyof Value : never;
 
-/** Whether both sides name the same keys, which assignability misses for a key one side adds as optional. */
 type SameKeys<Wire, Interpreter> = [KeysOf<Wire>] extends [KeysOf<Interpreter>]
   ? [KeysOf<Interpreter>] extends [KeysOf<Wire>]
     ? true
@@ -68,7 +60,6 @@ interface RenderedPod {
   };
 }
 
-/** The one document a pod carries under its variable, as the image parses it. */
 function carried(pod: RenderedPod, variable: string): object {
   const values = pod.spec.containers.flatMap(({ env }) =>
     (env ?? []).filter(({ name }) => name === variable),
@@ -77,7 +68,6 @@ function carried(pod: RenderedPod, variable: string): object {
   return JSON.parse(values[0]?.value ?? "") as object;
 }
 
-/** Every golden work pod, of which there is at least one. */
 function workPods(): readonly RenderedPod[] {
   const pods = Object.values(
     workerPodDocuments() as Record<string, { readonly pod: RenderedPod }>,
@@ -86,7 +76,6 @@ function workPods(): readonly RenderedPod[] {
   return pods;
 }
 
-/** Every golden session pod, of which there is at least one. */
 function sessionPods(): readonly RenderedPod[] {
   const pods = Object.values(
     sessionPodDocuments() as Record<string, RenderedPod>,
@@ -139,7 +128,6 @@ for (const [plane, kind, pods, variable, schema] of [
       for (const pod of pods()) document.parse(carried(pod, read));
     });
 
-/** Each golden work pod's task, its worker a Codex mode naming `effort` where one is given. */
 function codexTasks(effort?: string): readonly object[] {
   const mode = {
     type: "SingleAgent",
@@ -288,14 +276,12 @@ for (const release of workerContractReplayed("job"))
       );
   });
 
-/** `document` less the fields `keys` names. */
 function without(document: object, keys: readonly string[]): object {
   return Object.fromEntries(
     Object.entries(document).filter(([key]) => !keys.includes(key)),
   );
 }
 
-/** What each golden session pod's attempt fetches when a pod holds it, and when a pool does and the fetch is all its harness is told. */
 function sessionAnswers(): readonly {
   readonly podPlaced: object;
   readonly poolHeld: object;
@@ -422,7 +408,6 @@ test("the worker configuration the wire names is the interpreter's", () => {
   ): NonNullable<WorkTaskDocument["worker"]> => worker;
   type WireWorker = NonNullable<WorkTaskDocument["worker"]>;
   type WireMode = Extract<WireWorker, { mode: unknown }>["mode"];
-  /** Variant by variant, so a key one variant adds cannot hide behind another that names it. */
   const sameKeys: [
     SameKeys<
       Extract<WireWorker, { mode: unknown }>,

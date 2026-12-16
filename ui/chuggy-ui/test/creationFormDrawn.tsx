@@ -1,9 +1,3 @@
-/**
- * The creation form as a case draws it: under the session, the cache it
- * writes through and a store of its own, on a context read Ready with the offers the case names, and
- * with whatever else the case says laid over that.
- */
-
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 

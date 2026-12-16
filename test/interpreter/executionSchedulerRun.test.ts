@@ -1,15 +1,3 @@
-/**
- * The scheduler pass at the lowest tier that can express it: which durable
- * move each policy and placement answer produces, with the store and the
- * fabric replaced by recorders.
- *
- * WHAT THIS TIER CAN DECIDE is the branch, and that is exactly the thing 006
- * separates into two inabilities: a definitive denial must reach
- * `blockExecution` and a temporary one must reach neither it nor the retry
- * budget. Whether the durable move is atomic is a claim about PostgreSQL and is
- * proved against a real server in `test/postgres/`.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -119,7 +107,6 @@ const partition = {
   project: asProjectId("project"),
 };
 
-/** An authority answering every project question for whoever asks, and no tenant question. */
 const anyAccess: ProjectAccess = {
   authorize: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeTenant: () =>
@@ -130,7 +117,6 @@ const epoch = asRecoveryEpoch("epoch");
 const cluster = asClusterId("cluster");
 const owner = asSchedulerOwnerId("scheduler-one");
 
-/** The runtime the service opens every attempt under. */
 const workerRuntime = `registry.chuggy.internal/chuggy/worker-runtime@sha256:${"e".repeat(64)}`;
 
 const execution: LogicalExecution = {
@@ -181,7 +167,6 @@ const attempt: PhysicalAttempt = {
   },
 };
 
-/** A conclusion recorded as `call`, answered as terminalized with `outcome`. */
 function recordedConclusion(
   calls: string[],
   call: string,
@@ -195,7 +180,6 @@ function recordedConclusion(
   });
 }
 
-/** The store's concluding moves, each recorded by name and answered as a settlement. */
 function recordedConclusions(
   calls: string[],
 ): Pick<
@@ -217,7 +201,6 @@ function recordedConclusions(
   };
 }
 
-/** A store that records every durable move asked of it and takes none. */
 function recordingStore(calls: string[]): ExecutionSchedulerStore {
   return {
     claimRequests: () => Promise.resolve([]),
@@ -292,10 +275,8 @@ const grant: PolicyAuthorityGrant = {
   mayCompleteTask: true,
 };
 
-/** The line only the work block carries, so a briefing says which block it read. */
 const workInstruction = "Change the importer and nothing beside it.";
 
-/** The line only the review block carries, for the same reason. */
 const reviewInstruction = "Walk the call paths the change reaches.";
 
 const configuration: PinnedTaskConfiguration = {
@@ -313,7 +294,6 @@ const configuration: PinnedTaskConfiguration = {
 
 const noFacts: RuntimeFacts = { changedFiles: [], handoff: [] };
 
-/** A service whose policy, configuration store and fabric answer what a case is about. */
 function serviceWith(
   calls: string[],
   resolved: ProfileResolved,
@@ -695,7 +675,6 @@ test("admission stops at the first refusal rather than spinning to its bound", a
   assert.equal(asked, 3);
 });
 
-/** One claimed cancellation request, which is all the cancellation cases start from. */
 const cancelClaim: RequestClaim = {
   partition,
   request: "2:0:CancelTask",
@@ -706,7 +685,6 @@ const cancelClaim: RequestClaim = {
   owner,
 };
 
-/** A store whose one claimed cancellation request answers what a case is about. */
 function cancellingStore(
   calls: string[],
   registered: CancellationRegistered,
@@ -820,7 +798,6 @@ test("a pass fences the older epoch before it moves anything else", async () => 
   ]);
 });
 
-/** A service whose pass fences, cancels, registers, admits and launches once each. */
 function passService(calls: string[]): ExecutionSchedulerService {
   const service = serviceWith(calls, runnable, placedOk);
   let admitted = 0;
@@ -1327,7 +1304,6 @@ test("registration reads each project's own placement, which an override outrank
   ]);
 });
 
-/** A service that keeps every placement it was asked for, so a briefing can be read back. */
 function placingService(
   calls: string[],
   into: AttemptPlacement[],
@@ -1660,7 +1636,6 @@ test("the North Star read for this execution's project reaches its briefing", as
   );
 });
 
-/** What one launch is placed with where its own binding is read as `pipelinesWritable` and its forge names `pipelinePaths`. */
 async function pushPathsPlaced(
   pipelinesWritable: boolean | undefined,
   pipelinePaths: readonly string[],
@@ -1720,7 +1695,6 @@ test("a work task whose binding allows pipelines, is not bound live, or whose fo
   }
 });
 
-/** What one task of `taskKind` running a commands workload naming `handoffs` is placed with. */
 async function handoffPathsPlaced(
   taskKind: "Work" | "Evaluation",
   handoffs: readonly string[] | undefined,
@@ -1850,11 +1824,6 @@ test("prior work reports that cannot be read hold the attempt instead", async ()
   assert.deepEqual(calls, ["ended:Withdrawn:PolicyUnavailable"]);
 });
 
-/**
- * Launches the work task and then an evaluation through one service, holding
- * that the named section and its text reach the work task alone and that its
- * port was asked for the work task alone.
- */
 async function reworkSectionReachesWorkAlone(
   service: ExecutionSchedulerService,
   placements: AttemptPlacement[],
@@ -2066,10 +2035,8 @@ test("a practice no catalog blesses blocks the ticket rather than briefing witho
   ]);
 });
 
-/** The repository a landing brief names, and the binding a service answers for it alone. */
 const landingRepository = asRepositoryId("https://example.test/landing.git");
 
-/** A service briefing `brief`, recording each invocation and placement, whose binding read answers the landing repository alone. */
 function landingService(
   brief: DraftBrief,
   placements: AttemptPlacement[],
@@ -2102,7 +2069,6 @@ function landingService(
   };
 }
 
-/** What one launched work task's invocation recorded and its placement carried. */
 async function landingLaunched(service: ExecutionSchedulerService): Promise<{
   readonly placed: AttemptPlacement;
   readonly invoked: WorkTaskInvocation;
@@ -2141,7 +2107,6 @@ const landingBrief = asDraftBrief({
   finalization: { mode: "Push", target: "refs/heads/release" },
 });
 
-/** The landing brief, finalized as `finalization` says instead. */
 function landingBriefFinalized(finalization: {
   readonly mode: string;
   readonly target?: string;
@@ -2155,7 +2120,6 @@ function landingBriefFinalized(finalization: {
   });
 }
 
-/** The landing brief's service, its task following a failed landing that recorded `changeCommit` where one is given. */
 function landingReworkService(
   changeCommit?: string,
 ): ExecutionSchedulerService {
@@ -2322,7 +2286,6 @@ test("a ticket with no brief is briefed without the sections one would fill", as
 
 const member = asPrincipal("member-one");
 
-/** `member`'s personal runner, allowlisting the fixture's project unless a case says otherwise. */
 const memberRunner: PersonalRunnerRegistered = {
   owner: member,
   principal: asPrincipal("chuggy-personal-one"),
@@ -2331,7 +2294,6 @@ const memberRunner: PersonalRunnerRegistered = {
   allowlist: [partition],
 };
 
-/** An authority answering the scheduler's `Execute`, and the owner's permit and `Read` as a case says. */
 function ownerAccess(permit: boolean, read: boolean): ProjectAccess {
   return {
     authorize: (principal, _where, kind) =>
@@ -2350,7 +2312,6 @@ function ownerAccess(permit: boolean, read: boolean): ProjectAccess {
   };
 }
 
-/** A pass over an execution of `owned`'s owner routed to pools, against their `runners`. */
 function ownedLaunch(
   calls: string[],
   runners: readonly PersonalRunnerRegistered[],
@@ -2443,7 +2404,6 @@ test("an authority that cannot answer of the owner decides nothing, so the execu
   }
 });
 
-/** The fixture's attempt as a pass reads it waiting for a runner. */
 const waitingAttempt: WaitingAttempt = {
   partition,
   execution: execution.execution,
@@ -2452,12 +2412,6 @@ const waitingAttempt: WaitingAttempt = {
   projectActive: true,
 };
 
-/**
- * A pass that finds the fixture's attempt, of an execution of `member`'s,
- * waiting for a runner and nothing to open, against their runners, the policy
- * and the authority a case supplies, answering each withdrawal as `withdrawn`
- * says and noting what an outdated one was compared against.
- */
 async function poolWaitingPass(
   calls: string[],
   over: {
@@ -2805,7 +2759,6 @@ test("a refused attempt something else ended first is not counted as ended", asy
   ]);
 });
 
-/** A pass over an execution of `member`'s routed to pools, which their runner is configured to run, noting each invocation recorded and each placement asked for. */
 function poolOffer(
   calls: string[],
   seen: string[],
@@ -2891,11 +2844,6 @@ test("an attempt routed to pools is offered to none while the authority cannot a
   assert.deepEqual(seen, ["reaping:0", "attemptOpened:Opened"]);
 });
 
-/**
- * A pass's observation of the fixture attempt, whose workload is found as
- * `found` and whose error text the backend answers `written` to, noting every
- * call the step makes of the store and the backend.
- */
 async function observing(
   calls: string[],
   found: AttemptWorkloadObserved,
@@ -3134,7 +3082,6 @@ test("a pass observes after admission and before the reaper, asking for the boun
   ]);
 });
 
-/** What a launched attempt's invocation recorded and its placement carried of what its core merges in, each of which must name the same. */
 async function landingTargetMerge(
   service: ExecutionSchedulerService,
 ): Promise<WorkTaskInvocation["targetMerge"]> {
@@ -3147,7 +3094,6 @@ async function landingTargetMerge(
   return placed.targetMerge;
 }
 
-/** The ref a launched work task's core merges in, for a brief finalized as `finalization` says. */
 async function landingTargetMergeRef(finalization: {
   readonly kind: string;
   readonly mode?: string;

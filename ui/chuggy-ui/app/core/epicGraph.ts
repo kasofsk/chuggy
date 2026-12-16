@@ -1,15 +1,8 @@
-/**
- * An epic's graph: its tickets and the edges between those shown, the chain a
- * ticket traces, which ticket is selected, and what a ticket waits on and
- * what waits on it.
- */
-
 import type { EpicGraphResponse } from "../../../../src/contract/responses.ts";
 import type { TicketStateStanding } from "./ticketHeader.ts";
 
 type EpicGraphNode = EpicGraphResponse["nodes"][number];
 
-/** A ticket of the graph and the state its card is drawn in. */
 export interface EpicGraphTicket {
   readonly node: EpicGraphNode;
   readonly standing: TicketStateStanding;
@@ -20,18 +13,15 @@ export interface EpicGraphPoint {
   readonly y: number;
 }
 
-/** The key an edge between two tickets is known by. */
 export function epicGraphEdgeKey(from: number, to: number): string {
   return `${String(from)}-${String(to)}`;
 }
 
-/** An edge between two tickets shown, from a dependency to what waits on it. */
 export interface EpicGraphEdgeShown {
   readonly from: number;
   readonly to: number;
 }
 
-/** The edges between tickets shown, each once, none from a ticket to itself. */
 export function epicGraphEdgesShown(
   graph: EpicGraphResponse,
   shown: ReadonlySet<number>,
@@ -53,15 +43,11 @@ export function epicGraphEdgesShown(
     .map((edge) => ({ from: edge.from, to: edge.to }));
 }
 
-/** What a card traces: itself, everything it waits on and everything waiting
- * on it, all the way along, and the edges along those chains. */
 export interface EpicGraphTrace {
   readonly tickets: ReadonlySet<number>;
   readonly edges: ReadonlySet<string>;
 }
 
-/** Each ticket and the tickets one step on from it, along the edges given in
- * the direction `onward` reads them. */
 export function epicGraphAdjacency(
   edges: readonly EpicGraphEdgeShown[],
   onward: (edge: EpicGraphEdgeShown) => readonly [number, number],
@@ -76,9 +62,6 @@ export function epicGraphAdjacency(
   return next;
 }
 
-/** Every ticket reached from one along an adjacency, the ticket itself
- * included; each is taken once, so the walk is bounded by the tickets the
- * adjacency names, a cycle included. */
 export function epicGraphReached(
   ticket: number,
   next: ReadonlyMap<number, readonly number[]>,
@@ -120,8 +103,6 @@ export function epicGraphTraced(
   };
 }
 
-/** The ticket selected: the one the address names, where the graph holds
- * it; none otherwise. */
 export function epicGraphSelectedOf(
   tickets: ReadonlyMap<number, EpicGraphTicket>,
   named: number | undefined,
@@ -129,7 +110,6 @@ export function epicGraphSelectedOf(
   return named !== undefined && tickets.has(named) ? named : undefined;
 }
 
-/** What a ticket waits on and what waits on it, each lowest number first. */
 export function epicGraphNeighboursOf(
   graph: EpicGraphResponse,
   ticket: number,

@@ -1,12 +1,3 @@
-/**
- * What the theme editor decides: every role shown once, the lead roles first;
- * a draft that starts as a copy of the theme in use, in both schemes; a colour
- * typed in any case, and a text that is no colour held aside and blocking the
- * save; what is dirty; each pairing's verdict the contract's own; a failing
- * pairing blocking the save; and the nearest value offered for a role at
- * fault passing without failing another pairing.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -119,7 +110,6 @@ test("a theme being edited is saved only once it differs, a new one as it opened
   });
 });
 
-/** Harbour with its light accent's text drawn as the accent itself. */
 const failing = themeEditingColourTyped(
   themeEditingOf(themeDraftOf(harbour, "Mine")),
   "Light",
@@ -193,7 +183,6 @@ test("the nearest value offered for a role at fault passes every pairing it chan
   expect(contrastRatio("#2a6aa4", "#1f5f99")).toBeLessThan(ratio);
 });
 
-/** Every role the one grey, so nearly every pairing fails. */
 const flat = themeDraftOf(
   {
     ...harbour,

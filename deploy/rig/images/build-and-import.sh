@@ -1,70 +1,4 @@
 #!/bin/sh
-# Build the images under `images/` by hand and put them where the rig's kubelet
-# will find them: it reads the node's own containerd, and an archive imported
-# there is an image already present, which `imagePullPolicy: IfNotPresent`
-# never tries to fetch. A release's images are not these: the fabric builds its
-# own from the same Dockerfiles.
-#
-# THE TAG NAMES A COMMIT AND MUST NOT LIE ABOUT ONE. A build context is the
-# working tree, not HEAD, so a tag derived from HEAD over a dirty tree names a
-# commit the image is not built from. So a dirty tree is refused, and
-# `CHUG_IMAGE_TAG` is how a build says out loud that it is naming something
-# else.
-#
-# THE VERDICT NEEDS BOTH THE STATUS AND THE READ-BACK, and neither is allowed
-# to answer alone. `docker save` and the import are two commands with a file
-# between them rather than a pipeline, because a pipeline's status is its last
-# command's and an import handed nothing succeeds at importing nothing. Then
-# the node is asked which references it holds, because that and not the status
-# is what the kubelet will consult.
-#
-# But a listed reference says an image stands at that name, not that this run
-# put it there. Under an explicit `CHUG_IMAGE_TAG` — which is how the refusal
-# below tells an operator to iterate — an import that fails leaves the previous
-# build at the very reference the read-back then finds. So a failed import is a
-# failed image whatever the node lists, and the two disagreeing is reported as
-# the stale build it is. What is still not checked is that the digest under the
-# reference is this archive's: an import that exits clean having written
-# something else would pass here.
-#
-# THE BUILD NAMES THE PLATFORM AND BUILDS NO ATTESTATION, because neither
-# default is the rig's. A builder left to itself builds for its own host, and
-# `ctr images import` takes a foreign-arch archive without complaint, so a
-# build from an arm64 desk lands an image the amd64 node cannot exec; and a
-# builder that attaches provenance exports an index whose attestation content
-# `docker save` does not carry, which imports as an index the node cannot then
-# push. So `--platform` says the node's architecture out loud and
-# `--provenance=false` asks for the single manifest every image already on the
-# node is.
-#
-# A NODE THAT CANNOT BE ASKED IS NOT A NODE WITHOUT THE IMAGE. Whether the
-# reference is there is then unknown, and unknown exits 2.
-#
-# WHAT IT DOES NOT DO. It deploys nothing: the Deployments, Services and probes
-# live in chuggy-fabric. It removes no earlier tag from the node either, so an
-# earlier build stays where it was until someone takes it away.
-# `deploy/rig/images/README.md` is the procedure and says what each half is and
-# is not evidence of.
-#
-# Usage:
-#   deploy/rig/images/build-and-import.sh api
-#   deploy/rig/images/build-and-import.sh api web
-#
-# Env:
-#   CHUG_IMAGE_TAG      the tag to build and import. Default: the short commit
-#                       of HEAD, refused when the working tree is dirty.
-#   CHUG_IMAGE_PREFIX   the repository prefix. Default `chuggy.invalid`, which
-#                       is a name no resolver will ever answer, so an image
-#                       missing from the node fails loudly instead of pulling
-#                       whatever stands at that name on Docker Hub.
-#   CHUG_IMAGE_PLATFORM the platform to build for. Default `linux/amd64`, which
-#                       is the rig node's architecture; a node of another one is
-#                       what this is for.
-#   CHUG_RIG_SSH        the ssh destination of the k3s node. Unset, the import
-#                       runs against this host's own containerd.
-#
-# Exits 0 clean, 1 when a build or an import did not land, 2 when it could not
-# run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -107,10 +41,7 @@ platform="${CHUG_IMAGE_PLATFORM:-linux/amd64}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-# The node, whether it is this host or one reached over ssh. Every word passed
-# here is a fixed one from this script, so joining them for the remote shell
-# changes nothing.
-on_node() { # <command-word>...
+on_node() {
 	if [ -n "${CHUG_RIG_SSH:-}" ]; then
 		ssh "$CHUG_RIG_SSH" "$@"
 	else

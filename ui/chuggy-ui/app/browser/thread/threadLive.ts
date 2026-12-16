@@ -1,33 +1,3 @@
-/**
- * What one thread's session is writing, heard for as long as its newest turn
- * is out.
- *
- * THE CONNECTION IS HELD ONLY WHILE THERE IS SOMETHING TO HEAR. It opens when
- * the thread's newest turn is one the mailbox has not settled and is let go
- * when it settles, so a thread nobody is being answered in holds no request
- * open. What was heard outlives the connection, because the transcript may
- * still be catching up with it.
- *
- * WHAT IS HEARD IS DRAWN ONCE A FRAME. Every event is folded as it arrives and
- * the fold is handed to React at the next paint, so a burst of events is one
- * render and a tab nobody is looking at renders none. An event that changed
- * nothing held owes no frame: a post heard again, or one turned away.
- *
- * NOTHING IS SAID WHEN IT FAILS. The stream reports no status and this draws
- * none: a thread that hears nothing is drawn from its transcript alone, and a
- * stream its server cut is opened again and goes on from the snapshot.
- *
- * WHAT THE MAILBOX SAYS IS OVER IS LET GO OF HERE, in what is drawn and in
- * what the next event is folded onto, and every event is asked whether its
- * turn is one the mailbox has settled before it is folded at all, so nothing
- * forgotten is heard again.
- *
- * A TURN THE READER STOPPED IS TURNED AWAY FROM THE PRESS, as a settled one
- * is, so nothing written after the press is drawn. What it had heard stays,
- * and a press taken back opens the stream again, since what was turned away
- * meanwhile is in the snapshot.
- */
-
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ConversationTurn } from "../../core/conversation.ts";
@@ -50,17 +20,11 @@ import { useStreamPorts } from "../stream.tsx";
 export function useThreadLive(read: {
   readonly home: ThreadHome;
   readonly session: string;
-  /** Whether the thread's newest turn is still out. */
   readonly open: boolean;
   readonly turns: readonly ConversationTurn[];
-  /** Whether the transcript walk has nothing left to read. */
   readonly reached: boolean;
-  /** What a message held and not yet marked is marked with, which is nothing
-   * until the walk has read everything. */
   readonly known: ConversationLiveKnown;
-  /** The turns the reader stopped, less each press taken back. */
   readonly stopping: ReadonlySet<string>;
-  /** How many presses were taken back, each of which opens the stream again. */
   readonly takenBack: number;
 }): ConversationLiveHeld {
   const ports = useStreamPorts();

@@ -1,9 +1,3 @@
-/* The preferences page: its sections in one column, a section's choices
-   stacked in it, each choice's options wrapping onto as many rows as the
-   column needs. In a narrow column every option, and each action beside the
-   theme picker, is given a finger's height, an option's ring still 1em and
-   drawn in the middle of it, where the focus ring is drawn too. */
-
 @layer page {
   .preferences {
     container-type: inline-size;

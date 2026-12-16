@@ -19,13 +19,6 @@ vi.mock("@tanstack/react-router", async () =>
   (await import("./routerStubbed.tsx")).routerTicketStubbed("11"),
 );
 
-/**
- * One agent run on the ticket page from its registration to its worker's run.
- * An attempt opens, and a cluster places it, while the worker's image may still
- * be pulling, so each place the page names the set's status says so until the
- * run itself has started.
- */
-
 runPageEachCase();
 
 interface LaunchStep {
@@ -37,7 +30,6 @@ interface LaunchStep {
   readonly word: string;
 }
 
-/** A pool claim leaves its execution Launching; a cluster's placement moves it to Running. */
 const launchSteps: readonly LaunchStep[] = [
   {
     route: "pool",

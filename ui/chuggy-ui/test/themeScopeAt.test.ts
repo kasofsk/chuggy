@@ -1,9 +1,3 @@
-/**
- * The scope the first paint reads the cache for, from the console's own
- * router: the project an address sits in, at its root or any page below it,
- * and no project for an address outside every project.
- */
-
 import { expect, test } from "vitest";
 
 import { consoleRouter } from "../app/browser/routes.tsx";

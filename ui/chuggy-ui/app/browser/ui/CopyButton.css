@@ -1,6 +1,3 @@
-/* CopyButton: a quiet mark that takes its place at rest, so nothing beside it
-   moves when it is pressed or when it says what it did. */
-
 @layer ui {
   .copy {
     display: inline-flex;

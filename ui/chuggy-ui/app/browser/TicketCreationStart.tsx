@@ -1,12 +1,3 @@
-/**
- * The screen the new-ticket address draws: a new ticket, one in the epic the
- * address names, one started from the ticket it names, or one written on the
- * draft it names.
- *
- * Each is keyed by where it starts, because a change of search alone keeps a
- * route's component and the form it holds.
- */
-
 import type { ReactNode } from "react";
 
 import type { TicketCreationQuery } from "../core/ticketCreationQuery.ts";

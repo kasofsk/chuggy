@@ -1,25 +1,3 @@
-/**
- * The process where a tenant's people and their roles are managed and the
- * site's tenants are listed, composed from variables alone.
- *
- * ITS DATABASE HOLDS INVITE LINKS AND TENANTS' DISPLAY NAMES AND NOTHING ELSE.
- * Every role it answers is a tuple the authority holds, a link is not a role
- * until it is redeemed and a name grants nothing, so `.dependency-cruiser.cjs`
- * holds it to reaching those two stores and what opening a pool reaches, and no
- * other PostgreSQL adapter. The database is optional: a plane named none
- * answers every link route and a rename as not configured, and names every
- * tenant by its id. Where it has one, it is ready only when it connected as
- * `accessPlaneRole`.
- *
- * THE DIRECTORY IS OPTIONAL. A deployment that brings its own sign-in names
- * no directory address, and the plane then answers every invitation as not
- * configured and lists subjects alone.
- *
- * EVERY VARIABLE IS READ BEFORE THE ISSUER IS DISCOVERED, so a start missing
- * one is refused naming it rather than after a network round trip that could
- * have failed for its own reasons. The composition is exported taking the
- * authentication, which is what lets a suite start it without an issuer.
- */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
@@ -68,7 +46,6 @@ import {
 } from "./planeEnvironment.ts";
 import { planeAuthorityClosing, planeStopping } from "./planeStopping.ts";
 
-/** Everything the plane is composed from, read before anything is reached. */
 export interface AccessPlaneEnvironment {
   readonly oidc: OidcAuthenticationConfig;
   readonly authority: AccessAuthoritySettings<"Required", "Required">;
@@ -78,7 +55,6 @@ export interface AccessPlaneEnvironment {
   readonly port: number;
 }
 
-/** The directory's settings, or none where the deployment names no directory address. */
 function accessPlaneDirectory(): AccessDirectorySettings | undefined {
   const adminUrl = process.env["CHUG_ACCESS_PLANE_KRATOS_ADMIN_URL"];
   if (adminUrl === undefined || adminUrl.length === 0) return undefined;
@@ -91,13 +67,11 @@ function accessPlaneDirectory(): AccessDirectorySettings | undefined {
   });
 }
 
-/** Where the plane's invite links are kept, or nowhere where the deployment names no database. */
 function accessPlaneDatabaseUrl(): string | undefined {
   const url = process.env["CHUG_ACCESS_PLANE_DATABASE_URL"];
   return url === undefined || url.length === 0 ? undefined : url;
 }
 
-/** The invite link and display name stores over the database `url` names, their pool, and whether its connection is the plane's role. */
 function accessPlaneLinks(url: string) {
   const pool = postgresPool(url);
   return {
@@ -154,7 +128,6 @@ export function accessPlaneEnvironment(): AccessPlaneEnvironment {
   };
 }
 
-/** The plane over the authority `environment` names, verifying bearers with `authentication`. */
 export function accessPlaneComposed(
   environment: AccessPlaneEnvironment,
   authentication: PrincipalAuthentication,

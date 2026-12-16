@@ -1,14 +1,3 @@
-/**
- * The thread vocabulary: what a wake document says, what a thread's objectives
- * state, what a first turn sheds to fit, and where the member's own message
- * begins.
- *
- * THE RULE IS WRITTEN TWICE, so what the two compositions do with one set of
- * rules is asserted rather than assumed: given the same rules, the objectives
- * and the wake document write the same text. That is driven for a project's own
- * rules and for the default.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -65,7 +54,6 @@ import {
   ticketReferenceSplit,
 } from "../../src/contract/ticketReference.ts";
 
-/** What one project says instead of the installation's, said once here. */
 const projectStandingRules = "- You draft, and you do nothing else.";
 
 const partition = { tenant: "acme", project: "atlas" } as unknown as Partition;
@@ -88,11 +76,6 @@ test("the default roster is capabilities the tree knows, and holds neither of th
   assert.ok(held.includes("ThreadOffer"));
 });
 
-/**
- * Unit 4's SQL mirrors this roster one-for-one against the change kinds it
- * joins, so a member lost or renamed here is a wake nobody ever gets. The list
- * is written out rather than iterated, the way the capability roster is.
- */
 test("the wake roster holds exactly the reasons the wake runtime joins and the job host's", () => {
   assert.deepEqual(allThreadTicketWakeReasons, [
     "TicketRefused",
@@ -115,12 +98,6 @@ test("the wake roster holds exactly the reasons the wake runtime joins and the j
   assert.deepEqual(allThreadStandings, ["Open", "Closed", "Orphaned"]);
 });
 
-/**
- * The two copies being identical says nothing about what they say, so the acts
- * a wake alone may not start are written out here, beside the instruction that
- * lets one start them. `originate` is the one that matters most: every thread
- * holds `DraftOriginate` by default.
- */
 test("the default standing lets a woken thread act only as far as its owner's instruction reaches", () => {
   assert.match(
     threadStandingRulesDefault,
@@ -231,12 +208,6 @@ test("a wake larger than the column holds is refused at both ends", () => {
   );
 });
 
-/**
- * The standing rules are inside every wake document and a project sets its own,
- * so the bound must admit the widest of both together: the widest resource a
- * change row can name beside the widest standing the settings route accepts,
- * written as characters JSON escapes rather than as characters it copies.
- */
 test("the widest wake a change row can name fits the document bound", () => {
   for (const reason of allThreadWakeReasons) {
     const text = threadWakeText(
@@ -285,8 +256,6 @@ test("the objectives carry the project's own standing rules and not the default"
   assert.ok(!prompt.includes(threadStandingRulesDefault));
 });
 
-/** The rule is enforceable nowhere, so what can be checked of it is that the
- * two compositions write one set of rules the same way. */
 test("one set of rules composes the same into the objectives and the wake", () => {
   for (const standingRules of [undefined, projectStandingRules]) {
     const carried = parseThreadWake(
@@ -311,12 +280,6 @@ test("one set of rules composes the same into the objectives and the wake", () =
   }
 });
 
-/**
- * The purpose is enforceable nowhere: the pod holds a shell, and a shell
- * writes. What can be checked is that the sentence names the draft as the
- * work, the tree as read and not changed, and the filing as how a turn that
- * was asked for a change ends.
- */
 test("the purpose says the draft is the job and the checkout is for reading", () => {
   assert.match(threadPurposeStanding, /into tickets/u);
   assert.match(threadPurposeStanding, /draft tools/u);
@@ -325,11 +288,6 @@ test("the purpose says the draft is the job and the checkout is for reading", ()
   assert.match(threadPurposeStanding, /what you filed/u);
 });
 
-/**
- * Dispatching starts work and revoking ends a ticket for good, and the roster
- * cannot say when: each tool is held on a wake as on a message. What can be
- * checked is that the purpose says whose word they take.
- */
 test("the purpose lets a thread dispatch, revoke, take or return a ticket on its owner's word and on nothing else", () => {
   assert.match(
     threadPurposeStanding,
@@ -337,10 +295,6 @@ test("the purpose lets a thread dispatch, revoke, take or return a ticket on its
   );
 });
 
-/**
- * A wake reaches only the thread a ticket was filed from, so an instruction to
- * carry work through is heard of only for those tickets.
- */
 test("the purpose lets an instruction to dispatch reach tickets not yet ready, and says which a thread hears of", () => {
   assert.match(
     threadPurposeStanding,
@@ -348,11 +302,6 @@ test("the purpose lets an instruction to dispatch reach tickets not yet ready, a
   );
 });
 
-/**
- * A released ticket waits on whoever may dispatch it, so a thread that says
- * nothing of that leaves its owner waiting on a run nobody started. No lead
- * dispatches, so a thread told of one waits on a dispatch that never comes.
- */
 test("the purpose says releasing starts nothing until someone who may dispatch does, and names no lead", () => {
   assert.match(
     threadPurposeStanding,
@@ -362,11 +311,6 @@ test("the purpose says releasing starts nothing until someone who may dispatch d
   assert.doesNotMatch(threadStandingRulesDefault, /lead/u);
 });
 
-/**
- * A filed draft is put in front of its owner before it runs, and the release
- * that skips the card is the one their explicit word asks for. Releasing
- * unless told otherwise is a phrase a rewording could restore.
- */
 test("the purpose offers a filed draft by default and releases it only on its owner's explicit word", () => {
   assert.match(
     threadPurposeStanding,
@@ -387,11 +331,6 @@ test("the purpose offers a filed draft by default and releases it only on its ow
   );
 });
 
-/**
- * A ticket runs on the agent of the configuration it was released against, so
- * the choice of one is where a thread decides who does the work. The telling
- * names no configuration, and stands after the purpose it qualifies.
- */
 test("the objectives tell a thread a configuration is who does the work, and to choose one for each ticket", () => {
   const prompt = threadSystemPrompt({
     partition,
@@ -422,12 +361,6 @@ test("the objectives tell a thread a configuration is who does the work, and to 
   );
 });
 
-/**
- * A stop reaches the model as a step its user declined, and unprompted it
- * opens the next answer by explaining that. What can be checked is that the
- * thread is told a stopped turn is over and is not to be spoken of, and that
- * the telling stands apart from the purpose and after it.
- */
 test("the objectives tell a thread to say nothing of a turn its owner stopped", () => {
   const prompt = threadSystemPrompt({
     partition,
@@ -451,11 +384,6 @@ test("the objectives tell a thread to say nothing of a turn its owner stopped", 
   );
 });
 
-/**
- * A thread holding `ThreadOffer` is told what each of its tools does and when
- * to call it, and what an `OfferReply` turn is and that it is to be acted on.
- * A member's own chat holds none of them and is told none of it.
- */
 test("the objectives tell a thread what navigate does and when, and to act on an OfferReply", () => {
   const prompt = threadSystemPrompt({
     partition,
@@ -484,12 +412,6 @@ test("the objectives tell a thread what navigate does and when, and to act on an
   assert.ok(!member.includes(threadOfferStanding));
 });
 
-/**
- * An account of what was filed is owed by a turn that was asked for a change
- * and by no other, so an answer to a question ends as an answer. A question
- * that shows its owner wants the thing changed is the one that ends on an
- * offer, or a want put as a question would be explained and left there.
- */
 test("the purpose asks a turn that was asked for a change what it filed, and a question for its answer and an offer only where it shows a want", () => {
   assert.match(
     threadPurposeStanding,
@@ -502,8 +424,6 @@ test("the purpose asks a turn that was asked for a change what it filed, and a q
   assert.doesNotMatch(threadPurposeStanding, /every turn/iu);
 });
 
-/** The console draws a reference only where the agent wrote the form, so the
- * objectives carrying that form is what makes the widget reachable at all. */
 test("every thread is told the form the console draws a ticket from", () => {
   const objectives = threadSystemPrompt({
     partition,
@@ -587,11 +507,6 @@ test("a turn with no seeding is the message alone", () => {
   assert.throws(() => threadTurnInput("x".repeat(threadTurnInputCharsMax + 1)));
 });
 
-/**
- * A turn naming no image is byte for byte what it was before this module knew
- * images existed — the one shape the boundary the console splits on may not
- * move, whether or not the caller passed an empty list.
- */
 test("a turn naming no image is byte for byte what it was", () => {
   assert.equal(
     threadTurnInput("what is blocking 42?", undefined, []),
@@ -610,11 +525,6 @@ test("a turn naming no image is byte for byte what it was", () => {
   );
 });
 
-/**
- * A later turn carries no seeding block at all, so an image it names opens the
- * turn directly: the images section, the boundary, then the message — the
- * same shape a first turn's own block stands in front of.
- */
 test("a later turn naming an image opens with the images section and the boundary", () => {
   const images = seededImages(1);
 
@@ -663,11 +573,6 @@ test("what a turn's images section names, the contract's reader reads back, with
   });
 });
 
-/**
- * A turn's text is kept as it was recorded, and a line of the older form names
- * a fetch path in its last field where the tool now stands, so the reader
- * reads one the same.
- */
 test("a turn whose images section names a fetch path is read back the same", () => {
   const seeding = {
     standingRules: projectStandingRules,
@@ -707,11 +612,6 @@ test("the images section is never shed", () => {
   assert.ok(input.includes(threadImagesSection(images)));
 });
 
-/**
- * An image section that will not fit once nothing sheddable is left is
- * refused rather than silently dropped — the same rule the North Star and the
- * standing rules are already held to.
- */
 test("an input that cannot fit the images section once everything sheddable is shed is refused", () => {
   assert.throws(() =>
     threadTurnInput(
@@ -722,7 +622,6 @@ test("an input that cannot fit the images section once everything sheddable is s
   );
 });
 
-/** The widest page a turn can name: a repository at its identity's bound. */
 const widestPage = {
   page: "Repository",
   repository: "r".repeat(repositoryIdentityCharsMax),
@@ -767,10 +666,6 @@ test("a later turn sent from a page opens with the page section and the boundary
   );
 });
 
-/**
- * The page goes in front of the images section, because a reader takes the
- * images as the last section before the boundary.
- */
 test("a first turn sent from a page carries the seeding block, the page, the images, then the boundary", () => {
   const page = { page: "Ticket", ticket: 41 } as const;
   const images = seededImages(1);
@@ -835,12 +730,6 @@ test("a first turn puts the seeding block in front of the message", () => {
   assert.ok(input.includes(threadStandingRulesDefault));
 });
 
-/**
- * The boundary is what the console splits a first turn on, so where it is
- * written is a fact about the wire and not a detail of the composition: it
- * stands between the block and the message, and the message is the whole of
- * what follows it.
- */
 test("a first turn writes the boundary between the block and the message", () => {
   const input = threadTurnInput("what is blocking 42?", {
     standingRules: projectStandingRules,
@@ -896,12 +785,6 @@ test("an input that cannot fit with everything sheddable shed is refused", () =>
   );
 });
 
-/**
- * The seeding carries a North Star and a standing the settings route has
- * already accepted and sheds neither, so a first turn at both ceilings has to
- * compose rather than raise. Refusing it would be a door no member could open
- * and no member could fix.
- */
 test("both settings texts at the bound the route accepts still compose", () => {
   const northStar = "n".repeat(selectorSettingsTextCharsMax);
   const standingRules = "s".repeat(selectorSettingsTextCharsMax);
@@ -927,7 +810,6 @@ test("both settings texts at the bound the route accepts still compose", () => {
   );
 });
 
-/** The ceiling the contract names is a claim about this block, so it is measured. */
 test("what the seeding weighs beyond its two texts is inside the named ceiling", () => {
   const headings = `${threadSeedingText({
     northStar: "",
@@ -955,11 +837,6 @@ test("the seeding block omits the sections it has nothing for", () => {
   assert.ok(bare.includes(projectStandingRules));
 });
 
-/**
- * The block moved into the contract so the console could split it back off a
- * first turn's input. This is the text before that move, written out, because
- * the split is worth nothing if the composition drifted while it was made.
- */
 test("the composed block is character for character what it was", () => {
   const composed = threadSeedingText({
     northStar: "Ship the console.",

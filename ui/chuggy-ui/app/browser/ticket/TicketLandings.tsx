@@ -1,12 +1,3 @@
-/**
- * A ticket's landings: the read, asked on a clock and again on every frame
- * naming the ticket, and the records, fragments and detail the page draws of
- * it.
- *
- * Each record opens its own detail by state it keeps itself. A pull request
- * is an address a press opens outside the console, offered under its host.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -41,13 +32,11 @@ import { copyOrDataText } from "../../core/copy.ts";
 
 import "./ticket.css";
 
-/** One ticket's landings and its work cycles' stacks, both of one read. */
 export interface TicketLandingsHeld {
   readonly landingsState: TicketLandingsState;
   readonly landingStacks: TicketLandingStacks;
 }
 
-/** One ticket's landings, kept across a read that is out or failed. */
 export function useTicketLandings(
   partition: PartitionIdentity,
   ticket: number,
@@ -60,11 +49,6 @@ export function useTicketLandings(
   };
 }
 
-/**
- * Why a landing was sent back to re-check, under the name both the record's
- * detail and the landing's page give it, and the base it was checked against
- * where it names one.
- */
 export function LandingRecheckField(props: {
   readonly recheck: TicketLandingRecheck | undefined;
 }): ReactNode {
@@ -83,10 +67,6 @@ export function LandingRecheckField(props: {
   );
 }
 
-/**
- * A landing's fragment: its text, its pull request under the host it names,
- * the commit it landed at, and what a reader must not miss about that commit.
- */
 function LandingFragment(props: {
   readonly fragment: TicketLandingFragment;
 }): ReactNode {
@@ -263,10 +243,6 @@ function LandingRow(props: {
   );
 }
 
-/**
- * The block of landings under the eyebrow "Finalization", drawn for none at all.
- * A row names its cycle where the block stands apart from the cycles.
- */
 export function LandingBlock(props: {
   readonly landings: readonly TicketLanding[];
   readonly cycleNamed: boolean;

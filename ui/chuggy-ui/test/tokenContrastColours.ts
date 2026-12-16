@@ -1,9 +1,3 @@
-/**
- * A token's colour as `tokens.css` defines it, followed to six hex digits in
- * one scheme, for a suite that holds a colour the console draws to the
- * contrast rule.
- */
-
 import { expect } from "vitest";
 
 import {
@@ -11,7 +5,6 @@ import {
   themeColourMix,
 } from "../../../src/contract/appearance.ts";
 
-/** The declarations of the sheet's first `:root` rule, by name. */
 export function tokenContrastDeclarations(
   text: string,
 ): ReadonlyMap<string, string> {
@@ -25,7 +18,6 @@ export function tokenContrastDeclarations(
   return declared;
 }
 
-/** A value's arguments, split at the commas no parenthesis holds. */
 function tokenContrastArguments(inner: string): readonly string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -42,8 +34,6 @@ function tokenContrastArguments(inner: string): readonly string[] {
   return parts;
 }
 
-/** A token's colour in one scheme, followed through `var()`, `light-dark()`
- * and `color-mix(in srgb, ...)` to six hex digits. */
 export function tokenContrastColour(
   declared: ReadonlyMap<string, string>,
   scheme: ThemeScheme,

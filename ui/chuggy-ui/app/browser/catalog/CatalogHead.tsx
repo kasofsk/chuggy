@@ -1,13 +1,3 @@
-/**
- * The repository's head in an imported configuration's place, where the
- * address asks for it: the head's own version drawn, and a line saying what
- * the head declares against what the newest import stored.
- *
- * THE HEAD IS READ ONLY WHEN THE ADDRESS NAMES IT. A read fetches from the
- * repository's forge, so nothing reads it otherwise, and the answer is kept
- * under the repository it was read from.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
@@ -38,13 +28,11 @@ function useCatalogHead(
   return usePanelState(configurationHeadQuery(partition, repository));
 }
 
-/** What the head says of one configuration while the address draws the head's version in the import's place. */
 export function CatalogHeadLine(props: {
   readonly partition: PartitionIdentity;
   readonly repository: string;
   readonly name: string;
   readonly newestDigest: string;
-  /** The address the head is drawn under, which the way back to the import narrows. */
   readonly query: CatalogQuery;
 }): ReactNode {
   const text = useCopyText();
@@ -80,7 +68,6 @@ export function CatalogHeadLine(props: {
   );
 }
 
-/** The head's own version of one configuration, drawn as an imported one is, and the import where the head holds none. */
 export function CatalogHeadRevision(props: {
   readonly partition: PartitionIdentity;
   readonly repository: string;

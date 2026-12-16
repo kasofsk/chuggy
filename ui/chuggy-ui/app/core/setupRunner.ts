@@ -1,59 +1,3 @@
-/**
- * `runner`: the person's own runner installed, registered and started on the
- * machine the program is run on, given one project, and said to be done only
- * once the site sees it live and given the project; then, where the person's chats in the project run on runners
- * and the run is named with the chat host flag's yes, which is what setup
- * names unless the person objects, the same machine made their chat host, which takes
- * their chats in every project of the workspace, and said to be done only
- * once the site sees this machine live as that host too. One package, one
- * settings file and one Claude credential serve both. The chat host is sized
- * in those settings before it is set up, to the room the engine's memory has
- * beside a job, where they name no size of their own: every other key of
- * them is kept, and none of the rest is read.
- *
- * The machine is the record of the machine's things and the site of the
- * site's, and this program keeps neither. Every act is preceded by the probe
- * or the read that would show it already done, but the package's
- * `install-service`, which is run each time because a repeat of it changes
- * nothing; so the command is run again after any failure, at any point, and
- * picks up where things stand. Whatever could stop a run without anything
- * having been changed is looked at before the first act: where the project's
- * work runs, whether the workspace lets them register one where this machine holds none the site
- * lists, the machine's user services, a container engine the package takes from this user, the
- * runner's settings and its Claude credential, and whether the package could be
- * installed at all. Named the file of the person's Claude credential where the
- * runner has none, a run copies it into place and does nothing more, so what
- * it would put here is said before it is put.
- *
- * A registration is good where the machine holds a file of a runner the site
- * lists as the person's; otherwise a registration token is minted, a write,
- * and handed to the package's own `register` as one word of its arguments and
- * nowhere else. The package's own check then runs before its service is
- * started, so nothing is started that the package says cannot work. The
- * project is given to the person's runners, a write made only where the site
- * does not say it is so already. This machine is the person's chat host
- * where it holds a file of the one the site holds for them; otherwise it is
- * registered as theirs the same way, where the workspace lets them. A member has
- * one chat host, so where theirs is another machine `runner` never replaces
- * it: one that is live is left serving, and one that is not is theirs to start
- * or remove.
- *
- * `chat-host` is the person's chat host alone, for a workspace: the same walk
- * `runner` makes for it where a project's work needs no runner, which reads no
- * project. Its one write is the chat host's mint. A chat host of theirs on
- * another machine stops it, and is replaced only where `--replace` names it,
- * since registering this machine ends that host's sessions.
- *
- * No password is taken: a child is run with no terminal to ask on, and what
- * would need one is told to the person to do themselves. Nothing a child
- * prints is printed as it came: a failure, or a check that passed with a
- * warning, keeps one excerpt that has been through the redactor with this
- * run's secrets, and a service's state is kept only where it is one word. Of
- * the registration, which is handed the token, nothing printed is kept at
- * all: only which of the package's own refusals it named. Everything else
- * said is this program's own words.
- */
-
 import type { AccessCallerTenant } from "../../../../src/contract/accessPlane.ts";
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import { nativeHttpRoutes } from "../../../../src/contract/http.ts";
@@ -151,17 +95,10 @@ import type {
 import { setupHosted } from "./setupStanding.ts";
 import { setupCommandLine, setupExcerpt, setupSayable } from "./setupText.ts";
 
-/** How long a registration token this program mints stays redeemable: the time one `register` takes, with room, and not the time a person has to paste one. */
 export const setupMintLifetimeSecs = 300;
 
-/**
- * How long the chat host's own check is waited on. Where the machine has no
- * chat image the check pulls it, and that first pull is a download far larger
- * than anything else a run fetches, so this bounds a hang and not the pull.
- */
 export const setupChatCheckWaitMs = 1_800_000;
 
-/** How long each thing run on the machine is waited on, which bounds a hang and not the work. */
 export const setupActWaitMs: Readonly<Record<SetupRunnerAct, number>> = {
   Install: 300_000,
   ServerRemoved: 60_000,
@@ -184,15 +121,8 @@ export const setupActWaitMs: Readonly<Record<SetupRunnerAct, number>> = {
   ColimaStart: 600_000,
 };
 
-/** How often the site is asked again whether it sees a runner live, and a service just started whether it is running. */
 export const setupLivePollMs = 3_000;
 
-/**
- * How long a service just started, restarted or loaded is asked after until it
- * is running, which bounds a hang and not the work: thrice the longer restart
- * interval of either package, so a runner that exits as it starts is seen
- * started again.
- */
 export const setupServiceUpWaitMs =
   3 *
   Math.max(
@@ -201,20 +131,15 @@ export const setupServiceUpWaitMs =
   ) *
   1_000;
 
-/** A sign-in a run works under: the site, its API, and the bearer the run got while it held the lock. */
 export interface SetupRunnerSession {
   readonly site: string;
   readonly api: ApiPorts;
   readonly bearer: string;
-  /** The person's own workspaces, as the site answered them on signing in. */
   readonly workspaces: readonly AccessCallerTenant[];
-  /** The GitHub login the site named the person by, where it named one. */
   readonly login: string | undefined;
-  /** Whether the site has asked the person's agreement of a request sent under this sign-in. */
   readonly agreement: SetupAgreement;
 }
 
-/** Where a run was for, with its workspace's display name where the sign-in's list names that workspace. */
 export function setupRunnerAtNamed(
   at: SetupRunnerAt,
   session: SetupRunnerSession,
@@ -227,7 +152,6 @@ export function setupRunnerAtNamed(
     : { ...at, workspaceName: listed.displayName };
 }
 
-/** What entering the remembered sign-in came to: a session, or the report that says why there is none. */
 export type SetupRunnerEntered =
   | { readonly entered: "In"; readonly session: SetupRunnerSession }
   | { readonly entered: "Out"; readonly report: SetupReport };
@@ -242,37 +166,29 @@ export type SetupChatHostAsked = Extract<
   { readonly asked: "ChatHost" }
 >;
 
-/** A run of a command that changes the machine, for the workspace `tenant`, whose writes go out only as `writes`. */
 interface Run {
   readonly ports: SetupPorts;
-  /** The platform the machine is, whose runner package the run installs and runs, and whose service manager runs its services. */
   readonly platform: SetupPlatform;
   readonly offered: RunnerPackage;
-  /** Whether this command installs the runner package where none it can use is found: `chat-host` does, and `runner` finds the one the MCP step's `mcp` installed. */
   readonly installs: boolean;
   readonly tenant: string;
   readonly writes: readonly string[];
-  /** The command the run was asked as, which a stop names to run again. */
   readonly asked: "Runner" | "ChatHost";
   readonly waitSecs: number;
   readonly livePollMs: number;
   readonly places: SetupRunnerPlaces;
   readonly notes: SetupRunnerNote[];
-  /** What the redactor is told of: every bearer this run held and every registration token it minted. */
   readonly secrets: string[];
   readonly enter: () => Promise<SetupRunnerEntered>;
   session: SetupRunnerSession;
 }
 
-/** A run of `runner`, for one project, which makes this machine the person's own runner and gives it the project; `chatHost` where it is named with the chat host flag's yes, to make this machine the person's chat host too. */
 interface ProjectRun extends Run {
   readonly partition: PartitionIdentity;
   readonly chatHost: boolean;
-  /** The file the person named as their Claude credential, which a run copies into place and goes no further, where the runner has none. */
   readonly credential: SetupCredentialGiven | undefined;
 }
 
-/** Why a walk went no further: a stop of its own, or a report another part of the program makes. */
 type Halt =
   { readonly halt: SetupRunnerStop } | { readonly reported: SetupReport };
 
@@ -280,14 +196,12 @@ function halted(value: object | undefined): value is Halt {
   return value !== undefined && ("halt" in value || "reported" in value);
 }
 
-/** A walk's own stop, which no part of it that asks nothing of a site can end otherwise. */
 type Stopped = { readonly halt: SetupRunnerStop };
 
 function halt(stop: SetupRunnerStop): Stopped {
   return { halt: stop };
 }
 
-/** Each write `chat-host` makes in a workspace, by its method and its address: the mint of a registration token for the person's chat host. */
 export function setupChatHostWrites(tenant: string): readonly string[] {
   const route = nativeHttpRoutes.chatHostRegistrationTokens.replace(
     ":tenant",
@@ -296,7 +210,6 @@ export function setupChatHostWrites(tenant: string): readonly string[] {
   return [`POST ${route}`];
 }
 
-/** Each write `serve` makes for what is due, by its method and its address: the project given to the person's runners. */
 export function setupServeWrites(due: {
   readonly partition: PartitionIdentity;
 }): readonly string[] {
@@ -306,7 +219,6 @@ export function setupServeWrites(due: {
   return [`PUT ${route}`];
 }
 
-/** Each write `runner` makes for a project, by its method and its address: the mint of a registration token for the person's own runner, the project given to their runners, and the mint for the person's chat host where `chat` says this machine is made it. */
 export function setupRunnerWrites(
   partition: PartitionIdentity,
   chat: boolean,
@@ -322,10 +234,6 @@ export function setupRunnerWrites(
   ];
 }
 
-/**
- * The ports every write a run makes goes out through: the `writes` its
- * command makes, and beside them nothing that is not a read.
- */
 export function setupWritePorts(
   api: ApiPorts,
   bearer: string,
@@ -352,7 +260,6 @@ function setupRunWrites(run: Run): (session: SetupRunnerSession) => ApiPorts {
     setupWritePorts(session.api, session.bearer, session.agreement, run.writes);
 }
 
-/** The site's answer as the run takes it: where it asked the person's agreement, the stop that waits on it. */
 function setupSiteAgreed<T>(
   run: Run,
   answer: ApiResult<T>,
@@ -363,12 +270,6 @@ function setupSiteAgreed<T>(
   };
 }
 
-/**
- * Asks the site one thing under the bearer this run holds. Where the site no
- * longer takes that bearer the sign-in is entered again, under the lock as
- * every run enters it, and the thing is asked once more, unless the site
- * asks the person's agreement, where the run goes no further.
- */
 async function setupSiteAsked<T>(
   run: Run,
   portsOf: (session: SetupRunnerSession) => ApiPorts,
@@ -398,7 +299,6 @@ function setupUnread(
 
 const setupWhole = (): boolean => true;
 
-/** Where the person's chats in the project run, read before anything is touched: whether they run on a chat host, which is the person's, and the run is named with the chat host flag's yes. */
 async function setupChatsAsked(
   run: ProjectRun,
 ): Promise<{ readonly chats: boolean } | Halt> {
@@ -416,7 +316,6 @@ async function setupChatsAsked(
   return { chats: !setupHosted(read.value) };
 }
 
-/** Where the project's work runs, read before anything is touched: on the cluster, which needs no runner, or on runners. */
 async function setupProjectAsked(
   run: ProjectRun,
 ): Promise<{ readonly route: PlacementRoute } | Halt> {
@@ -430,7 +329,6 @@ async function setupProjectAsked(
     : setupUnread("work", read);
 }
 
-/** A room a runner cannot be put in, as the stop it is, with the guide of the package `offered` where it names one. */
 export function setupRoomStop(
   room: Exclude<SetupRunnerRoom, { readonly room: "Open" }>,
   offered: RunnerPackage,
@@ -445,7 +343,6 @@ export function setupRoomStop(
   }
 }
 
-/** What the machine had before anything was done to it. */
 interface Machine {
   readonly engine: SetupEngine;
   readonly settings: Exclude<
@@ -454,13 +351,10 @@ interface Machine {
   >;
   readonly credential: SetupClaudeCredential;
   readonly probe: SetupPackageProbe;
-  /** The package the run installs and runs, which is the platform's. */
   readonly offered: RunnerPackage;
-  /** The oldest package the run can use. */
   readonly least: string;
 }
 
-/** Everything of the machine that could stop a run, looked at with nothing yet changed; `least` is the oldest package the run can use. */
 async function setupMachineProbed(
   run: Run,
   least: string,
@@ -502,13 +396,10 @@ interface Exited {
   readonly err: string;
 }
 
-/** What running a thing on the machine needs of a run. */
 type Acting = Pick<Run, "ports" | "secrets">;
 
-/** What installing the runner package needs of a run. */
 type Packaging = Acting & Pick<Run, "places" | "notes">;
 
-/** Runs one thing on the machine to its end, and answers what it printed or the stop its failure is; the registration, which is handed the token, fails with nothing it printed kept. */
 export async function setupActed(
   run: Acting,
   act: SetupRunnerAct,
@@ -528,7 +419,6 @@ export async function setupActed(
   return ended.ended === "Exited" ? ended : { out: "", err: "" };
 }
 
-/** Runs one thing on the machine for a command that holds no secret, answering the stop its failure is, or nothing where it ended well. */
 export async function setupActedStop(
   ports: SetupPorts,
   act: SetupRunnerAct,
@@ -540,11 +430,9 @@ export async function setupActedStop(
 
 interface Packaged {
   readonly command: string;
-  /** Whether this run installed the package, which is whether a service running from before it runs the old one. */
   readonly installed: boolean;
 }
 
-/** The runner package a run can use: the one found, or one installed by the console's command where none is found, or where the one found is older than the least or of a version that cannot be read. */
 async function setupPackageHad(
   run: Packaging,
   machine: Pick<Machine, "probe" | "offered" | "least">,
@@ -593,13 +481,6 @@ async function setupPackageHad(
   return { command: after.command, installed: true };
 }
 
-/**
- * The runner package `offered` for a command that needs no more of the
- * machine than it: the one found where it is none older than `least`, and
- * otherwise one the console's command installs, with what was found and done
- * noted in `notes`. Nothing is installed where npm did not say where it
- * installs.
- */
 export async function setupPackageReady(
   ports: SetupPorts,
   places: SetupRunnerPlaces,
@@ -619,7 +500,6 @@ export async function setupPackageReady(
   return "halt" in packaged ? { stop: packaged.halt } : packaged;
 }
 
-/** Writes the settings a machine with none is given, or answers the stop a path that would not be made is. */
 function setupSettingsHad(run: Run, machine: Machine): Halt | undefined {
   if (machine.settings.settings !== "Absent") return undefined;
   const path = run.places.settings;
@@ -640,15 +520,6 @@ function setupSettingsHad(run: Run, machine: Machine): Halt | undefined {
   return undefined;
 }
 
-/**
- * The chat host's size, written into the runner's settings where they name
- * no sessions for it: as many as the engine's memory has room for beside
- * what it runs and a job, and one where it has room for none, each taking
- * the memory the settings name or the package's own, keeping every other
- * key, counting what it runs as `colima` found it before any restart too.
- * Answers whether it wrote them, which is whether a running chat host is now
- * stale.
- */
 async function setupChatSettingsHad(
   run: Run,
   machine: Machine,
@@ -689,7 +560,6 @@ async function setupChatSettingsHad(
   return { written: true };
 }
 
-/** What a run counts in use: the larger of the counts before and after it restarted Colima's VM, since a container the restart stopped is started again; nothing where either was not read. */
 function setupInUseLarger(
   colima: ColimaHad,
   afterMib: number | undefined,
@@ -701,33 +571,24 @@ function setupInUseLarger(
     : Math.max(beforeMib, afterMib);
 }
 
-/** A registration of this machine, and whether this run made it. */
 interface Registered<File extends SetupFile> {
   readonly file: File;
   readonly fresh: boolean;
 }
 
-/** A registration of this machine as the person's own runner or their chat host, with the id the site holds it by. */
 interface Enrolled extends Registered<SetupFile> {
   readonly client: string;
 }
 
-/** A token is handed to `register` only where it is one word a command line carries whole. */
 function setupTokenWhole(token: string): boolean {
   return setupSayable(token) && /^\S+$/u.test(token);
 }
 
-/** A registration token's mint, as the person's own runner's or their chat host's. */
 type Mint = (
   ports: ApiPorts,
   asked: { readonly lifetimeSecs: number },
 ) => Promise<ApiResult<WorkerPoolTokenResponse>>;
 
-/**
- * Mints a registration token by `mint`, as the person's own runner's or their
- * chat host's, and hands it to the package's `register` as one word of its
- * arguments and to nothing else, answering what `register` printed.
- */
 async function setupTokenHanded(
   run: Run,
   command: string,
@@ -759,7 +620,6 @@ async function setupTokenHanded(
   );
 }
 
-/** The file `register` said it wrote among those of its kind, or the only one there where it said something else. */
 function setupFileSaid<File extends SetupFile>(
   acted: Exited,
   files: readonly File[],
@@ -770,7 +630,6 @@ function setupFileSaid<File extends SetupFile>(
   );
 }
 
-/** This machine registered as the person's own runner, which `setupPersonalAsked` found the workspace lets them; a file of one the site no longer knows is said first. */
 async function setupPersonalRegistered(
   run: ProjectRun,
   command: string,
@@ -798,7 +657,6 @@ async function setupPersonalRegistered(
   return { file, client, fresh: true };
 }
 
-/** The person's own runners as the site holds them in the workspace, or none where they hold none. */
 async function setupPersonalRead(
   run: Run,
 ): Promise<{ readonly personal: PersonalRunnerResponse | undefined } | Halt> {
@@ -813,7 +671,6 @@ async function setupPersonalRead(
     : setupUnread("personal", read);
 }
 
-/** What this machine holds of the person's own runner: a file of one the site lists as theirs, or what a registration would replace, if anything. */
 type PersonalAsked =
   | {
       readonly asked: "Good";
@@ -822,7 +679,6 @@ type PersonalAsked =
     }
   | { readonly asked: "Register"; readonly held: SetupFile | undefined };
 
-/** Which of the person's runners this machine holds, read before anything is touched, and where it holds none the site lists, whether the workspace lets them register one. */
 async function setupPersonalAsked(
   run: ProjectRun,
 ): Promise<PersonalAsked | Halt> {
@@ -846,7 +702,6 @@ async function setupPersonalAsked(
   return { asked: "Register", held: first };
 }
 
-/** This machine as the person's own runner: kept where it holds a file of a runner the site lists as theirs, and registered otherwise. */
 async function setupPersonalHad(
   run: ProjectRun,
   command: string,
@@ -859,7 +714,6 @@ async function setupPersonalHad(
   return { file, client, fresh: false };
 }
 
-/** The package's own check of the machine for a registration's file, a runner's or the person's chat host's: passed, with its first warning where it gave one, or the first line that failed it, redacted, as the stop. */
 async function setupChecked(
   run: Run,
   command: string,
@@ -893,19 +747,11 @@ async function setupChecked(
     : halt({ stop: "CheckFailed", act, check: first.check, line });
 }
 
-/** The service of a registration's file, and whether this run wrote its unit new or changed it. */
 interface Served {
   readonly unit: SetupUnit;
   readonly written: boolean;
 }
 
-/**
- * The service of a registration's file, a runner's or the person's chat host's,
- * written by the package's own command on every run, so that it runs the
- * package this run found. A unit that already runs it is written again as it
- * was; one that serves another file, or that the package cannot read back, it
- * refuses.
- */
 async function setupServiceHad(
   run: Run,
   packaged: Packaged,
@@ -940,12 +786,6 @@ async function setupServiceHad(
   return { unit, written };
 }
 
-/**
- * Lingering is read first and turned on only where it is not on, with no leave
- * to ask for a password; where that fails the person is told the command to
- * run themselves. A Mac has none: launchd runs a person's agents for as long
- * as they have a session.
- */
 async function setupLingerHad(run: Run): Promise<Halt | undefined> {
   if (run.platform === "darwin") return undefined;
   const before = await setupLingerRead(run.ports);
@@ -973,12 +813,6 @@ async function setupLingerHad(run: Run): Promise<Halt | undefined> {
   return undefined;
 }
 
-/**
- * The service enabled and running, a Mac's by `setupAgentStarted`. One found
- * running from before this run registered the machine, installed the package
- * or changed the unit is restarted, since what it runs as is no longer what is
- * there; and whatever is run, the service manager reads its units again first.
- */
 async function setupStarted(
   run: Run,
   served: Served,
@@ -1018,13 +852,6 @@ async function setupStarted(
   return setupInactive(run, unit);
 }
 
-/**
- * The agent loaded and running. One found running from before this run that
- * runs as it no longer would is restarted where its file is as it was, and
- * otherwise unloaded and loaded again, which is how launchd reads a file
- * anew; one not running is loaded the same way, the unload's failure saying
- * only that it was not loaded.
- */
 async function setupAgentStarted(
   run: Run,
   served: Served,
@@ -1065,7 +892,6 @@ async function setupAgentStarted(
   return setupInactive(run, unit);
 }
 
-/** What the platform's service manager says of a service now. */
 async function setupRunning(
   run: Run,
   unit: SetupUnit,
@@ -1075,11 +901,6 @@ async function setupRunning(
   return setupAgentIs(run.ports, domain, unit);
 }
 
-/**
- * Asks the service manager, every poll, until the runner's service just
- * started is running, for no longer than `setupServiceUpWaitMs` or the run's
- * wait, and answers the stop it is where it is still not.
- */
 async function setupInactive(
   run: Run,
   unit: SetupUnit,
@@ -1102,7 +923,6 @@ async function setupInactive(
   }
 }
 
-/** The stop a service the service manager says is not running is, with what it said of it. */
 function setupInactiveStop(
   run: Run,
   unit: SetupUnit,
@@ -1122,16 +942,9 @@ function setupInactiveStop(
   };
 }
 
-/** One look at the site for a runner live: the read that saw it, or what the read said instead. */
 type SetupLook<Seen, Unseen> =
   { readonly seen: Seen } | { readonly unseen: Unseen } | Halt;
 
-/**
- * Looks at the site, for as long as the run was given, until a look sees the
- * runner live, and answers the read that did. Where the wait runs out this
- * machine's service is asked once more, so one that stopped meanwhile is what
- * is said.
- */
 async function setupWaited<Seen extends object, Unseen>(
   run: Run,
   unit: SetupUnit,
@@ -1158,7 +971,6 @@ async function setupWaited<Seen extends object, Unseen>(
   }
 }
 
-/** The person's own runner of `client` as the site holds it: live and given the project, or whether it is listed at all. */
 async function setupPersonalLooked(
   run: ProjectRun,
   client: string,
@@ -1175,7 +987,6 @@ async function setupPersonalLooked(
     : { unseen: { listed: runner !== undefined } };
 }
 
-/** The write that lets the person's own runner take their work in the project, made only where the site does not say it is so already. */
 async function setupServed(run: ProjectRun): Promise<Halt | undefined> {
   const read = await setupPersonalRead(run);
   if (halted(read)) return read;
@@ -1195,7 +1006,6 @@ async function setupServed(run: ProjectRun): Promise<Halt | undefined> {
   return undefined;
 }
 
-/** The package, none older than the machine's least, and the settings, each found or made now, which every service of the runner's runs with. */
 async function setupMachineShared(
   run: Run,
   machine: Machine,
@@ -1205,7 +1015,6 @@ async function setupMachineShared(
   return setupSettingsHad(run, machine) ?? packaged;
 }
 
-/** The person's own runner's acts in their order, each found done or done now, from its registration to its service running, which is answered with the id the site holds it by. */
 async function setupPersonalDone(
   run: ProjectRun,
   packaged: Packaged,
@@ -1235,7 +1044,6 @@ async function setupPersonalDone(
   return { unit: served.unit, client: enrolled.client };
 }
 
-/** The person's chat host as the site holds it in the workspace, or none. */
 async function setupChatHad(
   run: Run,
 ): Promise<{ readonly had: ChatHostResponse | undefined } | Halt> {
@@ -1248,7 +1056,6 @@ async function setupChatHad(
   return read.read === "Got" ? { had: read.value } : setupUnread("chat", read);
 }
 
-/** Whether the workspace lets the person register a runner of their own or a chat host, with `withheld` the stop where it does not, given its People page. */
 async function setupPermitted(
   run: Run,
   withheld: (people: string) => SetupRunnerStop,
@@ -1267,7 +1074,6 @@ async function setupPermitted(
   return halt(withheld(`${run.session.site}${people}`));
 }
 
-/** The file among those held of the chat host the site holds for the person, which is what makes this machine theirs. */
 function setupChatGood(
   run: Run,
   had: ChatHostResponse | undefined,
@@ -1280,7 +1086,6 @@ function setupChatGood(
     : { file, client: had.id, fresh: false };
 }
 
-/** The page the person's runners and chat host are listed and removed on. */
 function setupMyRunnersPage(run: Run): string {
   const page = settingsRoutes.workspace.myRunner.replace(
     "$tenant",
@@ -1289,11 +1094,6 @@ function setupMyRunnersPage(run: Run): string {
   return `${run.session.site}${page}`;
 }
 
-/**
- * This machine registered as the person's chat host, where they hold none,
- * or in place of `replaced` where `chat-host` was told to, and the workspace
- * lets them; a file of one the site no longer holds is said first.
- */
 async function setupChatRegistered(
   run: Run,
   command: string,
@@ -1339,14 +1139,12 @@ async function setupChatRegistered(
   return { file, client, fresh: true };
 }
 
-/** Where the runner's services are on this machine, which on a Mac is the launchd domain they load in. */
 async function setupServicesAt(run: Run): Promise<SetupServicesAt> {
   return run.platform === "darwin"
     ? { platform: "darwin", domain: await setupAgentDomain(run.ports) }
     : { platform: "linux" };
 }
 
-/** Where the runner's credential cannot be handed to a chat host, the stop that says why: the package refuses one that is a symbolic link, and hands the chat host its directory whole, so refuses one that holds anything else. */
 async function setupChatLogin(
   run: Run,
   credential: SetupClaudeCredential,
@@ -1368,7 +1166,6 @@ async function setupChatLogin(
   });
 }
 
-/** This machine as the site holds the person's chat host: live, or not yet. */
 async function setupChatLooked(
   run: Run,
   client: string,
@@ -1379,22 +1176,10 @@ async function setupChatLooked(
   return had?.id === client && had.live ? { seen: had } : { unseen: undefined };
 }
 
-/**
- * What a walk of the person's chat host is part of: `runner`, `pooled` where
- * the project's runner was set up first, which set their services to outlive
- * a logout; or `chat-host`, told by `replace` which chat host of theirs it may
- * register this machine in place of.
- */
 type ChatOf =
   | { readonly of: "Runner"; readonly pooled: boolean }
   | { readonly of: "ChatHost"; readonly replace: string | undefined };
 
-/**
- * A chat host of the person's on another machine: `runner` never replaces
- * one, leaving a live one serving and stopping on one that is not live, and
- * `chat-host` stops on either, going on to register this machine in its
- * place, answering nothing, only where `--replace` named it.
- */
 function setupChatElsewhere(
   run: Run,
   had: ChatHostResponse,
@@ -1418,12 +1203,6 @@ function setupChatElsewhere(
   });
 }
 
-/**
- * This machine as the person's chat host, which their chats run on, given
- * the one the site holds for them: kept where it holds a file of that one,
- * registered as theirs where they hold none, and where theirs is another
- * machine, as `of` says.
- */
 async function setupChatWalked(
   run: Run,
   machine: Machine,
@@ -1479,7 +1258,6 @@ async function setupChatWalked(
   return { ended: "Live" };
 }
 
-/** The person's chat host alone on this machine: the site's read of it first, so a refusal finds the machine untouched, then the machine looked at, the package and the settings had, and the chat host's own walk. */
 async function setupChatAlone(
   run: Run,
   of: ChatOf,
@@ -1502,7 +1280,6 @@ async function setupChatAlone(
   );
 }
 
-/** Where the project's work runs on the cluster: nothing is set up where the person's chats do too, and only their chat host where those run on one. */
 async function setupHostedWalked(
   run: Run,
   chats: boolean,
@@ -1512,12 +1289,10 @@ async function setupHostedWalked(
   return setupChatAlone(run, { of: "Runner", pooled: false });
 }
 
-/** Whether a run restarted Colima's running VM, and if so what its running containers took before, which is what the offer counted. */
 type ColimaHad =
   | { readonly restarted: false }
   | { readonly restarted: true; readonly inUseMib: number | undefined };
 
-/** On a Mac, Colima's VM given what a job needs where a run can give it, or the stop of what only the person can mend; then what the VM has. */
 async function setupColimaHad(run: Run): Promise<Halt | ColimaHad> {
   const unchanged = { restarted: false } as const;
   if (run.platform !== "darwin") return unchanged;
@@ -1557,14 +1332,6 @@ async function setupColimaHad(run: Run): Promise<Halt | ColimaHad> {
     : had;
 }
 
-/**
- * The file the person named as their Claude credential, copied to where the
- * runner keeps one of its kind where the machine has no runner settings and
- * no credential, the run going no further, so what `runner` would put here
- * is said before it is put and the settings it then writes name the copy.
- * Nothing is copied where a credential is in place, nor anything changed
- * where the file is not taken or settings name a credential that is not there.
- */
 function setupCredentialPlaced(
   run: ProjectRun,
   given: SetupCredentialGiven,
@@ -1599,7 +1366,6 @@ function setupCredentialPlaced(
   return { ended: "Credentialed" };
 }
 
-/** Puts a credential's text at `path`, readable only by the person, with the directories above it. */
 function setupCredentialPut(
   run: Run,
   path: string,
@@ -1664,7 +1430,6 @@ async function setupWalked(run: ProjectRun): Promise<SetupRunnerEnded | Halt> {
   );
 }
 
-/** A run as it is begun, under the sign-in `session` it entered. */
 function setupRunMade(
   ports: SetupPorts,
   installs: boolean,
@@ -1694,7 +1459,6 @@ function setupRunMade(
   };
 }
 
-/** What a run's report says of how it ended, for the project or the workspace `at`. */
 function setupRunSaid(
   at: SetupRunnerAt,
   session: Pick<SetupRunnerSession, "site" | "login">,
@@ -1705,7 +1469,6 @@ function setupRunSaid(
   return { report: "Runner", site, login, ...at, notes, ended };
 }
 
-/** A walk's end as a run's report, with whatever the walk found and did before it, also where what ended it is a sign-in the site stopped taking part-way. */
 function setupRunReported(
   run: Run,
   at: SetupRunnerAt,
@@ -1726,7 +1489,6 @@ function setupRunReported(
   );
 }
 
-/** A walk's end, with what the person keeps running for it on a Mac said where it ended with what it set up live: Colima, which no service of the runner's starts. */
 function setupDoneNoted(
   run: Run,
   ended: SetupRunnerEnded | Halt,
@@ -1739,7 +1501,6 @@ function setupDoneNoted(
   return ended;
 }
 
-/** One run of `runner`, to its report. */
 export async function setupRunner(
   ports: SetupPorts,
   asked: SetupRunnerAsked,
@@ -1771,7 +1532,6 @@ export async function setupRunner(
   return setupRunReported(run, at, setupDoneNoted(run, await setupWalked(run)));
 }
 
-/** One run of `chat-host`, to its report. */
 export async function setupChatHost(
   ports: SetupPorts,
   asked: SetupChatHostAsked,

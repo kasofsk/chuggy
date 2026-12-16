@@ -1,23 +1,3 @@
-/**
- * The configuration a repository declaring none starts on: that it is a
- * configuration at all, that a release would take it, and that the file it is
- * held as is one an import reads back.
- *
- * THE GENERATOR IS CHECKED THROUGH THE DOORS THAT WOULD TAKE IT rather than
- * against a remembered document. What matters about it is that the authoring
- * door accepts the bytes and that release does not refuse them; a suite
- * asserting the text would pass while the shape release wants moved under it.
- *
- * IT COMMANDS NO CHECK ON PURPOSE, so the case that a ticket carrying check
- * lines is unreleasable against it is asserted here rather than left to be
- * discovered on a repository nobody has configured yet.
- *
- * WHAT ITS BRIEF SAYS IS READ WHERE A ROLE READS IT, in the briefing a worker
- * and a reviewer are each handed for a request that ends in a limit, and by the
- * terms a reading turns on and not by whole sentences. A suite cannot settle
- * how either role reads a sentence, only that each is handed it.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -169,11 +149,6 @@ test("a ticket carrying check lines is not releasable against it", () => {
   });
 });
 
-/**
- * The JSON skeletons one line spells out, each a balanced `{…}` span, with its
- * placeholder letters left bare. A `${…}` span is a shell expansion the line
- * names, and no skeleton.
- */
 function skeletons(line: string): string[] {
   const found: string[] = [];
   const characters = [...line];
@@ -190,7 +165,6 @@ function skeletons(line: string): string[] {
   return found;
 }
 
-/** A skeleton with each bare placeholder letter replaced by a JSON value. */
 function filled(skeleton: string, values: Record<string, string>): string {
   return skeleton.replace(
     /(?<=[[:,])([A-Z])(?=[\],}])/gu,
@@ -198,13 +172,11 @@ function filled(skeleton: string, values: Record<string, string>): string {
   );
 }
 
-/** What the shape's command lines are filled with: how many, each how long. */
 interface Filling {
   readonly lines: number;
   readonly lineChars: number;
 }
 
-/** The catalog a configuration is, failing the case where it is a version 1 document. */
 function catalogOf(
   configuration: DeclaredConfiguration,
 ): WorkloadConfiguration {
@@ -212,7 +184,6 @@ function catalogOf(
   return configuration;
 }
 
-/** The bootstrap configuration, as a release reads it. */
 function bootstrapCatalog(): WorkloadConfiguration {
   const readiness = releaseConfigurationReadiness(
     bootstrapConfiguration({ repository, defaultBranch, image }),
@@ -221,7 +192,6 @@ function bootstrapCatalog(): WorkloadConfiguration {
   return catalogOf(readiness.configuration);
 }
 
-/** One agent workload of a catalog, the bootstrap's where none is named. */
 function bootstrapWorkload(
   name: string,
   catalog: WorkloadConfiguration = bootstrapCatalog(),
@@ -231,19 +201,16 @@ function bootstrapWorkload(
   return workload;
 }
 
-/** The paragraphs of one prompt, each the line it was written as. */
 function promptLines(prompt: string): readonly string[] {
   return prompt.split(/\n+/u);
 }
 
-/** The lines a catalog's work is prompted with, the bootstrap's where none is named. */
 function toldLines(
   catalog: WorkloadConfiguration = bootstrapCatalog(),
 ): readonly string[] {
   return promptLines(bootstrapWorkload("work", catalog).prompt.text);
 }
 
-/** The one number the told lines put where `pattern`'s group is. */
 function toldBound(pattern: RegExp): number {
   const found = toldLines().flatMap((line) => {
     const match = pattern.exec(line);
@@ -253,7 +220,6 @@ function toldBound(pattern: RegExp): number {
   return found[0] ?? Number.NaN;
 }
 
-/** Where the prompts of the file a worker writes are, as an import reads each. */
 const declaredPrompts: ReadonlyMap<string, RepositoryConfigurationReferenced> =
   new Map(
     [
@@ -265,7 +231,6 @@ const declaredPrompts: ReadonlyMap<string, RepositoryConfigurationReferenced> =
     ]),
   );
 
-/** The file a worker writes from the skeletons it is told, filled to `filling`. */
 function declaredFile(filling: Filling): string {
   const told = toldLines();
   const [envelope, configuration, work, review, checks, ...more] =
@@ -294,10 +259,8 @@ function declaredFile(filling: Filling): string {
   });
 }
 
-/** Where that file is written, which is directly in the directory an import reads. */
 const declaredPath = `${repositoryConfigurationRoot}default.json`;
 
-/** That file, put to an import as the one declaration its repository makes, beside the prompts it names. */
 function declaredTo(filling: Filling) {
   return repositoryConfigurationImportReadiness({
     repository,
@@ -309,11 +272,9 @@ function declaredTo(filling: Filling) {
   });
 }
 
-/** The sentence telling the bound on a line, whole, opening its line. */
 const toldLineChars =
   /^Each line L is one line of 1 to (\d+) characters, with no tab or line break in it\.(?: |$)/u;
 
-/** Each list and line filled to the most its worker is told it may hold. */
 const atEveryBound: Filling = {
   lines: toldBound(/runs from 1 to (\d+) shell lines/u),
   lineChars: toldBound(toldLineChars),
@@ -473,7 +434,6 @@ test("a repository and a branch as long as each is branded compose beside the lo
   assert.equal(releaseConfigurationReadiness(longest).readiness, "Ready");
 });
 
-/** A request that ends in a limit on what may change, as an ordinary first ticket's does. */
 const limitedRequest = asDraftBrief({
   intent:
     "Say in README.md that this repository is a rehearsal. Change nothing else.",
@@ -481,10 +441,6 @@ const limitedRequest = asDraftBrief({
   repository,
 });
 
-/**
- * The lines one role is handed under the bootstrap for that request, in one
- * section of its briefing, its prompt a line to each paragraph.
- */
 function briefed(
   purpose: "Work" | "Review",
   section: BriefingSectionId,
@@ -539,7 +495,6 @@ function briefed(
   return (rendered?.lines ?? []).flatMap(promptLines);
 }
 
-/** The brief the bootstrap's workloads share, failing the case where they differ. */
 function bootstrapBrief() {
   const { brief } = bootstrapWorkload("work");
   assert.ok(brief !== undefined);
@@ -547,13 +502,10 @@ function bootstrapBrief() {
   return brief;
 }
 
-/** How the brief names what a ticket's author wrote, apart from what the brief itself asks. */
 const request = "what this ticket asks for";
 
-/** How the brief names the tickets after this one, which is how it speaks of what follows a landing. */
 const laterTickets = "later tickets";
 
-/** A line that speaks of them, or of what a ticket runs on, neither of which a change can show. */
 const beyondTheChange = /later tickets|\bruns? on\b/u;
 
 test("every acceptance criterion is settled by reading the change, and what follows a landing is motivation and no criterion", () => {
@@ -583,11 +535,6 @@ test("what the ticket asks for is a criterion of its own, and the worker is told
   );
 });
 
-/**
- * Which lockfile the limit does not reach. A setup line that installs from a
- * lockfile and writes none, as `npm ci` does, leaves a worker to make the file
- * by another command, and that file is the one its setup needs.
- */
 const neededOrWritten = "needs or writes";
 
 test("each role is told that a limit the request puts on what may change does not reach what the configuration asks for", () => {
@@ -637,7 +584,6 @@ test("each role is told that a limit the request puts on what may change does no
   );
 });
 
-/** How the brief names the files outside the configuration directory that the catalog's workloads read. */
 const promptFiles = "prompt files under .chug/";
 
 test("the prompt files the worker is told to write outside the configuration directory are beyond a request's limit for each role", () => {
@@ -667,14 +613,12 @@ test("the prompt files the worker is told to write outside the configuration dir
   );
 });
 
-/** The told line naming where every key chuggy reads is published. */
 function schemaLine(told: readonly string[]): string {
   const found = told.filter((line) => line.startsWith("The JSON Schema at "));
   assert.equal(found.length, 1);
   return found[0] ?? "";
 }
 
-/** A deployment's public origin, with a port, so that a line naming only its host is visible. */
 const publicOrigin = "https://chuggy.example:8443";
 
 test("where the deployment names its public origin, the worker is told the schema's whole URL", () => {
@@ -704,7 +648,6 @@ test("where it names none, the worker is told the schema's route on the chuggy A
   );
 });
 
-/** An https origin of exactly `chars` code points. */
 function originOf(chars: number): string {
   return `https://${"o".repeat(chars - "https://.test".length)}.test`;
 }
@@ -853,7 +796,6 @@ test("the worker is told where chuggy's docs on jobs start, for an agent to fetc
   );
 });
 
-/** The one expansion of the change base that a line under `sh -eu` survives when it is unset. */
 const guardedChangeBase = "$" + "{CHUG_CHANGE_BASE-}";
 
 test("the worker is told its shell lines carry the commit the change started from, and how to read it unset under sh -eu", () => {
@@ -872,7 +814,6 @@ test("the worker is told its shell lines carry the commit the change started fro
   assert.ok(published.includes(`reads it as ${guardedChangeBase}`));
 });
 
-/** The variables a job's shell lines find which job they run in by. */
 const jobVariables = [
   "CHUG_TENANT",
   "CHUG_PROJECT",
@@ -927,7 +868,6 @@ test("the worker and the published schema say how a setup line passes a variable
     assert.ok(published.includes(said), said);
 });
 
-/** A published schema's object, as far as these fields are read from it. */
 interface PublishedObject {
   readonly properties?: Readonly<
     Record<string, PublishedObject & { readonly const?: unknown }>
@@ -937,10 +877,6 @@ interface PublishedObject {
   readonly oneOf?: readonly PublishedObject[];
 }
 
-/**
- * The fields the published schema names in a catalog, which is the version the
- * bootstrap is and tells its worker to write, and in each workload it holds.
- */
 function publishedConfigurationFields(): readonly string[] {
   const published = configurationDocumentJsonSchema() as PublishedObject;
   const variant = published.properties?.["configuration"]?.oneOf?.find(
@@ -968,7 +904,6 @@ test("the worker is told of every field the published schema names in a configur
   );
 });
 
-/** The names an import reads out of one tree of declaration files, beside the prompts they name. */
 function declaredNames(
   files: Parameters<typeof repositoryConfigurationImportReadiness>[0]["files"],
 ): readonly string[] {
@@ -1009,7 +944,6 @@ test("no file may be left declaring the bootstrap's own name, which a repository
   assert.deepEqual(declaredNames([own]), ["default"]);
 });
 
-/** A configuration asking its ticket for the repository's configuration, in a criterion's words or a work line's. */
 const writesConfiguration = /\bwrite the repository's\b.*\bconfiguration\b/u;
 
 test("the bootstrap document left under another name is one an import takes, so a criterion rules it out by what it asks of a ticket", () => {
@@ -1051,7 +985,6 @@ test("the bootstrap document left under another name is one an import takes, so 
   );
 });
 
-/** The faults an import refuses a tree for whose one file is `content` at `path`. */
 function refusalOf(path: string, content: string): readonly string[] {
   const imported = repositoryConfigurationImportReadiness({
     repository,

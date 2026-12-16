@@ -1,13 +1,3 @@
-/**
- * Adding and removing an authority's holders, against a real authority: a
- * holder added gives the kind its authority names and removing it ends that,
- * every group a record admits is one the server follows, and what a caller is
- * refused writes nothing.
- *
- * THE SITE IS SHARED, so every principal here is a case's own, and a holder a
- * case adds to the site is removed however the case ends.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -71,13 +61,11 @@ const holders = accessAuthorityHolders({ access, tuples, grants }, settings);
 const authorities = accessAuthorities({ access, tuples }, settings);
 const plane = accessPlane({ access, tuples, grants }, settings);
 
-/** A subject no other case or run names, and the principal it is. */
 function someone(label: string) {
   const subject = `${label}-${randomUUID()}`;
   return { subject, principal: oidcPrincipal(ketoHarnessIssuer, subject) };
 }
 
-/** The roles each group's holders are written into, by group. */
 interface KetoHolders {
   readonly web: Partition;
   readonly admin: ReturnType<typeof someone>;
@@ -86,7 +74,6 @@ interface KetoHolders {
   readonly developer: ReturnType<typeof someone>;
 }
 
-/** The roles of `KetoHolders` written on `web`, and `extra` beside them. */
 async function rolesWritten(
   label: string,
   extra: (web: Partition) => readonly ProjectGrant[],
@@ -124,7 +111,6 @@ async function rolesWritten(
   return holding;
 }
 
-/** A tenant and its linked project carrying their defaults, each role held by a principal of the case's own. */
 async function tenantOf(label: string): Promise<KetoHolders> {
   await ketoHarnessSiteDefaults();
   return rolesWritten(label, (web) => [
@@ -166,7 +152,6 @@ const onProject = (
   holder,
 });
 
-/** The groups and the people's subjects holding one of the tenant's authorities. */
 async function tenantHeld(
   holding: KetoHolders,
   authority: AccessTenantAuthority,
@@ -425,7 +410,6 @@ test("a tenant made one of the site's account creators gives its administrator `
   });
 });
 
-/** The kind each of a tenant's authorities gives its holders. */
 const ketoTenantAuthorityKinds: Readonly<
   Record<AccessTenantAuthority, TenantAccessKind>
 > = {
@@ -437,7 +421,6 @@ const ketoTenantAuthorityKinds: Readonly<
   AuthorityManagers: "ManageTenantAuthorities",
 };
 
-/** The kind each of a project's authorities gives its holders. */
 const ketoProjectAuthorityKinds: Readonly<
   Record<AccessProjectAuthority, ProjectAccessKind>
 > = {
@@ -448,7 +431,6 @@ const ketoProjectAuthorityKinds: Readonly<
   AuthorityManagers: "ManageProjectAuthorities",
 };
 
-/** A tenant linked to the site and a project linked to it, no authority holding anybody, each role held by a principal of the case's own. */
 function linkedOnly(label: string): Promise<KetoHolders> {
   return rolesWritten(label, (web) => [
     projectTenantGrant(web),
@@ -458,7 +440,6 @@ function linkedOnly(label: string): Promise<KetoHolders> {
   ]);
 }
 
-/** Who holds `named`'s role on `holding`, the site's administrator being `administrator`. */
 function groupHolder(
   holding: KetoHolders,
   named: AccessGroup,

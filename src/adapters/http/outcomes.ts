@@ -321,19 +321,15 @@ function response(
 const clientFaultStatusMin = 400;
 const clientFaultStatusMax = 499;
 
-/** The most issues one refusal renders, a body of bad fields being one finding repeated. */
 export const invalidRequestIssuesMax = 8;
 
-/** The longest reason one refusal carries, so a raised message cannot become the body. */
 export const invalidRequestReasonCharsMax = 1_024;
 
-/** One issue as a caller reads it, a root-level one having no field to name. */
 function invalidRequestIssueLine(issue: z.core.$ZodIssue): string {
   const at = issue.path.join(".");
   return at.length === 0 ? issue.message : `${at}: ${issue.message}`;
 }
 
-/** Why a shape fault was refused, in the fault's own words, or nothing where it has none. */
 function invalidRequestReason(failure: unknown): string | undefined {
   const stated =
     failure instanceof z.ZodError
@@ -379,11 +375,6 @@ function transportFaultStatus(failure: unknown): number | undefined {
     : undefined;
 }
 
-/**
- * Why Fastify refused a body before any route ran, keyed by its error code. Its
- * own messages are not relayed, since its JSON ones name `application/json` and
- * this API reads a type of its own.
- */
 const transportFaultReasons: ReadonlyMap<string, string> = new Map([
   [
     "FST_ERR_CTP_EMPTY_JSON_BODY",
@@ -408,11 +399,6 @@ function transportFaultReason(failure: unknown): string | undefined {
   return typeof code === "string" ? transportFaultReasons.get(code) : undefined;
 }
 
-/**
- * A project authority or an agreement record this server could not reach is
- * this server failing, and a caller is told to wait rather than told they may
- * not.
- */
 export function failureResponse(failure: unknown): NativeHttpResponse {
   if (failure instanceof ProjectAccessUnavailable)
     return retry(503, authorityRetryAfterSeconds, "AuthorityUnavailable");
@@ -445,7 +431,6 @@ function operationPath(partition: Partition, operation: OperationId): string {
   ].join("/");
 }
 
-/** How long a caller is told to wait before asking an unreachable authority again. */
 export const authorityRetryAfterSeconds = 1;
 
 function retry(
@@ -532,7 +517,6 @@ export function submissionResponse(
   }
 }
 
-/** What a resolution no caller may give, or whose feedback its action refuses, is answered with. */
 function nativeActionAnswerRefusalResponse(
   code: NativeActionAnswerRefusalCode,
 ): NativeHttpResponse {
@@ -641,7 +625,6 @@ export function projectResponse(result: ProjectRead): NativeHttpResponse {
   }
 }
 
-/** One project as the inventory lists it, which is the representation a project-level change carries. */
 export function projectEntryResponse(result: ProjectRead): NativeHttpResponse {
   return result.result === "Found"
     ? response(200, result.project.partition)
@@ -656,7 +639,6 @@ export function ticketResponse(
     : response(200, resource);
 }
 
-/** A ticket nobody may read and a ticket that does not exist answer alike. */
 export function ticketNativeActionsResponse(
   actions: readonly TicketNativeAction[] | undefined,
 ): NativeHttpResponse {
@@ -684,7 +666,6 @@ export function nativeActionsResponse(
       });
 }
 
-/** A ticket nobody may read and a ticket that does not exist answer alike, as the ticket's open actions do. */
 export function ticketNativeActionHistoryResponse(
   partition: Partition,
   ticket: TicketId,
@@ -729,7 +710,6 @@ export function projectAbilitiesResponse(
     : response(200, result.value);
 }
 
-/** The record as the wire carries it. */
 function selectorProjectSettingsBody(
   settings: SelectorProjectSettingsRecord,
 ): unknown {
@@ -749,10 +729,6 @@ export function selectorProjectSettingsResponse(
     : response(200, selectorProjectSettingsBody(result.settings));
 }
 
-/**
- * A refusal a caller can act on. A write that did not complete is the one worth
- * waiting out, so it carries the retry the caller would otherwise guess at.
- */
 function selectorProjectSettingsRefusal(
   refusal: SelectorProjectSettingsRefusal,
 ): NativeHttpResponse {
@@ -898,7 +874,6 @@ export function projectArtifactUploadResponse(
   }
 }
 
-/** An upload past its own bound, naming the bound rather than the generic body-too-large answer. */
 export function projectArtifactTooLargeResponse(
   bytesMax: number,
 ): NativeHttpResponse {
@@ -911,11 +886,6 @@ export function projectArtifactTooLargeResponse(
   });
 }
 
-/**
- * Base64 in JSON rather than a bytes route: the console's CSP admits `data:`
- * and not this API's own origin, so a `data:` URI built from this is the one
- * shape a caller may hand an `<img>`.
- */
 export function projectArtifactReadResponse(
   result: ProjectArtifactFetched,
 ): NativeHttpResponse {
@@ -939,7 +909,6 @@ export function projectArtifactReadResponse(
   }
 }
 
-/** A run nobody may read and a run that never happened answer alike. */
 export function runTurnsResponse(
   page: RunTurnsPage | undefined,
 ): NativeHttpResponse {
@@ -948,7 +917,6 @@ export function runTurnsResponse(
     : response(200, page);
 }
 
-/** A run nobody may read and a run that never happened answer alike, as its turns do. */
 export function runContextResponse(
   page: RunContextPage | undefined,
 ): NativeHttpResponse {
@@ -1092,11 +1060,6 @@ function resourcePath(
   ].join("/");
 }
 
-/**
- * The brief as the wire reads it, absent for a draft authored without one. Every
- * list is answered whether or not it has members, because a reader that revises
- * sends back what it read and an omitted list is what a revision erases.
- */
 function briefBody(brief: DraftBrief): unknown {
   return {
     ...(brief.title === undefined ? {} : { title: brief.title }),
@@ -1161,11 +1124,6 @@ export function configurationsResponse(
       });
 }
 
-/**
- * A minted credential, or the two refusals every other route answers with: a
- * caller the project does not admit and a repository it does not bind are one
- * `NotFound`, and a forge this server could not reach is a wait.
- */
 export function forgeCredentialResponse(
   result: ForgeCredentialMinted,
 ): NativeHttpResponse {
@@ -1184,7 +1142,6 @@ export function forgeCredentialResponse(
   }
 }
 
-/** A runner as a read names it, where its newest poll named one. */
 function runnerListedBody(runner: WorkerRunnerListed | undefined): {
   runner?: RunnerListedResponse;
 } {
@@ -1240,7 +1197,6 @@ export function placementReadResponse<View>(
   }
 }
 
-/** What a door answers a caller the tenant does not grant hosted runs, whichever door it is. */
 function hostedRunsRefused(): NativeHttpResponse {
   return response(
     403,
@@ -1251,7 +1207,6 @@ function hostedRunsRefused(): NativeHttpResponse {
   );
 }
 
-/** What a door answers a caller whose turn would be offered to runners, where they have registered none. */
 function noRunnerRefused(): NativeHttpResponse {
   return response(
     403,
@@ -1262,11 +1217,6 @@ function noRunnerRefused(): NativeHttpResponse {
   );
 }
 
-/**
- * A placement written, answering where the project's executions or sessions
- * now run. A repeat is the same answer, and a route the tenant has not granted
- * this caller is named so a console can say so.
- */
 export function placementWriteResponse<View>(
   result: PlacementWritten<View>,
   body: (view: View) => unknown,
@@ -1284,14 +1234,12 @@ export function placementWriteResponse<View>(
   }
 }
 
-/** A session placement written. */
 export function sessionPlacementWriteResponse(
   result: SessionPlacementWritten,
 ): NativeHttpResponse {
   return placementWriteResponse(result, sessionPlacementBody);
 }
 
-/** A write that answers nothing but that it was made. */
 function noContent(): NativeHttpResponse {
   return {
     status: 204,
@@ -1300,11 +1248,6 @@ function noContent(): NativeHttpResponse {
   };
 }
 
-/**
- * A minted registration token, answered once and bounded per member. A caller
- * the authority does not admit is told nothing more than that there is nothing
- * there, which is what every other scoped refusal here answers.
- */
 export function personalRunnerTokenResponse(
   result: WorkerPoolTokenMinted,
 ): NativeHttpResponse {
@@ -1348,7 +1291,6 @@ function personalRunnerCredentialsBody(
   };
 }
 
-/** A personal redemption, answered with the runner's file once, and its bound with the token given back. */
 export function personalRunnerRedemptionResponse(
   result: PersonalRunnerTokenRedeemed,
 ): NativeHttpResponse {
@@ -1390,7 +1332,6 @@ function chatHostCredentialsBody(
   };
 }
 
-/** The caller's own chat host, or the miss a member with none is answered. */
 export function chatHostResponse(result: ChatHostRead): NativeHttpResponse {
   switch (result.result) {
     case "NotFound":
@@ -1413,7 +1354,6 @@ export function chatHostResponse(result: ChatHostRead): NativeHttpResponse {
   }
 }
 
-/** A chat host taken off, or none there the caller may take. */
 export function chatHostDeregisteredResponse(
   result: ChatHostDeregistered,
 ): NativeHttpResponse {
@@ -1427,7 +1367,6 @@ export function chatHostDeregisteredResponse(
   }
 }
 
-/** The caller's own runners, or the miss a member with none is answered. */
 export function personalRunnerResponse(
   result: PersonalRunnerRead,
 ): NativeHttpResponse {
@@ -1481,7 +1420,6 @@ export function threadLimitBody(view: ThreadLimitView): ThreadLimitResponse {
   return { threadsMax: view.threadsMax, administers: view.administers };
 }
 
-/** A credential's pause's copy, or no field where none holds. */
 function agentAccountsResponsePause(
   pause: AgentAccountView["credentials"][number]["pause"],
 ): { pause?: AgentPause } {
@@ -1490,7 +1428,6 @@ function agentAccountsResponsePause(
     : { pause: { ...pause, reasons: [...pause.reasons] } };
 }
 
-/** The agent's pause's copy with the credentials holding it, or no field where none holds. */
 function agentAccountsResponseHeldPause(
   pause: AgentAccountView["pause"],
 ): Pick<AgentAccountsResponse["accounts"][number], "pause"> {
@@ -1505,7 +1442,6 @@ function agentAccountsResponseHeldPause(
       };
 }
 
-/** Every agent of the caller's own account. */
 export function agentAccountsResponse(
   accounts: readonly AgentAccountView[],
 ): NativeHttpResponse {
@@ -1525,7 +1461,6 @@ export function agentAccountsResponse(
   } satisfies AgentAccountsResponse);
 }
 
-/** A press recorded, or refused because no limit holds the agent paused. */
 export function agentAccountPressedResponse(
   result: AgentAccountPressed,
 ): NativeHttpResponse {
@@ -1545,7 +1480,6 @@ export function agentAccountPressedResponse(
   }
 }
 
-/** A credential retired, none held under its name, or refused because a live runner of the account still names it. */
 export function agentAccountRetiredResponse(
   result: AgentAccountRetired,
 ): NativeHttpResponse {
@@ -1567,7 +1501,6 @@ export function agentAccountRetiredResponse(
   }
 }
 
-/** A credential off, or refused because as many of the agent's credentials as the account holds off are off. */
 export function agentAccountTurnedOffResponse(
   result: AgentAccountTurnedOff,
 ): NativeHttpResponse {
@@ -1587,7 +1520,6 @@ export function agentAccountTurnedOffResponse(
   }
 }
 
-/** A credential on again, or none of its name was off. */
 export function agentAccountTurnedOnResponse(
   result: AgentAccountTurnedOn,
 ): NativeHttpResponse {
@@ -1601,15 +1533,12 @@ export function agentAccountTurnedOnResponse(
   }
 }
 
-/** One agent's settings written whole. */
 export function agentAccountWrittenResponse(): NativeHttpResponse {
   return noContent();
 }
 
-/** The most pairs a contrast refusal's message names, the rest counted. */
 const themeContrastRefusalPairsMax = 6;
 
-/** A document the contrast rule refuses, its message naming the pairs it draws too faintly. */
 function themeContrastRefusedResponse(
   refused: ThemeContrastRefused,
 ): NativeHttpResponse {
@@ -1633,7 +1562,6 @@ function ownedThemeBody(theme: OwnedTheme): OwnedThemeResponse {
   return { theme: theme.theme, document: theme.document };
 }
 
-/** Every theme of the caller's own. */
 export function ownedThemesResponse(
   themes: readonly OwnedTheme[],
 ): NativeHttpResponse {
@@ -1642,7 +1570,6 @@ export function ownedThemesResponse(
   } satisfies OwnedThemesResponse);
 }
 
-/** One theme of the caller's own, or none of theirs by that number. */
 export function ownedThemeResponse(
   theme: OwnedTheme | undefined,
 ): NativeHttpResponse {
@@ -1651,7 +1578,6 @@ export function ownedThemeResponse(
     : response(200, ownedThemeBody(theme));
 }
 
-/** A theme created, or refused at the caller's bound or by the contrast rule. */
 export function ownedThemeCreatedResponse(
   result: OwnedThemeCreated,
 ): NativeHttpResponse {
@@ -1673,7 +1599,6 @@ export function ownedThemeCreatedResponse(
   }
 }
 
-/** A theme written whole, or none of the caller's by that number, or refused by the contrast rule. */
 export function ownedThemeWrittenResponse(
   result: OwnedThemeWritten,
 ): NativeHttpResponse {
@@ -1689,7 +1614,6 @@ export function ownedThemeWrittenResponse(
   }
 }
 
-/** A theme deleted, or none of the caller's by that number. */
 export function ownedThemeDeletedResponse(
   result: OwnedThemeDeleted,
 ): NativeHttpResponse {
@@ -1703,7 +1627,6 @@ export function ownedThemeDeletedResponse(
   }
 }
 
-/** The caller's own global choice, absent where they hold none. */
 export function themeChoiceResponse(
   choice: ThemeChoice | undefined,
 ): NativeHttpResponse {
@@ -1712,7 +1635,6 @@ export function themeChoiceResponse(
   } satisfies ThemeChoiceResponse);
 }
 
-/** A choice written or cleared, or refused because the theme it names is none of the caller's. */
 export function themeChosenResponse(result: ThemeChosen): NativeHttpResponse {
   switch (result) {
     case "Chosen":
@@ -1730,7 +1652,6 @@ export function themeChosenResponse(result: ThemeChosen): NativeHttpResponse {
   }
 }
 
-/** A project's default theme, and whether the caller may change it. */
 export function projectThemeBody(view: ProjectThemeView): ProjectThemeResponse {
   return {
     ...(view.document === undefined ? {} : { document: view.document }),
@@ -1738,7 +1659,6 @@ export function projectThemeBody(view: ProjectThemeView): ProjectThemeResponse {
   };
 }
 
-/** A project's default written or cleared, answering it as it now stands, or refused by the contrast rule. */
 export function projectThemeWrittenResponse(
   result: ProjectThemeWritten,
 ): NativeHttpResponse {
@@ -1755,21 +1675,18 @@ export function projectThemeWrittenResponse(
   }
 }
 
-/** The caller's own theme for a project, absent where they hold none. */
 export function projectThemeOverrideBody(
   choice: ThemeChoice | undefined,
 ): ThemeChoiceResponse {
   return choice === undefined ? {} : { choice: { ...choice } };
 }
 
-/** The caller's own theme for a project written or cleared, or refused as their global choice is. */
 export function projectThemeOverrideChosenResponse(
   result: ProjectThemeOverrideChosen,
 ): NativeHttpResponse {
   return result === "NotFound" ? notFound() : themeChosenResponse(result);
 }
 
-/** The theme a project wears for the caller, the layer it came from, and each layer's own value. */
 export function projectAppearanceBody(
   view: ProjectAppearanceView,
 ): ProjectAppearanceResponse {
@@ -1785,7 +1702,6 @@ export function projectAppearanceBody(
   };
 }
 
-/** A project's icon and banner, each absent where it names none, and whether the caller may change them. */
 export function projectImagesBody(
   view: ProjectImagesView,
 ): ProjectImagesResponse {
@@ -1797,7 +1713,6 @@ export function projectImagesBody(
   };
 }
 
-/** What naming an artifact a project's icon or banner refuses a request with. */
 function projectImageRefusal(
   code: ProjectImageRefusalCode,
   message: string,
@@ -1806,7 +1721,6 @@ function projectImageRefusal(
   return response(422, { ...nativeHttpError(code, message), ...extra });
 }
 
-/** An icon or banner named or cleared, answering the images as they now stand, or refused. */
 export function projectImageNamedResponse(
   result: ProjectImageNamed,
 ): NativeHttpResponse {
@@ -1839,7 +1753,6 @@ export function projectImageNamedResponse(
   }
 }
 
-/** An allowlist addition: made, or a runner or a readable active project that is not there, or the allowlist at its bound. */
 export function personalRunnerAllowedResponse(
   result: PersonalRunnerAllowed,
 ): NativeHttpResponse {
@@ -1874,7 +1787,6 @@ export function personalRunnerDisallowedResponse(
   }
 }
 
-/** Runners taken off, or none there the caller may take. */
 export function personalRunnerDeregisteredResponse(
   result: PersonalRunnerDeregistered,
 ): NativeHttpResponse {
@@ -1888,10 +1800,6 @@ export function personalRunnerDeregisteredResponse(
   }
 }
 
-/**
- * What a report is answered. Only a row that could not be written is worth
- * sending again, so only that answer says when to.
- */
 export function actionReportResponse(
   result: ActionReported,
 ): NativeHttpResponse {
@@ -1944,7 +1852,6 @@ export function actionApprovalsResponse(
   }
 }
 
-/** One action's mark as the wire says it: the report it was read from without its place in the log, and `null` where it was read from none. */
 function ticketActionReachAction(
   read: ActionReachRead,
 ): TicketActionReachResponse["actions"][number] {
@@ -1977,7 +1884,6 @@ function ticketActionReachAction(
   }
 }
 
-/** A ticket the caller may not read and one that does not exist answer alike, as the ticket's own read answers them. */
 export function ticketActionReachResponse(
   reach: TicketActionReach | undefined,
 ): NativeHttpResponse {
@@ -1993,7 +1899,6 @@ export function ticketActionReachResponse(
   return response(200, body);
 }
 
-/** A ticket the caller may not read and one that does not exist answer alike, as the ticket's own read answers them. */
 export function ticketLandingsResponse(
   landings: TicketLandings | undefined,
 ): NativeHttpResponse {
@@ -2017,7 +1922,6 @@ export function ticketLandingsResponse(
   return response(200, body);
 }
 
-/** A project the caller may not read and one that does not exist answer alike, as the project's ticket list answers them. */
 export function landingQueuesResponse(
   read: LandingQueues | undefined,
 ): NativeHttpResponse {
@@ -2036,7 +1940,6 @@ export function landingQueuesResponse(
   return response(200, body);
 }
 
-/** The path one tenant-scoped resource is addressed by, beside `resourcePath`'s. */
 function tenantResourcePath(
   tenant: TenantId,
   collection: string,
@@ -2050,12 +1953,10 @@ function tenantResourcePath(
   ].join("/");
 }
 
-/** A resource that is not found, which every refused permit in this file answers with. */
 export function notFound(): NativeHttpResponse {
   return response(404, nativeHttpError("NotFound", "Resource not found."));
 }
 
-/** What holds a project or a workspace its reader may delete. */
 export function unrunDeletionStandingResponse<Holding extends string>(
   standing: UnrunDeletionStanding<Holding>,
 ): NativeHttpResponse {
@@ -2069,7 +1970,6 @@ export function unrunDeletionStandingResponse<Holding extends string>(
   }
 }
 
-/** A deletion: done, absent, or refused with what holds it. */
 export function unrunDeletedResponse<Holding extends string>(
   deleted: UnrunDeleted<Holding>,
 ): NativeHttpResponse {
@@ -2091,7 +1991,6 @@ export function unrunDeletedResponse<Holding extends string>(
   }
 }
 
-/** What a session bearer is answered on a route no session may reach, RFC 6750's `insufficient_scope`. */
 export function sessionBearerRefusedResponse(): NativeHttpResponse {
   return response(
     403,
@@ -2103,7 +2002,6 @@ export function sessionBearerRefusedResponse(): NativeHttpResponse {
   );
 }
 
-/** What an access token is answered on a route no token may reach, RFC 6750's `insufficient_scope`. */
 export function accessTokenRefusedResponse(): NativeHttpResponse {
   return response(
     403,
@@ -2115,7 +2013,6 @@ export function accessTokenRefusedResponse(): NativeHttpResponse {
   );
 }
 
-/** What a person is answered who has not agreed to every one of the deployment's current policies. */
 export function agreementRequiredResponse(): NativeHttpResponse {
   return response(
     403,
@@ -2126,7 +2023,6 @@ export function agreementRequiredResponse(): NativeHttpResponse {
   );
 }
 
-/** What a request is answered while whether its person has agreed could not be read. */
 function agreementUnavailableResponse(): NativeHttpResponse {
   return response(
     503,
@@ -2138,7 +2034,6 @@ function agreementUnavailableResponse(): NativeHttpResponse {
   );
 }
 
-/** What a token that may only read is answered on a write in its own project. */
 export function accessTokenReadOnlyResponse(): NativeHttpResponse {
   return response(
     403,
@@ -2147,11 +2042,6 @@ export function accessTokenReadOnlyResponse(): NativeHttpResponse {
   );
 }
 
-/**
- * A deployment holding no key for the app asked about has no app to describe
- * rather than one it is hiding, so that is 404 and not a refusal. A forge that
- * could not be reached is a wait instead.
- */
 function forgeNotConfigured(): NativeHttpResponse {
   return response(
     404,
@@ -2162,7 +2052,6 @@ function forgeNotConfigured(): NativeHttpResponse {
   );
 }
 
-/** Every app this deployment holds a key for, which onboarding installs all of. */
 export function forgeAppsResponse(result: ForgeAppsResult): NativeHttpResponse {
   switch (result.result) {
     case "Apps":
@@ -2191,12 +2080,6 @@ export function forgeAppsResponse(result: ForgeAppsResult): NativeHttpResponse {
   }
 }
 
-/**
- * One person's authorization redeemed for a tenant. A code the forge would not
- * redeem, or redeemed before what it reaches could be read, is answered with no
- * retry, because only the caller can begin another; the forge's words are not
- * passed on.
- */
 export function forgeAuthorizationResponse(
   result: ForgeAuthorizationResult,
 ): NativeHttpResponse {
@@ -2238,7 +2121,6 @@ export function forgeAuthorizationResponse(
   }
 }
 
-/** Every installation one tenant holds. */
 export function forgeInstallationsResponse(
   result: ForgeInstallationsResult,
 ): NativeHttpResponse {
@@ -2250,7 +2132,6 @@ export function forgeInstallationsResponse(
     : notFound();
 }
 
-/** What one installation grants, and whether the listing is all of it. */
 export function forgeRepositoriesResponse(
   result: ForgeRepositoriesResult,
 ): NativeHttpResponse {
@@ -2275,7 +2156,6 @@ export function forgeRepositoriesResponse(
   }
 }
 
-/** Whether one installation has accepted what its app asks for, an outage being a wait rather than either answer. */
 export function forgeInstallationPermissionsResponse(
   result: ForgeInstallationPermissionsResult,
 ): NativeHttpResponse {
@@ -2296,7 +2176,6 @@ export function forgeInstallationPermissionsResponse(
   }
 }
 
-/** Why a name was refused, by the field it is in, with the rule it broke. */
 const projectNameInvalid: Readonly<
   Record<ProjectCreationField, { readonly code: string; readonly rule: string }>
 > = {
@@ -2314,7 +2193,6 @@ const projectNameInvalid: Readonly<
   },
 };
 
-/** What creation answers a caller the site does not permit to create a tenant. */
 function tenantCreationRefused(): NativeHttpResponse {
   return response(
     403,
@@ -2329,10 +2207,6 @@ function projectCreatedBody(project: NamedPartition): ProjectCreatedResponse {
   return projectCreatedSchema.parse(project);
 }
 
-/**
- * A creation. A tenant another principal holds is a conflict rather than a
- * missing resource, because a tenant name is first-come and not a secret.
- */
 export function projectCreationResponse(
   result: ProjectCreationResult,
 ): NativeHttpResponse {
@@ -2399,11 +2273,6 @@ export function projectCreationResponse(
   }
 }
 
-/**
- * One binding as the wire answers it: its landing default by its kind as
- * `finalization`, and by its mode alone as `landing`, which a reader written
- * before the kinds still reads.
- */
 function projectRepositoryBody<
   Bound extends { readonly landing: RepositoryFinalization },
 >(
@@ -2419,12 +2288,6 @@ function projectRepositoryBody<
   };
 }
 
-/**
- * A binding. A repository no claimed installation grants is refused as the
- * request's own fault rather than as a missing resource, because the caller may
- * see the project and the repository both; an epoch that moved under the
- * request is a wait, because the same request will land once it is read again.
- */
 export function projectRepositoryBindResponse(
   partition: Partition,
   result: ProjectRepositoryBindResult,
@@ -2484,7 +2347,6 @@ export function projectRepositoryBindResponse(
   }
 }
 
-/** Every repository one project binds, oldest first, which privileges none of them. */
 export function projectRepositoriesResponse(
   result: ProjectRepositoriesResult,
 ): NativeHttpResponse {
@@ -2495,12 +2357,6 @@ export function projectRepositoriesResponse(
     : notFound();
 }
 
-/**
- * One binding's settings written. A conflict answers the binding as it stands
- * rather than a bare code, because the writer's next act is to read it again;
- * a repository this project does not bind is the same miss as a project the
- * caller may not see, which is what every refused permit here answers.
- */
 export function projectRepositoryLandingResponse(
   result: ProjectRepositoryLandingResult,
 ): NativeHttpResponse {
@@ -2531,13 +2387,6 @@ export function projectRepositoryLandingResponse(
   }
 }
 
-/**
- * One binding retired, answering the row as it now stands: a caller reads the
- * retirement off the answer rather than asking for the listing again. A repeat
- * is the same answer, because retirement has one direction and no second
- * value, and a repository this project does not bind is the same miss as a
- * project the caller may not see.
- */
 export function projectRepositoryRetirementResponse(
   result: ProjectRepositoryRetirementResult,
 ): NativeHttpResponse {
@@ -2560,11 +2409,6 @@ export function projectRepositoryRetirementResponse(
   }
 }
 
-/**
- * What asking for one binding's configuration step came to. The step's own
- * outcome is the body of a `200` whatever it says, because the binding stands
- * either way, and a retired binding is a conflict rather than a miss.
- */
 export function projectRepositoryConfigureResponse(
   result: ProjectRepositoryConfigureResult,
 ): NativeHttpResponse {
@@ -2590,11 +2434,6 @@ export function projectRepositoryConfigureResponse(
   }
 }
 
-/**
- * What one import came to. A commit declaring no configurations is a refusal
- * of its own rather than a miss, so a caller can tell it from a project or a
- * commit that is not there, and it names what `.chug/` holds instead.
- */
 export function repositoryConfigurationImportResponse(
   result: RepositoryConfigurationImportOutcome,
 ): NativeHttpResponse {
@@ -2653,7 +2492,6 @@ export function repositoryConfigurationImportResponse(
   }
 }
 
-/** What the head declares, each configuration as an import of it would store it. */
 function repositoryConfigurationHeadDeclarations(
   declarations: readonly RepositoryConfigurationDeclaration[],
 ): readonly RepositoryConfigurationHeadDeclaration[] {
@@ -2669,7 +2507,6 @@ function repositoryConfigurationHeadDeclarations(
   }));
 }
 
-/** A head that could be read is answered whatever it declares, since what an import would refuse is what the reader asked to see. */
 export function repositoryConfigurationHeadResponse(
   result: RepositoryConfigurationHeadOutcome,
 ): NativeHttpResponse {
@@ -2735,10 +2572,6 @@ export function draftResponse(
     : response(200, draftBody(resource));
 }
 
-/**
- * One page of open drafts. `nextCursor` is answered exactly where `more` is
- * true, so a client reads one field or the other and never both.
- */
 export function draftsResponse(
   result: AuthorizedResult<DraftPage>,
 ): NativeHttpResponse {
@@ -2809,17 +2642,11 @@ export function draftInitializationResponse(
   });
 }
 
-/**
- * What a brief is refused for where the landing it resolves to proposes and it
- * names no branch. The brief may have named no landing at all, so the reason
- * names the branch rather than the mode the caller never wrote.
- */
 const draftLandingUnbranched = nativeHttpError(
   "LandingUnbranched",
   "The brief names no branch to open a pull request from.",
 );
 
-/** A draft a write answers, beside the landing that write stored its brief with. */
 function draftWrittenBody(
   draft: DraftResource,
   landing: DraftLanding,
@@ -2946,11 +2773,6 @@ export function dispatchViewResponse(
     : response(200, encodeDispatchViewResponse(result.value));
 }
 
-/**
- * One transcript entry as the contract declares it. The stored entry carries the
- * parent links and the compaction metadata the walk needed, and a reader is
- * given neither: the wire says what the chain is, not how it was found.
- */
 function sessionTranscriptEntryBody(entry: SessionStoreEntry): unknown {
   return {
     ...(entry.uuid === undefined ? {} : { uuid: entry.uuid }),
@@ -2976,7 +2798,6 @@ export function sessionTranscriptResponse(
   }
 }
 
-/** A session nobody may read and a session holding no thread answer alike, as its transcript does. */
 export function sessionContextResponse(
   result: SessionContextPageRead,
 ): NativeHttpResponse {
@@ -2985,7 +2806,6 @@ export function sessionContextResponse(
     : response(200, result.page);
 }
 
-/** One page of the inbox, its cursor the tickets list's own for the same order. */
 export function inboxResponse(
   result: AuthorizedResult<ProjectInboxPage>,
   partition: Partition,
@@ -3003,7 +2823,6 @@ export function inboxResponse(
   });
 }
 
-/** One turn as the wire carries it, dropping the fields a pod has not measured. */
 function threadTurnBody(turn: ThreadTurnRecord): unknown {
   return {
     turn: turn.turn,
@@ -3050,11 +2869,6 @@ export function threadResponse(result: ThreadRead): NativeHttpResponse {
       });
 }
 
-/**
- * Opening a member's thread is idempotent, so the two ways it succeeds are two
- * statuses and one body: a member who already had one is told they had one
- * rather than told a second was created.
- */
 export function openThreadResponse(
   partition: Partition,
   result: ThreadOpening,
@@ -3076,14 +2890,12 @@ export function openThreadResponse(
   });
 }
 
-/** What a member may do in their tenant, which every caller is answered, each question read live. */
 export function chatAbilitiesResponse(
   abilities: ChatAbilitiesResponse,
 ): NativeHttpResponse {
   return response(200, abilities);
 }
 
-/** A member's own threads across their tenant, each naming the scope it is in. */
 export function chatThreadsResponse(
   result: MemberChatThreadsRead,
 ): NativeHttpResponse {
@@ -3092,7 +2904,6 @@ export function chatThreadsResponse(
     : response(200, { threads: result.threads });
 }
 
-/** The projects a member's own chat may see, and the project the next page is asked after. */
 export function chatProjectsResponse(
   result: MemberChatProjectsRead,
 ): NativeHttpResponse {
@@ -3106,7 +2917,6 @@ export function chatProjectsResponse(
       });
 }
 
-/** What a member's own chat answers a caller with no chat host to run its turn. */
 function chatNoHostRefused(): NativeHttpResponse {
   return response(
     403,
@@ -3117,7 +2927,6 @@ function chatNoHostRefused(): NativeHttpResponse {
   );
 }
 
-/** A message to a member's own thread answers as one to a project's, refused for want of a chat host. */
 export function chatThreadMessageResponse(
   result: ThreadMessageSent,
 ): NativeHttpResponse {
@@ -3126,11 +2935,6 @@ export function chatThreadMessageResponse(
     : threadMessageResponse(result);
 }
 
-/**
- * Opening one of a member's own threads answers as opening a project's does,
- * located at their tenant's chat, and refused for want of a chat host rather
- * than a runner on a project.
- */
 export function openChatThreadResponse(
   tenant: TenantId,
   result: ThreadOpening,
@@ -3157,24 +2961,12 @@ export function openChatThreadResponse(
   });
 }
 
-/**
- * Closing a thread is idempotent and terminal, so both ways it succeeds are one
- * status and the entry as it now stands: a caller pressing twice is told the
- * thread is closed, which is what they asked. A session that is no thread of
- * this project's is not found, as every thread read answers it.
- */
 export function closeThreadResponse(result: ThreadClosing): NativeHttpResponse {
   if (result.result === "NotFound")
     return response(404, nativeHttpError("NotFound", "Resource not found."));
   return response(200, result.thread);
 }
 
-/**
- * Renaming is the owner's alone, so a caller pressing another member's thread
- * meets the same refusal the message door answers a stale mailbox with.
- * Idempotent otherwise: a caller is given the thread they wrote rather than
- * sent to read it again.
- */
 export function renameThreadResponse(
   result: ThreadRenaming,
 ): NativeHttpResponse {
@@ -3191,10 +2983,6 @@ export function renameThreadResponse(
   return response(200, result.thread);
 }
 
-/**
- * Hiding is the owner's alone, so a caller pressing another member's thread
- * meets the same refusal the message door answers a stale mailbox with.
- */
 export function hideThreadResponse(result: ThreadHiding): NativeHttpResponse {
   if (result.result === "NotFound")
     return response(404, nativeHttpError("NotFound", "Resource not found."));
@@ -3209,13 +2997,6 @@ export function hideThreadResponse(result: ThreadHiding): NativeHttpResponse {
   return response(200, result.thread);
 }
 
-/**
- * Which code each of the door's refusals answers with, as one record over the
- * roster the console reads. It is a record rather than six literals at the call
- * sites so the compiler is what holds the two ends together: a code renamed on
- * one side of the wire and not the other is the failure the roster exists to
- * stop, and a literal is a rename nothing notices.
- */
 const threadMessageRefusalCode: Readonly<
   Record<
     Exclude<
@@ -3237,14 +3018,6 @@ const threadMessageRefusalCode: Readonly<
   ImageUnknown: "ThreadImageUnknown",
 };
 
-/**
- * The message door's refusals, each naming which one it met: `NotYourThread` is
- * `403` rather than `404` because the thread is one this member may read, and
- * the honest answer is that it is not theirs to write to. `ThreadTurnTooLarge`
- * names its ceiling because what overflowed is the project's own context rather
- * than anything the member can shorten, and `ImagesUnavailable` carries the
- * artifact routes' own `ArtifactUnavailable` rather than a code of its own.
- */
 export function threadMessageResponse(
   result: ThreadMessageSent,
 ): NativeHttpResponse {
@@ -3301,11 +3074,6 @@ export function threadMessageResponse(
   }
 }
 
-/**
- * The stop door: both ways the member's wish is met are one status, each
- * saying which it was, and the two refusals are the message door's own codes.
- * A turn the thread does not hold is not found, as the thread is.
- */
 export function threadTurnStopResponse(
   result: ThreadTurnStopping,
 ): NativeHttpResponse {
@@ -3334,7 +3102,6 @@ export function threadTurnStopResponse(
   }
 }
 
-/** What a read of an epic answers: the value as the wire carries it, or the absence of one the caller may see. */
 export function epicReadResponse<Value>(
   result: EpicRead<Value>,
 ): NativeHttpResponse {
@@ -3356,11 +3123,6 @@ const epicRefusalMessage: Readonly<Record<EpicRefusal["reason"], string>> = {
   UnknownTickets: "The epic names tickets the project does not have.",
 };
 
-/**
- * A write: a refusal the domain gave is a `409` carrying its reason as the
- * code and what it names beside it, except a missing epic, which is a `404`
- * like any other absence; a caller who may read and not mutate meets `403`.
- */
 export function epicWriteResponse(result: EpicWritten): NativeHttpResponse {
   if (result.result === "NotFound")
     return response(404, nativeHttpError("NotFound", "Resource not found."));
@@ -3397,12 +3159,6 @@ const ticketTakeRefusalMessage: Readonly<
   NotTaker: "Only the member who took the ticket may return it.",
 };
 
-/**
- * A take or a return: what it did, with the owner it leaves, or a refusal
- * named by its code. A caller who may read and not mutate meets `403`, as an
- * agent does; a ticket in a state that refuses it is a `409`; a project or
- * ticket the caller cannot see is a `404` like any other absence.
- */
 export function ticketTakeResponse(
   result: TicketTakeWritten,
 ): NativeHttpResponse {
@@ -3441,14 +3197,6 @@ const proposalMergeRefusalMessage: Readonly<
   AppDenied: "The forge refused this deployment's app the merge.",
 };
 
-/**
- * A merge of a ticket's pull request: merged, by this press or before it, or
- * refused by name with the pull request's link, a `409` whatever the forge's
- * reason. A reader not holding `merge_proposals` meets `403`; a ticket the
- * caller cannot see, or whose newest success opened no pull request, `404`;
- * and a deployment with no portal app, or a forge that cannot be reached,
- * `503`.
- */
 export function ticketProposalMergeResponse(
   result: TicketProposalMerged,
 ): NativeHttpResponse {
@@ -3498,7 +3246,6 @@ function accessTokenBody(record: AccessTokenRecord): AccessTokenResponse {
   };
 }
 
-/** A project's tokens the reader may see, none of them with its secret. */
 export function accessTokensResponse(
   result: AccessTokensListed,
 ): NativeHttpResponse {
@@ -3514,11 +3261,6 @@ export function accessTokensResponse(
   }
 }
 
-/**
- * A mint: the token and its secret, which no other answer holds, or a refusal
- * by name. A reader without `make_access_tokens` meets `403`; either bound,
- * and a name its maker already holds, `409`.
- */
 export function accessTokenMintedResponse(
   result: AccessTokenMinted,
 ): NativeHttpResponse {
@@ -3561,7 +3303,6 @@ export function accessTokenMintedResponse(
   }
 }
 
-/** A token deleted, which revokes it, or one the caller may not see. */
 export function accessTokenDeletedResponse(
   result: AccessTokenDeleted,
 ): NativeHttpResponse {
@@ -3581,7 +3322,6 @@ function connectorStandingBody(
   return { ...standing.connector, revision: standing.revision };
 }
 
-/** A write or removal refused for the revision it named, answering the one that stands. */
 function connectorStale(standing: number | undefined): NativeHttpResponse {
   const refused = nativeHttpError(
     connectorStaleCode,
@@ -3593,7 +3333,6 @@ function connectorStale(standing: number | undefined): NativeHttpResponse {
   } satisfies ConnectorStaleResponse);
 }
 
-/** A project's connectors, ordered by name, each with the revision a write against it names. */
 export function connectorsResponse(
   result: ProjectConnectorsListed,
 ): NativeHttpResponse {
@@ -3609,7 +3348,6 @@ export function connectorsResponse(
   }
 }
 
-/** One connector as written, `201` where the write created it, or a refusal by name. */
 export function connectorWrittenResponse(
   result: ProjectConnectorWritten,
 ): NativeHttpResponse {
@@ -3637,7 +3375,6 @@ export function connectorWrittenResponse(
   }
 }
 
-/** One connector removed, or a refusal by name. */
 export function connectorRemovedResponse(
   result: ProjectConnectorRemoved,
 ): NativeHttpResponse {
@@ -3674,7 +3411,6 @@ function connectorChangeBody(
     : { ...recorded, ...change.connector, action: change.action };
 }
 
-/** One page of a project's connector history, newest first. */
 export function connectorHistoryResponse(
   result: ProjectConnectorHistoryRead,
 ): NativeHttpResponse {

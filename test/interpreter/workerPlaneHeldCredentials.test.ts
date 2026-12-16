@@ -1,8 +1,3 @@
-/**
- * The credentials a deployment holds as files: the roster it names them in,
- * refused whole where any entry is wrong, and the issuer that serves them.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -29,7 +24,6 @@ const partition = {
   project: asProjectId("project"),
 };
 
-/** One roster entry as a deployment writes it, `over` replacing the fields a case is about. */
 function entry(over: Readonly<Record<string, unknown>> = {}) {
   return {
     credential: "track-record",

@@ -29,7 +29,6 @@ function without(field: keyof typeof document): Record<string, unknown> {
   return rest;
 }
 
-/** Every ASCII character an identity admits where `placed` puts it, in code order. */
 function identityAdmits(placed: (character: string) => string): string {
   let found = "";
   for (let code = 0; code < 0x80; code += 1) {

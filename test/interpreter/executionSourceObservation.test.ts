@@ -49,7 +49,6 @@ const partition = {
   project: asProjectId("project"),
 };
 
-/** A history nothing in an observation case reaches. */
 const noHistory: ExecutionSourceHistoryPort = {
   workSource: () => {
     throw new Error("an observation reads no history");
@@ -65,14 +64,12 @@ const noHistory: ExecutionSourceHistoryPort = {
   },
 };
 
-/** An ancestry port nothing in a case asks. */
 const noAncestry: CommitAncestryPort = {
   ancestry: () => {
     throw new Error("nothing here asks about ancestry");
   },
 };
 
-/** An observation over the project's default binding, recording what was asked about. */
 function observingBinding(
   observed: unknown[],
 ): ReturnType<typeof executionSourceObservation> {
@@ -102,7 +99,6 @@ function observingBinding(
   );
 }
 
-/** An observation whose binding read is counted and whose Git port refuses every call. */
 function observingUncalled(): {
   subject: ReturnType<typeof executionSourceObservation>;
   bindingReads: () => number;
@@ -176,16 +172,10 @@ test("the ticket's own branch is the last word on what work is observed against"
   });
 });
 
-/** The branch the absent-branch cases name, which no fixture remote holds. */
 const ticketBranch = "refs/heads/ticket";
 
-/** What the work ref holds, which is the commit an absent branch is based on. */
 const workRefCommit = asGitObjectId("e".repeat(40));
 
-/**
- * An observation whose remote holds every ref but one, each at a commit of its
- * own, so a source's commit says which ref it was read from.
- */
 function observingWithout(
   absent: string,
   observed: (string | undefined)[],
@@ -264,11 +254,6 @@ test("a branch nobody can read is unreadable still, and is asked about once", as
   assert.deepEqual(observed, [ticketBranch]);
 });
 
-/**
- * A project binding two repositories, answering each by name and its oldest to
- * a caller naming none, which is what the durable read does. The observation is
- * recorded so a case can say which repository was asked about.
- */
 function observingBound(
   observed: unknown[],
 ): ReturnType<typeof executionSourceObservation> {
@@ -322,28 +307,18 @@ test("two tickets of one project are each observed in the repository their brief
 const acceptedCommit = asGitObjectId("c".repeat(40));
 const acceptedReference = digestFold(acceptedCommit);
 
-/** The commit the ticket was dispatched at, which the work that produced the accepted one started from. */
 const dispatchedCommit = asGitObjectId("d".repeat(40));
 
-/** The commits the ticket's work results producing one commit started from. */
 type WorkResultBases = (commit: string) => readonly GitObjectId[];
 
-/** A history whose work results produced each commit `produced` names, from the commits it names. */
 function producing(
   produced: ReadonlyMap<string, readonly GitObjectId[]>,
 ): WorkResultBases {
   return (commit) => produced.get(commit) ?? [];
 }
 
-/** The history of a ticket whose one work result turned its dispatched commit into the accepted one. */
 const acceptedOnce = producing(new Map([[acceptedCommit, [dispatchedCommit]]]));
 
-/**
- * A spawn whose history answers the ticket's own source, its latest work
- * manifests and `bases`, recording each commit the walk asked about, and
- * naming no failed landing's base unless `landed` names one, whose ancestry
- * question rejects where its answer is an error.
- */
 function spawningFrom(
   row: TicketSourceRow | undefined,
   bases: WorkResultBases = acceptedOnce,
@@ -439,7 +414,6 @@ test("an evaluation runs at that same source, over the manifests its work produc
   );
 });
 
-/** A spawn of the accepted source's ticket, over `bases`, and the commits its walk asked about. */
 async function changeBaseOver(
   bases: WorkResultBases,
 ): Promise<{ changeBase: string | undefined; asked: readonly string[] }> {
@@ -457,12 +431,6 @@ async function changeBaseOver(
   return { changeBase: sourced?.changeBase, asked };
 }
 
-/**
- * A rework starts at the result an evaluation failed, so the result it then
- * produces started from that one. Catches a base read off the latest work
- * alone, under which an evaluation of the rework would narrow to the rework's
- * own diff and skip what the first attempt changed.
- */
 test("the change's base is walked back through every work result of the ticket", async () => {
   const reworked = asGitObjectId("b".repeat(40));
   const { changeBase, asked } = await changeBaseOver(
@@ -484,7 +452,6 @@ test("a source no work of the ticket produced is where its change started", asyn
   );
 });
 
-/** Catches either of two claimed bases taken, which is a guess a check would narrow to. */
 test("a commit two of the ticket's results claim names no base", async () => {
   const { changeBase } = await changeBaseOver(
     producing(
@@ -496,7 +463,6 @@ test("a commit two of the ticket's results claim names no base", async () => {
   assert.equal(changeBase, undefined);
 });
 
-/** Catches a walk with no bound, which a history whose bases never end would hold forever. */
 test("a walk that does not end within its bound names no base", async () => {
   let produced = 0;
   const { changeBase, asked } = await changeBaseOver(() => {
@@ -531,10 +497,8 @@ test("a reference no row carries answers the same nothing", async () => {
   );
 });
 
-/** The base a failed landing's proposal failed on, which the rework brought in. */
 const landedBase = asGitObjectId("9".repeat(40));
 
-/** A spawn of the accepted source after a failed landing naming `landedBase`, with ancestry answering `answer`, or rejecting with it. */
 async function landedChangeBase(
   kind: "Work" | "Evaluation",
   answer: CommitAncestry | Error,
@@ -552,11 +516,6 @@ async function landedChangeBase(
   return { changeBase: sourced?.changeBase, questions };
 }
 
-/**
- * A rework that brought in the base its proposal failed on holds that base's
- * commits. Catches the walked-back base kept, under which a check or a reviewer
- * reads the base's own commits as the ticket's change.
- */
 test("an evaluation of a commit holding the failed landing's base starts its change there", async () => {
   const { changeBase, questions } = await landedChangeBase(
     "Evaluation",
@@ -573,7 +532,6 @@ test("an evaluation of a commit holding the failed landing's base starts its cha
   );
 });
 
-/** Catches a work cycle after an evaluation's NeedsWork falling back to the walked-back base. */
 test("a later work cycle at a commit holding the failed landing's base starts its change there", async () => {
   assert.equal(
     (await landedChangeBase("Work", "Ancestor")).changeBase,
@@ -581,7 +539,6 @@ test("a later work cycle at a commit holding the failed landing's base starts it
   );
 });
 
-/** Catches the landing's base taken on its word, where the commit run at does not hold it. */
 test("a commit not holding the failed landing's base keeps the walked-back base", async () => {
   assert.equal(
     (await landedChangeBase("Evaluation", "NotAncestor")).changeBase,
@@ -589,7 +546,6 @@ test("a commit not holding the failed landing's base keeps the walked-back base"
   );
 });
 
-/** Catches an unanswered question read as a yes. */
 test("a commit whose ancestry is unknown keeps the walked-back base", async () => {
   assert.equal(
     (await landedChangeBase("Evaluation", "Unknown")).changeBase,
@@ -597,10 +553,8 @@ test("a commit whose ancestry is unknown keeps the walked-back base", async () =
   );
 });
 
-/** The tree the accepted commit records. */
 const acceptedTree = asGitObjectId("e".repeat(40));
 
-/** A spawn of the accepted source over a tree port answering `answer`, rejecting where it is an error, and the commits it was asked the tree of. */
 async function treedSpawn(
   kind: "Work" | "Evaluation",
   answer: GitObjectId | undefined | Error,
@@ -653,7 +607,6 @@ async function treedSpawn(
   return { expectedTree: sourced?.expectedTree, asked };
 }
 
-/** Catches an evaluation spawned without the tree its work's accepted commit records. */
 test("an evaluation is bound to the tree of the commit it judges", async () => {
   assert.deepEqual(await treedSpawn("Evaluation", acceptedTree), {
     expectedTree: acceptedTree,
@@ -661,7 +614,6 @@ test("an evaluation is bound to the tree of the commit it judges", async () => {
   });
 });
 
-/** Catches a work cycle bound to a tree, which would refuse the work it is to produce. */
 test("a work cycle is bound to no tree and asks for none", async () => {
   assert.deepEqual(await treedSpawn("Work", acceptedTree), {
     expectedTree: undefined,
@@ -669,7 +621,6 @@ test("a work cycle is bound to no tree and asks for none", async () => {
   });
 });
 
-/** Catches a tree nobody could read refusing every verdict of an evaluation that could not be bound. */
 test("an evaluation whose commit's tree cannot be read, or whose binding is gone, is bound to none", async () => {
   for (const unreadable of [undefined, new Error("the scratch is full")])
     assert.equal(
@@ -682,7 +633,6 @@ test("an evaluation whose commit's tree cannot be read, or whose binding is gone
   });
 });
 
-/** Catches an ancestry port that cannot work failing the spawn rather than keeping the walked-back base. */
 test("a commit whose ancestry question rejects keeps the walked-back base", async () => {
   assert.equal(
     (
@@ -698,7 +648,6 @@ test("a commit whose ancestry question rejects keeps the walked-back base", asyn
 const stackedCommit = asGitObjectId("5".repeat(40));
 const stackedTree = asGitObjectId("6".repeat(40));
 
-/** A spawn read over a fixed answer, recording each ask. */
 function stackingAnswering(
   answer: StackSpawned,
   asked: unknown[] = [],
@@ -711,7 +660,6 @@ function stackingAnswering(
   };
 }
 
-/** The accepted source's history, at its work's own branch. */
 const acceptedAtWorkHistory: ExecutionSourceHistoryPort = {
   workSource: () =>
     Promise.resolve({ manifests: [asResultManifestId("manifest-one")] }),
@@ -726,7 +674,6 @@ const acceptedAtWorkHistory: ExecutionSourceHistoryPort = {
   failedLandingBase: () => Promise.resolve(undefined),
 };
 
-/** The accepted source spawned with a stacking over it. */
 function spawnStacked(
   kind: "Work" | "Evaluation",
   stacking: EvaluationStackSpawn,
@@ -773,7 +720,6 @@ const stackedRecord: EvaluationStack = {
 
 const stackRead: StackSpawned = { stack: "Stack", record: stackedRecord };
 
-/** Catches an evaluation that is stacked and still judges the candidate's own commit and tree. */
 test("an evaluation over a stack runs on the stack's commit and ref, bound to the stack's tree", async () => {
   const asked: unknown[] = [];
   const sourced = await spawnStacked(
@@ -794,7 +740,6 @@ test("an evaluation over a stack runs on the stack's commit and ref, bound to th
   ]);
 });
 
-/** Catches a cycle decided unstacked being given a stack's mark. */
 test("an evaluation decided unstacked runs on the accepted commit, bound to its tree, exactly as before", async () => {
   const sourced = await spawnStacked(
     "Evaluation",
@@ -809,7 +754,6 @@ test("an evaluation decided unstacked runs on the accepted commit, bound to its 
   assert.equal(sourced?.stackPending, undefined);
 });
 
-/** Catches a cycle the finalizer has not prepared being spawned unstacked at once. */
 test("an evaluation whose stack is not yet prepared is marked pending", async () => {
   const sourced = await spawnStacked(
     "Evaluation",
@@ -819,7 +763,6 @@ test("an evaluation whose stack is not yet prepared is marked pending", async ()
   assert.equal(sourced?.stack, undefined);
 });
 
-/** Catches a work cycle, or an evaluation not told its cycle, reading a stack. */
 test("only an evaluation told its cycle reads a stack", async () => {
   const asked: unknown[] = [];
   const stacking = stackingAnswering(stackRead, asked);
@@ -831,11 +774,9 @@ test("only an evaluation told its cycle reads a stack", async () => {
   assert.deepEqual(asked, []);
 });
 
-/** The tip of the reference the ticket lands on, and the identity of its change over it. */
 const landedTip = asGitObjectId("7".repeat(40));
 const landedIdentity = "8".repeat(40);
 
-/** How one spawn of the accepted source reads the identity of its change. */
 interface IdentifiedSpawn {
   readonly kind?: "Work" | "Evaluation";
   readonly identity?: string | undefined | Error;
@@ -845,7 +786,6 @@ interface IdentifiedSpawn {
   readonly bound?: boolean;
 }
 
-/** A brief port answering a brief naming what `brief` does, and none for `null`. */
 function identifiedBriefs(
   brief: Pick<DraftBrief, "branch" | "finalization"> | null,
 ): TicketBriefPort {
@@ -865,7 +805,6 @@ function identifiedBriefs(
   };
 }
 
-/** A spawn of the accepted source over ports `given` describes, and the refs and identities it asked for. */
 async function identifiedSpawn(given: IdentifiedSpawn = {}) {
   const observed: (string | undefined)[] = [];
   const asked: ChangeIdentityQuestion[] = [];
@@ -918,7 +857,6 @@ async function identifiedSpawn(given: IdentifiedSpawn = {}) {
   return { sourced, observed, asked };
 }
 
-/** Catches an evaluation spawned without the identity of the change it judges. */
 test("an evaluation pins the identity of its work commit over the tip of the repository's default", async () => {
   const { sourced, observed, asked } = await identifiedSpawn({
     brief: { branch: asGitRefName("refs/heads/work") },
@@ -932,7 +870,6 @@ test("an evaluation pins the identity of its work commit over the tip of the rep
   assert.equal(asked[0]?.repository.repository, "work-repository");
 });
 
-/** Catches the change read over the branch its work happens on rather than where it lands. */
 test("the target a change is read over is the reference its finalization names, and never its work's branch", async () => {
   const release = asGitRefName("refs/heads/release");
   for (const finalization of [
@@ -949,7 +886,6 @@ test("the target a change is read over is the reference its finalization names, 
   ]);
 });
 
-/** Catches a stacked evaluation pinning the identity of the stack's commit, which holds other tickets' changes. */
 test("a stacked evaluation pins the identity of the ticket's own work commit", async () => {
   const { sourced, asked } = await identifiedSpawn({
     stacking: stackingAnswering(stackRead),
@@ -962,7 +898,6 @@ test("a stacked evaluation pins the identity of the ticket's own work commit", a
   );
 });
 
-/** Catches a work cycle reading a remote for a pin only an evaluation carries. */
 test("a work cycle pins no change identity and reads no remote for one", async () => {
   const { sourced, observed, asked } = await identifiedSpawn({ kind: "Work" });
   assert.equal(sourced?.changeIdentity, undefined);
@@ -970,7 +905,6 @@ test("a work cycle pins no change identity and reads no remote for one", async (
   assert.deepEqual(asked, []);
 });
 
-/** Catches an identity nobody could read failing the spawn or changing anything else it pins. */
 test("an identity that cannot be read leaves the spawn without one and otherwise unchanged", async () => {
   const { sourced: read } = await identifiedSpawn();
   const { changeIdentity, ...rest } = read ?? {};

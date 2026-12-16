@@ -1,12 +1,3 @@
-/**
- * The Window section of a Context view: how much of the window the latest
- * reading held, the bar of what holds it with the compaction threshold marked
- * and the autocompact buffer hatched at its far end, and the legend table.
- *
- * It draws the `ContextWindowView` it is handed and reads nothing, so a run's
- * tab and a session's panel draw the same section.
- */
-
 import { useId } from "react";
 import type { ReactNode } from "react";
 
@@ -27,7 +18,6 @@ import {
 import { Figure } from "../ui/Figure.tsx";
 import { Table } from "../ui/Table.tsx";
 
-/** A name the catalog words, or the runtime's own as it arrived. */
 export function contextNameText(text: CopyText, name: ContextName): string {
   return typeof name === "string" ? name : text(name);
 }
@@ -118,7 +108,6 @@ function ContextBarSegment(props: {
   );
 }
 
-/** The bar, with the threshold's label over it where a reading named one. */
 function ContextBar(props: { readonly view: ContextWindowView }): ReactNode {
   const text = useCopyText();
   const hatch = `context-hatch-${useId().replace(/[^a-zA-Z0-9-]/gu, "")}`;

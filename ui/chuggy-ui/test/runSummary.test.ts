@@ -1,11 +1,3 @@
-/**
- * What one run's summary pane says, and what it refuses to say.
- *
- * The failure this exists for is a run that ended without a result being drawn
- * under another run's verdict: the result belongs to the attempt it names, and
- * a pane that ignored that would report a pass for a run that never finished.
- */
-
 import { expect, test } from "vitest";
 
 import type { ExecutionResponse } from "../../../src/contract/responses.ts";
@@ -45,7 +37,6 @@ test("an attempt that carried an earlier verdict draws the report its result car
   });
 });
 
-/** #363: a worker below the schema that carries a summary reports none. */
 test("a result older than the summary field is told apart from an absent one", () => {
   expect(
     runSummaryOf(
@@ -82,8 +73,6 @@ test("a result carrying no summary is an absence rather than a blank pane", () =
   ).toBe("Absent");
 });
 
-/** The run's own result is the summary and figures already drawn, and a row
- * for it reads as a second, unexplained copy. */
 test("a result lists every artifact but the run's own result, in order", () => {
   const paths = [".chuggy/check-output.json", runResultPath, "out/notes.md"];
   expect(

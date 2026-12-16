@@ -1,8 +1,3 @@
-/**
- * Which commands the scheduler's authoritative backlog guard is consulted for,
- * and what an observed guard reports of its verdict.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -30,7 +25,6 @@ const partition = {
   project: asProjectId("mine"),
 };
 
-/** One command of each shape the guard classifies. */
 const resume: ProjectCommand = {
   version: 1,
   command: "ResolveNativeAction",
@@ -113,7 +107,6 @@ test("a deployment with no scheduler admits every dispatch", async () => {
   });
 });
 
-/** A guard that answers the one verdict a case is about. */
 function guardAnswering(verdict: BacklogVerdict): ExecutionBacklogGuard {
   return { admitsDispatch: () => Promise.resolve(verdict) };
 }

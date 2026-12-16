@@ -1,12 +1,3 @@
-/**
- * The epic wire: the content an epic holds, the two writes that change it, and
- * the queries that list and replay it.
- *
- * The limits restate the ones the domain decides by, because this file may not
- * reach it; `test/contract/epics.test.ts` holds the two to each other. The
- * schemas bound the shape and the server's decision refuses the content.
- */
-
 import { z } from "zod";
 
 import { fieldsOnly } from "./fields.ts";
@@ -22,14 +13,12 @@ export type EpicVisibility = z.infer<typeof epicVisibilitySchema>;
 
 const epicPositiveSchema = z.number().int().min(1).safe();
 
-/** A set of ticket numbers: ascending, each once. */
 export const epicTicketsSchema = z
   .array(epicPositiveSchema)
   .transform((tickets) =>
     [...new Set(tickets)].sort((left, right) => left - right),
   );
 
-/** A blank summary is none. */
 const epicSummarySchema = z
   .string()
   .optional()
@@ -121,7 +110,6 @@ export const epicListQuerySchema = epicQuery({
 });
 export type EpicListQuery = z.infer<typeof epicListQuerySchema>;
 
-/** The content fields a revision can change beside its members, in the order a history names them. */
 export const epicRevisionFields = [
   "title",
   "summary",
@@ -133,7 +121,6 @@ export type EpicRevisionField = (typeof epicRevisionFields)[number];
 export const epicHistoryQuerySchema = epicQuery(epicPageShape);
 export type EpicHistoryQuery = z.infer<typeof epicHistoryQuerySchema>;
 
-/** Parses a request body, throwing a `ZodError` the route answers as a bad request. */
 export function epicWriteRequestParse(body: unknown): EpicWriteRequest {
   return epicWriteRequestSchema.parse(body);
 }
@@ -146,12 +133,7 @@ export function epicHistoryQueryParse(query: unknown): EpicHistoryQuery {
   return epicHistoryQuerySchema.parse(query);
 }
 
-/** What a write's body carries beside the content: the kind, an epic number and a revision. */
 export const epicWriteEnvelopeBytesMax = 1_024;
 
-/**
- * The most bytes a write's body may weigh: the content bound plus the
- * envelope, a per-route bound over the vendor media type's global one.
- */
 export const epicWriteBodyBytesMax =
   epicContentBytesMax + epicWriteEnvelopeBytesMax;

@@ -1,11 +1,3 @@
-/**
- * The breadcrumb: a link to the page a drill-down was reached from, and the
- * separator that reads it against the title beside it.
- *
- * The router is stubbed, as `ButtonLink`'s own suite stubs it, so the link is
- * drawn with no provider around it.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";

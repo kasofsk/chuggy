@@ -1,12 +1,3 @@
-/**
- * A directory and a GitHub held in memory for the invitations' and the lists'
- * suites, each recording what it was asked.
- *
- * THE DIRECTORY CONFLICTS AS KRATOS DOES: a creation whose email, in any
- * letter case, or whose GitHub credential another account holds is answered
- * as a conflict, and the two are not told apart.
- */
-
 import {
   AccessDirectoryUnavailable,
   type AccessAccountCreation,
@@ -31,7 +22,6 @@ import {
   type AccessMemory,
 } from "./accessPlaneFixture.ts";
 
-/** One account the directory holds. */
 export interface DirectoryAccount {
   readonly subject: string;
   readonly email: string;
@@ -41,18 +31,14 @@ export interface DirectoryAccount {
 
 export interface DirectoryMemory {
   readonly accounts: DirectoryAccount[];
-  /** Every question asked, as `verb:argument`, in order. */
   readonly asked: string[];
   readonly creations: AccessAccountCreation[];
   unavailable: boolean;
-  /** What every creation answers in place of deciding, where set. */
   creationAnswer?: "Conflict" | "EmailRefused" | undefined;
-  /** Runs before a creation is decided, as a request racing it would. */
   beforeCreation?: (() => void) | undefined;
   readonly directory: AccessDirectory;
 }
 
-/** The subject the directory gives its `index`th created account. */
 export function directorySubject(index: number): string {
   return `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
 }
@@ -138,12 +124,10 @@ export function directoryMemory(
 }
 
 export interface GithubMemory {
-  /** Every username looked up, in order. */
   readonly looked: string[];
   readonly lookup: (login: string) => Promise<AccessGithubLookup>;
 }
 
-/** A GitHub answering each username from `answers`, and any other as unknown. */
 export function githubMemory(
   answers: Readonly<Record<string, AccessGithubLookup>>,
 ): GithubMemory {
@@ -157,7 +141,6 @@ export function githubMemory(
   };
 }
 
-/** An account as GitHub answers it, a person's unless `kind` says otherwise. */
 export function githubUser(
   id: string,
   login: string,
@@ -166,7 +149,6 @@ export function githubUser(
   return { looked: "Found", account: { id, login }, kind };
 }
 
-/** The invitations over `memory`, `directory` and `github`, either absent being a plane with no directory. */
 export function accessMemoryInvitations(
   memory: AccessMemory,
   directory: DirectoryMemory | undefined,
@@ -184,7 +166,6 @@ export function accessMemoryInvitations(
   );
 }
 
-/** Whether any tuple `memory` holds names a tenant, on its own object or as a project's `tenant`, each asked as a page the reader counts. */
 export function accessMemoryClaims(memory: AccessMemory): TenantClaims {
   return {
     claimed: async (tenant) =>
@@ -203,7 +184,6 @@ export function accessMemoryClaims(memory: AccessMemory): TenantClaims {
   };
 }
 
-/** The site's invitations over `memory`, `directory` and `github`, either absent being a plane with no directory. */
 export function accessMemoryOwnerInvitations(
   memory: AccessMemory,
   directory: DirectoryMemory | undefined,

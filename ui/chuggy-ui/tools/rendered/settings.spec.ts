@@ -1,18 +1,3 @@
-/**
- * The settings at a phone's width and at the desk's with the chat pane open.
- * On the phone the settings' own address is the index, listing every section
- * the navigation model gives the stub's member, and a section is drawn alone:
- * its heading is within the first screen, under the link back to the index.
- * At the desk the settings' own address is its first section, with the
- * navigation beside it and the chat pane beside both, and nothing scrolls the
- * page sideways. On a wide screen the catalog, a browser, is wider than a
- * form: its list is a list's width and its code breaks its lines rather than
- * scroll. A form there keeps the settings' width, and the navigation stands
- * where it stood beside the catalog. A prose setting on Chats runs the width
- * of its card, so the card ends as far past its words as it starts before
- * them.
- */
-
 import { copyTextEn } from "../../app/copy/catalog.ts";
 import { settingsNav } from "../../app/core/settingsNav.ts";
 import {
@@ -31,9 +16,6 @@ const zodProbeViolation = { directive: "script-src", blocked: "eval" };
 
 const settingsRoot = `/${stubApiTenant}/${stubApiProject}/settings`;
 
-/** Every section's name, in order, as the stub's member is drawn them: none
- * of the site's, whose abilities the stub answers with none, and not the
- * project's appearance, which the stub says they do not administer. */
 const settingsSectionNames = settingsNav({
   tenant: stubApiTenant,
   tenantName: stubApiTenant,

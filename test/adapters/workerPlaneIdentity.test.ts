@@ -1,9 +1,3 @@
-/**
- * The worker plane's identity routes: each tenant's discovery document and the
- * key set, served without a bearer only where the plane holds an issuer, under
- * the base URL's own path, and never in place of a route that needs a bearer.
- */
-
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";

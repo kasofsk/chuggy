@@ -1,9 +1,3 @@
-/**
- * The site's tenants over an authority held in memory: which tenants are
- * listed, who administers each and whether they may make accounts, who is
- * answered, and the bounds and the directory an answer is read under.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -47,7 +41,6 @@ import {
 
 const sita = accessFixturePrincipal("sita");
 
-/** `subject` holding `relation` on `tenant`. */
 function heldBy(
   subject: string,
   tenant: string,
@@ -61,7 +54,6 @@ function heldBy(
   });
 }
 
-/** An authority holding `grants`, where sita may make a tenant. */
 async function sited(
   grants: readonly ProjectGrant[],
   memory: AccessMemory = accessMemory(),
@@ -71,7 +63,6 @@ async function sited(
   return memory;
 }
 
-/** The site's tenants as sita is answered them. */
 function listed(
   memory: AccessMemory,
   bounds: AccessPlaneBounds = accessPlaneBoundsDefault,
@@ -80,7 +71,6 @@ function listed(
   return accessMemorySiteTenants(memory, bounds, directory).siteTenants(sita);
 }
 
-/** The tenant one invitation makes, its administrators making accounts. */
 const invited = (subject: string, tenant: string) =>
   accessOwnerInvitationGrants(
     accessFixtureIssuer,

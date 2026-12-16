@@ -1,10 +1,3 @@
-/**
- * A member's own thread against a real PostgreSQL: opened in their reserved
- * partition by the API's door, held there to its scope by the schema, routed
- * to runners whatever the installation routes, and listed beside their
- * project threads across the tenant.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -38,12 +31,10 @@ after(async () => {
   await rig.close();
 });
 
-/** `member`'s own partition in the tenant of `partition`. */
 function ownOf(partition: Partition, member: ThreadRigMember): Partition {
   return memberScopePartition(partition.tenant, member.principal);
 }
 
-/** Opens one of `member`'s own threads under `key`, answering what the door said. */
 function unscoped(
   partition: Partition,
   member: ThreadRigMember,
@@ -59,14 +50,12 @@ function unscoped(
   });
 }
 
-/** The session an open named, refusing any other answer. */
 function openedSession(opened: ThreadOpened): SessionId {
   if (opened.opened === "ThreadLimitReached")
     throw new Error("unscoped thread: the open reached the limit");
   return opened.thread.session;
 }
 
-/** The columns of one session row a case is about. */
 async function sessionRow(
   session: SessionId,
 ): Promise<Record<string, unknown> | undefined> {

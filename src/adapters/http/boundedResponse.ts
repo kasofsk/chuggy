@@ -1,19 +1,3 @@
-/**
- * Reads a response body under a byte bound and a read bound, refusing it the
- * moment either is passed.
- *
- * THE BOUND IS ON THE STREAM, AND `content-length` ONLY SHORTENS IT. A declared
- * length refuses an oversized body before any of it is read, but it cannot be
- * the bound: a proxy that recompresses a response answers with no length at
- * all, which is what a token endpoint behind one does.
- *
- * THE READ BOUND IS WHAT ENDS AN EMPTY STREAM. A body that yields empty chunks
- * for ever passes any byte bound, so a reader with only that one never returns.
- * It counts the chunks the body yields and not the reads made of it, so a body
- * arriving in exactly `readsMax` chunks is read rather than refused; the read
- * that reports the end is one more than that and is never counted.
- */
-
 export async function boundedResponseBytes(
   response: Response,
   bytesMax: number,

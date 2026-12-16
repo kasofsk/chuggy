@@ -1,20 +1,3 @@
-/**
- * The API a served console talks to in a rendered case: one member signed in,
- * one workspace, one project, and every answer one row of `stubApiReads`.
- *
- * EVERY BODY IS PARSED BY ITS ROUTE'S CONTRACT SCHEMA WHEN ITS ROW IS MADE,
- * so a body the contract would refuse throws as this module loads, naming
- * the route, rather than being sent to a screen that then draws its error
- * state. What is sent is the body as written, because a schema's parse may
- * fill or transform what the wire would not carry.
- *
- * TO ANSWER A NEW READ, add one `stubApiRead` row here: its method, its path
- * as the console asks it, the schema `src/contract/` gives that route and the
- * body. A read with no row is answered 404 and is listed in
- * `Served.unanswered`, so a case says every read its screen made was one it
- * stubbed.
- */
-
 import type { z } from "zod";
 
 import {
@@ -76,11 +59,9 @@ import {
 export const stubApiTenant = "tenant-rendered";
 export const stubApiProject = "project-rendered";
 
-/** Who the member is signed in as, as the directory names them. */
 export const stubApiLogin = "member-rendered";
 export const stubApiEmail = "member@rendered.example";
 
-/** A JSON answer, or a server-sent stream held open with no frame on it. */
 export type StubApiRead =
   | {
       readonly kind: "Json";
@@ -91,7 +72,6 @@ export type StubApiRead =
     }
   | { readonly kind: "Stream"; readonly method: "GET"; readonly path: string };
 
-/** One route's answer, held to the contract's schema as it is made. */
 export function stubApiRead(
   path: string,
   schema: z.ZodType,
@@ -106,14 +86,12 @@ export function stubApiRead(
   return { kind: "Json", method, path, status: 200, body };
 }
 
-/** A route answered as the server answers a resource it does not hold. */
 export function stubApiNotFound(path: string): StubApiRead {
   const body = { error: { code: "NotFound", message: "Resource not found." } };
   errorEnvelopeSchema.parse(body);
   return { kind: "Json", method: "GET", path, status: 404, body };
 }
 
-/** A stream that opens and stays open, so the console reads itself live. */
 export function stubApiStream(path: string): StubApiRead {
   return { kind: "Stream", method: "GET", path };
 }
@@ -122,7 +100,6 @@ const projectPath = `/api/v1/tenants/${stubApiTenant}/projects/${stubApiProject}
 const partition = { tenant: stubApiTenant, project: stubApiProject };
 const principal = "issuer member";
 
-/** The project's one ticket, created by the member, released, and still Pending. */
 const ticket = {
   ticket: 1,
   creator: principal,
@@ -137,8 +114,6 @@ const ticket = {
 
 const tenantPath = `/api/v1/tenants/${stubApiTenant}`;
 
-/** The member's own runners: one live, running the project's ticket, and one
- * behind the version chuggy pins that has never polled. */
 const personalRunner = {
   runners: [
     {
@@ -179,14 +154,9 @@ const personalRunner = {
   ],
 };
 
-/** The repository whose name is the longest the stub binds, which a phone
- * has to wrap. */
 export const stubApiRepositoryLong =
   "https://github.com/kasofsk/chuggy-a-repository-whose-name-runs-past-a-phone.git";
 
-/** The project's repositories: one with a long name the worker app's
- * installation does not select, and one the project holds no configuration
- * for. */
 const projectRepositories = {
   repositories: [
     {
@@ -221,7 +191,6 @@ const projectRepositories = {
   ],
 };
 
-/** Where a configuration the stub's repository declares is read from. */
 function repositoryConfigurationProvenance(name: string) {
   return {
     source: "Repository",
@@ -232,8 +201,6 @@ function repositoryConfigurationProvenance(name: string) {
   } as const;
 }
 
-/** What the long-named repository declares: one configuration ready to run,
- * on a worker image whose name runs past a phone, and one not ready yet. */
 const repositoryConfigurations = {
   configurations: ["coding", "nightly"].map((name, index) => {
     const base = {
@@ -257,8 +224,6 @@ const repositoryConfigurations = {
   }),
 };
 
-/** A worker an agent workload runs on: Claude on `model`, its arguments as
- * long as a real catalog's. */
 function repositoryConfigurationWorker(model: string) {
   return {
     mode: {
@@ -275,7 +240,6 @@ function repositoryConfigurationWorker(model: string) {
   };
 }
 
-/** What an agent workload may reach. */
 const repositoryConfigurationAuthority = {
   tools: ["claude-code", "shell"],
   credentials: ["claude-code", "track-record"],
@@ -295,10 +259,6 @@ const repositoryConfigurationWorkPrompt = [
   "- Leave the tree as you would hand it to someone else.",
 ].join("\n");
 
-/** The ready configuration's own version: a catalog of several workloads,
- * one whose name runs past a phone and two written in files of their own,
- * prompts read from files whose paths run long, plans evaluating with them,
- * and finalizers landing three ways. */
 const repositoryConfigurationCoding = {
   partition,
   revision: "revision-coding",
@@ -390,8 +350,6 @@ const repositoryConfigurationCoding = {
   },
 };
 
-/** What a new ticket under the ready configuration is drawn from: its
- * catalog's defaults, a check stage, and the stub's one ticket to depend on. */
 const draftInitializationCoding = {
   configuration: repositoryConfigurationCoding,
   fence: { projectSequence: 1, configurationDigest: "a".repeat(64) },
@@ -405,8 +363,6 @@ const draftInitializationCoding = {
   commandedCheckStage: 1,
 };
 
-/** The repository's head, declaring the ready configuration as its newest
- * import stored it, so the catalog's head line offers the way back. */
 const repositoryConfigurationCodingProvenance =
   repositoryConfigurationProvenance("coding");
 
@@ -427,8 +383,6 @@ const repositoryConfigurationHead = {
   },
 };
 
-/** The tenant's connected accounts: one holding both apps, and one lacking
- * the worker app, whose install is the step the repositories page offers. */
 const forgeInstallations = {
   truncated: false,
   installations: [
@@ -445,7 +399,6 @@ const forgeInstallations = {
   })),
 };
 
-/** Both apps this deployment holds, and the client it authorizes with. */
 const forgeApps = {
   apps: ["portal", "worker"].map((app, index) => ({
     app,
@@ -459,9 +412,6 @@ const forgeApps = {
   },
 };
 
-/** The project's thread settings: nothing of its own, under the
- * installation's north star and standing rules, each as long as a real
- * project's. */
 const selectorNorthStar =
   "Chuggy is a job orchestrator: tickets form a graph, one journaled actor drives each through authoring, work, evaluation and completion, and the fabric runs the work and decides nothing. Every change keeps the formal model and the code in agreement, and where they disagree the code is wrong.";
 
@@ -481,8 +431,6 @@ const selectorSettings = {
 
 const ticketPath = `${projectPath}/tickets/${String(ticket.ticket)}`;
 
-/** What the ticket's own page reads: the ticket, whose draft its release
- * closed, and nothing it has run, been asked or landed. */
 const ticketPageReads: readonly StubApiRead[] = [
   stubApiRead(ticketPath, ticketResponseSchema, ticket),
   stubApiNotFound(`${projectPath}/drafts/${String(ticket.ticket)}`),
@@ -518,7 +466,6 @@ const ticketPageReads: readonly StubApiRead[] = [
   }),
 ];
 
-/** The project's one epic, holding its one ticket, at its first revision. */
 const epic = {
   number: 1,
   revision: 1,
@@ -565,7 +512,6 @@ const epicReads: readonly StubApiRead[] = [
   }),
 ];
 
-/** The reads every case is answered, a route to a row. */
 export const stubApiReads: readonly StubApiRead[] = [
   stubApiRead(`${projectPath}/appearance`, projectAppearanceResponseSchema, {
     theme: builtInThemes[builtInThemeDefault],
@@ -772,9 +718,6 @@ export const stubApiReads: readonly StubApiRead[] = [
   ),
 ];
 
-/** The answer to a request: a case's own rows first, then the stub's. The
- * query does not choose a row; a later case that needs it to adds a row that
- * reads it. */
 export function stubApiAnswer(
   caseReads: readonly StubApiRead[],
   method: string,

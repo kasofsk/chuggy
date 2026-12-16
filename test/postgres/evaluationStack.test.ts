@@ -1,11 +1,3 @@
-/**
- * The stack an evaluation ran over, against a real PostgreSQL as the finalizer:
- * a record written once and never changed, one beneath-ticket once per stack
- * and no deeper than the depth, the failures counted from the journal, and
- * and, in `evaluationStackStanding.test.ts`, standing read from landings that
- * really happened.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 

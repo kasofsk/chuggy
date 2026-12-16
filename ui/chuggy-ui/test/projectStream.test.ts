@@ -1,14 +1,3 @@
-/**
- * The stream client, driven against a server made of strings.
- *
- * What is checked is the recovery the contract asks for — the replay id, the
- * refusals that end an attempt and the ones that do not, the backoff, and that
- * stopping really abandons the request rather than leaving it reading.
- *
- * The double's project route answers 401 once its script runs out, so every
- * case that does not stop the stream itself ends there.
- */
-
 import { expect, test } from "vitest";
 
 import { projectSourceStates } from "../../../src/contract/events.ts";
@@ -179,8 +168,6 @@ test("opens that will not stay open are asked again at the ceiling past the budg
   ]);
 });
 
-/** The server ends every open at an age of its own, so an open that handed a
- * frame over and ended soon is a stream that worked. */
 test("opens that hand frames over and end soon keep being asked, and never stop the stream", async () => {
   const delivering = {
     status: 200,
@@ -275,8 +262,6 @@ test("a ready or reset naming the log's head is where the next open resumes", as
   );
 });
 
-/** A console older than the API it reads is handed frames it cannot parse,
- * and replaying one of them at every open would leave it never live. */
 test("a frame the contract rejects is skipped, its sequence taken and the partition read again", async () => {
   const server = streamServer([
     {
@@ -349,7 +334,6 @@ test("a status is published once for as long as it does not change", async () =>
   ]);
 });
 
-/** A renewal hands the next run what the last one learnt. */
 test("a run handed what an earlier one held replays from its cursor and is answered", async () => {
   const server = streamServer([{ status: 200, chunks: [], hold: true }]);
   const held = {
@@ -412,12 +396,6 @@ test("only an open connection on a live log is carrying what a screen shows", ()
   expect(projectStreamCarrying(statusAt("Stopped", "live"))).toBe(false);
 });
 
-/**
- * The pair the shell's banner and the bounded fallback both read. Opening is
- * not carrying, so the fallback runs across a whole reopen ladder rather than
- * being restarted at each rung; and every rung but the first has been answered,
- * so a stale screen is drawn as one while a first paint is not.
- */
 test("only a first open that nothing has answered is unanswered", () => {
   expect(projectStreamUnanswered(statusAt("Opening", "unknown", false))).toBe(
     true,
@@ -432,8 +410,6 @@ test("only a first open that nothing has answered is unanswered", () => {
   );
 });
 
-/** The reopen the banner has to be able to tell from a first open: the run says
- * so itself, rather than the shell inferring it from an absent source. */
 test("a reopen is answered even when no open has ever succeeded", async () => {
   const server = streamServer([
     { status: 500 },
@@ -480,8 +456,6 @@ test("a stream past the grace is reconnecting while it climbs, and not live once
   ).toEqual({ notice: "NotLive", detail: { id: "stream-delayed" } });
 });
 
-/** The decision as it stood while the banner still drew a sentence, kept as
- * the reference the notice must go on matching. */
 function projectStreamNoticeBefore(
   status: ProjectStreamStatus,
   lapsed: boolean,

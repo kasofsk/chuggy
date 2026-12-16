@@ -1,9 +1,3 @@
-/**
- * A project's connectors as their routes answer them: what each outcome of the
- * service is sent as, what each route hands it, and that a body or a name the
- * contract refuses never reaches it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -45,7 +39,6 @@ const historyUrl = endpointPath(
 const connectorUrl = (name: string) =>
   endpointPath(nativeHttpRoutes.connector, { ...partitionParameters, name });
 
-/** A service answering each door as the case sets it, keeping what each was handed. */
 function connectors(answers: {
   readonly written?: ProjectConnectorWritten;
   readonly removed?: ProjectConnectorRemoved;

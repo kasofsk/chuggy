@@ -1,8 +1,3 @@
-/**
- * Whether the reader sees projects' banners, kept in this browser. `Shown` is
- * the absence of the key, so a reader who never chose sees them.
- */
-
 import type { KeyValuePort } from "../core/sessionHolder.ts";
 
 export const projectBannersChoices = ["Shown", "Hidden"] as const;

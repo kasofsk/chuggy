@@ -1,21 +1,3 @@
-/**
- * The command map: which ticket command one stored envelope asks the writer
- * to decide, given what was read for it.
- *
- * IT IS PURE AND IT IS THE ONLY ONE FOR AN ENVELOPE THAT NAMES ROWS. The
- * adapter reads the rows an envelope names — the retained revision a release
- * or an update pins, the escalation an answer resolves, the request a finalizer's result
- * answers — and the writer reads the source a dispatch pins; both hand what
- * they read here, and nothing else turns such an envelope into a
- * `TicketCommand`. So what it means is stated once, beside the envelopes, and
- * never in a transaction. A public revoke or resume carries its command
- * whole, built by the actor's constructors in `src/adapters/http/contract.ts`.
- *
- * A COMMAND IS NOT A DECISION. Every arm below builds what was asked for and
- * weighs nothing: whether the ticket can take it is `decide`'s answer, which
- * names its refusal when it cannot.
- */
-
 import {
   createTicketCommand,
   dispatchTicketCommand,
@@ -39,11 +21,6 @@ import {
   type TicketDefinitionMaterial,
 } from "./ticketDefinition.ts";
 
-/**
- * One envelope and what its reader found for it. A `Decide` already carries
- * its command and needs nothing read; every other envelope names rows, and
- * the arm carries what those rows said.
- */
 export type CommandMaterials =
   | {
       readonly envelope: "Decide";
@@ -56,7 +33,6 @@ export type CommandMaterials =
       readonly material: TicketDefinitionMaterial;
     }
   | {
-      /** An update resolves its definition exactly as the first release does. */
       readonly envelope: "UpdateTicket";
       readonly ticket: TicketId;
       readonly expectedRevision: number;
@@ -66,7 +42,6 @@ export type CommandMaterials =
   | {
       readonly envelope: "Dispatch";
       readonly ticket: TicketId;
-      /** The reference the writer's observation of the ticket's repository answered. */
       readonly source: number;
     }
   | {
@@ -77,22 +52,18 @@ export type CommandMaterials =
   | {
       readonly envelope: "SubmitFinalizationResult";
       readonly ticket: TicketId;
-      /** The attempt the request was materialized for, read off its row. */
       readonly workCycle: number;
       readonly generation: number;
       readonly outcome: FinalizationOutcome;
-      /** The reference the settled attempt folds to. */
       readonly evidence: number;
     }
   | {
       readonly envelope: "SubmitStackInvalidation";
       readonly ticket: TicketId;
       readonly workCycle: number;
-      /** The journal position the stack was found no longer standing at. */
       readonly evidence: number;
     };
 
-/** The ticket command one answer to an escalation asks for. */
 function commandMapResolution(
   ticket: TicketId,
   resolution: EscalationResolution,
@@ -107,7 +78,6 @@ function commandMapResolution(
   }
 }
 
-/** THE MAP: the ticket command an envelope and its materials ask the writer to decide. */
 export function ticketCommandOf(materials: CommandMaterials): TicketCommand {
   switch (materials.envelope) {
     case "Decide":

@@ -1,9 +1,3 @@
-/**
- * Per-project thread settings against a real server: what a project that set
- * nothing reads, what it overrides, the revision fence the write stands on,
- * and the roles that may reach any of it.
- */
-
 import assert from "node:assert/strict";
 import type pg from "pg";
 import { after, before, test } from "node:test";
@@ -48,7 +42,6 @@ const administrator = {
   subject: asAuthoritySubject("selector-admin"),
 };
 
-/** The written row, refusing the outcomes a case did not expect. */
 function writtenSettings(
   outcome: Awaited<
     ReturnType<ReturnType<typeof postgresSelectorProjectSettings>["write"]>
@@ -82,11 +75,6 @@ test("a project with no row of its own reads as revision zero under the default 
   }
 });
 
-/**
- * The standing rules a project's threads act under are a column like every
- * other override, and the installation holds no row for them: a project that
- * clears the override runs its threads under the code default again.
- */
 test("a project's thread standing rules survive the write, the history and a clearing", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -170,11 +158,6 @@ test("a project's four thread settings survive the whole-value write", async () 
   }
 });
 
-/**
- * A caller that lost the fence is told the number it must write under and who
- * moved it there, so the read answers with the history row of the revision
- * standing rather than leaving the console a second round trip to make.
- */
 test("the read names the administrator whose write the standing revision is", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -321,11 +304,6 @@ test("the selector service never writes a project's settings nor reads who wrote
   );
 });
 
-/**
- * A pool that lets one competing write land the moment the subject's first
- * statement has answered. A write that reports its own row is unmoved by it; a
- * write that reads the row back afterwards reports the competitor's.
- */
 function racingPool(pool: pg.Pool, race: () => Promise<void>): pg.Pool {
   let raced = false;
   const doubled = {
@@ -383,7 +361,6 @@ test("a write reports the row it wrote and not a racing administrator's", async 
   }
 });
 
-/** One held client dressed as a pool, so a case can keep a write uncommitted. */
 function clientPool(client: pg.PoolClient): pg.Pool {
   return {
     query: (...parameters: readonly unknown[]) =>
@@ -395,15 +372,10 @@ function clientPool(client: pg.PoolClient): pg.Pool {
   } as unknown as pg.Pool;
 }
 
-/** A pool that answers one crafted row, for the shapes a server cannot produce. */
 function stubbedPool(rows: readonly unknown[]): pg.Pool {
   return { query: () => Promise.resolve({ rows }) } as unknown as pg.Pool;
 }
 
-/**
- * A write whose door answered a row with no revision is a server this code
- * does not know, and is refused rather than read as revision zero.
- */
 test("a write answering no revision is refused, not resolved", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -463,11 +435,9 @@ test("a fence lost to an uncommitted write is still answered as a fence", async 
   }
 });
 
-/** How long a case gives a write that must not wait on a lock to answer, and how often it asks whether the write is waiting on one. */
 const unblockedWaitMsMax = 10_000;
 const unblockedAskMs = 25;
 
-/** Whether a write answered, or was found waiting on a lock the backend `holder` holds, whichever came first; neither by the bound is a failure of its own. */
 async function answeredOrBlocked(
   write: Promise<unknown>,
   holder: number,
@@ -567,10 +537,6 @@ test("a write that gives up waiting says so rather than reading as a fault", asy
   }
 });
 
-/**
- * Two writes that each hold what the other is waiting for. The server breaks
- * the cycle by refusing one of them, and which one it picks is its own choice.
- */
 test("a deadlock between two projects' writes is a contention the caller is told about", async () => {
   const left = await postgresHarnessProject(
     harness.store,
@@ -621,13 +587,6 @@ test("a deadlock between two projects' writes is a contention the caller is told
   }
 });
 
-/**
- * The override door and the columns behind it, held to each other: a key the
- * door accepts and no column stores is an override a caller was told was
- * written and no thread ever runs under. The roster is read from the schema
- * rather than listed here, so a key added to the door without a column reds
- * this.
- */
 test("every field the override door accepts is a column that reads back", async () => {
   const partition = await postgresHarnessProject(
     harness.store,

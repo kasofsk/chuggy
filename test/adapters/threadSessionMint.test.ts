@@ -1,14 +1,3 @@
-/**
- * What one draw of a member thread's session identity produces.
- *
- * THE DRAW MUST NOT CARRY THE MEMBER. Every other member of the project can
- * read a thread's session identity off `GET …/threads`, so an identity derived
- * from the owner's principal would publish that principal to everyone who can
- * list — which is exactly what `ThreadRecord.principal` is kept off the wire to
- * prevent. The assertion is that a draw for one member is unrelated to that
- * member: not the principal, and not a value any principal produces twice.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

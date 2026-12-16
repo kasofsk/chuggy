@@ -1,9 +1,3 @@
-/**
- * An approval that shows a document an earlier evaluator handed back: which
- * catalogs are ready to run one, which run of that evaluator a read shows, and
- * when an answer may approve it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -30,7 +24,6 @@ import { asExecutionId } from "../../src/interpreter/schedulerIdentity.ts";
 
 const planPath = "plan/plan.txt";
 
-/** A catalog whose approval shows the plan its `terraform` evaluator hands back, one stage after it runs. */
 const catalog = {
   version: 2,
   image: "worker:v2",
@@ -73,7 +66,6 @@ const catalog = {
   ],
 };
 
-/** `catalog` with `change` applied to a copy of it. */
 function catalogWith(change: (copy: typeof catalog) => void): unknown {
   const copy = structuredClone(catalog);
   change(copy);
@@ -264,7 +256,6 @@ test("the positions an approval looks in are where its plan runs the evaluator b
   );
 });
 
-/** An approval in stage 3 of work cycle 2, its evaluator planned at stage 1 evaluator 2 and at stage 2 evaluator 1. */
 const shows: EvaluationApprovalShows = {
   workCycle: 2,
   stage: 3,
@@ -274,7 +265,6 @@ const shows: EvaluationApprovalShows = {
   ],
 };
 
-/** A passing run of the evaluator in cycle 2, handing back the document as the declared output unless `place` says it hands back none. */
 function run(
   name: string,
   place: Partial<Omit<EvaluationApprovalShownRun, "document">> & {

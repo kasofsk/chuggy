@@ -1,22 +1,3 @@
-/**
- * `ProjectAccess` answered by SpiceDB, with the tenant claims a creation asks
- * and the readiness probe beside them.
- *
- * A CHECK IS ONE QUESTION AND THE ANSWER IS ONE PERMISSIONSHIP, asked fully
- * consistent. `HAS_PERMISSION` is the authority the port promises and
- * `NO_PERMISSION` is a refusal; any other answer, a conditional one among
- * them, is a question this side did not ask and so a fault. Unlike Keto,
- * SpiceDB answers a permit or a definition it does not declare as an error,
- * which is a fault like any other.
- *
- * READINESS ASKS SPICEDB HOW ITS SCHEMA DIFFERS FROM `./schema.zed`, read in
- * place. A difference holds it back only where the running schema lacks or
- * has changed a definition, relation or permission this adapter asks about.
- * One it merely adds to, or a comment it words differently, still answers
- * every question the same, and a schema written by a newer release than the
- * running one is exactly that.
- */
-
 import { readFile } from "node:fs/promises";
 
 import { v1 } from "@authzed/authzed-node";
@@ -58,7 +39,6 @@ import {
   type SpicedbClient,
 } from "./client.ts";
 
-/** The one copy of the schema this adapter asks its questions of. */
 export const spicedbSchemaPath = new URL("./schema.zed", import.meta.url);
 
 export function spicedbProjectAccess(client: SpicedbClient): ProjectAccess {
@@ -113,7 +93,6 @@ export function spicedbProjectAccess(client: SpicedbClient): ProjectAccess {
   };
 }
 
-/** A tenant is claimed by a relationship on its own object or by a project naming it as its tenant. */
 export function spicedbTenantClaims(client: SpicedbClient): TenantClaims {
   const listed = async (filter: v1.RelationshipFilter): Promise<boolean> => {
     const request = v1.ReadRelationshipsRequest.create({
@@ -155,13 +134,11 @@ export function spicedbTenantClaims(client: SpicedbClient): TenantClaims {
   };
 }
 
-/** What this adapter asks about of one definition: the relations it writes and lists, and the permits it checks. */
 interface SpicedbAsked {
   readonly relations: readonly string[];
   readonly permissions: readonly string[];
 }
 
-/** Every definition this adapter asks about, keyed by its object type. */
 const spicedbReadinessAsked: Readonly<Record<string, SpicedbAsked>> = {
   [spicedbPrincipalType]: { relations: [], permissions: [] },
   [spicedbObjectType(projectAccessSiteNamespace)]: {
@@ -186,21 +163,14 @@ const spicedbReadinessAsked: Readonly<Record<string, SpicedbAsked>> = {
   },
 };
 
-/** Which way one difference moves the running schema toward `./schema.zed`. */
 export type SpicedbDifferenceDirection =
   "Added" | "Removed" | "Changed" | "Comment" | "Unread";
 
-/** A relation, permission or caveat parameter one difference names. */
 export interface SpicedbDifferenceMember {
   readonly of: "relations" | "permissions" | "parameters";
   readonly name: string;
 }
 
-/**
- * One reported difference: its kind as SpiceDB names it, its direction, and
- * the definition or caveat and the member it names. An unset kind, or a
- * subject type change naming no relation, is `Unread` and names nothing.
- */
 export interface SpicedbDifference {
   readonly kind: string;
   readonly direction: SpicedbDifferenceDirection;
@@ -213,17 +183,11 @@ type SpicedbDifferenceKind = NonNullable<
   v1.ReflectionSchemaDiff["diff"]["oneofKind"]
 >;
 
-/** What one difference names, or nothing where it names no relation or parameter it says it changed. */
 type SpicedbDifferenceNamed = Pick<
   SpicedbDifference,
   "holder" | "definition" | "member"
 >;
 
-/**
- * Each kind's direction. A difference is reported as the running schema would
- * change to become `./schema.zed`, so what it adds is what the running one
- * lacks.
- */
 const spicedbDifferenceDirections: Readonly<
   Record<SpicedbDifferenceKind, SpicedbDifferenceDirection>
 > = {
@@ -282,7 +246,6 @@ const spicedbDifferencePermission = (
   member: { of: "permissions", name: permission.name },
 });
 
-/** A parameter change naming no parameter is still a caveat's, though of no caveat it can name. */
 const spicedbDifferenceParameter = (
   parameter: v1.ReflectionCaveatParameter | undefined,
 ): SpicedbDifferenceNamed =>
@@ -344,7 +307,6 @@ function spicedbDifferenceNamed(
   }
 }
 
-/** One reported difference classified, an unset kind or a subject type change naming no relation being `Unread`. */
 export function spicedbDifference(
   difference: v1.ReflectionSchemaDiff,
 ): SpicedbDifference {
@@ -361,12 +323,6 @@ export function spicedbDifference(
   return { kind, direction: spicedbDifferenceDirections[kind], ...named };
 }
 
-/**
- * Whether one reported difference leaves every question this adapter asks
- * answered as `./schema.zed` answers it: a member the running schema has
- * beyond it, a comment and a caveat each do; an asked member it lacks or has
- * changed does not.
- */
 export function spicedbReadinessKeeps(
   difference: v1.ReflectionSchemaDiff,
 ): boolean {
@@ -393,7 +349,6 @@ export function spicedbReadinessKeeps(
   }
 }
 
-/** Whether SpiceDB answers, and its schema answers every question this adapter asks as `./schema.zed` does. */
 export function spicedbReadiness(client: SpicedbClient): {
   ready(): Promise<boolean>;
 } {

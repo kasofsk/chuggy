@@ -1,15 +1,3 @@
-/**
- * `ProjectGrantWriter` over Ory Keto's write API.
- *
- * A GRANT IS A PUT AND A REVOCATION IS A DELETE. Neither is idempotent in
- * rows: the server stores a tuple written again as another copy of it. Both are
- * in answers: a copy changes no check, one delete removes every copy, and a
- * delete of a tuple that is not there is the state the caller asked for.
- *
- * SEVERAL GRANTS ARE ONE PATCH OF INSERTS, which the server applies as one
- * transaction, so a list it refuses any entry of is written none of.
- */
-
 import type {
   ProjectGrant,
   ProjectGrantSettings,
@@ -18,16 +6,10 @@ import type {
 } from "../../interpreter/projectGrant.ts";
 import { ketoRequest } from "./request.ts";
 
-/** The write API's tuple resource, which every verb addresses. */
 export const ketoAdminTuplesPath = "admin/relation-tuples";
 
-/**
- * A subject set's relation is empty where it names an object itself rather
- * than anyone standing in one of its relations.
- */
 export const ketoSubjectSetRelation = "";
 
-/** How the authority spells one holder: a subject id for a person, a subject set otherwise. */
 type KetoGrantSubject =
   | { readonly subject_id: string }
   | {
@@ -70,7 +52,6 @@ function ketoGrantBody(grant: ProjectGrant): Record<string, unknown> {
   };
 }
 
-/** The same tuple as a query, which is how the write API is asked to remove one. */
 function ketoGrantQuery(grant: ProjectGrant, at: URL): URL {
   at.searchParams.set("namespace", grant.namespace);
   at.searchParams.set("object", grant.object);

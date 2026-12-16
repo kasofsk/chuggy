@@ -1,8 +1,3 @@
-/**
- * A catalog's canonical bytes read for the console: what it holds, what a
- * selection runs, and the initialization that selection draws a form under.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -60,7 +55,6 @@ test("a catalog reads as its workloads, plans, finalizers and defaults", () => {
   });
 });
 
-/** The catalog fixture as data, for a case to write other finalizers into. */
 const written = JSON.parse(creationCatalogCanonical) as Record<string, unknown>;
 
 test("a version 3 catalog reads each finalizer's finalization whole, policy and all", () => {
@@ -167,7 +161,6 @@ test("a selection runs its defaults where it names nothing, and holds only what 
   });
 });
 
-/** The fixture catalog with its defaults naming the revision its tickets follow. */
 function catalogFollowing(configuration: unknown) {
   const parsed = JSON.parse(creationCatalogCanonical) as {
     readonly defaults: object;

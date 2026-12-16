@@ -1,16 +1,6 @@
-/**
- * Every axe finding the console's accessibility suites let pass, in a module
- * that imports nothing, so the primitives' suite and the rendered cases read
- * the one list. A finding is let pass when its rule is `rule` and the element
- * it names matches `selector`; anything else either suite finds fails it.
- */
-
 export interface AccessibilityException {
-  /** An axe rule id, as `axe.getRules()` names it. */
   readonly rule: string;
-  /** A CSS selector the excepted element matches. */
   readonly selector: string;
-  /** Why it is let pass rather than fixed. */
   readonly reason: string;
 }
 

@@ -1,11 +1,3 @@
-/**
- * Who may answer a native action, and what feedback an answer may carry: an
- * evaluation approval by whom its approvers name and never by a session or
- * an access token,
- * every other kind under `Mutate`, and a caller who may not read the project
- * told nothing is there.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -49,7 +41,6 @@ const outsider = asPrincipal("outsider");
 const session = "session-1" as SessionId;
 const token: AccessTokenVia = { token: "token-1", name: "nightly" };
 
-/** Read for everyone but the outsider, develop for the developer and the admin, administer for the admin. */
 const held: ReadonlyMap<Principal, readonly ProjectAccessKind[]> = new Map([
   [reader, ["Read"]],
   [developer, ["Read", "Mutate"]],

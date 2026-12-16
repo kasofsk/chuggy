@@ -1,12 +1,3 @@
-/**
- * The migrate entry points: a fresh installation applies the declared chain
- * once and then nothing, concurrent callers install it once, a ledger the chain
- * does not extend is refused untouched by both runners, as is one stopped
- * among the versions the baseline replaced, a ledger at the last version has
- * nothing run against it, and a failed or incompatible run leaves the database
- * as it found it.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { test } from "node:test";
@@ -152,7 +143,6 @@ test("historical, divergent and future ledgers are refused untouched by both run
   }
 });
 
-/** The relations a database holds, which for a ledger alone is the ledger's own table. */
 async function migrationRelations(subject: pg.Pool): Promise<string[]> {
   return (
     await subject.query<{ relation: string }>(
@@ -163,7 +153,6 @@ async function migrationRelations(subject: pg.Pool): Promise<string[]> {
   ).rows.map(({ relation }) => relation);
 }
 
-/** A database holding nothing but a ledger of the first `count` declared pairs. */
 async function migrationLedgerWritten(
   subject: pg.Pool,
   count: number,
@@ -180,7 +169,6 @@ async function migrationLedgerWritten(
   return written;
 }
 
-/** The baseline and every version it replaced, which is where a database the replaced chain migrated stands. */
 const migrationsThroughReplaced = migrations.slice(
   0,
   1 +

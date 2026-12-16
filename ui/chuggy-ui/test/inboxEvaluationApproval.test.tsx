@@ -1,11 +1,3 @@
-/**
- * An evaluation approval answered from its inbox row, which reaches the runs
- * of the cycle it judges: Approve sends at once,
- * Reject asks for feedback and cannot be sent blank, a reader it does not ask
- * reads what it awaits and from whom with nothing to press, and the bar's
- * badge counts the ticket it asks.
- */
-
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 

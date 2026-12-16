@@ -1,9 +1,3 @@
-/**
- * What a caller may do, over an authority held in memory: who is answered,
- * each kind asked once on each object, and the bounds a tenant's projects are
- * read under.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -44,7 +38,6 @@ const nobody = accessFixturePrincipal("nobody");
 
 const tenantObject = projectAccessTenantObject(tenant);
 
-/** The kinds a tenant's answer asks on each project, in the order it asks them. */
 const projectKinds = [
   "GrantProjectAdmin",
   "GrantDeveloper",
@@ -53,7 +46,6 @@ const projectKinds = [
   "ManageProjectAuthorities",
 ];
 
-/** A tenant alice administers, holding what the defaults give her, with `partitions` linked to it; mo holds `GrantMember` alone. */
 async function acme(
   partitions: readonly Partition[] = [web, api],
   memory: AccessMemory = accessMemory(),
@@ -97,7 +89,6 @@ test("administering a tenant is its own kind's answer, apart from giving persona
   assert.deepEqual(await read(grants), [false, true]);
 });
 
-/** What `answer` asked of the authority, each kind beside its object. */
 async function askedBy(
   memory: AccessMemory,
   answer: () => Promise<unknown>,

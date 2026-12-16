@@ -1,14 +1,3 @@
-/**
- * Result ingestion at the lowest tier that can express it: which durable move
- * each answer produces, with the store and the artifact storage replaced by
- * recorders.
- *
- * THE PROPERTY EVERY CASE IS ABOUT IS WHAT DID NOT HAPPEN. A completion that is
- * absorbed, fenced, stale or contradictory must leave the domain exactly as it
- * was, and the only way to say that at this tier is to assert the whole call
- * list — so every case reads the recorder rather than the return value alone.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -48,17 +37,14 @@ const partition = {
 
 const operation = asOperationId("operation-one");
 
-/** The digest this suite hands the boundary, which is the one a deployment hands it too. */
 function digestOf(canonical: CanonicalManifest): string {
   return createHash("sha256").update(canonical).digest("hex");
 }
 
-/** One report body, which is the only part of a submission a worker composes. */
 function report(verdict: string): string {
   return JSON.stringify({ version: 1, verdict, handoffs: [], diagnostics: [] });
 }
 
-/** One worker submission under the shared fenced identity, which every case starts from. */
 function submissionOf(text: string): AttemptSubmission {
   return {
     partition,
@@ -70,7 +56,6 @@ function submissionOf(text: string): AttemptSubmission {
   };
 }
 
-/** Artifact storage that answers exactly what a case is about and reads nothing. */
 function storageAnswering(
   verified: ArtifactsVerified,
 ): ArtifactVerificationPort {
@@ -79,7 +64,6 @@ function storageAnswering(
 
 const confirmed = storageAnswering({ verified: "Verified" });
 
-/** A store that records every durable move asked of it and takes none. */
 function recordingStore(
   calls: string[],
   settled: Terminalized,
@@ -129,7 +113,6 @@ function recordingStore(
   };
 }
 
-/** A service whose store and storage answer exactly what a case is about. */
 function serviceWith(
   calls: string[],
   settled: Terminalized,

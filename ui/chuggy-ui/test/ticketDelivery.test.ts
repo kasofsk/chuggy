@@ -1,9 +1,3 @@
-/**
- * What the Delivery row draws of the read's answer, held over fixtures of the
- * response: a line an action at each mark, what of a report a line carries,
- * and the answers that draw no row at all.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -36,7 +30,6 @@ import {
 const reported = { text: "43a251a", title: deliveryReported };
 const linked = { href: deliveryLink, host: "grafana.example.test" };
 
-/** The state a read is in once it answered `body` at `observedAtMs`. */
 function answeredAt(
   body: unknown,
   observedAtMs: number | undefined,
@@ -48,10 +41,8 @@ function answeredAt(
   });
 }
 
-/** When a case that says nothing of its answer's age read it. */
 const answeredAtMs = 7;
 
-/** The state a read that answered `body` is in. */
 function answered(body: unknown): TicketDeliveryState {
   return answeredAt(body, answeredAtMs);
 }

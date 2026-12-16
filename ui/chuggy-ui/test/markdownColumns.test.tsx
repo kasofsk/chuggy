@@ -1,12 +1,3 @@
-/**
- * The steps a table's columns are drawn at: what a cell is counted as, that a
- * column only ever steps up and how seldom, and that a table is sized the same
- * written a piece at a time, settled, and read whole.
- *
- * How wide a step is drawn is the sheet's to say, and `markdownReport.test.tsx`
- * holds the sheet to it. What is held here is which step a column is at.
- */
-
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 
@@ -24,7 +15,6 @@ afterEach(cleanup);
 
 const [mark, word, name, phrase, path, prose] = [0, 1, 2, 3, 4, 5];
 
-/** The steps of the first table a text holds, read whole. */
 function steps(text: string): readonly number[] {
   const table = markdownBlocksParsed(text).find(
     (block) => block.type === "table",
@@ -33,7 +23,6 @@ function steps(text: string): readonly number[] {
   return markdownColumnsStepped(table, false);
 }
 
-/** The step one cell puts its column at, under a header that asks for none. */
 function stepOf(cell: string): number | undefined {
   return steps(`| a |\n| --- |\n| ${cell} |`)[0];
 }
@@ -169,7 +158,6 @@ describe("the step a column is at", () => {
 });
 
 interface Moment {
-  /** The body rows a table had, and the step each of its columns was at. */
   readonly rows: number;
   readonly steps: readonly number[];
 }
@@ -182,8 +170,6 @@ function stepsDrawn(root: Element): readonly number[] {
 }
 
 interface Written {
-  /** Every moment a table was drawn at while its text was written, then the
-   * text settled, then the same text drawn from nothing. */
   readonly moments: readonly Moment[];
   readonly settled: readonly number[];
   readonly whole: readonly number[];
@@ -210,7 +196,6 @@ function written(text: string, stride: number): Written {
   return { moments, settled, whole };
 }
 
-/** The moments at which one column stepped, as the body rows the table had. */
 function changes(moments: readonly Moment[], column: number): number[] {
   return moments.flatMap((moment, at) => {
     const before = moments[at - 1]?.steps[column];
@@ -299,7 +284,6 @@ describe("a table's columns, while it is written", () => {
   });
 });
 
-/** The steps a text's table is drawn at while more of the text is coming. */
 function open(text: string): readonly number[] {
   const drawn = stepsDrawn(
     render(<MarkdownReport text={text} bare writing />).container,

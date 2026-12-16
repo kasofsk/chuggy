@@ -1,6 +1,3 @@
-/** An observer the case reports through, as a browser reports a header
- * leaving the view. */
-
 import { vi } from "vitest";
 
 export function intersectionObserverStubbed(): (intersecting: boolean) => void {

@@ -22,13 +22,11 @@ import {
   encodeTicketRefusal,
 } from "../../src/generated/model-api.ts";
 
-/** The one evaluator every shape here is judged by, and the task it was given. */
 const evaluator: EvaluatorDefinition = {
   key: 1,
   task: { workload: 1, inputs: 2, executionRequirements: 3, resultContract: 4 },
 };
 
-/** The definition a release froze, which the ticket carries whole. */
 const definition = {
   id: 7,
   content: 141,
@@ -43,13 +41,11 @@ const definition = {
   finalizationConfiguration: 146,
 } as const;
 
-/** The same, as the codec writes it: a set is a list. */
 const wiredDefinition = {
   ...definition,
   dependencies: [3],
 };
 
-/** A judgement still running, which is the only shape carrying a map of evaluators. */
 const instance: EvaluationInstance = {
   workCycle: 1,
   input: { ticket: 7, workResult: 1, acceptedSourceRef: 11 },
@@ -72,7 +68,6 @@ const instance: EvaluationInstance = {
   },
 };
 
-/** The same, as the codec writes it: a map is a list of pairs and a sum is tag and value. */
 const wiredInstance = {
   workCycle: 1,
   input: { ticket: 7, workResult: 1, acceptedSourceRef: 11 },

@@ -1,10 +1,3 @@
-/**
- * The word a person came back from the forge with, drawn in one line on the
- * page they left from. Taking it is what clears it, so every page a press
- * returns to takes it: a word left held would be drawn by whichever of them
- * the person opened next, about a press that page never saw.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -31,7 +24,6 @@ function forgeReturnedTone(standing: ForgeReturnStanding): NoticeTone {
   }
 }
 
-/** The word held for the tenant, taken as the page is first drawn. */
 export function useForgeReturned(tenant: string): ForgeReturnWord | undefined {
   const [returned] = useState(() => forgeReturnTake(transientStore, tenant));
   return returned;

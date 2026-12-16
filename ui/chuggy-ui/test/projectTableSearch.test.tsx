@@ -1,12 +1,3 @@
-/**
- * The ticket list asks the server what a search, an order and the active list
- * hold, so what it draws and counts is the project's and not one page's.
- *
- * Each case serves a project whose answer depends on what the read asked for,
- * so a screen that searched, ordered or held back the rows it already had
- * would draw something the server never said.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -46,7 +37,6 @@ vi.mock("@tanstack/react-router", async () =>
 
 screenTableEachCase();
 
-/** One ticket the served project holds, titled by its number. */
 function held(
   ticket: number,
   phase: string,
@@ -64,7 +54,6 @@ function held(
   };
 }
 
-/** A page of the project read, as the route answers it. */
 function served(
   tickets: readonly unknown[],
   over: Readonly<Record<string, unknown>> = {},
@@ -77,7 +66,6 @@ function served(
   });
 }
 
-/** What a project read asked for, or undefined for a request to any other route. */
 type ProjectAsked = URLSearchParams | undefined;
 
 function projectAsked(url: string): ProjectAsked {
@@ -85,12 +73,6 @@ function projectAsked(url: string): ProjectAsked {
   return at.pathname.endsWith("/projects/atlas") ? at.searchParams : undefined;
 }
 
-/**
- * The Tickets screen at an address holding `initial`, which it writes into as
- * a route would, over a project whose read `answered` decides. Every project
- * read is recorded, every address written, and the stream is handed back for
- * the frames a case pushes down it.
- */
 async function drawnAt(
   initial: TicketListQuery,
   answered: (asked: URLSearchParams) => Response | Promise<Response>,
@@ -134,7 +116,6 @@ async function drawnAt(
   return { asked, written, server };
 }
 
-/** The titles the list draws, in the order it draws them. */
 function titlesDrawn(): readonly (string | null)[] {
   const list = screen.queryByRole("list", { name: "Tickets" });
   if (list === null) return [];
@@ -143,10 +124,8 @@ function titlesDrawn(): readonly (string | null)[] {
     .map((row) => row.querySelector("h3")?.textContent ?? null);
 }
 
-/** How long a case gives typing to ask the server before it fails, well past the wait the list gives it first. */
 const typedAskedWaitMsMax = 5_000;
 
-/** Typing, and the wait the list gives it, which ends in asking the server. */
 async function typedAndAsked(
   drawn: { readonly asked: readonly URLSearchParams[] },
   typed: string,
@@ -418,15 +397,12 @@ test("leaving a search that matched nothing keeps the list's controls drawn unti
   expect(titlesDrawn()).toStrictEqual(["Ticket 150"]);
 });
 
-/** Which page each read asked for: the active list's, or the finished list's
- * from its start or from a cursor. */
 function pagesAsked(asked: readonly URLSearchParams[]): readonly string[] {
   return asked.map((each) =>
     each.has("active") ? "active" : (each.get("cursor") ?? "finished"),
   );
 }
 
-/** A ticket's frame, as the stream carries it. */
 function ticketFrame(id: string, ticket: unknown): string {
   return frame("Ticket", id, {
     version: 1,
@@ -494,18 +470,14 @@ test("a Show more pressed while no read of the list is running starts none", asy
   expect(pagesAsked(drawn.asked.slice(pressedAt))).toStrictEqual(["finished"]);
 });
 
-/** The state the list is drawn under, as the Filter control's panel holds it. */
 async function filterDrawn(): Promise<string | undefined> {
   return ticketListFilterHeld("State", settled);
 }
 
-/** The phases each read asked for, one read to an entry: the filter's, and
- * none for the read the state counts are of. */
 function phasesAsked(asked: readonly URLSearchParams[]): readonly string[] {
   return asked.map((each) => each.getAll("phase").join(","));
 }
 
-/** Escalated and Done tickets alike, so a read under either filter draws one. */
 function servedByPhase(asked: URLSearchParams): Response {
   const phases = asked.getAll("phase");
   return served(
@@ -600,7 +572,6 @@ test("a standing none of whose rows the first page holds says so of the rows rea
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-/** The rows a list holds for no reader: the skeletons standing in for rows. */
 function skeletonsDrawn(list: HTMLElement): number {
   return list.querySelectorAll('li[aria-hidden="true"]').length;
 }

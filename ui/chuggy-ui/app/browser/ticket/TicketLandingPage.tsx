@@ -1,9 +1,3 @@
-/**
- * The ticket's landing as a page of its Runs tab: the rail with Landing
- * marked, the newest landing's state, its pull request and the commits it
- * names, and under them every landing record the read holds.
- */
-
 import type { ReactNode } from "react";
 
 import { sinceFigure } from "../../core/figures.ts";
@@ -150,7 +144,6 @@ function TicketLandingOf(props: {
   );
 }
 
-/** The ticket's newest landing, beside the rail of every run it holds. */
 export function TicketLandingTab(): ReactNode {
   const held = useTicketPageHeld();
   const runs = useTicketRuns(held);

@@ -1,11 +1,3 @@
-/**
- * The actor's step functions themselves: a refused command is answered and
- * journals nothing, a malformed one is not taken at all, and the carried view
- * honours the carry rule — `(pre, last)` advance only when a decision or a
- * refusal lands, and every other step leaves them exactly in place while
- * memory becomes the genuine replay.
- */
-
 import { aDispatchSource } from "../../src/domain/config.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";

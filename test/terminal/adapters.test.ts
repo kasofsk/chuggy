@@ -1,20 +1,3 @@
-/**
- * The two adapters `runner` reaches a machine through, against a real disk
- * and real processes: paths outside the program's own directory, and a
- * command run to its end.
- *
- * What the decisions assume of the two ports is held here against what fills
- * them. A file is made only where nothing holds its name, for its owner alone
- * as the directories made above it are, and put in place of one only where a
- * file, and not a link, holds it. A command is waited on for no longer
- * than its bound, with everything it started ended with it, whether it is run
- * to its end or only read; what it prints is kept up to a bound and read on
- * past it; and one that ends leaving something behind that holds its output
- * is answered all the same.
- * Every child here is this suite's own Node, started by its whole path, and
- * each one a case leaves behind is ended by the case.
- */
-
 import assert from "node:assert/strict";
 import {
   chmodSync,
@@ -37,23 +20,18 @@ import { ended, eventually, gone, making } from "./program.ts";
 const made = making();
 const { read, run } = processesOf("unused");
 
-/** A command that is this suite's Node running `script`, with `rest` as its arguments. */
 function node(script: string, ...rest: readonly string[]): readonly string[] {
   return [process.execPath, "-e", script, ...rest];
 }
 
-/** Far past anything a case here waits, so a child that outlived its case would be seen to. */
 const staysMs = 30_000;
 const waitMs = 20_000;
 const bytesMax = 4_096;
 
-/** How long a case gives what a command left behind to let go of its output, shorter than the program gives it. */
 const drainMs = 250;
 
-/** More than a pipe and a reader that stopped reading hold between them, so a child that prints it ends only where it is read on. */
 const floodBytes = bytesMax * 4_096;
 
-/** Whether a process can still run something, which one that ended and that nothing has collected cannot. */
 function running(pid: number): boolean {
   return !gone(pid);
 }
@@ -91,7 +69,6 @@ test("only a file is read, and only one no longer than the bound", () => {
   assert.equal(disk.text("/dev/null", bytesMax), undefined);
 });
 
-/** Who may do what with what is at a path, as the three digits a listing shows. */
 function mode(path: string): string {
   return (statSync(path).mode & 0o777).toString(8);
 }
@@ -212,7 +189,6 @@ test("what a command prints is kept up to the bound and read on past it, so one 
   });
 });
 
-/** A script that starts another Node that stays, writes that one's number down, and then does what `then` says. */
 function leaving(noted: string, then: string): readonly string[] {
   return node(
     `const left = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => undefined, ${String(staysMs)})"], { stdio: "inherit" }); require("node:fs").writeFileSync(process.argv[1], String(left.pid)); ${then}`,
@@ -220,7 +196,6 @@ function leaving(noted: string, then: string): readonly string[] {
   );
 }
 
-/** What `through` answers of a command that starts another and then does what `then` says, once the one it started is seen to have gone with it. */
 async function outlasted<T>(
   then: string,
   through: (command: readonly string[]) => Promise<T>,

@@ -1,10 +1,3 @@
-/**
- * What a reading of a text comes to, in the forms the report's suites assert
- * on: the whole of it as one line a failure can be read from, the blocks it is
- * made of and how they nest, and every character a reader is drawn with the
- * marks it is drawn in.
- */
-
 import type {
   MarkdownBlock,
   MarkdownNode,
@@ -38,7 +31,6 @@ function shapeOf(node: MarkdownNode): string {
   return `<${node.type}${attributes(node)}>${held}</${node.type}>`;
 }
 
-/** A reading as one line: every node by its name, holding what it holds. */
 export function shape(blocks: readonly MarkdownBlock[]): string {
   return blocks.map(shapeOf).join("");
 }
@@ -53,15 +45,12 @@ function skeletonOf(node: MarkdownNode, depth: number, into: string[]): void {
     for (const child of node.children) skeletonOf(child, depth + 1, into);
 }
 
-/** The blocks of a reading in the order they are drawn, each with how deep it
- * sits, which is what must only ever be added to while a text is written. */
 export function skeleton(blocks: readonly MarkdownBlock[]): readonly string[] {
   const into: string[] = [];
   for (const block of blocks) skeletonOf(block, 0, into);
   return into;
 }
 
-/** Every character drawn, and beside each the marks it is drawn in. */
 export interface Drawn {
   readonly characters: string;
   readonly marks: string;
@@ -82,7 +71,6 @@ function drawnOf(node: MarkdownNode, marks: number, into: string[][]): void {
     for (const child of node.children) drawnOf(child, within, into);
 }
 
-/** What a reader is drawn of a reading, character by character. */
 export function drawn(blocks: readonly MarkdownBlock[]): Drawn {
   const into: string[][] = [[], []];
   for (const block of blocks) drawnOf(block, 0, into);
@@ -92,8 +80,6 @@ export function drawn(blocks: readonly MarkdownBlock[]): Drawn {
   };
 }
 
-/** Whether every character of one text is in another, in order: nothing a
- * reader was drawn has been taken away, whatever has been added between. */
 export function within(before: string, after: string): boolean {
   let at = 0;
   for (let index = 0; index < after.length && at < before.length; index += 1)
@@ -101,7 +87,6 @@ export function within(before: string, after: string): boolean {
   return at === before.length;
 }
 
-/** Every prefix of a text, shortest first, the text itself last. */
 export function prefixes(text: string, stride = 1): readonly string[] {
   const lengths: number[] = [];
   for (let length = 0; length < text.length; length += stride)

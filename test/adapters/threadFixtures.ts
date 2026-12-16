@@ -9,22 +9,12 @@ import {
   type NativeWeb,
 } from "../../src/interpreter/nativeWeb.ts";
 
-/**
- * A boundary method a suite does not serve. It raises rather than answering, so
- * a route reached by accident fails on the call instead of on an empty page —
- * which is the difference between a case that is wrong and a case that is
- * vacuous.
- */
 function unserved(name: string): () => never {
   return () => {
     throw new Error(`${name}: this suite does not serve it`);
   };
 }
 
-/**
- * The thread methods a suite that never asks for a thread still has to
- * supply, because the app takes one boundary.
- */
 export const unservedThreads: Pick<
   NativeWeb,
   | "threads"
@@ -52,7 +42,6 @@ export const unservedThreads: Pick<
   hideThread: unserved("hide thread"),
 };
 
-/** The epic methods a suite that never asks for an epic still has to supply. */
 export const unservedEpics: Pick<
   NativeWeb,
   "epics" | "epic" | "epicHistory" | "epicGraph" | "writeEpic"
@@ -64,11 +53,6 @@ export const unservedEpics: Pick<
   writeEpic: unserved("write epic"),
 };
 
-/**
- * Every method the app takes, none of them served. A suite spreads it and then
- * writes the few methods its own cases are about, so what a case exercises is
- * exactly what it wrote.
- */
 export const unservedNativeWeb: Parameters<typeof createNativeHttpApp>[0] = {
   ...unservedThreads,
   ...unservedEpics,
@@ -109,11 +93,6 @@ export const unservedNativeWeb: Parameters<typeof createNativeHttpApp>[0] = {
   runError: unserved("run error"),
 };
 
-/**
- * The app over one boundary, with the three ports every route suite supplies
- * the same way: a bearer that authenticates one token, a readiness that is
- * ready, and one installation. A suite about any of those composes its own.
- */
 export function servedNativeHttpApp(
   web: Parameters<typeof createNativeHttpApp>[0],
   onboarding?: RepositoryOnboarding,

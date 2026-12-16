@@ -1,23 +1,3 @@
-/**
- * One repository being connected to the project, once it is chosen: the
- * repository in its heading throughout, each app with what it is for, where
- * it stands on the repository and the one press that puts it right on the
- * forge, and, once both reach it, the bind made without a press and the way
- * on.
- *
- * Where each app stands is read again on a clock of its own while either does
- * not reach the repository, because the forge can be slow to list a grant
- * just made and nothing tells this console when it does. A reading costs the
- * forge a request, so the readings are counted and stop, and the page then
- * offers a reading the person asks for, which counts them again from none;
- * `ui/chuggy-ui/app/core/projectRepositories.ts` names the pace and the count.
- *
- * EVERY PRESS RETURNS HERE, to the address carrying the repository and who
- * sent the person, and is stored as a press the landings send nowhere else:
- * the other app's press is this page's, with the repository chosen where the
- * forge can take it.
- */
-
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -80,14 +60,11 @@ import { ConnectGithub } from "./ConnectGithub.tsx";
 import { ForgeReturned } from "./ForgeReturned.tsx";
 import { RepositoryNextStep } from "./RepositoryNextStep.tsx";
 
-/** One bind: the portal app's entry for the repository, and the identity drawn for it. */
 interface ConnectBindAsked {
   readonly repository: ForgeRepositoryResponse;
   readonly identity: string;
 }
 
-/** One bind, from the identity its press drew to the line it leaves behind,
- * over only once the bindings it changed have been read again. */
 function repositoryBindWrite(
   partition: PartitionIdentity,
 ): ConsoleWrite<ConnectBindAsked, ProjectRepositoryBindAnswer> {
@@ -110,7 +87,6 @@ function repositoryBindWrite(
   };
 }
 
-/** The line a bind left: what it bound, or the refusal in the same place. */
 function repositoryBindNoted(
   binding: ConsoleWriting<ConnectBindAsked, ProjectRepositoryBindAnswer>,
 ): RepositoryNote | undefined {
@@ -122,20 +98,12 @@ function repositoryBindNoted(
   );
 }
 
-/** Where each app stands on the repository, and whether its readings are spent. */
 interface RepositoryReach {
   readonly state: PanelState<readonly RepositoryAppReach[]>;
-  /** The readings stopped with an app still short of the repository. */
   readonly spent: boolean;
-  /** A reading asked by the person, which counts the readings from none. */
   readonly reread: () => void;
 }
 
-/**
- * Where each app stands on the repository, read again on the flow's clock
- * until both reach it or the readings are spent, and again from none when the
- * person asks.
- */
 function useRepositoryReach(
   tenant: string,
   named: RepositoryNamed,
@@ -169,8 +137,6 @@ function useRepositoryReach(
   };
 }
 
-/** One app's press on the forge: its install, with the repository chosen
- * where the address can carry it, or its installation's own page. */
 function ConnectAppPress(props: {
   readonly tenant: string;
   readonly reach: RepositoryAppReach;
@@ -228,7 +194,6 @@ const connectAppNames = {
   worker: { id: "repositories-worker-app" },
 } as const satisfies Readonly<Record<RepositoryAppReach["app"], Copy>>;
 
-/** One app: its name, what it is for, where it stands, and its press. */
 function ConnectApp(props: {
   readonly tenant: string;
   readonly reach: RepositoryAppReach;
@@ -256,8 +221,6 @@ function ConnectApp(props: {
   );
 }
 
-/** Both apps, what is left, and the way to a claim the forge holds and this
- * workspace has not seen. */
 function ConnectApps(props: {
   readonly tenant: string;
   readonly apps: readonly RepositoryAppReach[];
@@ -336,7 +299,6 @@ function ConnectDoneApps(props: {
   );
 }
 
-/** The finished state: the repository, both apps on it, the bind, and the way on. */
 function ConnectDone(props: {
   readonly partition: PartitionIdentity;
   readonly named: RepositoryNamed;
@@ -414,8 +376,6 @@ function ConnectAdding(props: {
   );
 }
 
-/** The way on from a finished connection: back to the chat for a person setup
- * sent, and to the repository's row for one who came from the console. */
 function ConnectWayOn(props: {
   readonly arrival: RepositoryConnectArrival;
   readonly onDone: () => void;
@@ -439,8 +399,6 @@ function ConnectWayOn(props: {
   }
 }
 
-/** The word the person came back from the forge with, and what an approval
- * an owner was asked for waits on. */
 function ConnectReturned(props: {
   readonly word: ForgeReturnWord | undefined;
   readonly named: RepositoryNamed;
@@ -462,7 +420,6 @@ function ConnectReturned(props: {
   );
 }
 
-/** The bind, asked once for the repository as soon as both apps reach it. */
 function useConnectBind(
   partition: PartitionIdentity,
   bindable: ForgeRepositoryResponse | undefined,
@@ -497,12 +454,10 @@ export function ConnectRepository(props: {
   readonly partition: PartitionIdentity;
   readonly named: RepositoryNamed;
   readonly arrival: RepositoryConnectArrival;
-  /** The word the person came back from the forge with, where they did. */
   readonly returned: ForgeReturnWord | undefined;
   readonly runner: WorkRunner;
   readonly onAnother: () => void;
   readonly onDone: () => void;
-  /** Told of a bind the route accepted. */
   readonly onBound: () => void;
 }): ReactNode {
   const text = useCopyText();

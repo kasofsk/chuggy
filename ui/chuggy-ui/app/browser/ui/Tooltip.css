@@ -1,5 +1,3 @@
-/* Tooltip: a level with a hairline, bounded by the measure and the screen. */
-
 @layer ui {
   .tooltip {
     z-index: calc(var(--z-overlay) + 40);

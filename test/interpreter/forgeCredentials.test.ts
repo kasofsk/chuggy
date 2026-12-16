@@ -1,26 +1,3 @@
-/**
- * Where a repository's credential comes from, and who may ask the API to mint
- * one.
- *
- * THE SOURCES ARE DISTINGUISHABLE. Each answers a credential naming itself, so
- * a case asserting which one answered is asserting the routing rather than the
- * answer.
- *
- * THE PARTITION ASKING IS WHAT THE MINT IS ASKED UNDER. It carries the tenant,
- * so a binding that reached across tenants cannot widen what the mint is
- * allowed to look at, and the project whose binding allows a set its pipeline
- * definitions.
- *
- * THE REFUSALS ARE ASSERTED APART. A caller without the permit and a repository
- * the project does not bind are both not found, and a forge that could not be
- * reached is a wait — a service that collapsed them would tell a caller to
- * replace a credential the forge never objected to.
- *
- * A MINTED TOKEN'S OWN BOUND IS HERE TOO. It is the bound of the credential a
- * token becomes rather than of a stored identity, so the case that holds it
- * there belongs beside the sources that hand one out.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -77,7 +54,6 @@ const fixtureRepository = asRepositoryId("https://github.com/kasofsk/chuggy");
 const fixtureElsewhere = asRepositoryId("https://forge.invalid/kasofsk/other");
 const fixtureToken = asForgeInstallationToken("ghs-minted-q4w5e6");
 
-/** One binding of the caller's own, which is what the routing cases are about. */
 function fixtureBinding(repository: RepositoryId): RepositoryBinding {
   return {
     partition: fixturePartition,
@@ -86,7 +62,6 @@ function fixtureBinding(repository: RepositoryId): RepositoryBinding {
   } as RepositoryBinding;
 }
 
-/** A source that answers its own name, so a case can tell which one was asked. */
 function fixtureSource(name: string): RepositoryCredentialPort {
   return {
     credential: () =>
@@ -97,7 +72,6 @@ function fixtureSource(name: string): RepositoryCredentialPort {
   };
 }
 
-/** The access answer this suite composes, one verdict for every question. */
 function fixtureAccess(
   answer: "Authorized" | "Refused" | "Unavailable",
   kinds: ProjectAccessKind[] = [],
@@ -116,7 +90,6 @@ function fixtureAccess(
   };
 }
 
-/** The point read of one binding, live unless it is given the instant it retired at. */
 function fixtureBindings(
   bound: RepositoryId | undefined,
   retiredAt?: string,
@@ -156,7 +129,6 @@ function fixtureTokens(
   };
 }
 
-/** One proposal's ask against a named repository, which is what selects a source. */
 function fixtureProposal(
   repository: RepositoryId,
 ): ChangeProposalCredentialRequest {
@@ -170,7 +142,6 @@ function fixtureProposal(
   };
 }
 
-/** A forge credential source that answers its own name, so a case can tell which answered. */
 const fixtureForgeFiles: ForgeCredentialPort = {
   credential: () =>
     Promise.resolve({

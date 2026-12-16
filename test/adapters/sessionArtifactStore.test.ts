@@ -1,19 +1,3 @@
-/**
- * The session-keyed half of the artifact store against a real filesystem: a
- * batch written and drawn back, two sessions that cannot reach each other, and
- * the three ways a batch has no bytes.
- *
- * THE KEY IS THE SESSION AND NOT THE ATTEMPT, which is the whole point of the
- * store, so the cases below name no attempt anywhere and a batch written under
- * one bearer is drawn back with nothing but the session, the stream and the
- * number.
- *
- * AN ABSENCE, AN OUTAGE AND A FAULT ARE THREE ANSWERS. A batch nobody wrote is
- * `NotFound`, a volume that will not answer is `Unavailable`, and bytes that
- * are not a stored object — a link standing where one should be — are `Corrupt`
- * rather than the content of whatever the link points at.
- */
-
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
@@ -41,7 +25,6 @@ import {
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
 
-/** One project whose identity carries every character a path would otherwise take. */
 const partition: Partition = {
   tenant: asTenantId("tenant/../one"),
   project: asProjectId("project one"),
@@ -50,7 +33,6 @@ const partition: Partition = {
 const session = asSessionId("session/../one");
 const stream = asSessionStoreStream("1a2b/subagent-7");
 
-/** One opened store and the root it was opened over. */
 interface Fixture {
   readonly root: string;
   readonly store: ArtifactStore;
@@ -74,7 +56,6 @@ async function fixtureOpen(
   };
 }
 
-/** Where one batch of the case's own session stands under a fixture's root. */
 function fixtureFile(fixture: Fixture, batch: number): string {
   return artifactSessionFile(
     artifactProjectDirectory(fixture.root, partition.tenant, partition.project),
@@ -136,13 +117,6 @@ test("the same batch offered twice is one object, and different bytes are a conf
   );
 });
 
-/**
- * The byte count is the cheap arm and the digest is the one that decides. A
- * case whose two offers differ in length is answered before any digest is
- * taken, so it cannot see a commit that hashes the bytes it was handed instead
- * of the object already standing there — which is the whole of what makes a
- * retry of an unacknowledged batch safe.
- */
 test("a batch re-sent at its own length under other bytes is a conflict, and the stored bytes stand", async (t) => {
   const fixture = await fixtureOpen(t);
   const offer = (line: string) =>

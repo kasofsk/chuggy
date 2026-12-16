@@ -1,31 +1,3 @@
-/**
- * What every pod this deployment places is made of, whatever the pod is for:
- * the cluster a site supplies, the object alphabet the API holds a name to, the
- * value types a pod document is built from, and the one digest an attempt's
- * objects are named by.
- *
- * IT IS SHARED BECAUSE THE CLUSTER IS SHARED, NOT TO SAVE LINES. A worker pod
- * and a session pod are placed in one namespace, under one service account,
- * against one API, with one set of security contexts and one set of credential
- * mounts; a second copy of those fields would be a second answer to what the
- * site is, and the first deployment to change one would leave the other placing
- * pods the site no longer describes.
- *
- * A POD IS NAMED FOR ITS ATTEMPT AND FOR NOTHING ELSE, by a digest over the
- * partition and the attempt because an attempt identity is opaque and may carry
- * text no object name accepts. The generation is not part of it: an attempt
- * identity is already unique to one attempt, so there is at most one pod to
- * name and a generation would distinguish nothing. That is what makes a
- * repeated placement idempotent — the second request names the object the first
- * created — and it is the same device for both kinds of pod because it is the
- * same property both need.
- *
- * NOTHING HERE IS A SITE DECISION. Every field arrives as plain data on a
- * configuration, so a site that changes one changes its deployment rather than
- * this module; what this module decides is whether what arrived can address a
- * cluster at all.
- */
-
 import { createHash } from "node:crypto";
 import { basename, dirname, isAbsolute, resolve } from "node:path";
 
@@ -41,7 +13,6 @@ import type { Partition } from "../../interpreter/projectStore.ts";
 import type { PolicyAuthorityGrant } from "../../interpreter/taskAuthority.ts";
 import type { TaskResources } from "../../interpreter/taskResources.ts";
 
-/** What one container may request and may not exceed. */
 export interface KubernetesResourceBudget {
   readonly cpuRequest: string;
   readonly cpuLimit: string;
@@ -50,12 +21,6 @@ export interface KubernetesResourceBudget {
   readonly ephemeralStorageLimit: string;
 }
 
-/**
- * One site-owned Secret key that may satisfy a policy's named credential. Only
- * a session pod reads the last two fields: one placed on this slot is told its
- * kind and runs under its bounds, and no session pod on another slot mounts a
- * credential that names a kind.
- */
 export interface KubernetesWorkerCredentialMount {
   readonly secretName: string;
   readonly key: string;
@@ -64,10 +29,6 @@ export interface KubernetesWorkerCredentialMount {
   readonly sessionBounds?: Pick<SessionBounds, "budgetUsd" | "turnsMax">;
 }
 
-/**
- * Everything a deployment supplies about the cluster itself, which is what both
- * launchers need and neither owns.
- */
 export interface KubernetesPodSite {
   readonly apiBaseUrl: string;
   readonly namespace: string;
@@ -84,12 +45,6 @@ export interface KubernetesPodSite {
   >;
 }
 
-/**
- * One variable a container is given, which is a value or a reference to one. A
- * site's secret is the second kind: the pod spec names the Secret and the
- * kubelet is what reads it, so the value is in no document this adapter writes
- * and in no request it sends.
- */
 export type KubernetesContainerVariable =
   | { readonly name: string; readonly value: string }
   | {
@@ -99,11 +54,6 @@ export type KubernetesContainerVariable =
       };
     };
 
-/**
- * What the cluster asks before it counts a container as started: a command
- * that exits cleanly or a port that accepts a connection, asked at the interval
- * and up to the count the site names.
- */
 export type KubernetesStartupProbe = (
   | { readonly exec: { readonly command: readonly string[] } }
   | { readonly tcpSocket: { readonly port: number } }
@@ -112,20 +62,11 @@ export type KubernetesStartupProbe = (
   readonly failureThreshold: number;
 };
 
-/**
- * One container of a placed pod, as the cluster API is given it. Among the init
- * containers, one without `restartPolicy` runs to completion before the next is
- * started, and one carrying it is a sidecar: started before the pod's own
- * containers, which wait for its startup probe where it has one, and running
- * beside them until they have exited.
- */
 export interface KubernetesContainer {
   readonly name: string;
   readonly image: string;
-  /** What the container runs in place of its image's entrypoint, which a container naming none keeps. */
   readonly command?: readonly string[];
   readonly args?: readonly string[];
-  /** Where the container starts in place of its image's `WORKDIR`, which a container naming none keeps. */
   readonly workingDir?: string;
   readonly restartPolicy?: "Always";
   readonly startupProbe?: KubernetesStartupProbe;
@@ -143,7 +84,6 @@ export interface KubernetesContainer {
   }[];
 }
 
-/** The pod-owned immutable Secret one placement's bearer is projected from. */
 export interface KubernetesSecret {
   readonly apiVersion: "v1";
   readonly kind: "Secret";
@@ -163,11 +103,6 @@ export interface KubernetesSecret {
   readonly stringData: Readonly<Record<string, string>>;
 }
 
-/**
- * One node taint a workload tolerates, which is how a site that keeps nodes for
- * a capability lets work reach them. A site with no such nodes needs none of
- * these.
- */
 interface KubernetesToleration {
   readonly key: string;
   readonly operator: "Equal" | "Exists";
@@ -175,7 +110,6 @@ interface KubernetesToleration {
   readonly effect: "NoSchedule" | "PreferNoSchedule" | "NoExecute";
 }
 
-/** One placed pod, as the cluster API is given it. */
 export interface KubernetesPod {
   readonly apiVersion: "v1";
   readonly kind: "Pod";
@@ -225,24 +159,18 @@ export interface KubernetesPod {
   };
 }
 
-/** What translating one placement found, a refusal being a value like every other here. */
 export type KubernetesPodRequested =
   | { readonly requested: "Pod"; readonly pod: KubernetesPod }
   | { readonly requested: "Denied"; readonly reason: BlockedReason };
 
-/** The annotation namespace every identity a launcher writes is qualified by. */
 export const kubernetesAnnotationPrefix = "chuggy.internal/";
 
-/** The object-name alphabet a namespace, a service account and a name prefix are held to. */
 export const kubernetesNamePattern = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/u;
 
-/** The longest name the cluster API accepts for an object. */
 export const kubernetesNameCharsMax = 253;
 
-/** How much of an object name an attempt digest takes, measured from the digest itself. */
 export const kubernetesDigestChars = createHash("sha256").digest("hex").length;
 
-/** The longest name the cluster API accepts for a container or a volume. */
 export const kubernetesDnsLabelCharsMax = 63;
 
 export function kubernetesName(value: string, what: string): string {
@@ -251,7 +179,6 @@ export function kubernetesName(value: string, what: string): string {
   return value;
 }
 
-/** Refuses a name the cluster API would refuse for a container or a volume. */
 export function kubernetesDnsLabel(value: string, what: string): string {
   if (
     !kubernetesNamePattern.test(value) ||
@@ -269,25 +196,18 @@ export function kubernetesPositive(value: number, what: string): number {
   return value;
 }
 
-/**
- * Refuses a value that is not a positive finite number, for the bounds a whole
- * one is not meant for: a site holding a turn to half a dollar has named a
- * budget rather than a rounding error.
- */
 export function kubernetesPositiveNumber(value: number, what: string): number {
   if (!Number.isFinite(value) || value <= 0)
     throw new RangeError(`${what} must be a positive number`);
   return value;
 }
 
-/** A digest over an ordered list of parts, each length-prefixed so no two lists spell one string. */
 function kubernetesIdentityDigest(parts: readonly string[]): string {
   return createHash("sha256")
     .update(parts.map((part) => `${String(part.length)}:${part}`).join("/"))
     .digest("hex");
 }
 
-/** The one attempt a pod and every object beside it are named for, as a digest of it. */
 export function kubernetesAttemptDigest(
   partition: Partition,
   attempt: string,
@@ -299,7 +219,6 @@ export function kubernetesAttemptDigest(
   ]);
 }
 
-/** Refuses a prefix that leaves no room for the digest every object name carries. */
 export function kubernetesPodNamePrefix(prefix: string, what: string): string {
   kubernetesName(prefix, what);
   if (
@@ -310,11 +229,6 @@ export function kubernetesPodNamePrefix(prefix: string, what: string): string {
   return prefix;
 }
 
-/**
- * Refuses an environment that names a variable the launcher writes itself. A
- * site value silently replacing the task document, the credential map or the
- * config directory is a pod told something other than what it was placed for.
- */
 export function kubernetesReservedVariables(
   environment: Readonly<Record<string, string>>,
   reserved: readonly string[],
@@ -325,15 +239,6 @@ export function kubernetesReservedVariables(
       throw new RangeError(`${what} may not replace ${name}`);
 }
 
-/**
- * Refuses a deployment whose supplied cluster data cannot address a cluster, and
- * whose credential mounts would collide with each other or with the two paths
- * every pod already occupies.
- *
- * A credential gets a directory of its own because a projected volume mounts a
- * directory, so two credentials sharing one would be two volumes at one path and
- * a mount the kubelet resolves by order rather than by the configuration.
- */
 export function checkedKubernetesPodSite<Site extends KubernetesPodSite>(
   site: Site,
   what: string,
@@ -381,10 +286,6 @@ export function checkedKubernetesPodSite<Site extends KubernetesPodSite>(
   return site;
 }
 
-/**
- * A budget with the CPU and memory a workload asked for as both its request
- * and its limit, each the budget's own where the workload asked for none.
- */
 export function kubernetesBudgetSized(
   budget: KubernetesResourceBudget,
   size: TaskResources,
@@ -402,7 +303,6 @@ export function kubernetesBudgetSized(
   };
 }
 
-/** The requests and limits one container is held to, which both pods spell alike. */
 export function kubernetesContainerResources(
   resources: KubernetesResourceBudget,
 ): KubernetesContainer["resources"] {
@@ -420,15 +320,8 @@ export function kubernetesContainerResources(
   };
 }
 
-/** The volume `mintedCredentialDirectory` is, named apart from the credentials a site mounts. */
 const kubernetesMintedCredentialVolume = "minted-credential";
 
-/**
- * What the image writes a minted token into: memory rather than a node's disk,
- * a container's own writable layer being disk while every credential a launcher
- * mounts is already tmpfs. The size limit bounds what the pod's memory is
- * charged for it, one file holding one token needing almost none of it.
- */
 export function kubernetesMintedCredentialVolumes(): {
   readonly volume: KubernetesPod["spec"]["volumes"][number];
   readonly mount: KubernetesContainer["volumeMounts"][number];
@@ -446,19 +339,12 @@ export function kubernetesMintedCredentialVolumes(): {
   };
 }
 
-/** What resolving a grant's named credentials against a site's mounts produced. */
 export interface KubernetesCredentialSelection {
   readonly volumes: KubernetesPod["spec"]["volumes"];
   readonly mounts: KubernetesContainer["volumeMounts"];
   readonly files: Readonly<Record<string, string>>;
 }
 
-/**
- * Resolves only credentials the authority granted, refusing an unserved name.
- * Credentials sharing a directory share one projected volume, because a volume
- * mounts a directory and two volumes at one path is a mount the kubelet
- * resolves by order rather than by the configuration.
- */
 export function kubernetesCredentials(
   site: KubernetesPodSite,
   authority: PolicyAuthorityGrant,

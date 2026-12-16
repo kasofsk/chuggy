@@ -1,8 +1,3 @@
-/**
- * The picker, mounted alone, over the property the served policy turns on: an
- * open menu that has appended no `<style>` element and has not locked the body.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 
@@ -112,8 +107,6 @@ test.each([
   styleless();
 });
 
-/** A trigger takes the width its place gives it, so the chosen text is clipped
- * to that and the hint is where the whole of it stays reachable. */
 test("the trigger may be narrower than its text, which it clips, and focusing it reveals the hint", async () => {
   const view = render(
     <Picker

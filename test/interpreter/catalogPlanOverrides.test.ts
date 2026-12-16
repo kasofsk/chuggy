@@ -1,8 +1,3 @@
-/**
- * A catalog ticket's own evaluation: plans its overrides replace or add,
- * evaluators they add, and what of either needs the permit to run less.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

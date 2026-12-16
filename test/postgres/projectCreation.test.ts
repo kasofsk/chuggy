@@ -1,9 +1,3 @@
-/**
- * The creation doors against a real server: every outcome they answer, the race
- * between two creators of one new tenant, what the triggers refuse even from the
- * owner, and which role may reach any of it.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -58,7 +52,6 @@ after(async () => {
   await harness.close();
 });
 
-/** A partition whose tenant no other case has named. */
 function freshPartition(label: string): Partition {
   return {
     tenant: asTenantId(`tenant-${label}-${randomUUID()}`),
@@ -66,10 +59,8 @@ function freshPartition(label: string): Partition {
   };
 }
 
-/** What every creation here calls its project unless a case says otherwise. */
 const projectName = "Acme Billing";
 
-/** One creation of a tenant nothing names by one member, under an identity no other case is using. */
 function creation(
   partition: Partition,
   overrides: Partial<ProjectCreationWrite> = {},
@@ -88,7 +79,6 @@ function creation(
   };
 }
 
-/** The same creator asking again for what `write` made, under a new identity and the given standing. */
 function repeated(
   write: ProjectCreationWrite,
   standing: TenantStanding,
@@ -109,7 +99,6 @@ function creator(): ReturnType<typeof postgresProjectCreation> {
   return postgresProjectCreation(apiPool);
 }
 
-/** A refusal as the door answers it: about the request's own identity, with nothing made. */
 function refused(
   outcome: ProjectCreationOutcome,
   write: ProjectCreationWrite,

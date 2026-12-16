@@ -1,16 +1,3 @@
-/**
- * The session of a document in a browser, as the console's own entry builds
- * it: the entry is imported as the document's script is, over that document's
- * two stores, its address and its events.
- *
- * Only the network and the lock manager are doubles, the media queries the
- * document answers at a desk's width, and the route tree, which is a marker
- * that renews when it is pressed. So what is checked is the wiring
- * nothing else can see: that this session renews under the origin's turn,
- * hears the store change and the document shown again, is told where the
- * document was loaded, and gives a request the network never answers up.
- */
-
 import { afterEach, expect, test, vi } from "vitest";
 
 import { fetchJsonWaitMs } from "../app/browser/ports.ts";
@@ -30,8 +17,6 @@ vi.mock("../app/browser/routes.tsx", () => ({
   consoleRouter: { matchRoutes: () => [] },
 }));
 
-/** The route tree of one loaded document, drawn over the modules that
- * document loaded: a button that renews its session when pressed. */
 async function routeTree(): Promise<object> {
   const { createElement } = await import("react");
   const { useSessionHolder } = await import("../app/browser/session.tsx");
@@ -57,11 +42,8 @@ afterEach(() => {
 });
 
 interface Network {
-  /** The grant each request of the token endpoint was made under. */
   readonly grants: string[];
-  /** Keeps what the token endpoint answers from arriving until called. */
   readonly hold: () => () => void;
-  /** Has the token endpoint answer nothing, until the request is given up. */
   silent: boolean;
 }
 
@@ -104,8 +86,6 @@ function network(): Network {
   return held;
 }
 
-/** A lock manager that grants at once, and says what it was asked and holds.
- * It is given to the document's own navigator, which the entry reads more of. */
 function lockManager(): { readonly asked: string[]; held: number } {
   const turns = { asked: [] as string[], held: 0 };
   Object.defineProperty(navigator, "locks", {
@@ -129,7 +109,6 @@ function lockManager(): { readonly asked: string[]; held: number } {
   return turns;
 }
 
-/** A document loaded afresh: the entry run once more, into a root of its own. */
 async function entered(): Promise<void> {
   document.body.innerHTML = '<div id="root"></div>';
   viewportAtEm(viewportDeskEm);
@@ -138,7 +117,6 @@ async function entered(): Promise<void> {
   await import("../app/browser/main.tsx");
 }
 
-/** Waits until the document draws `text`, as a person reading it would. */
 async function drawn(text: string): Promise<void> {
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain(text);

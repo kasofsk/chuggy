@@ -1,18 +1,3 @@
-/**
- * A person's own appearance: the themes they made and the one theme they
- * chose for every console they sign in to.
- *
- * EVERY CALL IS THE CALLER'S OWN. Each is handed the principal its request
- * authenticated as and names no other, so no person reads, writes or chooses
- * another's theme; a number another person owns is answered as one nobody
- * owns.
- *
- * A DOCUMENT IS REFUSED HERE BEFORE IT IS KEPT where the contract's contrast
- * rule finds a pair it draws too faintly, so the console computing the same
- * rule is a courtesy and never the control. A theme that is deleted takes the
- * choice naming it with it, so that choice reads as none.
- */
-
 import {
   themeContrastFailures,
   themesOwnedMax,
@@ -27,7 +12,6 @@ export interface OwnedTheme {
   readonly document: ThemeDocument;
 }
 
-/** A document the contrast rule refuses, with every pair it draws too faintly. */
 export interface ThemeContrastRefused {
   readonly result: "ContrastInsufficient";
   readonly failures: readonly ThemeContrastFailure[];
@@ -45,14 +29,8 @@ export type OwnedThemeWritten =
 
 export type OwnedThemeDeleted = "Deleted" | "NotFound";
 
-/** A choice written, or refused because the theme it names is not the caller's. */
 export type ThemeChosen = "Chosen" | "ThemeNotFound";
 
-/**
- * Where a person's appearance is kept. A creation past `themesMax` of theirs
- * keeps nothing and answers none, and a choice naming a theme of someone
- * else's, or of nobody's, keeps nothing and answers false.
- */
 export interface AppearanceStore {
   themes(principal: Principal): Promise<readonly OwnedTheme[]>;
   theme(principal: Principal, theme: number): Promise<OwnedTheme | undefined>;
@@ -94,7 +72,6 @@ export interface AppearanceService {
   ): Promise<ThemeChosen>;
 }
 
-/** The refusal the contrast rule makes of `document`, or none where it passes. */
 export function appearanceContrastRefused(
   document: ThemeDocument,
 ): ThemeContrastRefused | undefined {
@@ -104,7 +81,6 @@ export function appearanceContrastRefused(
     : { result: "ContrastInsufficient", failures };
 }
 
-/** The caller's own appearance over `store`, every document held to the contrast rule before it is kept. */
 export function appearanceService(store: AppearanceStore): AppearanceService {
   return {
     themes: (principal) => store.themes(principal),

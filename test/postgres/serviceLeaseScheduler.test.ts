@@ -1,16 +1,3 @@
-/**
- * Two copies of the scheduler over one database: the copy holding the lease
- * registers, admits and places a ticket's work once, a standby does nothing
- * while the holder is mid-placement even with the holder's attempt lease run
- * out under it, and once the holder is killed mid-placement the standby takes
- * over, fences the attempt the holder was placing and places the one that
- * replaces it once. No pass leaves two attempts of one execution live.
- *
- * THE PASS IS THE REAL ONE over the real store, under the scheduler's own
- * role; only the cluster is a fake, which records every placement it is asked
- * for.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -42,18 +29,12 @@ import {
 const rig = await schedulerRigOpen();
 after(() => rig.close());
 
-/**
- * One cluster every copy places into, recording each placement of `project`'s
- * work and holding one where a case says so. A pass places across the
- * installation, so another case's work is placed and not recorded.
- */
 interface Cluster {
   readonly project: SchedulerProject;
   readonly placed: string[];
   readonly hold?: () => Promise<void>;
 }
 
-/** The scheduler routing everything in the cluster, placing through `cluster`. */
 function serviceOver(cluster: Cluster): ExecutionSchedulerService {
   const service = poolRoutedService(rig, memoryProjectAccess());
   return {
@@ -75,7 +56,6 @@ function serviceOver(cluster: Cluster): ExecutionSchedulerService {
   };
 }
 
-/** A copy of the scheduler with an owner of its own, placing into `cluster`. */
 function copyOf(
   project: SchedulerProject,
   cluster: Cluster,
@@ -91,7 +71,6 @@ function copyOf(
   });
 }
 
-/** Each attempt of the project's work, oldest first, as the owner reads it. */
 async function attemptsOf(
   project: SchedulerProject,
 ): Promise<readonly { attempt: string; state: string }[]> {
@@ -102,14 +81,12 @@ async function attemptsOf(
   )) as readonly { attempt: string; state: string }[];
 }
 
-/** The attempts of the project's work that are live. */
 async function liveOf(project: SchedulerProject): Promise<readonly string[]> {
   return (await attemptsOf(project))
     .filter((row) => row.state === "Placing" || row.state === "Running")
     .map((row) => row.attempt);
 }
 
-/** Puts every live attempt's lease, and every execution's backoff, of the project in the past, as the owner. */
 async function outwaited(project: SchedulerProject): Promise<void> {
   const key = [project.partition.tenant, project.partition.project];
   await rig.harness.query(

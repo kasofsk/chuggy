@@ -1,8 +1,3 @@
-/**
- * The runtime configuration as a deployment mounts it: the two keys a
- * deployment may leave out, and what each may hold.
- */
-
 import { expect, test } from "vitest";
 
 import { parseConsoleConfiguration } from "../app/core/configuration.ts";

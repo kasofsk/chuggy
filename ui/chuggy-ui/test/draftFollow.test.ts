@@ -1,13 +1,3 @@
-/**
- * What an editor following a server draft decides over each revision it
- * observes: whether its form is drawn again, left standing behind, moved onto
- * its own write, or told the draft closed, and what a creation following it
- * goes back to.
- *
- * The form here is the title alone, because what is decided turns on whether
- * two forms agree and on nothing a ticket's form holds beyond that.
- */
-
 import { expect, test } from "vitest";
 import { copyTextEn } from "../app/copy/catalog.ts";
 

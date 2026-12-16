@@ -1,12 +1,3 @@
-/**
- * The pages a person meets before the console, each drawn on `CenteredPage`
- * at a phone's width and the desk's: the sign-in, an invite link opened
- * signed out, and each forge landing at a return this tab cannot place. Each
- * is the document's one `main` and names the document by its title; on the
- * phone its column stands a gutter clear of both edges and every control is
- * at least the touch height, and on neither does the page scroll sideways.
- */
-
 import type { Locator, Page } from "@playwright/test";
 
 import {
@@ -30,7 +21,6 @@ interface CenteredPageCase {
   readonly route: string;
   readonly signedIn: boolean;
   readonly title: string;
-  /** The page's one action, found under `within`. */
   readonly primary: (within: Page | Locator) => Locator;
 }
 
@@ -66,7 +56,6 @@ const centeredPageCases: readonly CenteredPageCase[] = [
   },
 ];
 
-/** The column's distance from each side of the viewport, in pixels. */
 async function centeredPageGutters(
   page: Page,
 ): Promise<{ readonly left: number; readonly right: number }> {

@@ -1,10 +1,3 @@
-/**
- * The reading of one action's mark, every arm of it from a fixture: what was
- * reported is written out, each commit's answer is looked up in a table, and
- * the reading is driven to its mark with every question it put and every read
- * of the earlier successes recorded. No git runs and nothing is stored.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -26,7 +19,6 @@ import {
 } from "../../src/interpreter/finalizer.ts";
 import { asPublicInstant } from "../../src/interpreter/publicResource.ts";
 
-/** A commit named by one hex digit, so a fixture reads as the letters it weighs. */
 function commitOf(digit: string): GitObjectId {
   return asGitObjectId(digit.repeat(40));
 }
@@ -49,7 +41,6 @@ const succeeded = (ordinal: number, digit: string) =>
 const failed = (ordinal: number, digit: string) =>
   reported(ordinal, "Failed", digit);
 
-/** A success beneath the newest, reported since the ticket landed unless a case says it was not. */
 function beneath(
   ordinal: number,
   digit: string,
@@ -58,24 +49,17 @@ function beneath(
   return { observation: succeeded(ordinal, digit), sinceLanded };
 }
 
-/** A log whose newest report is a success, which is then its newest success too. */
 function newestSucceeded(ordinal: number, digit: string): ActionReachNewest {
   const success = succeeded(ordinal, digit);
   return { success, report: success };
 }
 
-/** What one reading came to: its mark, each commit it asked about in order, and each read of the earlier successes it made. */
 interface Reading {
   readonly mark: ActionReachMark;
   readonly asked: readonly string[];
   readonly read: readonly { beneath: number; count: number }[];
 }
 
-/**
- * Drives one reading to its mark. `answers` names each commit's answer by its
- * digit, and a commit asked about that the table does not name fails the case,
- * so a fixture states every question it expects.
- */
 function reading(
   newest: ActionReachNewest,
   answers: Readonly<Record<string, CommitAncestry>>,
@@ -272,7 +256,6 @@ test("a commit is asked about once, however many reports name it", () => {
   );
 });
 
-/** One commit succeeded at over and over since the ticket landed, the newest of those rows at the ordinal given. */
 function repeated(
   top: number,
   digit: string,
@@ -326,7 +309,6 @@ test("a reading asks for the row past those it walks, and more successes since t
   );
 });
 
-/** A commit of the second width, which no single-digit fixture commit is. */
 function wideOf(digit: string): GitObjectId {
   return asGitObjectId(digit.repeat(64));
 }
@@ -335,14 +317,12 @@ const newestWide = wideOf("f");
 const failedWide = wideOf("d");
 const pastWide = wideOf("e");
 
-/** As many commits as a reading weighs beneath an action's newest, each named by a digit of its own. */
 function weighable(): readonly GitObjectId[] {
   const commits = [..."0123456789abcdef"].map(commitOf);
   assert.equal(commits.length, actionReachEarlierSuccessesMax);
   return commits;
 }
 
-/** Successes one beneath another, newest first, at the commits given in order, each reported since the ticket landed unless a case says the last was not. */
 function successesAt(
   commits: readonly GitObjectId[],
   lastSinceLanded = true,
@@ -353,19 +333,11 @@ function successesAt(
   }));
 }
 
-/** What a walk came to: its mark and each commit it asked about, in order. */
 interface Walk {
   readonly mark: ActionReachMark;
   readonly asked: readonly GitObjectId[];
 }
 
-/**
- * Drives a reading over the rows given as its earlier successes, beneath a
- * newest success at `newestWide` and, where a case says so, a newer failure at
- * `failedWide`. Every commit asked about is answered as not holding the
- * ticket's but those `holding` names, and a reading that takes more turns than
- * its newest reports and the commits it may weigh allow fails the case.
- */
 function walked(
   rows: readonly ActionReachEarlierSuccess[],
   chosen: { failed?: boolean; holding?: readonly GitObjectId[] } = {},
@@ -446,7 +418,6 @@ test("a success at the commit of the newest success, or of the failure after it,
   );
 });
 
-/** As many successes as a reading walks, every one at the commit of the newest. */
 function walkedInFull(): readonly GitObjectId[] {
   return Array.from({ length: actionReachEarlierRowsMax }, () => newestWide);
 }
@@ -479,7 +450,6 @@ test("the last row a reading may walk is weighed", () => {
 
 const none = new Map<GitObjectId, CommitAncestry>();
 
-/** Holds that each view named is refused, by the name a failure is told under. */
 function refused(
   views: Readonly<Record<string, Omit<ActionReachView, "answers">>>,
 ): void {

@@ -1,6 +1,3 @@
-/* CountBadge: a figure on the sunken surface, as wide as its digits and never
-   narrower than it is tall. */
-
 @layer ui {
   .count-badge {
     display: inline-block;

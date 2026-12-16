@@ -1,11 +1,3 @@
-/**
- * The ticket page answering an evaluation approval: the header and the Needs
- * you card offer Approve and Reject where the action's own flag says the
- * reader may answer, a rejection is not sent without feedback, a reader the
- * approval does not ask reads what it awaits and from whom, and a frame
- * settling the action takes the offer away.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -56,7 +48,6 @@ afterEach(() => {
 
 const instructions = "Read the changelog wording.";
 
-/** An approval evaluator's run in stage 1 of cycle 1, at the evaluator a case names. */
 function approvalRun(
   execution: string,
   task: number,
@@ -82,7 +73,6 @@ function approvalRun(
   });
 }
 
-/** The open action asking for the approval run `execution` stands for. */
 function asking(
   action: string,
   execution: string,
@@ -125,7 +115,6 @@ const servedOne: Served = {
   executions: [work, approvalRun("e-approval", 2, 1)],
 };
 
-/** The ticket in evaluation, its open actions gone once an answer is submitted. */
 function serving(
   served: Served,
   submitted: () => unknown,
@@ -324,7 +313,6 @@ test("the header menu's rejection asks for feedback in a dialog, and cannot be s
   });
 });
 
-/** The answers drawn as buttons, and those the header's menu holds. */
 async function answersOffered(): Promise<number> {
   const answers = ["Approve", "Reject"];
   return (
@@ -483,7 +471,6 @@ test("two open approvals beside a running evaluator are each asked by their own 
   });
 });
 
-/** What a person's answer wrote as the run's result. */
 function answeredBy(
   principal: string,
   resolution: "Approve" | "Reject",
@@ -521,7 +508,6 @@ const answeredRows: Served = {
   ],
 };
 
-/** The Runs tab's row named `name`, which is the link holding its name. */
 function runsRow(name: string): HTMLElement {
   const named = [
     ...document.querySelectorAll<HTMLElement>(".ticket-runs-name"),

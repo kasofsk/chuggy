@@ -14,7 +14,6 @@ import type { TicketGraph } from "../domain/generated/modelTypes.ts";
 import type { TicketId } from "../domain/ids.ts";
 import type { ConfigurationVersion } from "./repositoryConfigurationIdentity.ts";
 
-/** How many candidates one page carries, surfaced where every reader of it looks. */
 export { dispatchViewPageLimitMax };
 export const selectorDecisionReferenceCharsMax = 256;
 
@@ -26,11 +25,9 @@ export interface DispatchCandidate {
   readonly configurationRevision: string;
   readonly configurationDigest: string;
   readonly configurationCanonical: string;
-  /** The label a read attaches beside the digested value, which `canonicalCandidate` omits. */
   readonly configurationVersion?: ConfigurationVersion;
 }
 
-/** A candidate naming its configuration by revision and digest rather than carrying it. */
 export type DispatchCandidateNamed = Omit<
   DispatchCandidate,
   "configurationCanonical"
@@ -42,11 +39,6 @@ export interface DispatchConfiguration {
   readonly canonical: string;
 }
 
-/**
- * Candidates with each configuration they name carried once, however many of
- * them name it: what an observation is weighed and stored as, since one
- * project's ready tickets are mostly on a few configurations.
- */
 export interface DispatchCandidatesByConfiguration {
   readonly candidates: readonly DispatchCandidateNamed[];
   readonly configurations: readonly DispatchConfiguration[];
@@ -91,10 +83,6 @@ export function dispatchCandidatesByConfiguration(
   return { candidates: named, configurations: [...configurations.values()] };
 }
 
-/**
- * The candidates back whole and frozen, refusing a configuration named and not
- * carried or carried and not named.
- */
 export function dispatchCandidatesJoined(
   separated: DispatchCandidatesByConfiguration,
 ): readonly DispatchCandidate[] {
@@ -168,13 +156,6 @@ export interface DispatchViewStore {
   ): Promise<DispatchViewPage>;
 }
 
-/**
- * The program a stored candidate carries, read and written through the
- * authoring schema the wire states. A candidate offers a dispatcher what its
- * author chose, not what the release resolved: the task definitions a released
- * stage hangs off each evaluator are no part of a choice, and a reader that was
- * handed them would be reading a second copy of the journal.
- */
 const dispatchProgramSchema = authoringSchema.shape.program;
 
 export function decodeDispatchProgram(
@@ -213,7 +194,6 @@ function canonicalCandidate(candidate: DispatchCandidate): unknown {
   };
 }
 
-/** The strict, presentation-independent digest of one complete candidate set. */
 export function dispatchViewDigest(
   candidates: readonly DispatchCandidate[],
   schemaVersion = dispatchViewSchemaVersion,
@@ -231,12 +211,6 @@ export function dispatchViewDigest(
     .digest("hex");
 }
 
-/**
- * Derives selection-visible truth from authoritative state and immutable
- * contract pins. A candidate is a ticket a dispatch is enabled at, which is a
- * ready ticket: the source the dispatch would carry is observed when it is
- * decided and is no part of whether there is one to decide.
- */
 export function deriveDispatchCandidates(
   graph: TicketGraph,
   ticketVersions: ReadonlyMap<number, number>,

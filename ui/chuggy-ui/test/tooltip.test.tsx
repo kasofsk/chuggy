@@ -1,12 +1,3 @@
-/**
- * The tooltip: no tab stop of its own around a control, a focusable trigger
- * only where the caller says the child abbreviates the text, the text bound as
- * the trigger's description, an abbreviation's text opened by a press that
- * is not a surrounding control's, a disabled control's text still reachable
- * from the keyboard, Escape closing it where focus is, and no runtime
- * `<style>` element while it is open — the served policy refuses one.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 

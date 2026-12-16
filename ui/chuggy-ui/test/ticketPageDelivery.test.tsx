@@ -48,11 +48,8 @@ import { TicketPageEveryTab, ticketHeader } from "./ticketPageEveryTab.tsx";
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-/** The ticket the page's address names, which `addressedAt` moves. */
 const addressed = vi.hoisted(() => ({ ticket: "11" }));
 
-/** The clock moves past many heartbeats the double does not send, so the
- * stream's silence deadline never passes here. */
 vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof BrowserPorts>()),
   deadlineMs: () => new Promise<void>(() => undefined),
@@ -63,14 +60,6 @@ vi.mock("@tanstack/react-router", async () =>
     ticket: addressed.ticket,
   })),
 );
-
-/**
- * The Delivery row on a ticket's page, over what the read of the ticket's
- * action reach answers: which answers draw a row, what a line of it says, that
- * a read which fails, is slow or is asked again leaves the rest of the page as
- * it stood, that an answer kept until it is stale says so, and that each
- * ticket's page draws its own.
- */
 
 beforeEach(() => {
   resizeObserverStubbed();
@@ -93,7 +82,6 @@ const landedTicket = {
   brief: { intent: "Give the console a footer", links: [] },
 };
 
-/** Everything the page reads beside the reach, none of which a case is about. */
 function pageRoute(url: string): Response {
   const ambient = ticketPageAmbientRoute(url);
   if (ambient !== undefined) return ambient;
@@ -103,17 +91,12 @@ function pageRoute(url: string): Response {
   return answer({ partition: atlas, sequence: 9, tickets: [landedTicket] });
 }
 
-/** Every address the reach read was asked at by the last drawn page. */
 let reachAsked: string[] = [];
 
-/** The stream the last drawn page is listening on, for a case to push at. */
 let stream = openedStream();
 
-/** Moves the last drawn page to another ticket's address, as following a link
- * to that ticket does: the same page on the same client, drawn again. */
 let addressedAt: (ticket: number) => Promise<void> = () => Promise.resolve();
 
-/** The ticket's page over a reach read that answers what the case says. */
 async function drawn(
   reach: (url: string) => Response | Promise<Response>,
 ): Promise<HTMLElement> {
@@ -147,8 +130,6 @@ async function drawn(
   return view.container;
 }
 
-/** Which of the page's conditional parts are drawn: Delivery, once the read has
- * something to say. */
 function rowsDrawn(container: HTMLElement): readonly string[] {
   return container.querySelector("#ticket-delivery") === null
     ? []
@@ -161,7 +142,6 @@ function deliveryRow(container: HTMLElement): HTMLElement {
   return row;
 }
 
-/** The Delivery section, which the page always draws open. */
 async function deliveryOpened(container: HTMLElement): Promise<HTMLElement> {
   await settled();
   return deliveryRow(container);
@@ -171,7 +151,6 @@ function linesDrawn(row: HTMLElement): readonly HTMLElement[] {
   return [...row.querySelectorAll<HTMLElement>(".ticket-delivery-line")];
 }
 
-/** What one line says, part by part: its name, its word and tone, its commit. */
 function lineSaid(line: HTMLElement): readonly (string | null | undefined)[] {
   const pill = line.querySelector<HTMLElement>(".status-badge");
   return [
@@ -362,7 +341,6 @@ test("a re-read the page makes for another reason asks again whatever the row la
   expect(reachSaid()).toBe("Reached");
 });
 
-/** What the read answers of a landed ticket whose one action has reached it. */
 const reachedOnce = (): Response =>
   answer(deliveryLandedWith([deliveryAction("rig", "Rig", "Reached")]));
 
@@ -394,7 +372,6 @@ test("another ticket's page on the same client starts unread, asks its own route
   expect(said()).toBe("Reached");
 });
 
-/** The read alone, asked by nothing but its own clock. */
 function polled(reach: () => Response | Promise<Response>): {
   readonly asked: () => number;
   readonly lines: () => readonly string[] | string;

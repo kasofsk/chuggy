@@ -1,11 +1,3 @@
-/**
- * The dialog mounted open: what jsdom can see of a dialog that is never taller
- * than the viewport, since it lays nothing out. The frame is fixed with an
- * inset at both edges, the dialog fills at most that frame, and the caller's
- * body is the one part that shrinks and scrolls, between a title and a foot
- * that stay outside it: Close, or the actions a caller hands it.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -156,7 +148,6 @@ test("a refusal's line never stands between the caller's actions", () => {
   styleless();
 });
 
-/** A press outside every dialog, which Radix's dialog counts at the click the press ends in. */
 function pressedOutside(): void {
   fireEvent.pointerDown(document.body);
   fireEvent.click(document.body);

@@ -1,16 +1,3 @@
-/**
- * The execution scheduler's answer to an escalation whose tasks were lost on
- * the runners that claimed them, or stopped there by a usage limit: the resume
- * a person would send at its desk.
- *
- * IT REACHES THE MAILBOX THROUGH `submit_runner_loss_resume` OR
- * `submit_rate_limit_resume`, as a completion reaches it through
- * `submit_task_completion`. What this file passes is the ticket and the
- * bounds; the function reads the desk and the tasks under the project lock,
- * builds the answer itself and refuses one no longer resumable under its rule,
- * so a ticket read stale here resumes nothing.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
@@ -34,7 +21,6 @@ interface RunnerLostTicketRow {
   readonly ticket: string | null;
 }
 
-/** The escalated tickets whose tasks were lost fewer than `lossesMax` times, project by project and each project's oldest desk first. */
 export async function schedulerRunnerLostTickets(
   pool: pg.Pool,
   lossesMax: number,
@@ -47,7 +33,6 @@ export async function schedulerRunnerLostTickets(
   return found.rows.map((row) => schedulerResumeTicket(row, "lost ticket"));
 }
 
-/** The escalated tickets a usage limit stopped that may run again under both bounds, in the order `schedulerRunnerLostTickets` answers its own. */
 export async function schedulerRateLimitedTickets(
   pool: pg.Pool,
   lossesMax: number,
@@ -64,7 +49,6 @@ export async function schedulerRateLimitedTickets(
   );
 }
 
-/** The ticket a row of either finder names. */
 function schedulerResumeTicket(
   row: RunnerLostTicketRow,
   label: string,
@@ -85,7 +69,6 @@ interface RunnerLossResumeRow {
   readonly operation: string | null;
 }
 
-/** The operation an answer the mailbox kept names. */
 function schedulerResumeOperation(row: RunnerLossResumeRow): string {
   if (row.operation === null)
     throw new Error(
@@ -94,7 +77,6 @@ function schedulerResumeOperation(row: RunnerLossResumeRow): string {
   return row.operation;
 }
 
-/** Answers one lost ticket's escalation through the door, under a fresh operation identity. */
 export async function schedulerResumeRunnerLoss(
   pool: pg.Pool,
   resume: RunnerLossResume,
@@ -111,7 +93,6 @@ export async function schedulerResumeRunnerLoss(
   return schedulerResumeAnswered(submitted.rows);
 }
 
-/** Answers one rate-limited ticket's escalation through its door, under a fresh operation identity. */
 export async function schedulerResumeRateLimit(
   pool: pg.Pool,
   resume: RateLimitResume,
@@ -129,7 +110,6 @@ export async function schedulerResumeRateLimit(
   return schedulerResumeAnswered(submitted.rows);
 }
 
-/** What either door's one row says the mailbox did with the answer. */
 function schedulerResumeAnswered(
   rows: readonly RunnerLossResumeRow[],
 ): RunnerLossResumed {

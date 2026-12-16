@@ -1,15 +1,3 @@
-/**
- * Work routed to pools end to end, against a real PostgreSQL and under the
- * roles a deployment runs: the scheduler registers an execution on the route
- * its policy names and offers its attempt, a personal runner of its owner
- * claims it through the pool plane, and the worker plane hands the claim its
- * task and takes its report.
- *
- * A PASS IS INSTALLATION-WIDE and the cases share one database, so each reads
- * back only its own project's rows, and placement records what it is asked for
- * rather than refusing work another case routed in the cluster.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -95,7 +83,6 @@ after(async () => {
 const access = memoryProjectAccess();
 const assignments = postgresWorkerPoolAssignments(poolPlanePool);
 
-/** A worker plane whose reports are ingested as the plane's root ingests them, every artifact confirmed. */
 const plane = createWorkerPlaneApp({
   ...inertWorkerPlane(workerPlaneUploadBytesMax),
   authority: postgresWorkerPlaneAuthority(planePool),
@@ -118,11 +105,6 @@ const plane = createWorkerPlaneApp({
 
 after(() => plane.close());
 
-/**
- * The scheduler a case runs under `routing`: every port but placement is the
- * pool suites', placement records each execution it is asked to place, and
- * registration claims only this case's request.
- */
 function routedService(
   routing: ExecutionRouting,
   placed: string[],
@@ -146,7 +128,6 @@ function routedService(
   };
 }
 
-/** A routing that sends only `partition`'s work to pools. */
 function routingPooled(partition: Partition): ExecutionRouting {
   return {
     ...schedulerRouting(),
@@ -156,7 +137,6 @@ function routingPooled(partition: Partition): ExecutionRouting {
   };
 }
 
-/** Registers this project's spawn request through a pass under `routing`, then admits and launches it. */
 async function launchedUnder(
   project: SchedulerProject,
   label: string,
@@ -187,18 +167,11 @@ async function launchedUnder(
   return row.execution;
 }
 
-/** A member's personal runner as the pool plane admits it, and the project its claims are in. */
 type Runner = PersonalRunnerIdentity & {
   readonly kind: "Personal";
   readonly partition: Partition;
 };
 
-/**
- * Makes a fresh member the author of this project's ticket, so the executions
- * it registers are that member's, registers a personal runner of theirs
- * listing the project and able to run the harness requirement under the API's
- * role, and grants the owner what admits the runner and `Read` of the project.
- */
 async function runnerOwning(project: SchedulerProject): Promise<Runner> {
   const { partition } = project;
   const owner = asPrincipal(`https://issuer.invalid#owner-${randomUUID()}`);
@@ -245,7 +218,6 @@ async function runnerOwning(project: SchedulerProject): Promise<Runner> {
   };
 }
 
-/** What one execution's row and attempts stand at, read as the owner. */
 async function standing(project: SchedulerProject, execution: string) {
   const key = [project.partition.tenant, project.partition.project, execution];
   const [row] = await rig.harness.query(
@@ -262,10 +234,8 @@ async function standing(project: SchedulerProject, execution: string) {
   return { execution: row, attempts };
 }
 
-/** How long a claim's lease runs for, past the duration of any case here. */
 const claimLeaseSecs = 300;
 
-/** Claims this runner's next offered attempt in its project as the pool plane, under a fresh bearer, answering the bearer or nothing. */
 async function claimed(runner: Runner): Promise<string | undefined> {
   const bearer = `bearer-${randomUUID()}`;
   const claim = await assignments.claimPersonal(
@@ -502,7 +472,6 @@ test("a project nobody placed follows a pool default, and only its owner's runne
   );
 });
 
-/** Registers a work request and an evaluation request of one project as the scheduler under `routes`, and answers the route each kind's execution was written with. */
 async function routedKinds(label: string, routes: ExecutionRoutes) {
   const project = await schedulerProject(rig, label, { tasks: 1 });
   const evaluation = await schedulerEvaluationRequest(rig, project, label, {
@@ -567,7 +536,6 @@ const agentWorkload = (text: string) => ({
   },
 });
 
-/** A catalog whose first evaluator and second work workload name the Pool route, and whose others name none. */
 const routedCatalog = canonicalConfigurationOf({
   version: 2,
   image: "worker:v2",
@@ -581,10 +549,8 @@ const routedCatalog = canonicalConfigurationOf({
   defaults: { work: "build", evaluation: "checks" },
 });
 
-/** Which task of `routedCatalog` a case registers: the work, or the evaluator of the first stage keyed `evaluator`. */
 type RoutedTask = "Work" | { readonly evaluator: number };
 
-/** A fresh project of one `routedCatalog` ticket, released under `selection` where one is named. */
 async function routedProject(
   label: string,
   selection?: ConfigurationSelection,
@@ -603,7 +569,6 @@ async function routedProject(
   );
 }
 
-/** Registers the project's one `task` as the scheduler does under an in-cluster routing, and answers the route its execution was written with. */
 async function routedRegistered(
   project: SchedulerProject,
   label: string,

@@ -28,7 +28,6 @@ const request = {
 };
 const principal = oidcPrincipal(request.issuer, request.subject);
 
-/** The URL one request names, whichever of the three shapes `fetch` was handed. */
 const askedUrl = (input: Parameters<typeof fetch>[0]): URL =>
   input instanceof URL
     ? input

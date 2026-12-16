@@ -1,17 +1,3 @@
-/**
- * Folding the commit an evaluation of a stacked ticket runs over, publishing
- * it, and taking it down again.
- *
- * A STACK COMMIT IS A FUNCTION OF ITS INPUTS. It is the tip with each accepted
- * commit beneath, then the candidate, folded in by a merge, and every merge
- * commit is written under one fixed identity and date with a message of its own
- * parents, so folding the same stack again, here or anywhere, writes the same
- * commit and pushing it again moves nothing.
- *
- * A COMMIT THE RUNNING STACK ALREADY REACHES ADDS NOTHING, and a stack the
- * candidate alone reaches is the candidate. A textual conflict is no stack.
- */
-
 import type {
   GitEvidence,
   GitObjectId,
@@ -41,7 +27,6 @@ import {
   type ScratchPushed,
 } from "./gitScratch.ts";
 
-/** Who every stack commit is attributed to, and the instant it is dated at. */
 export const stackIdentity = {
   name: "Chug Stack",
   email: "chug-stack@invalid",
@@ -69,7 +54,6 @@ async function stackHolds(
   return scratchHasCommit(scratch, repository, commit);
 }
 
-/** The running stack with one more commit folded in, or why it could not be. */
 async function stackFolded(
   scratch: GitScratch,
   folding: StackFolding,
@@ -117,7 +101,6 @@ function stackPushEvidence(pushed: ScratchPushed): GitEvidence | undefined {
   }
 }
 
-/** Merges the stack in the scratch repository, publishing nothing. */
 export async function stackFold(
   scratch: GitScratch,
   credential: RepositoryCredential,
@@ -150,7 +133,6 @@ export async function stackFold(
     : { folded: "Stack", commit: running, tree: shape.tree };
 }
 
-/** Publishes a folded stack commit at the minting's ref, moving nothing where the ref already holds it. */
 async function stackPublish(
   scratch: GitScratch,
   credential: RepositoryCredential,
@@ -180,7 +162,6 @@ async function stackPublish(
   );
 }
 
-/** Merges the stack and publishes it at its ref. */
 export async function stackMint(
   scratch: GitScratch,
   credential: RepositoryCredential,
@@ -201,11 +182,6 @@ export async function stackMint(
     : { minted: "Failed", evidence };
 }
 
-/**
- * Deletes the ref a stack was published at while it holds the commit the stack
- * was recorded at. A ref the remote holds none of, or holds at another commit,
- * has nothing of this stack to take down.
- */
 export async function stackRemove(
   scratch: GitScratch,
   credential: RepositoryCredential,
@@ -240,7 +216,6 @@ export async function stackRemove(
     : { removed: "Failed", evidence };
 }
 
-/** Whether `commit` is the work itself or a merge of the stack identity that contains it. */
 async function stackIsOfCandidate(
   scratch: GitScratch,
   credential: RepositoryCredential,
@@ -262,11 +237,6 @@ async function stackIsOfCandidate(
   return scratchIsAncestor(scratch, repository, candidate, commit);
 }
 
-/**
- * Deletes the ref a stack may have been published at without a record: the
- * ref is read, and taken down under a lease on that value only where it is
- * the work itself or a stack commit that contains it. Any other ref is left.
- */
 export async function stackRemoveUnrecorded(
   scratch: GitScratch,
   credential: RepositoryCredential,

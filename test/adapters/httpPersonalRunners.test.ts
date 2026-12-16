@@ -1,10 +1,3 @@
-/**
- * A member's own runners as their routes answer them: what each outcome of the
- * service is sent as, which caller and which tenant, project, runner and
- * subject each route hands the service, and that the redemption is public and
- * answers a file of its own kind, a chat host's included.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -40,7 +33,6 @@ const caller = asPrincipal("issuer-subject");
 const json = { "content-type": nativeHttpMediaType };
 const bearer = { authorization: "Bearer valid" };
 
-/** A redemption answered by the token it offers. */
 function fakeRunnersRedeemed(
   offered: PersonalRunnerRedemption,
 ): PersonalRunnerTokenRedeemed {
@@ -79,7 +71,6 @@ function fakeRunnersRedeemed(
   }
 }
 
-/** What the first of the caller's runners holds: a ticket's work and another's evaluation. */
 const runnerOneHeld: PersonalRunnerView["held"] = [
   {
     project: asProjectId("atlas"),
@@ -96,7 +87,6 @@ const runnerOneHeld: PersonalRunnerView["held"] = [
   },
 ];
 
-/** The caller's two runners in the tenant they hold any in, and the project they serve. */
 const runnersOwned: PersonalRunnerOwnerView = {
   runners: [
     {
@@ -140,14 +130,12 @@ const runnersOwned: PersonalRunnerOwnerView = {
   ],
 };
 
-/** The caller's runners as the tenant a case names answers them: two in one, none elsewhere. */
 function fakeRunnersRead(tenant: TenantId): PersonalRunnerRead {
   return tenant === "acme"
     ? { result: "Found", value: runnersOwned }
     : { result: "NotFound" };
 }
 
-/** A service answering by the tenant, project or token a case names, and recording what it was asked. */
 function fakeRunners(calls: string[]): PersonalRunnerService {
   return {
     mint: (principal, tenant, request) => {
@@ -205,7 +193,6 @@ function fakeRunners(calls: string[]): PersonalRunnerService {
   };
 }
 
-/** The chat host side of the fake service, answering by the tenant a case names. */
 function fakeChatHosts(
   calls: string[],
 ): Pick<
@@ -347,7 +334,6 @@ test("a redemption needs no bearer and answers a file of kind Personal naming th
   );
 });
 
-/** The route a member's chat host in `tenant` is read and taken off at. */
 function chatHostAt(tenant: string): string {
   return nativeHttpRoutes.chatHost.replace(":tenant", tenant);
 }

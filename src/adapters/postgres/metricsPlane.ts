@@ -1,62 +1,3 @@
-/**
- * The metrics plane's read: every family aggregated by the server, under one
- * snapshot and one bound on the whole scrape.
- *
- * EVERY FAMILY IS GROUPED BY ITS LABELS, so a row read is a series served and
- * the cap on a page's series is applied to what the server returns, before it
- * is parsed. A family past it is a refusal, never a truncation.
- *
- * WHAT RAN A TASK IS DERIVED, AS THE OPERATIONAL READS DERIVE IT, from the
- * revision its execution pinned and its ticket's selection and overrides: the
- * runner, an evaluation stage's name, and a catalog task's workload. No query
- * can make that derivation, so the scrape is several statements in one
- * snapshot. The first reads each distinct task shape, the revisions they
- * pinned and the distinct principals; each shape is labelled once and each
- * principal named once; the rest group every family by those labels. A
- * version 1 configuration names no stage and no workload, so its stage is its
- * number and its workload is empty; a revision no reader can read leaves the
- * runner empty too. An evaluation event's stage is named the same way, from
- * the revision its own journal entry was decided under.
- *
- * A TICKET'S HISTORY IS ITS JOURNAL, read whole on each scrape, and its owner
- * is the member its first draft revision was written under, as an execution's
- * is. Its repository, and each of its executions', is the one the brief it was
- * released or last updated with names, not its draft's. A
- * rework is an event that sent the ticket back to work for a result:
- * evaluation's rework, landing's, and the resume of an escalated evaluation
- * failure, which a landed ticket's every such escalation was followed by and
- * so is counted at the escalation.
- *
- * A WORK CYCLE IS AN ENTRY THAT LEAVES ITS TICKET IN WORK, AN EVALUATION CYCLE
- * A RUN OF CONSECUTIVE ENTRIES THAT LEAVE IT IN EVALUATION, and each ends at the
- * ticket's next entry after it; one with no next entry is open and is not
- * observed. Which phase an entry leaves its ticket in is its event's, from
- * `metricsPlaneEventPhases`. A landed ticket's every entry before its landing
- * counts the time to the next toward that phase, so its phase times add up to
- * its lead time.
- *
- * AN ENDED TICKET'S COST IS SETTLED BEFORE IT IS OBSERVED. It counts only the
- * attempts that ended by its ending entry, and is observed only once that
- * entry is `metricsPlaneTicketSettleSecs` old, so an attempt whose ending
- * commits after the ticket's cannot change an observation already served.
- *
- * THE BOUND IS ON THE WHOLE SCRAPE, NOT ON THE HISTORY IT READS. Each
- * statement runs under what is left of it, and the labelling between them
- * stops once it has passed, so a scrape refused for time is one whose reads
- * did not finish within the bound and never one whose history grew past a
- * count.
- *
- * EACH COUNTER'S AND HISTOGRAM'S SERIES BEGAN WHEN ITS FIRST ROW'S ATTEMPT OR
- * TURN ENDED, OR ITS FIRST ROW'S JOURNAL ENTRY WAS COMMITTED, an aggregate in
- * the statement that sums it. A run's totals carry
- * no time a reader is granted, so a run is counted once its attempt has ended
- * and its series began when the first such attempt did.
- *
- * A PERSONAL RUNNER'S ATTEMPT IS `Personal`, A POOL'S `Pool`, AN IN-CLUSTER ONE
- * `Cluster`. The execution's placement says pool or cluster and the attempt's
- * `personal` tells a member's runner from a pool.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 import { z } from "zod";
@@ -118,10 +59,8 @@ const metricsPlaneFigure = z.string().transform((value, context) => {
   return figure;
 });
 
-/** How long after a ticket's ending entry its cost is observed, every attempt-end decided before it having committed by then. */
 export const metricsPlaneTicketSettleSecs = 600;
 
-/** The events that name their ticket as their whole value, as `eventTicket` reads them. */
 const metricsPlaneTicketValueEvents = [
   "TicketRevoked",
   "TicketWorkResumed",
@@ -129,14 +68,12 @@ const metricsPlaneTicketValueEvents = [
   "TicketFinalizationResumed",
 ];
 
-/** The events that send a landed ticket back to work for a result, an escalated evaluation failure counted for the resume that followed it. */
 const metricsPlaneReworkEvents = [
   "TicketEvaluationReworkStarted",
   "TicketFinalizationNeedsWork",
   "TicketEvaluationFailureEscalated",
 ];
 
-/** A bucket's index into `bounds`, or one past them, and how many fell in it. */
 function metricsPlaneBucketsSchema(bounds: readonly number[]) {
   return z
     .record(z.string(), z.number().int().nonnegative())
@@ -332,7 +269,6 @@ const metricsPlaneTicketEventSchema = z
   })
   .transform(({ created, ...row }) => ({ ...row, createdSecs: created }));
 
-/** What every ticket histogram's series carries: its owner's labels, how many fell in each bucket of `bounds` and the one past them, their sum, and when the first was. */
 function metricsPlaneObservedShape(bounds: readonly number[]) {
   return {
     ...metricsPlaneTicketOwnerSchema,
@@ -409,62 +345,51 @@ const metricsPlanePhaseTimeSchema = z
     createdSecs: created,
   }));
 
-/** Which cycle histogram one series the eighth statement reads is of. */
 const metricsPlaneCycleSeriesSchema = z.looseObject({
   family: z.enum(["work", "evaluation", "phase", "cycles"]),
 });
 
-/** Which ticket histogram one series the sixth statement reads is of. */
 const metricsPlaneEndingSeriesSchema = z.looseObject({
   family: z.enum(["lead", "run", "reworks", "cost"]),
 });
 
-/** What the first statement reads: what every family's labels are derived from. */
 interface MetricsPlaneSourcesRow {
   readonly shapes: string | null;
   readonly revisions: string | null;
   readonly principals: string | null;
 }
 
-/** What the second statement reads: the families of runs and their attempts. */
 interface MetricsPlaneExecutionRow {
   readonly attempts: string | null;
   readonly runs: string | null;
   readonly models: string | null;
 }
 
-/** What the third statement reads: every claimed attempt's wait. */
 interface MetricsPlaneWaitedRow {
   readonly waits: string | null;
 }
 
-/** What the fourth statement reads: the family of session turns. */
 interface MetricsPlaneSessionRow {
   readonly turns: string | null;
 }
 
-/** What the fifth statement reads: the tickets where they stand, and every journal entry. */
 interface MetricsPlaneTicketRow {
   readonly tickets: string | null;
   readonly events: string | null;
 }
 
-/** What the sixth statement reads: every ended ticket's histograms but its escalations', each family cut at one past the cap. */
 interface MetricsPlaneEndingRow {
   readonly observations: string | null;
 }
 
-/** What the seventh statement reads: every ended escalation's histogram. */
 interface MetricsPlaneEscalatedRow {
   readonly escalations: string | null;
 }
 
-/** What the eighth statement reads: every ended cycle's histograms, and every landed ticket's phase times and work cycles, each family cut at one past the cap. */
 interface MetricsPlaneCycledRow {
   readonly observations: string | null;
 }
 
-/** What the ninth statement reads: whether each account's agent is paused by each trigger. */
 interface MetricsPlaneAgentPauseRow {
   readonly pauses: string | null;
 }
@@ -476,13 +401,11 @@ const metricsPlaneAgentPauseSchema = z.object({
   paused: z.boolean(),
 });
 
-/** The ticket families of a page, which the journal and the tickets where they stand are read for. */
 type MetricsPlaneTicketed = Omit<
   MetricsPlaneRows,
   "attempts" | "attemptWaits" | "runs" | "models" | "turns" | "agentPauses"
 >;
 
-/** The cycle families of a page, which the journal is read for in one statement. */
 type MetricsPlaneCycled = Pick<
   MetricsPlaneRows,
   | "workCycleDurations"
@@ -491,7 +414,6 @@ type MetricsPlaneCycled = Pick<
   | "workCycles"
 >;
 
-/** Each task shape's labels, and each principal's owner, as the later statements join them back in. */
 interface MetricsPlaneLabelling {
   readonly keys: readonly string[];
   readonly runners: readonly string[];
@@ -510,7 +432,6 @@ function metricsPlaneParsed<Schema extends z.ZodType>(
     .parse(text === null ? [] : (JSON.parse(text) as unknown));
 }
 
-/** One family's series, or none where it has more than `seriesMax`. */
 function metricsPlaneFamilyRows<Schema extends z.ZodType>(
   text: string | null,
   schema: Schema,
@@ -532,7 +453,6 @@ function metricsPlaneCounter(value: string | null): number | undefined {
   return value === null ? undefined : Number(value);
 }
 
-/** The runner, stage name and workload a version 2 task resolves to, or none where the catalog names none. */
 function metricsPlaneCatalogTask(
   configuration: unknown,
   shape: MetricsPlaneShape,
@@ -560,7 +480,6 @@ function metricsPlaneCatalogTask(
   };
 }
 
-/** What ran one task shape, read from the revision it pinned where that revision was read. */
 function metricsPlaneTaskOf(
   configuration: unknown,
   shape: MetricsPlaneShape,
@@ -587,11 +506,6 @@ function metricsPlaneTaskOf(
   };
 }
 
-/**
- * Each shape labelled and each principal named, or none where the scrape's
- * deadline passes first. Every revision is parsed once, however many shapes
- * pinned it.
- */
 function metricsPlaneLabelled(
   found: MetricsPlaneSourcesRow,
   owner: (principal: string) => string,
@@ -632,7 +546,6 @@ function metricsPlaneLabelled(
   };
 }
 
-/** What every family's labels are derived from: the distinct task shapes, the revisions they pinned, and the principals. */
 async function metricsPlaneSources(
   client: pg.PoolClient,
 ): Promise<MetricsPlaneSourcesRow | undefined> {
@@ -692,7 +605,6 @@ async function metricsPlaneSources(
   return found.rows[0];
 }
 
-/** The families of runs and their attempts, grouped by the labels `labelling` derived, each cut at one past `seriesMax`. */
 async function metricsPlaneExecutionQuery(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -761,7 +673,6 @@ async function metricsPlaneExecutionQuery(
   return found.rows[0];
 }
 
-/** Every claimed attempt's wait for a runner, its phase and placement derived as its attempt's are and its owner named as `labelling` named it, cut at one past `seriesMax`. */
 async function metricsPlaneWaitQuery(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -799,7 +710,6 @@ async function metricsPlaneWaitQuery(
   return found.rows[0];
 }
 
-/** The family of session turns, owners named as `labelling` named them, cut at one past `seriesMax`. */
 async function metricsPlaneSessionQuery(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -840,7 +750,6 @@ async function metricsPlaneSessionQuery(
   return found.rows[0];
 }
 
-/** The tickets where they stand and the count of every journal entry, owners and stages labelled as `labelling` labelled them, each cut at one past `seriesMax`. */
 async function metricsPlaneTicketQuery(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -892,7 +801,6 @@ async function metricsPlaneTicketQuery(
   return found.rows[0];
 }
 
-/** Every ended ticket's histograms but its escalations', owners named as `labelling` named them, each family cut at one past `seriesMax`. */
 async function metricsPlaneEndingQuery(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -961,7 +869,6 @@ async function metricsPlaneEndingQuery(
   return found.rows[0];
 }
 
-/** Every ended escalation, timed to its ticket's next entry and labelled by the authority of the operation that decided it, owners named as `labelling` named them and cut at one past `seriesMax`. */
 async function metricsPlaneEscalationQuery(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -1009,11 +916,6 @@ async function metricsPlaneEscalationQuery(
   return found.rows[0];
 }
 
-/**
- * Every ended work and evaluation cycle, timed to the ticket's entry that ended
- * it, and every landed ticket's time in each phase and its work cycles, owners
- * named as `labelling` named them, each family cut at one past `seriesMax`.
- */
 async function metricsPlaneCycleQuery(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -1085,7 +987,6 @@ async function metricsPlaneCycleQuery(
   return found.rows[0];
 }
 
-/** One ticket histogram's series of `series`, parsed by `schema`, or none where it has more than `seriesMax`. */
 function metricsPlaneEndingFamily<Schema extends z.ZodType>(
   series: readonly z.output<typeof metricsPlaneEndingSeriesSchema>[],
   family: z.output<typeof metricsPlaneEndingSeriesSchema>["family"],
@@ -1098,12 +999,6 @@ function metricsPlaneEndingFamily<Schema extends z.ZodType>(
   return rows.length > seriesMax ? undefined : rows;
 }
 
-/**
- * Whether each account's agent is paused by each trigger, as `agent_account_pause`
- * answers it at the snapshot's own time, paused only while every credential the
- * account's live runners name is, or while any is where they name none: soft
- * where a window's reading holds it, hard where a limit does. An account is one a reading or a limit names.
- */
 async function metricsPlaneAgentPauseQuery(
   client: pg.PoolClient,
   seriesMax: number,
@@ -1123,7 +1018,6 @@ async function metricsPlaneAgentPauseQuery(
   return found.rows[0];
 }
 
-/** Each account's pauses labelled by its owner, or none where they are more than `seriesMax`. */
 function metricsPlaneAgentPauses(
   read: MetricsPlaneAgentPauseRow,
   owner: (principal: string) => string,
@@ -1139,7 +1033,6 @@ function metricsPlaneAgentPauses(
   }));
 }
 
-/** The cycle families' series as the interpreter reads them, or none where one has more than `seriesMax`. */
 function metricsPlaneCycleRows(
   cycled: MetricsPlaneCycledRow,
   seriesMax: number,
@@ -1175,7 +1068,6 @@ function metricsPlaneCycleRows(
     : { workCycleDurations, evaluationCycleDurations, phaseTimes, workCycles };
 }
 
-/** The ticket families' series as the interpreter reads them, or none where one has more than `seriesMax`. */
 function metricsPlaneTicketRows(
   tickets: MetricsPlaneTicketRow,
   ending: MetricsPlaneEndingRow,
@@ -1246,7 +1138,6 @@ function metricsPlaneTicketRows(
       };
 }
 
-/** Every family's series as the interpreter reads them, or none where one has more than `seriesMax`. */
 function metricsPlaneRows(
   executions: MetricsPlaneExecutionRow & MetricsPlaneWaitedRow,
   sessions: MetricsPlaneSessionRow,
@@ -1299,7 +1190,6 @@ function metricsPlaneRows(
       };
 }
 
-/** Bounds the statements still to run in this transaction to what is left before `deadlineMs`. */
 async function metricsPlaneRemaining(
   client: pg.PoolClient,
   deadlineMs: number,
@@ -1312,7 +1202,6 @@ async function metricsPlaneRemaining(
   return true;
 }
 
-/** The families of runs, their attempts and their waits, each statement under what is left before `deadlineMs`, or none where it passes first. */
 async function metricsPlaneExecutionReads(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -1331,7 +1220,6 @@ async function metricsPlaneExecutionReads(
   return { ...executions, ...waited };
 }
 
-/** The ticket families' statements, each under what is left before `deadlineMs`, read as the interpreter reads them or none where one has more than `seriesMax`. */
 async function metricsPlaneTicketReads(
   client: pg.PoolClient,
   labelling: MetricsPlaneLabelling,
@@ -1380,7 +1268,6 @@ async function metricsPlaneTicketReads(
   };
 }
 
-/** One scrape's statements, in the snapshot and under the deadline `client` was opened with. */
 async function metricsPlaneScrapeRead(
   client: pg.PoolClient,
   bounds: MetricsPlaneBounds,
@@ -1451,11 +1338,6 @@ async function metricsPlaneScrapeRead(
     : { read: "Read", rows };
 }
 
-/**
- * The plane's read over `pool`, every scrape read in one snapshot and within
- * `readTimeoutMs` of its start; a statement past it fails, and labelling past
- * it is refused.
- */
 export function postgresMetricsPlaneReads(
   pool: pg.Pool,
   readTimeoutMs: number,
@@ -1484,7 +1366,6 @@ export function postgresMetricsPlaneReads(
   };
 }
 
-/** Whether `pool` connects as `role`, which a plane started under any other is not ready for. */
 export async function postgresMetricsPlaneReady(
   pool: pg.Pool,
   role: string,

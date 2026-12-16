@@ -1,11 +1,3 @@
-/**
- * What the ticket page reads, as one API's answers.
- *
- * Two cases drive this screen — one clicks the dispatch button, one waits for a
- * frame to change whether there is one — and they differ in the dispatch answer
- * alone, so everything the screen reads beside it is stated once here.
- */
-
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import { answer } from "./screenHarness.tsx";
 import { ticketInstants } from "./ticketInstants.ts";
@@ -18,8 +10,6 @@ export const ticketPageTicket = {
   ...ticketInstants,
 };
 
-/** The ticket the one above waits on, as the frame reporting it Done carries
- * it: the transition that makes the page's ticket a candidate. */
 export const ticketPageDependency = {
   ticket: 10,
   phase: "Done",
@@ -37,7 +27,6 @@ export const ticketPageCandidate = {
   configurationCanonical: "{}",
 };
 
-/** A strict view over whichever candidates the case wants in it. */
 export function ticketDispatchViewOf(
   partition: PartitionIdentity,
   candidates: readonly unknown[],
@@ -57,8 +46,6 @@ export function ticketDispatchViewOf(
   };
 }
 
-/** Every route the page reads, the dispatch one being the case's own, and the
- * ticket the one above unless the case names another. */
 export function ticketPageRoutes(
   partition: PartitionIdentity,
   dispatch: () => unknown,

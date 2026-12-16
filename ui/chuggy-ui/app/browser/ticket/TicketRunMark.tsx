@@ -1,9 +1,3 @@
-/**
- * The mark a run, a landing or a step not reached is drawn with: a ring
- * holding a check, a cross, an alert or a slash, a spinning arc, a dashed ring
- * for one that has not run, and the merge mark for a landing.
- */
-
 import type { ReactNode } from "react";
 
 import type { TicketRunMark } from "../../core/ticketRuns.ts";
@@ -31,8 +25,6 @@ function TicketRunMarkPaths(props: {
   }
 }
 
-/** A run's status as a mark, its word left to the row or the badge beside it;
- * a step with no state to mark draws none. */
 export function TicketRunMarkDrawn(props: {
   readonly mark: TicketRunMark | undefined;
   readonly tone: Tone;

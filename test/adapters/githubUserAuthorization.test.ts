@@ -1,9 +1,3 @@
-/**
- * A person's authorization redeemed at GitHub, against a recording forge whose
- * web and API hosts are apart, so which host each secret reaches is observable.
- * The token is a sentinel nothing else contains.
- */
-
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,7 +29,6 @@ const fixtureGrant = {
   codeVerifier: "v".repeat(43),
 };
 
-/** The portal app as its own key describes it, its web host apart from its API host. */
 const fixtureApps: ForgeApps = {
   app: () =>
     Promise.resolve({
@@ -79,7 +72,6 @@ function fixtureAnswer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
-/** A rate limit as GitHub answers one, a `403` told apart only by its headers. */
 function fixtureThrottled(headers: Record<string, string>): Response {
   return new Response(JSON.stringify({ message: "API rate limit exceeded" }), {
     status: 403,
@@ -87,7 +79,6 @@ function fixtureThrottled(headers: Record<string, string>): Response {
   });
 }
 
-/** A fresh answer per call, because a body is read once. */
 function fixtureRedeemed(): Response {
   return fixtureAnswer(200, {
     access_token: fixtureToken,
@@ -99,7 +90,6 @@ function fixturePerson(): Response {
   return fixtureAnswer(200, { id: 7, login: "geoff" });
 }
 
-/** The adapter's own page size, which a full page must fill for it to ask for another. */
 const fixturePageSize = 100;
 
 interface FixtureRow {

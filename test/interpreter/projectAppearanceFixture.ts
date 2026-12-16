@@ -1,9 +1,3 @@
-/**
- * One project's appearance held in memory: the project's default, each
- * person's override and global choice, and their own themes, over an access
- * double granting `acme/atlas` alone.
- */
-
 import {
   builtInThemes,
   type ThemeChoice,
@@ -40,13 +34,11 @@ export const reader = asPrincipal("reader");
 export const administrator = asPrincipal("administrator");
 export const stranger = asPrincipal("stranger");
 
-/** The project's own default in the fixture, the document itself. */
 export const projectDocument: ThemeDocument = {
   ...builtInThemes.ember,
   name: "Atlas",
 };
 
-/** The kinds each caller holds on `acme/atlas`, and on no other project. */
 const held: ReadonlyMap<Principal, readonly ProjectAccessKind[]> = new Map([
   [reader, ["Read"]],
   [administrator, ["Read", "Administer"]],
@@ -65,7 +57,6 @@ const access: ProjectAccess = {
   authorizeSite: projectAccessSiteRefused,
 };
 
-/** Every layer of the fixture's one project, and each person's own themes by number. */
 export interface ProjectAppearanceHeld {
   projectDefault: ThemeDocument | undefined;
   readonly overrides: Map<Principal, ThemeChoice>;
@@ -104,7 +95,6 @@ function projectAppearanceFixtureThemes(
   };
 }
 
-/** The person's own themes and global choice, as far as the resolved read asks of them. */
 function projectAppearanceFixturePersons(
   held: ProjectAppearanceHeld,
 ): AppearanceStore {
@@ -125,7 +115,6 @@ function projectAppearanceFixturePersons(
   };
 }
 
-/** A service over an empty project, and what it holds. */
 export function projectAppearanceFixture(): {
   readonly held: ProjectAppearanceHeld;
   readonly service: ProjectAppearanceService;

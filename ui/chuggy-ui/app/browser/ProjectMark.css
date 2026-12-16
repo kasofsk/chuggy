@@ -1,6 +1,3 @@
-/* ProjectMark: a square box at its size, the icon filling it or the initial
-   centred on its tint. */
-
 @layer ui {
   .project-mark {
     display: inline-flex;

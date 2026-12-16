@@ -1,17 +1,9 @@
-/**
- * The card every disclosure on this surface is: a header row that is the whole
- * trigger, and a body the reader opens. Radix `Collapsible` draws it, which is
- * where the rest of the console's disclosures are going.
- */
-
 import { Collapsible } from "radix-ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
 import "./conversation.css";
 
-/** A button carries the browser's own box until something takes it off, and
- * these triggers are rows rather than controls to press. */
 export const conversationTriggerClassName =
   "conversation-trigger flex w-full min-w-0 items-center gap-2";
 
@@ -34,8 +26,6 @@ export function ConversationChevron(): ReactNode {
   );
 }
 
-/** Filled while what it stands beside is going on and hollow once that is
- * over; `live` pulses it, where it is the one thing on the surface moving. */
 export function ConversationGlyph(props: {
   readonly filled: boolean;
   readonly live: boolean;

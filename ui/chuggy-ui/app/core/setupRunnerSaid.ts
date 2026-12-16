@@ -1,18 +1,3 @@
-/**
- * What a run of `runner` or `chat-host` found, did and stopped on, as values,
- * and the catalog's sentences each is printed as, of the project or the
- * workspace the run was for.
- *
- * Everything said of another program is this program's own words. The most
- * that is kept of what one printed is an excerpt already through the
- * redactor, held in a value that says it is one, and a line is flattened
- * where it is printed like every other. A stop is the shape every stop has:
- * what was found, what the person is told, and the condition the one command
- * its rule names may be run under. This module reaches nothing that runs,
- * because the report prints through it before anything else has been
- * evaluated.
- */
-
 import type { ApiFailure } from "./apiRequest.ts";
 import type { Copy, CopyArgument, CopyHanded, CopyId } from "./copy.ts";
 import { memoryMibFigure, quantityFigureCopy } from "./figures.ts";
@@ -22,30 +7,25 @@ import type { SetupFit } from "./setupFit.ts";
 import type { SetupPlatform } from "./setupPorts.ts";
 import { setupCommandLine } from "./setupText.ts";
 
-/** Where a run was for, as its lines name it: a project of a workspace for `runner`, and for `chat-host` the workspace alone; `workspaceName` is the workspace's display name, where the run read it. */
 export interface SetupRunnerAt {
   readonly workspace: string;
   readonly project: string | undefined;
   readonly workspaceName?: string;
 }
 
-/** The workspace a run was for, as a sentence names it: by its display name, and by its id where that was not read. */
 export function setupRunnerWorkspaceNamed(at: SetupRunnerAt): string {
   return at.workspaceName ?? at.workspace;
 }
 
-/** The place a run was for, by its name: the workspace's and the project's, or the workspace's alone. */
 export function setupRunnerNamed(at: SetupRunnerAt): string {
   const workspace = setupRunnerWorkspaceNamed(at);
   return at.project === undefined ? workspace : `${workspace}/${at.project}`;
 }
 
-/** The container engines the runner package runs its work in, the package's own default first. */
 export const setupEngines = ["docker", "podman"] as const;
 
 export type SetupEngine = (typeof setupEngines)[number];
 
-/** The kinds of Claude credential the runner package runs its work on, by its own names; a machine with no settings is given the first. */
 export const setupClaudeKinds = [
   "Subscription",
   "ApiKey",
@@ -56,11 +36,6 @@ export const setupClaudeKinds = [
 
 export type SetupClaudeKind = (typeof setupClaudeKinds)[number];
 
-/**
- * The runner's Claude credential: its kind and the one file that is its
- * secret, and of a Bedrock credential the profile it reads of an AWS
- * credentials file, none where the file is a Bedrock API key.
- */
 export type SetupClaudeCredential =
   | {
       readonly kind: Exclude<SetupClaudeKind, "Bedrock">;
@@ -72,7 +47,6 @@ export type SetupClaudeCredential =
       readonly profile: string | undefined;
     };
 
-/** Each kind as the person is told it: the credential, and what makes one where its file holds it alone. */
 export const setupClaudeWords: Record<
   SetupClaudeKind,
   { readonly credential: Copy; readonly made: Copy }
@@ -99,7 +73,6 @@ export const setupClaudeWords: Record<
   },
 };
 
-/** What the credential is and where it is kept, as the person is told it: its secret alone in its file, or an AWS credentials file whose profile holds an access key. */
 export function setupClaudeSaved(credential: SetupClaudeCredential): Copy {
   const { path } = credential;
   return credential.kind === "Bedrock" && credential.profile !== undefined
@@ -113,21 +86,17 @@ export function setupClaudeSaved(credential: SetupClaudeCredential): Copy {
       };
 }
 
-/** How an engine answered this user: it did, it did not, or there is no such command. */
 export interface SetupEngineAsked {
   readonly engine: SetupEngine;
   readonly answered: "Yes" | "No" | "Absent";
 }
 
-/** The one user of a machine the package takes docker from, by number: the package's own, copied here because no command of it says it. */
 export const setupJobUser = "1000";
 
-/** What leaves a user the package bars from docker with no engine: the runner's settings set it to use docker, or none are written and podman did not answer. */
 export type SetupDockerBarred =
   | { readonly barred: "Named"; readonly settings: string }
   | { readonly barred: "Podmanless"; readonly answered: "No" | "Absent" };
 
-/** The things `runner`, `mcp` and `plugin` run another program to do; `RegisterChat`, `CheckChat` and `ServiceChat` are of the person's chat host, `ServerRemoved` and `ServerAdded` of the agent's MCP server, and each `Plugin` act of chuggy's Claude Code plugin and its marketplace. */
 export type SetupRunnerAct =
   | "Install"
   | "ServerRemoved"
@@ -149,12 +118,6 @@ export type SetupRunnerAct =
   | "ColimaStop"
   | "ColimaStart";
 
-/**
- * What the runner package's `register` says where it refuses, by the words of
- * each that are the same every time and in the order it can meet them, each
- * with what it means in this program's words. The first is said by every
- * command of the package, before anything else.
- */
 export const setupRegisterRefusals = {
   "needs Node": { id: "setup-runner-refusal-node" },
   "a Linux pool runs on": { id: "setup-runner-refusal-processor" },
@@ -168,7 +131,6 @@ export const setupRegisterRefusals = {
 
 export type SetupRegisterRefusal = keyof typeof setupRegisterRefusals;
 
-/** Which of the package's refusals a failed registration printed, or nothing where it is none this program knows. */
 export function setupRegisterRefusal(
   printed: string,
 ): SetupRegisterRefusal | undefined {
@@ -177,11 +139,6 @@ export function setupRegisterRefusal(
   );
 }
 
-/**
- * How a program that was run did not do what it was run for. One that was
- * handed a secret ends `ExitUnquoted`: nothing it printed is kept, only which
- * refusal of a closed set it named.
- */
 export type SetupChildFailed =
   | { readonly how: "Unstarted" }
   | { readonly how: "Unended"; readonly secs: number }
@@ -192,7 +149,6 @@ export type SetupChildFailed =
       readonly refusal: SetupRegisterRefusal | undefined;
     };
 
-/** One thing a run found as it was or did, in the order it met them. */
 export type SetupRunnerNote =
   | { readonly note: "Engine"; readonly engine: SetupEngine }
   | {
@@ -204,7 +160,6 @@ export type SetupRunnerNote =
       readonly note: "Installed";
       readonly command: string;
       readonly version: string | undefined;
-      /** The package found before the install, where it is elsewhere and still there. */
       readonly kept:
         | { readonly command: string; readonly version: string | undefined }
         | undefined;
@@ -221,7 +176,6 @@ export type SetupRunnerNote =
       readonly path: string;
       readonly engine: SetupEngine;
     }
-  /** The chat host's size this run wrote into the runner's settings: `sessionsMax` sessions at once, each given `sessionMemoryMib`. */
   | {
       readonly note: "ChatSettingsWritten";
       readonly path: string;
@@ -232,63 +186,46 @@ export type SetupRunnerNote =
       readonly note: "Login";
       readonly credential: SetupClaudeCredential;
     }
-  /** The file the person named, copied to where the runner keeps its credential, readable only by them. */
   | {
       readonly note: "CredentialPlaced";
       readonly credential: SetupClaudeCredential;
     }
-  /** `PersonalGone` is a registration this machine holds as the person's runner that the site no longer lists. */
   | {
       readonly note: "Personal" | "PersonalGone" | "PersonalRegistered";
       readonly path: string;
     }
-  /** The project given to the person's runners: found so, or `now` where this run wrote it. */
   | { readonly note: "Given"; readonly now: boolean }
-  /** `warned` is the first line of the check that passed with a warning, where one did. */
   | { readonly note: "Checked"; readonly warned: string | undefined }
   | { readonly note: "ChatChecked"; readonly warned: string | undefined }
   | { readonly note: "Unit" | "UnitWritten"; readonly unit: string }
   | { readonly note: "ProjectLive" }
-  /** The project's work runs on the cluster, said where the person's chat host is set up all the same. */
   | { readonly note: "Hosted" }
-  /** `ChatHostGone` is a registration this machine holds that is not the chat host the site holds for the person. */
   | {
       readonly note: "ChatHost" | "ChatHostGone" | "ChatHostRegistered";
       readonly path: string;
     }
-  /** This machine registered as the person's chat host in place of the one on another machine, `short`, as `--replace` named it. */
   | {
       readonly note: "ChatHostReplaced";
       readonly path: string;
       readonly short: string;
     }
   | { readonly note: "ChatUnit" | "ChatUnitWritten"; readonly unit: string }
-  /** `ChatHostElsewhere` is the person's chat host live on another machine, which is left as it is. */
   | { readonly note: "ChatHostLive" | "ChatHostElsewhere" }
   | { readonly note: "Linger" }
   | { readonly note: "LingerOn"; readonly read: boolean }
-  /** `Enabled` is a service found running and set by this run to start at login, where `Started` is one this run started. */
   | {
       readonly note: "Running" | "Enabled" | "Started" | "Restarted";
       readonly unit: string;
     }
-  /** The agent's MCP configuration names chuggy's server for the project, as it was found or once this run added it. */
   | { readonly note: "ServerFound" | "ServerAdded"; readonly path: string }
-  /** On a Mac, that docker's VM is the person's to keep running: `start` starts it whenever they log in. */
   | { readonly note: "Colima"; readonly start: string }
-  /** A command this run ran of Colima, as the offer named it. */
   | { readonly note: "ColimaRan"; readonly command: string }
-  /** What Colima's VM has once this run changed it, each nothing where it was not read. */
   | {
       readonly note: "ColimaVm";
       readonly memoryMib: number | undefined;
       readonly amd64: boolean | undefined;
     };
 
-/**
- * What the runner package's own check looks at, by the names it prints them
- * under, each with what a failure of it means in this program's words.
- */
 export const setupRunnerChecks = {
   "pool file": { id: "setup-runner-check-pool-file" },
   "runner configuration": { id: "setup-runner-check-configuration" },
@@ -308,10 +245,8 @@ export const setupRunnerChecks = {
 
 export type SetupRunnerCheck = keyof typeof setupRunnerChecks;
 
-/** A line of the check that is not `ok`, as the package prints one: its mark, the check's name, and what it found. */
 const setupCheckLine = /^(FAIL|warn) +([^:]+): /u;
 
-/** The first line the check printed aside under `mark`, with the check it is of where that is one this program knows. */
 export function setupCheckFirst(
   aside: string,
   mark: "FAIL" | "warn",
@@ -330,11 +265,9 @@ export function setupCheckFirst(
   return undefined;
 }
 
-/** A read of the site `runner` makes, by what it is of. */
 export type SetupRunnerRead =
   "work" | "threads" | "personal" | "permit" | "chat";
 
-/** Why a run stopped short of a runner the site sees live. */
 export type SetupRunnerStop =
   | {
       readonly stop: "Unread";
@@ -345,12 +278,10 @@ export type SetupRunnerStop =
   | {
       readonly stop: "Engineless";
       readonly asked: readonly SetupEngineAsked[];
-      /** The command that starts the engine's VM, where it runs in one of the person's. */
       readonly start: string | undefined;
     }
   | {
       readonly stop: "DockerBarred";
-      /** This machine's user the run is, by number, where the machine numbers them. */
       readonly user: string | undefined;
       readonly how: SetupDockerBarred;
     }
@@ -359,7 +290,6 @@ export type SetupRunnerStop =
       readonly path: string;
       readonly guide: string;
     }
-  /** The file the person named as their credential was not taken: nothing is there, it holds nothing, or it is not of the kind named. */
   | {
       readonly stop: "CredentialRefused";
       readonly kind: "Subscription" | "ApiKey";
@@ -371,7 +301,6 @@ export type SetupRunnerStop =
       readonly guide: string;
     }
   | { readonly stop: "Npmless" }
-  /** `runner` found no runner package it can use, which `mcp` installs: `program` is the platform's package, and `found` the one there, older than `least` or of a version that cannot be read. */
   | {
       readonly stop: "Unpackaged";
       readonly program: string;
@@ -392,14 +321,12 @@ export type SetupRunnerStop =
       readonly path: string;
     }
   | {
-      /** The install ended well and left a package older than the run can use. */
       readonly stop: "Behind";
       readonly command: string;
       readonly version: string | undefined;
       readonly least: string;
     }
   | {
-      /** The package would not write its service over the unit already at `path`. */
       readonly stop: "ServiceRefused";
       readonly act: "Service" | "ServiceChat";
       readonly path: string;
@@ -408,12 +335,10 @@ export type SetupRunnerStop =
   | {
       readonly stop: "MintRefused";
       readonly outcome: ApiFailure["outcome"];
-      /** How long a token nobody redeemed stays counted, at the longest. */
       readonly lapseMins: number;
     }
   | {
       readonly stop: "CheckFailed";
-      /** Whose file was checked: the project's runner's or the person's chat host's. */
       readonly act: "Check" | "CheckChat";
       readonly check: SetupRunnerCheck | undefined;
       readonly line: string;
@@ -426,13 +351,9 @@ export type SetupRunnerStop =
   | {
       readonly stop: "Inactive";
       readonly unit: string;
-      /** The platform whose package's service it is, which says what its exit statuses mean. */
       readonly platform: SetupPlatform;
-      /** The state the service manager said of the service, empty where what it said is no words, or nothing where it did not answer. */
       readonly state: string | undefined;
-      /** The status the service last exited with, or nothing where it has not exited or none was said. */
       readonly exit: number | undefined;
-      /** What was waited on before the service was found stopped: the service itself, after it was started, or the site, while it ran. */
       readonly waited: "Started" | "Live";
       readonly waitedSecs: number;
     }
@@ -440,11 +361,9 @@ export type SetupRunnerStop =
       readonly stop: "NotLive";
       readonly waitedSecs: number;
       readonly registered: boolean;
-      /** The process the service runs as, or nothing where the service manager said none. */
       readonly pid: number | undefined;
     }
   | {
-      /** The workspace does not let the person register a chat host; `work` is what the project's work has, said as set up, and nothing where the run was for the workspace alone. */
       readonly stop: "PermitWithheld";
       readonly people: string;
       readonly work: "Runner" | "Cluster" | undefined;
@@ -454,67 +373,54 @@ export type SetupRunnerStop =
       readonly outcome: ApiFailure["outcome"];
       readonly lapseMins: number;
     }
-  /** The workspace does not let the person register a runner of their own; `people` is its People page. */
   | { readonly stop: "RunnerWithheld"; readonly people: string }
-  /** The site did not make the write that gives the person's runner the project. */
   | {
       readonly stop: "ServeRefused";
       readonly outcome: ApiFailure["outcome"];
     }
-  /** The person's chat host is another machine, registered and not running, which registering this one would replace; `runners` is the page it is removed on. */
   | { readonly stop: "ChatHostOffline"; readonly runners: string }
   | {
-      /** The runner's credential cannot be handed to a chat host: it is a symbolic link, or it shares the directory the chat host is handed whole; `login` is where a Claude login of the runner's own is kept alone. */
       readonly stop: "ChatLogin";
       readonly how: "Linked" | "Shared";
       readonly credential: SetupClaudeCredential;
       readonly settings: string;
       readonly login: string;
-      /** What restarts every runner service of this machine's. */
       readonly restart: string;
     }
   | { readonly stop: "ChatHostNotLive"; readonly waitedSecs: number }
-  /** The person's chat host is another machine, `short` as the console shows it, which `chat-host` registers this machine in place of only where `--replace` names it. */
   | {
       readonly stop: "ChatHostHeld";
       readonly short: string;
       readonly live: boolean;
     }
-  /** `--replace` named a chat host other than the one the site holds for the person, `short`, so nothing was replaced. */
   | {
       readonly stop: "ReplaceMismatched";
       readonly short: string;
       readonly live: boolean;
     }
-  /** On Apple silicon, Colima's VM runs no amd64 and macOS has no Rosetta for it, which `install` installs. */
   | { readonly stop: "Rosettaless"; readonly install: string }
-  /** Colima's VM runs no amd64 and cannot be given Rosetta as it is: `remove` and `make` make it again, each run by the person. */
   | {
       readonly stop: "Rebuild";
       readonly why: "Qemu" | "Unrosetta";
       readonly remove: string;
       readonly make: string;
     }
-  /** Colima's VM, changed by this run, is still short of what a job needs: what it has, nothing where it was not read. */
   | {
       readonly stop: "ColimaShort";
       readonly memoryMib: number | undefined;
       readonly amd64: boolean | undefined;
     };
 
-/** How a run of `mcp` ended: the agent's configuration names the server, or it stopped. */
 export type SetupServerEnded =
   | { readonly ended: "Served" }
   | { readonly ended: "Stopped"; readonly stop: SetupRunnerStop };
 
-/** How a run of `runner` ended: the site sees live the runner the project's work runs on and the chat host the person's chats in it run on, the cluster runs both, the runner's Claude credential is in place and nothing more was done, or it stopped. */
 export type SetupRunnerEnded =
   | { readonly ended: "Live" }
   | { readonly ended: "Credentialed" }
   | { readonly ended: "Hosted" }
   | { readonly ended: "Stopped"; readonly stop: SetupRunnerStop };
 
-/** A stop as it is said, and what its rule names: this command again, `mcp` for the project where that is what would mend it, `replace` where it is named with `--replace` and that chat host's short id, or the checklist where this command could do nothing more. */
 export interface SetupRunnerStopSaid {
   readonly found: Copy;
   readonly tell: Copy;
@@ -523,10 +429,8 @@ export interface SetupRunnerStopSaid {
   readonly replace?: string;
 }
 
-/** A note as its word and its text. */
 export type SetupRunnerNoteSaid = readonly ["found" | "did" | "tell", Copy];
 
-/** A program by its name, and by its version where it said one. */
 function setupVersioned(
   program: string,
   version: string | undefined,
@@ -536,12 +440,10 @@ function setupVersioned(
     : { id: "setup-runner-versioned", args: { program, version } };
 }
 
-/** The program a command's path ends in, which is how the package is named. */
 function setupProgramOf(command: string): string {
   return command.slice(command.lastIndexOf("/") + 1);
 }
 
-/** The package at `command`, by its name and version. */
 function setupPackageOf(command: string, version: string | undefined) {
   return setupVersioned(setupProgramOf(command), version);
 }
@@ -613,7 +515,6 @@ function setupServiceNoteSaid(note: SetupServiceNote): SetupRunnerNoteSaid {
   }
 }
 
-/** What a chat host of `sessions` sessions at once holds, as a line says it: how many, what each takes, and what all of them take together. */
 export function setupChatCost(
   sessions: number,
   sessionMib: number,
@@ -655,7 +556,6 @@ type SetupChatFileNote = Extract<
   }
 >;
 
-/** What a run found and did of the file this machine holds as the person's chat host. */
 function setupChatFileNoteSaid(note: SetupChatFileNote): SetupRunnerNoteSaid {
   switch (note.note) {
     case "ChatHost":
@@ -687,7 +587,6 @@ function setupChatFileNoteSaid(note: SetupChatFileNote): SetupRunnerNoteSaid {
   }
 }
 
-/** What the site sees of the project's runner, and what a run found and did of the person's chat host. */
 function setupChatNoteSaid(
   note: SetupChatNote,
   at: SetupRunnerAt,
@@ -908,7 +807,6 @@ export function setupRunnerNoteSaid(
   }
 }
 
-/** What Colima's VM has, as a line says it. */
 function setupColimaHas(
   memoryMib: number | undefined,
   amd64: boolean | undefined,
@@ -943,7 +841,6 @@ function setupColimaNoteSaid(
       ];
 }
 
-/** The stop a fit is where only the person can mend it, with each command they run as its line, or nothing where it is no such fit. */
 export function setupFitStopOf(
   fit: SetupFit,
 ):
@@ -966,7 +863,6 @@ export function setupFitStopOf(
   }
 }
 
-/** What the person is told to do of a stop only they can mend, and what that waits on. */
 export function setupFitToldSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "Rosettaless" | "Rebuild" }>,
   unchanged: boolean,
@@ -994,7 +890,6 @@ export function setupFitToldSaid(
       };
 }
 
-/** A stop of Colima's VM, as it is said. */
 function setupColimaStopSaid(
   stop: Extract<
     SetupRunnerStop,
@@ -1082,7 +977,6 @@ const setupEngineNames: Readonly<Record<SetupEngine, Copy>> = {
   podman: { id: "setup-runner-engine-podman" },
 };
 
-/** Lines said as one, each in its place and in order; there is always one. */
 function setupJoined(
   id: "setup-runner-engine-each" | "setup-runner-engines-nor",
   said: readonly Copy[],
@@ -1095,7 +989,6 @@ function setupJoined(
   );
 }
 
-/** Which engines did not answer, as a sentence says it: the one the runner is set to use, or each the package runs on. */
 export function setupEnginesNone(asked: readonly SetupEngineAsked[]): Copy {
   const names = asked.map(({ engine }) => setupEngineNames[engine]);
   const engines = setupJoined("setup-runner-engines-nor", names);
@@ -1130,7 +1023,6 @@ function setupEnginelessSaid(
   };
 }
 
-/** A person the package bars from docker, as they are told it: the package's reason, what leaves them no engine, what mends it, and what that waits on. */
 export interface SetupDockerBarredTold {
   readonly why: Copy;
   readonly state: Copy;
@@ -1138,7 +1030,6 @@ export interface SetupDockerBarredTold {
   readonly when: Copy;
 }
 
-/** The package's rule in this program's words: a job under docker is one user of the machine, who could read no other's Claude credential. */
 export function setupDockerBarredTold(
   user: string | undefined,
   how: SetupDockerBarred,
@@ -1214,10 +1105,8 @@ const setupReadsSaid: Readonly<Record<SetupRunnerRead, Copy>> = {
   chat: { id: "setup-runner-read-chat" },
 };
 
-/** The reads a run makes before it looks at the machine, which makes them the ones a stop at can say nothing was changed. */
 const setupReadsFirst: readonly SetupRunnerRead[] = ["work", "threads"];
 
-/** What a read the site did not give leaves of a run: a runner not known to be set up, which is not one known not to be. */
 const setupUnknown: Copy = { id: "setup-runner-unknown" };
 
 function setupUnreadSaid(
@@ -1281,7 +1170,6 @@ const setupActs: Readonly<Record<SetupRunnerAct, CopyId>> = {
   ColimaStart: "setup-runner-act-colima-start",
 };
 
-/** An act as a sentence names it, `upper` where the act begins the sentence. */
 function setupActOf(act: SetupRunnerAct, upper = false): CopyHanded {
   return { id: setupActs[act], args: { case: upper ? "upper" : "lower" } };
 }
@@ -1321,7 +1209,6 @@ function setupFailedSaid(failed: SetupChildFailed): Copy {
   }
 }
 
-/** A program run for `act` that did not do it, as a `found:` line says it. */
 export function setupActFound(
   act: SetupRunnerAct,
   failed: SetupChildFailed,
@@ -1350,7 +1237,6 @@ function setupActSaid(act: SetupRunnerAct, failed: Copy): SetupRunnerStopSaid {
   };
 }
 
-/** No runner package `runner` can use, which the program's `mcp` installs for the project before `runner` is run again. */
 function setupUnpackagedSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "Unpackaged" }>,
   project: string,
@@ -1374,7 +1260,6 @@ function setupUnpackagedSaid(
   };
 }
 
-/** An install that left a package older than the run can use, which running again would install again until the package has a newer release. */
 function setupBehindSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "Behind" }>,
 ): SetupRunnerStopSaid {
@@ -1395,11 +1280,6 @@ function setupBehindSaid(
   };
 }
 
-/**
- * The package's refusals that running again does not mend, each with what
- * would have to change first. Every try has the site make another token, so
- * none of these is offered again as it stands.
- */
 const setupRefusalsLasting: {
   readonly [Refusal in SetupRegisterRefusal]?: Pick<
     SetupRunnerStopSaid,
@@ -1423,7 +1303,6 @@ const setupRefusalsLasting: {
   },
 };
 
-/** The package's refusal a failed program named, where it is one that lasts. */
 function setupLasting(
   failed: SetupChildFailed,
 ): Pick<SetupRunnerStopSaid, "tell" | "when" | "again"> | undefined {
@@ -1436,7 +1315,6 @@ function setupLasting(
   return refusal === undefined ? undefined : setupRefusalsLasting[refusal];
 }
 
-/** A program that failed, as a stop: one to try again, but for a refusal that lasts, which waits on what would have to change. */
 function setupActStopSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "Act" }>,
 ): SetupRunnerStopSaid {
@@ -1446,7 +1324,6 @@ function setupActStopSaid(
   };
 }
 
-/** The package refusing to write its service over a unit already there, which it does where that unit serves another registration or is not one it can read back. */
 function setupServiceRefusedSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "ServiceRefused" }>,
 ): SetupRunnerStopSaid {
@@ -1466,7 +1343,6 @@ function setupServiceRefusedSaid(
   };
 }
 
-/** The write that gives the person's runner the project, which the site did not make. */
 function setupServeRefusedSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "ServeRefused" }>,
   project: string,
@@ -1514,7 +1390,6 @@ function setupMintSaid(
   };
 }
 
-/** No credential where the runner's settings say it is, or at the login's own place where there are no settings; a subscription's is what a newcomer is told to make. */
 function setupLoginMissingSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "LoginMissing" }>,
 ): SetupRunnerStopSaid {
@@ -1541,7 +1416,6 @@ function setupLoginMissingSaid(
   };
 }
 
-/** A file named as the person's credential and not taken, said in one sentence that names neither the file nor its contents. */
 function setupCredentialRefusedSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "CredentialRefused" }>,
 ): SetupRunnerStopSaid {
@@ -1554,7 +1428,6 @@ function setupCredentialRefusedSaid(
   };
 }
 
-/** Settings at their place that do not read as the runner's. */
 function setupSettingsUnreadSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "SettingsUnread" }>,
 ): SetupRunnerStopSaid {
@@ -1570,7 +1443,6 @@ function setupSettingsUnreadSaid(
   };
 }
 
-/** What the person's user services are asked through, which is how a manager that does not answer is named. */
 const setupUserServices = "systemctl --user";
 
 function setupMachineSaid(
@@ -1627,7 +1499,6 @@ function setupMachineSaid(
   }
 }
 
-/** A service not read as running: the state the service manager gave it, and its last exit with what that means, or that the service manager did not answer, which is not a service that stopped. */
 function setupInactiveSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "Inactive" }>,
 ): SetupRunnerStopSaid {
@@ -1661,7 +1532,6 @@ function setupInactiveSaid(
   };
 }
 
-/** What a stopped service's last exit was and what follows it, by what its package means by the status, or that it has not exited. */
 function setupInactiveExited(
   stop: Extract<SetupRunnerStop, { readonly stop: "Inactive" }>,
 ): Copy {
@@ -1769,7 +1639,6 @@ function setupServiceSaid(
   }
 }
 
-/** A mint of the person's chat host registration token the site refused, by why. */
 function setupChatMintSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "ChatMintRefused" }>,
 ): SetupRunnerStopSaid {
@@ -1802,12 +1671,6 @@ function setupChatMintSaid(
   };
 }
 
-/**
- * A credential a chat host cannot be handed, and how a copy is put where it
- * can be: a subscription's at the login's own place, any other in a directory
- * of its own. A copy leaves the running services the file they were started
- * on until they restart onto the settings that name it.
- */
 function setupChatLoginSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "ChatLogin" }>,
 ): SetupRunnerStopSaid {
@@ -1852,7 +1715,6 @@ function setupChatLoginSaid(
   };
 }
 
-/** Where the person's chat host stopped short: the workspace has not let them have one, the site would not register it, theirs is another machine that is not running, this machine's credential cannot be handed to it, or it is not seen live. */
 function setupChatSaid(
   stop: Extract<
     SetupRunnerStop,
@@ -1920,15 +1782,8 @@ function setupChatSaid(
   }
 }
 
-/** The flag `chat-host` is told the chat host it may replace with. */
 export const setupReplaceFlag = "--replace";
 
-/**
- * The person's chat host held on another machine, as a stop of `chat-host`:
- * which host, whether it is live, and that registering this machine ends that
- * host's sessions, so the command named again carries `--replace` with its
- * short id and waits on the person's yes.
- */
 function setupHeldSaid(
   stop: Extract<
     SetupRunnerStop,
@@ -1964,7 +1819,6 @@ function setupHeldSaid(
   };
 }
 
-/** A workspace that does not let the person register a runner of their own, said with where an admin turns it on. */
 function setupWithheldSaid(
   stop: Extract<SetupRunnerStop, { readonly stop: "RunnerWithheld" }>,
   project: string,
@@ -1980,7 +1834,6 @@ function setupWithheldSaid(
   };
 }
 
-/** A stop as it is said of the project or the workspace the run was for. */
 export function setupRunnerStopSaid(
   stop: SetupRunnerStop,
   at: SetupRunnerAt,
@@ -2040,7 +1893,6 @@ export function setupRunnerStopSaid(
   }
 }
 
-/** Zero where a stop waits on the person, and one where something failed. */
 export function setupRunnerStopExit(stop: SetupRunnerStop): 0 | 1 {
   switch (stop.stop) {
     case "Serviceless":

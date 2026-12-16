@@ -111,9 +111,7 @@ interface ExecutionViewRow extends ConfigurationVersionRow {
   readonly cpu_millis: number | null;
   readonly memory_mib: number | null;
   readonly canonical: string;
-  /** The catalog entries the ticket selected, as text, which a version 1 ticket holds none of. */
   readonly selection: string | null;
-  /** The overrides the ticket holds, as text, where it holds any. */
   readonly overrides: string | null;
   readonly status: string;
   readonly outcome: string | null;
@@ -185,12 +183,6 @@ function known<Value extends string>(
   return found;
 }
 
-/**
- * The identity the task row carries, rebuilt from the columns it is held to.
- * A `Work` row that names a stage, or an `Evaluation` row missing any of its
- * three, is a row `execution_request_task_check` could not have admitted, so
- * it is refused here rather than answered as the other arm.
- */
 export function executionIdentity(
   row: Pick<
     ExecutionViewRow,
@@ -221,7 +213,6 @@ export function executionIdentity(
   };
 }
 
-/** What carries out the row's stage, read from the revision it pinned; a revision no briefing reads names none. */
 function executionSummaryCarrier(
   row: ExecutionViewRow,
 ): BriefingCarrier | undefined {
@@ -239,7 +230,6 @@ function executionSummaryCarrier(
   );
 }
 
-/** What carries out a catalog's task: the runner of the workload its ticket's selection puts there, and none for an approval, which no briefing carries. */
 function executionSummaryWorkloadCarrier(
   row: ExecutionViewRow,
   configuration: unknown,
@@ -272,7 +262,6 @@ function executionSummaryWorkloadCarrier(
   }
 }
 
-/** The requirement a runner must offer, which an approval's execution holds none of. */
 function executionSummaryRequirement(
   row: ExecutionViewRow,
 ): Pick<
@@ -414,13 +403,6 @@ function selectedStatuses(
     : query.selection.states;
 }
 
-/**
- * One page of the project's executions in `(ticket, task)` ascending order,
- * which is the order the machine authorized them in, narrowed to `executions`
- * where it names any. Execution identity is a random stem with the task
- * appended, so ordering by it would order a ticket's history arbitrarily; the
- * cursor is the position in this order, and the row comparison keeps it total.
- */
 async function executionRows(
   pool: pg.Pool,
   partition: Partition,
@@ -526,24 +508,12 @@ interface ExecutionRunnerRow {
   readonly memory_mib: string;
 }
 
-/** What one execution waits on of its owner's runners, the pause holding them where one holds every one, and the memory they are short of where every one is. */
 interface ExecutionRunnerWait {
   readonly wait: PersonalRunnerWait;
   readonly paused?: AgentAccountPause;
   readonly room?: RunnerRoom;
 }
 
-/**
- * Each of `executions` the reader owns whose attempt waits unclaimed, beside
- * every runner of theirs configured for it (one listing its project, matching
- * its requirement and fitting its memory, sized at `memoryMibDefault` where it
- * names none), with whether that runner polled for executions within
- * `sessionRunnerPolledSecsMax`, whether it is offered the
- * attempt's agent, its pause by the credentials it named, the memory room its
- * last poll named, and the memory the execution needs. It is one
- * of the copies of the claim's predicate `./personalRunner.ts` counts, and is
- * held to the claim's answers in `test/postgres/workerPoolClaim.test.ts`.
- */
 async function executionsRunnerRows(
   pool: pg.Pool,
   partition: Partition,
@@ -590,7 +560,6 @@ async function executionsRunnerRows(
   return found.rows;
 }
 
-/** A runner's pause as its function answered it, `off` where only credentials turned off hold it, or nothing where it is free. */
 export function executionRunnerPause(
   row: Pick<
     ExecutionRunnerRow,
@@ -608,7 +577,6 @@ export function executionRunnerPause(
   return { until: projectRowInstant(row.paused_until, "pause end"), ...held };
 }
 
-/** The pause of `pauses` that ends first where every one is held, one held off alone after every one that ends, and nothing where any is free or there are none. */
 export function executionRunnerPausedEvery(
   pauses: readonly (AgentAccountPause | undefined)[],
 ): AgentAccountPause | undefined {
@@ -625,7 +593,6 @@ export function executionRunnerPausedEvery(
   )[0];
 }
 
-/** The largest room of `live` and the memory the execution needs, where every one named a room above nothing and below that, and nothing where any did not. */
 function executionRunnerWaitRoom(
   live: readonly Pick<ExecutionRunnerRow, "memory_room_mib" | "memory_mib">[],
 ): RunnerRoom | undefined {
@@ -641,12 +608,6 @@ function executionRunnerWaitRoom(
   return { freeMib: Math.max(...rooms), neededMib };
 }
 
-/**
- * What an execution waits on of the runners `rows` names: a live one offered
- * its agent, and the pause ending first where every such one is held, or else
- * the memory they are short of where every such one is; or else an offline
- * one offered it, or runners none of which is.
- */
 function executionRunnerWaitOf(
   rows: readonly ExecutionRunnerRow[],
 ): ExecutionRunnerWait | undefined {
@@ -663,7 +624,6 @@ function executionRunnerWaitOf(
   };
 }
 
-/** What each of `executions` the reader owns waits on of their own runners, by execution, for those it waits on any. */
 async function executionsRunnerWaits(
   pool: pg.Pool,
   partition: Partition,
@@ -694,11 +654,6 @@ interface ExecutionTakenRow {
   readonly taken_at: string | null;
 }
 
-/**
- * When something first took each of `executions` to run it, for those something
- * has: a runner's claim, or an opening in cluster or of an attempt that ended
- * unclaimed with its run recorded.
- */
 async function executionsTaken(
   pool: pg.Pool,
   partition: Partition,
@@ -737,11 +692,6 @@ interface ExecutionCarriedRow {
   readonly cycle: string;
 }
 
-/**
- * The execution whose passing verdict settled each of `executions`, its task
- * and the work cycle it ran in, for those an earlier verdict settled rather
- * than a run.
- */
 async function executionsCarried(
   pool: pg.Pool,
   partition: Partition,
@@ -773,7 +723,6 @@ async function executionsCarried(
   );
 }
 
-/** A page's summaries with their workers labelled, their runs totalled, when each was taken, what those of the reader's waiting wait on of their runners, and the run each carried one was carried from. */
 async function executionPageAnswered(
   pool: pg.Pool,
   partition: Partition,
@@ -815,11 +764,6 @@ async function executionPageAnswered(
   });
 }
 
-/**
- * Each ticket's highest task, highest ticket first, below the cursor's ticket.
- * The unique `(tenant, project, ticket, task)` index answers it in that order,
- * so a page reads no further back than its own size.
- */
 async function latestExecutionPositions(
   pool: pg.Pool,
   partition: Partition,
@@ -871,11 +815,6 @@ async function latestExecutionPage(
   };
 }
 
-/**
- * Each of `tickets`' highest task, as `latestExecutionPositions` picks it, its
- * positions read first through the `(tenant, project, ticket, task)` index and
- * then its rows, labelled by the worker catalog.
- */
 async function ticketLatestExecutions(
   pool: pg.Pool,
   partition: Partition,
@@ -1000,7 +939,6 @@ async function attempts(
   return found.rows.map((row) => attemptResource(row, runs.get(row.attempt)));
 }
 
-/** Who a result is from: the attempt whose worker reported it, or the answer a person gave its approval, whose resolution its verdict is. */
 function resultResourceAuthor(
   row: ResultViewRow,
 ): Pick<ExecutionResultResource, "attempt" | "approval"> {
@@ -1064,7 +1002,6 @@ async function resultResource(
   };
 }
 
-/** One execution as the list answers it, from the row the list's own query reads. */
 async function executionSummaryResource(
   pool: pg.Pool,
   partition: Partition,
@@ -1084,7 +1021,6 @@ async function executionSummaryResource(
   return summary;
 }
 
-/** One execution whole: its summary, its attempts, and its result where it has one. */
 async function executionResource(
   pool: pg.Pool,
   partition: Partition,
@@ -1118,7 +1054,6 @@ async function executionResource(
   } satisfies ExecutionResource;
 }
 
-/** The reads over the API's pool, an execution naming no memory sized at `memoryMibDefault` as the pool plane sizes it. */
 export function postgresOperationalReads(
   pool: pg.Pool,
   memoryMibDefault = workerPoolMemoryMibDefault,

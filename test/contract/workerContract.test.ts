@@ -34,7 +34,6 @@ import * as plane from "../../src/interpreter/workerPlane.ts";
 
 const versionSchema = z.strictObject({ major: z.number(), minor: z.number() });
 
-/** Every version constant the contract exports that a gate was held to, by the feature named after it. */
 const versioned = Object.entries(contract).flatMap(([name, value]) =>
   name.startsWith("workerContract") &&
   name !== "workerContractUnnamed" &&
@@ -43,7 +42,6 @@ const versioned = Object.entries(contract).flatMap(([name, value]) =>
     : [],
 );
 
-/** The features a range of the planes first gated: each range that floors itself rather than at a version constant, by the feature named after it. */
 const ranged = Object.entries(plane).flatMap(([name, value]) => {
   if (name === "workerContractAccepted") return [];
   if (!z.object({ min: versionSchema }).safeParse(value).success) return [];

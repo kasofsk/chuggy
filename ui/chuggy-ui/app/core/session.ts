@@ -1,13 +1,3 @@
-/**
- * What a signed-in session is, and when it has to be renewed.
- *
- * The access token is held in memory only; the refresh token is what a
- * deployment persists, so a reload or a restart keeps the session without ever
- * writing an access token down. Every decision here is a function of the clock
- * the caller passes, so the scheduling and the failure budget are testable
- * without waiting.
- */
-
 import {
   sessionRefreshFailuresMax,
   sessionRefreshSecondsBefore,
@@ -27,10 +17,6 @@ export type SessionState =
 
 export const sessionSignedOut: SessionState = { state: "SignedOut" };
 
-/**
- * An issuer that rotates no refresh token sends none back, and the one already
- * held stays the one that renews the session.
- */
 export function sessionFromTokens(
   nowMs: number,
   tokens: IssuedTokens,
@@ -47,7 +33,6 @@ export function sessionFromTokens(
   };
 }
 
-/** A session restored from a persisted refresh token holds no access token yet. */
 export function sessionFromRefreshToken(refreshToken: string): SessionState {
   return {
     state: "Held",
@@ -60,8 +45,6 @@ export function sessionFromRefreshToken(refreshToken: string): SessionState {
   };
 }
 
-/** The same session under the refresh token another document left in the
- * store, its access token still its own. */
 export function sessionWithRefreshToken(
   held: SessionHeld,
   refreshToken: string,
@@ -84,8 +67,6 @@ export function sessionCanRefresh(held: SessionHeld): boolean {
   );
 }
 
-/** A budget, so an issuer that keeps answering unusably ends the session
- * once. */
 export function sessionAfterRefreshFailure(held: SessionHeld): SessionState {
   const failed = { ...held, refreshFailures: held.refreshFailures + 1 };
   return sessionCanRefresh(failed)
@@ -93,7 +74,6 @@ export function sessionAfterRefreshFailure(held: SessionHeld): SessionState {
     : sessionSignedOut;
 }
 
-/** The token a request may carry, or nothing when one has to be fetched first. */
 export function sessionUsableAccessToken(
   nowMs: number,
   state: SessionState,

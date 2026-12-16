@@ -1,19 +1,3 @@
-/**
- * Drill one, in two halves, because #325's first criterion asks for two things
- * and an installation can be able to show one without the other.
- *
- * THE CREATION HALF needs the journalled actor, because releasing a draft is its
- * work. THE EXECUTION HALF needs it too, and dispatches the released ticket by
- * hand from its page. Each states what it needs and skips when the
- * installation has not got it, and a skip is what
- * `test/rig/verdict.ts` turns into a could-not-run: a run that could not exercise
- * a numbered criterion must not report that it did.
- *
- * The table is watched in a second tab that is opened once and never navigated
- * again, because a screen that refetched on its own navigation would pass this
- * whether or not a frame ever arrived.
- */
-
 import { expect } from "@playwright/test";
 
 import {
@@ -29,7 +13,6 @@ import {
   ticketLink,
 } from "./rig.ts";
 
-/** How long a dispatched execution is waited for before the drill gives up on it. */
 const dispatchTimeoutMs = 120_000;
 
 const noActor =

@@ -1,10 +1,3 @@
-/**
- * An execution's reads: the execution itself, which an `Execution` frame marks
- * to be read again, the parts under it that no frame names — a run's
- * configuration, its error, an output's body — which the partition's
- * refetch reaches, and a ticket's page of them, which a frame's row folds into.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type { ExecutionsResponse } from "../../../../src/contract/responses.ts";
 import {
@@ -19,7 +12,6 @@ import type { ConsoleQueryKept } from "./consoleQuery.ts";
 import { projectListFolded } from "./projectQueryKeys.ts";
 import { ticketExecutionsFolded } from "./ticketExecutions.ts";
 
-/** One execution, read again every `polledMs` as well where a caller names one, since a frame says nothing of what it waits on. */
 export function executionQuery(
   partition: PartitionIdentity,
   execution: string,
@@ -36,7 +28,6 @@ export function executionQuery(
   );
 }
 
-/** One part of one attempt, named under the execution the frames carry. */
 function executionAttemptResource(
   execution: string,
   attempt: string,
@@ -71,7 +62,6 @@ export function runErrorQuery(
   );
 }
 
-/** One output of one execution. */
 export function outputContentQuery(
   partition: PartitionIdentity,
   execution: string,
@@ -85,8 +75,6 @@ export function outputContentQuery(
   );
 }
 
-/** The page of executions a ticket's route answers with, which a frame's row
- * of that ticket folds into. */
 export function ticketExecutionsQuery(
   partition: PartitionIdentity,
   ticket: number,

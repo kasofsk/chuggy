@@ -1,9 +1,3 @@
-/* The inbox's own parts on the shared record list: each group under its
-   heading and count, and an item's foot under its head at every width, since
-   the foot is where what the item asks is answered and it is wider than a
-   column beside the title would hold. No bar heads a group's list, so its
-   first row draws the block's top edge. */
-
 @layer page {
   .inbox-page {
     display: grid;
@@ -50,8 +44,6 @@
     gap: var(--space-2);
   }
 
-  /* The ticket's title is what gives way in a narrow meta line; who asks and
-     when keep their words. */
   .inbox-item-fixed {
     flex: none;
   }
@@ -92,7 +84,6 @@
     gap: var(--space-2);
   }
 
-  /* Each answer's word and what it does, one line apiece. */
   .inbox-item-does {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

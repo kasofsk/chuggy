@@ -1,13 +1,3 @@
-/**
- * How a finished ticket in this repository is finalized, and the write that moves it,
- * which the binding's other settings write through as well.
- *
- * A WRITE A SETTING MOVED UNDER IS NOT RETRIED. The route answers `409` with
- * the binding as it stands; the section says so and stops, and the draft takes
- * that binding so the next Save fences against it rather than against what
- * this page read before somebody else wrote.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -49,8 +39,6 @@ interface RepositoryFinalizationHeld {
   readonly setDraft: (draft: RepositoryFinalizationDraft) => void;
 }
 
-/** The draft, seeded from the binding and rebased when THE BINDING moves — not
- * when the draft and the binding merely differ, which is what an open edit is. */
 function useRepositoryFinalizationDraft(
   binding: ProjectRepositoryResponse,
 ): RepositoryFinalizationHeld {
@@ -68,13 +56,6 @@ function useRepositoryFinalizationDraft(
   return { draft, setDraft };
 }
 
-/**
- * The one door the binding's settings write through, one section's under a key
- * of its own. A write that landed IS the newest read of its row, so it is
- * written into the bindings the page holds, and the read with reach is read
- * again, rather than left for a refetch nothing schedules: the route raises no
- * frame.
- */
 function repositorySettingWrite(
   partition: PartitionIdentity,
   repository: string,
@@ -114,17 +95,11 @@ function repositorySettingWrite(
   };
 }
 
-/**
- * One of the binding's settings as a section, read until its Edit is pressed.
- * Each section holds a draft of every setting and moves only its own, so its
- * write carries the others as this page read them.
- */
 export function RepositorySettingSection(props: {
   readonly partition: PartitionIdentity;
   readonly binding: ProjectRepositoryResponse;
   readonly title: Copy;
   readonly about: Copy;
-  /** The section's own control, over the draft it moves. */
   readonly body: (
     held: RepositoryFinalizationHeld,
     editing: boolean,

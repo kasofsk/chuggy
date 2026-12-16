@@ -1,6 +1,3 @@
-/* FormField: the label over its control, the hint and the error under it. The
-   required mark is a word in the quiet ink, so it is read without colour. */
-
 @layer ui {
   .form-field {
     display: grid;

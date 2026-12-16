@@ -1,15 +1,3 @@
-/**
- * Answers as a model writes them, for the suites that hold the report to what
- * it draws of one: whole, at every moment of being written, and read a block
- * at a time.
- *
- * Each is written as lines because half of what they hold is backticks, and
- * each is the shape of a turn the console really carries: a review of a
- * change, a comparison, a how-to, a short reply, and a reply that is one line.
- */
-
-/** A review of a change: findings nested under the files they are in, and
- * fenced code in three languages. */
 export const corpusReview = [
   "## Review of `threadLive.ts`",
   "",
@@ -56,8 +44,6 @@ export const corpusReview = [
   "Tracked as [[ticket:41]]. ~~Blocked on the server.~~ Ready once the two above are in.",
 ].join("\n");
 
-/** A comparison: prose, then a table wider than a pane, with marks in its
- * cells and its columns aligned. */
 export const corpusComparison = [
   "Here is how the three options compare. The short version: **B** is the one to take unless cold starts matter.",
   "",
@@ -73,8 +59,6 @@ export const corpusComparison = [
   "2. **C** costs more because every connection is held open, whether or not anything is said on it.",
 ].join("\n");
 
-/** A how-to: numbered steps that start where they say, each holding code, a
- * fence of tildes, and a longer fence holding a shorter one. */
 export const corpusHowTo = [
   "# Setting up the runner",
   "",
@@ -113,7 +97,6 @@ export const corpusHowTo = [
   "A gate that exits `2` *could not run*, which is **not** a pass. Read what it printed; each prints its own remedy. More at https://example.test/gates.",
 ].join("\n");
 
-/** A short reply with nothing in it but words. */
 export const corpusPlain = [
   "Yes, that is safe to merge. The only caller is the test, and the test already passes the new argument.",
   "",
@@ -123,8 +106,6 @@ export const corpusPlain = [
 const corpusLongSentence =
   "the reader keeps what it has already read and only looks again at what is new, so the cost of a longer line is the cost of the line and not of everything that came before it; ";
 
-/** A reply that is mostly one very long line, as a model writes when asked
- * for something with no breaks in it. */
 export const corpusLongLine = [
   "Here it is as one line, as asked:",
   "",
@@ -133,8 +114,6 @@ export const corpusLongLine = [
   "Say if you want it wrapped.",
 ].join("\n");
 
-/** Every construct the report draws, one of each, for the suites that walk
- * what the grammar and the writing between them have to get right. */
 export const corpusEverything = [
   "# One",
   "## Two",
@@ -173,18 +152,14 @@ export const corpusEverything = [
   "Names such as count_words and __init__.py stay names, and https://example.test/bare is a link.",
 ].join("\n");
 
-/** How many characters the long answer runs to, at the least. */
 export const corpusLongAnswerCharsMin = 30_000;
 
-/** A long answer: the review, the comparison and the how-to, written out again
- * and again until it is as long as a model's longest. */
 export const corpusLongAnswer = ((): string => {
   const round = [corpusReview, corpusComparison, corpusHowTo].join("\n\n");
   const rounds = Math.ceil(corpusLongAnswerCharsMin / (round.length + 2));
   return Array.from({ length: rounds }, () => round).join("\n\n");
 })();
 
-/** The answers a suite walks, by name. */
 export const corpusAnswers: Readonly<Record<string, string>> = {
   review: corpusReview,
   comparison: corpusComparison,

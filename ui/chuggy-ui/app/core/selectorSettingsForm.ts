@@ -1,25 +1,3 @@
-/**
- * The project settings editor's draft: the project's overrides as the strings a
- * form holds, and the override set those strings become.
- *
- * AN EMPTY FIELD IS NO OVERRIDE. The wire says a project takes the default by
- * omitting the field, so a cleared box is an omission here and the effective
- * value beside it is what the project then runs under.
- *
- * A BOX THE READER HAS TOUCHED IS THEIRS AND EVERY OTHER BOX FOLLOWS THE READ.
- * The draft holds what the read gave beside what is held, so the two can be
- * compared: when the settings move under an open form — a conflict, or a
- * refetch — an edited box keeps its text and an untouched one takes the value
- * that now stands. Carrying every drawn field forward instead would write this
- * reader's stale copy of another administrator's North Star back over it, under
- * a revision that by then matches, which is the one thing `expectedRevision`
- * exists to prevent.
- *
- * The wire's own parser decides what is writable. A field it rejects is named
- * by its path rather than judged again here, because a second account of what
- * the route accepts is the account that drifts.
- */
-
 import type { z } from "zod";
 
 import {
@@ -44,7 +22,6 @@ export type SelectorProjectOverrides = z.infer<
   typeof selectorProjectOverridesSchema
 >;
 
-/** The model and effort overrides the draft holds, each one row of the Models section. */
 export const selectorSettingsModelRowNames = [
   "threadModel",
   "threadEffort",
@@ -57,14 +34,12 @@ export type SelectorSettingsModelDraft = Readonly<
   Record<SelectorSettingsModelRowName, string>
 >;
 
-/** The aliases a model row offers; any other name Claude Code takes is typed. */
 export const selectorSettingsModelAliases = [
   "opus",
   "sonnet",
   "haiku",
 ] as const;
 
-/** Whether a row names a model, which is typed, or an effort, which is chosen. */
 export function selectorSettingsModelRowIsEffort(
   name: SelectorSettingsModelRowName,
 ): boolean {
@@ -76,23 +51,17 @@ export function selectorSettingsModelRowIsEffort(
   }
 }
 
-/** The override fields the draft holds, as the strings they hold. */
 export interface SelectorSettingsDrawn {
   readonly northStar: string;
   readonly threadStandingRules: string;
   readonly models: SelectorSettingsModelDraft;
 }
 
-/**
- * What the form holds, under the revision it was read at, beside the values
- * the read gave, which is how an edited box is told from an untouched one.
- */
 export interface SelectorSettingsDraft extends SelectorSettingsDrawn {
   readonly revision: number;
   readonly read: SelectorSettingsDrawn;
 }
 
-/** The boxes as the read gave them, an absent override being an empty one. */
 function selectorSettingsDrawn(
   overrides: SelectorProjectOverrides,
 ): SelectorSettingsDrawn {
@@ -106,7 +75,6 @@ function selectorSettingsDrawn(
   };
 }
 
-/** The settings as the form holds them, an absent override being an empty box. */
 export function selectorSettingsDraft(
   settings: SelectorProjectSettingsResponse,
 ): SelectorSettingsDraft {
@@ -114,12 +82,6 @@ export function selectorSettingsDraft(
   return { ...drawn, revision: settings.revision, read: drawn };
 }
 
-/**
- * The draft under settings the route has since answered with: a box whose text
- * still equals what the read gave takes the arriving value, and one the reader
- * changed keeps theirs. The arriving values become the new comparison, so a box
- * the write accepted stops reading as edited.
- */
 export function selectorSettingsRebased(
   draft: SelectorSettingsDraft,
   settings: SelectorProjectSettingsResponse,
@@ -143,20 +105,15 @@ export function selectorSettingsRebased(
   };
 }
 
-/** The draft as the body the route takes, or the fields the wire refused. */
 export interface SelectorSettingsWrite {
   readonly overrides: SelectorProjectOverrides | undefined;
   readonly faults: Readonly<Record<string, Copy>>;
 }
 
-/** The word a refused field is marked with, said once so every field says it. */
 export const selectorSettingsFaultWord: Copy = {
   id: "settings-threads-fault-invalid",
 };
 
-/** What a refused field is marked with: the bound it crossed where the wire's
- * schema names one it includes, the rule a model name broke, and the fault word
- * otherwise. */
 function selectorSettingsFaultText(issue: z.core.$ZodIssue): Copy {
   if (issue.code === "too_small" && issue.inclusive === true)
     return {
@@ -182,7 +139,6 @@ function selectorSettingsFaultText(issue: z.core.$ZodIssue): Copy {
   return selectorSettingsFaultWord;
 }
 
-/** The model and effort rows the draft holds, an empty row being no override. */
 function selectorSettingsModels(
   models: SelectorSettingsModelDraft,
 ): Partial<Record<SelectorSettingsModelRowName, string>> {
@@ -192,11 +148,6 @@ function selectorSettingsModels(
   return held;
 }
 
-/**
- * The override set the draft stands for, read by the wire's own schema. A field
- * the schema refuses is named by its own path, so the box that is wrong is the
- * box that is marked.
- */
 export function selectorSettingsWrite(
   draft: SelectorSettingsDraft,
 ): SelectorSettingsWrite {
@@ -215,7 +166,6 @@ export function selectorSettingsWrite(
   return { overrides: undefined, faults };
 }
 
-/** The name a model or effort row is drawn under. */
 export function selectorSettingsModelLabel(
   name: SelectorSettingsModelRowName,
 ): Copy {
@@ -227,7 +177,6 @@ export function selectorSettingsModelLabel(
   }
 }
 
-/** What one effort reads as. */
 export function selectorSettingsEffortLabel(effort: SessionEffort): Copy {
   switch (effort) {
     case "low":
@@ -243,7 +192,6 @@ export function selectorSettingsEffortLabel(effort: SessionEffort): Copy {
   }
 }
 
-/** What a row reads as at rest: the name or the effort it holds, or Default. */
 export function selectorSettingsModelValue(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsModelRowName,
@@ -254,7 +202,6 @@ export function selectorSettingsModelValue(
   return effort === undefined ? value : selectorSettingsEffortLabel(effort);
 }
 
-/** One model or effort row under what a reader typed or chose, empty being Default. */
 export function selectorSettingsModelTyped(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsModelRowName,
@@ -263,7 +210,6 @@ export function selectorSettingsModelTyped(
   return { ...draft, models: { ...draft.models, [name]: value } };
 }
 
-/** Whether this draft moved this one model or effort row, which is what marks it. */
 export function selectorSettingsModelEdited(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsModelRowName,
@@ -271,7 +217,6 @@ export function selectorSettingsModelEdited(
   return draft.models[name] !== draft.read.models[name];
 }
 
-/** The prose overrides, each of which is one section of the page. */
 export const selectorSettingsTextNames = [
   "northStar",
   "threadStandingRules",
@@ -280,7 +225,6 @@ export const selectorSettingsTextNames = [
 export type SelectorSettingsTextName =
   (typeof selectorSettingsTextNames)[number];
 
-/** A section is what one press of Edit opens, and only one is open at a time. */
 export const selectorSettingsSectionNames = [
   ...selectorSettingsTextNames,
   "models",
@@ -289,7 +233,6 @@ export const selectorSettingsSectionNames = [
 export type SelectorSettingsSectionName =
   (typeof selectorSettingsSectionNames)[number];
 
-/** What a section is called and, in one line, what setting it holds. */
 export interface SelectorSettingsSection {
   readonly title: Copy;
   readonly about: Copy;
@@ -317,7 +260,6 @@ export function selectorSettingsSection(
   }
 }
 
-/** One prose box under the text a reader typed into it. */
 export function selectorSettingsTextTyped(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsTextName,
@@ -331,8 +273,6 @@ export function selectorSettingsTextTyped(
   }
 }
 
-/** Whether the section stands on the default rather than the
- * project's own, read from the draft so that clearing a box says so at once. */
 export function selectorSettingsSectionInherited(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsSectionName,
@@ -344,7 +284,6 @@ export function selectorSettingsSectionInherited(
   return draft[name] === "";
 }
 
-/** The section as if the project had never set it, which is what Reset holds. */
 export function selectorSettingsSectionCleared(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsSectionName,
@@ -357,7 +296,6 @@ export function selectorSettingsSectionCleared(
   return selectorSettingsTextTyped(draft, name, "");
 }
 
-/** The section back as the read gave it, which is what Cancel holds. */
 export function selectorSettingsSectionRestored(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsSectionName,
@@ -366,8 +304,6 @@ export function selectorSettingsSectionRestored(
   return selectorSettingsTextTyped(draft, name, draft.read[name]);
 }
 
-/** How many boxes of the section this draft would move, which is what its foot
- * says before a save the reader cannot see the whole of. */
 export function selectorSettingsSectionChangedCount(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsSectionName,
@@ -379,7 +315,6 @@ export function selectorSettingsSectionChangedCount(
   return draft[name] === draft.read[name] ? 0 : 1;
 }
 
-/** Whether this text section held an override as of the last read. */
 export function selectorSettingsTextOverriddenAtRead(
   draft: SelectorSettingsDraft,
   name: SelectorSettingsTextName,
@@ -387,8 +322,6 @@ export function selectorSettingsTextOverriddenAtRead(
   return draft.read[name] !== "";
 }
 
-/** The settings a write lost its fence to, and who moved them where the route
- * names them; nothing for any other refusal. */
 export function selectorSettingsConflictOf(
   failure: ApiFailure | undefined,
 ): SelectorSettingsConflictResponse | undefined {
@@ -397,7 +330,6 @@ export function selectorSettingsConflictOf(
   return read.success ? read.data : undefined;
 }
 
-/** Who moved the revision a write lost its fence to, and when, as one line. */
 function selectorSettingsMovedByText(
   movedBy: NonNullable<SelectorSettingsConflictResponse["movedBy"]>,
   nowMs: number,
@@ -413,11 +345,6 @@ function selectorSettingsMovedByText(
   });
 }
 
-/**
- * The line a refused write is drawn as. A conflict is drawn as the revision
- * that moved, or who moved it, and is never retried, because the settings
- * behind it are somebody else's write.
- */
 export function selectorSettingsRefusal(
   failure: ApiFailure,
   nowMs: number,

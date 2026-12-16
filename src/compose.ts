@@ -253,7 +253,6 @@ export interface TicketService {
   readonly projects: ProjectStore;
 }
 
-/** Project creation over the API role's door, answering `NotConfigured` where no authority to write to is composed. */
 export function composeProjectCreation(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -268,7 +267,6 @@ export function composeProjectCreation(
   });
 }
 
-/** Deleting a project that never ran work and a workspace that holds no project, over the API role's doors and the authority they erase. */
 export function composeUnrunDeletions(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -281,7 +279,6 @@ export function composeUnrunDeletions(
   };
 }
 
-/** Wires where a project's sessions run to API-role credentials and the access that gates choosing it. */
 export function composeSessionPlacement(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -292,7 +289,6 @@ export function composeSessionPlacement(
   );
 }
 
-/** Wires a project's themes and images to API-role credentials, the access that gates them, each person's own themes, and the project-owned artifacts its images name. */
 export function composeProjectAppearance(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -312,7 +308,6 @@ export function composeProjectAppearance(
   };
 }
 
-/** Wires a ticket's takes and returns to API-role credentials and the access that gates them. */
 export function composeTicketTakes(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -320,7 +315,6 @@ export function composeTicketTakes(
   return ticketTakes(access, postgresTicketTakes(apiPool));
 }
 
-/** Wires a project's access tokens to API-role credentials, the access that gates them and the secrets they are drawn from. */
 export function composeAccessTokens(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -332,7 +326,6 @@ export function composeAccessTokens(
   });
 }
 
-/** Wires a project's connectors to API-role credentials and the access that gates them. */
 export function composeProjectConnectors(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -343,12 +336,6 @@ export function composeProjectConnectors(
   });
 }
 
-/**
- * Wires a person's merge of a ticket's pull request to API-role credentials
- * and the portal app's minting. Only the minted credential is ever asked for,
- * so a repository on a host the app does not mint for is denied rather than
- * read from a file, and a deployment with no portal key merges nothing.
- */
 export function composeTicketProposalMerges(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -367,7 +354,6 @@ export function composeTicketProposalMerges(
   });
 }
 
-/** Wires how many threads each member may hold open to API-role credentials and the access that gates setting it. */
 export function composeThreadLimits(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -380,7 +366,6 @@ export function composeThreadLimits(
   );
 }
 
-/** Wires where a project's executions run to API-role credentials and the access that gates choosing it. */
 export function composeExecutionPlacement(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -391,12 +376,6 @@ export function composeExecutionPlacement(
   );
 }
 
-/**
- * Wires a project's own settings to API-role credentials and the project
- * membership that bounds them. The installation defaults stay
- * `chuggy_selector_control`'s, so a project administrator overrides for their own
- * project and cannot move what every other project inherits.
- */
 export function composeSelectorProjectSettings(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -407,7 +386,6 @@ export function composeSelectorProjectSettings(
   );
 }
 
-/** The inbox over the API pool, with the refusals it reads there. */
 export function composeProjectInbox(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -421,11 +399,6 @@ export function composeProjectInbox(
   });
 }
 
-/**
- * What one process resolves a repository's credential with: what it mints under
- * where it holds an app key, the files it falls back to, and how much it may
- * ask a mint for.
- */
 export interface RepositoryCredentialComposition {
   readonly minting?: RepositoryCredentialMinting;
   readonly permissions: ForgePermissionSet;
@@ -433,18 +406,12 @@ export interface RepositoryCredentialComposition {
   readonly credentialBytesMax?: number;
 }
 
-/** The minting half of one process's credentials, absent where it holds no app key. */
 export interface RepositoryCredentialMinting {
   readonly tokens: ForgeRepositoryTokens;
 }
 
-/**
- * Whether a process answers a token the forge has just made once it has
- * settled or at once, which `githubInstallationTokens.ts` says the reason for.
- */
 export type ForgeTokenSettling = "Settled" | "Immediate";
 
-/** The files half of one process's credentials, which is what a precondition holds to a path. */
 export function repositoryCredentialFileOptions(
   composition: RepositoryCredentialComposition,
 ): CredentialFilesOptions {
@@ -456,12 +423,6 @@ export function repositoryCredentialFileOptions(
   };
 }
 
-/**
- * What a process mints with, over the pool it owns and the key it holds, which
- * is also where the binding allowing a set its pipeline definitions is read. The
- * permission is not here: one process mints under one key for several acts, and
- * each act's composition is what says how much it may ask for.
- */
 export function composeForgeRepositoryMinting(
   pool: pg.Pool,
   forge: ForgeAppKey | undefined,
@@ -485,14 +446,6 @@ export function composeForgeRepositoryMinting(
   };
 }
 
-/**
- * The credential source every process that mints for itself composes: the
- * minting source for the host its portal key covers, and the mounted files for
- * every other repository. It is one function because the four control-plane
- * processes each hold the same key for the same forge, and four wirings of it
- * would be four answers to which repositories a deployment can still reach
- * through a file.
- */
 export function composeRepositoryCredentials(
   composition: RepositoryCredentialComposition,
 ): RepositoryCredentialPort {
@@ -513,7 +466,6 @@ export function composeRepositoryCredentials(
   );
 }
 
-/** What the finalizer asks a forge for to promote: it pushes a branch and reads nothing else. */
 export function composeFinalizerRepositoryCredentials(
   options: CredentialFilesOptions,
   minting: RepositoryCredentialMinting | undefined,
@@ -525,10 +477,6 @@ export function composeFinalizerRepositoryCredentials(
   });
 }
 
-/**
- * What the ticket service asks a forge for: it observes a source's refs and
- * nothing else, so a token it holds can do nothing else either.
- */
 export function composeTicketServiceCredentials(
   options: CredentialFilesOptions,
   minting: RepositoryCredentialMinting | undefined,
@@ -540,10 +488,6 @@ export function composeTicketServiceCredentials(
   });
 }
 
-/**
- * What the API asks a forge for: it proves a binding and reads a repository's
- * declarations, and opens nothing and pushes nothing under its own credential.
- */
 export function composeApiRepositoryCredentials(
   options: CredentialFilesOptions,
   minting: RepositoryCredentialMinting | undefined,
@@ -555,7 +499,6 @@ export function composeApiRepositoryCredentials(
   });
 }
 
-/** What the importer asks a forge for: it reads a repository and writes nothing to one. */
 export function composeConfigurationImporterCredentials(
   options: CredentialFilesOptions,
   minting: RepositoryCredentialMinting | undefined,
@@ -567,11 +510,6 @@ export function composeConfigurationImporterCredentials(
   });
 }
 
-/**
- * The minting service the API answers its credential route with: `Execute` on
- * the project, then the project's own live binding for the repository named,
- * then one token for that repository alone.
- */
 export function composeForgeCredentialMinting(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -584,25 +522,11 @@ export function composeForgeCredentialMinting(
   );
 }
 
-/**
- * The onboarding service the API answers its onboarding routes with: the
- * relation authority for every question of standing, one forge half per app
- * this deployment holds a key for, the credential source a binding is proved
- * against, and the two doors 089 grants the API. THE APPS ARE OPTIONAL AND THE
- * REST IS NOT: a deployment naming no app key still binds and still lists what
- * a project binds, and has nothing to say about installations, which is what
- * `NotConfigured` is.
- */
 export interface RepositoryOnboardingComposition {
   readonly apiPool: pg.Pool;
   readonly access: ProjectAccess;
   readonly credentials: RepositoryCredentialPort;
   readonly forgeApps: readonly RepositoryOnboardingForgeApp[];
-  /**
-   * The repository reads a bind's configuration step takes, which is one
-   * adapter answering both: a deployment with no scratch has neither, and a
-   * bind reports that step as deferred rather than refusing.
-   */
   readonly repositories?: RepositoryConfigurationSnapshotPort &
     RepositoryDefaultBranchPort;
   readonly bootstrapImage?: string;
@@ -610,7 +534,6 @@ export interface RepositoryOnboardingComposition {
   readonly authorization?: RepositoryOnboardingAuthorization;
 }
 
-/** The configuration step's own half, over the one adapter that reads a repository. */
 function composeRepositoryConfigurations(
   composition: RepositoryOnboardingComposition,
   repositories: RepositoryConfigurationSnapshotPort &
@@ -671,26 +594,15 @@ export function composeRepositoryOnboarding(
   });
 }
 
-/** What a finalizer deployment answers its own ports with, none of it read from an environment. */
 export interface FinalizerServiceRuntime {
   readonly git: GitPromotionPort;
   readonly forges: ChangeProposalForges;
-  /** The paths the forge says a job's push may not change where its binding withholds pipelines. */
   readonly pipelinePaths: readonly string[];
   readonly artifactRoot: string;
   readonly artifacts?: ArtifactStoreOptions;
-  /** Where a merge queue's failed checks are read, absent where this deployment mints nothing. */
   readonly failedChecks?: QueueFailedChecksPort;
 }
 
-/**
- * The forges one deployment opens change proposals on: every adapter is built
- * here from the binding that named it, so the interpreter selects one by its
- * forge identity and constructs none, and a deployment binding none answers
- * every repository with no binding, which is the denial a proposal holds under.
- * A binding names itself rather than its provider, so every one it does bind is
- * answered by the one adapter this tree has.
- */
 export function composeChangeProposalForges(
   bindings: readonly ForgeBindingFile[],
   credentials: ForgeCredentialPort,
@@ -723,7 +635,6 @@ export function composeChangeProposalForges(
   };
 }
 
-/** The identities one preparation mints, which the layer below may not draw for itself. */
 function finalizerIdentities(): FinalizerIdentityFactory {
   return {
     next: () => ({
@@ -734,7 +645,6 @@ function finalizerIdentities(): FinalizerIdentityFactory {
   };
 }
 
-/** Mints a fresh project-owned artifact identity, the media type riding in its own text. */
 function projectArtifactMinting(): ProjectArtifactMinting {
   return {
     mint: (mediaType) =>
@@ -742,17 +652,10 @@ function projectArtifactMinting(): ProjectArtifactMinting {
   };
 }
 
-/** The hash the finalizer's canonical bytes are digested under. */
 function finalizerDigestOf(canonical: CanonicalFinalization): string {
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
 
-/**
- * Wires the finalizer's durable authority to its finalizer-role credentials, the
- * Git port its caller composes, the brief its target is narrowed by and one
- * project-owned artifact store, which is where a credential and a storage root
- * are answered from and never the environment.
- */
 export function composeFinalizerService(
   finalizerPool: pg.Pool,
   runtime: FinalizerServiceRuntime,
@@ -783,18 +686,11 @@ export function composeFinalizerService(
   };
 }
 
-/** What one finalizer deployment must find before it runs, and the ports it finds it through. */
 export interface FinalizerRuntimeComposition {
   readonly preconditions: readonly RuntimePrecondition[];
   readonly service: (pool: pg.Pool) => FinalizerServiceRuntime;
 }
 
-/**
- * The credential the pull-request path presents: one minted to propose for the
- * host this deployment's app key covers, and the file each binding names for
- * every other. A deployment holding no key composes the files alone, which is
- * what it composed before it minted anything.
- */
 export function composeFinalizerForgeCredentials(
   options: ForgeCredentialFilesOptions,
   minting: RepositoryCredentialMinting | undefined,
@@ -813,12 +709,6 @@ export function composeFinalizerForgeCredentials(
   );
 }
 
-/**
- * Where the finalizer reads a merge queue's failed checks: under a token of
- * their own set, minted as the portal App the finalizer's other acts mint as,
- * and nowhere at all where the deployment holds no app key, since a mounted
- * credential says nothing of what it may read.
- */
 export function composeFinalizerFailedChecks(
   forge: ForgeAppKey | undefined,
   minting: RepositoryCredentialMinting | undefined,
@@ -835,14 +725,6 @@ export function composeFinalizerFailedChecks(
   });
 }
 
-/**
- * Wires a finalizer deployment's plain settings to the git, artifact and
- * credential ports it promotes through. Both the git port and the pool the
- * minting source reads a claim on are the service's arguments rather than the
- * composition's: opening a scratch refuses what `git-available` and
- * `git-scratch-writable` are there to report, and the pool is the process
- * root's to own.
- */
 export function composeFinalizerRuntime(
   settings: FinalizerSettings,
 ): FinalizerRuntimeComposition {
@@ -884,7 +766,6 @@ export function composeFinalizerRuntime(
   };
 }
 
-/** The ports one finalizer promotes and proposes through, over what it mints and mounts. */
 function finalizerServiceRuntime(
   settings: FinalizerSettings,
   minting: RepositoryCredentialMinting | undefined,
@@ -926,17 +807,6 @@ function finalizerServiceRuntime(
   };
 }
 
-/**
- * Wires the authenticated web application to API-role PostgreSQL ports.
- *
- * THE SESSION ROUTES ARE COMPOSED HERE AND ARE NOT
- * PARAMETERS, which the thread's bundle is: that carries an artifact volume
- * and a credential slot a deployment must choose, these are the
- * API pool and nothing else, and a bundle with nothing to choose is a line no
- * case can refute and a root can forget — a forgotten one costing routes that
- * raise in a deployment while every gate stays green, so there is no composing
- * this without them.
- */
 export function composeNativeWeb(
   apiPool: pg.Pool,
   keying: IdempotencyKeying,
@@ -990,7 +860,6 @@ export function composeNativeWeb(
   );
 }
 
-/** A member's own chat over the API pool, through the ports a project's threads are served through. */
 export function composeMemberChat(
   apiPool: pg.Pool,
   access: ProjectAccess,
@@ -1004,7 +873,6 @@ export function composeMemberChat(
   );
 }
 
-/** Wires the ticket-service contracts to separate API and writer credentials. */
 export function composeTicketService(
   apiPool: pg.Pool,
   writerPool: pg.Pool,
@@ -1020,7 +888,6 @@ export function composeTicketService(
   };
 }
 
-/** Every read the scheduler gathers a briefing from, over one pool. */
 export function composeSchedulerBriefingReads(
   pool: pg.Pool,
 ): Pick<

@@ -1,9 +1,3 @@
-/**
- * A member's own chat over HTTP: each door at its tenant hands the caller and
- * the tenant to the chat and nothing a request could choose, and answers what
- * the chat said as the project thread doors answer it, located at the tenant.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -35,7 +29,6 @@ const entry: ThreadEntry = {
 };
 const authorized = { authorization: "Bearer valid" };
 
-/** A chat answering as one case chooses, recording what each door was handed. */
 function chatOf(calls: string[], chat: Partial<MemberChat>): MemberChat {
   const unasked = (door: string) => () => {
     calls.push(door);

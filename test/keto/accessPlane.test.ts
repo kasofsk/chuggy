@@ -1,18 +1,3 @@
-/**
- * The access plane against a real authority: what a list reads back from the
- * tuples, a principal and a project object decoded from what the server
- * answers, a role, hosted runs or personal runners granted being a permit
- * `ProjectAccess` then answers for, what a caller may do following who holds
- * each kind, and the caller's own tenants reading `administer` from the kind
- * rather than a role.
- *
- * NOTHING ON A FRESH TENANT IS WRITTEN BUT BY THE CASE. The plane writes a
- * tenant's first administrator and its defaults only through the site's
- * invitation into a tenant of one's own, and never a `tenant` link or a
- * project's defaults, so each case writes those itself, as creation and
- * provisioning do.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -89,11 +74,6 @@ const callerTenants = accessCallerTenants(
 );
 const alice = oidcPrincipal(ketoHarnessIssuer, "alice");
 
-/**
- * A fresh tenant administered by alice, with two projects linked to it and one
- * under its name that is not, the linked ones, the tenant and the site carrying
- * their defaults. Every project carries a `/`, as the harness's do.
- */
 async function tenantOf(label: string) {
   const web = ketoHarnessPartition(label);
   const api: Partition = {
@@ -214,7 +194,6 @@ test("a principal and a project object read back from the authority decode to wh
   );
 });
 
-/** Whether `subject` holds `kind` on `partition`, asked as the API asks it. */
 async function holds(
   subject: string,
   partition: Partition,
@@ -285,7 +264,6 @@ test("a list crosses the authority's page boundary and reads every holder past i
   assert.equal(people?.truncated, false);
 });
 
-/** The invitation over the real authority, with a directory and GitHub held in memory. */
 function invitationsOf() {
   const directory = directoryMemory();
   const github = githubMemory({
@@ -355,7 +333,6 @@ test("an invitation by a tenant administrator who is the site's grants the permi
   });
 });
 
-/** One principal as the tenant's administrator. */
 function tenantAdministratorOf(
   principal: Principal,
   tenant: TenantId,
@@ -368,7 +345,6 @@ function tenantAdministratorOf(
   };
 }
 
-/** One principal written straight into one of the tenant's relations saying who may grant. */
 function tenantGranterOf(
   principal: Principal,
   tenant: TenantId,
@@ -382,7 +358,6 @@ function tenantGranterOf(
   };
 }
 
-/** What granting and then removing each role on the tenant, where named, and on each partition came to, keyed by where and which. */
 async function changed(
   caller: Principal,
   tenant: TenantId | undefined,
@@ -422,7 +397,6 @@ async function changed(
   return answered;
 }
 
-/** Whether every change `changed` answered came to `expected`. */
 function allCameTo(
   answered: Record<string, AccessChange>,
   expected: AccessChange,
@@ -650,7 +624,6 @@ test("the site's administrator, holding no role in the tenant, is answered every
   });
 });
 
-/** A fresh tenant linked to the site, `principal` a member of it. */
 async function memberedTenant(label: string, principal: Principal) {
   const { tenant } = ketoHarnessPartition(label);
   await ketoHarnessSiteDefaults();

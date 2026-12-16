@@ -1,11 +1,3 @@
-/**
- * Whether the scheduler's own role can read what a failed landing left a
- * rework, asked of the server by running it. The rework's bundle is written as
- * the writer writes one after `TicketFinalizationNeedsWork`, beside a source a
- * real passed work result recorded, so the read is held to the rows a landing
- * actually leaves and not to rows shaped for it.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -39,7 +31,6 @@ after(async () => {
 
 const targetCommit = "b".repeat(40);
 
-/** Admits, places and settles the next execution, answering the manifest it reported under. */
 async function landingSettled(
   project: SchedulerProject,
   verdict: "Pass" | "Fail",
@@ -53,10 +44,6 @@ async function landingSettled(
   return placed.attempt.capability.manifest;
 }
 
-/**
- * A rework spawn on the project's ticket whose own bundle pins what a failed
- * landing's evidence names, in the order the writer pins it, and registers it.
- */
 async function landingRework(
   project: SchedulerProject,
   task: number,
@@ -108,7 +95,6 @@ async function landingRework(
   assert.equal(outcome.registered, "Registered");
 }
 
-/** A project with its first work spawn registered. */
 async function landingProject(label: string): Promise<SchedulerProject> {
   const project = await schedulerProject(rig, label, { tasks: 1 });
   const outcome = await rig.store.registerSpawn(
@@ -125,7 +111,6 @@ async function landingProject(label: string): Promise<SchedulerProject> {
   return project;
 }
 
-/** What the scheduler's role reads for the next execution admitted. */
 async function landingRead(project: SchedulerProject) {
   const admitted = await rig.store.admit(project.cluster);
   assert.ok(admitted.admitted === "Admitted");
@@ -135,7 +120,6 @@ async function landingRead(project: SchedulerProject) {
   );
 }
 
-/** The references a failed landing's rework pins, the result manifest, the attempt and the conflict manifest as named. */
 function landingReferences(
   manifest: string,
   conflict: boolean,
@@ -228,13 +212,11 @@ test("a failed landing's rework that pins a commit to re-check reads it into the
   });
 });
 
-/** The finalization request the project's ticket is landed under, and the repository it binds for it. */
 interface LandingFinalization {
   readonly request: string;
   readonly repository: string;
 }
 
-/** Opens one finalization request on the project's ticket, beside the request its first spawn was made under. */
 async function landingFinalization(
   project: SchedulerProject,
 ): Promise<LandingFinalization> {
@@ -259,11 +241,6 @@ async function landingFinalization(
   return { request, repository };
 }
 
-/**
- * A failed attempt as the finalizer records one under that request, over the
- * configuration and bundle the first spawn pinned, with the failure columns a
- * case names, and its identity.
- */
 async function landingAttempt(
   project: SchedulerProject,
   finalization: LandingFinalization,
@@ -397,11 +374,6 @@ test("the scheduler role reads the checks the attempt a rework pins names, cut o
   }
 });
 
-/**
- * The ticket service's read of the base its latest rework was sent back to
- * bring in. Catches an earlier landing's base read over a later one's, and a
- * base kept once a later landing named none.
- */
 test("the ticket service reads the base the latest failed landing named, and none where it named none", async () => {
   const project = await landingProject("failed-landing-base");
   const sourced = await landingSettled(project, "Pass", "base");

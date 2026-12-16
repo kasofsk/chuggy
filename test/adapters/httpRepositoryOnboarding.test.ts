@@ -1,30 +1,3 @@
-/**
- * The onboarding routes, driven end to end: the permit, the service, the forge
- * adapters and an injected fetch, with only the durable side held in memory.
- *
- * IT IS COMPOSED AND NOT FAKED AT THE BOUNDARY. A suite that handed the routes
- * a stub service would prove the status codes and nothing about which permit
- * each route asks for, which forge request each makes, or that the claim a
- * listing answers is the one an authorization recorded.
- *
- * EVERY REFUSED PERMIT IS 404 AND NOT 403. A caller who may not administer a
- * tenant is not told which accounts it has claimed, and one who may not
- * administer a project is not told whether it exists; the cases assert the body
- * as well as the status, because an envelope naming the resource would give
- * that away while the status did not.
- *
- * AN AUTHORITY THAT CANNOT ANSWER IS A WAIT. Keto being down is 503 with a
- * `retry-after`, never a refusal, because a refusal would be this deployment
- * deciding a question the relation store never answered.
- *
- * THE AUTHORIZATION AND THE BIND ARE VERSIONED WRITES like every other, and the
- * bind carries the operation identity in the header, so a retry is one attempt.
- *
- * A PERSON'S TOKEN IS A SENTINEL, and every place it could leak is read for it:
- * the answer, the rows recorded, what the process wrote to its own streams, and
- * every forge request but the ones made to the API host under it.
- */
-
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -124,13 +97,6 @@ const authorized = { authorization: "Bearer valid" };
 const versioned = { ...authorized, "content-type": nativeHttpMediaType };
 const keyed = { ...versioned, "idempotency-key": "bind-atlas-1" };
 
-/**
- * One App id per app, which is what tells the two halves apart: GitHub answers
- * an installation with the id of the App it belongs to, and the directory
- * refuses one that is not its own, so a service reading through the wrong
- * half's adapter is answered `Unknown` here rather than passing on the label it
- * recorded.
- */
 const fixtureAppIds: Readonly<Record<ForgeApp, string>> = {
   portal: "4708055",
   worker: "4728465",
@@ -169,11 +135,6 @@ function answer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
-/**
- * The three answers a case injects. Each is built per call because a `Response`
- * body is read once, and a shared one would answer the first case and be empty
- * for the next.
- */
 function appAnswer(held: ForgeApp = app): Response {
   return answer(200, {
     id: Number(fixtureAppIds[held]),
@@ -201,12 +162,6 @@ function repositoriesAnswer(): Response {
   });
 }
 
-/**
- * The durable side, which this suite holds in memory so a case can read back
- * what it wrote. The claims are one tenant's, and a read naming any other
- * answers none of them: a store that ignored the tenant would let a route drop
- * its permit and still pass.
- */
 interface OnboardingStore {
   readonly held: ForgeInstallationClaimed[];
   readonly recordedClaims: ForgeInstallationClaim[];
@@ -222,7 +177,6 @@ interface OnboardingStore {
   attempted: Map<RepositoryId, RepositoryConfigurationImportAttempt>;
 }
 
-/** The instant the fixture retires at, so a case can assert the row it reads back. */
 const fixtureRetiredAt = "2026-09-14T02:00:00Z";
 
 function fixtureStore(): OnboardingStore {
@@ -245,7 +199,6 @@ function fixtureStore(): OnboardingStore {
   };
 }
 
-/** The claims one tenant holds, which a read naming any other tenant is answered none of. */
 function fixtureClaims(store: OnboardingStore): ForgeInstallationClaims {
   return {
     claims: (askedTenant) =>
@@ -262,7 +215,6 @@ function fixtureClaims(store: OnboardingStore): ForgeInstallationClaims {
   };
 }
 
-/** The mint the repositories listing pages under, which needs no key of its own. */
 const listingTokens: ForgeInstallationTokens = {
   mint: () =>
     Promise.resolve({
@@ -272,7 +224,6 @@ const listingTokens: ForgeInstallationTokens = {
     }),
 };
 
-/** The portal app's client secret, a sentinel nothing else contains. */
 const clientSecret = "client-secret-sentinel-m3n4b5";
 
 function secretFile(t: TestContext): string {
@@ -285,7 +236,6 @@ function secretFile(t: TestContext): string {
   return path;
 }
 
-/** One app's half of the service, composed over the recorder's own fetch. */
 function fixtureServiceHalf(
   recorder: ForgeRecorder,
   privateKeyPath: string,
@@ -311,11 +261,6 @@ function fixtureServiceHalf(
   };
 }
 
-/**
- * The half a bind's configuration step runs through. Every port in it defers,
- * so a case asserting a route's own answer never asserts a read of a repository
- * this suite does not have.
- */
 function fixtureServiceConfigurations(
   image: string,
 ): RepositoryConfigurationsPorts {
@@ -343,14 +288,12 @@ function fixtureServiceConfigurations(
   };
 }
 
-/** What a case composes beyond the durable side: which apps it holds, and which halves it adds. */
 interface FixtureComposition {
   readonly apps: readonly ForgeApp[];
   readonly image: string | undefined;
   readonly authorizing: boolean;
 }
 
-/** The redemption of a person's authorization, through the portal half's own description. */
 function fixtureServiceAuthorization(
   t: TestContext,
   recorder: ForgeRecorder,
@@ -373,7 +316,6 @@ function fixtureServiceAuthorization(
   };
 }
 
-/** The claim a repository's owner is minted under, read from the claims the store holds for this tenant. */
 function fixtureInstallations(store: OnboardingStore): ForgeInstallationStore {
   return {
     installation: (query) => {
@@ -453,11 +395,6 @@ function fixtureService(
   });
 }
 
-/**
- * The bind half, over the same rows the listing answers from. It reinstates as
- * the door does, a bind of a retired row clearing the retirement and answering
- * `Bound` where a bind of a live one has nothing to do.
- */
 function fixtureBinding(store: OnboardingStore): ProjectRepositoryBindingWrite {
   return {
     currentRecoveryEpoch: () => Promise.resolve(epoch),
@@ -492,7 +429,6 @@ function fixtureBinding(store: OnboardingStore): ProjectRepositoryBindingWrite {
   };
 }
 
-/** The landing half, over the same rows the listing answers from. */
 function fixtureLanding(store: OnboardingStore): ProjectRepositoryLandingStore {
   return {
     landing: (_partition, repository) =>
@@ -532,7 +468,6 @@ function fixtureLanding(store: OnboardingStore): ProjectRepositoryLandingStore {
   };
 }
 
-/** The retirement half, over the same rows the listing answers from. */
 function fixtureRetirement(
   store: OnboardingStore,
 ): ProjectRepositoryRetirementStore {
@@ -556,7 +491,6 @@ function fixtureRetirement(
   };
 }
 
-/** One case: the server, what the forge was asked, and what the durable side holds. */
 function fixtureCase(
   t: TestContext,
   given: {
@@ -595,7 +529,6 @@ function fixtureCase(
   return { app, store, recorder, access };
 }
 
-/** The app as the route answers it, which is that app's own identity and no other's. */
 function describedApp(held: ForgeApp) {
   return {
     app: held,
@@ -637,7 +570,6 @@ test("a forge that could not be reached is a wait and not an app", async (t) => 
   assert.equal(served.json<HttpErrorEnvelope>().error.code, "ForgeUnavailable");
 });
 
-/** What the console posts once the person has authorized the portal app. */
 const authorizing = {
   forge: "github",
   code: "code-from-the-forge",
@@ -645,10 +577,8 @@ const authorizing = {
   codeVerifier: "v".repeat(43),
 };
 
-/** The person's token, which nothing but a request to the API host may carry. */
 const personToken = "ghu_http-person-token-sentinel-z1x2c3";
 
-/** GitHub's own words about a refusal, which the answer must not carry. */
 const forgeRefusalWords = "the code sentinel-refusal-v8b9 is spent";
 
 function redeemedAnswer(): Response {
@@ -659,7 +589,6 @@ function personAnswer(): Response {
   return answer(200, { id: 7, login: "geoff" });
 }
 
-/** The installations the person reaches, each on the account the case names. */
 function reachedAnswer(
   ...accounts: readonly {
     readonly login: string;
@@ -677,7 +606,6 @@ function reachedAnswer(
   });
 }
 
-/** The worker app's installation on an account, as the worker's own key finds it. */
 function workerFoundAnswer(accountId: number): Response {
   return answer(200, {
     id: 9001,
@@ -688,10 +616,6 @@ function workerFoundAnswer(accountId: number): Response {
 
 const ownAccount = { login: "geoff", id: 7, type: "User" };
 
-/**
- * The person's token reached the forge on the person's own reads and on nothing
- * else, and appears in no answer, row or line the service wrote.
- */
 function assertTokenContained(
   claiming: ReturnType<typeof fixtureCase>,
   body: string,
@@ -714,7 +638,6 @@ function assertTokenContained(
   );
 }
 
-/** Everything the process writes to its own streams while `run` runs. */
 async function streamsDuring(run: () => Promise<unknown>): Promise<string> {
   const written: string[] = [];
   const keep =
@@ -1224,7 +1147,6 @@ test("a claim this tenant holds is still not a reader's without the permit", asy
 const permissionsUrl = `${installationsRoot}/${installationId}/permissions`;
 const settingsUrl = `https://github.com/organizations/acme/settings/installations/${installationId}`;
 
-/** The claimed installation as the forge answers it by number, with what it has accepted. */
 function installationPermissionsAnswer(
   permissions: Record<string, string>,
 ): Response {
@@ -1236,7 +1158,6 @@ function installationPermissionsAnswer(
   });
 }
 
-/** The app's own permissions, which the installation is compared against. */
 function appPermissionsAnswer(): Response {
   return answer(200, {
     id: Number(fixtureAppIds[app]),
@@ -1325,7 +1246,6 @@ test("a bind without the project permit is not found and writes nothing", async 
   assert.deepEqual(refused.store.bound, []);
 });
 
-/** What a binding on `acme` carries where the tenant claims no worker App installation there. */
 const unclaimedReach = { reach: "Unclaimed", account: "acme" } as const;
 
 test("a bind is created at its own address and read back by the listing", async (t) => {
@@ -1369,11 +1289,6 @@ test("a bind is created at its own address and read back by the listing", async 
   });
 });
 
-/**
- * A worker installation is claimed on the repository's owner, so a read that
- * asks for reach asks the forge, and a fixture forge answering nothing makes
- * that reach `Unknown`. `reach=false` asks it nothing and answers no reach.
- */
 test("the listing asks the forge for reach unless reach=false, and refuses any other value", async (t) => {
   const store = fixtureStore();
   store.held.push({ ...claimed, app: worker });
@@ -1418,10 +1333,6 @@ test("the listing asks the forge for reach unless reach=false, and refuses any o
   assert.equal(refused.statusCode, 400);
 });
 
-/**
- * The attempt is the one kept for the binding, carried as it was kept, and a
- * binding no import was attempted of carries none rather than an empty one.
- */
 test("the listing answers a binding's last import attempted, and nothing of one never attempted", async (t) => {
   const listing = fixtureCase(t, { granted: ["Read"] });
   const other = asRepositoryId("https://github.com/acme/other.git");
@@ -1552,11 +1463,6 @@ test("what a project binds is its readers' and nobody else's", async (t) => {
   assert.equal(served.statusCode, 404);
 });
 
-/**
- * Every address this slice adds, as a caller carrying no bearer sends it. The
- * writes still carry their media type and their key, because a request refused
- * for its framing would say nothing about who may send it.
- */
 const unauthenticatedRequests = [
   { method: "GET" as const, url: "/api/v1/forge/github" },
   { method: "GET" as const, url: installationsRoot },
@@ -1644,7 +1550,6 @@ test("a path under the repositories that no route names is not found, and the fo
   assert.deepEqual(composed.store.commands, []);
 });
 
-/** The landing route, as the console sends a move of one repository's landing. */
 function landingRequest(body: Record<string, unknown>) {
   return {
     method: "PUT" as const,
@@ -1654,7 +1559,6 @@ function landingRequest(body: Record<string, unknown>) {
   };
 }
 
-/** A settings write a setting moved under: refused as moved, answering the binding as it stands. */
 function landingMovedAsserted(
   served: { readonly statusCode: number; json<T>(): T },
   standing: {
@@ -1679,10 +1583,6 @@ function landingMovedAsserted(
   });
 }
 
-/**
- * A project holding one binding, made through the bind route the console uses,
- * and composed with a configuration step where a case names its image.
- */
 async function fixtureLanded(
   t: TestContext,
   granted: readonly ("Administer" | "Read")[] = ["Administer", "Read"],
@@ -1965,7 +1865,6 @@ test("a landing no roster names, or a write missing either setting, is refused b
   assert.equal(landed.store.bound[0]?.pipelinesWritable, false);
 });
 
-/** A project holding one binding whose pipeline runs a write through the route has allowed. */
 async function fixtureRunsAllowed(t: TestContext) {
   const landed = await fixtureLanded(t);
   const allowed = await landed.app.inject(
@@ -2095,7 +1994,6 @@ test("pipeline runs named without both values are refused before the durable sid
   assert.equal(landed.store.bound[0]?.pipelinesRunnable, false);
 });
 
-/** The retirement route, as an administrator sends the end of one binding. */
 function retirementRequest(body: Record<string, unknown>) {
   return {
     method: "PUT" as const,
@@ -2139,12 +2037,6 @@ test("a repeat of a retirement answers the instant the first one wrote", async (
   );
 });
 
-/**
- * The undo, which is the bind route rather than one of its own: binding a
- * repository the project retired clears the retirement and answers as the fresh
- * bind it is, so the listing draws it live again. A repository still live has
- * nothing to do and is still `AlreadyBound`.
- */
 test("binding a retired repository again reinstates it and answers as a bind", async (t) => {
   const landed = await fixtureLanded(t);
   const rebind = async (key: string) =>
@@ -2246,10 +2138,6 @@ function configureRequest(body: Record<string, unknown>) {
   };
 }
 
-/**
- * What the listing says the project holds for the one binding: whether it
- * holds anything, which the console offers a retry from, and what.
- */
 async function listedHeld(
   landed: Awaited<ReturnType<typeof fixtureLanded>>,
 ): Promise<readonly (readonly [boolean, unknown])[]> {

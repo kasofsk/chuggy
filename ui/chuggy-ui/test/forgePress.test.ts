@@ -1,15 +1,3 @@
-/**
- * One press carried through both transactions, and the installs it has been
- * sent on to.
- *
- * NO SEQUENCE OF ANSWERS SENDS A PRESS ON TO ONE APP'S INSTALL TWICE. The forge
- * decides what each authorization answers and the person decides whether they
- * install anything, so the console cannot assume an install it sent somebody
- * to was made. What it can hold is its own list, and the last cases drive a
- * press through the console's own deciders and both stored transactions under
- * every sequence of answers to show the list is enough.
- */
-
 import { expect, test } from "vitest";
 
 import type { ForgeAuthorizationResponse } from "../../../src/contract/responses.ts";
@@ -43,8 +31,6 @@ test("a stored press is read back, and one missing a field is none at all", () =
     expect(forgePressOf({ ...press, [field]: undefined })).toBeUndefined();
 });
 
-/** The list is what stops a second send, so one that is not a list of this
- * deployment's apps is no press rather than a press sent nowhere yet. */
 test("a list holding anything but the two apps, or one of them twice, is no press", () => {
   for (const installs of [["neither"], ["portal", "portal"], "portal", null])
     expect(forgePressOf({ ...press, installs })).toBeUndefined();
@@ -54,8 +40,6 @@ test("a list holding anything but the two apps, or one of them twice, is no pres
   expect(forgePressOf({ ...press, installs: [] })?.installs).toStrictEqual([]);
 });
 
-/** The press is read from the authorization's transaction, whose verifier an
- * install transaction has no business holding. */
 test("a press sent on gains the app and carries nothing else of what it was read from", () => {
   const taken = { ...press, state: "a-state", verifier: "a-verifier" };
   expect(forgePressSentOn(taken, "worker")).toStrictEqual({
@@ -98,8 +82,6 @@ const nothing = answered([]);
 const workerless = answered([owned("Missing")]);
 const connected = answered([owned("Claimed")]);
 
-/** Every kind of answer a redemption comes to: what the forge may say of the
- * person's accounts, read whole or in part, and what the api may refuse with. */
 const answers: readonly Answer[] = [
   nothing,
   answered([notOwned]),
@@ -124,8 +106,6 @@ const ports = {
   digest: (message: Uint8Array) => Promise.resolve(message),
 };
 
-/** The setup landing reached with the state the install was begun under, going
- * on to the authorization, whose transaction the callback takes in turn. */
 async function landedOnSetup(
   transient: ReturnType<typeof keyValueDouble>,
 ): Promise<ForgePress> {
@@ -160,11 +140,6 @@ async function landedOnSetup(
   return decided.transaction;
 }
 
-/**
- * One press driven through the answers in turn as the two landings drive it,
- * answering every install it was sent on to. A press an answer sends nowhere
- * has returned to its page, so the answers after it are never asked for.
- */
 async function sentOnBy(
   began: ForgePress,
   sequence: readonly Answer[],
@@ -192,16 +167,12 @@ function sequencesOf(length: number): readonly (readonly Answer[])[] {
   );
 }
 
-/** Every list a press may begin with: none from Connect GitHub, and one app
- * from that app's own install link. */
 const beginnings: readonly (readonly ForgeAppName[])[] = [
   [],
   ["portal"],
   ["worker"],
 ];
 
-/** The paths the property is about are reached, so it does not hold only
- * because nothing is ever sent on. */
 test("a press that began with neither app is sent on to each install in turn", async () => {
   const began = { ...press, installs: [] };
   expect(await sentOnBy(began, [nothing, workerless, connected])).toStrictEqual(
@@ -215,8 +186,6 @@ test("a press that began with neither app is sent on to each install in turn", a
   ).toStrictEqual(["worker"]);
 });
 
-/** A press sent on by every answer of a sequence one longer than the roster of
- * apps would have to repeat an install, and each sequence asked is longer again. */
 test("no sequence of answers sends a press on to one app's install twice", async () => {
   for (const installs of beginnings)
     for (const sequence of sequencesOf(forgeApps.length + 2)) {

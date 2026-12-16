@@ -1,9 +1,3 @@
-/**
- * The routes whose contract body reads an absent body as empty, as the API
- * answers a write that carries none: reached however it is framed, while a body
- * that is carried is still the API's media type alone.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -18,7 +12,6 @@ import { callerApp } from "./callerAppFixture.ts";
 const member = asPrincipal("member");
 const asked: string[] = [];
 
-/** A merge door and a take door, each answering NotFound to every write it is asked. */
 function emptyBodyApp() {
   return callerApp(member, {
     proposalMerges: {
@@ -48,7 +41,6 @@ function pathOf(route: string): string {
     .replace(":ticket", "999999");
 }
 
-/** A bodiless write's framings: none at all, a zero length, an empty chunked body, and an empty body under a media type. */
 const bodylessFramings: readonly (readonly [
   Record<string, string>,
   string?,

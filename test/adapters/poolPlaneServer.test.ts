@@ -102,12 +102,10 @@ import {
 
 const issuer = "https://issuer.invalid";
 
-/** A project's pool, known by a token of its own and admitted by nothing. */
 const poolToken = "pool-token";
 const poolPrincipal = oidcPrincipal(issuer, "client-one");
 
 const partition = { tenant: "tenant", project: "project" } as Partition;
-/** A member's personal runner in the same tenant, known by a token of its own. */
 const runnerToken = "runner-token";
 const runner: PersonalRunnerIdentity = {
   tenant: partition.tenant,
@@ -115,7 +113,6 @@ const runner: PersonalRunnerIdentity = {
   principal: oidcPrincipal(issuer, "chuggy-personal-one"),
 };
 
-/** A member's chat host in the same tenant, known by a token of its own. */
 const hostToken = "host-token";
 const host: ChatHostIdentity = {
   tenant: partition.tenant,
@@ -123,23 +120,19 @@ const host: ChatHostIdentity = {
   principal: oidcPrincipal(issuer, "chuggy-personal-host"),
 };
 
-/** The image the one claimed execution pinned, and the name a runner is handed it by. */
 const pinned = `registry.invalid/worker@sha256:${"a".repeat(64)}`;
 const published = `registry.public.invalid/worker@sha256:${"a".repeat(64)}`;
 
-/** A chat host's token and the release it speaks. */
 const hostSpeaking = {
   authorization: `Bearer ${hostToken}`,
   [workerContractHeader]: workerContractRelease,
 };
 
-/** A personal runner's token and the release it speaks, which is this plane's own. */
 const speaking = {
   authorization: `Bearer ${runnerToken}`,
   [workerContractHeader]: workerContractRelease,
 };
 
-/** The poll's address carrying one `held` per assignment and the room asked for, of sessions only where it is said. */
 function polling(
   held: readonly string[],
   wanted = 1,
@@ -155,11 +148,6 @@ function polling(
   return `${workerPoolPollRoute}?${query}`;
 }
 
-/**
- * Records every call a route made, so the route's mapping is what the case
- * reads, the caller holding `pinning` and a runner allowlisting `allowlisted`:
- * the runner's first claim takes a job pinning an image.
- */
 function calls(
   pinning: readonly string[] = [],
   allowlisted: readonly ProjectId[] = [partition.project],
@@ -223,7 +211,6 @@ function calls(
   };
 }
 
-/** The image every session of this site runs, and the name a chat host is handed it by. */
 const sessionImage = `registry.invalid/session@sha256:${"c".repeat(64)}`;
 const sessionPublished = `registry.public.invalid/session@sha256:${"c".repeat(64)}`;
 const sessionSecret = `chgs_${"e".repeat(64)}`;
@@ -251,11 +238,6 @@ const launch: SessionLaunchFacts = {
   placementBackoffSecs: 7,
 };
 
-/**
- * Records every call a route made of the session side, which holds `holding`
- * and offers `offered` as threads, each opened as the claim asks,
- * and answers `closed` as the threads a chat host ran that have since closed.
- */
 function sessionCalls(
   holding: readonly string[] = [],
   offered: readonly string[] = [],
@@ -304,7 +286,6 @@ function sessionCalls(
   };
 }
 
-/** An issuer that knows one token, refuses one and cannot answer for a third. */
 const issuing = {
   authenticateBearer: (token: string) =>
     Promise.resolve(
@@ -326,7 +307,6 @@ const issuing = {
     ),
 };
 
-/** An authority that permits every principal on a project and in a tenant, unless the case asks it to fail. */
 function authority(answer: "Allow" | "Refuse" | "Outage"): ProjectAccess {
   const answered = (principal: Principal) => {
     if (answer === "Outage")
@@ -342,14 +322,12 @@ function authority(answer: "Allow" | "Refuse" | "Outage"): ProjectAccess {
   };
 }
 
-/** The one release this site pins, for the Linux runner. */
 const linuxPin = {
   version: "0.14.1",
   url: "https://github.com/kasofsk/chuggy-linux/releases/download/v0.14.1/chuggy-linux-0.14.1.tgz",
   integrity: `sha512-${"A".repeat(85)}g==`,
 };
 
-/** Records the runner, the capabilities and whether they advertise its agents, each poll named, by the kind of caller that named them. */
 function runnerCalls(): {
   readonly named: unknown[];
   readonly advertised: unknown[];
@@ -399,7 +377,6 @@ function runnerCalls(): {
   };
 }
 
-/** Where reports are held, under a clock the case moves. */
 function reportsHeld(): {
   readonly clock: { nowMs: number };
   readonly reports: WorkerPoolReports;
@@ -744,14 +721,12 @@ test("a personal runner's or a chat host's poll has the credentials it named kep
   }
 });
 
-/** The pause the port answers of a poll naming Claude's `work`. */
 const credentialPauseAnswered = {
   agent: "Claude",
   credential: "work",
   pausedUntil: 1_800_000_000,
 } as const;
 
-/** Each poll the pauses case makes: why, its headers, the credentials the port is asked of, and the pauses its answer names. */
 const credentialPausesPolled = [
   [
     "a runner of this release",
@@ -876,7 +851,6 @@ test("a poll naming a memory ceiling, a memory room or a wait this side cannot r
     }
 });
 
-/** The plane `plane` builds, long-polling for `pollsMax` passes. */
 function planePolling(
   ports: WorkerPoolAssignments,
   pollsMax: number,
@@ -1170,7 +1144,6 @@ test("a settlement whose body does not carry what its path needs is refused", as
   assert.deepEqual(recorded.made, []);
 });
 
-/** A later minor than the one this plane was built with, which it cannot serve. */
 const unreleased = `${String(workerContractAccepted.max.major)}.${String(workerContractAccepted.max.minor + 1)}.0`;
 
 test("a runner naming no release, one below the plane's floor or one later than the plane's is refused at the poll and at every settlement, before any port", async () => {
@@ -1206,17 +1179,9 @@ test("a runner naming no release, one below the plane's floor or one later than 
   assert.deepEqual(recorded.made, []);
 });
 
-/** The runtime a claimed attempt was opened under, and the name a runner reading one is handed it by. */
 const runtime = `registry.invalid/worker-runtime@sha256:${"e".repeat(64)}`;
 const runtimePublished = `registry.public.invalid/worker-runtime@sha256:${"e".repeat(64)}`;
 
-/**
- * What a claim returns: an image pinned on a published host, and a capability
- * requirement, which is handed out with no image; each beside the runtime its
- * attempt was opened under, which a release that reads none is never handed;
- * a pinned image whose attempt kept no runtime, which is handed none; and a
- * personal runner's pinned image, beside the project its attempt is in.
- */
 const claims = {
   pinned: {
     requirement: {
@@ -1303,7 +1268,6 @@ test("a personal runner's poll naming this release is handed its job's project, 
   }
 });
 
-/** Every poll a replayed release makes: whose token it polls with, what it holds, how many executions and sessions it has room for, what a claim returns it, and the runner and the memory room it names where its release names them. */
 const poolReplayPolls = [
   [
     "a pinned image",
@@ -1388,7 +1352,6 @@ const poolReplayPolls = [
   ],
 ] as const;
 
-/** The durable side one replayed poll reaches: each claim taking `claimed` in the project, and the job `benched` stopped where its credential ran out. */
 function poolReplayPorts(
   ports: WorkerPoolAssignments,
   claimed: (typeof poolReplayPolls)[number][5],
@@ -1419,19 +1382,11 @@ function poolReplayPorts(
   };
 }
 
-/** The fields a release reads as optional that this server names on every answer carrying their parent, since every session it hands a chat host is a thread's and every job it hands a runner is in a project. */
 const poolReplayAlwaysNamed: readonly string[] = [
   "answer.sessions[].thread",
   "answer.assignments[].project",
 ];
 
-/**
- * Every poll a runner built with `older` makes, through the names its own
- * release exports, read by its own reconciliation schema, each naming a
- * credential unless it names its runner. That schema is
- * strict, so an answer naming a field it does not is one such a runner refuses
- * whole.
- */
 function poolReplayPolled(older: WorkerContractReleasePool): void {
   test(`a ${older.release} runner reads every reconciliation a poll answers it with, and only a chat host is handed the session it has room for`, async () => {
     const seen = new Map<string, Set<boolean>>();
@@ -1575,7 +1530,6 @@ test("a settlement of a held session reaches the session side and never the exec
   );
 });
 
-/** Every settlement a runner built with `older` makes, at the paths and with the bodies its own release builds, each reaching its port. */
 function poolReplaySettled(older: WorkerContractReleasePool): void {
   test(`a ${older.release} runner settles an assignment with every outcome its release names`, async () => {
     const recorded = calls();
@@ -1801,15 +1755,12 @@ test("a request no route names is read no further than the plane's own bound", a
   }
 });
 
-/** The address the registry's front asks at, which the fabric names exactly. */
 const authorizing = "/registry/authorize";
 
-/** A Basic credential whose password is `token`, under any user. */
 function basic(token: string, user = "anyone"): string {
   return `Basic ${Buffer.from(`${user}:${token}`, "utf8").toString("base64")}`;
 }
 
-/** What the front forwards of one registry request, under the runner's own token unless the case names another credential or none. */
 function forwarded(
   method: string,
   address: string,
@@ -1997,11 +1948,9 @@ test("a chat host's poll names the session image on its public host, and a perso
   }
 });
 
-/** A runner's and a chat host's tokens accepted only through a former audience, each naming the principal its current token does. */
 const formerRunnerToken = "former-runner-token";
 const formerHostToken = "former-host-token";
 
-/** `issuing`, and also the two former tokens, each said to be accepted only through a former audience. */
 const formerIssuing = {
   authenticateBearer: (token: string) =>
     token === formerRunnerToken || token === formerHostToken
@@ -2016,12 +1965,10 @@ const formerIssuing = {
       : issuing.authenticateBearer(token),
 };
 
-/** The name each image here is handed by to a former caller. */
 const formerPublished = `registry.former.invalid/worker@sha256:${"a".repeat(64)}`;
 const formerRuntimePublished = `registry.former.invalid/worker-runtime@sha256:${"e".repeat(64)}`;
 const formerSessionPublished = `registry.former.invalid/session@sha256:${"c".repeat(64)}`;
 
-/** `plane` under `formerIssuing`, publishing the internal registry under a former host to a former caller. */
 function formerPlane(
   ports: WorkerPoolAssignments,
   sessions?: WorkerPoolSessions,
@@ -2035,7 +1982,6 @@ function formerPlane(
   };
 }
 
-/** The headers of a poll under `token`, speaking this plane's release. */
 function speakingAs(token: string): Record<string, string> {
   return {
     authorization: `Bearer ${token}`,
@@ -2240,7 +2186,6 @@ test("a personal runner's settlement of an execution reaches the executions it h
   assert.deepEqual(recorded.made, [["held", "live"]]);
 });
 
-/** Project access that records each read it is asked and refuses every one. */
 function readsRefused(read: unknown[]): ProjectAccess {
   return {
     ...authority("Allow"),
@@ -2296,7 +2241,6 @@ test("a personal runner polling for an execution while its owner's read cannot b
   assert.equal(answered.body, "");
 });
 
-/** A session side recording every opening it is asked for. */
 function openingsRecorded(offered: readonly string[] = ["thread-one"]): {
   readonly made: unknown[];
   readonly opened: WorkerPoolSessionOpening[];
@@ -2392,7 +2336,6 @@ test("a chat host's declared idle bound is recorded on its claim as named and la
   }
 });
 
-/** What the runner a poll ending in `suffix` named was recorded as, the poll having been answered. */
 async function pollRecorded(
   headers: Record<string, string>,
   suffix: string,
@@ -2506,7 +2449,6 @@ test("a chat host's session is opened only in a project its owner may still read
   assert.deepEqual(sessions.opened, []);
 });
 
-/** The sample lines `reports` serves of the family `name`. */
 function reportSamples(
   reports: WorkerPoolReports,
   name: string,
@@ -2676,7 +2618,6 @@ test("a report refuses a caller the plane does not serve before the body it sent
   );
 });
 
-/** A request to every route an admitted runner may call by bearer, under that bearer. */
 const unadmittedRequests = [
   ["the poll", { method: "GET", url: polling(["live"]) }],
   ...(["Accepted", "Refused", "Unavailable"] as const).map(
@@ -2700,7 +2641,6 @@ const unadmittedRequests = [
   ],
 ] as const;
 
-/** The status `service` answers each of those requests and a registry pull with, under `token`. */
 async function unadmittedAnswered(
   service: PoolPlaneService,
   token: string,

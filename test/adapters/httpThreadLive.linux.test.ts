@@ -1,15 +1,3 @@
-/**
- * The thread live route over a real socket: what a reader is answered with
- * before a stream exists, and what it reads once one does.
- *
- * The hub is the real one and only its lane is a double, so a case speaks as
- * the lane and reads what the socket carried.
- *
- * What a reset reader can still read is the kernel's to say, and these cases
- * say what Linux's says, which is why the suite carries the name
- * `check-source.sh` runs on Linux alone.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import type net from "node:net";
@@ -98,29 +86,21 @@ function text(offset: number, written: string): SessionLiveEvent {
 interface Served {
   readonly port: number;
 
-  /** What the thread read was asked each time it was asked. */
   readonly asked: unknown[];
 
-  /** What the hub noted, by name, in the order it noted it. */
   readonly noted: string[];
   hear(event: SessionLiveEvent, of?: SessionId, tenant?: string): void;
 
-  /** Makes every later thread read answer that the thread is not the caller's to read. */
   refuses(): void;
 
-  /** How many sockets the server holds open. */
   connections(): Promise<number>;
 
-  /** How many listeners each connection the server still holds has for its peer saying it will send no more. */
   endListeners(): number[];
 
-  /** What each connection the server still holds has been written, and how much of that the kernel has yet to take. */
   writes(): { readonly bytes: number; readonly untaken: number }[];
 
-  /** How many requests the server has heard close, which a route hears in the same turn. */
   requestsClosed(): number;
 
-  /** Closes the hub and leaves the server serving, which is the first thing a stopping root does. */
   stops(): Promise<void>;
   close(): Promise<void>;
 }
@@ -131,14 +111,12 @@ interface Serving {
   readonly expiresInMs?: number;
   readonly concurrentRequestsMax?: number;
 
-  /** Holds every thread read until it settles. */
   readonly reading?: Promise<void>;
   readonly composed?: boolean;
 }
 
 type ServedWeb = Parameters<typeof createNativeHttpApp>[0];
 
-/** A boundary serving the thread read alone, recording what it was asked. */
 function threadWeb(options: Serving, asked: unknown[]): ServedWeb {
   return {
     ...unservedNativeWeb,
@@ -166,7 +144,6 @@ function threadWeb(options: Serving, asked: unknown[]): ServedWeb {
   };
 }
 
-/** The app over `web`, admitting one bearer, with `hub` as its thread live hub where a case composes one. */
 function servedApp(options: Serving, web: ServedWeb, hub?: ThreadLiveHub) {
   return createNativeHttpApp(
     web,
@@ -302,7 +279,6 @@ after(async () => {
   for (const rig of running) await rig.close();
 });
 
-/** Every whole frame the stream carried, each read as the contract reads one. */
 function frames(found: Held): ThreadLiveStreamEvent[] {
   return found
     .body()
@@ -403,12 +379,10 @@ function liveOf(event: SessionLiveEvent): ThreadLiveStreamEvent {
   return { event: "live", data: { version: threadLiveVersion, turn, event } };
 }
 
-/** The block a case has a reader hear last, told apart from every other reader's by its message. */
 function lastFor(reader: string): SessionLiveEvent {
   return { live: "Block", message: reader, index: 0, kind: "Text" };
 }
 
-/** Whether the reader has carried the block heard last for it. */
 function carriedLast(found: Held, reader: string): Promise<boolean> {
   return reaches(() =>
     frames(found).some((frame) =>
@@ -417,7 +391,6 @@ function carriedLast(found: Held, reader: string): Promise<boolean> {
   );
 }
 
-/** A stream carries what it is sent in order, so the block each reader hears last arriving is all it was sent before having arrived. */
 test("a reader hears the thread its path names, under the tenant its path names", async () => {
   const other = asSessionId("thread-2");
   const rig = await rigOf();
@@ -478,7 +451,6 @@ test("past the readers one thread may have the answer is the same refusal, and a
   assert.equal(another.status, 200);
 });
 
-/** A session holding every block a message may have, each as long as one may be, of characters a frame writes at their heaviest. */
 function filled(rig: Served): void {
   const written = "\u0001".repeat(sessionLiveBlockCharsMax);
   for (let index = 0; index < sessionLiveBlocksMax; index += 1) {
@@ -493,7 +465,6 @@ function filled(rig: Served): void {
   }
 }
 
-/** Bounds a case sets past what `filled` holds, so that the hub keeps all of it and its snapshot is more than a socket's buffers take. */
 const holdingEverything = {
   heldBytesMax: Number.MAX_SAFE_INTEGER,
   sessionTextBytesMax: Number.MAX_SAFE_INTEGER,
@@ -501,11 +472,9 @@ const holdingEverything = {
   sentBytesMax: Number.MAX_SAFE_INTEGER,
 };
 
-/** How many times a case asks again for what a server does a moment after a reader leaves. */
 const askAttemptsMax = 100;
 const askIntervalMs = 20;
 
-/** Waits for the server to hold no socket, which is a moment after it closes its last. */
 async function holdsNoSocket(rig: Served): Promise<boolean> {
   for (let attempt = 0; attempt < askAttemptsMax; attempt += 1) {
     if ((await rig.connections()) === 0) return true;
@@ -548,7 +517,6 @@ test("a reader past what the readers behind may hold unwritten between them is c
 
 const other = asSessionId("thread-2");
 
-/** Whether a connection has had all of `bytes` taken by the kernel, which is where a reader that is not reading holds what it was written. */
 function takenWhole(rig: Served, bytes: number): boolean {
   return rig
     .writes()
@@ -575,7 +543,6 @@ test("a stream a stopping hub ends while its reader holds bytes unwritten leaves
   }
 });
 
-/** A session holding four blocks as long as one may be, of characters a frame writes at their heaviest: less than a kernel takes for a socket nobody reads. */
 function fourHeld(rig: Served): number {
   const written = "\u0001".repeat(sessionLiveBlockCharsMax);
   for (let index = 0; index < 4; index += 1) {
@@ -671,7 +638,6 @@ test("a reader that is cut can read no more than had already reached it: what wa
 
 const execute = promisify(execFile);
 
-/** A server of one stream to a reader that reads nothing, which shuts the stream's socket down and then cuts it, and says so once that socket has closed. */
 const shutThenCutProgram = `
   import http from 'node:http';
   import net from 'node:net';
@@ -696,7 +662,6 @@ const shutThenCutProgram = `
   });
 `;
 
-/** How long the program above is given, which it needs none of unless its socket is never closed. */
 const shutThenCutWithinMs = 20_000;
 
 test("a socket already being shut down when it is cut is closed, where one asked to reset is never closed at all", async () => {
@@ -731,7 +696,6 @@ test("a reader keeping up is sent a snapshot far past what a socket buffers at o
   assert.deepEqual(rig.noted, []);
 });
 
-/** Asks for a stream until one is given, because a server hears that a reader left a moment after it leaves. */
 async function opensWithin(rig: Served): Promise<boolean> {
   for (let attempt = 0; attempt < askAttemptsMax; attempt += 1) {
     const next = await stream(rig);
@@ -817,7 +781,6 @@ test("closing the hub ends every stream instead of draining behind one, and a re
   opened.close();
 });
 
-/** What a connection has read, once it is set reading. */
 function reading(socket: net.Socket): () => string {
   let read = "";
   socket.on("data", (chunk: Buffer) => {

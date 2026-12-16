@@ -1,20 +1,3 @@
-/**
- * The worker image against this tree. The image runs the worker core at the
- * commit `images/worker/core.json` pins, and its build holds everything it can
- * read off itself; what it cannot read is the server its pods call, the
- * variable the work launcher leaves to the image, an artifact outside the
- * runtime fetched for the wrong architecture, and whether the runtime waits on
- * the pins' lag behind npm, read again when npm moves.
- *
- * THE PIN'S RELEASE IS HELD TO THE RANGE THE PLANES ACCEPT, which is what a
- * pod's every request is refused against. Raising a plane's floor past it turns
- * this red until the core moves to a release above it.
- *
- * THE GLIBC A PROJECT'S IMAGE IS TOLD IT NEEDS IS THE FLOOR THE RUNTIME'S
- * BUILD READS OFF ITS OWN BINARIES, so a runtime that comes to need a newer one
- * turns this red until what a project is told says so.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -34,17 +17,14 @@ const dockerfilePath = new URL(
   import.meta.url,
 );
 
-/** The architectures every target is built for, as BuildKit's `TARGETARCH` names them. */
 const dockerArchitectures = ["amd64", "arm64"] as const;
 
-/** One build stage: what it is built from and the environment it sets itself. */
 interface DockerStage {
   readonly name: string | undefined;
   readonly base: string;
   readonly environment: Map<string, string>;
 }
 
-/** The instructions, continuations joined and comment and blank lines dropped as the builder drops them. */
 function dockerInstructions(text: string): string[] {
   const instructions: string[] = [];
   let pending = "";
@@ -59,7 +39,6 @@ function dockerInstructions(text: string): string[] {
   return instructions;
 }
 
-/** The stages in the order the file declares them. */
 function dockerStages(text: string): DockerStage[] {
   const stages: DockerStage[] = [];
   for (const instruction of dockerInstructions(text)) {
@@ -83,7 +62,6 @@ function dockerStages(text: string): DockerStage[] {
   return stages;
 }
 
-/** The instructions of the stage a name names, from its FROM to the next. */
 function dockerStageInstructions(text: string, name: string): string[] {
   const instructions = dockerInstructions(text);
   const start = instructions.findIndex((instruction) =>
@@ -96,7 +74,6 @@ function dockerStageInstructions(text: string, name: string): string[] {
   return instructions.slice(start, end === -1 ? undefined : end);
 }
 
-/** The default one build argument declares, quoted as this file quotes each it declares. */
 function dockerArgumentDefault(text: string, name: string): string | undefined {
   const declared = dockerInstructions(text)
     .map((instruction) =>
@@ -107,7 +84,6 @@ function dockerArgumentDefault(text: string, name: string): string | undefined {
   return declared[0]?.[1];
 }
 
-/** The environment the built image carries, over every stage it is built from. */
 function imageEnvironment(text: string): Map<string, string> {
   const stages = dockerStages(text);
   const chain: DockerStage[] = [];
@@ -134,7 +110,6 @@ test("the package the pin names is a release, and the one its contract names is 
   );
 });
 
-/** Catches the image and the work launcher naming the workspace apart, since that launcher writes none. */
 test("the image names the workspace a work pod reads", () => {
   const environment = imageEnvironment(readFileSync(dockerfilePath, "utf8"));
 
@@ -159,7 +134,6 @@ test("the glibc a configuration's image is told it needs is the runtime's own fl
   }
 });
 
-/** Catches a pin made for one architecture alone, and an artifact named for one that `TARGETARCH` does not choose. */
 test("whatever is made for one architecture is chosen by TARGETARCH, and for each", () => {
   const suffixes = dockerArchitectures.map((name) => name.toUpperCase());
   const pinned = new Map<string, string[]>();
@@ -202,7 +176,6 @@ test("whatever is made for one architecture is chosen by TARGETARCH, and for eac
     );
 });
 
-/** Catches a runtime built without the pins' lag read, or on a verdict cached while npm's newest moved. */
 test("the runtime is built only on the pins' lag behind npm, read again whenever npm's newest moves", () => {
   const text = readFileSync(dockerfilePath, "utf8");
   const lag = dockerStageInstructions(text, "agent-lag");
@@ -235,7 +208,6 @@ test("the runtime is built only on the pins' lag behind npm, read again whenever
   );
 });
 
-/** Catches a session's shell left without `chuggy`, and one handed the runtime's own `bin/` with it. */
 test("the image's PATH finds the core's chuggy command through a directory holding only it, and never the runtime's bin", () => {
   const text = readFileSync(dockerfilePath, "utf8");
   const path = (imageEnvironment(text).get("PATH") ?? "").split(":");

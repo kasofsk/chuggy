@@ -1,47 +1,4 @@
 #!/bin/sh
-# Project access is tested against a real Ory Keto, never a fake.
-#
-# WHAT THIS GATE EXISTS FOR. `src/adapters/keto/` claims that a permit follows
-# from a relation the way the model says, that a namespace the model does not
-# declare is a fault rather than a refusal, that an object encoding keeps two
-# partitions apart, and that an authority which cannot be reached leaves a
-# question undecided instead of denying it. Every one of those is a claim about
-# what the server does with the model beside it. A fake would answer them by
-# agreeing with the adapter, which is the shape of an unverified control: it
-# reports success and is then believed.
-#
-# IT NEEDS A DATABASE TOO, and that is the point of the suite it shares with
-# `check-postgres.sh`. Whether a thread's owner is derived from a tuple the
-# authority actually holds is a claim about the join, and neither half composed
-# alone can be asked it.
-#
-# THE SERVERS ARE ACQUIRED BY `_keto.sh` AND `_postgres.sh`, which this gate
-# sources. It migrates one database for the run and drops it before returning;
-# the authority holds its tuples in memory, and one that is a container is left
-# running, so every suite addresses objects nothing else does rather than
-# trusting an empty server. One that is a process is this run's own, and the
-# traps are set before either server is acquired so that an exit this shell
-# can catch does not leave it up; one left by a kill is refused by the next
-# run, which names the port it holds.
-#
-# THE DATABASE IT MAKES CARRIES THE RUN ID `_postgres.sh` DRAWS: the pid and a
-# part drawn at random for the run. Two runs on one server — in containers of
-# their own, so holding the same pid — never prepare, use or drop the same
-# database, and the pid makes one a killed run left behind attributable to it.
-# A name PostgreSQL would truncate is a could-not-run.
-#
-# NO SERVER IS A COULD-NOT-RUN, NOT A PASS. Failure to acquire either, or to
-# migrate the database, means the suites did not execute and exits two. A suite
-# that goes red is a finding and exits one.
-#
-# Env: CHUG_KETO_READ_URL, CHUG_KETO_WRITE_URL, CHUG_KETO_IMAGE,
-# CHUG_KETO_READ_PORT, CHUG_KETO_WRITE_PORT, CHUG_KETO_READY_SECS — read by
-# `.chug/tasks/_keto.sh`; CHUG_PG_URL and the rest — by `.chug/tasks/_postgres.sh`,
-# as is the seam CHUG_PG_RUN_PID, the suite's alone; CHUG_TEST_TIMEOUT_MS — by
-# `.chug/tasks/_test-timeout.sh`.
-#
-# Usage: .chug/tasks/check-keto.sh
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -105,7 +62,6 @@ rc=0
 set -f
 IFS='
 '
-# shellcheck disable=SC2086 # the suite list is newline-separated by construction
 set -- $suites
 unset IFS
 set +f

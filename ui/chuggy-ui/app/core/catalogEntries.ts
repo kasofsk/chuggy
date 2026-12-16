@@ -1,22 +1,3 @@
-/**
- * A catalog as the Catalog page draws it: every entry in a group by what it
- * is, what each one says in a line and in fields, and which entries it names
- * and is named by.
- *
- * A PROMPT IS AN ENTRY OF ITS OWN, though the catalog stores none: it is a
- * file a workload names, kept beside the workload with the text its import
- * read, and two workloads naming one file name one entry. A prompt written
- * inline is the workload's own and no entry.
- *
- * A WORKLOAD'S FILE IS SAID ONLY WHERE THE IMPORT KEPT IT. An import before
- * imports kept the file a workload was read from says nothing of where it
- * was written, so a workload with no file is not drawn as written inline.
- *
- * A DEFAULT IS A BADGE, NOT A USE. A ticket may select any workload, plan or
- * finalizer, so the defaults say only what a ticket selecting none runs, and
- * an entry nothing names is still one a ticket can choose.
- */
-
 import { finalizationLine, gitMergePolicyLabel } from "./codeLabels.ts";
 import {
   catalogApproversLine,
@@ -37,42 +18,35 @@ import { copyOrDataText } from "./copy.ts";
 
 export type CatalogEntryKind = "Workload" | "Plan" | "Finalizer" | "Prompt";
 
-/** The field of a ticket's selection an entry is the catalog's default for. */
 export type CatalogDefaultRole = "work" | "evaluation" | "finalization";
 
 export type CatalogEntryDetail =
   | {
       readonly kind: "Workload";
       readonly workload: CatalogWorkload;
-      /** The repository file the import read the workload from, where it kept one. */
       readonly path: string | undefined;
     }
   | {
       readonly kind: "Plan";
       readonly stages: readonly CatalogPlanStage[];
-      /** The stages in one line, saying where one waits on a person. */
       readonly line: CopyOrData;
     }
   | { readonly kind: "Finalizer"; readonly finalizer: CatalogFinalizer }
   | { readonly kind: "Prompt"; readonly path: string; readonly text: string };
 
 export interface CatalogEntry {
-  /** Which entry this is among the catalog's, and what the page's address names it by. */
   readonly key: string;
   readonly name: string;
   readonly detail: CatalogEntryDetail;
   readonly defaults: readonly CatalogDefaultRole[];
 }
 
-/** One entry naming another, and the field of the naming one it is named in. */
 export interface CatalogReference {
   readonly key: string;
   readonly name: string;
-  /** The field's name as the document writes it, or the stage it is named in. */
   readonly field: CopyOrData;
 }
 
-/** Which reference this is among an entry's, by what it names and where. */
 export function catalogReferenceAt(reference: CatalogReference): string {
   return `${reference.key}\u0000${JSON.stringify(reference.field)}`;
 }
@@ -84,7 +58,6 @@ export interface CatalogGroup {
 }
 
 export interface CatalogEntries {
-  /** The groups holding any entry, in the order the page lists them. */
   readonly groups: readonly CatalogGroup[];
   readonly byKey: ReadonlyMap<string, CatalogEntry>;
   readonly uses: ReadonlyMap<string, readonly CatalogReference[]>;
@@ -105,7 +78,6 @@ const catalogKindLabels: Readonly<Record<CatalogEntryKind, Copy>> = {
   Prompt: { id: "configuration-catalog-kind-prompt" },
 };
 
-/** What an entry is, as the word beside its name. */
 export function catalogKindLabel(kind: CatalogEntryKind): Copy {
   return catalogKindLabels[kind];
 }
@@ -121,7 +93,6 @@ export function catalogEntryKey(kind: CatalogEntryKind, name: string): string {
   return `${catalogKeyPrefixes[kind]}/${name}`;
 }
 
-/** The prompt files the catalog's workloads name, each with the text its import read. */
 function catalogPrompts(
   catalog: ConfigurationCatalog,
 ): readonly (readonly [path: string, text: string])[] {
@@ -153,7 +124,6 @@ function catalogDefaultsOf(
   return catalog.defaults[role] === name ? [role] : [];
 }
 
-/** Every reference one entry makes, each to the entry it names. */
 function catalogUsesOf(entry: CatalogEntry): readonly CatalogReference[] {
   const { detail } = entry;
   switch (detail.kind) {
@@ -184,7 +154,6 @@ function catalogUsesOf(entry: CatalogEntry): readonly CatalogReference[] {
   }
 }
 
-/** The same reference made twice, as a stage running one evaluator twice makes it, drawn once. */
 function catalogReferencesDistinct(
   references: readonly CatalogReference[],
 ): readonly CatalogReference[] {
@@ -197,7 +166,6 @@ function catalogReferencesDistinct(
   });
 }
 
-/** Every entry of the catalog, in its group, in the order the page lists them. */
 function catalogEntriesGroups(
   catalog: ConfigurationCatalog,
   workloadPaths: Readonly<Record<string, string>>,
@@ -291,7 +259,6 @@ export function catalogDefaultLabel(role: CatalogDefaultRole): Copy {
   return catalogDefaultLabels[role];
 }
 
-/** The first line of a prompt that says anything, its heading marks dropped. */
 function catalogPromptOpening(text: string): string {
   const line = text
     .split("\n")
@@ -300,7 +267,6 @@ function catalogPromptOpening(text: string): string {
   return line ?? "";
 }
 
-/** What an entry is, in the one line under its name in the list. */
 export function catalogEntrySummary(
   entry: CatalogEntry,
   text: CopyText,
@@ -339,8 +305,6 @@ export function catalogEntrySummary(
   }
 }
 
-/** What an approval workload says beyond its runner: who may answer it, and
- * what they are shown where it says. */
 function catalogWorkloadApprovalFields<Field>(
   approval: CatalogApproval,
   field: (label: Copy, value: CopyOrData) => Field,
@@ -361,9 +325,6 @@ function catalogWorkloadApprovalFields<Field>(
   ];
 }
 
-/** What a workload says, field by field: a command list where it runs
- * commands, its model and prompt where an agent runs it, who answers it where
- * a person does, and its runner alone where the console knows no such runner. */
 function catalogWorkloadFields<Field>(
   detail: Extract<CatalogEntry["detail"], { kind: "Workload" }>,
   field: (label: Copy, value: CopyOrData) => Field,
@@ -417,7 +378,6 @@ function catalogWorkloadFields<Field>(
   ];
 }
 
-/** What an entry says, field by field, as its detail lists it. */
 export function catalogEntryFields(
   entry: CatalogEntry,
   text: CopyText,

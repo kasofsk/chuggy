@@ -1,11 +1,3 @@
-/**
- * A member's own runners, derived: how one runner is told from another, what it is running and how many wait in a
- * project, whether one more may be registered, the
- * projects they may be given, what a run says it waits on of the reader's runners, what
- * taking a member's runners off came to, and where a session's missing runner
- * is added.
- */
-
 import { expect, test } from "vitest";
 
 import { personalRunnersMax } from "../../../src/contract/http.ts";
@@ -54,7 +46,6 @@ const runner: PersonalRunnerResponse = {
   ],
 };
 
-/** A run of the reader's, routed to runners, whose worker has not begun. */
 const waiting = {
   ...ledgerExecution({
     execution: "execution-1",
@@ -160,12 +151,10 @@ test.each([
   ).toBeUndefined();
 });
 
-/** A run admitted with no attempt opened, or one a runner has claimed, the server answers nothing of. */
 test("a run the server answers no wait for says nothing of a runner", () => {
   expect(runnerWait(waiting)).toBeUndefined();
 });
 
-/** The server sends a pause only where every live runner a run waits on is held, and the console says it only there. */
 test("a run of the reader's waiting on their live runners says the pause the server answered, and one waiting on offline runners says none", () => {
   const pause = {
     until: "2026-10-01T05:00:00Z",
@@ -188,7 +177,6 @@ test("a run of the reader's waiting on their live runners says the pause the ser
   expect(runnerWaitPause(elsewhere, runnerWait(elsewhere))).toBeUndefined();
 });
 
-/** The server sends a room only where every live runner a run waits on is short of memory, and the console says it only there, and not over a pause. */
 test("a run of the reader's waiting on their live runners says the memory they are short of, and one paused, offline, unable or another member's says none", () => {
   const room = { freeMib: 1_434, neededMib: 4_096 };
   const short = {

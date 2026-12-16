@@ -1,23 +1,3 @@
-/**
- * The escalation inbox: every ticket that needs a human, newest activity first,
- * grouped by what it asks and each answerable where it stands.
- *
- * The server answers the inbox whole, one entry per ticket, and the shell badge
- * and this screen both take that one read through `useInboxRows`, so the count
- * and the items are one value. What an item ran is the latest execution its
- * entry carries, whatever put the ticket here. What an item offers is the
- * core's decision and what happens after the click is `followOperation`'s, both
- * shared with the ticket page, because a second account of what the machine
- * accepts is a second account that drifts.
- *
- * ANSWERING NEVER TOUCHES THE ITEMS. The follow reports its steps into the item
- * it came from and writes into no entry; the item leaves when the inbox, read
- * again on a frame or a poll, no longer holds it, and focus that went with it
- * moves to where `inboxFocusAfter` says. That is the only account of where a
- * ticket is that a reader can trust. `ui/chuggy-ui/test/inbox.test.tsx` and
- * `ui/chuggy-ui/test/inboxEscalation.test.tsx` hold that.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import {
@@ -144,11 +124,6 @@ export interface InboxRowsHeld {
   readonly reading: boolean;
 }
 
-/**
- * The inbox, read under its one key. The badge and the panel take the same
- * value through this, which is what makes the header's claim above true rather
- * than merely intended.
- */
 export function useInboxRows(partition: PartitionIdentity): InboxRowsHeld {
   const query = inboxQuery(partition);
   const key = query.queryKey;
@@ -185,15 +160,12 @@ export function useInboxRows(partition: PartitionIdentity): InboxRowsHeld {
   };
 }
 
-/** An open action's admitted answers, and the phase's own where none is open. */
 function inboxEntryActions(entry: InboxEntryResponse): readonly TicketAction[] {
   if (entry.actions.length > 0) return nativeActionsAnswers(entry.actions);
   const phased = inboxEntryPhased(entry);
   return phased === undefined ? [] : actionsFor(phased);
 }
 
-/** What an item offers: every answer its entry admits, the evaluation approvals
- * asking this reader, and the other answers the reader's abilities leave. */
 function inboxRowAnswers(
   entry: InboxEntryResponse,
   abilities: ProjectAbilities,
@@ -218,8 +190,6 @@ function inboxRowAnswers(
   };
 }
 
-/** One answer's button, described by the line in its item that says what it
- * does. */
 function InboxActionButton(props: {
   readonly action: TicketAction;
   readonly describedBy: string;
@@ -241,8 +211,6 @@ function InboxActionButton(props: {
   );
 }
 
-/** What each answer does, drawn under the answers rather than only hovered, so
- * a reader on a phone reads what Resume will do before pressing it. */
 function InboxActionsDo(props: {
   readonly entry: InboxEntryResponse;
   readonly actions: readonly TicketAction[];
@@ -264,10 +232,6 @@ function InboxActionsDo(props: {
   );
 }
 
-/** The answers an item offers, each evaluation approval asking this reader as
- * a question of its own, Revoke asking in a dialog before it is sent because
- * a revoked ticket is final, and the first other answer the item's primary
- * where its group's own answers are these. */
 function InboxActions(props: {
   readonly partition: PartitionIdentity;
   readonly entry: InboxEntryResponse;
@@ -333,7 +297,6 @@ function InboxActions(props: {
   );
 }
 
-/** Revoke's question, asked over the page because a revoked ticket is final. */
 function InboxRevokeAsk(props: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -354,8 +317,6 @@ function InboxRevokeAsk(props: {
   );
 }
 
-/** What an item says beside its answers, as one line of the parts it has,
- * and after them the words a worker kept, which are data rather than copy. */
 function InboxSaid(props: {
   readonly said: readonly string[];
   readonly kept?: string | undefined;
@@ -374,8 +335,6 @@ function InboxSaid(props: {
   );
 }
 
-/** A lost job: the runner, how often it was lost and resumed, and the first
- * line its worker kept where it kept one. */
 function InboxLostSaid(props: {
   readonly partition: PartitionIdentity;
   readonly lost: RunnerLoss;
@@ -391,8 +350,6 @@ function InboxLostSaid(props: {
   );
 }
 
-/** A stopped job: the step it stopped at, and the first line its worker kept
- * where it kept one. */
 function InboxFailedSaid(props: {
   readonly partition: PartitionIdentity;
   readonly failed: RunStepFailure;
@@ -412,8 +369,6 @@ function InboxFailedSaid(props: {
   );
 }
 
-/** An open evaluation approval: what it awaits, and of whom where it does not
- * ask this reader. */
 function InboxAsked(props: {
   readonly partition: PartitionIdentity;
   readonly action: InboxEntryResponse["actions"][number];
@@ -440,8 +395,6 @@ function InboxAsked(props: {
   );
 }
 
-/** Why this ticket is here: what stopped it where its phase is what holds it,
- * and what its open approvals await where it is not. */
 function InboxWhy(props: {
   readonly partition: PartitionIdentity;
   readonly entry: InboxEntryResponse;
@@ -479,18 +432,12 @@ function InboxWhy(props: {
   );
 }
 
-/** One press of an item's answer: the ticket's attempt it follows, the step it
- * starts from, and where its follow reports. */
 interface InboxAnswerPressed {
   readonly held: TicketAttempt;
   readonly startedFrom: OperationStep;
   readonly progress: ConsoleWriteProgress<OperationStep>;
 }
 
-/** One ticket's answer, followed to settlement and refused wherever the actor
- * did not take it, its attempt dropped where the API has answered for it as
- * the ticket page drops it. The inbox is not read again for it: a frame or a
- * poll is what moves an item. */
 function inboxAnswerWrite(
   partition: PartitionIdentity,
   ticket: number,
@@ -526,9 +473,6 @@ function inboxAnswerWrite(
   };
 }
 
-/** An item's answer and the press that sends one, each item answering under its
- * own ticket's key and through the ticket's one attempt, so a press where one
- * stands follows it rather than drawing a second identity. */
 function useInboxAnswer(
   partition: PartitionIdentity,
   ticket: number,
@@ -563,7 +507,6 @@ function useInboxAnswer(
   };
 }
 
-/** What an item asks, and who asks it. */
 function inboxItemAsk(kind: InboxGroupKind): {
   readonly ask: Copy;
   readonly asker: Copy;
@@ -582,8 +525,6 @@ function inboxItemAsk(kind: InboxGroupKind): {
   }
 }
 
-/** The mark of what an item is: an approval, or the standing of the ticket a
- * question is about. */
 function InboxItemBadge(props: {
   readonly kind: InboxGroupKind;
   readonly entry: InboxEntryResponse;
@@ -610,8 +551,6 @@ function InboxItemBadge(props: {
   }
 }
 
-/** The ticket an item is about, how long ago it last moved, and how its last
- * run ended where one ran. */
 function InboxItemMeta(props: {
   readonly item: InboxItem;
   readonly asker: string;
@@ -644,7 +583,6 @@ function InboxItemMeta(props: {
   );
 }
 
-/** What this tab's answer came to, said in the item it was given in. */
 function InboxAnswerSaid(props: {
   readonly answer: InboxAnswer | undefined;
 }): ReactNode {
@@ -662,9 +600,6 @@ function InboxAnswerSaid(props: {
   );
 }
 
-/** One item: what it asks as its title, linking to its ticket; who asks, the
- * ticket and when in its meta line; its mark; and in its foot why it is here
- * beside the answers to it. */
 function InboxItemRow(props: {
   readonly kind: InboxGroupKind;
   readonly entry: InboxEntryResponse;
@@ -719,12 +654,10 @@ const inboxGroupTitles = {
   Questions: { id: "inbox-group-questions" },
 } as const satisfies Record<InboxGroupKind, Copy>;
 
-/** What names an item in the document, which is where focus is found again. */
 function inboxItemName(item: InboxItem): string {
   return `${item.kind}-${String(item.ticket)}`;
 }
 
-/** One group under its heading and its count, its items one list. */
 function InboxGroupDrawn(props: {
   readonly group: InboxGroup;
   readonly headingId: string;
@@ -762,8 +695,6 @@ function InboxGroupDrawn(props: {
   );
 }
 
-/** The element `target` names under `root`: an item's title link, a group's
- * heading, or the line saying the inbox is clear. */
 function inboxFocusElement(
   root: HTMLElement,
   target: InboxFocusTarget,
@@ -784,7 +715,6 @@ function inboxFocusElement(
   }
 }
 
-/** The item focus was last in, from a focus event anywhere under the groups. */
 function inboxItemFocused(
   target: EventTarget,
   groups: readonly InboxGroup[],
@@ -802,11 +732,6 @@ function inboxItemFocused(
   return undefined;
 }
 
-/**
- * Focus kept across an item leaving: where the item focus was last in is no
- * longer drawn and focus went with it, it moves to where `inboxFocusAfter`
- * says. Focus the reader took elsewhere is left where it is.
- */
 function useInboxFocusKept(
   groups: readonly InboxGroup[],
   headingIdOf: (kind: InboxGroupKind) => string,
@@ -845,7 +770,6 @@ function useInboxFocusKept(
   };
 }
 
-/** Every group the inbox's entries make, or the one line saying it is clear. */
 function InboxGroups(props: {
   readonly entries: readonly InboxEntryResponse[];
   readonly partition: PartitionIdentity;
@@ -880,7 +804,6 @@ function InboxGroups(props: {
   );
 }
 
-/** A further page the reader asked for that could not be read, beside the items that were. */
 function InboxPageFailure(props: {
   readonly rows: InboxRows | undefined;
 }): ReactNode {
@@ -891,8 +814,6 @@ function InboxPageFailure(props: {
   );
 }
 
-/** The screen itself, taking the partition rather than reading the route, so a
- * suite can mount it. */
 export function InboxScreen(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {

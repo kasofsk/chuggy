@@ -1,8 +1,3 @@
-/* Ledger: the journal in its own structure — groups, blocks and ruled rows.
-   Every level is one column no wider than the ledger, and a row lays itself
-   out by the ledger's own width rather than the page's, so a row with every
-   expander and a long report line stays inside the card it is drawn in. */
-
 @layer ui {
   .ledger {
     container-type: inline-size;
@@ -101,7 +96,6 @@
     text-overflow: ellipsis;
   }
 
-  /* A window wraps between its parts rather than losing the last of them. */
   .ledger-when {
     min-width: 0;
   }
@@ -156,10 +150,6 @@
     }
   }
 
-  /* The wide row's fixed columns, its gaps and three expanders. Under
-     that, the row is its label and verdict, then what ran and what it
-     spent, then when, its note and its expanders, each line as wide as
-     the row. */
   @container (max-width: 78em) {
     .ledger-row {
       grid-template-columns: minmax(0, 1fr) auto;

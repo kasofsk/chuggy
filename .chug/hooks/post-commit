@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C
+
+unset GIT_DIR GIT_WORK_TREE
+
+cd "$(git rev-parse --show-toplevel)"
+exec ./.chug/tasks/strip-comments.sh --committed

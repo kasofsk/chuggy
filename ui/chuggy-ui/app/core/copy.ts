@@ -1,14 +1,3 @@
-/**
- * What a reader is told, as the decision layer says it: a catalog id and the
- * variables its message is formatted with, never the words. The words are the
- * catalog's, in `ui/chuggy-ui/app/copy/`, and what formats a descriptor is the
- * layer that draws it.
- *
- * Each section's ids are typed by the module generated from its catalog file,
- * so an id the catalog lacks, or a message handed other variables than its
- * own, does not compile.
- */
-
 import type { AgreementsCopy } from "./generated/agreementsCopy.ts";
 import type { ApiCopy } from "./generated/apiCopy.ts";
 import type { ChatCopy } from "./generated/chatCopy.ts";
@@ -45,7 +34,6 @@ import type { TonesCopy } from "./generated/tonesCopy.ts";
 import type { UiCopy } from "./generated/uiCopy.ts";
 import type { UsageCopy } from "./generated/usageCopy.ts";
 
-/** Each message's variables by name, as its section's module names them. */
 type CopyVariables = AgreementsCopy &
   ApiCopy &
   ChatCopy &
@@ -90,15 +78,10 @@ type CopyCatalog = {
 
 export type CopyId = keyof CopyCatalog;
 
-/** The ids of the messages with no variables. */
 type CopyIdBare = {
   readonly [Id in CopyId]: keyof CopyCatalog[Id] extends never ? Id : never;
 }[CopyId];
 
-/** A message with no variables is one shape whatever its id, so the union a
- * descriptor is checked against grows by a member only for a message that has
- * variables: TypeScript reduces a union of object types pairwise, and gives up
- * on one past a bound the whole catalog's ids would cross. */
 export type Copy =
   | { readonly id: CopyIdBare }
   | {
@@ -108,25 +91,15 @@ export type Copy =
       };
     }[Exclude<CopyId, CopyIdBare>];
 
-/** What a message is formatted with: a value, or another descriptor, whose
- * words stand in its place, so a line a decision joins from two is still
- * worded by the catalog alone. */
 export type CopyArgument = string | number | CopyHanded;
 
-/** A descriptor handed to another as a variable, held by its id: its own
- * variables were checked where it was made, as a `Copy`, and an interface is
- * what lets a descriptor be one of the variables that type it. */
 export interface CopyHanded {
   readonly id: CopyId;
   readonly args?: object;
 }
 
-/** The port a decision that needs the words themselves, to measure or to
- * print them, is handed. */
 export type CopyText = (copy: Copy) => string;
 
-/** A line that is the catalog's, or text that is data: what a browser's error
- * or another server said, drawn as it arrived. */
 export type CopyOrData = Copy | string;
 
 export function copyOrDataText(text: CopyText, line: CopyOrData): string {

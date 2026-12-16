@@ -1,18 +1,3 @@
-/**
- * The console's tokens held to the contract's contrast rule in both schemes:
- * the inks and tones as text on the surfaces, washes and fills
- * `tokenContrastPairs` names, a project's initial on its tints, the marks as
- * marks on the page and a panel, and the focus outline as a mark on every
- * ground it is drawn over,
- * each colour read out of `tokens.css` itself, `light-dark()` pairs and mixes
- * alike. Left out are the inverse ink on the context's slots, which the light
- * scheme draws below the text minimum, and the inks on a primary and a filled
- * danger button's hover, mixes `Button.css` makes rather than tokens. Then the
- * rest of what a theme leans on there: the root size a text-size step sets,
- * the lengths that stay in px, a control's height under a coarse pointer, and
- * a disabled control's text and edge as marks.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -72,9 +57,6 @@ function tokenContrastPairsOf(
   );
 }
 
-/** Each colour on the grounds the console draws it on. A tone is a state's
- * word, so it is text on every surface a row can be, a hovered row's among
- * them. */
 const tokenContrastPairs: readonly TokenContrastPair[] = [
   ...tokenContrastPairsOf(
     tokenContrastInks,
@@ -127,8 +109,6 @@ const tokenContrastPairs: readonly TokenContrastPair[] = [
   ),
 ];
 
-/** Every pair a sheet draws below the contrast it needs, named with its
- * scheme. */
 function tokenContrastFailures(text: string): readonly string[] {
   const declared = tokenContrastDeclarations(text);
   return (["Light", "Dark"] as const).flatMap((scheme) =>

@@ -1,5 +1,3 @@
-/** PostgreSQL reads over the bounded durable project notification log. */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 

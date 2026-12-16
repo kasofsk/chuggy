@@ -1,16 +1,3 @@
-/**
- * The build's last step: the setup program as it was just built, started once.
- *
- * Every step before this one reads the program's source, and a bundle can
- * differ from its source in ways only running it shows: a module of Node's
- * named so that the bundler puts a stand-in where it was parses, typechecks
- * and builds, and stops on its first call. So the file is run as a person's
- * agent first runs it, bare, under a home made for the purpose with nothing
- * remembered and for a bounded time, and it must print what that run prints,
- * exit as that run exits and leave that home as empty as it found it. Being last, this is also what notices a step
- * that left the output directory without the program in it.
- */
-
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,20 +9,16 @@ import { setupProgramPath } from "../app/core/setupProgram.ts";
 import { setupReportExit, setupReportLines } from "../app/core/setupReport.ts";
 import type { SetupReport } from "../app/core/setupReport.ts";
 
-/** Far past what a first run takes, so what it ends is a program that hung. */
 const startMsMax = 30_000;
 
-/** Past anything a first run prints, and enough of a trace to say what stopped it. */
 const outputBytesMax = 16_384;
 
-/** What a bare run reports on a machine that remembers nothing, in a folder that is no checkout. */
 const first: SetupReport = {
   report: "Opening",
   site: undefined,
   repository: undefined,
 };
 
-/** What starting the built program came to, in the catalog's words. */
 function said(built: string): Copy {
   const path = built;
   if (!existsSync(built)) return { id: "setup-built-absent", args: { path } };

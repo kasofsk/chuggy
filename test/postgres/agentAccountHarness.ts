@@ -1,16 +1,3 @@
-/**
- * An agent account's stored state planted as rows: its readings, its limit,
- * its owner's settings and their press, each instant written as seconds from
- * the planting transaction's own `now()`, so a case states an edge exactly.
- *
- * A READING AND A LIMIT ARE KEPT UNDER A CREDENTIAL, their agent's default
- * where a case names none, as a run naming none is.
- *
- * A READING AND A LIMIT POINT AT THE ATTEMPT THEY CAME FROM, and a runner at
- * its workspace, and a case here is about the account rather than either, so
- * the transaction that plants them stands the foreign keys down for itself
- * alone.
- */
 import { randomUUID } from "node:crypto";
 
 import { workerRunCredentialDefaults } from "../../src/contract/workerPlane.ts";
@@ -34,14 +21,12 @@ export interface AgentAccountHarnessReading {
   readonly credential?: string;
 }
 
-/** A limit whose reset is unknown where `resetsSecs` is absent. */
 export interface AgentAccountHarnessLimit {
   readonly observedSecs: number;
   readonly resetsSecs?: number;
   readonly credential?: string;
 }
 
-/** A runner of the account, last polling `polledSecs` from now and naming each agent's credentials as `named` does. */
 export interface AgentAccountHarnessRunner {
   readonly kind: "Personal" | "ChatHost";
   readonly polledSecs: number;
@@ -53,7 +38,6 @@ export interface AgentAccountHarnessRunner {
 export interface AgentAccountHarnessState {
   readonly readings?: readonly AgentAccountHarnessReading[];
   readonly limit?: AgentAccountHarnessLimit;
-  /** Limits beside `limit`, each of a credential of its own. */
   readonly limits?: readonly AgentAccountHarnessLimit[];
   readonly setting?: {
     readonly fiveHourPercent: number;
@@ -64,13 +48,10 @@ export interface AgentAccountHarnessState {
     readonly pressedSecs: number;
     readonly spentSecs?: number;
   };
-  /** The account's runners, replacing every one it held, and left as they are where absent. */
   readonly runners?: readonly AgentAccountHarnessRunner[];
-  /** The agent's credentials turned off, replacing every one it held off, and left as they are where absent. */
   readonly off?: readonly string[];
 }
 
-/** A weekly reading over the default threshold of each credential `ends` names, each resetting that many seconds from now. */
 export function agentAccountHarnessCredentialsOver(
   ends: Readonly<Record<string, number>>,
 ): AgentAccountHarnessState {
@@ -85,7 +66,6 @@ export function agentAccountHarnessCredentialsOver(
   };
 }
 
-/** What the person chose of the account: their settings and their press. */
 async function agentAccountHarnessChosen(
   transaction: PostgresTransaction,
   principal: string,
@@ -118,7 +98,6 @@ async function agentAccountHarnessChosen(
     );
 }
 
-/** The account's runners, each its own personal runner or chat host, replacing every one it held. */
 async function agentAccountHarnessRunners(
   transaction: PostgresTransaction,
   principal: string,
@@ -153,7 +132,6 @@ async function agentAccountHarnessRunners(
   }
 }
 
-/** Writes `state` for one account's agent through `transaction`, replacing whatever it held. */
 export async function agentAccountHarnessPlanted(
   transaction: PostgresTransaction,
   principal: string,
@@ -221,7 +199,6 @@ export async function agentAccountHarnessPlanted(
     await agentAccountHarnessRunners(transaction, principal, state.runners);
 }
 
-/** Plants `state` and commits it, for a case whose claims run on connections of their own. */
 export async function agentAccountHarnessCommitted(
   harness: PostgresHarness,
   principal: string,
@@ -238,7 +215,6 @@ export async function agentAccountHarnessCommitted(
   await planting.commit();
 }
 
-/** A press made now and not yet spent, beside what the account already holds. */
 export async function agentAccountHarnessPressed(
   harness: PostgresHarness,
   principal: string,
@@ -251,12 +227,10 @@ export async function agentAccountHarnessPressed(
   );
 }
 
-/** A person no case has planted anything for. */
 export function agentAccountHarnessMember(): Principal {
   return asPrincipal(`https://issuer.invalid#member-${randomUUID()}`);
 }
 
-/** `principal`'s Claude as `accounts` reads it. */
 export async function agentAccountHarnessClaude(
   accounts: AgentAccountService,
   principal: Principal,

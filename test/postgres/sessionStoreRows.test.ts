@@ -1,14 +1,3 @@
-/**
- * The rows that point at a session's transcript: what recording one batch
- * answers, the two quotas that refuse one, and the trigger that makes a
- * recorded batch permanent.
- *
- * THE ROW IS RECORDED WITHOUT THE PLANE READING A BYTE. Everything asserted
- * here is decided from the batch number, the digest and the sizes offered, so a
- * retry of one batch is safe and a batch merged into another is a conflict —
- * which is what lets the pod retry without the plane parsing a payload.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -37,16 +26,10 @@ after(async () => {
   await rig.close();
 });
 
-/**
- * A stream as the wire hands one over, before anything has agreed it is one.
- * The cases below are about what the server refuses, so they must be able to
- * offer a value no brander would mint.
- */
 function unbranded(stream: string): SessionStoreStream {
   return stream as SessionStoreStream;
 }
 
-/** A digest of the right shape, distinct for each thing a case names. */
 function digestOf(label: string): string {
   return label
     .padEnd(8, "0")
@@ -55,7 +38,6 @@ function digestOf(label: string): string {
     .repeat(8);
 }
 
-/** A session with a live attempt, which is the only thing that may write a batch. */
 async function storing(label: string) {
   const partition = await sessionRigProject(rig, label);
   const session = await sessionRigSession(rig, partition, label);

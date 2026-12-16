@@ -1,9 +1,3 @@
-/**
- * A duplicate whose original's configuration is no longer offered, as the
- * creation form takes it on: started where a new ticket starts, and holding
- * what it carried until a configuration is chosen.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -37,7 +31,6 @@ const offers = [
   ),
 ];
 
-/** Authored under a name the project no longer declares. */
 const original: DraftResponse = {
   ...creationDraft,
   configurationRevision: "o-opus",
@@ -93,7 +86,6 @@ test("choosing one leaves the carried checks, dependencies and program, and send
   });
 });
 
-/** The original once its escalation took overrides its draft never held. */
 function released(phase: TicketResponse["phase"]): TicketResponse {
   return {
     ticket: original.ticket,

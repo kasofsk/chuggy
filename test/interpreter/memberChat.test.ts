@@ -1,9 +1,3 @@
-/**
- * A member's own chat against doubles: which question each door asks of the
- * tenant and of a project, what it answers when one is refused, and that no
- * door reaches another member's thread or a project the chat may not see.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -75,15 +69,11 @@ function held(
   };
 }
 
-/** What a case decides the tenant and its projects answer. */
 interface Answers {
-  /** The principals the tenant lets open unscoped chat. */
   readonly granted: readonly Principal[];
-  /** Each project's kinds the caller holds, `ChatMetadata` among them where the chat may see it. */
   readonly projects?: Readonly<Record<string, readonly ProjectAccessKind[]>>;
 }
 
-/** An access that answers as `answers` says and records every question. */
 function accessOf(answers: Answers, asked: string[]): ProjectAccess {
   return {
     authorize: (principal, partition, kind) => {
@@ -106,13 +96,11 @@ function accessOf(answers: Answers, asked: string[]): ProjectAccess {
   };
 }
 
-/** The threads a case's store holds, each where it is kept. */
 interface Kept {
   readonly partition: Partition;
   readonly record: ThreadRecord;
 }
 
-/** The door a member's own thread is opened through, recording what it was opened with. */
 function portsOfOpenUnscoped(calls: string[]): ThreadStore["openUnscoped"] {
   return (input) => {
     calls.push(
@@ -126,7 +114,6 @@ function portsOfOpenUnscoped(calls: string[]): ThreadStore["openUnscoped"] {
   };
 }
 
-/** A member's threads across the tenant, each `kept` one theirs, scoped by where it is kept. */
 function portsOfMemberThreads(
   kept: readonly Kept[],
   calls: string[],
@@ -145,7 +132,6 @@ function portsOfMemberThreads(
   };
 }
 
-/** A store over `kept`, recording every call that reaches it. */
 function portsOf(kept: readonly Kept[], calls: string[]): NativeThreadPorts {
   const found = (partition: Partition, session: SessionId) =>
     kept.find(
@@ -209,14 +195,12 @@ function portsOf(kept: readonly Kept[], calls: string[]): NativeThreadPorts {
   };
 }
 
-/** The tenant's projects, in identity order. */
 const tenantProjects: readonly MemberChatProjectRow[] = [
   { project: atlas, lifecycle: "Active" },
   { project: borealis, lifecycle: "Suspended" },
   { project: asProjectId("cygnus"), lifecycle: "Active" },
 ];
 
-/** A chat over the doubles, its host standing as `host` says. */
 function chatOf(
   answers: Answers,
   kept: readonly Kept[],

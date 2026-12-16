@@ -1,12 +1,3 @@
-/**
- * The session adapter of the Context view: the panel a thread's page opens
- * beside its conversation.
- *
- * Each is drawn from the session's readings and the transcript its page is
- * already walking, and its readings are read again only when the session's own
- * read names a newer turn or a turn that moved, so nothing here is polled.
- */
-
 import { keepPreviousData } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -31,8 +22,6 @@ import { ChatPaneIconButton } from "../shell/chatPaneIcons.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ContextSessionView } from "./ContextView.tsx";
 
-/** A session's panel from its readings, where it has any, and what its
- * transcript holds. */
 function SessionContextDrawn(props: {
   readonly context: SessionContextResponse | undefined;
   readonly held: SessionTranscriptHeld;
@@ -53,8 +42,6 @@ function SessionContextDrawn(props: {
   );
 }
 
-/** A thread's panel once its readings have answered, or failed to: a failed
- * read still draws what the transcript says. */
 function ThreadContextBody(props: {
   readonly state: PanelState<SessionContextResponse>;
   readonly held: SessionTranscriptHeld;
@@ -71,7 +58,6 @@ function ThreadContextBody(props: {
   );
 }
 
-/** A thread bar's Context, pressed while its panel is open. */
 export function ContextToggle(props: {
   readonly open: boolean;
   readonly onToggle: (open: boolean) => void;
@@ -91,7 +77,6 @@ export function ContextToggle(props: {
   );
 }
 
-/** A thread's Context panel, beside its conversation until it is closed. */
 export function ThreadContextPanel(props: {
   readonly home: ThreadHome;
   readonly thread: ThreadResponse;

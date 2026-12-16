@@ -1,13 +1,3 @@
-/**
- * The one rule both writers of a ticket's key go through, over each pair of
- * what is held and what arrives.
- *
- * The case that went wrong quietly is the row written whole: the ledger lost
- * the program it groups by, and the page drew the ticket as though it had
- * never been released with one. Every body is parsed by the contract's own
- * schema, so no case asserts over a ticket the wire could not carry.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -31,7 +21,6 @@ const runTotals = {
   permissionDenials: 0,
 };
 
-/** Everything only the ticket's own read carries. */
 const ownRead = {
   brief: { intent: "ship it", links: [] },
   configurationRevision: "r1",

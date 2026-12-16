@@ -1,11 +1,3 @@
-/**
- * A draft never released at its ticket's address: the ticket page in Draft
- * state, read from the draft. Release sends the form's own release and the
- * page then draws the ticket it made; Delete asks before it deletes and then
- * goes to the ticket list; a ticket that was released draws its own page; and
- * the page at another ticket's address never draws the draft it drew here.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -37,7 +29,6 @@ import {
 const atlas: PartitionIdentity = { tenant: "vteng", project: "chuggy" };
 
 const navigated = vi.hoisted(() => ({ to: [] as unknown[] }));
-/** The ticket the page's address names. */
 const addressed = vi.hoisted(() => ({ ticket: "335" }));
 
 vi.mock("../app/browser/ports.ts", async (importOriginal) =>
@@ -65,7 +56,6 @@ screenCleanedEach();
 
 const intent = "Lock the worker contract";
 
-/** Ticket 335's draft, never released. */
 const drafted: DraftResponse = {
   partition: atlas,
   ticket: 335,
@@ -82,14 +72,12 @@ const drafted: DraftResponse = {
   },
 };
 
-/** The draft once released. */
 const releasedDraft: DraftResponse = {
   ...drafted,
   state: "Released",
   releasedAuthoringVersion: drafted.authoringVersion,
 };
 
-/** The ticket its release makes, as its own read and the project's row say. */
 const releasedTicket = {
   ticket: 335,
   title: "worker: lock contract 1.36.0",
@@ -104,22 +92,16 @@ const releasedTicket = {
 interface Served {
   readonly deletes: string[];
   readonly submitted: () => unknown;
-  /** A frame of the project's stream, writing the draft read as it says. */
   readonly drafted: (draft: DraftResponse) => void;
-  /** The page drawn again, at whatever address the case now names. */
   readonly redrawn: () => void;
 }
 
-/** What a case holds back: the ticket read once the draft is released, or the
- * deletion's answer. */
 interface Holding {
   readonly ticket?: Promise<Response>;
   readonly deletion?: Promise<Response>;
-  /** Ticket 336's own read: its draft is read released. */
   readonly other?: Promise<Response>;
 }
 
-/** The page over a case's client, and one stream for every time it is drawn. */
 function pageOver(client: QueryClient): () => ReactNode {
   const transport = openedStream().ports.fetch;
   return () => (
@@ -129,8 +111,6 @@ function pageOver(client: QueryClient): () => ReactNode {
   );
 }
 
-/** The page over ticket 335: a draft until something is submitted, the
- * ticket it released after, unless a case starts it released. */
 function drawn(
   start: "Draft" | "Released" | "Refused" = "Draft",
   holding: Holding = {},
@@ -195,7 +175,6 @@ function drawn(
   };
 }
 
-/** The word the header's state badge says. */
 function standing(): string | null | undefined {
   return ticketHeader().querySelector(
     ".page-header-status .status-badge .status-badge-word",

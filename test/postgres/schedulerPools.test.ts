@@ -1,21 +1,3 @@
-/**
- * The scheduler's half of work routed to pools, against a real PostgreSQL and
- * under the scheduler's own role: what a pass asks the registry before an
- * attempt waits for a runner, what the reaper does with one whose lease ran
- * out, what a pass does with one a runner refused, and that every other end of
- * one a runner claimed concludes its execution with no attempt opened again.
- * The runner is a personal runner of the execution's owner.
- *
- * Everything but the authority is the role a deployment runs: the store and
- * the registry read are the scheduler's, a registration is the API's and a
- * claim is the pool plane's. The authority holds its grants in memory: every
- * runner's owner holds what admits it and `Read` of its project; `test/keto/`
- * asks a real one.
- *
- * A PASS IS INSTALLATION-WIDE and the cases share one database, so each reads
- * back only its own project's rows.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -74,7 +56,6 @@ import {
   type PoolRouted,
 } from "./schedulerPoolsHarness.ts";
 
-/** Who reads the executions; no ticket here is theirs. */
 const reader = asPrincipal("operational-reader");
 const rig = await schedulerRigOpen();
 const apiPool = postgresHarnessRolePool(apiRole);
@@ -91,7 +72,6 @@ const assignments = postgresWorkerPoolAssignments(planePool);
 const access = memoryProjectAccess();
 const service = poolRoutedService(rig, access);
 
-/** The attempt the scheduler opens for a routed execution, with the lease and budget a pass opens it under. */
 async function routedAttempt(routed: PoolRouted) {
   const opened = await rig.store.openAttempt({
     partition: routed.project.partition,
@@ -109,7 +89,6 @@ async function routedAttempt(routed: PoolRouted) {
   return opened.attempt;
 }
 
-/** Runs out the lease of every live attempt of this execution, as the owner. */
 async function leaseLapsed(routed: PoolRouted): Promise<void> {
   await rig.harness.query(
     `UPDATE execution_attempt SET lease_expires_at=now()-interval '1 second'
@@ -119,10 +98,8 @@ async function leaseLapsed(routed: PoolRouted): Promise<void> {
   );
 }
 
-/** A member's personal runner as the pool plane admits it. */
 type Runner = PersonalRunnerIdentity & { readonly kind: "Personal" };
 
-/** Makes a fresh member the routed execution's owner, as taking its ticket would have, and answers them. */
 async function executionOwned(routed: PoolRouted): Promise<Principal> {
   const owner = asPrincipal(`https://issuer.invalid#owner-${randomUUID()}`);
   await rig.harness.query(
@@ -133,19 +110,11 @@ async function executionOwned(routed: PoolRouted): Promise<Principal> {
   return owner;
 }
 
-/** What a runner `runnerOwning` registers declares. */
 interface RunnerDeclared {
   readonly capabilities?: readonly string[];
   readonly memoryCeilingMib?: number;
 }
 
-/**
- * Makes a fresh member the routed execution's owner, registers a personal
- * runner of theirs listing its project and declaring `declared`, able to run
- * the harness requirement where it declares nothing, and grants the owner what
- * admits the runner and `Read` of the project. An attempt the runner claims
- * records its owner as its `pool`.
- */
 async function runnerOwning(
   routed: PoolRouted,
   declared: RunnerDeclared = {},
@@ -192,7 +161,6 @@ async function runnerOwning(
   return { ...runner, clientId };
 }
 
-/** One claim by the runner in the routed execution's project, on the terms a runner asks under. */
 function runnerClaim(
   routed: PoolRouted,
   runner: Runner,
@@ -264,7 +232,6 @@ test("an attempt a runner held is lost when its lease runs out, and spends the b
   });
 });
 
-/** Where an execution stands that a pass blocked for `reason` before any runner was offered it. */
 function incompatibleStanding(reason: string) {
   return {
     execution: {
@@ -358,7 +325,6 @@ test("an execution routed to pools whose owner's runner is configured to run it 
   });
 });
 
-/** What an execution's one live attempt says of its wait, read as the owner. */
 async function waitingRow(routed: PoolRouted) {
   const [row] = (await rig.harness.query(
     `SELECT attempt, attempt_number::int AS attempt_number, opened_at, runtime,
@@ -380,7 +346,6 @@ async function waitingRow(routed: PoolRouted) {
   return row;
 }
 
-/** Moves an execution's attempts' opening and backoff back by more than an attempt lease, as the owner, which is the wait a case cannot sleep through. */
 async function leaseOutwaited(routed: PoolRouted): Promise<void> {
   const secs = service.config.attemptLeaseSecs + 1;
   await rig.harness.query(
@@ -395,7 +360,6 @@ async function leaseOutwaited(routed: PoolRouted): Promise<void> {
   );
 }
 
-/** The one waiting attempt of this execution a pass would check. */
 async function waitingRead(routed: PoolRouted) {
   const found = (
     await rig.store.waitingAttempts(
@@ -409,7 +373,6 @@ async function waitingRead(routed: PoolRouted) {
   return attempt;
 }
 
-/** Where an execution stands whose one attempt waits for a runner. */
 const waitingStanding = {
   execution: { status: "Launching", ...poolRoutedUnsettled, backed_off: false },
   attempts: [{ state: "Placing", evidence: null, pool: null }],
@@ -498,7 +461,6 @@ test("a waiting attempt is withdrawn and opened again once the backoff has passe
   );
 });
 
-/** What the summary read answers of an execution: when it was taken, read as the API reads it. */
 async function summaryTakenAt(routed: PoolRouted): Promise<string | undefined> {
   const page = await postgresOperationalReads(apiPool).executions(
     routed.project.partition,
@@ -512,7 +474,6 @@ async function summaryTakenAt(routed: PoolRouted): Promise<string | undefined> {
   return summary.takenAt;
 }
 
-/** Withdraws a routed execution's first attempt unclaimed, as a repinned runtime does, and opens its second once the backoff has run out. */
 async function poolReopened(routed: PoolRouted): Promise<void> {
   const repinned = {
     ...service,
@@ -529,7 +490,6 @@ async function poolReopened(routed: PoolRouted): Promise<void> {
   assert.equal((await poolRoutedStanding(rig, routed)).attempts.length, 2);
 }
 
-/** A routed execution whose first attempt was withdrawn unclaimed and whose second a runner claimed, with that claim. */
 async function poolClaimedSecond(name: string) {
   const routed = await poolRoutedExecution(rig, name);
   const runner = await runnerOwning(routed);
@@ -552,7 +512,6 @@ test("a pool execution's summary is taken at its claim, and not by an attempt wi
   );
 });
 
-/** Rewrites a finished attempt's claim, as history from before claims were recorded or from another claim would have it; a finished attempt is otherwise written once. */
 async function finishedClaimed(
   attempt: readonly unknown[],
   claimedAt: Date | null,
@@ -791,7 +750,6 @@ test("an attempt routed in the cluster keeps its lease once invoked, and is lost
   });
 });
 
-/** Registers a runner of a routed execution's owner, opens and invokes its attempt, and has the runner claim it, answering the runner and the assignment it claimed under. */
 async function runnerClaimed(routed: PoolRouted) {
   const runner = await runnerOwning(routed);
   const attempt = await routedAttempt(routed);
@@ -808,7 +766,6 @@ async function runnerClaimed(routed: PoolRouted) {
   return { runner, assignment, bearer };
 }
 
-/** Has a runner claim a routed execution's attempt, as `runnerClaimed` does, and refuse it, naming `fault` where one is given, answering the runner. */
 async function runnerRefused(
   routed: PoolRouted,
   refusal: string,
@@ -822,7 +779,6 @@ async function runnerRefused(
   return runner;
 }
 
-/** The refusal each of an execution's attempts carries, read as the owner. */
 async function poolRefusals(
   routed: PoolRouted,
 ): Promise<readonly (string | null)[]> {
@@ -835,7 +791,6 @@ async function poolRefusals(
   return rows.map((row) => row.pool_refusal);
 }
 
-/** Where an execution `runner` refused stands once a pass has read the refusal. */
 function refusedStanding(runner: Runner) {
   return {
     execution: {
@@ -851,7 +806,6 @@ function refusedStanding(runner: Runner) {
   };
 }
 
-/** Where an execution stands once a pass has read a refusal by `runner` naming `fault`: blocked as incompatible, its attempt withdrawn under the fault. */
 function faultedStanding(fault: WorkerImageFault, runner: Runner) {
   return {
     execution: {
@@ -862,7 +816,6 @@ function faultedStanding(fault: WorkerImageFault, runner: Runner) {
   };
 }
 
-/** Where an execution stands once a pass has concluded it on the one attempt `runner` claimed: settled as the process that died. */
 function concludedStanding(
   attempt: Record<string, unknown>,
   execution: { readonly retries_spent: number; readonly backed_off: boolean },
@@ -879,7 +832,6 @@ function concludedStanding(
   };
 }
 
-/** Where an execution stands once a pass has found the attempt `runner` claimed lost. */
 function lostStanding(runner: Runner) {
   return concludedStanding(
     { state: "Lost", evidence: "LeaseExpired" },
@@ -888,7 +840,6 @@ function lostStanding(runner: Runner) {
   );
 }
 
-/** Records the invocation on every live, uninvoked attempt of the execution, as the scheduler will once it invokes a runner's, and answers how many there were. */
 async function poolInvokedLive(routed: PoolRouted): Promise<number> {
   const live = (await rig.harness.query(
     `SELECT attempt, generation::int AS generation FROM execution_attempt
@@ -913,11 +864,6 @@ async function poolInvokedLive(routed: PoolRouted): Promise<number> {
   return live.length;
 }
 
-/**
- * That a concluded execution stays concluded: a later pass, past any backoff an
- * unconcluded one would still be holding, opens no attempt, so none is left to
- * invoke and the runner that claimed the first can claim nothing.
- */
 async function runnerConcludedStays(
   routed: PoolRouted,
   epoch: RecoveryEpoch,
@@ -949,12 +895,6 @@ test("an attempt a runner refused is withdrawn without spending, its execution b
   assert.deepEqual(await poolRefusals(routed), [refusal]);
 });
 
-/**
- * A refusal is ended and blocked in two transactions. Another pass can run
- * between them, a second scheduler's or this one's after a crash, and finds
- * the claimed attempt ended with no report; it blocks rather than settling the
- * process as dead, and the block committed after it is the one already there.
- */
 test("a pass between a refusal's end and its block blocks the execution as refused", async () => {
   const routed = await poolRoutedExecution(rig, "pools-refused-window");
   const runner = await runnerRefused(routed, "no node takes this image");
@@ -1156,10 +1096,6 @@ test("an execution whose claimed attempt its run ends rate limited concludes on 
   );
 });
 
-/**
- * What a member reads of the run a killed runner ended: the retry its loss
- * spent was never a relaunch, and the attempt carries the text its worker left.
- */
 test("an execution a runner lost its one attempt of reads as relaunched never, carrying the worker's error", async () => {
   const routed = await poolRoutedExecution(rig, "pools-run-failed");
   const { bearer } = await runnerClaimed(routed);
@@ -1239,12 +1175,6 @@ test("an execution no pool claimed an attempt of is not concluded as one whose a
   );
 });
 
-/**
- * A restore moves the recovery epoch for the whole installation, so this case
- * runs last: every later pass here would be under the epoch it establishes.
- * The fence is bounded per pass and takes attempts in key order, so it is
- * asked until it fences nothing.
- */
 test("an execution whose claimed attempt a restore fences loses it, concludes on the pass that follows, and opens no attempt again", async () => {
   const routed = await poolRoutedExecution(rig, "pools-restored");
   const { runner } = await runnerClaimed(routed);

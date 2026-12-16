@@ -1,18 +1,3 @@
-/**
- * Unbinding one repository: the press on its row, the question asked under the
- * listing before anything is sent, and the listing read again once the route
- * has retired the binding, the question standing busy until it is.
- *
- * THE QUESTION IS DRAWN UNDER THE LIST AND NOT IN A ROW, so a row keeps the
- * height every row has and the question the width a row would cut. It names
- * the repository, so it needs no row beside it to say which.
- *
- * A REFUSAL IS SAID UNDER THE QUESTION IT ANSWERED, which stays drawn until
- * the reader cancels it or presses again, and the binding's row is left as it
- * was. A listing drawn again while an unbind is out asks its question again,
- * busy, so the answer it takes up has somewhere to be said.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -32,21 +17,15 @@ import { Button } from "../ui/Button.tsx";
 import { Confirm } from "../ui/Confirm.tsx";
 import { Notice } from "../ui/Notice.tsx";
 
-/** One unbind at a time across the listing, from its press to its answer. */
 export interface RepositoryUnbinding {
-  /** The repository whose question is drawn: the one asked, or the one whose
-   * unbind is out or was refused. */
   readonly asking: string | undefined;
   readonly busy: boolean;
-  /** The word the last refusal of the asked unbind is drawn as. */
   readonly note: string | undefined;
   readonly press: (repository: string) => void;
   readonly cancel: () => void;
   readonly send: (repository: string) => void;
 }
 
-/** One unbind, over only once the listing it retired a row of has been read
- * again. */
 function repositoryUnbindWrite(
   partition: PartitionIdentity,
 ): ConsoleWrite<string, ProjectRepositoryResponse> {
@@ -63,8 +42,6 @@ function repositoryUnbindWrite(
   };
 }
 
-/** `drawn` says whether the caller draws `UnbindAsked`, which is where a
- * refusal is said. */
 export function useRepositoryUnbinding(
   partition: PartitionIdentity,
   drawn: boolean,
@@ -99,7 +76,6 @@ export function useRepositoryUnbinding(
   };
 }
 
-/** Disconnect on a live binding's row, held while any question is drawn. */
 export function UnbindPress(props: {
   readonly repository: string;
   readonly unbinding: RepositoryUnbinding;
@@ -120,8 +96,6 @@ export function UnbindPress(props: {
   );
 }
 
-/** The unbind asked, if one is: the question, and under it the word a
- * refusal of it was drawn as. */
 export function UnbindAsked(props: {
   readonly unbinding: RepositoryUnbinding;
 }): ReactNode {

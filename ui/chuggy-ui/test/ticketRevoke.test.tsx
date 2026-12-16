@@ -1,9 +1,3 @@
-/**
- * Revoke on the ticket page, which ends the ticket for good: it is in the
- * header's menu, choosing it asks, and only the ask's own button submits. Every other action is still one
- * press, and a revoke the actor refuses reads as any refusal does.
- */
-
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -35,7 +29,6 @@ import {
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-/** Whether the wait between polls ever ends: held, a follow stays in flight. */
 const waiting = vi.hoisted(() => ({ held: true }));
 
 vi.mock("../app/browser/ports.ts", async (importOriginal) =>
@@ -62,8 +55,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Parked with a resume the machine stamped, so the header leads with Resume
- * and holds Revoke in its menu. */
 const escalated = {
   ticket: 11,
   phase: "Escalated",
@@ -91,8 +82,6 @@ function routed(url: string): Response {
   return answer({ partition: atlas, sequence: 7, tickets: [escalated] });
 }
 
-/** The parked ticket's page, the abilities read answering as its other reads
- * do unless the case hands a `fetch` of its own over them. */
 async function mounted(
   operation: unknown = operationAt("Pending"),
   over: (served: typeof fetch) => typeof fetch = (served) => served,
@@ -124,7 +113,6 @@ function asked(): HTMLElement | null {
   return screen.queryByRole("dialog", { name: "Revoke this ticket?" });
 }
 
-/** The menu's Revoke, opened onto. */
 async function revokeItem(): Promise<HTMLElement> {
   return within(await ticketHeaderMenuOpened()).getByRole("menuitem", {
     name: "Revoke…",

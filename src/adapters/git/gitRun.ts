@@ -1,39 +1,3 @@
-/**
- * The process boundary this adapter reaches git through. Every call is an argv
- * array handed to `execFile`, so no shell ever parses one and nothing here is
- * quotable.
- *
- * A NON-ZERO EXIT IS A VALUE. The exit code is carried back for a caller to
- * read, and the one thing that raises is git failing to start at all — the
- * answer no caller can decide its way around. A call stopped by its own timeout
- * or output ceiling is a third arm rather than an exit, because neither says
- * anything about what the command did.
- *
- * EVERY CALL IS BOUNDED IN BOTH DIRECTIONS: a timeout the caller names, and an
- * output ceiling past which the child is stopped unread. Standard input is
- * closed on every call, because a plumbing command that reads it would
- * otherwise wait for a writer that never comes and turn a bound into a wedge.
- *
- * THE BOUND IS THIS ADAPTER'S OWN AND NOT THE RUNTIME'S. A call is answered on
- * its deadline whatever the child is doing, because a grandchild that inherited
- * the output pipes — an askpass helper, an `ssh` — holds them open after git is
- * gone and would otherwise hold the answer with them. The child leads its own
- * process group so that stopping it stops what it started, and it is asked to
- * stop before it is killed outright.
- *
- * A CREDENTIAL TRAVELS IN THE CHILD'S ENVIRONMENT AND NOWHERE ELSE. An argument
- * is in the process list of every user on the host, so the credential is never
- * one; git asks the helper below for it, and the helper reads it from the
- * environment it was started with. The floor is the oldest git whose
- * `merge-tree` writes trees and whose `patch-id` reads a diff verbatim, refused
- * at construction rather than mid-promotion.
- *
- * WHAT GIT WROTE IS PRINTED ONLY AS AN EXCERPT, made by `src/contract/excerpt.ts`
- * as the setup program makes one of another program's words: every secret the
- * caller knows and everything shaped like one redacted, flattened onto one line
- * and bounded.
- */
-
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import type { Readable } from "node:stream";
 
@@ -46,28 +10,21 @@ import {
 } from "../../contract/excerpt.ts";
 import type { RepositoryCredential } from "../../interpreter/finalizer.ts";
 
-/** The environment a git child is given, which the composition root supplies because `src/` reads none. */
 export type GitEnvironment = Readonly<Record<string, string | undefined>>;
 
-/** The oldest git whose `merge-tree` writes trees and whose `patch-id` takes `--verbatim`, below which this adapter refuses to run. */
 const gitVersionMin: { readonly major: number; readonly minor: number } = {
   major: 2,
   minor: 39,
 };
 
-/** The most output one git call may produce before it is stopped unread. */
 const gitOutputBytesMax = 4 * 1024 * 1024;
 
-/** The bound on the two synchronous calls this adapter makes, neither of which reaches a remote. */
 const gitRunSetupTimeoutMsMax = 30_000;
 
-/** How long the output of a call is waited for once the process that produced it is gone. */
 const gitRunDrainSecs = 1;
 
-/** How long a stopped call's process group is given to end on its own before it is killed outright. */
 const gitRunKillGraceSecs = 5;
 
-/** The variables an ambient environment would otherwise point a call at another repository, another index or another object store with, or have it read history through a commit-graph the call itself set aside. */
 const gitRunAmbientOverrides: readonly string[] = [
   "GIT_DIR",
   "GIT_WORK_TREE",
@@ -78,23 +35,14 @@ const gitRunAmbientOverrides: readonly string[] = [
   "GIT_TEST_COMMIT_GRAPH",
 ];
 
-/** The environment name the credential helper reads the user from. */
 const gitCredentialUserVariable = "CHUGGY_GIT_USERNAME";
 
-/** The environment name the credential helper reads the secret from. */
 export const gitCredentialSecretVariable = "CHUGGY_GIT_CREDENTIAL";
 
-/** What stands where a secret was in what git wrote. */
 export const gitRunRedacted = excerptRedacted;
 
-/** The most of what git wrote that one printed line carries. */
 export const gitRunSaidCharsMax = excerptCharsMax;
 
-/**
- * What git runs to be told a credential: a helper reading it from its own
- * environment and printing it to git alone. Nothing is interpolated into it, so
- * the text is fixed at build time and carries no value of any kind.
- */
 export const gitCredentialHelperText = [
   "#!/bin/sh",
   '[ "${1:-}" = get ] || exit 0',
@@ -102,7 +50,6 @@ export const gitCredentialHelperText = [
   "",
 ].join("\n");
 
-/** What one git call came to; only git failing to start at all raises instead. */
 export type GitRan =
   | {
       readonly ran: "Exited";
@@ -115,7 +62,6 @@ export type GitRan =
       readonly stopped: "Timeout" | "OutputCeiling" | "Killed";
     };
 
-/** One git invocation, bounded in time and in output before it is made. */
 export interface GitCall {
   readonly directory: string;
   readonly argv: readonly string[];
@@ -123,13 +69,11 @@ export interface GitCall {
   readonly environment: GitEnvironment;
   readonly outputBytesMax?: number;
   readonly input?: Uint8Array | string;
-  /** How stdout is decoded; `latin1` keeps every byte as one character, so output handed back to git is the bytes git wrote. */
   readonly stdoutEncoding?: "utf8" | "latin1";
 }
 
 const gitRunIgnored = (): void => undefined;
 
-/** Signals one call's whole process group, which is where a grandchild holding its output pipes lives. */
 function gitRunStop(child: ChildProcess, signal: NodeJS.Signals): void {
   if (child.pid === undefined || child.exitCode !== null) return;
   if (child.signalCode !== null) return;
@@ -140,7 +84,6 @@ function gitRunStop(child: ChildProcess, signal: NodeJS.Signals): void {
   }
 }
 
-/** Drops one call's own end of the pipes and stops whatever is still running under it. */
 function gitRunEnd(child: ChildProcess): void {
   child.stdin?.destroy();
   child.stdout?.destroy();
@@ -152,7 +95,6 @@ function gitRunEnd(child: ChildProcess): void {
   child.unref();
 }
 
-/** Collects one stream under its own ceiling, calling back once the call has produced more than it may. */
 function gitRunCollect(
   stream: Readable | null,
   chunks: Buffer[],
@@ -171,7 +113,6 @@ function gitRunCollect(
   stream?.on("error", gitRunIgnored);
 }
 
-/** What a call that ran to its own end came to, a death by signal kept apart from the deadline that would have stopped it. */
 function gitRunExited(
   code: number | null,
   stdout: readonly Buffer[],
@@ -187,12 +128,6 @@ function gitRunExited(
   };
 }
 
-/**
- * One timeout as the milliseconds a call is bounded by, from whichever unit a
- * composition named it in, whole seconds or milliseconds, and else from its
- * default's seconds. One named both ways, or as no positive count of its unit,
- * is refused.
- */
 export function gitTimeoutMs(
   secs: number | undefined,
   ms: number | undefined,
@@ -211,7 +146,6 @@ export function gitTimeoutMs(
   return count * unitMs;
 }
 
-/** Runs one bounded git call, resolving a non-zero exit and rejecting only a git that could not start. */
 export function gitRun(call: GitCall): Promise<GitRan> {
   const argv = ["-C", call.directory, ...call.argv];
   return new Promise((resolve, reject) => {
@@ -263,11 +197,6 @@ export function gitRun(call: GitCall): Promise<GitRan> {
   });
 }
 
-/**
- * The first line of what git wrote that says anything, made fit to print: each
- * secret named, whole and line by line, and everything shaped like one
- * redacted, and no more than a line's worth kept.
- */
 export function gitRunSaid(
   written: string,
   secrets: readonly string[],
@@ -280,7 +209,6 @@ export function gitRunSaid(
   );
 }
 
-/** Whether a `git --version` line names a git new enough to write merge trees and verbatim patch-ids. */
 export function gitVersionAdmits(version: string): boolean {
   const parsed = /(\d+)\.(\d+)/u.exec(version);
   if (parsed === null) return false;
@@ -292,11 +220,6 @@ export function gitVersionAdmits(version: string): boolean {
   );
 }
 
-/**
- * Runs one synchronous setup call, killed outright at its bound rather than
- * left to hang. Nothing here reaches a remote, and a synchronous call that
- * hangs wedges the whole process rather than one promotion.
- */
 export function gitRunSetup(
   argv: readonly string[],
   environment: GitEnvironment,
@@ -310,7 +233,6 @@ export function gitRunSetup(
   });
 }
 
-/** Refuses the one precondition for serving this kind of work at all, at construction rather than mid-promotion. */
 export function gitRunAssertVersion(environment: GitEnvironment): void {
   const version = gitRunSetup(["--version"], environment);
   if (!gitVersionAdmits(version)) {
@@ -320,12 +242,6 @@ export function gitRunAssertVersion(environment: GitEnvironment): void {
   }
 }
 
-/**
- * The environment one git child is given. The credential is written into it and
- * cleared from it when there is none, and so is every ambient variable that
- * would otherwise choose the repository, the index or the configuration a call
- * is answered against.
- */
 export function gitRunEnvironment(
   base: GitEnvironment,
   username: string,
@@ -344,7 +260,6 @@ export function gitRunEnvironment(
   };
 }
 
-/** The arguments making the helper the only credential source, every ambient one cleared first. */
 export function gitCredentialArguments(helperPath: string): readonly string[] {
   return ["-c", "credential.helper=", "-c", `credential.helper=${helperPath}`];
 }

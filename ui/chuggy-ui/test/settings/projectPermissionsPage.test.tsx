@@ -1,11 +1,3 @@
-/**
- * The project's permissions page, mounted in the project's frame: one section,
- * a row a permission naming its holders, every holder removable and every
- * permission given `Add` by the workspace page's own section and dialog, the
- * project's routes sent and its list and people read again, and the absent
- * list one line.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 

@@ -1,12 +1,3 @@
-/**
- * The invite page's two holders with no browser present: an address bar and a
- * cookie jar a case reads back, and a session at whatever phase the case
- * wants, which remembers where a sign-in was asked to return.
- *
- * The holder is made at the address a case names, which is where it takes the
- * token from, and hears the fragment change only through `anchored`.
- */
-
 import type { ConsoleConfiguration } from "../app/core/configuration.ts";
 import { createInviteHolder } from "../app/core/inviteHolder.ts";
 import type { InviteHolder } from "../app/core/inviteHolder.ts";
@@ -18,15 +9,10 @@ export interface InviteBrowser {
   search: string;
   anchor: string;
   cookies: string;
-  /** Every cookie line the page handed the browser, in order. */
   readonly written: string[];
-  /** Every address the bar was moved to with no navigation. */
   readonly replaced: string[];
-  /** Every address the document was left for. */
   readonly left: string[];
-  /** How often the document was loaded again. */
   reloads: number;
-  /** The fragment changed under the document, told to whoever listens for it. */
   readonly anchored: (anchor: string) => void;
 }
 
@@ -75,7 +61,6 @@ export function inviteBrowser(
   return { browser, holder };
 }
 
-/** The harness' configuration, naming the domain a case's cookie is written for where it names one. */
 export function inviteConfiguration(
   inviteCookieDomain?: string,
 ): ConsoleConfiguration {

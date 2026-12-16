@@ -1,11 +1,3 @@
-/**
- * A creation form left after a submit that kept its draft, and come back to:
- * the draft is still the one every later submit goes back to, and the form
- * says so before anything is pressed. The form is unmounted and mounted again
- * under the providers that hold it, as a reader leaving for another screen of
- * the project does.
- */
-
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -46,8 +38,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The form over a door deciding each release as `decide` says, under one
- * tab's providers, and the way out of it and back. */
 function drawnReturnable(decide: (nth: number) => string): {
   readonly sent: Sent[];
   readonly created: number[];

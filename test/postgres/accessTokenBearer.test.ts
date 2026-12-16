@@ -1,9 +1,3 @@
-/**
- * A presented access token against a real server: a live one answers its maker,
- * project and access, and a deleted one, an expired one and one of an older
- * recovery epoch answer nothing, each read afresh.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -41,7 +35,6 @@ after(async () => {
 
 const maker = asPrincipal("issuer-maker");
 
-/** A token minted in `partition` through the API's own store, and its secret. */
 async function minted(partition: Partition, name: string) {
   const drawn = accessTokenSecrets().mint();
   const written = await postgresAccessTokens(api).mint(partition, {

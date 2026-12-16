@@ -1,10 +1,3 @@
-/**
- * Add tickets: a dialog that finds tickets by number or title with the ticket
- * list's own search, and adds the chosen ones to the epic in one revision at
- * the revision the page read. A ticket the epic already holds is drawn held
- * and cannot be chosen again.
- */
-
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -28,7 +21,6 @@ import { EmptyState } from "../ui/EmptyState.tsx";
 import { Input } from "../ui/Input.tsx";
 import type { EpicTicketsWriting } from "./epicTicketsWriting.ts";
 
-/** What was typed, once it has stood long enough to be asked. */
 function useEpicTicketsAddSearch(typed: string): string | undefined {
   const [asked, setAsked] = useState<string | undefined>(undefined);
   useEffect(() => {
@@ -43,7 +35,6 @@ function useEpicTicketsAddSearch(typed: string): string | undefined {
   return asked;
 }
 
-/** The tickets a search found, each a box to choose it by. */
 function EpicTicketsAddFound(props: {
   readonly partition: PartitionIdentity;
   readonly search: string;
@@ -108,7 +99,6 @@ function epicTicketsAddChosen(
   return next;
 }
 
-/** Cancel, and Add naming how many were chosen. */
 function EpicTicketsAddFoot(props: {
   readonly chosen: number;
   readonly busy: boolean;

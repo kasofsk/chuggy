@@ -1,13 +1,3 @@
-/**
- * What the Now card says about a running run, over what its transcript pane
- * holds.
- *
- * The quiet failures are a card that leads with an old note, one that shows a
- * call as still out after its result came back or after the run ended, one
- * that counts what the member side said as the agent's notes, and one that
- * states a note count for a run it holds only the tail of.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -51,7 +41,6 @@ function recordedAt(batch: number): string {
   return `2026-08-27T00:00:${String(batch).padStart(2, "0")}Z`;
 }
 
-/** What a pane reads over batches numbered from `first`, one line list each. */
 function reading(
   batches: readonly (readonly string[])[],
   first = 1,
@@ -84,8 +73,6 @@ test("a note is one line, whatever whitespace the agent wrote it with", () => {
   expect(now.note?.text).toBe("first second");
 });
 
-/** A subagent's prompt is written as user text, and it is not the agent's
- * own account of what it is doing. */
 test("what the member side said is not a note", () => {
   const now = runNowOf(
     reading([
@@ -114,7 +101,6 @@ test("the call in flight is the newest no result has answered", () => {
   expect(all.call).toBeUndefined();
 });
 
-/** A run that ended mid-call is not waiting on anything. */
 test("a run no longer live has no call in flight", () => {
   expect(runNowOf(reading([[called("t1", "Read")]]), false).call).toBe(
     undefined,

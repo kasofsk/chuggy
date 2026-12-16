@@ -1,11 +1,3 @@
-/**
- * The site's permissions page, mounted: the site's section alone, a row a
- * permission naming its holders, its absent list as one line, a holder
- * removed and `Add` on each permission, the workspace the page was reached
- * through the one whose admins it offers, and every list a change may have
- * moved read again.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -52,7 +44,6 @@ vi.mock("@tanstack/react-router", async () =>
 
 screenCleanedEach(true);
 
-/** The reads a change reads again that the page itself holds. */
 const siteReads = [siteAuthoritiesPath, permissionsPeoplePath];
 
 test("a site manager sees the site's three permissions and no workspace section, the site's admins always managing its permissions", async () => {

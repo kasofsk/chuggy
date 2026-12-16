@@ -1,9 +1,3 @@
-/**
- * What of git's own words a line may print: its first line that says anything,
- * with every secret the caller names and everything shaped like one redacted,
- * flattened and bounded.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

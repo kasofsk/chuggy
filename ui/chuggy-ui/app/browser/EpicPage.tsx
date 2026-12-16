@@ -1,18 +1,3 @@
-/**
- * One epic, as a header over four tabs: its title, where its tickets stand
- * and what may be done to it, and under the tabs its overview, its tickets as
- * the ticket list draws them, its graph, and its revisions; or, under no tab,
- * its edit page.
- *
- * Every read is made here, once, and handed to whichever tab is drawn, so a
- * tab switch reads nothing again, and one clock ticks the whole page. The
- * members' rows are the ticket list's read under the epic's filter, one page
- * of the most a page holds, which is as many as an epic may hold. The graph
- * is read again whenever the epic's revision moves or those rows do, which is
- * how a card's state keeps up with the tickets. The figures are the API's and
- * nothing here derives them.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
@@ -39,8 +24,6 @@ import { ScreenTitle } from "./shell/slots.tsx";
 import { readValue } from "../core/freshness.ts";
 import { EmptyState } from "./ui/EmptyState.tsx";
 
-/** The graph read again once the epic's revision or the ticket list's rows
- * move past what this page last drew, and never for the first of either. */
 function useEpicGraphLive(
   partition: PartitionIdentity,
   epic: number,
@@ -63,9 +46,6 @@ function useEpicGraphLive(
   }, [client, partition, epic, revision, rows]);
 }
 
-/** The header once the epic is read, and until then the line its read is
- * drawn as under a title for whoever reads the page by its headings, so the
- * page always holds one top heading. */
 function EpicPageHead(props: {
   readonly held: EpicPageHeld;
   readonly view: EpicViewResponse | undefined;
@@ -146,9 +126,6 @@ function EpicPageOf(props: {
   );
 }
 
-/** The layout every tab is drawn in, handed the tab its address names, and
- * drawn afresh for each epic it names, so that nothing it holds of one epic
- * is drawn at another's address. */
 export function EpicPage(props: { readonly children: ReactNode }): ReactNode {
   const params = useParams({ from: "/$tenant/$project/epics/$epic" });
   return (

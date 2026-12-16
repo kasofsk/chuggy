@@ -1,12 +1,3 @@
-/**
- * `accessCopied` over the Keto `check-spicedb` starts, its listings filtered
- * to each case's own objects, and the SpiceDB adapters under a token of each
- * case's own: a case's tuples are copied, a refusal is reported and never
- * written, an extra is removed, and a dry run writes nothing. A revoke made
- * through the shadow composition once the first pass's Keto listing ends
- * leaves the tuple in neither store.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -56,7 +47,6 @@ function copyPorts(
   };
 }
 
-/** Removes from the shared Keto what a case wrote on the shared site. */
 async function copySiteCleared(named: SpicedbHarnessCase): Promise<void> {
   const keto = ketoHarnessGrants();
   for (const grant of spicedbHarnessSiteGrants(named)) await keto.remove(grant);

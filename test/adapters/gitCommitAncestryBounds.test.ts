@@ -1,9 +1,3 @@
-/**
- * The commit ancestry adapter's bounds against real repositories: what an asker
- * is answered once its own bound or the remote's has passed, what an ask leaves
- * running, and how many askers one fetch takes.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -31,7 +25,6 @@ import {
   fixtureUntil,
 } from "./gitCommitAncestryFixture.ts";
 
-/** The reads an ask makes of a held tip, in the order it makes them: for a candidate in the tip's history, and for one the scratch does not hold. */
 const fixtureAskReads: Readonly<
   Record<"candidate" | "stray", readonly FixtureVerb[]>
 > = {

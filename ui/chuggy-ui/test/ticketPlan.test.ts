@@ -1,9 +1,3 @@
-/**
- * What a ticket will run, as its configuration and its release say: each
- * stage named as the selected plan writes it, each step said as what runs it,
- * and whether the ticket lands anything at all.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -12,8 +6,6 @@ import type { TicketResponse } from "../../../src/contract/responses.ts";
 import { ticketPlanOf } from "../app/core/ticketPlan.ts";
 import { ticketInstants } from "./ticketInstants.ts";
 
-/** A catalog whose default plan names two stages, the second of two
- * evaluators, and a second plan of one stage. */
 const catalog = JSON.stringify({
   version: 2,
   workloads: {

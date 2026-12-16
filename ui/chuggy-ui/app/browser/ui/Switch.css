@@ -1,5 +1,3 @@
-/* Switch: a track a press moves its thumb across, filled while it is on. */
-
 @layer ui {
   .switch {
     position: relative;

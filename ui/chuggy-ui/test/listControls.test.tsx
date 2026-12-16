@@ -1,12 +1,3 @@
-/**
- * The bar over a list, which the tickets list and the epics list both draw:
- * what it is handed for its start before its search and pickers, which sit
- * together at its end, and a search
- * that is a button naming the box it opens out to, focused, until Escape or
- * leaving it closes it again; and a bar scrolled out of the way that is inert
- * while focus is outside it.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactNode } from "react";

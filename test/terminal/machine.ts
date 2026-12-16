@@ -1,17 +1,3 @@
-/**
- * A machine for `mcp` and `runner` to be run on, with nothing of this one in it: every
- * command the program runs by name is a stand-in in the home's own directory
- * of programs, and everything they write is under that home or beside it.
- *
- * A case says how the machine's commands answer and which of them it has, and
- * reads back every command that was run, with its words, what it was given to
- * read and whether it led a session of its own. The site sees a runner live
- * once its service on the machine is up and polls, as it would the real one:
- * the person's own runner's as theirs, and a chat host's as the person's.
- * The commands that would ask for a password are stood in for too, so one
- * that was run is found and not merely missing.
- */
-
 import {
   chmodSync,
   existsSync,
@@ -38,17 +24,13 @@ import type { StandIn } from "./standIn.ts";
 
 const script = resolve("test/terminal/machineCommand.ts");
 
-/** What the runner's Claude login holds on a stand-in machine, which nothing may read or print. */
 export const machineLoginSecret =
   "sk-ant-oat01-stand-in-claude-login-never-read";
 
-/** What the engine of a stand-in machine says its memory is unless a case says otherwise. */
 export const machineEngineBytes = 12_562_779_340;
 
-/** The commands that would ask a person for a password. */
 export const machineAskers = ["sudo", "su", "pkexec"] as const;
 
-/** What a machine has by name unless a case says otherwise: no podman, as most have none. */
 const programs = [
   "npm",
   "claude",
@@ -59,22 +41,17 @@ const programs = [
 ] as const;
 
 export interface Machine {
-  /** Where the runner package keeps its things under this home, and where npm installs. */
   readonly settings: string;
   readonly login: string;
   readonly pools: string;
   readonly units: string;
   readonly prefix: string;
   readonly own: string;
-  /** How the machine's commands answer from here on, each named part replacing what was said before. */
   readonly tell: (given: Partial<MachineKnobs>) => void;
-  /** Puts a stand-in by this name where a run finds it, or takes it away. */
   readonly has: (name: string, there?: boolean) => void;
   readonly calls: () => readonly MachineCall[];
-  /** Forgets the commands run so far, so a case reads only what its next run ran. */
   readonly forget: () => void;
   readonly state: () => MachineState;
-  /** What the person did on the machine between two runs. */
   readonly keep: (state: MachineState) => void;
 }
 
@@ -102,7 +79,6 @@ function lines(path: string): readonly string[] {
     : [];
 }
 
-/** The id the file of the person's runner or chat host names it by, where there is one. */
 function machineStoodInClient(file: string): string | undefined {
   if (!existsSync(file)) return undefined;
   const held = JSON.parse(readFileSync(file, "utf8")) as {
@@ -111,11 +87,6 @@ function machineStoodInClient(file: string): string | undefined {
   return held.clientId;
 }
 
-/**
- * Has the site see the person's own runner live whose service `name` is up,
- * where the file under `pools` names it; a file not there, as under a
- * configuration directory the run was given, is taken for the latest.
- */
 function machinePersonalSeen(
   world: StandIn["world"],
   name: string,
@@ -133,7 +104,6 @@ function machinePersonalSeen(
   }
 }
 
-/** Makes `home` a machine a runner could be put on, and has `installation` see a runner live once its service here is up and polls. */
 export function machineStoodIn(home: Home, installation: StandIn): Machine {
   const state = join(home.beside, "machine");
   const prefix = join(home.beside, "prefix");

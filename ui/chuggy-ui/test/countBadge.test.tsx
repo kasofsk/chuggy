@@ -1,9 +1,3 @@
-/**
- * The count badge: the figure is drawn and hidden from assistive technology,
- * which reads the caller's name for what is counted instead, and the figure's
- * ink clears the text minimum on the badge's ground in both schemes.
- */
-
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

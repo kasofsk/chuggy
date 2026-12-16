@@ -1,45 +1,8 @@
-/**
- * How wide each column of a table is drawn: one of a few steps, chosen by what
- * is written in it.
- *
- * A COLUMN IS SIZED BY CHARACTERS, NOT BY ANYTHING MEASURED ON THE PAGE. What
- * a cell wants is a line long enough for its longest word and for all it holds
- * folded into a few lines, and a column is the step that the most any of its
- * cells wants falls in. So a column of `no` and `yes` is narrow under a header
- * of several words, which folds, and a column of sentences is wide. A word too
- * long for a phrase's line, a path or a name in code, has a step of its own
- * below the widest, which is for what folds into too many lines at any other.
- * The step is a class and the sheet gives each class its width, so nothing
- * here is a length and no markup carries a `style`.
- *
- * A COLUMN ONLY STEPS UP. A cell another has followed is read the same however
- * the text goes on, so the most any cell wants only grows as rows arrive, and
- * there are few steps to pass: a column changes that often at the very most,
- * and in a table whose rows are alike, only while its first row or two is
- * written.
- *
- * A CELL IS COUNTED ONLY WHERE IT COULD MOVE ITS COLUMN. Every cell of a table
- * is read at every frame it is written in, and counting each would cost a
- * table of thousands a frame's work for steps that almost never change: so a
- * cell whose source is no longer than the line of the step its column is at
- * is passed over, which is nearly all of them once a column has its step.
- *
- * THE CELL A TEXT ENDS IN IS NOT COUNTED UNTIL ITS STEP IS SURE. While more of
- * the text is coming that cell is still growing, and a column that stepped
- * with every few words of it would move the whole table as often. It is
- * counted once it has reached the widest step, which no more of it can change,
- * and otherwise once a pipe has closed it, another cell or block has begun, or
- * the text is whole: so a long cell steps its column once, and a text read
- * back whole is sized as it was when its last word was written.
- */
-
 import type { MarkdownNodeOf } from "./markdownTree.ts";
 
 type Table = MarkdownNodeOf<"table">;
 type TableCell = MarkdownNodeOf<"tableCell">;
 
-/** The classes a column at each step carries, narrowest first, which are all
- * that size it. */
 export const markdownColumnClassNames = [
   "run-report-column run-report-column-mark",
   "run-report-column run-report-column-word",
@@ -49,18 +12,12 @@ export const markdownColumnClassNames = [
   "run-report-column run-report-column-prose",
 ] as const;
 
-/** The longest line, in characters, a cell may want and its column still be at
- * each of the steps a phrase's and narrower. */
 export const markdownColumnLineMax: readonly number[] = [3, 7, 10, 13];
 
-/** How many lines all a cell holds may fold into before its column is made
- * wider for it. */
 export const markdownColumnLines = 5;
 
-/** The widest step, which a cell reaches only by how much it holds. */
 const prose = markdownColumnClassNames.length - 1;
 
-/** As much of any node in a cell as is counted. */
 interface Counted {
   readonly type: string;
   readonly value?: string;
@@ -68,16 +25,12 @@ interface Counted {
 }
 
 interface Wanted {
-  /** Everything counted so far, and the longest word among it. */
   total: number;
   longest: number;
-  /** The word being counted, which a blank or a hyphen ends. */
   word: number;
-  /** Blanks met since the last word, which count once another follows. */
   blanks: number;
 }
 
-/** One more character of a word, with the blanks before it. */
 function lettered(wanted: Wanted): void {
   wanted.total += wanted.blanks + 1;
   wanted.blanks = 0;
@@ -95,18 +48,11 @@ function counted(wanted: Wanted, value: string): void {
   }
 }
 
-/** The step a line of so many characters falls in, a phrase's and narrower,
- * or the one past them. */
 function markdownColumnStep(line: number): number {
   const step = markdownColumnLineMax.findIndex((most) => line <= most);
   return step < 0 ? markdownColumnLineMax.length : step;
 }
 
-/**
- * The step the cells drawn in one place of a row want: a row's last column
- * also holds every cell written past it. Code is drawn in a chip, whose edges
- * are counted as a character of its first word.
- */
 function markdownCellsStep(cells: readonly TableCell[]): number {
   const wanted: Wanted = { total: 0, longest: 0, word: 0, blanks: 0 };
   cells.forEach((cell, at) => {
@@ -126,11 +72,6 @@ function markdownCellsStep(cells: readonly TableCell[]): number {
   return Math.max(word, folded < markdownColumnLineMax.length ? folded : prose);
 }
 
-/**
- * Whether a cell is too short to take a column past the step it is at, said
- * without counting it: nothing a cell is counted as is longer than the source
- * its words were read from, and a cell that holds nothing wants nothing.
- */
 function markdownCellWithin(cell: TableCell, step: number): boolean {
   if (step >= prose) return true;
   const first = cell.children[0]?.position?.start.offset;
@@ -142,11 +83,6 @@ function markdownCellWithin(cell: TableCell, step: number): boolean {
   return last - first <= most;
 }
 
-/**
- * Whether the pipe that ends a row has closed its last cell: the cell's source
- * then runs on past the last thing it holds by more than a blank. Where the
- * cell's words were read again apart from it, their places say nothing.
- */
 function markdownCellClosed(cell: TableCell | undefined): boolean {
   const from = cell?.position?.start.offset;
   const end = cell?.position?.end.offset;
@@ -159,11 +95,6 @@ function markdownCellClosed(cell: TableCell | undefined): boolean {
   return first > from && end - last > 1;
 }
 
-/**
- * The step of each of a table's columns, as many as its header has cells.
- * `open` says the text ends in the table while more of it is coming, and the
- * cell it ends in, until a pipe closes it, is counted only at the widest step.
- */
 export function markdownColumnsStepped(
   table: Table,
   open: boolean,

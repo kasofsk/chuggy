@@ -1,22 +1,3 @@
-/**
- * What is drawn before there is a session, and the router once there is one.
- *
- * A console with no usable configuration says so rather than showing a blank
- * page, because a mounted `/config.json` is the one thing a deployment has to
- * get right and a blank page names nothing. One that got no answer, or a
- * gateway's answer for a server it could not reach, offers to ask again, since
- * a blip says nothing about the deployment.
- *
- * A browser with no session at the invite page's address is drawn that page,
- * which is the one address a person without an account is sent to.
- *
- * A signed-in person is drawn the router, at whatever address the browser is
- * on, through the agreement gate. Where the configuration says `agreements`
- * the gate reads under `/agreements/v1` before the router is drawn; where it
- * does not, the router is drawn at once, and the gate reads there only once
- * the API refuses the person for want of agreement.
- */
-
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";

@@ -1,10 +1,4 @@
-/* The thread settings: the shape a prose setting is read in, the rows grid
-   and the revisions list. Everything a utility can state is stated as one; what is
-   here is the grids and the states a data attribute carries. */
-
 @layer page {
-  /* A prose setting runs the width of its card, which a settings form's
-     width already bounds, so the card and its words end together. */
   .selector-prose {
     white-space: pre-wrap;
     color: var(--ink-2);
@@ -54,8 +48,6 @@
     font-weight: var(--weight-medium);
   }
 
-  /* An open row is its field, over the key's column and the value's, beside
-     the alias menu where it has one. */
   .selector-limit > .form-field,
   .selector-limit > .selector-pinned {
     grid-column: 1 / span 2;

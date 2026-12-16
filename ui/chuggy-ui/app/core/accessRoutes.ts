@@ -1,11 +1,3 @@
-/**
- * The access plane's routes, each the contract's own route table filled by the
- * contract's own path function, so a route the plane moves moves here too.
- *
- * A grant, an addition and a removal answer nothing but their status, so each is read as
- * `Ok` with no value.
- */
-
 import {
   accessCallerAccountSchema,
   accessCallerTenantsSchema,
@@ -77,7 +69,6 @@ function accessSent(
   );
 }
 
-/** One tenant's people, absent for a caller who does not administer it. */
 export function apiTenantPeople(
   ports: ApiPorts,
   tenant: string,
@@ -87,7 +78,6 @@ export function apiTenantPeople(
   );
 }
 
-/** What the caller may do in one tenant, answered to whoever the list is. */
 export function apiTenantAbilities(
   ports: ApiPorts,
   tenant: string,
@@ -99,7 +89,6 @@ export function apiTenantAbilities(
   );
 }
 
-/** Who holds each of one tenant's authorities, absent for a caller who does not manage them. */
 export function apiTenantAuthorities(
   ports: ApiPorts,
   tenant: string,
@@ -111,7 +100,6 @@ export function apiTenantAuthorities(
   );
 }
 
-/** One project's people, absent for a caller who may not see them. */
 export function apiProjectPeople(
   ports: ApiPorts,
   tenant: string,
@@ -124,7 +112,6 @@ export function apiProjectPeople(
   );
 }
 
-/** Who holds each of one project's authorities, absent for a caller who does not manage them. */
 export function apiProjectAuthorities(
   ports: ApiPorts,
   tenant: string,
@@ -137,7 +124,6 @@ export function apiProjectAuthorities(
   );
 }
 
-/** What the caller may do on the site, absent for one who may do none of it. */
 export function apiSiteAbilities(
   ports: ApiPorts,
 ): Promise<ApiResult<AccessSiteAbilities>> {
@@ -146,7 +132,6 @@ export function apiSiteAbilities(
   );
 }
 
-/** Who holds each of the site's authorities, absent for a caller who does not manage them. */
 export function apiSiteAuthorities(
   ports: ApiPorts,
 ): Promise<ApiResult<AccessSiteAuthorities>> {
@@ -155,7 +140,6 @@ export function apiSiteAuthorities(
   );
 }
 
-/** The site's workspaces and who administers each, absent for a caller who may make none. */
 export function apiSiteTenants(
   ports: ApiPorts,
 ): Promise<ApiResult<AccessSiteTenants>> {
@@ -164,7 +148,6 @@ export function apiSiteTenants(
   );
 }
 
-/** The workspaces a role names the caller in, answered to anyone signed in about themself. */
 export function apiCallerTenants(
   ports: ApiPorts,
 ): Promise<ApiResult<AccessCallerTenants>> {
@@ -173,7 +156,6 @@ export function apiCallerTenants(
   );
 }
 
-/** The workspace's display name changed, for a caller who administers it. */
 export function apiRenameTenant(
   ports: ApiPorts,
   tenant: string,
@@ -187,7 +169,6 @@ export function apiRenameTenant(
   );
 }
 
-/** The caller's own account, answered to anyone signed in about themself. */
 export function apiCallerAccount(
   ports: ApiPorts,
 ): Promise<ApiResult<AccessCallerAccount>> {
@@ -329,7 +310,6 @@ export function apiRemoveSiteAuthorityPerson(
   return accessSent(ports, "siteAuthorityPersonRemoval", segments);
 }
 
-/** One workspace's admins taken from the site's account creators, the one site permission a workspace holds. */
 export function apiRemoveSiteAuthorityTenant(
   ports: ApiPorts,
   tenant: string,
@@ -374,7 +354,6 @@ export function apiAddSiteAuthorityPerson(
   return accessSent(ports, "siteAuthorityPersonAddition", segments);
 }
 
-/** One workspace's admins given the site's account creators. */
 export function apiAddSiteAuthorityTenant(
   ports: ApiPorts,
   tenant: string,
@@ -426,7 +405,6 @@ export function apiRemoveProjectAuthorityPerson(
   return accessSent(ports, "projectAuthorityPersonRemoval", segments);
 }
 
-/** One person invited by their GitHub account, created or found. */
 export function apiInviteTenantPerson(
   ports: ApiPorts,
   tenant: string,
@@ -443,7 +421,6 @@ export function apiInviteTenantPerson(
   );
 }
 
-/** One invite link made for a workspace, its token in this answer and no later one. */
 export function apiMintTenantInviteLink(
   ports: ApiPorts,
   tenant: string,
@@ -460,7 +437,6 @@ export function apiMintTenantInviteLink(
   );
 }
 
-/** Every invite link one workspace keeps, absent on a plane that keeps none. */
 export function apiTenantInviteLinks(
   ports: ApiPorts,
   tenant: string,
@@ -472,7 +448,6 @@ export function apiTenantInviteLinks(
   );
 }
 
-/** One open invite link ended before anyone used it. */
 export function apiRevokeTenantInviteLink(
   ports: ApiPorts,
   tenant: string,
@@ -481,7 +456,6 @@ export function apiRevokeTenantInviteLink(
   return accessSent(ports, "tenantInviteLinkRevocation", { tenant, link });
 }
 
-/** An invite link used by the caller, answered with what it granted them. */
 export function apiRedeemInviteLink(
   ports: ApiPorts,
   token: string,
@@ -497,7 +471,6 @@ export function apiRedeemInviteLink(
   );
 }
 
-/** What the link `token` names gives, which the plane answers with or without a session and which spends nothing. */
 export function apiInviteLinkSummary(
   ports: ApiPorts,
   token: string,
@@ -513,7 +486,6 @@ export function apiInviteLinkSummary(
   );
 }
 
-/** One workspace link made for the site, its token in this answer and no later one. */
 export function apiMintSiteWorkspaceLink(
   ports: ApiPorts,
   creation: AccessWorkspaceLinkCreation,
@@ -529,7 +501,6 @@ export function apiMintSiteWorkspaceLink(
   );
 }
 
-/** Every workspace link the site keeps, absent on a plane that keeps none and to a caller who may make no workspace. */
 export function apiSiteWorkspaceLinks(
   ports: ApiPorts,
 ): Promise<ApiResult<AccessWorkspaceLinks>> {
@@ -538,7 +509,6 @@ export function apiSiteWorkspaceLinks(
   );
 }
 
-/** One open workspace link ended before anyone used it. */
 export function apiRevokeSiteWorkspaceLink(
   ports: ApiPorts,
   link: string,
@@ -546,7 +516,6 @@ export function apiRevokeSiteWorkspaceLink(
   return accessSent(ports, "siteWorkspaceLinkRevocation", { link });
 }
 
-/** One person invited into a workspace of their own, which this makes or finds theirs. */
 export function apiInviteSiteOwner(
   ports: ApiPorts,
   invitation: AccessOwnerInvitation,

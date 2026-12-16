@@ -1,18 +1,3 @@
-/**
- * The two places of the shell a page draws into from inside the router's
- * outlet: the top bar above it, the details aside beside it.
- *
- * A PORTAL RATHER THAN A REGISTERED NODE. What a page hands the shell here is
- * markup, and markup registered through an effect re-registers on every render
- * unless every caller memoises it — a contract a caller can only break by
- * looping forever. A portal keeps the content in the page's own subtree, so it
- * re-renders with the page and nothing has to hold it.
- *
- * The shell still has to know that a page filled a slot, because an unfilled
- * top bar draws the partition instead and an unfilled details slot draws no
- * toggle. That is a boolean, and a boolean is safe to register.
- */
-
 import {
   createContext,
   useCallback,
@@ -114,18 +99,14 @@ export function ShellSlots(props: { readonly children: ReactNode }): ReactNode {
   );
 }
 
-/** Whether the shell is around the caller, which a page drawn both in it and outside it asks before filling a slot. */
 export function useShellSlotsOffered(): boolean {
   return useContext(shellSlotsContext) !== undefined;
 }
 
-/** What the shell draws differently because a page filled a slot. */
 export function useShellSlotsFilled(): ShellSlotsFilled {
   return useShellSlotsHeld().filled;
 }
 
-/** The shell's own attachment for one slot, which is a `ref` and nothing a
- * render reads. */
 export function useShellSlotHolder(
   name: ShellSlotName,
 ): (node: HTMLElement | null) => void {
@@ -160,7 +141,6 @@ function ShellSlotPortal(props: {
   return node === null ? null : createPortal(props.children, node);
 }
 
-/** The page's own title and chips, drawn in the bar above it. */
 export function TopBarSlot(props: { readonly children: ReactNode }): ReactNode {
   return (
     <>
@@ -170,19 +150,12 @@ export function TopBarSlot(props: { readonly children: ReactNode }): ReactNode {
   );
 }
 
-/** The title of a screen that draws no heading of its own: one for a reader
- * who does not see the page, and no row of its own. */
 export function ScreenTitle(props: {
   readonly children: ReactNode;
 }): ReactNode {
   return <h1 className="visually-hidden">{props.children}</h1>;
 }
 
-/** What the page is about beside the page itself, behind the bar's toggle.
- * `openFirst` is decided once, when the pages' column is first measured: it
- * opens the details only where they fit beside the page, which under that
- * width they would replace, and a later crossing leaves them as the reader has
- * them. */
 export function DetailsSlot(props: {
   readonly children: ReactNode;
   readonly openFirst?: boolean | undefined;

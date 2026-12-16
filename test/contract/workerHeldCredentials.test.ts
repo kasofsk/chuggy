@@ -1,9 +1,3 @@
-/**
- * The held-credentials answer as a pod reads it: a served credential either a
- * bundle of files and variables or the one-secret entry an older worker reads,
- * and the credentials asked for that it does not serve, each with its reason.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

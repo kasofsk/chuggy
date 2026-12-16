@@ -1,47 +1,3 @@
-/**
- * One-shot import of every bound repository's declarations at its own head.
- *
- * THE RUN IS THE ESTATE AND NOT A REPOSITORY. A binding is what says a project
- * takes its declarations from a repository, so the bindings are the list, and a
- * deployment that had to name its repositories in a CronJob had a second copy
- * of that list to keep true.
- *
- * THE HEAD IS ASKED OF THE REMOTE. There is no ticket here to take a commit
- * from, so each repository is imported at whatever its own default branch
- * points at when the run reaches it.
- *
- * CONFIGURATIONS AND ACTIONS ARE IMPORTED AT ONE HEAD AND REPORTED APART. Each
- * is attempted for itself and written on its own line, so what one is refused
- * for leaves the other imported.
- *
- * A SKIP IS NOT A FAILURE AND A BINDING'S FAILURE IS NOT THE RUN'S. A
- * repository holding no commit, or no configuration directory at its head, is
- * passed over — seeding one belongs to the bind and to the configuration route
- * — and a head holding no action directory declares none, which is imported as
- * that.
- * Everything else is reported on its own line, every other binding is still
- * attempted, and a run with any failed says how many on one more line and
- * still exits zero: a binding to a repository the forge no longer lets it read
- * would otherwise fail every run for good while every other binding imports,
- * and a run that failed at its own job would read the same.
- *
- * A REMOTE READ GIT DIED ON IS TRIED ONCE MORE, after a pause, and only while
- * the run's retries together stay inside the bound below, so a forge refusing
- * everything lengthens a run by that bound and no more. Every remote read git
- * exited with a failure on is printed as it fails, with an excerpt of what git
- * wrote that is printed and never kept.
- *
- * A RUN THAT FILLED ITS BOUND DID NOT IMPORT THE ESTATE, and leaves non-zero
- * saying so. The listing is ordered by age, so a deployment holding more
- * bindings than one run may read imports the same prefix for ever, and a clean
- * exit would be the only thing telling anyone otherwise.
- *
- * A BINDING THIS RUN IMPORTED IS THEN FOLLOWED: each Pending ticket on it that
- * follows its newest revision is moved where the head changes what it runs.
- * The sweep stops short of the job's deadline and says so, and a ticket it
- * failed on is reported and counted as a binding is, leaving the run zero.
- */
-
 import { githubInstallationTokensSettleMs } from "../adapters/forge/githubInstallationTokens.ts";
 import {
   gitRepositoryConfiguration,
@@ -94,19 +50,14 @@ const authority = {
   subject: asAuthoritySubject("configuration-mirror-importer"),
 };
 
-/** How long a remote read git died on waits before it is tried again: the forge's settling, so a token minted just before the read has settled by the retry. */
 const configurationImporterRetryPauseMs = githubInstallationTokensSettleMs;
 
-/** The most one run's retries take together, pauses included, past which a read git died on is not tried again. */
 const configurationImporterRetrySecsMax = 60;
 
-/** The job's `activeDeadlineSeconds`, which its manifest sets and the run has to finish inside. */
 const configurationImporterActiveDeadlineSecs = 600;
 
-/** How long before that deadline the sweep stops: room for the door call in hand, each bounded by the pool's statement timeout, and the pool's end. */
 const configurationImporterFollowingMarginSecs = 60;
 
-/** Prints one remote read that failed beside the binding it was for, where every failure a run reports is printed. */
 function configurationImporterRemoteFailed(
   failed: GitRepositoryConfigurationRemoteFailed,
 ): void {
@@ -182,7 +133,6 @@ function configurationImporterPorts(
   };
 }
 
-/** The bindings this run imported its configurations at, which are the only ones swept. */
 function configurationImporterFollowed(
   run: Awaited<ReturnType<typeof importBoundRepositories>>,
 ): readonly ConfigurationFollowingBinding[] {
@@ -199,7 +149,6 @@ function configurationImporterFollowed(
   );
 }
 
-/** Follows every binding the run imported, printing each line, and answers how many tickets it failed on. */
 async function configurationImporterFollow(
   pool: ReturnType<typeof postgresPool>,
   run: Awaited<ReturnType<typeof importBoundRepositories>>,

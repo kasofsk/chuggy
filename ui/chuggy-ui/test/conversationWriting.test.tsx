@@ -1,14 +1,3 @@
-/**
- * The conversation surface while an answer is being written: what the line of
- * its work says is going on and for how long, how its words come out, where
- * each text and each part of the work is drawn, and what does not move when
- * the transcript's own copy takes the place of what was heard.
- *
- * The surface is handed exchanges and nothing else, so each case draws the
- * moments of a turn as the exchanges a page would hand it and reads the
- * document after each.
- */
-
 import {
   act,
   cleanup,
@@ -143,12 +132,10 @@ describe("what the work's line says is going on", () => {
   });
 });
 
-/** The words of the first line of work drawn. */
 function line(container: HTMLElement): string {
   return container.querySelector(".conversation-work-line")?.textContent ?? "";
 }
 
-/** The clock a case holds moved on by `ms`. */
 function lasting(ms: number): void {
   act(() => {
     vi.advanceTimersByTime(ms);

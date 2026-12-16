@@ -1,11 +1,3 @@
-/**
- * The directory adapter against a double answering what the deployment's Ory
- * Kratos answered: what a creation sends, which statuses are a conflict, a
- * refused email or an outage, and that nothing Kratos wrote in free text or in
- * a field the plane does not use is kept, and the caller's own account read
- * through it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -29,10 +21,6 @@ const settings = checkedAccessDirectorySettings({
 
 const marker = "MARKER-not-for-a-response";
 
-/**
- * Captured verbatim from the deployment's Kratos, and edited only into
- * TypeScript syntax: the identity a creation answered.
- */
 const capturedIdentity = {
   id: "5804d32a-77dc-4fd5-9ef6-8f102ea642b1",
   credentials: {
@@ -63,7 +51,6 @@ const capturedIdentity = {
   organization_id: null,
 };
 
-/** The conflict Kratos answered for an email or a credential another identity holds, alike. */
 const capturedConflict = {
   error: {
     code: 409,
@@ -74,7 +61,6 @@ const capturedConflict = {
   },
 };
 
-/** An identity as an `ids` question answers it: without its credentials. */
 function listed(id: string, metadata: unknown): Record<string, unknown> {
   return {
     ...Object.fromEntries(

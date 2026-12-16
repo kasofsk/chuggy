@@ -1,12 +1,3 @@
-/**
- * The configuration refusals, which are the only decisions this module makes.
- * Every other export of it is a shape, and a shape is checked by the compiler.
- *
- * THE BOUNDS ARE DRIVEN FROM THE DEFAULTS rather than listed here, so a bound
- * added to the interface without a refusal is a red case rather than a silent
- * gap in one.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

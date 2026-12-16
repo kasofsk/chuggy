@@ -1,11 +1,3 @@
-/**
- * A job attempt's bearer reads whether a member's personal runner claimed it,
- * so the worker plane can hold a connector's credential to such an attempt.
- *
- * `read_worker_task_workload` IS REPLACED WHOLE, returning `personal` beside
- * every column it returned, under the owner and grants it had.
- */
-
 import {
   boundaryOwnerRole,
   workerPlaneRole,

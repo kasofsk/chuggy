@@ -1,11 +1,3 @@
-/**
- * An Approval workload as each surface of the console shows or authors it:
- * the Catalog page, a ticket's Configuration tab and plan, ticket creation's
- * choices, and the YAML editor. It reads as a person's approval wherever it
- * is shown, by role or by the people it lists, and as nothing an agent or a
- * worker runs. A runner the console does not know reads as unknown.
- */
-
 import { expect, test } from "vitest";
 
 import { approvalRoles } from "../../../src/contract/rosters.ts";
@@ -40,8 +32,6 @@ import {
 
 const principals = ["plain-ada", "plain-bo"];
 
-/** The fixture catalog with an approval workload of each shape, and plans
- * staging them, one before a commands stage. */
 const approvalCanonical = (() => {
   const catalog = JSON.parse(creationCatalogCanonical) as {
     workloads: Record<string, unknown>;

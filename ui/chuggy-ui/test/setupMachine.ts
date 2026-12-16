@@ -1,21 +1,3 @@
-/**
- * A whole machine and a whole installation for the setup program, with nothing
- * real in either, so a suite runs commands against them as a person's agent
- * would and plays the person's browser itself.
- *
- * The files are a map, the lock is one word, the clock moves only when a wait
- * is waited out, and a command the program starts again is run here as a
- * second set of ports over the same files, lock, clock and network: the
- * listener a sign-in leaves behind is
- * the real one, deciding beside the command that started it. The issuer hands
- * out a new renewal token for each one it is shown and ends the whole sign-in
- * when shown a spent one, which is what the real one does, and it publishes
- * where a token is revoked, so what a run sends there is seen.
- *
- * What `runner` meets of the machine is its `box`: the paths outside the
- * program's own directory and the programs it runs there.
- */
-
 import { copyTextEn } from "../app/copy/catalog.ts";
 import type { ApiFetchInit } from "../app/core/apiRequest.ts";
 import type {
@@ -61,16 +43,11 @@ export const machineSite = "https://chuggy.example";
 export const machineIssuer = "https://auth.example";
 export const machineAudience = "https://chuggy.example/api";
 export const machineScript = `${boxHome}/chuggy-setup.mjs`;
-/** The shared sign-in store's directory, as a person would write it and as the machine names it. */
 export const machineDirectory = "~/.config/chuggy/sign-ins";
 export const machineStore = `${boxHome}/.config/chuggy/sign-ins`;
-/** The program's directory as the machine names it, which is how a path it would not write is said. */
 export const machineKept = `${boxHome}/.chuggy-setup`;
-/** The folder the program is run in. */
 export const machineFolder = boxFolder;
-/** What the swept log says for a sweep of the shared store, which is of every file in it. */
 export const machineStoreSwept = "sign-ins";
-/** The number the machine knows its user by unless a case says another: the one the runner package takes docker from. */
 export const machineUser = "1000";
 
 export const machineTokenAddress = `${machineIssuer}/oauth2/token`;
@@ -78,10 +55,8 @@ export const machineRevokeAddress = `${machineIssuer}/oauth2/revoke`;
 const tokenAddress = machineTokenAddress;
 const authorizeAddress = `${machineIssuer}/oauth2/auth`;
 
-/** How a part of the installation answers: as it should, with a refusal, with a fault of its own, with nothing readable, or not at all. */
 export type Answering = "Answers" | "Refuses" | "Fails" | "Garbles" | "Silent";
 
-/** What becomes of a run the program starts for itself: it runs, it is gone before it says anything, it stays and says nothing, or it cannot be started. */
 export type Spawning = "Runs" | "Dies" | "Mute" | "Unstarted";
 
 interface Timer {
@@ -90,100 +65,61 @@ interface Timer {
 }
 
 export interface SetupMachine {
-  /** The program's own files by name, as the program wrote them. */
   readonly files: Map<SetupFile, string>;
-  /** The shared sign-in store's files by name, as the program wrote them. */
   readonly store: Map<string, string>;
-  /** What the store's lock says: its holder's word, or nothing where it is free. */
   lock: string | undefined;
-  /** Each file the program asked to have its unfinished writes removed, the store's as `machineStoreSwept`, in order, and whether the machine removes them, given which ask it is. */
   readonly swept: string[];
   sweeps: (turn: number) => boolean;
-  /** Each file room was asked for, in order, and whether the machine gives it, given which ask it is. */
   readonly reserved: string[];
   room: (turn: number) => boolean;
-  /** Whether the machine takes a write of a file, of either directory. */
   takes: (file: string) => boolean;
   nowMs: number;
-  /** How the site's own configuration, the issuer's discovery, its token endpoint and the API answer. */
   site: Answering;
   discovery: Answering;
   token: Answering;
   api: Answering;
-  /** Whether an exchange hands over a renewal token, which an allow page can withhold. */
   renewable: boolean;
-  /** How long the issuer says each access token it hands out is good for. */
   accessSecs: number;
-  /** Whether the API takes the tokens the issuer hands out, which a site whose audience changed does not. */
   admits: boolean;
-  /** What happens as the API is sent a request, before it answers. */
   answering: () => void;
-  /** Whether the API takes each write and its answer never arrives. */
   drops: boolean;
-  /** What the API answers a request of a sign-in it admits with in place of its own answer, chosen by its method and path, where it chooses one; never one under `/access/v1/`, which the access plane answers. */
   refuses: (sent: string) => MachineRefusal | undefined;
-  /** What the site holds, which is what its reads answer. */
   world: SetupSite;
-  /** What git prints of the folder's `origin`, or nothing where it has none to print. */
   remote: string | undefined;
-  /** What git prints of the top of the checkout the folder is in, or nothing where it is in none. */
   top: string | undefined;
-  /** What git prints of how many commits the checkout's head has, or nothing where it could say none. */
   history?: string | undefined;
   browser: string | undefined;
   platform: string;
-  /** The number the machine knows its user by, or nothing where it numbers none. */
   user: string | undefined;
-  /** Where the person keeps their configuration, where they set that; and the paths and programs `runner` meets. */
   configHome: string | undefined;
   readonly box: RunnerBox;
   spawning: Spawning;
-  /** What happens while a listener is closing, before it is gone. */
   closing: () => Promise<void>;
-  /** The machine's digest, which a case replaces to say exactly where two digests differ. */
   digest: (message: Uint8Array) => Uint8Array;
-  /** The octets handed over where the program asks for ones nobody could guess, given how many and which ask it is. */
   draws: (count: number, turn: number) => Uint8Array;
-  /** What starting the opener answers, and what the person then does in the browser it opened. */
   opener: SetupLaunched;
   opened: (address: string) => Promise<void>;
-  /** Every address asked through either network port, and every body sent. */
   readonly asked: string[];
   readonly bodies: string[];
-  /** Every request of the site's API, as its method and address, and each address that was asked while the lock was held. */
   readonly sent: string[];
   readonly locked: string[];
-  /** Each command the program ran to read what it printed, and the wait each was given. */
   readonly ran: (readonly string[])[];
   readonly ranWaitMs: number[];
-  /** The arguments of each run the program started for itself, and of each command it launched. */
   readonly detached: (readonly string[])[];
   readonly launched: (readonly string[])[];
-  /** The processes running now, a suite's own among them; a number that names no one process is answered as running, as a system answers for a group. */
   readonly alive: Set<number>;
-  /** Every renewal token the issuer handed out, each it was asked to revoke, and the one it would accept now. */
   readonly issued: string[];
   readonly revoked: string[];
   readonly live: () => string | undefined;
-  /** Ends every access token handed out so far, as their time running out does, and leaves the renewal token good. */
   readonly lapse: () => void;
-  /** How every command run here is paced. */
   pacing: SetupPacing;
-  /** How far the clock moves each time the machine is asked whether a process runs, as a look that takes time does. */
   aliveAskMs: number;
-  /** Runs one command to its report, waiting out every wait it makes. */
   readonly command: (argv: readonly string[]) => Promise<SetupReport>;
-  /** The machine as a process of its own meets it, for what is asked of the ports and not of a command. */
   readonly ports: () => SetupPorts;
-  /** Moves the clock, firing whatever was waiting on it. */
   readonly advance: (ms: number) => Promise<void>;
-  /** The one listener's port, where one is listening. */
   readonly listening: () => number | undefined;
-  /** One request of a browser's to the listener, a GET unless it says otherwise. */
   readonly browse: (address: string, method?: string) => Promise<SetupAnswered>;
-  /** What the issuer does with an authorization address: the address it sends the browser back to. */
   readonly authorized: (address: string, allowed: boolean) => string;
-  /** The person signing in: the listener's first page, the issuer, and back. */
   readonly person: (allowed?: boolean) => Promise<SetupAnswered>;
 }
 
@@ -195,7 +131,6 @@ function json(status: number, body: unknown): FetchJsonResponse {
   };
 }
 
-/** More timers than any command sets inside every bound the program has, so one that never ends fails a case instead of holding it. */
 const machineStepsMax = 20_000;
 
 function turn(): Promise<void> {
@@ -232,7 +167,6 @@ function issuerTokens(
   });
 }
 
-/** The token endpoint: a code is exchanged once for the redirect it was given to, and a spent renewal token ends the chain. */
 function issuerAnswered(
   machine: SetupMachine,
   issuer: Issuer,
@@ -304,16 +238,13 @@ function fetchJson(
   );
 }
 
-/** Where the access plane answers, which never asks the person's agreement. */
 const machineAccessPrefix = "/access/v1/";
 
-/** An answer a case has the API give a chosen request. */
 export interface MachineRefusal {
   readonly status: number;
   readonly text: string;
 }
 
-/** The API's refusal of a person who has not agreed to every policy the deployment names, with a message of the site's own that no line may hold. */
 export const machineUnagreed: MachineRefusal = {
   status: 403,
   text: JSON.stringify({
@@ -324,7 +255,6 @@ export const machineUnagreed: MachineRefusal = {
   }),
 };
 
-/** What stands in for the answer to a write that never reached the site: one it does not admit, or one it is not answering. */
 const unreached = { status: 401, body: {} } as const;
 
 function apiFetch(
@@ -405,7 +335,6 @@ function slept(inner: Inner, ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** Fires the earliest wait due by `untilMs`, answering whether there was one; nothing is fired once `halted` says the work being waited on is over. */
 async function fired(
   inner: Inner,
   untilMs: number,
@@ -424,7 +353,6 @@ async function fired(
   return true;
 }
 
-/** The double's digest: every octet, its place and the length move the answer, and nothing waits on a clock that is not the machine's. */
 export function folded(message: Uint8Array): Uint8Array {
   const digest = new Uint8Array(32);
   let carried = message.length + 1;
@@ -437,10 +365,8 @@ export function folded(message: Uint8Array): Uint8Array {
   return digest;
 }
 
-/** What a write that was cut short leaves beside a file, as this machine names it. */
 export const machineDraftSuffix = ".draft";
 
-/** What the files throw where the machine would not write: which path, as the real ones do. */
 function unwritable(file: string, directory = machineKept): SetupMachineError {
   return new SetupMachineError({
     fault: "Unwritable",
@@ -471,31 +397,26 @@ function filesOf(machine: SetupMachine): SetupPorts["files"] {
   };
 }
 
-/** The first project the machine's site holds. */
 export function machineProject(machine: SetupMachine): SetupSiteProject {
   const held = machine.world.projects[0];
   if (held === undefined) throw new Error("no project");
   return held;
 }
 
-/** Every write the machine's runs sent, by method and path. */
 export function machineWrites(machine: SetupMachine): readonly string[] {
   return machine.sent
     .filter((sent) => !sent.startsWith("GET "))
     .map((sent) => sent.replace(/https?:\/\/[^/]+/u, ""));
 }
 
-/** The file the shared store keeps a site's sign-in in. */
 export function machineTokenFile(site = machineSite): string {
   return signInStoreFileName(site);
 }
 
-/** The records the shared store keeps beside a site's token. */
 export function machineRecordFiles(site = machineSite): readonly string[] {
   return [signInStoreAccessName(site), signInStoreEndedName(site)];
 }
 
-/** The machine as one whose shared store holds both records for a site, as another program left them. */
 export function machineRecording(
   machine: SetupMachine,
   site = machineSite,
@@ -504,7 +425,6 @@ export function machineRecording(
     machine.store.set(file, "record\n");
 }
 
-/** Which of a site's records the shared store still holds. */
 export function machineRecordsLeft(
   machine: SetupMachine,
   site = machineSite,
@@ -512,7 +432,6 @@ export function machineRecordsLeft(
   return machineRecordFiles(site).filter((file) => machine.store.has(file));
 }
 
-/** The sign-in the shared store holds for a site, or nothing. */
 export function machineHeld(
   machine: SetupMachine,
   site = machineSite,
@@ -521,7 +440,6 @@ export function machineHeld(
   return text === undefined ? undefined : signInStoreTokenRead(text);
 }
 
-/** What the machine remembers: the site its own file names, and the sign-in the shared store holds for that site. */
 export function machineRemembered(machine: SetupMachine): unknown {
   const text = machine.files.get(setupFiles.session);
   if (text === undefined) return undefined;
@@ -530,7 +448,6 @@ export function machineRemembered(machine: SetupMachine): unknown {
   return held === undefined ? kept : { ...kept, refreshToken: held };
 }
 
-/** The machine as one that remembers `site` and holds `token` for it in the shared store. */
 export function machineHolding(
   machine: SetupMachine,
   token: string,
@@ -575,7 +492,6 @@ function lockOf(machine: SetupMachine): SetupPorts["lock"] {
   };
 }
 
-/** What a command run to read its answer prints here: npm's prefix, Claude Code's plugins, an engine's own account of itself and of its running containers, the checkout's top, its history, or the folder's remote. */
 function machineRead(
   machine: SetupMachine,
   command: readonly string[],
@@ -681,7 +597,6 @@ function surroundingsOf(machine: SetupMachine): SetupPorts["surroundings"] {
   };
 }
 
-/** One run of the program as a process of its own, alive until it reports. */
 function started(
   inner: Inner,
   argv: readonly string[],
@@ -759,7 +674,6 @@ const issuerNew = (): Issuer => ({
   access: new Set(),
 });
 
-/** Every server a machine reaches answering, as each does unless a case says otherwise. */
 const machineAnswering = {
   site: "Answers",
   discovery: "Answers",
@@ -836,14 +750,12 @@ export function setupMachine(): SetupMachine {
   return machine;
 }
 
-/** The project a machine signed in serves to its agent unless a case says it serves none. */
 export const machineServing = {
   site: machineSite,
   workspace: "acme",
   project: "widgets",
 } as const;
 
-/** A machine already signed in to a site holding `world`, as a sign-in the person finished leaves it, with nothing yet recorded as asked; `served` is whether `mcp` has already been run there for acme/widgets. */
 export async function machineSignedIn(
   world: SetupSite = setupSiteAt("Workspace"),
   served = true,

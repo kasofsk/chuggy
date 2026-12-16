@@ -1,9 +1,3 @@
-/**
- * The listener a sign-in returns to, over real HTTP: each answer with a page
- * is that page, in the catalog's words and the console's tokens, and an answer
- * without one is bodiless.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -21,14 +15,12 @@ import {
 const host = "127.0.0.1";
 const closeWaitMs = 1_000;
 
-/** Every page the sign-in answers with, as `setupSignIn.ts` names them. */
 const outcomes: readonly Copy[] = [
   { id: "setup-page-unfinished" },
   { id: "setup-page-answered" },
   { id: "setup-page-nothing" },
 ];
 
-/** What a browser is sent for `answered`, read without following a redirect. */
 async function browsedTo(answered: SetupAnswered): Promise<Response> {
   const listening = await listen(host, () => Promise.resolve(answered));
   try {
@@ -42,7 +34,6 @@ async function browsedTo(answered: SetupAnswered): Promise<Response> {
   }
 }
 
-/** Each custom property `tokens.css` declares, its value with its whitespace folded as a formatter would write it on one line. */
 function tokensDeclared(): ReadonlyMap<string, string> {
   const sheet = readFileSync(
     new URL("../../ui/chuggy-ui/app/styles/tokens.css", import.meta.url),

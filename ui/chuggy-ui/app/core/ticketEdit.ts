@@ -1,18 +1,3 @@
-/**
- * What editing a Pending ticket decides: the form its draft prefills, the
- * revision that form becomes, and the update that releases it.
- *
- * The form is the creation form, so every fault it states is the one creation
- * states. Its dependencies are offered as creation offers them, less the
- * ticket itself and with every one its draft holds, so a revoked one can be
- * dropped.
- *
- * AN EDIT KEEPS THE CONFIGURATION ITS DRAFT NAMES. It starts on that name and
- * moves the ticket to another only where its reader chooses one, so a revision
- * of the title is never also a change of who does the work. Its overrides are
- * read into the form, and the revision sends what the form holds of them.
- */
-
 import { briefBranchPrefix } from "../../../../src/contract/brief.ts";
 import { draftRevisionSchema } from "../../../../src/contract/requests.ts";
 import type { PublicMutation } from "../../../../src/contract/requests.ts";
@@ -41,8 +26,6 @@ import type {
   TicketCreationForm,
 } from "./ticketCreation.ts";
 
-/** A reference as the branch fields hold it: the name, without the prefix the
- * console adds back on the way out. */
 function editBranchName(ref: string | undefined): string {
   if (ref === undefined) return "";
   return ref.startsWith(briefBranchPrefix)
@@ -50,18 +33,10 @@ function editBranchName(ref: string | undefined): string {
     : ref;
 }
 
-/** The name a draft's configuration goes by: the one it was declared under,
- * and its revision where nothing declared it. */
 export function editConfigurationName(draft: DraftResponse): string {
   return draft.configurationVersion?.name ?? draft.configurationRevision;
 }
 
-/**
- * The offer a draft is already drawn under: its own revision where the project
- * still offers it, and otherwise the one offer declared under its name, which
- * is that name's newest ready revision. Two repositories declaring the name
- * leave none, because a name does not say which of them a draft came from.
- */
 function editOfferHeld(
   draft: DraftResponse,
   offers: readonly CreationOffer[],
@@ -81,14 +56,11 @@ function editOfferHeld(
   return named.length === 1 ? named[0] : undefined;
 }
 
-/** What an edit chooses among, and the name its form starts on. */
 export interface EditOffers {
   readonly offers: readonly CreationOffer[];
   readonly configuration: string;
 }
 
-/** Whether the project still offers the configuration a draft names, which
- * decides whether its own revision has to be read to keep it. */
 export function editOfferListed(
   draft: DraftResponse,
   offers: readonly CreationOffer[],
@@ -96,8 +68,6 @@ export function editOfferListed(
   return editOfferHeld(draft, offers) !== undefined;
 }
 
-/** An offer as an edit draws it: its dependency candidates less the ticket
- * itself, and with every dependency the draft holds, ascending. */
 function editOfferDependencies(
   draft: DraftResponse,
   offer: CreationOffer,
@@ -116,12 +86,6 @@ function editOfferDependencies(
   };
 }
 
-/**
- * The offers one edit is drawn over. A draft whose configuration the project
- * no longer offers is offered its own revision first and starts there, given
- * that revision's initialization; where that could not be read, or is another
- * revision's, nothing is chosen and the reader is asked.
- */
 export function editOffersFrom(
   draft: DraftResponse,
   offers: readonly CreationOffer[],
@@ -146,7 +110,6 @@ export function editOffersFrom(
   };
 }
 
-/** The form a draft reads back as, so an untouched submit revises it to itself. */
 export function editFormFrom(
   draft: DraftResponse,
   repositories: readonly ProjectRepositoryResponse[],
@@ -183,8 +146,6 @@ export function editFormFrom(
   };
 }
 
-/** The same form, under the configuration the offers an edit is drawn over
- * hold for the draft. */
 export function editFormOf(
   draft: DraftResponse,
   offers: readonly CreationOffer[],
@@ -204,14 +165,6 @@ export type EditAssembly =
     }
   | { readonly assembled: "Faults"; readonly faults: readonly CreationFault[] };
 
-/**
- * The revision one form becomes, written against the draft version it was read
- * at and pinned to the revision of the offer the form names, which is how an
- * update re-pins a ticket and how it is moved to another configuration. A
- * reader who may not override revises with the draft's overrides as they
- * are, or with none, and one who may not skip planned evaluations with a
- * program running the whole plan.
- */
 export function editRevisionFrom(
   draft: DraftResponse,
   offers: readonly CreationOffer[],
@@ -241,8 +194,6 @@ export function editRevisionFrom(
   };
 }
 
-/** The mutation that releases a revised draft over the ticket revision its
- * author read, so an update written against an older one is refused. */
 export function ticketUpdateMutation(
   ticket: TicketResponse,
   draft: DraftResponse,
@@ -256,11 +207,6 @@ export function ticketUpdateMutation(
   };
 }
 
-/**
- * Where the draft stands against the live revision: the version that revision
- * was released from, and whether the draft has moved past it since. A draft
- * that names no released version says so rather than being read as current.
- */
 export type DraftRelease =
   | { readonly release: "Unrecorded" }
   | { readonly release: "Current"; readonly released: number }

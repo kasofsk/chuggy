@@ -1,12 +1,3 @@
-/**
- * A person's own agent accounts as the API reads and writes them, against a
- * real server and under the API's role: each agent's settings, newest
- * readings, limit and pause, the settings written whole within their bounds,
- * and a press recorded only while a limit holds the agent. Every door is handed
- * one principal and reaches that account alone. The metrics plane's gauge is
- * read here too, under the plane's own role, from the same rule.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -50,7 +41,6 @@ const defaults = {
   pausesThreads: false,
 };
 
-/** One agent of `principal`'s account as the API reads it. */
 async function agentOf(
   principal: Principal,
   agent: AgentAccountView["agent"],
@@ -62,7 +52,6 @@ async function agentOf(
   return found;
 }
 
-/** Minutes from now to `instant`, rounded. */
 function minutesTo(instant: string | undefined): number | undefined {
   return instant === undefined
     ? undefined

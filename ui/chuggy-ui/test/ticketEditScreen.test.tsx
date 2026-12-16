@@ -1,14 +1,3 @@
-/**
- * The edit screen over a project whose repository declares several
- * configurations: which one a Pending ticket's edit opens on, what it reads to
- * get there, and what the revision it sends is pinned to.
- *
- * The listing is answered in the API's own order — newest commit first and,
- * inside one commit, by name descending — because that order is the case: its
- * first ready row is the name sorting last, and an edit drawn from that row
- * moved every ticket it touched to it.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -66,7 +55,6 @@ formEachCase();
 const chuggy = "https://forge.test/kasofsk/chuggy";
 const older = "0b5c1d0e9a7f4c3b2a1908f7e6d5c4b3a2f1e0d9";
 
-/** Two imports of one repository, the newer having dropped a name. */
 const listing = {
   configurations: [
     creationDeclared("n-sonnet", chuggy, "development-sonnet"),
@@ -84,7 +72,6 @@ const ticket = {
   revision: 2,
 };
 
-/** A released draft pinned at an older commit's revision of one name. */
 function pinned(name: string, revision: string): DraftResponse {
   return {
     ...creationDraft,
@@ -112,22 +99,11 @@ function initialization(url: string): Response {
 
 interface Drawing {
   readonly draft: DraftResponse;
-  /** What the read of one revision's initialization answers instead of it,
-   * which may be nothing yet. */
   readonly unread?: (url: string) => Response | Promise<Response> | undefined;
-  /** The state the update's operation settles in, which is succeeded unless a
-   * case says the actor refused it. */
   readonly settles?: string;
-  /** A `fetch` laid over the project's, which answers the abilities read
-   * before the requests the screen returns as sent. */
   readonly over?: (served: typeof fetch) => typeof fetch;
 }
 
-/**
- * The draft a revision leaves: pinned where the body pins it, under the name
- * the listing declares that revision by. The read after a submit answers it,
- * as the door does, whether or not the update was then released.
- */
 function revisedDraft(draft: DraftResponse, body: unknown): DraftResponse {
   const revision = (body as { readonly configurationRevision: string })
     .configurationRevision;
@@ -144,7 +120,6 @@ function revisedDraft(draft: DraftResponse, body: unknown): DraftResponse {
   };
 }
 
-/** One project's API, holding the draft a revision moves. */
 function routed(
   drawing: Drawing,
 ): (request: SentRequest) => Response | Promise<Response> {
@@ -250,8 +225,6 @@ test("an edit opens on the name its draft holds, and a retitle pins that name's 
   expect(formHeld.left).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
 });
 
-/** The newest commit dropped this name, so nothing offered is its newest
- * revision; the draft's own is read, and the ticket stays on it. */
 test("a draft whose name is no longer offered keeps the revision it holds", async () => {
   const sent = await drawEdit({
     draft: pinned("development-opus", "o-opus"),
@@ -283,10 +256,6 @@ test("a held revision that cannot be read is said, and the reader is asked rathe
   expect(revised(sent)).toBe(undefined);
 });
 
-/**
- * Until the draft's own revision is read there is no configuration for the
- * form to open on, and one drawn then would be typed into under none.
- */
 test("the form waits for the read of a revision no longer offered, and then opens on it", async () => {
   const own: { arrived: (answered: Response) => void } = {
     arrived: () => undefined,
@@ -317,11 +286,6 @@ test("the form waits for the read of a revision no longer offered, and then open
   expect(configurationChosen()).toContain("development-opus");
 });
 
-/**
- * The draft is revised before its update is released, and read again once the
- * submit settles — now at a revision the project offers, where it opened on
- * one it does not. The form the submit reports to has to still be there.
- */
 test("a ticket moved off a name no longer offered leaves the screen once its update lands", async () => {
   const sent = await drawEdit({
     draft: pinned("development-opus", "o-opus"),
@@ -363,8 +327,6 @@ test("a refused update of a ticket moved off such a name is said over what was t
 const unreadable = (): Response =>
   answer({ error: { code: "InternalError" } }, 500);
 
-/** The name the draft holds was read and another was not, so the edit opens
- * where it would have and says its choices may be short. */
 test("an offer that could not be read is left out of an edit, and said", async () => {
   await drawEdit({
     draft: pinned("development", "o-development"),
@@ -393,8 +355,6 @@ test("a reader the abilities read says may mutate is drawn the edit's form", asy
   expect(configurationChosen()).not.toBeNull();
 });
 
-/** A draft that already runs only the first stage of the gated catalog's plan,
- * every initialization being answered as that catalog's. */
 function shortDrawing(abilities: typeof abilitiesEvery): Drawing {
   const { initialization } = creationGatedOffer();
   return {

@@ -1,8 +1,3 @@
-/**
- * The text a run's pacing is read from: the program's own pacing wherever the
- * text names nothing it takes, and the quicker values it names otherwise.
- */
-
 import { expect, test } from "vitest";
 
 import { setupPacing, setupPacingRead } from "../app/core/setupPacing.ts";

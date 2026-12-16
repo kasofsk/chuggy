@@ -1,5 +1,3 @@
-/** PostgreSQL side of creating a project: the doors the API role executes to make a tenant and a project, to record that its grants were written, and to read and fill a name a deleted project vacated. */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 

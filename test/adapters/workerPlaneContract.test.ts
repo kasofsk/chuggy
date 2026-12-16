@@ -1,30 +1,3 @@
-/**
- * The job plane and the session plane held to their contract from the
- * provider's side: the app serves exactly the routes the contract names, and
- * every answer a handler gives parses under the answer map's schema for its
- * route and status.
- *
- * EVERY OUTCOME A FAKE PORT CAN ANSWER IS DRIVEN. A port's outcomes are listed
- * from the interpreter's own roster where one exists, and otherwise in a record
- * keyed by the union's discriminant, which fails to compile when the union
- * gains a member; each is then answered with a status the map must list.
- *
- * AN ANSWER NAMES NOTHING ITS SCHEMA DOES NOT. The schemas drop a field they do
- * not name, for an older pod's sake, so each answer must also equal its own
- * parse: a field the server renamed is a failure here rather than a drop.
- *
- * EVERY OPTIONAL FIELD IS SEEN BOTH WAYS. A field its schema lets be absent is
- * one a server could stop sending with every parse still passing, so each
- * optional field a status's schema names must be present in some case of that
- * route and absent in another.
- *
- * EACH RELEASE REPLAYED ON A PLANE IS DRIVEN THE SAME WAY. Every case is
- * driven again naming the release its contract names, and read by that
- * release's own answer map, which is how a pod built with it reads the answer. Every body that release's
- * request schemas build, each roster value in turn, is offered at its route and
- * must not be refused. The releases are `workerContractReleases.ts`'s.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -184,7 +157,6 @@ import {
   runTotalsBody,
 } from "./workerPlaneFixtures.ts";
 
-/** The image identity the live attempt's bundle pins, which `inputArtifact`'s default call reads back. */
 const liveAuthorityImage = "image/png:abc";
 
 const liveAuthority: WorkerAttemptAuthority = {
@@ -226,7 +198,6 @@ const liveInvocation: WorkTaskInvocation = {
   },
 };
 
-/** A work task's recorded identity and invocation, carrying neither a stage nor a worker configuration. */
 const liveTask: WorkerTaskRead = {
   live: true,
   inputs: liveAuthority.inputs,
@@ -249,7 +220,6 @@ const liveTask: WorkerTaskRead = {
   invocation: liveInvocation,
 };
 
-/** One call a route is driven with; `rest` fills the route's trailing `*` and `query` follows the path. */
 interface WorkerPlaneCall {
   readonly rest?: string;
   readonly query?: string;
@@ -257,13 +227,6 @@ interface WorkerPlaneCall {
   readonly payload?: string | Buffer | object;
 }
 
-/**
- * One way of driving a route: the ports it meets, how its call, its bearer and
- * the release it names differ from the plane's own, and the status it must be
- * answered with where it decides one. A `named` case is of a caller that names
- * the release it was built with, which is this tree's until an older release
- * is the one driven.
- */
 interface WorkerPlaneCase {
   readonly name: string;
   readonly service?: Partial<WorkerPlaneServerService>;
@@ -272,21 +235,13 @@ interface WorkerPlaneCase {
   readonly bearer?: string;
   readonly release?: string;
   readonly named?: true;
-  /** The features the caller lists, which no older release is driven listing. */
   readonly features?: readonly WorkerContractFeature[];
   readonly status?: number;
-  /** The versions of pod that can provoke this case; a release outside it is not driven with it. */
   readonly sent?: WorkerContractRange;
 }
 
 const served = workerContractAccepted.max;
 
-/**
- * Every path the worker core's `entrypoint.mjs` uploads an artifact at: an
- * agentic attempt's result and its summary as written, a commands attempt's
- * output, and a crash's error. All but the last are restated because that
- * module is in kasofsk/chuggy-common.
- */
 const workerUploadPathsWritten = [
   ".chuggy/agent-result.json",
   ".chuggy/outputs/summary.md",
@@ -294,13 +249,10 @@ const workerUploadPathsWritten = [
   workerErrorPath,
 ] as const;
 
-/** A credential an attempt's grant names, which a deployment may hold as a file. */
 const heldName = "track-record";
 
-/** A repository an attempt names for a credential beside its own. */
 const credentialRepository = "https://github.com/kasofsk/chuggy-common.git";
 
-/** A caller every route refuses before it reads a bearer. */
 const workerContractStranger: WorkerPlaneCase = {
   name: "a release the plane does not serve",
   release: `${String(served.major)}.${String(served.minor + 1)}.0`,
@@ -309,7 +261,6 @@ const workerContractStranger: WorkerPlaneCase = {
 const octets = { "content-type": workerPlaneBytesMediaType };
 const json = { "content-type": "application/json" };
 
-/** The call each route is driven with where a case changes nothing about it. */
 const workerPlaneCalls: Readonly<
   Record<WorkerPlaneRouteName, WorkerPlaneCall>
 > = {
@@ -349,13 +300,6 @@ const workerPlaneCalls: Readonly<
   heldCredentials: { headers: json, payload: { credentials: [heldName] } },
 };
 
-/**
- * What a harness sends a route as JSON: the name its release exports the
- * body's schema under, bodies beside the route's call that between them offer
- * each optional field and leave it out, and the releases that send one where
- * a release before them sends none. A route whose body no schema reads, being
- * bytes, the manifest's text or nothing, is `Unparsed`.
- */
 type WorkerPlaneRequest =
   | "Unparsed"
   | {
@@ -364,7 +308,6 @@ type WorkerPlaneRequest =
       readonly sent?: WorkerContractRange;
     };
 
-/** One window's reading, as a run whose release names usage sends it. */
 const usageReading = {
   utilization: 0.8,
   resetsAt: 1_800_000_000,
@@ -492,14 +435,12 @@ function workerPlaneTask(
   return { tasks: attemptTasks(found) };
 }
 
-/** A member of the worker mode union by name: its agent where it runs one, and otherwise its type. */
 type WorkerModeMember<Mode extends WorkerMode = WorkerMode> = Mode extends {
   readonly agent: infer Agent extends string;
 }
   ? Agent
   : Mode["type"];
 
-/** One mode of each member, which fails to compile when the union gains one. */
 const workerModes: {
   readonly [Member in WorkerModeMember]: Extract<
     WorkerMode,
@@ -511,14 +452,12 @@ const workerModes: {
   Commands: { type: "Commands", commands: ["just check"] },
 };
 
-/** Every worker configuration a task carries: each mode, a Codex mode naming its effort, and the bare arguments that predate modes. */
 const workerConfigurations: readonly WorkerConfiguration[] = [
   ...Object.values(workerModes).map((mode) => ({ mode, setup: [], files: [] })),
   { mode: { ...workerModes.Codex, effort: "high" }, setup: [], files: [] },
   { arguments: ["--verbose"], setup: [], files: [] },
 ];
 
-/** A work task granting each filesystem reach, and one carrying each worker configuration. */
 const workTaskRosterCases: readonly WorkerPlaneCase[] = [
   ...filesystemAccessOrder.map((filesystem) => ({
     name: `a work task granting ${filesystem}`,
@@ -603,7 +542,6 @@ const workTaskRosterCases: readonly WorkerPlaneCase[] = [
   },
 ];
 
-/** The callers every route refuses before its own ports are reached. */
 const workerPlaneStrangers: readonly WorkerPlaneCase[] = [
   workerContractStranger,
   { name: "no bearer", anonymous: true },
@@ -614,19 +552,16 @@ const workerPlaneStrangers: readonly WorkerPlaneCase[] = [
   },
 ];
 
-/** A body a byte route cannot take, because the framework parsed it as JSON. */
 const workerPlaneNotBytes: WorkerPlaneCase = {
   name: "a JSON body",
   call: { headers: json, payload: { bytes: 1 } },
 };
 
-/** A JSON body naming nothing the route reads. */
 const workerPlaneMalformed: WorkerPlaneCase = {
   name: "a malformed body",
   call: { headers: json, payload: { unknown: true } },
 };
 
-/** The members of a union a record keyed by it names, which the compiler holds to the union. */
 function keysOf<Key extends string>(
   record: Readonly<Record<Key, true>>,
 ): readonly Key[] {
@@ -718,7 +653,6 @@ const credentialsMinted: Readonly<
   Unavailable: { minted: "Unavailable" },
 };
 
-/** Each refusal met past the address: an installation that does not select the repository, one the forge refused, and none claimed. */
 const credentialsUnreached: readonly WorkerPlaneCredentialMinted[] = [
   ...(["Unselected", "Refused"] as const).map((reach) => ({
     minted: "NotFound" as const,
@@ -739,7 +673,6 @@ const credentialsUnreached: readonly WorkerPlaneCredentialMinted[] = [
   },
 ];
 
-/** Every answer the minting can give, through whichever of its two doors the route calls. */
 const credentialCases: readonly WorkerPlaneCase[] = [
   { name: "a plane that mints nothing" },
   ...[...Object.values(credentialsMinted), ...credentialsUnreached].map(
@@ -755,7 +688,6 @@ const credentialCases: readonly WorkerPlaneCase[] = [
   ),
 ];
 
-/** A live attempt whose recorded grant names the held credential. */
 const heldGrantedTask: WorkerTaskRead = {
   ...liveTask,
   invocation: {
@@ -764,14 +696,12 @@ const heldGrantedTask: WorkerTaskRead = {
   },
 };
 
-/** A credential served as one secret file whose path one variable names, which a pod of any release reads. */
 const heldBundle: WorkerHeldCredentialBundle = {
   credential: heldName,
   files: [{ file: "token", content: { kind: "Secret", secret: "s" } }],
   variables: [{ kind: "Path", variable: "GH_TOKEN_FILE", file: "token" }],
 };
 
-/** Credentials that are more than one secret file and one variable naming it, which only a pod reading bundles is sent. */
 const heldBundlesWide: readonly WorkerHeldCredentialBundle[] = [
   {
     credential: "two-files",
@@ -814,7 +744,6 @@ const heldBundlesWide: readonly WorkerHeldCredentialBundle[] = [
   },
 ];
 
-/** Every answer the resolver can give: nothing, each shape of credential with an expiry and without, each reason a name is absent, and an outage. */
 const heldResolutions: Readonly<Record<string, CredentialsResolved>> = {
   "nothing served or absent": {
     resolved: "Credentials",
@@ -884,7 +813,6 @@ const heldCredentialCases: readonly WorkerPlaneCase[] = [
 
 const bothAnswers = [true, false] as const;
 
-/** Every answer the object store keeping a run's bytes can give, the row then stored. */
 const runObjectCases: readonly WorkerPlaneCase[] = Object.values(stores)
   .flat()
   .map((stored) => ({
@@ -892,7 +820,6 @@ const runObjectCases: readonly WorkerPlaneCase[] = Object.values(stores)
     service: { artifacts: { store: () => Promise.resolve(stored) } },
   }));
 
-/** Every answer one run-evidence row can be recorded with, through the port `pick` names. */
 function runRecordCases(
   pick: "configurations" | "transcripts" | "totals",
 ): readonly WorkerPlaneCase[] {
@@ -918,7 +845,6 @@ const liveSession: SessionPlaneIdentity = {
   credentialSlot: "claude-code",
 };
 
-/** The session ports a live session meets, `over` replacing the ones a case is about. */
 function sessionPorts(
   over: Partial<SessionPlaneService>,
 ): Pick<WorkerPlaneServerService, "sessions"> {
@@ -940,7 +866,6 @@ function sessionAuthority(
   });
 }
 
-/** A session attempt's recorded identity and invocation, fresh and bound to no repository. */
 const liveSessionTask: SessionTaskRead = {
   live: true,
   identity: {
@@ -957,7 +882,6 @@ const liveSessionTask: SessionTaskRead = {
   },
 };
 
-/** What a pool-held session's task tells its harness of the site, which a pod is launched with instead. */
 const poolSessionLaunch: SessionTaskLaunch = {
   api: { url: "https://api.invalid" },
   bounds: {
@@ -971,7 +895,6 @@ const poolSessionLaunch: SessionTaskLaunch = {
   model: "model",
 };
 
-/** The ports a live session meets on `/v1/task`, its task read answering `found`. */
 function sessionTaskPorts(
   found: SessionTaskRead | undefined,
 ): Pick<WorkerPlaneServerService, "sessions" | "tasks"> {
@@ -981,16 +904,11 @@ function sessionTaskPorts(
   };
 }
 
-/**
- * The releases a session with no idle limit is launched by: only a chat host
- * that names no idle bound is, and every host before this release names one.
- */
 const workerContractIdleUnbounded: WorkerContractRange = {
   min: { major: 1, minor: 76 },
   max: workerContractAccepted.max,
 };
 
-/** A pool-held session's task, asked by a release whose runners launch a session and so are told what it is launched with. */
 function poolHeldSessionTaskCase(): WorkerPlaneCase {
   return {
     name: "a resumed session's task, bound to a repository and held by a pool",
@@ -1009,7 +927,6 @@ function poolHeldSessionTaskCase(): WorkerPlaneCase {
   };
 }
 
-/** A chat host's session's task, launched with no idle limit because its host named none. */
 function idleUnboundedSessionTaskCase(): WorkerPlaneCase {
   return {
     name: "a chat host's session's task, launched with no idle limit",
@@ -1031,7 +948,6 @@ function idleUnboundedSessionTaskCase(): WorkerPlaneCase {
   };
 }
 
-/** Every way a session bearer is answered on `/v1/task`, each case carrying that bearer. */
 function sessionTaskCases(): readonly WorkerPlaneCase[] {
   const bearer = `chgs_${"a".repeat(32)}`;
   return [
@@ -1304,7 +1220,6 @@ const workerPlaneCases: Readonly<
   heldCredentials: heldCredentialCases,
 };
 
-/** The call each session route is driven with where a case changes nothing about it. */
 const sessionPlaneCalls: Readonly<
   Record<SessionPlaneRouteName, WorkerPlaneCall>
 > = {
@@ -1422,7 +1337,6 @@ const sessionPlaneRequests: Readonly<
   ended: { schema: "sessionEndedSchema", bodies: [] },
 };
 
-/** The callers every session route refuses before its own ports are reached. */
 const sessionPlaneStrangers: readonly WorkerPlaneCase[] = [
   workerContractStranger,
   { name: "no bearer", anonymous: true },
@@ -1440,7 +1354,6 @@ const referencesBound: Readonly<Record<SessionReferenceBound, true>> = {
   Fenced: true,
 };
 
-/** A job wake's service whose view, door and authority answer as one outcome needs. */
 function jobWakes(
   over: {
     readonly view?: ThreadJobWakeView | ThreadJobWakeUnbound;
@@ -1476,7 +1389,6 @@ function jobWakes(
   };
 }
 
-/** Every outcome a job wake comes to, keyed by its answer so a new one fails to compile here. */
 const jobWakesWoken: Readonly<
   Record<
     | ThreadWakeOffered["woken"]
@@ -1504,7 +1416,6 @@ const standingsRecorded: Readonly<Record<SessionStandingRecorded, true>> = {
   NotChatHostThread: true,
 };
 
-/** Every arm a thread's choice of its ticket wakes comes to. */
 const ticketWakesChosen: readonly SessionTicketWakesChosen[] = [
   { chosen: "Recorded", wakes: {} },
   { chosen: "Recorded", wakes: { thread: "Off", host: "On" } },
@@ -1572,7 +1483,6 @@ const batchesRead: Readonly<
   Corrupt: { read: "Corrupt" },
 };
 
-/** A store holding one batch of the caller's own stream, which the page reads as `read` answers. */
 function sessionPageCase(
   read: SessionStoreRead,
 ): Partial<WorkerPlaneServerService> {
@@ -1880,7 +1790,6 @@ const sessionPlaneCases: Readonly<
   ],
 };
 
-/** One plane as this suite drives it: its routes, their calls and requests, its answer map and cases, and the bearer it reads. */
 interface WorkerPlaneDriven<Name extends string> {
   readonly routes: Readonly<Record<Name, WorkerPlaneRoute>>;
   readonly calls: Readonly<Record<Name, WorkerPlaneCall>>;
@@ -1893,7 +1802,6 @@ interface WorkerPlaneDriven<Name extends string> {
   readonly service: WorkerPlaneServerService;
 }
 
-/** What one driven case was answered with. */
 interface WorkerPlaneAnswered {
   readonly status: number;
   readonly body: string;
@@ -1901,7 +1809,6 @@ interface WorkerPlaneAnswered {
   readonly release: unknown;
 }
 
-/** One case driven through a plane of its own at `route`, the plane's own unless a release names it elsewhere. */
 async function workerPlaneDriven<Name extends string>(
   plane: WorkerPlaneDriven<Name>,
   name: Name,
@@ -1941,7 +1848,6 @@ async function workerPlaneDriven<Name extends string>(
   };
 }
 
-/** Asserts a case that decides its status was answered with it. */
 function workerPlaneStatusHeld(
   driven: WorkerPlaneCase,
   answered: WorkerPlaneAnswered,
@@ -1954,7 +1860,6 @@ function workerPlaneStatusHeld(
     );
 }
 
-/** Which of the bodies a status may carry `body` is, read as the pod's parse reads it: the first that accepts it. */
 function workerPlaneMemberRead(answer: z.ZodUnion, body: string): number {
   const offered: unknown = JSON.parse(body);
   return answer.options.findIndex(
@@ -1962,7 +1867,6 @@ function workerPlaneMemberRead(answer: z.ZodUnion, body: string): number {
   );
 }
 
-/** Whether a body is what the map says its status answers with, and names nothing more. */
 function workerPlaneAnswerRead(
   answer: WorkerPlaneAnswer,
   body: string,
@@ -2045,7 +1949,6 @@ function workerPlaneAnswersHeld<Name extends string>(
   }
 }
 
-/** Whether an answer is the refusal of the release a request named. */
 function workerPlaneVersionRefused(answered: WorkerPlaneAnswered): boolean {
   return (
     answered.status === contractVersionRefusalStatus &&
@@ -2054,7 +1957,6 @@ function workerPlaneVersionRefused(answered: WorkerPlaneAnswered): boolean {
   );
 }
 
-/** Asserts `older`'s pod reads the answer: a status its map lists for the route, with a body that status's schema parses. */
 function workerPlaneReadBy(
   older: WorkerContractReleasePlane,
   name: string,
@@ -2074,11 +1976,6 @@ function workerPlaneReadBy(
     }, `${what} answered ${answered.body}, which ${older.release} cannot read`);
 }
 
-/**
- * Drives every case of `plane` as a pod built with `older` sends it, naming
- * that release, and offers every JSON body that release builds. A route the
- * release calls must be one this plane names.
- */
 function workerPlaneReplayed<Name extends string>(
   plane: WorkerPlaneDriven<Name>,
   older: WorkerContractReleasePlane,
@@ -2124,12 +2021,6 @@ function workerPlaneReplayed<Name extends string>(
   }
 }
 
-/**
- * Offers one JSON route every body `older` builds of those `request` names,
- * each roster value in turn in some body that release takes, and asserts none
- * is refused. The bodies must between them offer each optional field its
- * schema names and leave it out.
- */
 async function workerPlaneBodiesTaken<Name extends string>(
   plane: WorkerPlaneDriven<Name>,
   name: Name,
@@ -2224,11 +2115,6 @@ for (const release of workerContractReplayed("session"))
     await workerContractReleasePlane(release, "session"),
   );
 
-/**
- * Offers every route of `plane` that reads a body one that never ends, from a
- * caller naming no bearer and from one whose bearer `unknown`'s authority does
- * not know, and asserts each is refused as it is today while the body arrives.
- */
 function workerPlaneStrangersUnread<Name extends string>(
   what: string,
   plane: WorkerPlaneDriven<Name>,
@@ -2269,12 +2155,6 @@ workerPlaneStrangersUnread(
   sessionAuthority(undefined),
 );
 
-/**
- * Offers every route of `plane` that is called with no body an empty one sent
- * chunked with no media type, as the public tunnel re-sends it, and asserts it
- * is answered as the same call with no body, while one with bytes is still
- * refused as a body no parser takes.
- */
 function workerPlaneEmptyChunkedTaken<Name extends string>(
   what: string,
   plane: WorkerPlaneDriven<Name>,
@@ -2313,7 +2193,6 @@ function workerPlaneEmptyChunkedTaken<Name extends string>(
 workerPlaneEmptyChunkedTaken("job", jobPlane);
 workerPlaneEmptyChunkedTaken("session", sessionPlane);
 
-/** `service` with every question that authenticates a bearer counted in `asked`. */
 function workerPlaneAuthenticationsCounted(
   service: WorkerPlaneServerService,
   asked: { count: number },
@@ -2350,7 +2229,6 @@ function workerPlaneAuthenticationsCounted(
   };
 }
 
-/** Drives every route of `plane` as its own caller, the attempt's task read counted too because it is that route's authentication. */
 function workerPlaneAuthenticatedOnce<Name extends string>(
   what: string,
   plane: WorkerPlaneDriven<Name>,
@@ -2375,7 +2253,6 @@ function workerPlaneAuthenticatedOnce<Name extends string>(
 workerPlaneAuthenticatedOnce("job", jobPlane, workerPlaneTask(liveTask));
 workerPlaneAuthenticatedOnce("session", sessionPlane, {});
 
-/** The methods and paths `routes` name, each GET with the HEAD the framework serves beside it. */
 function workerPlaneRoster(
   routes: readonly WorkerPlaneRoute[],
 ): readonly string[] {

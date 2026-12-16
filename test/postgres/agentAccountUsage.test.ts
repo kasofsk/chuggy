@@ -1,13 +1,3 @@
-/**
- * What a run says of the account it spent, against a real server: the agent
- * an attempt's invocation names, the account its claim names, the latest
- * reading of each window and the limit a provider stopped a run at.
- *
- * EACH CASE DRIVES THE WORKER PLANE'S OWN ADAPTER as the plane's role, so the
- * reading arrives in the transaction its totals or its end does, and reads the
- * rows the owner can see.
- */
-
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -64,11 +54,9 @@ const runTotals: RunTotals = {
   permissionDenials: 0,
 };
 
-/** Unix seconds this many from now, which a reading or a limit names. */
 const secondsFromNow = (offset: number) =>
   Math.floor(Date.now() / 1_000) + offset;
 
-/** The worker configurations an invocation may carry, and the agent each spends. */
 const workers = {
   Claude: {
     worker: {
@@ -108,7 +96,6 @@ const workers = {
 
 type Worker = keyof typeof workers | "NotWritten";
 
-/** Who claimed an attempt: a member's personal runner, or the cluster. */
 type Claim =
   | {
       readonly by: "Personal";
@@ -117,7 +104,6 @@ type Claim =
     }
   | { readonly by: "Cluster" };
 
-/** One placed, live attempt on its own project, invoked with `worker` and claimed as `claim` says. */
 async function spendingAttempt(label: string, worker: Worker, claim: Claim) {
   const project = await schedulerProject(rig, label);
   await rig.store.registerSpawn(
@@ -190,7 +176,6 @@ function endPosted(
   });
 }
 
-/** Every reading kept of `principal`'s account, oldest window name first. */
 async function readingsOf(principal: string) {
   return rig.harness.query(
     `SELECT agent,usage_window,utilization,
@@ -203,7 +188,6 @@ async function readingsOf(principal: string) {
   );
 }
 
-/** Every limit kept of `principal`'s account. */
 async function limitsOf(principal: string) {
   return rig.harness.query(
     `SELECT agent,usage_window,
@@ -215,7 +199,6 @@ async function limitsOf(principal: string) {
   );
 }
 
-/** How many readings and limits are kept of every account, which an attempt spending none must add nothing to. */
 async function accountRows(): Promise<readonly unknown[]> {
   return rig.harness.query(
     `SELECT (SELECT count(*) FROM agent_account_usage)::text AS readings,
@@ -479,7 +462,6 @@ test("a run ended rate limited keeps its limit with or without one named, and a 
   assert.deepEqual(await limitsOf(other), []);
 });
 
-/** The limit kept against `attempt` alone, which is none where its run named neither a window nor a reset. */
 async function attemptLimitOf(attempt: Attempt) {
   return rig.harness.query(
     `SELECT usage_window,extract(epoch FROM resets_at)::bigint::text AS resets_at
@@ -609,7 +591,6 @@ test("the worker plane reaches the account relations through their doors alone",
     );
 });
 
-/** Each credential kept of `principal`'s account, what it keeps and the attempt each came from. */
 async function credentialsOf(principal: string) {
   return rig.harness.query(
     `SELECT 'reading' AS kept,agent,credential,usage_window,utilization,attempt

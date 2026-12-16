@@ -1,19 +1,3 @@
-/**
- * The escalation, driven onto a real ticket by real decisions and read back
- * off the durable projection, the public read and the change row the same
- * decision appended.
- *
- * THE JOURNAL IS THE ORACLE. Every step compares the stored row with the graph
- * the same decision left behind, because the projection's whole claim is that
- * it is a read of one post-state — a column right at the end and wrong in the
- * middle is a column a reader believes.
- *
- * THE WALL IS THE STATE WORTH DRIVING TO. The escalation is the machine's
- * absent value everywhere else, so a fixture that stopped at `Work` would
- * assert the projection carries a column rather than that it carries the
- * machine.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -60,10 +44,8 @@ after(async () => {
   await harness.close();
 });
 
-/** The ticket every case here drives, which is the only one its project mints. */
 const subject = id(1);
 
-/** One projection row as the columns this suite is about. */
 interface ProjectedRow {
   readonly phase: string;
   readonly escalation: string;
@@ -82,7 +64,6 @@ async function projected(partition: Partition): Promise<ProjectedRow> {
   return row as unknown as ProjectedRow;
 }
 
-/** The same facts read off the replayed graph, which is what the row must equal. */
 function carried(memory: ProjectMemory): ProjectedRow {
   const ticket = ticketAt(memory.graph, subject);
   return {
@@ -91,7 +72,6 @@ function carried(memory: ProjectMemory): ProjectedRow {
   };
 }
 
-/** The subject as the project table lists it, in the order the case names. */
 async function listed(
   partition: Partition,
   order: "Identity" | "RecentActivity",
@@ -108,7 +88,6 @@ async function listed(
   return row;
 }
 
-/** Reports one task and decides it with everything the commit enqueued behind it. */
 async function reported(
   partition: Partition,
   memory: ProjectMemory,
@@ -122,7 +101,6 @@ async function reported(
   );
 }
 
-/** The same, under a report the verdict pairing has no name for. */
 async function reportedWith(
   partition: Partition,
   memory: ProjectMemory,
@@ -143,7 +121,6 @@ async function reportedWith(
   return drained.memory;
 }
 
-/** The open question a park raises, with the fence an answer to it must name. */
 async function openAction(
   partition: Partition,
 ): Promise<{ action: string; authorizingSeq: number }> {
@@ -162,10 +139,6 @@ async function openAction(
   };
 }
 
-/**
- * A ticket driven to the rework wall: the writer's configured cap allows two
- * reworks, so the third failed evaluation is the one that parks it.
- */
 async function walled(
   partition: Partition,
   label: string,
@@ -208,14 +181,6 @@ test("the projection carries the wall's escalation", async () => {
   assert.deepEqual(await projected(partition), carried(memory));
 });
 
-/**
- * The change row the SAME decision appended, which is a third reader of the
- * post-state. `append_project_change` reads `ticket_projection` to name a
- * publication's reason, so what a thread is told rests on `decisionProject`
- * running before `notifyDecision` in `src/adapters/postgres/decision.ts` — a
- * call order across two modules that no other case here would notice moving
- * (kasofsk/chuggy#542).
- */
 test("the change row a decision appends records the phase that decision produced", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -261,7 +226,6 @@ test("the public read serves the escalation the row holds", async () => {
   }
 });
 
-/** Answers the ticket's open action with a resume and drains the one decision it earns. */
 async function resumed(
   partition: Partition,
   memory: Parameters<typeof postgresHarnessDrain>[2],
@@ -300,11 +264,6 @@ test("a resume clears the escalation it re-entered at", async () => {
   assert.equal((await reads.ticket(partition, subject))?.escalation, undefined);
 });
 
-/**
- * A stopped evaluator is an absence of an answer rather than a judgement, so
- * the stage parks the ticket instead of concluding it and the resume comes
- * back for that evaluator alone, at the next generation and a fresh number.
- */
 test("a stopped evaluator parks the ticket and its resume re-asks that evaluator", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -348,11 +307,6 @@ test("a stopped evaluator parks the ticket and its resume re-asks that evaluator
   );
 });
 
-/**
- * One journal entry, so a hand-written projection row stands where the writer
- * would have left it: the row and the entry its sequence names are written in
- * one transaction, and the ticket read dates the row from that entry.
- */
 async function seedEntryAt(partition: Partition, seq: number): Promise<void> {
   const submission = postgresHarnessSubmission(
     partition,
@@ -390,11 +344,6 @@ async function seedEntryAt(partition: Partition, seq: number): Promise<void> {
   await seeding.commit();
 }
 
-/**
- * A row naming no escalation, which the column's default is and the phase
- * contradicts. The read answers the escalation it holds rather than deriving
- * one from the phase, so such a row serves none.
- */
 test("a row that names no escalation serves none", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -412,11 +361,6 @@ test("a row that names no escalation serves none", async () => {
   assert.equal(older?.escalation, undefined);
 });
 
-/**
- * The projection's two escalation constraints, against rows carrying
- * the defects they name and against every escalation the machine stamps — a
- * claim about a constraint is worth what the constraint is worth.
- */
 test("the projection refuses an escalation the machine never stamps", async () => {
   const partition = await postgresHarnessProject(
     harness.store,

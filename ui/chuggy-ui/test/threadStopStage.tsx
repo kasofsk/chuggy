@@ -1,14 +1,3 @@
-/**
- * One thread's page with every door a stop touches under a case's hand: the
- * store a batch at a time, the live stream a frame at a time, and each message
- * and each stop held until the case answers it. And the column as a reader is
- * shown it, read back as words.
- *
- * The store's lines are written as the runtime writes them — a member's
- * message as a string, the note of an interruption as one text block — since
- * what a stop leaves in a store is told apart by exactly that.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -37,7 +26,6 @@ import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 
 export type StageEntry = ThreadTranscriptResponse["entries"][number];
 
-/** One line of the store, under the uuid a case names it by. */
 export function stageLine(
   uuid: string,
   type: "user" | "assistant",
@@ -46,12 +34,10 @@ export function stageLine(
   return { uuid, type, timestamp: "2026-09-02T10:00:00Z", message };
 }
 
-/** A member's message as the store holds one. */
 export function stageAsked(uuid: string, text: string): StageEntry {
   return stageLine(uuid, "user", { role: "user", content: text });
 }
 
-/** One block of the assistant's message `id`. */
 export function stageBlock(
   uuid: string,
   id: string,
@@ -60,12 +46,10 @@ export function stageBlock(
   return stageLine(uuid, "assistant", { id, content: [block] });
 }
 
-/** Text of the assistant's message `id`. */
 export function stageWrote(uuid: string, id: string, text: string): StageEntry {
   return stageBlock(uuid, id, { type: "text", text });
 }
 
-/** The note the runtime leaves where a turn was interrupted. */
 export function stageInterrupted(
   uuid: string,
   sentence: string = interruptionSentence,
@@ -73,8 +57,6 @@ export function stageInterrupted(
   return stageLine(uuid, "user", interruptionNote(sentence));
 }
 
-/** One mailbox turn as a read lists it: out, or ended as a case says. `Waited`
- * is one stopped before any runner had it. */
 export function stageTurn(
   ordinal: number,
   turn: string,
@@ -112,9 +94,6 @@ export function stageTurn(
   };
 }
 
-/** One post held until the case answers it. */
-/** A thread's first turn, answered: as the mailbox lists it, as the store
- * holds it and as the column draws it. */
 export const stageFirstTurn = stageTurn(1, "turn-1", "is 40 open", {
   answer: "40 is open.",
 });
@@ -127,16 +106,12 @@ export const stageFirstDrawn = ["> is 40 open", "40 is open. (Answered)"];
 export interface StagePost {
   readonly session: string;
   readonly turn: string;
-  /** What a message said, which a stop does not carry. */
   readonly message: string | undefined;
-  /** The body as it was posted. */
   readonly body: unknown;
   readonly answered: (response: Response) => void;
 }
 
-/** The doors of one stage, each as a case reads and moves it. */
 export interface StageDoors {
-  /** The store's batches, which a case adds to as the session flushes. */
   readonly batches: (readonly StageEntry[])[];
   readonly sends: StagePost[];
   readonly stops: StagePost[];
@@ -144,7 +119,6 @@ export interface StageDoors {
 
 const stagePosted = /\/threads\/([^/]+)\/(?:messages|turns\/([^/]+)\/stop)$/u;
 
-/** The reads every page under a stage makes, answered alike for all of them. */
 function stageRead(url: URL, doors: StageDoors): Response | undefined {
   if (url.pathname.endsWith("/hosted-runs")) return answer({ granted: true });
   if (url.pathname.endsWith("/session-placement"))
@@ -154,11 +128,6 @@ function stageRead(url: URL, doors: StageDoors): Response | undefined {
   return answer(threadStorePage(doors.batches, after));
 }
 
-/**
- * The door a stage's page asks. A message and a stop are each held until the
- * case answers; `reads` answers what a case's own page asks beside them, and
- * anything nothing answers is a resource that is not there.
- */
 export function stageDoor(
   doors: StageDoors,
   reads: (
@@ -192,14 +161,12 @@ export function stageDoor(
   };
 }
 
-/** A project stream that is open and holds. */
 export const stageProjectOpening: StreamOpening = {
   status: 200,
   chunks: [frame("ready", undefined, { version: 1 })],
   hold: true,
 };
 
-/** A thread's live stream opening on a session with `held` in flight. */
 export function stageLiveOpening(
   held: Record<string, unknown> = { blocks: [] },
 ): StreamOpening {
@@ -214,8 +181,6 @@ export interface Stage extends StageDoors, ThreadConversationMounted {
   readonly server: StreamServer;
 }
 
-/** One thread's page over a store holding `store`'s batches, its live stream
- * answered by each of `liveOpenings` in turn. */
 export function stageMounted(
   thread: ThreadResponse,
   store: readonly (readonly StageEntry[])[],
@@ -227,8 +192,6 @@ export function stageMounted(
   return { ...doors, server, ...threadConversationMounted(thread, server) };
 }
 
-/** The chat pane docked over the `fetch` a case has stubbed, its project
- * stream open and its thread's live stream answered once. */
 export async function stagePaneMounted(): Promise<{
   readonly server: StreamServer;
   readonly container: HTMLElement;
@@ -257,12 +220,10 @@ export async function stagePaneMounted(): Promise<{
   return { server, container: view.container };
 }
 
-/** One event of `turn` down the live stream that is open. */
 export function stageHeard(stage: Stage, turn: string, event: unknown): void {
   stage.server.pushLive(frame("live", undefined, { version: 1, turn, event }));
 }
 
-/** A block of `turn`'s message beginning, and the text heard of it. */
 export function stageHeardBlock(
   stage: Stage,
   turn: string,
@@ -285,7 +246,6 @@ export function stageBox(): HTMLTextAreaElement {
   return screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
 }
 
-/** The composer's buttons that are drawn, by the word each says. */
 export function stageButton(): string {
   const found = ["Stop", "Send"].filter(
     (name) => screen.queryByRole("button", { name }) !== null,
@@ -293,7 +253,6 @@ export function stageButton(): string {
   return found.join("+");
 }
 
-/** `text` typed and Enter pressed, with nothing waited on but the press. */
 export async function stageSent(text: string): Promise<void> {
   fireEvent.change(stageBox(), { target: { value: text } });
   await waitFor(() => {
@@ -305,7 +264,6 @@ export async function stageSent(text: string): Promise<void> {
   });
 }
 
-/** One press of Stop, and what the press itself queued. */
 export async function stageStopped(): Promise<void> {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
@@ -313,7 +271,6 @@ export async function stageStopped(): Promise<void> {
   });
 }
 
-/** A held post answered, and the page left to settle on it. */
 export async function stageAnswered(
   post: StagePost | undefined,
   body: unknown,
@@ -327,9 +284,6 @@ export async function stageAnswered(
   await settled();
 }
 
-/** One answer as a reader sees it: its texts and the lines of its work in
- * order, the lines between brackets, and the word under it between
- * parentheses where one is shown. */
 function stageAnswerDrawn(answered: Element): string {
   const parts = Array.from(
     answered.querySelectorAll(".run-report-bare, .conversation-work-line"),
@@ -344,8 +298,6 @@ function stageAnswerDrawn(answered: Element): string {
   return [...parts, ...(word ? [`(${word})`] : [])].join(" ");
 }
 
-/** The column from the top: each message a member sent after `>`, and each
- * answer as `stageAnswerDrawn` reads it. */
 export function stageColumn(container: HTMLElement): readonly string[] {
   return Array.from(container.querySelectorAll("[data-message-id]"), (drawn) =>
     drawn.classList.contains("conversation-answer")
@@ -354,8 +306,6 @@ export function stageColumn(container: HTMLElement): readonly string[] {
   );
 }
 
-/** What a stop must leave none of: anything moving, the ink of a failure
- * anywhere on the column, and a failure's notice on an answer. */
 export function stageAlarms(container: HTMLElement): readonly string[] {
   const named = (selector: string, name: string): readonly string[] =>
     Array.from(container.querySelectorAll(selector), () => name);
@@ -367,7 +317,6 @@ export function stageAlarms(container: HTMLElement): readonly string[] {
   ];
 }
 
-/** Waits until the column reads as `expected`. */
 export async function stageColumnIs(
   container: HTMLElement,
   expected: readonly string[],

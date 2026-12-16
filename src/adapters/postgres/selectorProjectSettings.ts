@@ -1,9 +1,3 @@
-/**
- * A project's thread settings as PostgreSQL holds them: the four thread
- * columns of `selector_project_settings`, their history, and the one door
- * that writes both.
- */
-
 import type pg from "pg";
 import { sql } from "@ts-safeql/sql-tag";
 
@@ -26,7 +20,6 @@ import {
 import { projectRowCounter } from "./rows.ts";
 import { sessionRowMember } from "./sessionRows.ts";
 
-/** The thread columns, each NULL being a field the project leaves at its default. */
 interface SelectorProjectSettingsOverrideRow {
   readonly north_star: string | null;
   readonly thread_standing_rules: string | null;
@@ -34,16 +27,10 @@ interface SelectorProjectSettingsOverrideRow {
   readonly thread_effort: string | null;
 }
 
-/**
- * The row the write door answers. Every column a set-returning function
- * declares is nullable to the server, whatever the table beneath it requires,
- * so the revision is narrowed rather than assumed.
- */
 interface SelectorProjectSettingsWriteRow extends SelectorProjectSettingsOverrideRow {
   readonly revision: string | null;
 }
 
-/** Reads the thread columns into the overrides they stand for. */
 function selectorProjectSettingsOverridesOf(
   row: SelectorProjectSettingsOverrideRow,
 ): SelectorProjectOverrides {
@@ -65,7 +52,6 @@ function selectorProjectSettingsOverridesOf(
   };
 }
 
-/** The record one revision and its thread columns stand for. */
 function selectorProjectSettingsRecordOf(
   partition: Partition,
   revision: number,
@@ -79,12 +65,6 @@ function selectorProjectSettingsRecordOf(
   };
 }
 
-/**
- * One project's thread columns with the history row of the revision standing
- * joined to it, so a caller that lost the fence is told whose write it lost to
- * without a second round trip. A project with no row has overridden nothing
- * and is revision zero, which is the revision its first write expects.
- */
 async function selectorProjectSettingsRead(
   pool: pg.Pool,
   partition: Partition,
@@ -134,7 +114,6 @@ async function selectorProjectSettingsRead(
   };
 }
 
-/** The SQLSTATE a server refused under, for the refusals that are conditions. */
 function selectorProjectSettingsFailureCode(
   failure: unknown,
 ): string | undefined {
@@ -143,23 +122,11 @@ function selectorProjectSettingsFailureCode(
   return typeof code === "string" ? code : undefined;
 }
 
-/**
- * The SQLSTATEs a write did not complete under. `query_canceled` is every
- * cancellation a statement can meet, its deadline included, and
- * `deadlock_detected` is the cycle a server broke to let one of its writes
- * through; neither says whose lock was in the way, and both leave a write that
- * can be made again.
- */
 const selectorProjectSettingsIncompleteCodes: readonly string[] = [
   "57014",
   "40P01",
 ];
 
-/**
- * Writes one project's whole override set and answers with the row that write
- * produced, in a single statement so the answer is that write's own and not a
- * later state of the table.
- */
 async function selectorProjectSettingsWrite(
   pool: pg.Pool,
   partition: Partition,
@@ -242,7 +209,6 @@ async function selectorProjectSettingsHistory(
   }));
 }
 
-/** The per-project settings the API administers under a project's own membership. */
 export function postgresSelectorProjectSettings(
   pool: pg.Pool,
 ): SelectorProjectSettingsStore {

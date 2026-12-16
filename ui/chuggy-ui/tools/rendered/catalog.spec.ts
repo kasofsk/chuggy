@@ -1,22 +1,3 @@
-/**
- * The catalog at a phone's width and the desk's: a repository's catalog, then
- * its search matching nothing, one configuration with an entry chosen, and
- * the repository's head with an entry chosen that another one uses, so the
- * head line's link and a reference's link are each drawn and measured.
- * The stub's repository and a workload's name each run past a phone. No state
- * scrolls the page sideways, on the phone every control each draws is at
- * least the touch height, and every read is one the stub answers. The search
- * is opened with motion reduced, so it is measured as it stands once open.
- * The shell around the page is not this page's, so the touch height is held
- * under the page's own column, the element its head is in. Scrolled past its
- * head and back up a little, the page holds its bar at the top of where it
- * scrolls, as the tickets list does, and the head draws no bar over it;
- * motion is reduced there too, so the bar is measured where it stands once
- * it has gone and come back. A configuration's entries are rows of one line:
- * a short name and what the entry is stand side by side, in a row shorter
- * than two touch heights and, at the desk, the touch height itself.
- */
-
 import {
   expect,
   renderedNoOverflow,
@@ -159,7 +140,6 @@ for (const viewport of catalogViewports)
     expect(served.unanswered).toEqual([]);
   });
 
-/** Scrolls the page's own scroller by `by` and waits for it to be there. */
 async function catalogScrolled(page: Page, by: number): Promise<void> {
   const scrollTop = (delta: number) =>
     page.locator(".list-controls").evaluate((bar, moved) => {
@@ -178,11 +158,8 @@ async function catalogScrolled(page: Page, by: number): Promise<void> {
   await expect.poll(() => scrollTop(0)).toBe(from + by);
 }
 
-/** Far enough down that the head is gone and the bar has gone out of the
- * way, as `useHeadroom` puts it. */
 const catalogScrollDown = 600;
 
-/** Far enough back up that the bar comes back, and not so far the head does. */
 const catalogScrollUp = 100;
 
 for (const viewport of catalogViewports)

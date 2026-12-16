@@ -1,10 +1,3 @@
-/**
- * The console's install command for each runner package, held to the release
- * chuggy pins for it: the console cannot read the pin, so it names the
- * release's tarball itself, and a pin moved by `just pin-runner-release` is a
- * finding here until the console names the same tarball.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

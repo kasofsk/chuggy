@@ -1,12 +1,3 @@
-/**
- * The overlay band: every layer Radix portals to the body builds on
- * `--z-overlay`, lowest first a toast, a dialog's scrim, its frame, then a
- * menu and a tooltip, which draw on top because one can be anchored to a
- * control inside a dialog. Every page layer's own z-index — a sticky bar, a
- * slid-in pane, a trigger list — stays under the band regardless of what
- * carries it there.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, test } from "vitest";
@@ -26,9 +17,6 @@ import { sheetDeclared, sheetRules } from "./sheet.ts";
 
 afterEach(cleanup);
 
-/** Every `z-index` a sheet declares, in any rule at any nesting — a page
- * layer's own stacking is never conditioned on a selector matching an
- * element, so this reads literally rather than through the cascade. */
 function sheetZIndexValues(text: string): readonly string[] {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(text);
@@ -64,9 +52,6 @@ function declaredZIndex(text: string, className: string): string {
   return sheetDeclared(sheetRules(text, []), element, "z-index");
 }
 
-/** What a layer adds to `--z-overlay`, read from a sheet's
- * `calc(var(--z-overlay) + n)` or a Tailwind `z-[calc(var(--z-overlay)+n)]`;
- * a value built any other way is not on the band, and reads as not a number. */
 function overlayOffset(value: string): number {
   const match =
     /^z-\[calc\(var\(--z-overlay\)\+(\d+)\)\]$|^calc\(var\(--z-overlay\) \+ (\d+)\)$/.exec(

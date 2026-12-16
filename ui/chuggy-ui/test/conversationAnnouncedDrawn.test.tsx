@@ -1,10 +1,3 @@
-/**
- * The conversation's log as drawn: a named, polite log nobody sees, which a
- * streamed reply adds to once as it begins and once whole, and history read in
- * above adds nothing to; and the engine's line, a status whose words do not
- * change while it runs.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 

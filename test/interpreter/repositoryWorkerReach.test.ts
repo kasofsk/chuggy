@@ -1,10 +1,3 @@
-/**
- * What the worker App reaches of a bound repository, read the way the plane's
- * mint would find it: the claim on the owner, then the installation's own
- * selection. Every read that settles nothing is `Unknown`, so no case here can
- * pass by an outage reading as covered.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -53,7 +46,6 @@ function summaryOf(url: RepositoryId): ForgeRepositorySummary {
   };
 }
 
-/** The installation selecting `chuggy` alone, which is what kasofsk's did. */
 const selectingChuggy: Extract<
   ForgeRepositoriesRead,
   { readonly read: "Repositories" }

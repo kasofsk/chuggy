@@ -1,14 +1,3 @@
-/**
- * Admission and launch take a started ticket's execution before an unstarted
- * ticket's, past the reservation deficit admission leads with, so a freed slot
- * goes to a ticket's evaluation rather than to older work of a ticket not yet
- * begun.
- *
- * EACH ADMISSION CASE MAKES ITS STARTED TICKET THE SAME WAY: its work is
- * registered and admitted, unstarted work is registered after it, and only
- * then its evaluation, so the unstarted work is the older of what is queued.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -38,7 +27,6 @@ after(async () => {
   await rig.close();
 });
 
-/** Registers every logical task one request of the project authorizes. */
 async function startedFirstRegister(
   project: SchedulerProject,
   request: string,
@@ -57,7 +45,6 @@ async function startedFirstRegister(
   assert.equal(registered.registered, "Registered");
 }
 
-/** The execution one request of the project registered, of the one task each case's requests declare. */
 async function startedFirstExecution(
   project: SchedulerProject,
   request: string,
@@ -71,17 +58,11 @@ async function startedFirstExecution(
   return String(found[0]?.execution);
 }
 
-/** One project's started and unstarted tickets, each with one execution queued: what every case ranks. */
 interface StartedFirstQueue {
   readonly started: string;
   readonly unstarted: string;
 }
 
-/**
- * Registers the project's ticket's work and admits it, then another ticket's
- * work and whatever else `beforeEvaluation` registers, then the first ticket's
- * evaluation, leaving all but the first work queued.
- */
 async function startedFirstQueue(
   project: SchedulerProject,
   label: string,
@@ -115,7 +96,6 @@ async function startedFirstQueue(
   };
 }
 
-/** What each of the project's executions is, by execution. */
 async function startedFirstStatuses(
   project: SchedulerProject,
 ): Promise<ReadonlyMap<string, string>> {
@@ -244,10 +224,6 @@ test("launch offers an admitted started ticket's evaluation before older admitte
   );
 });
 
-/**
- * Records that a runner claimed an attempt that has since ended, as a pool's
- * claim would have; an ended attempt is otherwise written once.
- */
 async function startedFirstClaimed(
   project: SchedulerProject,
   execution: string,

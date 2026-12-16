@@ -1,19 +1,8 @@
-/**
- * The access plane's root: what it says about an environment it cannot start
- * under, and that its composition, handed a double for the authentication,
- * serves the plane.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE. The composition is
- * imported inside a child program, where `.dependency-cruiser.cjs` does not
- * look, and no case reaches an issuer or an authority.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { planeRootRan } from "./harness.ts";
 
-/** Every variable the root refuses to start without, each naming nothing that answers. */
 const required: Readonly<Record<string, string>> = {
   CHUG_ACCESS_PLANE_OIDC_ISSUER: "https://issuer.invalid",
   CHUG_ACCESS_PLANE_OIDC_AUDIENCE: "chuggy",
@@ -22,7 +11,6 @@ const required: Readonly<Record<string, string>> = {
   CHUG_ACCESS_PLANE_KETO_WRITE_URL: "http://127.0.0.1:2/",
 };
 
-/** `argv` run to its end with no access plane variable but `named`. */
 function ran(argv: readonly string[], named: Readonly<Record<string, string>>) {
   return planeRootRan("CHUG_ACCESS_PLANE_", argv, named);
 }
@@ -62,11 +50,6 @@ test("composed with a double for the authentication, the root serves its probe a
   assert.deepEqual(JSON.parse(answered.stdout), [200, { status: "live" }, 401]);
 });
 
-/**
- * The plane composed over the issuer's own authentication, its discovery
- * answered here and its key set never fetched, so a bearer refused is refused
- * by the shape of the token and not by a key.
- */
 const tokenOffered = `
   const { accessPlaneEnvironment, accessPlaneComposed } = await import('./src/roots/accessPlane.ts');
   const { oidcAuthentication } = await import('./src/adapters/http/oidc.ts');

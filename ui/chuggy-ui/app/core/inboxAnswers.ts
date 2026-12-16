@@ -1,12 +1,3 @@
-/**
- * An answer a reader submitted from an inbox row: what was answered, the
- * latest step its follow reported, and what the row says of it.
- *
- * A follow reports its steps into the row it came from, so the row needs what
- * was answered and its latest step, and nothing before it. An ending the actor
- * did not accept is the answer's refusal, said in the words the row draws.
- */
-
 import { operationAbandonWords } from "./codeLabels.ts";
 import {
   operationRefusalSentence,
@@ -28,7 +19,6 @@ export interface InboxAnswer {
   readonly step: OperationStep;
 }
 
-/** An answer a row offers, in the word its button says. */
 export function inboxActionLabel(action: TicketActionName): Copy {
   switch (action) {
     case "Dispatch":
@@ -46,7 +36,6 @@ export function inboxActionLabel(action: TicketActionName): Copy {
   }
 }
 
-/** A follow past its last step, which is what its row draws from then on. */
 export function inboxAnswerFinished(step: OperationStep): boolean {
   return step.step === "Settled" || step.step === "Abandoned";
 }
@@ -55,7 +44,6 @@ export function inboxAnswerInFlight(step: OperationStep | undefined): boolean {
   return step !== undefined && !inboxAnswerFinished(step);
 }
 
-/** What the row says about the answer it is carrying, in the reader's terms. */
 export function inboxStepSentence(step: OperationStep, text: CopyText): string {
   switch (step.step) {
     case "Submitting":
@@ -74,15 +62,12 @@ export function inboxStepSentence(step: OperationStep, text: CopyText): string {
   }
 }
 
-/** What a reader reporting an abandoned answer reads after its word. */
 export function inboxStepDetail(step: OperationStep): CopyOrData | undefined {
   return step.step === "Abandoned"
     ? operationAbandonWords(step.cause).detail
     : undefined;
 }
 
-/** The row's sentence for a follow that ended without the actor accepting or
- * answering it, and nothing for one that did. */
 export function inboxAnswerRefusal(
   step: OperationStep,
   text: CopyText,

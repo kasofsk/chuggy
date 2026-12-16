@@ -1,15 +1,3 @@
-/**
- * The browser's chrome colour: every `theme-color` meta says the page colour
- * in effect, and says it again when the scheme, the light or dark choice, or a
- * theme's properties change it.
- *
- * The suite's document resolves neither `light-dark()` nor `var()`, so the
- * page colour each case stands for is a sheet the case writes: a change of
- * scheme is that sheet rewritten as the browser would recompute it, then the
- * media query's own change event, and a theme's property is matched by the
- * style attribute it lands in.
- */
-
 import { afterEach, expect, test } from "vitest";
 
 import { themeColorFollow } from "../app/browser/themeColor.ts";
@@ -25,7 +13,6 @@ afterEach(() => {
   document.documentElement.style.removeProperty("--surface-0");
 });
 
-/** The two metas `index.html` carries, and a sheet painting the body. */
 function themeColorPage(body: string): HTMLStyleElement {
   const metas = (["light", "dark"] as const).map((scheme) => {
     const meta = document.createElement("meta");
@@ -45,7 +32,6 @@ function themeColorPage(body: string): HTMLStyleElement {
   return sheet;
 }
 
-/** A media query list whose answer the case changes. */
 function themeColorScheme(): MediaQueryList & { flip(): void } {
   const target = new EventTarget();
   let matches = false;
@@ -75,7 +61,6 @@ function themeColorFollowed(scheme: MediaQueryList): void {
   cleanups.push(themeColorFollow(document, scheme));
 }
 
-/** A mutation observer reports on a microtask, after the change it heard. */
 async function themeColorHeard(): Promise<void> {
   await Promise.resolve();
 }

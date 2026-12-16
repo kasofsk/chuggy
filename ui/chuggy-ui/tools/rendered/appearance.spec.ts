@@ -1,11 +1,3 @@
-/**
- * A project's Appearance page, to an administrator, at the phone's width and
- * the desk's under the served policy: the project keeps a default theme, an
- * icon and a banner, and every preview of them loads its image with no
- * violation reported, the page does not scroll sideways, and on the phone
- * every control under the page's own section is the touch height.
- */
-
 import { builtInThemes } from "../../../../src/contract/appearance.ts";
 import {
   projectAbilitiesResponseSchema,
@@ -29,7 +21,6 @@ const zodProbeViolation = { directive: "script-src", blocked: "eval" };
 
 const projectPath = `/api/v1/tenants/${stubApiTenant}/projects/${stubApiProject}`;
 
-/** A one-pixel PNG, which the page draws from its read as a `data:` URI. */
 const pixel =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 

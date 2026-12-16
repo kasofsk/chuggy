@@ -1,6 +1,3 @@
-## The one word a failed request is drawn as, and a failed read's line:
-## `app/core/failureWords.ts`.
-
 failure-signed-out = Signed out
 failure-not-found = Not found
 failure-refused = Refused

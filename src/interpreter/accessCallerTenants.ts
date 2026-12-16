@@ -1,27 +1,3 @@
-/**
- * The tenants a caller is written into, answered to any caller signed in about
- * them alone: each tenant's roles, and whether they administer it.
- *
- * A TENANT IS LISTED WHERE A TUPLE ON ITS OWN OBJECT NAMES THE CALLER AS
- * THEMSELF in a role's relation. The listing is asked by the caller's
- * principal, so the authority answers no other subject's tuple and no set; a
- * tenant reached only through a set, or held only through a project, is not
- * listed. A tuple in no role's relation lists nothing, a copy lists nothing
- * again, and an object no tenant's name decodes from is left out.
- *
- * `administer` IS THE KIND'S OWN ANSWER, asked of the authority for each
- * tenant listed and never inferred from a role, for the reason
- * `./accessAbilities.ts` gives.
- *
- * EACH TENANT IS NAMED BY ITS DISPLAY NAME, read for the tenants listed in one
- * question of the store, as `./accessTenantNames.ts` answers one.
- *
- * TWO BOUNDS HOLD. The listing spends the budget every read spends, and
- * `tenantsMax` bounds the tenants listed, the first in name order, which are
- * all `AdministerTenant` is asked of. Either cutting the answer says so as
- * `truncated`.
- */
-
 import {
   accessTenantRoles,
   type AccessCallerTenant,
@@ -62,7 +38,6 @@ export interface AccessCallerTenantsList {
   callerTenants(caller: Principal): Promise<AccessCallerTenants>;
 }
 
-/** The tenant role each role's relation is written for. */
 const accessCallerTenantsRoleOf: ReadonlyMap<string, AccessTenantRole> =
   new Map(
     accessTenantRoles.map((role) => [accessTenantRoleRelations[role], role]),

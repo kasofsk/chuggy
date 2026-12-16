@@ -1,24 +1,3 @@
-/**
- * The page an invite link is opened at, drawn the same with a session and
- * without one: a title for the state the link is in, one line, what to do next
- * where a send was refused, and at most one action. Without one, the card is
- * what the plane's summary of the link says it gives and from whom, read as
- * the card is drawn and again at a retry, and, where the deployment asks for
- * agreement, the policies signing in asks for, read once beside it and drawn
- * only where that read lists any.
- *
- * It reads no router, because the tree's root draws it for a browser that
- * holds no session and has no router, and the route draws it for a reader.
- * What it draws and what it does to the cookie are decided in
- * `ui/chuggy-ui/app/core/invitePage.ts`; what must outlive a mount, the token
- * and the one send made for it, is the holder's, handed down from the process
- * root.
- *
- * NOTHING HERE LEAVES THE PAGE WITHOUT A PRESS but a redemption the plane
- * took. A person the sign-in service refused is drawn a page and not sent
- * round again.
- */
-
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -58,7 +37,6 @@ import { Button } from "./ui/Button.tsx";
 import { ExternalLink } from "./ui/ExternalLink.tsx";
 import { Locomotive } from "./ui/Locomotive.tsx";
 
-/** What each state of the page is for, said as its title. */
 const invitePageTitles = {
   needed: { id: "settings-invite-needed-title" },
   redeeming: { id: "settings-invite-joining-title" },
@@ -66,7 +44,6 @@ const invitePageTitles = {
   failed: { id: "settings-invite-failed-title" },
 } as const satisfies Readonly<Record<string, Copy>>;
 
-/** What a reader whose send failed does next, said under why. */
 const inviteFailedNext: Copy = { id: "settings-invite-failed-next" };
 
 const InviteContext = createContext<InviteHolder | undefined>(undefined);
@@ -118,7 +95,6 @@ function InviteCard(props: {
   );
 }
 
-/** A person the sign-in service would not register, whose cookie is gone before they can sign in again. */
 function InviteNeeded(props: {
   readonly domain: string | undefined;
 }): ReactNode {
@@ -148,12 +124,8 @@ function InviteElsewhere(): ReactNode {
   return null;
 }
 
-/** How a send of the token that leaves the reader here is drawn: a link no
- * retry mends, or a failure the reader may retry. */
 type InviteRefusal = "NotValid" | "Failed";
 
-/** A send of the token the plane answered without letting the reader on, in
- * the line the page draws for it. */
 class InviteRefused extends ConsoleWriteRefused {
   readonly refusal: InviteRefusal;
 
@@ -163,13 +135,10 @@ class InviteRefused extends ConsoleWriteRefused {
   }
 }
 
-/** Anything that is not an `InviteRefused` failed, and its retry may mend it. */
 function inviteRefusalOf(refused: ConsoleWriteRefused): InviteRefusal {
   return refused instanceof InviteRefused ? refused.refusal : "Failed";
 }
 
-/** A send's answer as a write's: one that lets the reader on answered, and
- * any other thrown as the refusal it is drawn as. */
 function inviteAnswered(
   came: InviteRedemption,
   text: CopyText,
@@ -184,8 +153,6 @@ function inviteAnswered(
   }
 }
 
-/** The send of a token, which the holder makes once however many writes ask
- * for it. */
 function inviteRedemptionWrite(
   invite: InviteHolder,
   token: string,
@@ -205,8 +172,6 @@ function inviteRedemptionWrite(
   };
 }
 
-/** What the latest attempt at the send was refused with, none while it is
- * unanswered or once the reader is leaving for what it granted. */
 function useInviteRedemption(
   token: string,
   domain: string | undefined,
@@ -233,10 +198,6 @@ function useInviteRedemption(
   };
 }
 
-/** What `read` answers for `key`, held as the page's own state: undefined
- * where there is no key or while the latest read of it is unanswered, and the
- * retry that reads it again. `read` is a module's function, so a draw does
- * not read again. */
 function useInviteRead<T>(
   key: string | undefined,
   read: (ports: ApiPorts, key: string) => Promise<ApiResult<T>>,
@@ -272,8 +233,6 @@ function useInviteRead<T>(
   };
 }
 
-/** The plane's summary of `token`, undefined while the latest read of it is
- * unanswered, and the retry that reads it again. */
 function useInviteSummary(token: string): {
   readonly summary: ApiResult<AccessInviteLinkSummary> | undefined;
   readonly retry: () => void;
@@ -282,8 +241,6 @@ function useInviteSummary(token: string): {
   return { summary: answer, retry };
 }
 
-/** The deployment's policies where its configuration asks for agreement,
- * read once with the card and never retried. */
 function useInviteAgreements(
   agreements: boolean,
 ): ApiResult<AgreementPolicies> | undefined {
@@ -293,7 +250,6 @@ function useInviteAgreements(
   ).answer;
 }
 
-/** The lines an open card names the policies in, each a link to its text. */
 function InviteAgreements(props: {
   readonly policies: readonly AgreementPolicyEntry[];
 }): ReactNode {
@@ -312,8 +268,6 @@ function InviteAgreements(props: {
   );
 }
 
-/** A link opened with no session: what it gives and from whom, and the
- * sign-in that carries its token across in the cookie. */
 function InviteInvited(props: {
   readonly token: string;
   readonly domain: string | undefined;

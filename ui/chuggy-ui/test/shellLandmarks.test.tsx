@@ -1,13 +1,3 @@
-/**
- * The shell's landmarks and the ways between them: the bar a banner holding a
- * named trail, the screens a named nav, the page the one `main`, and the chat
- * pane a named aside, each landmark drawn more than once named apart; a link
- * past the bar, first in the document, to the page; the document titled for
- * the page; and the reader's focus moved to the page on a move to another
- * page, but not on the first, not on a move of the query alone, and not out
- * of the chat pane.
- */
-
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -15,7 +5,6 @@ import { viewportNarrowEm } from "../app/browser/shell/viewport.ts";
 import { chatDrawn, mounted, shellFrameEachCase } from "./shellFrame.tsx";
 import { viewportDeskEm } from "./viewport.ts";
 
-/** The address the router is at, which a case moves between pages. */
 let pathname = "/acme/atlas";
 
 vi.mock("../app/browser/ports.ts", async (importOriginal) =>
@@ -34,16 +23,12 @@ shellFrameEachCase(() => {
   document.title = "";
 });
 
-/** Each landmark role's names, so a role drawn twice shows whether its names
- * tell the two apart. */
 function landmarkNames(role: string): readonly string[] {
   return screen
     .queryAllByRole(role)
     .map((landmark) => landmark.getAttribute("aria-label") ?? "");
 }
 
-/** The banners a browser maps: a `header` scoped to sectioning content or
- * `main` is no landmark, which the suite's role reading does not apply. */
 function banners(): readonly HTMLElement[] {
   return screen
     .queryAllByRole("banner")
@@ -54,7 +39,6 @@ function banners(): readonly HTMLElement[] {
     );
 }
 
-/** The elements a reader's Tab reaches, in document order. */
 function tabbable(): readonly Element[] {
   return Array.from(
     document.querySelectorAll(

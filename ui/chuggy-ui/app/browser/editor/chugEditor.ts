@@ -1,19 +1,3 @@
-/**
- * A CodeMirror ticket editor, kept free of React so the view owns the document
- * and the binding owns nothing but the handle.
- *
- * It is mounted into a shadow root rather than the page: CodeMirror styles
- * itself by writing a style element at run time, and the console is served
- * under a policy that permits no inline style. A shadow root has no head, so
- * style-mod adopts a constructed sheet instead, which the policy does not
- * govern; design tokens still inherit through, so the theme reads the same
- * variables every other sheet does.
- *
- * What the document may say is handed in as a vocabulary rather than known
- * here, so completion and the hints a key explains itself with are the
- * form's own sentences.
- */
-
 import {
   autocompletion,
   type Completion,
@@ -67,7 +51,6 @@ export interface EditorHandle {
   destroy(): void;
   foldAll(): void;
   unfoldAll(): void;
-  /** The catalog the text's references resolve against, none where its configuration is no catalog. */
   setCatalog(catalog: TicketYamlCatalog | undefined): void;
   expandReferences(): void;
   collapseReferences(): void;
@@ -78,7 +61,6 @@ export interface EditorOptions {
   readonly onChange: (text: string) => void;
   readonly vim: boolean;
   readonly vocabulary: readonly TicketYamlKey[];
-  /** The words the editor's own controls are drawn in. */
   readonly text: CopyText;
 }
 
@@ -99,7 +81,6 @@ class InlineFinding extends WidgetType {
   }
 }
 
-/** Findings are cleared by the first edit, because the text they described is gone. */
 const inlineFindings = StateField.define<ReturnType<typeof Decoration.set>>({
   create() {
     return Decoration.none;
@@ -122,7 +103,6 @@ const inlineFindings = StateField.define<ReturnType<typeof Decoration.set>>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-/** A problem's span, held inside the document it was read from. */
 function chugEditorDiagnosticOf(
   state: EditorState,
   problem: TicketYamlProblem,
@@ -138,23 +118,14 @@ function chugEditorDiagnosticOf(
   };
 }
 
-/** Where a key is written below the top of the document. */
 type ChugEditorPlace = NonNullable<TicketYamlKey["place"]>;
 
-/**
- * Where the caret is asking for something: a top-level key, a key's value, an
- * item of a list under a key, a key inside a program's stage, or a field of a
- * workload, a selection or a finalization, with how much of the answer is
- * already typed. Read from the line alone, and the lines above it for its
- * owner, because a half-typed line is exactly the text a parser gives up on.
- */
 export type ChugEditorAsked =
   | { readonly asked: "Key"; readonly typed: number }
   | {
       readonly asked: "Value";
       readonly key: string;
       readonly typed: number;
-      /** Present where the key is written below the top of the document. */
       readonly place?: ChugEditorPlace;
     }
   | { readonly asked: "Nested"; readonly typed: number }
@@ -171,7 +142,6 @@ const chugEditorValueAsked =
 const chugEditorItemAsked = /^(\s+)-\s+([\w./-]*)$/;
 const chugEditorOwnerLine = /^(\s*)(\w+):/;
 
-/** The key nearest above that a line indented this far sits under, and whether that key is itself indented, none where no line above owns it. */
 function chugEditorOwnerOf(
   above: readonly string[],
   indent: number,
@@ -185,18 +155,15 @@ function chugEditorOwnerOf(
   return undefined;
 }
 
-/** The key at the top of the document a line sits under. */
 function chugEditorTopOf(above: readonly string[]): string | undefined {
   return chugEditorOwnerOf(above, 1)?.key;
 }
 
-/** Where a line indented under this top-level key is written. */
 function chugEditorPlaceOf(top: string | undefined): ChugEditorPlace {
   if (top === "program") return "Stage";
   return top === "finalization" ? "Finalization" : "Workload";
 }
 
-/** The key of this name written in that place, or of this name anywhere where none is. */
 function chugEditorKeyOf(
   keys: readonly TicketYamlKey[],
   name: string,
@@ -206,7 +173,6 @@ function chugEditorKeyOf(
   return named.find((key) => key.place === place) ?? named[0];
 }
 
-/** The caret's line up to the caret, and the lines above it nearest first. */
 export function chugEditorAsked(
   before: string,
   above: readonly string[],
@@ -246,7 +212,6 @@ export function chugEditorAsked(
       };
 }
 
-/** The lines above one line of a document, nearest first. */
 function chugEditorAbove(
   state: EditorState,
   line: { readonly number: number },
@@ -267,8 +232,6 @@ function chugEditorAskedAt(
   );
 }
 
-/** What the vocabulary offers where the caret asks, and nothing where it
- * offers nothing. */
 export function chugEditorOffered(
   asked: ChugEditorAsked,
   keys: readonly TicketYamlKey[],
@@ -317,7 +280,6 @@ function chugEditorCompletion(
 
 const chugEditorHintedKey = /^(\s*(?:-\s+)?)(\w+):/;
 
-/** The key a column of one line rests on, and where on the line it is. */
 export function chugEditorKeyAt(
   line: string,
   column: number,
@@ -331,7 +293,6 @@ export function chugEditorKeyAt(
   return column < from || column > to ? undefined : { key: found[2], from, to };
 }
 
-/** A key explains itself when a pointer rests on it. */
 function chugEditorHints(vocabulary: () => readonly TicketYamlKey[]) {
   return hoverTooltip((view, pos) => {
     const line = view.state.doc.lineAt(pos);
@@ -357,8 +318,6 @@ function chugEditorHints(vocabulary: () => readonly TicketYamlKey[]) {
   });
 }
 
-/** A text this handle was given rather than one the author typed, so it is
- * not reported back as typing. */
 const chugEditorGiven = Annotation.define<true>();
 
 export const ticketHighlighting = HighlightStyle.define([
@@ -368,11 +327,6 @@ export const ticketHighlighting = HighlightStyle.define([
   { tag: tags.comment, color: "var(--syntax-note)", fontStyle: "italic" },
 ]);
 
-/**
- * The editor styles itself, because a shadow root is out of the page sheets'
- * reach. A narrow screen gets a type size a phone will not zoom into and
- * gutters a finger can hit.
- */
 export const chugEditorStyles = {
   "&": {
     color: "var(--ink-1)",
@@ -408,11 +362,6 @@ export const chugEditorStyles = {
       minHeight: "var(--height-touch)",
     },
   },
-  /**
-   * Tooltips are drawn by CodeMirror inside the same shadow root, and nothing
-   * registers a dark CodeMirror theme, so without these rules they fall
-   * through to CodeMirror's own light one whichever mode is active.
-   */
   ".cm-tooltip": {
     background: "var(--surface-1)",
     color: "var(--ink-1)",
@@ -484,10 +433,6 @@ export const chugEditorStyles = {
 
 const editorTheme = EditorView.theme(chugEditorStyles);
 
-/**
- * The words the editor's own panels and gutters say, under the phrases it
- * asks for them by; a `$` is where it puts a count or a line itself.
- */
 const chugEditorPhrases = {
   "Control character": { id: "ticket-authoring-editor-control-character" },
   close: { id: "ticket-authoring-editor-close" },
@@ -535,8 +480,6 @@ export function chugEditorPhrasesIn(text: CopyText): Record<string, string> {
   );
 }
 
-/** Everything the view is built with, the vim keys behind a compartment so
- * they can be switched without rebuilding it. */
 function chugEditorExtensions(
   options: EditorOptions,
   vimCompartment: Compartment,

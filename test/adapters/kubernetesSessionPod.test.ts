@@ -1,21 +1,3 @@
-/**
- * The document one placed session attempt submits: what names it, what the pod
- * is told, and what it is refused.
- *
- * THE ENVIRONMENT IS ASSERTED AS A WHOLE rather than variable by variable,
- * because the claim being made is that a session is told what the placement and
- * the site supplied and nothing else — a claim a per-variable assertion cannot
- * make, since the variable nobody thought to assert is exactly the one that
- * leaks. The task document is asserted the same way, and that is what pins the
- * absence of a briefing, a requirement and a pinned configuration.
- *
- * IDEMPOTENCE IS ASSERTED AGAINST A SECOND GENERATION, not against a second
- * call with the same arguments. A pure function repeating itself proves
- * nothing; what a repeated placement needs is that the *fenced* identity moving
- * on still names the object the first request created, and the generation is
- * precisely what moves.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -138,7 +120,6 @@ const placement: SessionPlacement = {
   },
 };
 
-/** The pod one placement renders, or the failure of a case that assumed it renders one. */
 function renderedPod(
   input: KubernetesSessionLaunchConfig = config,
   placed: SessionPlacement = placement,
@@ -149,7 +130,6 @@ function renderedPod(
   return requested.pod;
 }
 
-/** The one container of the rendered pod, which is where everything a session reads is. */
 function renderedContainer(
   input: KubernetesSessionLaunchConfig = config,
   placed: SessionPlacement = placement,
@@ -283,7 +263,6 @@ test("the container's whole environment is the contract, in the order it is writ
   ]);
 });
 
-/** The credential files as the contract states them for the grant the session's own task names. */
 test("the session is handed every credential its grant names at the path it is mounted", () => {
   const { env } = renderedContainer();
   const valueOf = (name: string): unknown => {
@@ -365,10 +344,6 @@ test("only the credentials the grant names are mounted, and the workspace is eph
   ]);
 });
 
-/**
- * A session mints its own credential too, so the same memory mount has to be in
- * its document and at the path its image writes.
- */
 test("a session pod mounts memory where the image writes a minted credential", () => {
   const mount = renderedContainer().volumeMounts.find(
     ({ mountPath }) => mountPath === mintedCredentialDirectory,
@@ -516,7 +491,6 @@ test("a configuration that cannot address a cluster or bound a pod is refused", 
   assert.deepEqual(checkedKubernetesSessionLaunchConfig(config), config);
 });
 
-/** A site whose two Claude credentials each name their kind, the API key with its own bounds, beside a kindless git credential. */
 const apiKeyCredential = {
   secretName: "anthropic-api-credential",
   key: "key",
@@ -542,7 +516,6 @@ const kindedPlacement: SessionPlacement = {
   },
 };
 
-/** The one value the container is given under `name`. */
 function renderedVariable(
   container: ReturnType<typeof renderedContainer>,
   name: string,
@@ -553,7 +526,6 @@ function renderedVariable(
     : undefined;
 }
 
-/** Every Secret the pod projects a credential from. */
 function renderedCredentialSecrets(
   pod: ReturnType<typeof renderedPod>,
 ): readonly string[] {
@@ -616,10 +588,6 @@ test("a session on the subscription's slot is told its kind, runs under the site
   );
 });
 
-/**
- * The digest is of the pod this site and placement built before a mount could
- * name a kind, so a site naming none is held to the very bytes it placed then.
- */
 test("a site whose mounts name no kind builds the pod it built before mounts could", () => {
   const pod = renderedPod(config, {
     ...placement,

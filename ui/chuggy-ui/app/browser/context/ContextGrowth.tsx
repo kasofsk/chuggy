@@ -1,13 +1,3 @@
-/**
- * The Growth section of a Context view: its tiles, and the chart of the context
- * at each call or turn with the threshold dashed, each compaction a labelled
- * rule, and the subagent calls a series of their own.
- *
- * The chart is laid out by `contextChartOf` for the width its box measures, so
- * every mark is drawn in pixels the stylesheet's text sizes agree with; a hover
- * or an arrow key names the nearest point, its tokens and its move.
- */
-
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode, RefObject } from "react";
 
@@ -29,11 +19,8 @@ import { contextPeakOf, contextPointSaid } from "../../core/contextView.ts";
 import { groupedDigits } from "../../core/figures.ts";
 import { contextNameText } from "./ContextWindow.tsx";
 
-/** The hover's note's size before it has been measured. */
 const contextTipSizeDefault = { width: 180, height: 72 };
 
-/** The size the hover's note lays out at, measured before the browser paints
- * each point it names, as a tooltip is. */
 function useContextTipSize(
   point: ContextPoint,
 ): [
@@ -161,7 +148,6 @@ function ContextChartSeries(props: {
   );
 }
 
-/** The threshold and each compaction, over the series they bound. */
 function ContextChartRules(props: { readonly chart: ContextChart }): ReactNode {
   const text = useCopyText();
   const { chart } = props;
@@ -252,7 +238,6 @@ function ContextChartTip(props: {
   );
 }
 
-/** The point an arrow key moves to from `from`, in the order the axis runs. */
 function contextPointStepped(
   points: readonly ContextPoint[],
   from: ContextPoint | undefined,
@@ -399,7 +384,6 @@ function ContextTiles(props: {
   );
 }
 
-/** The compact form's figures in one line: the peak, the count, the compactions. */
 function ContextStats(props: { readonly view: ContextGrowthView }): ReactNode {
   const text = useCopyText();
   const { view } = props;
@@ -432,7 +416,6 @@ function ContextStats(props: { readonly view: ContextGrowthView }): ReactNode {
 
 export function ContextGrowthSection(props: {
   readonly view: ContextGrowthView;
-  /** The run's tiles; the compact form has none, and says its figures in a line. */
   readonly tiles: readonly ContextTile[] | undefined;
 }): ReactNode {
   const text = useCopyText();

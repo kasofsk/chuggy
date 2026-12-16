@@ -1,8 +1,3 @@
-/**
- * The epic relations: content bounds, membership without a ticket reference,
- * and a history that is written once.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 

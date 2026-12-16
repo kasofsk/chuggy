@@ -1,12 +1,3 @@
-/**
- * The editor as it mounts, and what it reads from the line under the caret.
- *
- * It mounts into a shadow root, so the styles CodeMirror makes at run time
- * never reach the document the served policy governs; and a text it is handed
- * is not reported back as typing, or a discarded text would be kept again the
- * moment it was put back.
- */
-
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -154,8 +145,6 @@ test("what is offered is the vocabulary's, a stage's keys only in a stage", () =
   ).toStrictEqual([]);
 });
 
-/** A finalization and a workload each write a `mode`, so a nested key is
- * looked up in the place the top-level key above it writes it in. */
 test("a finalization's fields are offered under it, and a nested key's values are the place's own", () => {
   const keys: readonly TicketYamlKey[] = [
     { key: "mode", hint: "the worker's mode", values: [], place: "Workload" },

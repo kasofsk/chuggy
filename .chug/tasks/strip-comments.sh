@@ -1,14 +1,4 @@
 #!/bin/sh
-# Every comment in the tree's code, reported or removed, and a stripped copy of
-# a tree proved to read as the tree does. `strip-comments.scope.json` is the
-# scope and `strip-comments.ts` the logic, both beside this file.
-#
-# Usage:
-#   .chug/tasks/strip-comments.sh --check [<file>...]
-#   .chug/tasks/strip-comments.sh --write [<file>...]
-#   .chug/tasks/strip-comments.sh --compare <tree> <stripped-tree>
-#
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 

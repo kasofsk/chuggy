@@ -1,25 +1,3 @@
-/**
- * The bar above every page: which project is open and the controls that belong
- * to the frame on one row, the screens the project holds on the next, and the
- * page's own title and chips beneath them.
- *
- * The page's row is drawn only where a page filled a slot, so a screen that
- * says nothing about itself gives the height back to the page rather than
- * spending it on a heading the project switcher already carries.
- *
- * The project's row is drawn on its own and the rows under it apart, so the
- * frame can give the chat pane their room: where the viewport does not divide,
- * a pane over the whole body takes them too, and the project's row stays.
- *
- * The project's primary places are the bar's, drawn from `shellNav.ts`; the
- * settings, the reader's preferences and signing out sit behind the account
- * menu beside the project. On a phone the places, the inbox among them, leave
- * the top for a bar along the foot of the frame, each named under its glyph.
- * A screen outside every project draws the same bar without what only a
- * project has — its screens and its page row — so signing out is reachable
- * before there is a project to open.
- */
-
 import { Link, useRouterState } from "@tanstack/react-router";
 import { DropdownMenu, Separator } from "radix-ui";
 import { Fragment } from "react";
@@ -52,8 +30,6 @@ import { AccountMenu } from "./AccountMenu.tsx";
 import { useShellSlotHolder, useShellSlotsFilled } from "./slots.tsx";
 import { useViewportAtMostEm, viewportNarrowEm } from "./viewport.ts";
 
-/** One screen's entry, which also moves a pane that filled the body out of
- * the way, as `useChatPaneYields` says. */
 export function TopBarNavEntry(props: { readonly entry: NavEntry }): ReactNode {
   const entry = props.entry;
   const text = useCopyText();
@@ -78,9 +54,6 @@ export function TopBarNavEntry(props: { readonly entry: NavEntry }): ReactNode {
   );
 }
 
-/** The project's primary places but the inbox, which sits beside the account
- * menu, in a row of their own; on a phone the places are the bar along its
- * foot, and the row is drawn only where it says the project is view only. */
 function TopBarNav(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -113,8 +86,6 @@ function TopBarNav(props: {
   );
 }
 
-/** How many wait in the inbox, and nothing where it is clear; and the inbox's
- * name with it, for a reader who does not see the badge. */
 function useTopBarInboxCount(
   partition: PartitionIdentity,
   entry: NavEntry,
@@ -132,8 +103,6 @@ function useTopBarInboxCount(
   };
 }
 
-/** The inbox beside the account menu, with a badge for what waits in it; on
- * a phone the inbox is an item of the bar along its foot instead. */
 function TopBarInbox(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -168,8 +137,6 @@ function TopBarInboxLink(props: {
   );
 }
 
-/** One item of a phone's bar: its glyph with its name under it, and where
- * it carries a count, a `CountBadge` on its glyph and the count in its name. */
 function TopBarPhoneItem(props: {
   readonly entry: NavEntry;
   readonly count?: number | undefined;
@@ -204,7 +171,6 @@ function TopBarPhoneItem(props: {
   );
 }
 
-/** The inbox's item on a phone's bar, carrying what waits in it. */
 function TopBarPhoneInbox(props: {
   readonly partition: PartitionIdentity;
   readonly entry: NavEntry;
@@ -213,8 +179,6 @@ function TopBarPhoneInbox(props: {
   return <TopBarPhoneItem entry={props.entry} count={count} label={label} />;
 }
 
-/** More, the last item of a phone's bar where its places outnumber its
- * items, opening the rest; it is marked where the reader is on one of them. */
 function TopBarPhoneMore(props: {
   readonly entries: readonly NavEntry[];
 }): ReactNode {
@@ -262,14 +226,8 @@ function TopBarPhoneMore(props: {
   );
 }
 
-/**
- * A project's primary places on a phone, as a bar along the foot of the
- * screen where a thumb reaches, each its glyph with its name under it. It is
- * drawn only on a phone; wider, the places are the bar's row above the page.
- */
 export function TopBarPhone(props: {
   readonly partition: PartitionIdentity;
-  /** The most items the bar holds, which only a case states. */
   readonly itemsMax?: number;
 }): ReactNode {
   const text = useCopyText();
@@ -298,7 +256,6 @@ export function TopBarPhone(props: {
   );
 }
 
-/** The toggle for a page's details, where a page filled them. */
 function TopBarDetails(): ReactNode {
   return useShellSlotsFilled().details ? <DetailsToggle /> : null;
 }
@@ -320,8 +277,6 @@ function TopBarPage(): ReactNode {
   );
 }
 
-/** The trail's crumbs, each level that has a page linking to it and the last
- * one named, each marked as a name or an address rather than words to translate. */
 function TopBarTrail(props: {
   readonly crumbs: readonly ShellCrumb[];
 }): ReactNode {
@@ -359,7 +314,6 @@ function TopBarTrail(props: {
   );
 }
 
-/** Where the reader is in a project, workspace to item. */
 function TopBarCrumbs(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -371,14 +325,11 @@ function TopBarCrumbs(props: {
   return <TopBarTrail crumbs={shellCrumbs(props.partition, pathname, names)} />;
 }
 
-/** Where the reader is in a workspace's own chat. */
 function TopBarChatCrumbs(props: { readonly tenant: string }): ReactNode {
   const named = useWorkspaceNames();
   return <TopBarTrail crumbs={memberChatCrumbs(props.tenant, named)} />;
 }
 
-/** The rows of a project's bar under its first: its screens, then the page's
- * own row where a page filled it. */
 export function TopBarRows(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -390,10 +341,8 @@ export function TopBarRows(props: {
   );
 }
 
-/** The bar's first row: where the reader is, and the frame's controls. */
 export function TopBar(props: {
   readonly partition: PartitionIdentity | undefined;
-  /** The tenant whose chat outside every project the page is, where it is. */
   readonly chat?: string;
 }): ReactNode {
   const partition = props.partition;

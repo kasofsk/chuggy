@@ -1,14 +1,3 @@
-/**
- * Deleting a project that never ran work, or a workspace that holds no
- * project, asked in a dialog, since it cannot be taken back, and named in the
- * question.
- *
- * THE SECTION IS DRAWN ONLY WHERE THE DELETION WOULD BE DONE. Its read answers
- * absent to a reader who may not delete and names what holds it otherwise, so
- * a reader who may not, or a project that has run work, sees nothing. A press
- * refused because something came to hold it since names what does.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -46,7 +35,6 @@ import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { SettingsListingSection } from "./SettingsListing.tsx";
 
-/** What one deletion section is drawn from, in its own words. */
 interface UnrunDeletionDrawn<Held extends UnrunDeletionHolding> {
   readonly standing: PanelState<{ readonly held: readonly Held[] }>;
   readonly write: ConsoleWrite<undefined, readonly Held[]>;
@@ -58,7 +46,6 @@ interface UnrunDeletionDrawn<Held extends UnrunDeletionHolding> {
   readonly done: string;
 }
 
-/** The lists that name what was deleted, read again once it is. */
 async function unrunDeletionLanded(client: QueryClient): Promise<void> {
   await Promise.all([
     client.invalidateQueries({ queryKey: projectsInventoryQuery().queryKey }),
@@ -143,9 +130,6 @@ function UnrunDeletionSection<Held extends UnrunDeletionHolding>(
   );
 }
 
-/** The project deleted, for its workspace's administrator, while it has never
- * run work. Its name is kept past the deletion, whose landing rereads an
- * inventory that no longer holds it. */
 export function ProjectDeletion(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -176,7 +160,6 @@ export function ProjectDeletion(props: {
   );
 }
 
-/** The workspace deleted, for the site's administrator, once it holds no project. */
 export function TenantDeletion(props: { readonly tenant: string }): ReactNode {
   const text = useCopyText();
   const tenant = props.tenant;

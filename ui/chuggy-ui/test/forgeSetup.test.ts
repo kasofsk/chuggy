@@ -1,9 +1,3 @@
-/**
- * What the setup landing decides from what the forge sent and what this tab
- * stored. A return carrying somebody else's state, or none, or one this tab has
- * already spent, starts nothing, and only an update among them is answered.
- */
-
 import { expect, test } from "vitest";
 
 import type { ForgeInstallTransaction } from "../app/core/forgeInstallation.ts";
@@ -60,8 +54,6 @@ test("a return carrying no state starts nothing", () => {
   ).toBe("Unexpected");
 });
 
-/** An `update` is an installation whose repositories changed; only a
- * `request` has nothing installed to authorize for yet. */
 test("an update authorizes and a request does not", () => {
   expect(
     forgeSetupDecision({ ...arrived, action: "update" }, transaction),
@@ -71,7 +63,6 @@ test("an update authorizes and a request does not", () => {
   ).toStrictEqual({ decision: "Requested", transaction });
 });
 
-/** Every way a return fails to match what this tab stored, by what was stored. */
 const unmatched: readonly (readonly [
   string | undefined,
   ForgeInstallTransaction | undefined,
@@ -82,8 +73,6 @@ const unmatched: readonly (readonly [
   ["someone-else", transaction],
 ];
 
-/** The forge sends an update to whoever saves an installation's settings, from
- * its own pages too, so one this tab cannot match is somebody's way back. */
 test("an update this tab cannot match is a return, carrying the press it stored where it stored one", () => {
   const press = {
     tenant: transaction.tenant,
@@ -115,11 +104,6 @@ test("an install, a request and a return naming neither stay refused where this 
       });
 });
 
-/**
- * The address is a deployment's own configuration rather than a detail of the
- * router: an operator sets it on both Apps in the forge, and a deployment
- * already set up against it stops working the day it changes.
- */
 test("the landing's address is the one the README tells an operator to set", () => {
   expect(forgeSetupRoutePath).toBe("/forge/github/setup");
 });

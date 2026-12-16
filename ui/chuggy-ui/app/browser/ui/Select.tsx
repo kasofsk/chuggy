@@ -1,11 +1,3 @@
-/**
- * A plain choice in a form: the browser's own `select`, drawn in the box an
- * `Input` is drawn in, so the platform's own list opens under a finger and a
- * keyboard. `Picker` is for a choice made outside a form.
- *
- * Named by its `aria-label`, or by a label drawn over it with `labelShown`.
- */
-
 import type { ReactNode } from "react";
 
 import { FormFieldControl } from "./FormField.tsx";

@@ -1,14 +1,3 @@
-/**
- * The query checker's verdict on a json or jsonb column, asked through the
- * tree's own `eslint.config.js` against the migrated schema this suite is
- * given, the way `.chug/tasks/check-queries.sh` asks it of the adapter.
- *
- * `ticket_definition.overrides` and `.selection` are nullable jsonb, which pg
- * hands back parsed. A row declaring either as text is a reader that parses an
- * object, so the checker has to refuse it, and has to accept the same column
- * cast to text, or declared `unknown`. A nullable jsonb array keeps its null.
- */
-
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -20,12 +9,6 @@ import { postgresHarnessUrl } from "./harness.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/**
- * What the SafeQL rule reports about a module holding one adapter query.
- *
- * The text stands in for an adapter module that exists, so it is typed in
- * the program `tsconfig.json` defines and nothing is written to disk.
- */
 async function queryRowTypesFindings(
   row: string,
   columns: string,

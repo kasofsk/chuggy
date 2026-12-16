@@ -1,11 +1,3 @@
-/**
- * The importer's sweep against a real database: a Pending ticket following
- * its newest revision is moved through 102's doors where the head changes what
- * it runs, and only then, and every move is decided by the writer as an
- * update under the importer's `Service` authority. The ticket's own read
- * answers the same verdict against its repository's newest import.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -102,7 +94,6 @@ const agent = (text: string) => ({
 
 type Catalog = Record<string, Record<string, unknown>>;
 
-/** A catalog whose default plan reviews and whose other plan runs the tests, changed by `change`. */
 function catalog(change: (value: Catalog) => void = () => undefined): Catalog {
   const value: Catalog = {
     workloads: {
@@ -127,7 +118,6 @@ function catalog(change: (value: Catalog) => void = () => undefined): Catalog {
   return value;
 }
 
-/** The workloads, plans or defaults of a catalog fixture, to change in place. */
 function part(value: Catalog, name: string): Record<string, unknown> {
   const found = value[name];
   if (found === undefined) throw new Error(`catalog fixture has no ${name}`);
@@ -140,7 +130,6 @@ const commits = {
   third: asGitObjectId("c".repeat(40)),
 };
 
-/** One project bound to one repository, and the writer deciding everything offered it. */
 async function followingProject(
   label: string,
   stagesMax = refinementInstance.maxStages,
@@ -166,7 +155,6 @@ async function followingProject(
     writer,
     await postgresHarnessHeld(harness.store, partition, `following-${label}`),
   );
-  /** Decides the next pending input, answering how it was decided. */
   async function decideNext(): Promise<string> {
     const input = await harness.discovery.next(partition);
     assert.ok(input !== undefined, "an input is pending");
@@ -192,7 +180,6 @@ async function followingProject(
 
 type Project = Awaited<ReturnType<typeof followingProject>>;
 
-/** Imports one catalog at `commit` under `name`, answering the revision it is held under. */
 async function imported(
   project: Project,
   commit: GitObjectId,
@@ -226,7 +213,6 @@ async function imported(
   return asConfigurationRevisionId(`repository:${commit}:${name}`);
 }
 
-/** A ticket released on `revision` by a person, selecting `selection` and running `authoring`. */
 async function released(
   project: Project,
   revision: ConfigurationRevisionId,
@@ -273,7 +259,6 @@ async function released(
   return created.draft.ticket;
 }
 
-/** The importer's own port, under the mailbox bounds the deployed services run on unless a case names others. */
 function importerPort(
   mailbox: Parameters<
     typeof postgresConfigurationFollowing
@@ -282,7 +267,6 @@ function importerPort(
   return postgresConfigurationFollowing(importer, importerAuthority, mailbox);
 }
 
-/** One sweep of the project's binding as imported at `commit`. */
 function swept(
   project: Project,
   commit: GitObjectId,
@@ -298,7 +282,6 @@ function swept(
   });
 }
 
-/** What one ticket runs on and where its draft stands. */
 async function standing(project: Project, ticket: TicketId) {
   const [row] = await harness.query(
     `SELECT t.configuration_revision, t.revision::integer AS revision,
@@ -312,7 +295,6 @@ async function standing(project: Project, ticket: TicketId) {
   return row;
 }
 
-/** Every operation the importer was accepted for in the project, oldest first. */
 async function importerOperations(project: Project) {
   return harness.query(
     `SELECT o.authority_kind, o.command_tag, d.state, d.outcome_code
@@ -325,7 +307,6 @@ async function importerOperations(project: Project) {
   );
 }
 
-/** The program the ticket's released draft revision runs. */
 async function releasedProgram(
   project: Project,
   ticket: TicketId,
@@ -603,7 +584,6 @@ test("a trimmed ticket does not move", async () => {
   assert.equal((await standing(project, ticket))?.["authoring_version"], 1);
 });
 
-/** A person's revision of a released draft to an intent nobody has released. */
 function personRevises(
   project: Project,
   ticket: TicketId,
@@ -702,7 +682,6 @@ test("a move answered Backpressure leaves the draft at its prior version", async
   assert.deepEqual(await importerOperations(project), []);
 });
 
-/** A port updating `raced` by a person's revision and update after each read of candidates and before any move. */
 function racingPort(
   project: Project,
   port: ConfigurationFollowingPort,
@@ -792,7 +771,6 @@ test("a ticket updated between the read and the move is refused stale by the wri
   });
 });
 
-/** Keeps an import of the project's binding at `commit` as the newest attempted, through the API's own door. */
 function attempted(
   project: Project,
   commit: GitObjectId | undefined,
@@ -806,14 +784,12 @@ function attempted(
   });
 }
 
-/** What the ticket's own read, through the API's credential, says of its following. */
 async function following(project: Project, ticket: TicketId) {
   const read = await postgresNativeReads(api).ticket(project.partition, ticket);
   assert.ok(read !== undefined, "the ticket reads");
   return read.following;
 }
 
-/** Every ticket of the project's page, through the API's credential, and whether its row carries a following. */
 async function pageFollowing(project: Project) {
   const page = await postgresNativeReads(api).project(project.partition, {
     limit: 10,

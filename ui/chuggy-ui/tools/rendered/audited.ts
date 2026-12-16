@@ -1,12 +1,3 @@
-/**
- * axe over a painted page: every rule axe runs by default, the contrast rule
- * among them, with the findings `ui/chuggy-ui/test/accessibilityExceptions.ts`
- * lists let pass and every other one returned.
- *
- * axe is evaluated into the page rather than loaded by it, so the served
- * policy sees no script of its own and nothing the console ships carries it.
- */
-
 import axe from "axe-core";
 import type { Page } from "@playwright/test";
 
@@ -19,13 +10,9 @@ export interface AuditedFinding {
   readonly summary: string;
 }
 
-/** The window in which nothing in the document may change for it to count
- * as drawn, and the most a page is given to fall that still. */
 const auditedQuietMs = 300;
 const auditedQuietWaitMsMax = 10_000;
 
-/** Resolves once the document has gone `auditedQuietMs` with no mutation, so
- * what a screen reads after its `ready` is drawn before axe judges it. */
 export async function auditedSettled(page: Page): Promise<void> {
   const settled = await page.evaluate(
     ({ quietMs, waitMsMax }) =>
@@ -57,8 +44,6 @@ export async function auditedSettled(page: Page): Promise<void> {
     );
 }
 
-/** Every finding axe makes on `page` as it stands that `exceptions` does not
- * let pass. */
 export async function auditedFindings(
   page: Page,
   exceptions: readonly AccessibilityException[] = accessibilityExceptions,

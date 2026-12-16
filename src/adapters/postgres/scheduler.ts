@@ -1,123 +1,3 @@
-/**
- * The durable execution authority against PostgreSQL: claiming the work a
- * decision authorized, registering it, admitting it against capacity, and
- * opening and accounting for the attempts that run it.
- *
- * THE REQUEST ROW LOCK IS THE AUTHORITY AND THE CLAIM IS ONLY A LEASE.
- * `claimRequests` hands work out with `FOR UPDATE SKIP LOCKED` and a bounded
- * lease, so two scheduler processes never draw the same request and a lapsed
- * one is redrawn — that is what the lease is for. It is not what makes
- * registration safe: registration locks the request row and reads its state, so
- * a process whose lease lapsed mid-flight finds the work already registered
- * rather than doing it twice. Fencing registration on the lease as well would
- * add a second answer to a question the durable state already settles.
- *
- * REGISTRATION IS IDEMPOTENT AT THE LOGICAL TASK AND NOWHERE ELSE.
- * `execution_names_one_logical_task` is the idempotency key, so a retry creates
- * exactly the rows it is missing and collides on the ones it made, and the
- * immutable payload of a row it made earlier is never rewritten. A logical task
- * already registered under a different spawn request is not a retry at all: it
- * is a contradiction, and it raises an incident instead of quietly winning.
- *
- * A DELAYED REGISTRATION CANNOT RESURRECT REVOKED WORK. Cancellation invalidates
- * every still-open spawn request for its ticket that an earlier sequence
- * authorized, and registration refuses a request whose ticket a later
- * cancellation has already retired. Both halves are needed: the first closes the
- * window where the spawn has not been claimed yet, the second the window where
- * it was claimed before the cancellation and reached its transaction after.
- *
- * ADMISSION SERIALIZES ON THE CLUSTER AND DECIDES FROM DURABLE ROWS.
- * `model/capacity.qnt`'s `mayAdmit` reads a count over the whole ledger, so two
- * admissions reading it concurrently would both see room that only one of them
- * can have. The scheduler role may not lock `execution_cluster` — locking a row
- * needs write privilege on it and capacity policy is not the scheduler's to
- * write — so the serialization is a transaction-scoped advisory lock keyed by
- * the cluster. It guards an arithmetic rather than an authority; the authority
- * stays the durable allocations, which is why no count is cached anywhere.
- *
- * ADMISSION AND LAUNCH TAKE A STARTED TICKET FIRST, AS THE CLAIMS DO. Past the
- * reservation deficit `preferredOver` leads with, which only admission ranks
- * by, both take `execution_attempt_started`, then the oldest ticket by
- * `execution_ticket_registered`, then registration, so a freed slot goes to a
- * ticket's next stage before another ticket's work.
- *
- * A SLOT A STARTED TICKET'S COMPLETION FREED WAITS FOR THAT TICKET'S NEXT
- * STAGE. The ticket service answers a completion and the scheduler registers
- * its next stage on later passes of separate loops, so until then admission
- * holds back an unstarted ticket's execution that would take the slot:
- * counting each completion `execution_between_stages` names as a slot held in
- * its account, and in its cluster up to the room its account has left, it
- * admits one only where both still have room past them, and answers
- * `HeldBetweenStages` where that is all that stopped it. What bounds the hold
- * is that function's: the ticket service answering, within its deferral
- * bounds, and the next stage being admitted; a next stage its own account's
- * `maximum` keeps queued holds back no other account. A started ticket's
- * execution is never held back, nor one of an account below its reserved
- * share, which `preferredOver` already ranks first.
- *
- * AN APPROVAL IS REGISTERED AND NEVER ADMITTED. Its execution is queued as any
- * is, which holds no slot, but names no requirement because a person answers
- * it, and admission passes over every row that names none. `mayAdmit` only
- * permits an admission, so a queued row nothing admits is one the model allows.
- *
- * A LAPSED ATTEMPT LEASE IS ENDED BEFORE ANY LAUNCH IS OFFERED, AND ENDING IT IS
- * ITS OWN CALL. An attempt whose lease has run out is no longer live, but its
- * row still says it is, and the partial unique index that makes one unfenced
- * reporter would refuse the replacement. So reaping is a durable move the pass
- * asks for by name, spending the safe retry budget for an attempt that ran and
- * vanished and none for one no pool took, and the launch read that follows it
- * writes nothing. Both refuse to do anything at all under a superseded recovery
- * epoch, because a restore withdraws the authority a scheduler was holding
- * before it.
- *
- * AN ATTEMPT OFFERED TO POOLS WAITS UNLEASED FOR A RUNNER ONCE IT IS INVOKED.
- * It is opened under a lease as any attempt is, and the move recording its
- * invocation drops it, so one the scheduler never finished preparing still
- * lapses. The reaper reads a lapsed one whose `pool` is null as never having
- * run, and withdraws it as `PlacementUnavailable` without spending the budget.
- * A waiting one is ended only by a move that reads `pool` null in the
- * statement that ends it, because a claim moves no generation. A claim leases
- * it again; one a pool holds ran, and is lost when that lease lapses. Once an
- * attempt names a pool, a launch opens no other for its execution and answers
- * `AssignmentEnded`, which the pass concludes.
- *
- * AN EVALUATION THAT CARRIES AN EARLIER VERDICT OPENS NO ATTEMPT TO RUN. A
- * launch that has opened none asks `./schedulerCarry.ts` under its row lock
- * and answers `Carried`, which the pass settles in a transaction of its own.
- *
- * AN ATTEMPT A POOL REFUSED IS NEVER REAPED. Its lease lapses because the
- * refusal stops the pool renewing it, so the lapse says nothing the refusal
- * did not. The reaper passes over a row whose `pool_refusal` is set, whatever
- * its lease, and `refusedAttempts` is the read that finds it.
- *
- * ROWS ARE TAKEN IN ONE ORDER: REQUEST, THEN EXECUTION, THEN PROJECT, THEN
- * ATTEMPT — AND WITHIN EACH OF THOSE, IN KEY ORDER. A worker reporting on a
- * task while the same pass cancels its ticket is two transactions over the same
- * rows, and two orders between them is a deadlock the server resolves by
- * aborting one — which discards the rest of a pass that has no retry. An order
- * over classes alone is not enough for that: a transaction taking several rows
- * of one class takes them in whatever order its plan produces, so two sweeps
- * over one pair of attempts can still hold each other's next row. So every
- * statement here that can touch more than one row of a class takes those rows
- * first, in an `ORDER BY` over their key, under `FOR UPDATE` — registrations by
- * `(tenant, project, execution)` and attempts by that and their own identity —
- * and only then writes them. The order is what makes the deadlock unreachable
- * rather than merely rare, which no retry can do.
- *
- * EVERY SWEEP IS BOUNDED PER PASS AND RESUMES WHERE IT STOPPED. Fencing an old
- * epoch's attempts and reaping lapsed leases are both over the whole
- * installation, so a restore of a large one would otherwise be a single
- * statement rewriting every live attempt, exceeding the statement timeout,
- * aborting, and being retried identically by every later pass — an installation
- * where nothing is ever fenced at all. Both take the bound the caller declares,
- * apply it to the ordered lock that leads them, and leave the rest to the next
- * pass.
- *
- * NOTHING HERE READS A CLOCK. Every lease, expiry and backoff is a duration
- * handed to the server, which is the only party whose clock the durable state
- * is allowed to depend on.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
@@ -200,23 +80,14 @@ import {
   type ExecutionRow,
 } from "./schedulerRows.ts";
 
-/**
- * The namespace the admission lock is taken in. It is an arbitrary constant
- * whose only requirement is that nothing else in this database uses it.
- */
 const admissionLockNamespace = 0x63687536;
 
-/** One registration named the way an installation-wide sweep has to name it. */
 interface SchedulerRowKey {
   readonly tenant: string;
   readonly project: string;
   readonly execution: string;
 }
 
-/**
- * The same keys as three parallel arrays, which is how a statement carries a set
- * of composite keys the server can join against.
- */
 function schedulerRowKeys(
   rows: readonly SchedulerRowKey[],
 ): [readonly string[], readonly string[], readonly string[]] {
@@ -227,7 +98,6 @@ function schedulerRowKeys(
   ];
 }
 
-/** One claimed request row. */
 interface ClaimRow {
   readonly tenant: string;
   readonly project: string;
@@ -238,7 +108,6 @@ interface ClaimRow {
   readonly claim_generation: string | null;
 }
 
-/** Refuses a missing value in a request kind whose schema permits other kinds to omit it. */
 function claimRowRequired(value: string | null, what: string): string {
   if (value === null) {
     throw new Error(`execution request row: claimed ${what} is null`);
@@ -246,13 +115,11 @@ function claimRowRequired(value: string | null, what: string): string {
   return value;
 }
 
-/** One request row as registration and cancellation read it under their lock. */
 interface RequestRow {
   readonly state: string;
   readonly authorizing_seq: string;
 }
 
-/** Refuses a bound no work can be handed out under, naming the argument rather than the row. */
 function schedulerRequirePositive(value: number, what: string): void {
   if (!Number.isSafeInteger(value) || value <= 0) {
     throw new RangeError(
@@ -261,7 +128,6 @@ function schedulerRequirePositive(value: number, what: string): void {
   }
 }
 
-/** Narrows the request kind column to the closed set the port declares. */
 function claimRowKind(value: string): RequestClaim["kind"] {
   if (
     value !== "SpawnWork" &&
@@ -275,7 +141,6 @@ function claimRowKind(value: string): RequestClaim["kind"] {
   return value;
 }
 
-/** What one claimed row grants its holder. */
 function claimRowClaim(row: ClaimRow, owner: SchedulerOwnerId): RequestClaim {
   return {
     partition: schedulerRowPartition(row),
@@ -299,7 +164,6 @@ function claimRowClaim(row: ClaimRow, owner: SchedulerOwnerId): RequestClaim {
   };
 }
 
-/** Takes a bounded lease on the unclaimed or lapsed requests of the kinds named. */
 async function schedulerClaimRequests(
   pool: pg.Pool,
   owner: SchedulerOwnerId,
@@ -327,7 +191,6 @@ async function schedulerClaimRequests(
   return claimed.rows.map((row) => claimRowClaim(row, owner));
 }
 
-/** Locks the request this claim names and reads the delivery state it is in. */
 async function schedulerLockRequest(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -346,14 +209,6 @@ async function schedulerLockRequest(
   return row;
 }
 
-/**
- * Locks every request authorizing work under this claim's ticket, in request
- * order, and answers the state of the claim's own. Taking all of them before any
- * registration is read is what makes a registration committing alongside a
- * cancellation visible to it rather than missed: a registration holds its own
- * request row for the whole of its transaction, so a cancellation that is past
- * this call is a cancellation no registration for the ticket is still inside.
- */
 async function schedulerLockTicketRequests(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -374,7 +229,6 @@ async function schedulerLockTicketRequests(
   return row;
 }
 
-/** Moves the request to the delivery state named and gives its claim back. */
 async function schedulerRequestState(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -388,13 +242,6 @@ async function schedulerRequestState(
   );
 }
 
-/**
- * Whether a cancellation authorized after this spawn has retired the work it
- * would create. The cancellation request's own delivery state is deliberately
- * not read: the revocation is durable as soon as the writer journaled it, and a
- * registration that waited for the scheduler to process it would create work
- * the cancellation had not reached yet and would then have to retire.
- */
 async function schedulerTicketRetired(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -408,7 +255,6 @@ async function schedulerTicketRetired(
   return found.rows.length > 0;
 }
 
-/** A logical task this request declares that another request has already registered. */
 async function schedulerRegistrationConflict(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -424,12 +270,6 @@ async function schedulerRegistrationConflict(
   return found.rows[0]?.execution;
 }
 
-/**
- * One task of a request as registration reads it, with what its execution
- * copies out: its owner pinned as its route is, the member who took the
- * ticket, else the member whose authority wrote its first draft revision, else
- * nobody.
- */
 interface ExecutionCreateInput {
   task: string;
   kind: string;
@@ -446,10 +286,6 @@ interface ExecutionCreateInput {
   owner: string | null;
 }
 
-/**
- * Registers one task that runs on a runner, queued for admission, with the
- * requirement and size its release stored, and answers how many rows it made.
- */
 async function schedulerCreatePlaced(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -484,12 +320,6 @@ async function schedulerCreatePlaced(
   return inserted.rowCount ?? 0;
 }
 
-/**
- * Registers one approval evaluator's task, which waits on a person. It is
- * queued as every registration is, but names no requirement and no size, which
- * is what admission passes over, and the row's own trigger opens the action a
- * person answers it by.
- */
 async function schedulerCreateAwaiting(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -513,13 +343,6 @@ async function schedulerCreateAwaiting(
   return inserted.rowCount ?? 0;
 }
 
-/**
- * Creates the executions this request authorizes that do not exist yet, and
- * only those. THE REQUIREMENT AND THE SIZE ARE COPIED, NOT RESOLVED: what a
- * task runs under was resolved when the ticket was released and stored beside
- * it, so every cycle of a ticket runs what that release froze rather than what
- * this image's platform defaults would say today.
- */
 async function schedulerCreateExecutions(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -584,7 +407,6 @@ async function schedulerCreateExecutions(
   return created;
 }
 
-/** How many of the request's declared tasks are still missing a registration. */
 async function schedulerUnregisteredTasks(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -600,15 +422,6 @@ async function schedulerUnregisteredTasks(
   return projectRowCounter(found.rows[0]?.owed ?? "0", "unregistered tasks");
 }
 
-/**
- * Records the contradiction a registration reached and takes the request out of
- * the open set, because a request whose logical task another one owns cannot be
- * delivered by any later attempt at it, and leaving it `Open` would only hand it
- * to the next claim after this one's lease lapsed, to reach the same
- * contradiction and write the same incident again. `Invalidated` is the delivery
- * state for a request that will not be registered, and the incident beside it is
- * the record of why.
- */
 async function schedulerContradicted(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -627,7 +440,6 @@ async function schedulerContradicted(
   return { registered: "Conflicting", incident };
 }
 
-/** Creates or finds the exact logical executions one spawn request authorized. */
 async function schedulerRegisterSpawn(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -683,19 +495,11 @@ async function schedulerRegisterSpawn(
     : { registered: "AlreadyRegistered", created: 0 };
 }
 
-/** One retired registration: the row whose slot was released, and what authorized it. */
 interface RetiredRow {
   readonly execution: string;
   readonly source_request: string;
 }
 
-/**
- * Retires every logical task under the ticket, releasing one slot for each. The
- * registrations are taken in key order before anything is written, because a
- * bare `UPDATE` takes them in its plan's order — which for a ticket whose tasks
- * came from two spawn requests is not the order the reaping sweep reaches the
- * same rows in.
- */
 async function schedulerRetireTicket(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -717,11 +521,6 @@ async function schedulerRetireTicket(
   return retired.rows;
 }
 
-/**
- * Fences every attempt still able to report under the registrations just
- * retired, taking them in key order first so this sweep and the two
- * installation-wide ones reach a shared pair of attempts the same way round.
- */
 async function schedulerFenceRetired(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -761,7 +560,6 @@ async function schedulerFenceRetired(
   }));
 }
 
-/** Invalidates the spawn requests an earlier sequence authorized for this retired ticket. */
 async function schedulerInvalidateSpawns(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -776,7 +574,6 @@ async function schedulerInvalidateSpawns(
   );
 }
 
-/** Fences every task a cancellation request names, then fulfills the request. */
 async function schedulerRegisterCancellation(
   client: pg.PoolClient,
   claim: RequestClaim,
@@ -797,7 +594,6 @@ async function schedulerRegisterCancellation(
   };
 }
 
-/** The cluster ledger as admission reads it, under the lock that serializes admissions. */
 async function schedulerClusterLedger(
   client: pg.PoolClient,
   cluster: ClusterId,
@@ -825,7 +621,6 @@ async function schedulerClusterLedger(
   };
 }
 
-/** Takes one slot for the preferred queued execution under the locked cluster ledger. */
 async function schedulerAdmit(
   client: pg.PoolClient,
   cluster: ClusterId,
@@ -884,7 +679,6 @@ async function schedulerAdmit(
   return { admitted: "Admitted", execution: asExecutionId(row.execution) };
 }
 
-/** Which bound stopped an admission that found nothing to admit. */
 async function schedulerNoCandidate(
   client: pg.PoolClient,
   cluster: ClusterId,
@@ -899,7 +693,6 @@ async function schedulerNoCandidate(
     : { admitted: "NoCandidate" };
 }
 
-/** One execution row read with the launch conditions the server decided about it. */
 interface LaunchRow extends ExecutionRow {
   readonly backing_off: boolean | null;
   readonly attempt_live: boolean;
@@ -907,7 +700,6 @@ interface LaunchRow extends ExecutionRow {
   readonly step_failed: boolean;
 }
 
-/** The insert-returning shape PostgreSQL reports before table constraints are applied. */
 interface OpenedAttemptRow extends Omit<
   AttemptRow,
   "attempt_number" | "generation" | "authoritative" | "capability_secret"
@@ -918,7 +710,6 @@ interface OpenedAttemptRow extends Omit<
   readonly capability_secret: string | null;
 }
 
-/** Restores the non-null attempt contract enforced by the execution_attempt table. */
 function schedulerOpenedAttempt(row: OpenedAttemptRow): AttemptRow {
   if (row.authoritative === null) {
     throw new Error("postgres scheduler: opened attempt authority is null");
@@ -935,7 +726,6 @@ function schedulerOpenedAttempt(row: OpenedAttemptRow): AttemptRow {
   };
 }
 
-/** Locks the registration a launch is about, with the backoff and liveness it is subject to. */
 async function schedulerLockForLaunch(
   client: pg.PoolClient,
   opening: AttemptOpening,
@@ -998,7 +788,6 @@ async function schedulerLockForLaunch(
   return row;
 }
 
-/** Takes the next attempt number and moves an admitted registration into placement. */
 async function schedulerTakeAttemptNumber(
   client: pg.PoolClient,
   opening: AttemptOpening,
@@ -1025,7 +814,6 @@ async function schedulerTakeAttemptNumber(
   return row.attempt_number;
 }
 
-/** Opens the next sequential attempt, or names the condition that stopped it. */
 async function schedulerOpenAttempt(
   client: pg.PoolClient,
   opening: AttemptOpening,
@@ -1086,7 +874,6 @@ async function schedulerOpenAttempt(
   };
 }
 
-/** Takes the registration's own row lock, which every attempt move is made under. */
 async function schedulerLockAttemptExecution(
   client: pg.PoolClient,
   attempt: FencedAttempt,
@@ -1098,11 +885,6 @@ async function schedulerLockAttemptExecution(
   );
 }
 
-/**
- * Records an attempt's invocation, which a `Placing` attempt of this generation
- * is given once, and drops the lease of one offered to pools, which from here
- * waits for a runner to claim it.
- */
 async function schedulerAttemptInvoked(
   client: pg.PoolClient,
   attempt: FencedAttempt,
@@ -1123,7 +905,6 @@ async function schedulerAttemptInvoked(
   return invoked.rowCount === 1;
 }
 
-/** Records that the worker port placed the attempt, moving the execution to `Running`. */
 async function schedulerAttemptPlaced(
   client: pg.PoolClient,
   attempt: FencedAttempt,
@@ -1145,7 +926,6 @@ async function schedulerAttemptPlaced(
   return true;
 }
 
-/** Records that an attempt ended without a result, leaving the slot with its execution. */
 async function schedulerAttemptEnded(
   client: pg.PoolClient,
   attempt: FencedAttempt,
@@ -1173,11 +953,6 @@ async function schedulerAttemptEnded(
   return true;
 }
 
-/**
- * At most `attemptsMax` live attempts of this epoch that the pool holding them
- * refused, in key order and whatever their lease, each with the generation
- * ending it is fenced by and the image fault its refusal named.
- */
 async function schedulerRefusedAttempts(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,
@@ -1209,12 +984,6 @@ async function schedulerRefusedAttempts(
   }));
 }
 
-/**
- * At most `attemptsMax` running attempts of this epoch whose execution is
- * placed in the cluster and that name the workload placed for them, in key
- * order and whatever their lease, so a lapsed one is observed before it is
- * reaped.
- */
 async function schedulerAttemptsAwaitingObservation(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,
@@ -1244,14 +1013,6 @@ async function schedulerAttemptsAwaitingObservation(
   }));
 }
 
-/**
- * Ends at most `attemptsMax` live attempts whose lease has run out and that no
- * pool refused, charging the budget an attempt that ran spends to exactly the
- * registrations whose attempt this pass ends and ran. The registrations are
- * locked before their attempts and both in key order, and the bound is applied
- * to the registrations — one of which can hold only one live attempt, so it
- * bounds the attempts too.
- */
 async function schedulerReapLapsedAttempts(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,
@@ -1274,7 +1035,6 @@ async function schedulerReapLapsedAttempts(
   const [heldTenants, heldProjects, heldExecutions] = schedulerRowKeys(
     held.rows,
   );
-  /** Passes over a refusal again, because one can commit after the lock above and no suite can order that. */
   const lapsed = await client.query<
     SchedulerRowKey & { attempt: string; unclaimed: boolean }
   >(
@@ -1314,7 +1074,6 @@ async function schedulerReapLapsedAttempts(
   );
 }
 
-/** Ends the attempts named, which the caller has already locked in key order. */
 async function schedulerEndLapsed(
   client: pg.PoolClient,
   lapsed: readonly { readonly attempt: string }[],
@@ -1331,11 +1090,6 @@ async function schedulerEndLapsed(
   return ended.rowCount ?? 0;
 }
 
-/**
- * At most `attemptsMax` attempts of this epoch offered to pools, invoked, and
- * neither held nor refused by a runner, in key order after `after` where one
- * is named, with whether their project is still `Active`.
- */
 async function schedulerWaitingAttempts(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,
@@ -1379,12 +1133,6 @@ async function schedulerWaitingAttempts(
   }));
 }
 
-/**
- * Withdraws a waiting attempt, spending nothing, where no runner has claimed it
- * since it was read and, where `current` is named, where what it records is
- * not that. A claim moves no generation, so it is `pool` the move is fenced by,
- * read in the statement that ends the attempt.
- */
 async function schedulerWaitingWithdrawn(
   client: pg.PoolClient,
   attempt: FencedAttempt,
@@ -1415,10 +1163,6 @@ async function schedulerWaitingWithdrawn(
   return true;
 }
 
-/**
- * At most `executionsMax` executions that own a slot and have no live attempt,
- * leaving out one routed to pools of a project no runner may claim for.
- */
 async function schedulerUnlaunched(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,
@@ -1466,13 +1210,6 @@ async function schedulerUnlaunched(
   return waiting.rows.map(executionRowLogical);
 }
 
-/**
- * Marks at most `attemptsMax` attempts issued under an older recovery epoch
- * unable to report, taking them in key order so a concurrent sweep over the same
- * pair reaches them the same way round, and leaving the rest to a later pass.
- * An attempt a pool claimed is lost rather than superseded, because its
- * execution opens no other to supersede it.
- */
 async function schedulerFenceOldEpochs(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,
@@ -1506,7 +1243,6 @@ interface CleanupAttemptRow {
   readonly generation: string;
 }
 
-/** Reads a bounded stable prefix of ended attempts whose external placement still needs removal. */
 async function schedulerAttemptsAwaitingCleanup(
   pool: pg.Pool,
   attemptsMax: number,
@@ -1530,7 +1266,6 @@ async function schedulerAttemptsAwaitingCleanup(
   }));
 }
 
-/** Acknowledges cleanup only for the same ended generation a backend removed. */
 async function schedulerAttemptCleanupCompleted(
   pool: pg.Pool,
   attempt: FencedAttempt,
@@ -1546,7 +1281,6 @@ async function schedulerAttemptCleanupCompleted(
   return completed.rowCount === 1;
 }
 
-/** What one execution durably says about itself, which resolves an ambiguous commit. */
 async function schedulerExecution(
   pool: pg.Pool,
   partition: Partition,
@@ -1587,7 +1321,6 @@ async function schedulerExecution(
   return row === undefined ? undefined : executionRowLogical(row);
 }
 
-/** The durable execution authority for one installation, over a scheduler-role pool. */
 export function postgresExecutionScheduler(
   pool: pg.Pool,
 ): ExecutionSchedulerStore {
@@ -1653,7 +1386,6 @@ export function postgresExecutionScheduler(
   };
 }
 
-/** The installation-wide passes of `postgresExecutionScheduler`, over attempts and executions of every project. */
 function postgresExecutionSchedulerSweeps(
   pool: pg.Pool,
 ): Pick<

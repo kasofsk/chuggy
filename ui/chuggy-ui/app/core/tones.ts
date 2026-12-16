@@ -1,15 +1,3 @@
-/**
- * The tones the console draws the machine's states in, and the exhaustive maps
- * from the wire's own words onto them.
- *
- * Total over `toneRoster`, and over each roster the maps below speak for. A tone
- * is chosen here rather than at a call site so that a roster the wire grows
- * stops compiling in one module instead of reaching a reader as `neutral`, and
- * so that one meaning is never drawn in two hues on two pages. Hue carries the
- * machine's own states and nothing else, which is why there is no tone for a
- * link, a button or a focus ring.
- */
-
 import type { AccessInviteLink } from "../../../../src/contract/accessPlane.ts";
 import type { allActionReaches } from "../../../../src/contract/actionReach.ts";
 import type {
@@ -54,7 +42,6 @@ export const toneRoster = [
 
 export type Tone = (typeof toneRoster)[number];
 
-/** Where the ticket is, drawn as what the operator can do about it. */
 export function phaseTone(phase: TicketPhase): Tone {
   switch (phase) {
     case "Pending":
@@ -74,7 +61,6 @@ export function phaseTone(phase: TicketPhase): Tone {
   }
 }
 
-/** Where an epic's members stand together; one Escalated is the desk's, as its phase is. */
 export function epicStatusTone(status: EpicStatus): Tone {
   switch (status) {
     case "empty":
@@ -90,7 +76,6 @@ export function epicStatusTone(status: EpicStatus): Tone {
   }
 }
 
-/** How a fan-out set settled, or that it has not. */
 export function verdictTone(verdict: SetVerdict): Tone {
   switch (verdict) {
     case "Passed":
@@ -109,7 +94,6 @@ export function verdictTone(verdict: SetVerdict): Tone {
   }
 }
 
-/** How one command a stage ran ended. */
 export function runCommandTone(end: RunCommandEnd): Tone {
   switch (end) {
     case "Passed":
@@ -120,7 +104,6 @@ export function runCommandTone(end: RunCommandEnd): Tone {
   }
 }
 
-/** Where one landing stands: moving, held or waiting, or settled. */
 export function ticketLandingTone(state: TicketLandingState): Tone {
   switch (state) {
     case "Running":
@@ -139,8 +122,6 @@ export function ticketLandingTone(state: TicketLandingState): Tone {
   }
 }
 
-/** Where a member's thread stands: taking messages, ended, or held by a member
- * who is gone, which is something to act on rather than retired. */
 export function threadStandingTone(standing: ThreadStanding): Tone {
   switch (standing) {
     case "Open":
@@ -152,7 +133,6 @@ export function threadStandingTone(standing: ThreadStanding): Tone {
   }
 }
 
-/** Where one invite link stands: taking a person, taken by one, or ended with nobody. */
 export function inviteLinkStateTone(state: AccessInviteLink["state"]): Tone {
   switch (state) {
     case "Open":
@@ -165,8 +145,6 @@ export function inviteLinkStateTone(state: AccessInviteLink["state"]): Tone {
   }
 }
 
-/** Where one access token stands: in use as an open link is, nearing its end
- * as an escalation asks for attention, or ended. */
 export function accessTokenStatusTone(status: AccessTokenStatus): Tone {
   switch (status) {
     case "Active":
@@ -178,7 +156,6 @@ export function accessTokenStatusTone(status: AccessTokenStatus): Tone {
   }
 }
 
-/** Whether a runner is polling, which is whether it takes work. */
 export function runnerStandingTone(standing: SessionRunnerStanding): Tone {
   switch (standing) {
     case "Live":
@@ -190,7 +167,6 @@ export function runnerStandingTone(standing: SessionRunnerStanding): Tone {
   }
 }
 
-/** Whether one of this deployment's apps is installed on an account, or is not. */
 export function forgeAppStandingTone(standing: ForgeAppStanding): Tone {
   switch (standing) {
     case "Installed":
@@ -200,7 +176,6 @@ export function forgeAppStandingTone(standing: ForgeAppStanding): Tone {
   }
 }
 
-/** Why the worker app cannot be said to reach a bound repository: a settled absence is parked, a read that said nothing is neutral. */
 export function repositoryWorkerReachTone(
   reach: ProjectRepositoryWorkerReachResponse["reach"],
 ): Tone {
@@ -213,7 +188,6 @@ export function repositoryWorkerReachTone(
   }
 }
 
-/** Whether an installed app's installation has accepted what the app asks for. */
 export function forgeInstallationPermissionsTone(
   permissions: ForgeInstallationPermissionsName,
 ): Tone {
@@ -225,11 +199,6 @@ export function forgeInstallationPermissionsTone(
   }
 }
 
-/**
- * How a repository's last import came out. What the repository holds has to
- * change for a failed one to come out otherwise; an outage or a moved binding
- * is worth asking again, and a repository declaring nothing is not a fault.
- */
 export function repositoryImportTone(word: RepositoryImportLine["word"]): Tone {
   if (repositoryImportFaultless(word)) return "neutral";
   switch (word) {
@@ -246,7 +215,6 @@ export function repositoryImportTone(word: RepositoryImportLine["word"]): Tone {
   }
 }
 
-/** Where one turn of a session's mailbox stands. */
 export function sessionTurnStateTone(state: SessionTurnState): Tone {
   switch (state) {
     case "Queued":
@@ -262,20 +230,13 @@ export function sessionTurnStateTone(state: SessionTurnState): Tone {
   }
 }
 
-/** Where one action a repository declares stands for a landed ticket. */
 export type ActionReach = (typeof allActionReaches)[number];
 
-/** One status word and its tone for where a declared action stands. */
 export interface ActionReachArm {
   readonly word: Copy;
   readonly tone: Tone;
 }
 
-/**
- * Where a declared action stands for a ticket's landed commit, in the one word
- * and hue it is drawn in. `NotYet` is `Waiting` and `Reached` is its own word
- * because `Pending` and `Done` are the ticket's phase on the same page.
- */
 export function actionReachArm(reach: ActionReach): ActionReachArm {
   switch (reach) {
     case "Reached":
@@ -291,8 +252,6 @@ export function actionReachArm(reach: ActionReach): ActionReachArm {
   }
 }
 
-/** A running turn's hue: the mailbox's own, and a turn waiting on a runner
- * parked, since something stands in its way. */
 function conversationRunningTone(state: ConversationRunningState): Tone {
   switch (state) {
     case "Queued":
@@ -303,14 +262,11 @@ function conversationRunningTone(state: ConversationRunningState): Tone {
   }
 }
 
-/** One status word and its tone for where an exchange stands. */
 export interface ConversationStandingArm {
   readonly word: Copy;
   readonly tone: Tone;
 }
 
-/** What a member calls a turn that is out. The mailbox's `Claimed` is two
- * things to them: a runner has it and nothing has come of it, or something has. */
 function conversationRunningWord(
   state: ConversationRunningState,
   begun: boolean,
@@ -327,13 +283,6 @@ function conversationRunningWord(
   }
 }
 
-/**
- * Where one exchange stands, in the one word and hue it is drawn in: `Open` is
- * the arm the mailbox has no word for — a transcript exchange no turn speaks
- * for — and takes the live hue because what it describes is a conversation
- * still being written. `Markers` has no arm: the surface draws that exchange
- * as its markers alone and never reaches a badge for it.
- */
 export function conversationStandingArm(
   standing: Exclude<ConversationStanding, { readonly standing: "Markers" }>,
   begun: boolean,

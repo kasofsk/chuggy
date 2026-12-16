@@ -1,9 +1,3 @@
-/**
- * The access plane's decisions over an authority held in memory: who is
- * listed, who may list and change, what a change writes, and where a bound
- * cuts a list short.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -59,7 +53,6 @@ const tenant = web.tenant;
 const alice = accessFixturePrincipal("alice");
 const priya = accessFixturePrincipal("priya");
 
-/** Writes one tuple the plane does not write itself, as provisioning would. */
 async function seeded(
   memory: AccessMemory,
   grants: readonly Parameters<typeof memory.grants.write>[0][],
@@ -68,12 +61,6 @@ async function seeded(
   memory.changes.length = 0;
 }
 
-/**
- * A tenant administered by alice with two linked projects, priya
- * administering one of them, a third project with no link, and holders the
- * list must leave out or only count. Alice and priya hold what the defaults
- * give their roles.
- */
 async function acme(memory: AccessMemory = accessMemory()) {
   const as = (
     subject: string,
@@ -526,7 +513,6 @@ const ana = directorySubject(1);
 const ghost = directorySubject(2);
 const quiet = directorySubject(3);
 
-/** A tenant whose people are an account with a login, one without, a UUID the directory has not, and a subject of no UUID's shape. */
 async function accounted(memory: AccessMemory = accessMemory()) {
   const directory = directoryMemory([
     { subject: ana, email: "ana@example.com", githubLogin: "Ana-1" },

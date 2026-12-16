@@ -1,8 +1,3 @@
-/**
- * A settings write outlives the page that pressed it: a refusal landing once
- * the page is gone is the shell's toast rather than a line nobody draws.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import type { RenderResult } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -40,8 +35,6 @@ afterEach(() => {
 
 const settings = selectorSettingsBody() as SelectorProjectSettingsResponse;
 
-/** The page's door, a press through it, and the line it draws of its own
- * writer's write. */
 function Writer(): ReactNode {
   const held = useSelectorSettingsDraft(settings);
   const writing = useSelectorSettingsWriting<"writer">(projectPartition, held);

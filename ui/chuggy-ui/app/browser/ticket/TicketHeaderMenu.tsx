@@ -1,10 +1,3 @@
-/**
- * The header's ⋯ menu, drawn through `MoreMenu`: whatever the header does not
- * lead with, as the caller hands it, then Duplicate where it is not the
- * header's main action, Copy link, which stays open to say it copied, and the
- * destructive Revoke and a draft's Delete, each asking before it submits.
- */
-
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -24,14 +17,11 @@ import type { CopyText } from "../../core/copy.ts";
 interface TicketHeaderMenuProps {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
-  /** The entries the menu opens with: what the header offers beside its
-   * primary action. */
   readonly leading?: readonly MoreMenuItem[];
   readonly revoke: TicketAction | undefined;
   readonly duplicate: boolean;
   readonly busy: boolean;
   readonly onChoose: (action: TicketAction) => void;
-  /** Deletes the draft, where the menu offers it. */
   readonly onDelete?: (() => void) | undefined;
 }
 
@@ -111,8 +101,6 @@ function ticketHeaderMenuItems(
   ];
 }
 
-/** The menu, and the questions Revoke and Delete ask; a menu with nothing in
- * it is not drawn. */
 export function TicketHeaderMenu(props: TicketHeaderMenuProps): ReactNode {
   const copy = useCopyPress();
   const [revoking, setRevoking] = useState(false);

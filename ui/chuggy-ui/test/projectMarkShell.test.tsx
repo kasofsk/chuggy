@@ -1,12 +1,3 @@
-/**
- * A project's mark where the shell names the project: beside the shown
- * project in the switcher's trigger and beside each project in its list, all
- * from the one inventory read, saying nothing beside a drawn name; on a phone,
- * where the trigger draws no text, the mark named for the project; and the
- * tab's icon pointed at the project's while its shell is drawn and put back
- * once it is not, or left alone where the project names none.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -47,8 +38,6 @@ afterEach(() => {
   for (const link of document.head.querySelectorAll("link")) link.remove();
 });
 
-/** The shell over an inventory of two projects, the shown one naming its
- * icon where `icon` says, and every URL the page asked for. */
 async function shellDrawn(em: number, icon = true): Promise<readonly string[]> {
   const asked: string[] = [];
   const api = apiDouble({

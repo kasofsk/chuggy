@@ -1,31 +1,3 @@
-/**
- * What the DDL alone could not be driven to prove: what two scheduler processes
- * do to each other, what a lapsed lease leaves behind, and what survives a
- * backend that dies in the middle of a transaction.
- *
- * EVERY CASE HERE USES A SECOND REAL CONNECTION OR A REAL KILLED BACKEND.
- * issue #180 refuses an in-memory simulation
- * of a missing authority for exactly these claims: whether two admissions can
- * both take the last slot, whether a claim lapses to somebody else, and whether
- * a half-written settlement can be observed are all facts about what the server
- * does under concurrency, and a fake would answer them by agreeing with the
- * adapter.
- *
- * THE RACES ARE SET UP RATHER THAN HOPED FOR. A case that ran two calls at once
- * and asserted the happy answer would pass just as well against an adapter with
- * no serialization at all, because the two would usually not overlap. So each
- * one holds a lock the call must reach, waits until the server reports a backend
- * stalled behind it, and only then lets the second call in — which is what makes
- * removing the serialization turn these cases red rather than flaky.
- *
- * A KILLED BACKEND IS THE CRASH. `pg_terminate_backend` ends a real transaction
- * the way a dead process ends one, and what is asserted afterwards is what the
- * database kept. The terminal transaction is where that matters most: it is one
- * transaction precisely so the window between holding a verified result and
- * submitting its completion cannot be observed, and the only way to say that is
- * to try to observe it.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -72,7 +44,6 @@ after(async () => {
   await rig.close();
 });
 
-/** The attempt bounds a case works within when it is not about a bound. */
 const attemptBounds = {
   leaseSecs: 300,
   retriesMax: 3,
@@ -80,17 +51,9 @@ const attemptBounds = {
   runtime: schedulerRuntime,
 };
 
-/** How many backends one held lock is expected to have stalled behind it. */
 const oneStalledCall = 1;
 const twoStalledCalls = 2;
 
-/**
- * One focused request named the way the database keys it. A request identity is
- * the effect that authorized it, so it is unique inside a project and shared by
- * every project whose journal reached the same shape — the composite key is the
- * whole identity, and a case comparing the last part alone would be comparing
- * its neighbours' work with its own.
- */
 function claimKey(named: {
   partition: { tenant: string; project: string };
   request: string;
@@ -98,12 +61,6 @@ function claimKey(named: {
   return `${named.partition.tenant}/${named.partition.project}/${named.request}`;
 }
 
-/**
- * The launchable executions this project holds. `unlaunched` answers for the
- * whole installation, as the scheduler that calls it is one process for all of
- * it, so a case reading it filters to the work it made — and it is a read,
- * reaping being the separate call the lapsed-lease case below asserts.
- */
 async function ownWaiting(project: SchedulerProject, epoch: RecoveryEpoch) {
   const waiting = await rig.store.unlaunched(epoch, 256);
   return waiting.filter(
@@ -111,7 +68,6 @@ async function ownWaiting(project: SchedulerProject, epoch: RecoveryEpoch) {
   );
 }
 
-/** Registers every logical task one project's spawn request authorizes. */
 async function registerAll(project: SchedulerProject, label: string) {
   return rig.store.registerSpawn(
     await schedulerClaimFor(
@@ -125,13 +81,6 @@ async function registerAll(project: SchedulerProject, label: string) {
   );
 }
 
-/**
- * The registrations a spawn would commit, written directly. A real one holds its
- * request row for the whole of its transaction, which is the row a case wanting
- * work to appear mid-cancellation has to be holding itself — so the rows are
- * written the way the registration writes them and the case controls when they
- * commit.
- */
 async function registeredMidFlight(project: SchedulerProject): Promise<void> {
   await rig.harness.query(
     `INSERT INTO execution (tenant,project,execution,ticket,task,source_request,
@@ -152,15 +101,8 @@ async function registeredMidFlight(project: SchedulerProject): Promise<void> {
   );
 }
 
-/**
- * How many requests the case about skipping takes out of the way first.
- * `claimRequests` is installation-wide and the cases share one database, so a
- * case that looks for its own request among one bounded draw has to empty the
- * queue of everything the cases before it left open.
- */
 const claimDrainMax = 1_024;
 
-/** Admits and launches one registration, and hands back the attempt that was opened. */
 async function placedAttempt(
   project: SchedulerProject,
   label: string,
@@ -459,7 +401,6 @@ test("a launch and the cancellation of its ticket leave no live work either way"
   );
 });
 
-/** A project holding one placed attempt and the cancellation request for its ticket. */
 async function reportedAgainstCancellation(label: string) {
   const project = await schedulerProject(rig, label, { tasks: 1 });
   await registerAll(project, label);
@@ -473,7 +414,6 @@ async function reportedAgainstCancellation(label: string) {
   return { project, attempt, cancelling };
 }
 
-/** How many scheduler completions one project has been given. */
 async function completionsOf(project: SchedulerProject) {
   return rig.harness.query(
     `SELECT count(*)::text AS count FROM operation
@@ -833,10 +773,8 @@ test("a restore fences the previous epoch's worker and offers its execution agai
   );
 });
 
-/** The attempt bound a case uses when what it is about is the bound itself. */
 const oneAttemptPerPass = 1;
 
-/** Every attempt one project holds, in the order they were opened. */
 async function ownAttempts(project: SchedulerProject) {
   return (
     await rig.harness.query(

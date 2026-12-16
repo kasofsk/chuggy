@@ -1,13 +1,3 @@
-/**
- * The roots that select SpiceDB, run as processes against the SpiceDB
- * `check-spicedb` starts: both provisioning commands write what a harness
- * client then reads back, and the access plane composed over it answers ready.
- *
- * EACH ROOT IS HANDED ONLY ITS OWN VARIABLES: its selector, the writing
- * endpoint, and a key file holding the token its datastore was written under.
- * A root is a process because nothing may import one.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -42,7 +32,6 @@ after(() => {
 
 const issuer = "https://accounts.spicedb.test";
 
-/** A key file holding `token` as a deployment's secret mount would, newline and all. */
 function rootsKeyFile(token: string): string {
   const path = join(directory, token);
   writeFileSync(path, `${token}\n`);
@@ -57,7 +46,6 @@ function rootsPartition(label: string): Partition {
   };
 }
 
-/** `argv` run to its end with no variable starting `prefix` but its SpiceDB selection under `token` and `named`. */
 function rootsRan(
   prefix: string,
   argv: readonly string[],
@@ -142,7 +130,6 @@ test("the access defaults command under spicedb writes a tenant's defaults, whic
   });
 });
 
-/** The access plane composed from its environment, asked whether it is ready. */
 const readyProgram = `
   const { accessPlaneEnvironment, accessPlaneComposed } = await import('./src/roots/accessPlane.ts');
   const app = accessPlaneComposed(accessPlaneEnvironment(), {

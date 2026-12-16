@@ -64,12 +64,6 @@ function apiUrl(): string {
   return url.toString();
 }
 
-/**
- * The real composition behind a real server: the API's own pool, the boundary
- * `composeNativeWeb` builds over it, and the app the routes are registered on.
- * A suite here is about what that composition reaches, so nothing about it is
- * a double.
- */
 function composedIngress(access: ProjectAccess) {
   const pool = postgresPool(apiUrl());
   const app = createNativeHttpApp(
@@ -194,19 +188,16 @@ test("real HTTP ingress accepts once and observes the separate writer", async ()
   }
 });
 
-/** The headers a member's request carries, the media type the API reads a body as among them. */
 const ingressHeaders = {
   authorization: "Bearer token",
   "content-type": nativeHttpMediaType,
 };
 
-/** The authoring a draft is filed with through the real door, as the wire carries it. */
 const ingressAuthoring = {
   dependencies: [...plainAuthoring.deps],
   program: plainAuthoring.prog,
 };
 
-/** The fence a draft is filed against, read fresh from the real door. */
 async function ingressFence(root: string, revision: string) {
   const initialized = await fetch(`${root}/draft-initializations/${revision}`, {
     headers: ingressHeaders,
@@ -216,7 +207,6 @@ async function ingressFence(root: string, revision: string) {
     .fence;
 }
 
-/** Files one draft through the real door with `intent` and reads it back over the wire. */
 async function ingressDraft(
   root: string,
   revision: string,
@@ -254,7 +244,6 @@ async function ingressDraft(
   return draft;
 }
 
-/** Releases one draft through the real door, which is what freezes the brief a launch reads. */
 async function ingressRelease(root: string, draft: DraftResponse) {
   const released = await fetch(`${root}/operations`, {
     method: "POST",
@@ -272,7 +261,6 @@ async function ingressRelease(root: string, draft: DraftResponse) {
   assert.equal(released.status, 202, await released.text());
 }
 
-/** The lines the launch of `ticket` is briefed with as the ticket's own words, composed as the scheduler composes them: from the brief and the pinned configuration its own credential reads. */
 async function ingressBriefedIntent(
   scheduler: pg.Pool,
   partition: Partition,
@@ -311,21 +299,11 @@ async function ingressBriefedIntent(
   )?.lines;
 }
 
-/**
- * An intent as its author wrote it, one paragraph on one line and one of many
- * short lines, each past what a line and a count of lines used to admit.
- */
 const ingressIntents = [
   [`${"word ".repeat(399)}words`],
   Array.from({ length: 40 }, (_, at) => `Line ${String(at)} of the statement.`),
 ];
 
-/**
- * The whole way an intent goes, over the REAL composition: in at the door, into
- * the draft's row, out over the wire, through a release, and into the briefing
- * a launch composes from what the release froze. A suite over a double settles
- * each step and not that the same text survives all of them.
- */
 test("real HTTP ingress admits an intent of one long line, and one of many lines, and a launch is briefed with each as written", async () => {
   const harness = await postgresHarnessOpen();
   const partition = await postgresHarnessProject(harness.store, "http-intent");
@@ -383,11 +361,6 @@ test("real HTTP ingress admits an intent of one long line, and one of many lines
   }
 });
 
-/**
- * The overrides a draft is filed with, over the REAL composition: in at the
- * door, back out with the draft, through a release, and out again with the
- * ticket's own read, which is what a ticket's page fetches.
- */
 test("real HTTP ingress files a draft's overrides and a released ticket's read answers them", async () => {
   const harness = await postgresHarnessOpen();
   const partition = await postgresHarnessProject(
@@ -447,7 +420,6 @@ test("real HTTP ingress files a draft's overrides and a released ticket's read a
   }
 });
 
-/** How a draft is deleted: by a DELETE with no body, framed as a session's tool frames one or as a plain client does. */
 const ingressDeletionHeaders: readonly Readonly<Record<string, string>>[] = [
   {
     authorization: "Bearer token",
@@ -457,10 +429,6 @@ const ingressDeletionHeaders: readonly Readonly<Record<string, string>>[] = [
   { authorization: "Bearer token" },
 ];
 
-/**
- * Files a draft and deletes it with a bodyless DELETE framed by `headers`, first
- * behind the `authoringVersion` its read reports and then at it.
- */
 async function ingressDraftDeleted(
   root: string,
   revision: string,
@@ -497,12 +465,6 @@ async function ingressDraftDeleted(
   );
 }
 
-/**
- * A draft's deletion over the REAL composition, fenced on the `authoringVersion`
- * its read reports, and sent by `fetch` as a session's tool sends it. A fence
- * behind that version is a conflict naming the current one, and leaves the
- * draft in place.
- */
 test("real HTTP ingress deletes a draft at the version its read reports, under the API's media type with no body or with no media type", async () => {
   const harness = await postgresHarnessOpen();
   const partition = await postgresHarnessProject(
@@ -537,7 +499,6 @@ test("real HTTP ingress deletes a draft at the version its read reports, under t
   }
 });
 
-/** Files one draft through the real door with `brief`, against a fence read fresh. */
 async function ingressLandingCreated(
   root: string,
   revision: string,
@@ -553,7 +514,6 @@ async function ingressLandingCreated(
   });
 }
 
-/** One draft write's status, the draft it answers and the landing beside it. */
 async function ingressLandingWritten(
   path: string,
   method: "POST" | "PUT",
@@ -569,7 +529,6 @@ async function ingressLandingWritten(
   return draftWrittenResponseSchema.parse(JSON.parse(answered));
 }
 
-/** A project whose one repository is bound to land by pull request, and a configuration to file drafts against. */
 async function ingressLandingProject(harness: PostgresHarness) {
   const partition = await postgresHarnessProject(harness.store, "http-landing");
   harness.access.grant({
@@ -594,11 +553,6 @@ async function ingressLandingProject(harness: PostgresHarness) {
   return { partition, repository, revision };
 }
 
-/**
- * Where a draft's landing came from, over the REAL composition: a landing no
- * brief names is the repository's, which the server's own function resolves
- * from the binding, so a suite over a double would only agree with itself.
- */
 test("real HTTP ingress answers each draft write's landing and who named it, the repository's resolved from its binding", async () => {
   const harness = await postgresHarnessOpen();
   const { partition, repository, revision } =
@@ -656,13 +610,11 @@ test("real HTTP ingress answers each draft write's landing and who named it, the
   }
 });
 
-/** A document whose one evaluation stage runs commands, which a brief's checks join. */
 const ingressCheckedConfiguration = canonicalConfigurationOf({
   ...(JSON.parse(postgresHarnessConfiguration) as Record<string, unknown>),
   evaluations: [{ purpose: "Check", checks: [".chug/tasks/ci.sh"] }],
 });
 
-/** Files one draft through the real door running `stages` stages, or `program` where one is named, its brief carrying `checks`. */
 async function ingressProgrammed(
   root: string,
   revision: string,
@@ -694,7 +646,6 @@ async function ingressProgrammed(
   return draftResponseSchema.parse(JSON.parse(answered));
 }
 
-/** Submits one draft's release through the real door, answering its status and body. */
 async function ingressReleasing(
   root: string,
   draft: DraftResponse,
@@ -716,12 +667,6 @@ async function ingressReleasing(
   return { status: released.status, body: await released.json() };
 }
 
-/**
- * A program running less than its plan over the REAL composition: refused at
- * the door, naming the permit, to a member who does not hold it, and let
- * through for one who does; and refused at the decision whoever releases it
- * where it leaves out the stage the brief's checks join.
- */
 test("real HTTP ingress refuses a short program without SkipPlannedEvaluations, and a program skipping the brief's checks to anyone", async () => {
   const harness = await postgresHarnessOpen();
   const partition = await postgresHarnessProject(harness.store, "http-short");
@@ -794,7 +739,6 @@ test("real HTTP ingress refuses a short program without SkipPlannedEvaluations, 
   }
 });
 
-/** A catalog whose one plan's one stage runs a Commands workload listing a connector's credential. */
 const ingressConnectorCatalog = canonicalConfigurationOf({
   version: 2,
   image: "worker:v2",
@@ -818,11 +762,6 @@ const ingressConnectorCatalog = canonicalConfigurationOf({
   defaults: { work: "build", evaluation: "shipping" },
 });
 
-/**
- * A project configured with `canonical` behind a listening ingress, a member
- * holding `access`, and each release it is handed settled through the real
- * decision.
- */
 async function ingressSettling(
   label: string,
   access: ReadonlySet<ProjectAccessKind>,
@@ -852,7 +791,6 @@ async function ingressSettling(
     root,
     repository,
     revision,
-    /** The code `draft`'s release settled under, or its state where it was not refused. */
     settled: async (draft: DraftResponse, operation: string) => {
       assert.equal(
         (await ingressReleasing(root, draft, operation)).status,

@@ -1,9 +1,3 @@
-/**
- * A session's context readings as a pod's answer stores them and the API reads
- * them back: kept with the answer that carried them and with no other, paged
- * by turn, and beside what the session was opened under.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -45,10 +39,8 @@ after(async () => {
   await rig.close();
 });
 
-/** A run's reading's window, which is the window a session's reading holds. */
 const window = runContextWindowSchema.parse(runContextReadingBody.window);
 
-/** A compaction the turn ran through, and the turn's end, each carrying what a reading may. */
 const readings: readonly SessionContextOffered[] = [
   {
     cause: "Compaction",
@@ -58,7 +50,6 @@ const readings: readonly SessionContextOffered[] = [
   { cause: "End", window },
 ];
 
-/** A session with `count` queued turns and a live attempt holding its bearer. */
 async function mailbox(label: string, count: number) {
   const partition = await sessionRigProject(rig, label);
   const session = await sessionRigSession(rig, partition, label, {
@@ -78,7 +69,6 @@ async function mailbox(label: string, count: number) {
   return { partition, session, turns, held };
 }
 
-/** Claims the next turn and answers it, carrying `offered` where it is given. */
 async function answered(
   held: SessionRigAttempt,
   turn: SessionTurnId,

@@ -1,11 +1,3 @@
-/**
- * The open chat pane over the tickets list, at a phone's width and the desk's.
- * Its header is the title, at most two buttons and the menu, none of it
- * scrolls the page sideways, and on the phone every control of the header is
- * at least the touch height and Back leaves the page under it. The pane holds
- * no thread, since the stub lists none, so it is titled New chat.
- */
-
 import {
   expect,
   renderedNoOverflow,

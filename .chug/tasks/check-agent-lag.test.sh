@@ -1,15 +1,4 @@
 #!/bin/sh
-# Shell test for check-agent-lag.sh.
-#
-# The registry is a node server of the suite's own, which
-# `CHUG_AGENT_LAG_REGISTRY` points the gate at. It answers each path from a
-# file in a fixture directory, so the cases fix what the registry holds; a path
-# with no file answers 404, and while a `stall` file is there nothing is
-# answered at all. The version lists keep the registry's own shape:
-# prereleases and platform builds beside the stable releases, and releases past
-# the newest a bump can reach.
-#
-# Run:  .chug/tasks/check-agent-lag.test.sh
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -47,20 +36,18 @@ while [ ! -s "$WORK/port" ]; do
 done
 REGISTRY="http://127.0.0.1:$(cat "$WORK/port")"
 
-fixture() { # <claude pin> <codex pin>
+fixture() {
 	fresh_repo "$R"
 	mkdir -p "$R/images/worker"
 	printf 'FROM base AS runtime\nARG CLAUDE_CODE_VERSION=%s\nARG CODEX_VERSION=%s\nARG AGENT_SDK_VERSION=0.3.1\n' \
 		"$1" "$2" >"$R/images/worker/Dockerfile"
 }
 
-answer() { # <path> <body>
+answer() {
 	printf '%s\n' "$2" >"$NPM/$(printf '%s' "$1" | sed 's|/|%2F|g; s|@|%40|g')"
 }
 
-# A package's record as npm keeps it, from a list of its versions; anything but
-# a list is the record's whole body.
-record() { # <versions json, or a body>
+record() {
 	node -e '
 let versions
 try { versions = JSON.parse(process.argv[1]) } catch { versions = undefined }
@@ -70,9 +57,7 @@ process.stdout.write(Array.isArray(versions)
 ' "$1"
 }
 
-# The registry: the Claude Code the newest SDK names, Claude Code's versions,
-# Codex's latest and Codex's versions.
-registry() { # <sdk's claude code> <claude versions json> <codex latest> <codex versions json>
+registry() {
 	rm -f "${NPM:?}"/*
 	answer /@anthropic-ai/claude-agent-sdk/latest "{\"version\":\"0.3.1\",\"claudeCodeVersion\":\"$1\"}"
 	answer /@anthropic-ai/claude-code "$(record "$2")"
@@ -80,7 +65,7 @@ registry() { # <sdk's claude code> <claude versions json> <codex latest> <codex 
 	answer /@openai/codex "$(record "$4")"
 }
 
-run_in() { # <dir> [VAR=value...]
+run_in() {
 	dir="$1"
 	shift
 	OUT="$WORK/.out"
@@ -223,8 +208,6 @@ answer /@anthropic-ai/claude-agent-sdk/latest '{"version":"0.3.1"}'
 run_in "$R"
 check "an SDK naming nothing could not run, and says so" 2 "$RC" "npm names null as the newest a bump reaches"
 
-# A node that says more than the gate asked, or nothing, as one a preload in
-# NODE_OPTIONS makes.
 printf 'console.log("preloaded")\n' >"$WORK/noisy.cjs"
 printf 'process.on("exit", () => console.log("goodbye"))\n' >"$WORK/trailing.cjs"
 printf 'const log = console.log\nconsole.log = (line) => log(String(line).replace(/^([0-9]+) /, "$1.5 "))\n' >"$WORK/fraction.cjs"
@@ -245,8 +228,6 @@ registry 2.1.10 "$CLAUDE" 0.3.0 "$CODEX"
 run_in "$R"
 check "a pin that is not a release could not run, and says so" 2 "$RC" "Claude Code: the pin 2.1.5-beta is not a release"
 
-# A PATH holding only the tools named, each the one this shell finds, so a case
-# can leave out node and keep what the gate needs before it asks for it.
 mkdir -p "$WORK/tools"
 for tool in git grep sed; do ln -s "$(command -v "$tool")" "$WORK/tools/$tool"; done
 fixture 2.1.5 0.2.0

@@ -1,16 +1,3 @@
-/**
- * The card drawn when the console could not load, through the browser's own
- * network port: a request that got no answer is told from one that answered
- * with something unusable, and only the first is offered a retry.
- *
- * `App` is mocked no further than the route tree, which only a signed-in
- * session reaches, and which draws a marker here so that state can be seen.
- *
- * The signed-out card is here too, for the one action it offers: a sign-in,
- * or the reload where another tab has signed in and the browser holds that
- * session already. The reload itself is the browser's and is a double.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -64,11 +51,9 @@ function noAnswer(): Promise<Response> {
   return Promise.reject(new TypeError("Failed to fetch"));
 }
 
-/** Every request this load makes, answered as a working deployment would. */
 const working: Served = (url) =>
   url === "/config.json" ? json(configuration) : json(discovery);
 
-/** The network, as `served` holds it at the moment each request is made. */
 function network(): { served: Served } {
   const held = { served: working };
   vi.stubGlobal("fetch", (url: string) => held.served(url));
@@ -133,8 +118,6 @@ test("a retry that loads a held session signs in", async () => {
   });
 });
 
-/** The body arrives after the status, and losing it on the way is the network's
- * failure, not a configuration that is not JSON. */
 test("a configuration whose body is lost on the way is Unreachable", async () => {
   const held = network();
   held.served = (url) =>

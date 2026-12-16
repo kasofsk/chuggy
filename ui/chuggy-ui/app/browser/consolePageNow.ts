@@ -1,6 +1,3 @@
-/** The console page the reader is on now, read off the route the router
- * matched last, as the contract names it. */
-
 import { useRouterState } from "@tanstack/react-router";
 
 import type { ConsolePage } from "../../../../src/contract/consolePage.ts";

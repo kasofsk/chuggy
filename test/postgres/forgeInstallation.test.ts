@@ -1,10 +1,3 @@
-/**
- * The claimed-installation row against a real server: the door's outcomes, what
- * the trigger refuses even from the owner, and which role may reach any of it.
- * The tenant is part of the key, so every reader is asked for each tenant
- * apart.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { randomUUID } from "node:crypto";
@@ -51,7 +44,6 @@ after(async () => {
   await harness.close();
 });
 
-/** One claim on an account no other case is using. */
 function claim(
   overrides: Partial<ForgeInstallationClaim> = {},
 ): ForgeInstallationClaim {
@@ -350,13 +342,6 @@ test("the API reads the claimed installations and writes none directly", async (
   );
 });
 
-/**
- * The control-plane services that mint their own repository credentials hold
- * the read they mint from. It is SELECT and no more: none of them
- * may claim an installation or move one, so the door onto a claim stays the
- * API's alone and a service that mints cannot decide which account it mints
- * under.
- */
 test("every role that mints reads a claim, and none of them claims one", async () => {
   for (const role of [
     finalizerRole,
@@ -415,12 +400,6 @@ test("no role that mints nothing reaches a claim or the door onto one", async ()
   }
 });
 
-/**
- * The worker plane is the second reader of a claim, because it mints a pod's
- * credential at the moment the pod asks: the installation a repository's owner
- * was claimed under is what selects the installation to mint from. It reads and
- * it never claims, so the door onto a claim stays the API's alone.
- */
 test("the worker plane reads a claim to mint from, and claims nothing itself", async () => {
   assert.equal(
     await harness.attemptAs(

@@ -1,14 +1,3 @@
-/**
- * What a release resolves for each stage of its plan.
- *
- * A DEPLOYMENT'S STAGE BOUND IS NOT THIS FUNCTION'S. The suites that drive a
- * real release run under the reference instance, whose stage bound is one, so
- * a plan of two stages is a shape none of them can reach and the per-stage
- * pick — which block a stage briefs from, which definition its evaluators run
- * — is unheld there. These two functions are pure and resolve the plan they
- * are handed, which is where a second stage can be asked for at all.
- */
-
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -46,7 +35,6 @@ import { asTicketId } from "../../src/domain/ids.ts";
 import { asDraftBrief } from "../../src/interpreter/ticketBrief.ts";
 import { asRepositoryId } from "../../src/interpreter/finalizer.ts";
 
-/** The material a runner takes at one key, failing the case where it is an approval's. */
 function placedTaskAt(
   material: TicketDefinitionMaterial,
   key: TicketTaskKey,
@@ -56,7 +44,6 @@ function placedTaskAt(
   return task;
 }
 
-/** The document of a configuration briefing its two evaluation stages from blocks that differ. */
 const document = {
   brief: {
     acceptanceCriteria: ["It works."],
@@ -79,7 +66,6 @@ const document = {
   },
 };
 
-/** The same configuration, ready. */
 const configuration: ReleaseConfiguration = (() => {
   const readiness = releaseConfigurationReadiness(
     canonicalConfigurationOf(document),
@@ -91,7 +77,6 @@ const configuration: ReleaseConfiguration = (() => {
   return readiness.configuration;
 })();
 
-/** Two stages, the first listing two evaluators, so both picks are visible. */
 const authoring: ReleaseAuthoring = {
   deps: new Set<number>(),
   prog: [
@@ -100,7 +85,6 @@ const authoring: ReleaseAuthoring = {
   ],
 };
 
-/** The block a stage of this fixture briefs from, by its key. */
 function block(stage: number): unknown {
   return (configuration.evaluations ?? [])[stage - 1];
 }
@@ -190,14 +174,12 @@ test("a stored brief is read back only as the one its release's content digest n
   assert.throws(() => releasedTicketBrief(undefined, released.content.digest));
 });
 
-/** What a release stored for a brief before a brief could name an image. */
 const briefBeforeImages = {
   intent: "Do the one thing.",
   links: [],
   checks: [],
 };
 
-/** The content digest the release of `briefBeforeImages` stored then. */
 const digestBeforeImages =
   "8f351dc47e8a518256a965b2a205ed789eeb1da4e1a036717370a46f5c2aa2e9";
 
@@ -241,7 +223,6 @@ test("the images a brief names are part of the content its release names", () =>
     );
 });
 
-/** The definition one draft releases under a configuration and its overrides. */
 function draftDefinition(
   pinned: unknown,
   overrides: ConfigurationOverrides | undefined,
@@ -288,7 +269,6 @@ test("an override of the work instructions defines the ticket as a configuration
   );
 });
 
-/** One override of each field the contract offers a parked ticket, unlike what the configuration says. */
 function parkedOverrideOf(
   field: (typeof parkedTicketOverrideFields)[number],
   pinned: Readonly<Record<string, unknown>>,
@@ -325,7 +305,6 @@ function parkedOverrideOf(
   }
 }
 
-/** Every field an override may name, by path, read off the contract's schema. */
 const overridableFields = Object.entries(
   configurationOverridesSchema.shape,
 ).flatMap(([key, optional]) => {
@@ -400,7 +379,6 @@ test("what the contract offers a parked ticket leaves every repository configura
   }
 });
 
-/** A catalog ticket whose work is one agent and whose one stage runs one command. */
 const parkedCatalogTicket = {
   configuration: canonicalConfigurationOf({
     version: 2,
@@ -684,7 +662,6 @@ test("an agent named where the requirement is a container capability moves the d
   );
 });
 
-/** The fixture configuration naming a size for every task and a larger one for its work. */
 function sizedConfiguration(resources: unknown): ReleaseConfiguration {
   const readiness = releaseConfigurationReadiness(
     canonicalConfigurationOf({ ...document, resources }),

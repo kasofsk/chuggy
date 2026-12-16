@@ -1,11 +1,3 @@
-/**
- * An escalated ticket's overrides changed through the operation door and the
- * deciding transaction, against a real server: what the door admits, the
- * order the transaction holds a change to — the escalation it names, a ready
- * configuration, a definition that does not move — and that what it stores is
- * the overrides alone.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -36,7 +28,6 @@ after(async () => {
   await rig.close();
 });
 
-/** A ticket parked at its work wall, and the escalation that parked it. */
 interface Parked {
   readonly project: SchedulerProject;
   readonly memory: ProjectMemory;
@@ -44,7 +35,6 @@ interface Parked {
   readonly authorizingSeq: number;
 }
 
-/** A released, dispatched ticket whose one execution is blocked, which parks it. */
 async function parkedTicket(
   label: string,
   overrides?: ConfigurationOverrides,
@@ -110,7 +100,6 @@ async function parkedTicket(
   };
 }
 
-/** Offers one change at the door, answering what acceptance said. */
 async function offered(
   parked: Parked,
   label: string,
@@ -132,7 +121,6 @@ async function offered(
   return accepted.accepted;
 }
 
-/** Offers the escalation's own answer, as the card's Resume and Revoke do. */
 async function answered(
   parked: Parked,
   label: string,
@@ -151,7 +139,6 @@ async function answered(
   assert.equal(accepted.accepted, "Accepted");
 }
 
-/** What the ticket holds and how every input of its project settled, which a refusal leaves alone. */
 async function standing(parked: Parked) {
   const { tenant, project } = parked.project.partition;
   const [ticket] = await rig.harness.query(
@@ -169,7 +156,6 @@ async function standing(parked: Parked) {
   return ticket;
 }
 
-/** The settled state and code of every operation the project took, in acceptance order. */
 async function settled(parked: Parked) {
   const { tenant, project } = parked.project.partition;
   return rig.harness.query(
@@ -242,12 +228,6 @@ test("a change that moves the work stage's instructions is refused and stores no
   ]);
 });
 
-/**
- * The project's one bootstrap from before each repository had its own is
- * refused to every new release, so a ticket stands under it only by having
- * been released before; re-pointing a parked ticket at a copy of its revision
- * under that name is that history.
- */
 test("a ticket released under the project's one old bootstrap takes a change as under any authored revision", async () => {
   const parked = await parkedTicket("parked-old-bootstrap");
   const { tenant, project } = parked.project.partition;
@@ -398,12 +378,6 @@ test("a resume with no change before it starts the ticket's work again as it did
   assert.equal(after?.["overrides"], null);
 });
 
-/**
- * The writer's graph still has the ticket parked, so it is the transaction's
- * own fence that refuses: the action the change names stopped being open
- * between acceptance and decision, as it does when the ticket is parked again
- * at a later wall.
- */
 test("a change whose escalation closed behind the writer's graph is refused by the transaction", async () => {
   const parked = await parkedTicket("parked-fence");
   const before = await standing(parked);
