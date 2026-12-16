@@ -1644,7 +1644,7 @@ pin_scope .chug/tasks/ci.test.sh "$record_tool_installed 'dependency-cruiser'" .
 pin_scope .chug/tasks/check-source.test.sh "$record_tool_install" .chug/tasks/check-source.test.sh \
 	.chug/tasks/check-source.sh .chug/tasks/_test-timeout.sh .chug/tasks/_suite.sh \
 	.chug/tasks/_unit-suites.sh scripts/unit-outcomes.ts tsconfig.json tsconfig.contract.json \
-	eslint.config.js .prettierrc.json .prettierignore package.json
+	eslint.config.js ui/chuggy-ui/lint/houseRules.js .prettierrc.json .prettierignore package.json
 pin_scope .chug/tasks/check-boundaries.test.sh "$record_tool_install" \
 	.chug/tasks/check-boundaries.test.sh .chug/tasks/check-boundaries.sh .chug/tasks/_suite.sh \
 	tsconfig.json .dependency-cruiser.cjs package.json
@@ -2750,12 +2750,12 @@ graph_pin check-postgres "$record_tool_install" "$graph_own .chug/tasks/postgres
 	src/roots/provisionAgentSession.ts src/roots/provisionProjectAccess.ts $graph_unheld \
 	test/postgres/harness.ts test/postgres/schedulerRootPorts.ts test/postgres/store.test.ts \
 	deploy/rig/wipe-tickets.sql deploy/rig/postgres/postgres-roles.sql src/roots/runnerReleases.json \
-	test/fixtures/fluxDeliveries package.json tsconfig.json eslint.config.js .chug/tasks/_postgres.sh \
+	test/fixtures/fluxDeliveries package.json tsconfig.json eslint.config.js ui/chuggy-ui/lint/houseRules.js .chug/tasks/_postgres.sh \
 	.chug/tasks/postgres-databases.ts .chug/tasks/check-postgres.sh .chug/tasks/_test-timeout.sh" "src test" \
 	":(glob)eslint.config.* .eslintignore .eslintcache eslint-suppressions.json $graph_server_looks"
 graph_pin check-queries "$record_tool_install" "$graph_own .chug/tasks/postgres-databases.ts \
 	src/adapters/postgres/pool.ts src/contract/configurationDocument.ts src/roots/migrate.ts \
-	$graph_unheld package.json tsconfig.json eslint.config.js .chug/tasks/_postgres.sh \
+	$graph_unheld package.json tsconfig.json eslint.config.js ui/chuggy-ui/lint/houseRules.js .chug/tasks/_postgres.sh \
 	.chug/tasks/postgres-databases.ts .chug/tasks/check-queries.sh" "src test scripts" \
 	":(glob)eslint.config.* .eslintignore .eslintcache eslint-suppressions.json $graph_server_looks"
 graph_pin check-keto "$record_tool_install" "$graph_own .chug/tasks/postgres-databases.ts \

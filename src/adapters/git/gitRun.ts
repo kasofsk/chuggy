@@ -28,15 +28,22 @@
  * `merge-tree` writes trees and whose `patch-id` reads a diff verbatim, refused
  * at construction rather than mid-promotion.
  *
- * WHAT GIT WROTE IS PRINTED ONLY AS AN EXCERPT, made the way the setup program
- * makes one of another program's words: every secret the caller knows and
- * everything shaped like one redacted, flattened onto one line and bounded.
+ * WHAT GIT WROTE IS PRINTED ONLY AS AN EXCERPT, made by `src/contract/excerpt.ts`
+ * as the setup program makes one of another program's words: every secret the
+ * caller knows and everything shaped like one redacted, flattened onto one line
+ * and bounded.
  */
 
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import type { Readable } from "node:stream";
 
-import { textCodePointsCount } from "../../contract/http.ts";
+import {
+  excerptBounded,
+  excerptCharsMax,
+  excerptFlat,
+  excerptRedact,
+  excerptRedacted,
+} from "../../contract/excerpt.ts";
 import type { RepositoryCredential } from "../../interpreter/finalizer.ts";
 
 /** The environment a git child is given, which the composition root supplies because `src/` reads none. */
@@ -78,16 +85,10 @@ const gitCredentialUserVariable = "CHUGGY_GIT_USERNAME";
 export const gitCredentialSecretVariable = "CHUGGY_GIT_CREDENTIAL";
 
 /** What stands where a secret was in what git wrote. */
-export const gitRunRedacted = "[redacted]";
+export const gitRunRedacted = excerptRedacted;
 
 /** The most of what git wrote that one printed line carries. */
-export const gitRunSaidCharsMax = 200;
-
-/** A run of letters, digits, `-` and `_` too long to be a word, which is how a secret the caller was never told is written. */
-const gitRunSecretShaped = /[A-Za-z0-9_-]{24,}/gu;
-
-/** Every control character, every character that only directs how others are drawn, and every space and line end of any kind. */
-const gitRunUnprinted = /[\p{Cc}\p{Cf}\s]+/gu;
+export const gitRunSaidCharsMax = excerptCharsMax;
 
 /**
  * What git runs to be told a credential: a helper reading it from its own
@@ -262,17 +263,6 @@ export function gitRun(call: GitCall): Promise<GitRan> {
   });
 }
 
-// jscpd:ignore-start -- written twice with the setup program's excerpt, which test/ui/gitRunSaid.test.ts holds this one equal to
-/** Each secret named and each line of one, longest first, so a whole secret is replaced as one before its lines are. */
-function gitRunSecretParts(secrets: readonly string[]): readonly string[] {
-  const parts = new Set(
-    secrets.flatMap((secret) => [secret, ...secret.split(/\r\n|[\r\n]/u)]),
-  );
-  return [...parts]
-    .filter((part) => part.trim() !== "")
-    .sort((one, other) => other.length - one.length);
-}
-
 /**
  * The first line of what git wrote that says anything, made fit to print: each
  * secret named, whole and line by line, and everything shaped like one
@@ -282,21 +272,13 @@ export function gitRunSaid(
   written: string,
   secrets: readonly string[],
 ): string {
-  const known = gitRunSecretParts(secrets).reduce(
-    (kept, part) => kept.split(part).join(gitRunRedacted),
-    written,
-  );
-  const line =
-    known
-      .replace(gitRunSecretShaped, gitRunRedacted)
+  return excerptBounded(
+    excerptRedact(written, secrets)
       .split(/[\r\n]/u)
-      .map((said) => said.replace(gitRunUnprinted, " ").trim())
-      .find((said) => said !== "") ?? "";
-  return textCodePointsCount(line) <= gitRunSaidCharsMax
-    ? line
-    : `${[...line].slice(0, gitRunSaidCharsMax).join("")}…`;
+      .map(excerptFlat)
+      .find((said) => said !== "") ?? "",
+  );
 }
-// jscpd:ignore-end -- the excerpt written twice ends
 
 /** Whether a `git --version` line names a git new enough to write merge trees and verbatim patch-ids. */
 export function gitVersionAdmits(version: string): boolean {
