@@ -1,40 +1,4 @@
 #!/bin/sh
-# A path this tree names must be a path this tree has.
-#
-# WHOLE TREE, EVERY FILE TYPE. Prose about paths lives in shell headers, model
-# comments and markdown alike; the one class markdown tooling covers, a
-# relative link, `doc-lint.sh` already resolves.
-#
-# WHAT COUNTS AS A CLAIM. A token with a slash in it, and then only under one
-# of two positive rules. Everything else is skipped in SILENCE:
-#
-#   R1  Its first segment is a tracked top-level entry of this repo, so the
-#       token is claiming a path here and the path must resolve — as a tracked
-#       file, or as a directory with any tracked file beneath it.
-#   R1b A token written with a leading `./` is relative to something, and which
-#       is not decidable from the text: a module names its neighbour, a script
-#       that has cd'd to the root names the root. So it resolves against the
-#       directory of the file that writes it OR against the root, and is a
-#       finding only when it resolves against neither.
-#   R2  Its first segment is NOT tracked now, but the token or that segment was
-#       tracked at some point in this history. The tree deleted it and the
-#       sentence did not notice. Asking git what it ever had separates some
-#       other repo's path from our own deleted one, and needs no list of
-#       tombstones for anyone to maintain.
-#
-# IN A `*.test.sh`, ONLY COMMENT LINES ARE READ. A suite builds fixture trees in
-# a throwaway repo, so its code is full of paths that are real somewhere else;
-# what a suite says about THIS repo it says in its header.
-#
-# SKIPPED, deliberately: a glob or a placeholder, a token a glob character
-# immediately follows, a shell variable, a bracketed template, an absolute or
-# home-relative path, a URL, an elision, and any token whose first segment
-# neither is nor ever was ours.
-#
-# Usage:
-#   .chug/tasks/check-paths.sh [<file>...]
-#
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -55,8 +19,6 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 printf '%s\n' "$tracked" > "$work/tracked"
 
-# The arguments if given, else every tracked file. A named file that is not
-# tracked is still scanned.
 set -f
 if [ "$#" -eq 0 ]; then
 	IFS='
@@ -84,9 +46,6 @@ set -- $files
 unset IFS
 set +f
 
-# Candidate tokens as `<file>:<line>:<token>:<here>`. Purely lexical — every verdict
-# below is git's. The filters are index tests rather than regexes so no awk has
-# to agree with another about escaping inside a character class.
 awk '
 function junk(t,   i, c) {
 	c = "*?{}<>$()|\\`\"'"'"' "
@@ -132,15 +91,8 @@ FNR == 1 {
 }
 ' "$@" > "$work/candidates"
 
-# What this tree has deleted, asked ONCE: R2 needs "was this ever ours", and a
-# git call per token is a process per token. One history dump answers them all
-# in memory.
 git log --diff-filter=D --name-only --format= 2>/dev/null | sort -u > "$work/deleted" || true
 
-# Resolution in one pass over the three lists.
-#   OK    — resolved, counted as a claim
-#   MISS  — first segment is ours and the path is not
-#   GONE  — first segment is not ours now, but this tree used to have it
 awk -F: -v tf="$work/tracked" -v df="$work/deleted" '
 FILENAME == df {
 	gone[$0] = 1

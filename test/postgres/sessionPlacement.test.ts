@@ -1,9 +1,3 @@
-/**
- * Where a project's threads run, against a real server: the one resolution
- * over the published routing and the project's own row, the door that writes
- * the row, the runners a thread would run on, and which role may reach each.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -77,7 +71,6 @@ async function published(routing: SessionRouting): Promise<void> {
   );
 }
 
-/** The thread's route and its source, as the scheduler's role reads them. */
 async function routed(partition: Partition): Promise<string> {
   const resolved = await postgresSessionPlacement(schedulerPool).route(
     partition,
@@ -156,7 +149,6 @@ test("a write that changes the thread's route is written, and the route reads ba
   }
 });
 
-/** A member's standing for their thread and their inquiry. */
 function hosted(
   mine: string,
   inquiry = mine,

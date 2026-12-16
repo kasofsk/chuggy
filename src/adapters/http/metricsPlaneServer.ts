@@ -1,16 +1,3 @@
-/**
- * The metrics plane's routes: `GET /metrics`, the page a scraper reads, beside
- * the plane's health probes. It serves no caller in particular, so it resolves
- * nobody, and it reads no body. The page is in whichever format the scraper's
- * `Accept` ranks highest, so it varies by that header.
- *
- * A SCRAPE THAT CANNOT BE ANSWERED WHOLE IS 503, never a partial page: a read
- * past its bound, a page past the series it may carry, a read that failed, or
- * families the format refuses to write.
- * Each is said on stderr with its reason, which the body does not carry, since
- * a scraper records only that the target was down.
- */
-
 import type { FastifyInstance } from "fastify";
 
 import type { MetricsPlaneScrape } from "../../interpreter/metricsPlane.ts";
@@ -30,7 +17,6 @@ function metricsPlaneFailure(failure: unknown): string {
   return failure instanceof Error ? failure.message : "unknown failure";
 }
 
-/** Why a scrape was refused, or the page it is answered with in `format`. */
 async function metricsPlanePage(
   scrape: () => Promise<MetricsPlaneScrape>,
   format: MetricsExpositionFormat,

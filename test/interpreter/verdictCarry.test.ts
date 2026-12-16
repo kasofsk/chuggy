@@ -1,10 +1,3 @@
-/**
- * Whether an evaluation carries an earlier verdict, clause by clause, decided
- * over plain rows. Each test changes one field of a candidate that would
- * otherwise be carried, so a clause that stopped being read is the test that
- * starts carrying.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

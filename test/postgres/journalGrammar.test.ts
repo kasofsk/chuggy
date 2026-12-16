@@ -1,8 +1,3 @@
-/**
- * What the journal, the inbox and the mailbox admit at the installed schema,
- * and the release index a read is answered from.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -39,10 +34,6 @@ import {
 
 const journalInstantsReleases = 400;
 
-/**
- * Each event the case journals, the value it carries and the key its ticket is
- * at: a release beside two events that name a ticket without releasing one.
- */
 const journalInstantsEvents: readonly (readonly [string, unknown, string])[] = [
   [
     "TicketCreated",
@@ -139,11 +130,6 @@ async function releaseIndexUse(
   return { scans: Number(row.scans), tuples: Number(row.tuples) };
 }
 
-/**
- * At the installed schema and no vintage: 013 re-renders the release index
- * over the key the payload now carries, and these reads spell the same key, so
- * a case pinned behind it would ask the adapter for a field no row holds.
- */
 test("the release index is what answers every read of a ticket's release", async () => {
   await migratedDatabase("journal_instants_index", async (subject, url) => {
     const store = postgresProjectStore(subject);
@@ -207,7 +193,6 @@ test("the release index is what answers every read of a ticket's release", async
   });
 });
 
-/** Every escalation a parked ticket may carry, and one the machine has never had. */
 const escalationKinds = [
   "NoEscalation",
   "WorkFailureEscalated",
@@ -359,7 +344,6 @@ function releasedCompletion(report: unknown): unknown {
   };
 }
 
-/** The evaluator obligation a produced evaluation report below carries. */
 const eventsEvaluatorObligation = {
   task: {
     type: "EvaluationTask",
@@ -396,7 +380,6 @@ const eventsFinalization = {
   evidence: 6,
 };
 
-/** Every event a journal row may carry, one per arm, and the rows it may not. */
 const eventsJournalled: readonly (readonly [string, unknown, boolean])[] = [
   ["TicketCreated", ticketCreated(releasedWhole), true],
   [
@@ -700,7 +683,6 @@ const eventsJournalled: readonly (readonly [string, unknown, boolean])[] = [
   ],
 ];
 
-/** Journals one entry at seq 1 and takes it back, answering whether the journal admitted it. */
 async function eventsAdmitted(
   subject: pg.Pool,
   entry: string,
@@ -877,7 +859,6 @@ test("a decision input counts the passes it was deferred", async () => {
   });
 });
 
-/** How many releases the index case seeds, so a scan of them all is visible as one. */
 const eventsIndexEntries = 400;
 
 test("the release index answers a read at the one tag a release is journalled at", async () => {
@@ -929,11 +910,6 @@ test("the release index answers a read at the one tag a release is journalled at
   });
 });
 
-/**
- * The codes a refused input may carry are the writer's, read off the check
- * itself, so a code the writer gains or loses is a finding here before it is a
- * refused settlement.
- */
 test("the refusal codes the inbox admits are exactly the ones the writer decides", async () => {
   await migratedDatabase("commands_codes", async (subject) => {
     const [row] = (
@@ -952,7 +928,6 @@ test("the refusal codes the inbox admits are exactly the ones the writer decides
   });
 });
 
-/** A report as the package spells it, naming the ticket it is about when one is given. */
 function commandsReport(
   report: { readonly type: string; readonly value: object },
   ticket?: number,
@@ -992,7 +967,6 @@ const commandsFailureReport = {
   },
 };
 
-/** The events that carry a report, each around the report it is given. */
 const commandsReportEvents: readonly (readonly [
   string,
   { readonly type: string; readonly value: object },
@@ -1065,7 +1039,6 @@ test("the journal takes a report only about the ticket its event is about", asyn
   });
 });
 
-/** A `Decide` envelope around one ticket command, under the field it is carried at. */
 function commandsDecide(command: unknown): string {
   return JSON.stringify({
     version: 1,
@@ -1081,7 +1054,6 @@ const commandsFinalization = {
   result: { type: "FinalizationNeedsWork", value: 6 },
 };
 
-/** What the grammar and the mailbox answer about each command, one per tag and each tag that left. */
 const commandsTable: readonly (readonly [string, unknown, boolean, boolean])[] =
   [
     ["a release", { type: "CreateTicket", value: releasedWhole }, true, false],
@@ -1254,7 +1226,6 @@ test("the inbox's grammar is the ticket commands, and both exclusions hold at th
   });
 });
 
-/** One overrides change as a principal's envelope stores it, with whatever a case changes. */
 function overridesEnvelope(
   changed: Readonly<Record<string, unknown>> = {},
 ): string {
@@ -1333,7 +1304,6 @@ test("the boundary admits neither a handoff outcome nor a handoff resolution", a
   });
 });
 
-/** What one acceptance door answered a user's command with. */
 async function commandsAccepted(
   subject: pg.Pool,
   door: string,
@@ -1349,7 +1319,6 @@ async function commandsAccepted(
   ).rows[0];
 }
 
-/** How the mailbox classified one accepted operation. */
 async function commandsClassified(
   subject: pg.Pool,
   operation: string,
@@ -1455,7 +1424,6 @@ const commandsKnown = "decision_input_outcome_is_known";
 
 const commandsCarried = "decision_input_refusal_is_its_outcome";
 
-/** What the refusal columns refuse, and the check that refuses it. */
 const commandsRefused: readonly (readonly [
   string,
   string,
@@ -1646,7 +1614,6 @@ test("the ticket service settles a refusal through the check, and the api reads 
   });
 });
 
-/** An update of a ticket to the released ticket given, at a revision. */
 function updateJournalled(
   revision: unknown,
   definition: unknown,
@@ -1710,7 +1677,6 @@ test("the journal takes an update past the release's revision, about the ticket 
   });
 });
 
-/** An update command, varied one field at a time. */
 function updateCommand(value: Record<string, unknown>): unknown {
   return {
     type: "UpdateTicket",
@@ -1773,7 +1739,6 @@ test("the inbox's grammar takes an update at a revision it expects, and no Decid
   });
 });
 
-/** The envelope a principal offers an update of draft 1 under, varied one field at a time. */
 function updateEnvelope(value: Record<string, unknown> = {}): string {
   return JSON.stringify({
     version: 1,
@@ -1786,7 +1751,6 @@ function updateEnvelope(value: Record<string, unknown> = {}): string {
   });
 }
 
-/** What the mailbox answered a user's command with, on the project the drafts are in. */
 async function updateAccepted(
   subject: pg.Pool,
   operation: string,

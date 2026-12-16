@@ -1,19 +1,3 @@
-/**
- * The form an epic is revised through: its content as typed, each fault it
- * has before it is sent beside the field it is about, and the refusal the API
- * answered, beside its field where it is about one and above the actions
- * where it is not.
- *
- * A revision is sent with the revision it was read at, so one made over
- * another's is refused as stale and the form offers to read the epic again
- * rather than send it a second time. What is typed stands on that revision
- * until the form saves it or the reader asks for the epic again: a read of a
- * later one in between leaves it as typed.
- *
- * A save the form or the API refuses moves focus to the first field it is
- * about. Leaving with what was typed unsaved asks first.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
@@ -37,23 +21,18 @@ import { useAuthoringGuards } from "./editor/authoringGuards.tsx";
 import { Button } from "./ui/Button.tsx";
 import { Notice } from "./ui/Notice.tsx";
 
-/** The epic a form revises, at the revision it was read at. */
 export interface EpicHeld {
   readonly epic: number;
   readonly revision: number;
   readonly form: EpicForm;
 }
 
-/** What is wrong with each field, by the field it is about. */
 export type EpicFormFaulted = Readonly<Partial<Record<EpicFormField, Copy>>>;
 
-/** A revision a sibling's write has overtaken, which only reading the epic again can mend. */
 function stale(code: string | undefined): boolean {
   return code === "StaleRevision";
 }
 
-/** The refusal's words, as the API answered them, where they are about one
- * field. */
 function epicFormPanelRefusedField(
   refused: ConsoleWriteRefused | null,
 ): { readonly field: EpicFormField; readonly said: Copy } | undefined {
@@ -63,7 +42,6 @@ function epicFormPanelRefusedField(
   return field === undefined ? undefined : { field, said };
 }
 
-/** Each field's first fault, and the refusal about one where none is typed. */
 function epicFormPanelFaulted(
   faults: readonly Copy[],
   refused: ReturnType<typeof epicFormPanelRefusedField>,
@@ -77,9 +55,6 @@ function epicFormPanelFaulted(
   return faulted;
 }
 
-/** What is wrong with the whole epic rather than one field: a fault the
- * fields cannot show, and a refusal about none of them, with the reload a
- * stale one asks for. */
 function EpicFormPanelWhole(props: {
   readonly faults: readonly Copy[];
   readonly refused: ConsoleWriteRefused | null;
@@ -118,7 +93,6 @@ function EpicFormPanelWhole(props: {
   );
 }
 
-/** Save, and Cancel where the form offers it, stacked on a narrow page. */
 function EpicFormActions(props: {
   readonly submit: string;
   readonly busy: boolean;
@@ -139,15 +113,12 @@ function EpicFormActions(props: {
   );
 }
 
-/** The fields a form is typed into, each drawn with its own fault. */
 export type EpicFormFieldsDrawn = (props: {
   readonly form: EpicForm;
   readonly faulted: EpicFormFaulted;
   readonly onChange: (form: EpicForm) => void;
 }) => ReactNode;
 
-/** Focus on the first field a failed save is about, once the fields that
- * failure marks are drawn; what it returns is called on each failed save. */
 function useEpicFormPanelFocus(
   form: RefObject<HTMLFormElement | null>,
 ): () => void {
@@ -161,9 +132,6 @@ function useEpicFormPanelFocus(
   };
 }
 
-/** What is typed, the revision it stands on and whether it differs from the
- * epic as read there; each taken again from `held` once a reload that was
- * asked for reads a later revision, when `reloaded` is called. */
 function useEpicFormPanelTyped(held: EpicHeld, reloaded: () => void) {
   const [form, setForm] = useState(held.form);
   const [read, setRead] = useState(held.form);
@@ -200,7 +168,6 @@ export function EpicFormPanel(props: {
     readonly revision: number;
   }) => void;
   readonly fields: EpicFormFieldsDrawn;
-  /** Leaves the form with nothing written, where it offers that. */
   readonly onCancel?: () => void;
 }): ReactNode {
   const { partition, held } = props;

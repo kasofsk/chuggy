@@ -1,17 +1,3 @@
-/**
- * A member's own chat, derived: whether their tenant lets them open one, the
- * door its turns go through, and its listing parted into their own threads and
- * the ones they hold in projects.
- *
- * ITS TURNS RUN ON THE MEMBER'S CHAT HOST ALONE. The server takes every turn
- * of a member's own chat by the runners' route, so its door is that route and
- * the host's standing, and the hosted grant decides nothing in it.
- *
- * A PROJECT'S THREAD IS LISTED AND NEVER READ HERE. The listing names it and
- * the project that keeps it, and it is read on that project's own thread page
- * by whoever may read the project.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type {
   ChatAbilitiesResponse,
@@ -25,33 +11,21 @@ import type { Copy } from "./copy.ts";
 import type { PanelState } from "./freshness.ts";
 import type { ThreadDoor } from "./threads.ts";
 
-/** The chat's own addresses, outside every project as a workspace's settings
- * are, and for the same reason. */
 export const memberChatRoutes = {
   chat: "/tenants/$tenant/chat",
   thread: "/tenants/$tenant/chat/$session",
 } as const;
 
-/** What a member is told where an admin has taken their own chat away. */
 export const memberChatWithheld: Copy = { id: "chat-withheld" };
 
-/**
- * How often a member's own thread is read again while its newest turn is
- * being written. No frame names one, so this is what settles a turn the live
- * stream is answering.
- */
 export const memberChatThreadPolledMs = 2_000;
 
-/** Whether the reader may open a chat of their own, which a reader whose
- * abilities were not read may not. */
 export function memberChatOpens(
   abilities: ChatAbilitiesResponse | undefined,
 ): boolean {
   return abilities?.openUnscopedChat ?? false;
 }
 
-/** The standing of the chat host the member's turns wait on, once its read
- * has said: none registered, or live or not. */
 function memberChatRunner(
   host: PanelState<ChatHostResponse>,
 ): SessionRunnerStanding | undefined {
@@ -66,8 +40,6 @@ function memberChatRunner(
   }
 }
 
-/** The door a member's own thread is drawn against: the runners' route, and
- * their chat host as its read stands after `reads` answers. */
 export function memberChatDoor(
   host: PanelState<ChatHostResponse>,
   reads: number,
@@ -80,7 +52,6 @@ export function memberChatDoor(
   };
 }
 
-/** One of the member's threads that a project keeps. */
 export interface MemberChatProjectThread {
   readonly partition: PartitionIdentity;
   readonly thread: ThreadEntryResponse;
@@ -91,8 +62,6 @@ export interface MemberChatThreadsParted {
   readonly projects: readonly MemberChatProjectThread[];
 }
 
-/** The listing as the chat draws it: the threads of its own scope, and each
- * project's apart, in the order the listing gave. */
 export function memberChatThreadsParted(
   tenant: string,
   threads: readonly ChatThreadEntryResponse[],

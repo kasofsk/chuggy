@@ -1,26 +1,3 @@
-/**
- * The recording forge two adapter suites compose against, and what one request
- * to it is kept as.
- *
- * IT IS SHARED BECAUSE BOTH ADAPTERS REFUSE A REDIRECT. A forge that followed
- * one would prove nothing about either, so the recorder treats a redirect the
- * way the platform does — a request that refused one is rejected — and one
- * recorder is what keeps that behaviour the same in both suites.
- *
- * A MINTED TOKEN IS THE FORGE'S OWN SHAPE HERE. A suite standing a short
- * sentinel in for one proves nothing about the brand a token passes through,
- * so the shape is written once and every suite needing a real one reads it.
- *
- * THE GRANTING FORGE IS THE ONE THAT REMEMBERS. The recorder answers what a
- * case scripted in the order it scripted it, which cannot show a listing going
- * stale; the granting forge mints and lists for itself, so what a listing
- * shows there turns on which token it was read under.
- */
-
-/**
- * A minted token as the forge issues one now: the prefix, then a structured
- * tail whose length is past what a stored identity's bound admits.
- */
 export const fixtureForgeShapedToken = `ghs_${[
   "A1b2C3d4",
   "E5f6G7h8",
@@ -29,7 +6,6 @@ export const fixtureForgeShapedToken = `ghs_${[
   .map((segment) => segment.repeat(16))
   .join(".")}`;
 
-/** One recorded forge request, kept as plain strings so a case can assert the whole of it. */
 export interface ForgeCall {
   readonly url: string;
   readonly method: string;
@@ -43,18 +19,15 @@ export interface ForgeRecorder {
   readonly calls: ForgeCall[];
 }
 
-/** Whether one answer is a redirect, which the platform treats as neither an answer nor a refusal. */
 function fixtureRedirects(answer: Response): boolean {
   return answer.status >= 300 && answer.status < 400;
 }
 
-/** The address a request was made to, whichever of the three shapes it arrived in. */
 export function fixtureUrlOf(input: string | URL | Request): string {
   if (typeof input === "string") return input;
   return input instanceof URL ? input.href : input.url;
 }
 
-/** One request as the recorder keeps it. */
 function fixtureCallOf(
   input: string | URL | Request,
   request: RequestInit,
@@ -68,11 +41,6 @@ function fixtureCallOf(
   };
 }
 
-/**
- * The forge a suite composes an adapter with, answering the given answers in
- * order and treating a redirect the way the platform does: a request that
- * refused one is rejected, and one that did not is made a second time.
- */
 export function fixtureForge(
   answers: readonly (Response | Error)[],
 ): ForgeRecorder {
@@ -100,21 +68,16 @@ export function fixtureForge(
   return { requestFetch, calls };
 }
 
-/** A forge whose one installation a case grants repositories to as it goes. */
 export interface GrantingForge extends ForgeRecorder {
   readonly grant: (repository: string) => void;
 }
 
-/** When every token the granting forge mints lapses, which no case reaches. */
 const fixtureGrantingExpiry = "2099-09-10T12:00:00Z";
 
-/** The scheme a minted token is presented under. */
 const fixtureBearerScheme = "Bearer ";
 
-/** The number of the account a granting forge's installation stands on. */
 const fixtureGrantingAccountId = 1342004;
 
-/** One granted repository as the forge lists it, numbered by where it was granted. */
 function fixtureGrantedRow(
   account: string,
   repository: string,
@@ -131,12 +94,6 @@ function fixtureGrantedRow(
   };
 }
 
-/**
- * The forge of one installation on `account`, where a token sees what was
- * granted when it was minted and nothing granted since: the strictest way a
- * forge can read one, so a listing that shows a grant here shows it however a
- * real one reads. A bearer this forge did not mint is refused.
- */
 export function fixtureGrantingForge(account: string): GrantingForge {
   const calls: ForgeCall[] = [];
   const granted: string[] = [];

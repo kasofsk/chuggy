@@ -1,5 +1,3 @@
-/* Breadcrumb: the page a drill-down was reached from, linked above the title. */
-
 @layer ui {
   .breadcrumb-link {
     color: var(--ink-3);

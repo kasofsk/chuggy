@@ -1,15 +1,3 @@
-/**
- * A message the reader sends, from the press: drawn before the door answers,
- * and once — never twice and never gone — while the door takes it, the mailbox
- * comes to list it, the store comes to hold its ask, and the mailbox's tail
- * moves past it. A press the door refuses is drawn once too, back in the box.
- *
- * A screenshot pasted is sent with the message and the session's turn names
- * it, a sent turn draws the images it named from the project's own read of
- * each, and an upload that fails is said over the box with the text and the
- * image handed back and no message sent.
- */
-
 import {
   act,
   cleanup,
@@ -74,7 +62,6 @@ const earlier: readonly StoreEntry[] = [
   stored("uuid-b", "assistant", "40 is open."),
 ];
 
-/** One message post, held until the case answers it. */
 interface Post {
   readonly turn: string;
   readonly message: string;
@@ -83,14 +70,11 @@ interface Post {
 
 interface Door {
   readonly posts: Post[];
-  /** The store's entries, which a case adds to as the session writes. */
   readonly entries: StoreEntry[];
   readonly draw: (thread: ThreadResponse) => void;
   readonly container: HTMLElement;
 }
 
-/** The door a case's page asks: its reads answered at once from `entries`,
- * and each message posted held in `posts` until the case answers it. */
 function doorAsked(
   posts: Post[],
   entries: readonly StoreEntry[],
@@ -135,16 +119,12 @@ function box(): HTMLTextAreaElement {
   return screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
 }
 
-/** The asks drawn that say `text`, each the element the library keeps for its
- * message. */
 function asksSaying(container: HTMLElement, text: string): readonly Element[] {
   return Array.from(
     container.querySelectorAll('[data-message-id$="-ask"]'),
   ).filter((ask) => ask.textContent === text);
 }
 
-/** `text` typed and Enter pressed, and nothing waited on after the press but
- * what the press itself queued: no timer, and no answer from any door. */
 async function entered(text: string): Promise<void> {
   fireEvent.change(box(), { target: { value: text } });
   await waitFor(() => {
@@ -287,7 +267,6 @@ test("two messages sent before the mailbox lists either are each drawn once, in 
 
 const artifact = "image/png:token-1";
 
-/** A turn's input as the message door composes one naming `artifact`. */
 const namingInput = `${threadImagesHeading}\n\n${threadImageLine({
   artifact,
   mediaType: "image/png",
@@ -299,8 +278,6 @@ interface ImagesAsked {
   readonly body: unknown;
 }
 
-/** The door a case's page asks: the reads answered at once, the image read
- * answered with `AQID`, and each upload and message as the case says. */
 function imagesMounted(script: {
   readonly turns?: Parameters<typeof threadBody>[0]["turns"];
   readonly upload?: () => Response;

@@ -1,17 +1,3 @@
-/**
- * One JSON request through a fetcher the caller holds, its answer read under a
- * byte bound and a read bound, and its status left to the caller to judge.
- *
- * IT IS HERE SO THAT ADAPTERS CAN SHARE IT. No adapter may reach another, and
- * this reaches nothing but the fetcher and the signal it is handed, so the
- * network and the clock stay the adapter's.
- *
- * NOT ANSWERING IS ONE FAULT, `BoundedJsonUnanswered`: a request that did not
- * complete, and a body past either bound. A body that is not JSON is answered
- * as no JSON, because only the caller knows whether its status carries any.
- */
-
-/** What one request is, and how much of its answer may be read. */
 export interface BoundedJsonRequest {
   readonly fetcher: typeof fetch;
   readonly url: URL;
@@ -22,13 +8,11 @@ export interface BoundedJsonRequest {
   readonly body?: unknown;
 }
 
-/** The status, and the body read as JSON, or nothing where it is empty or is not JSON. */
 export interface BoundedJsonAnswer {
   readonly status: number;
   readonly json: unknown;
 }
 
-/** A request that came to no answer this side may read. */
 export class BoundedJsonUnanswered extends Error {
   constructor(why: string) {
     super(why);
@@ -36,7 +20,6 @@ export class BoundedJsonUnanswered extends Error {
   }
 }
 
-/** The body's chunks, refused once they pass either bound. */
 async function boundedJsonChunks(
   body: ReadableStream<Uint8Array>,
   bytesMax: number,
@@ -56,7 +39,6 @@ async function boundedJsonChunks(
   return chunks;
 }
 
-/** The chunks as JSON, or nothing where they are empty, not text, or not JSON. */
 function boundedJsonParsed(chunks: readonly Uint8Array[]): unknown {
   const decoder = new TextDecoder("utf-8", { fatal: true });
   try {

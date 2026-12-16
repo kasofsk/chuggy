@@ -1,8 +1,3 @@
-/**
- * The footer: at the foot of a page outside every project, under its bar rather
- * than among the bar's controls, and nowhere in the shell around a project.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";

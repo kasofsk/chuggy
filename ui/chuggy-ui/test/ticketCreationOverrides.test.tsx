@@ -1,13 +1,3 @@
-/**
- * The form's Overrides as a person drives them: drawn once a configuration is
- * chosen, a model typed sent as the mode with that one thing changed, a field
- * given back sending nothing, and what was overridden kept across a change of
- * configuration.
- *
- * The documents offered are this repository's own declarations, one naming
- * its model as an argument and one naming none.
- */
-
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -108,7 +98,6 @@ function typeModel(text: string): void {
   fireEvent.change(model(), { target: { value: text } });
 }
 
-/** What the one draft a submit created was sent with, by key. */
 async function submitted(
   sent: readonly Sent[],
 ): Promise<Readonly<Record<string, unknown>>> {

@@ -1,20 +1,3 @@
-/**
- * What a park offers the desk, driven through the real writer and read back
- * through the public read.
- *
- * NOTHING IS SEEDED HERE. The parks these cases assert about are ones real
- * decisions raised, and the answers come off the `native_action_resolution`
- * rows those decisions wrote — so a set that no longer matches the enablement
- * is two live paths disagreeing rather than a fixture disagreeing with a rule.
- *
- * ONE PARK THAT PUTS A QUESTION TO THE DESK AND ONE TICKET THAT IS ASKED
- * NOTHING, because a case that only ever saw the first would pass just as well
- * against a plan that opened an action for every ticket. The first is the
- * rework wall, which the writer's configured cap reaches on the third failed
- * evaluation; the second is the dependent of the ticket that answer revokes,
- * which simply stays Pending and waits on a dependency nothing will complete.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -49,10 +32,8 @@ import { postgresReadHarness } from "./readHarness.ts";
 
 const subject = postgresReadHarness();
 
-/** The most decisions one reported task can enqueue, which bounds every drain below. */
 const admitsDecisionsMax = 8;
 
-/** Decides everything the project's queue holds, which is how an admitted answer reaches its writer. */
 async function admitsDrain(
   partition: Partition,
   memory: ProjectMemory,
@@ -73,7 +54,6 @@ async function admitsDrain(
   throw new Error("native admits case: the project queue did not drain");
 }
 
-/** Reports one task the way the scheduler does, and decides everything it enqueues. */
 async function admitsReport(
   partition: Partition,
   memory: ProjectMemory,
@@ -92,7 +72,6 @@ async function admitsReport(
   return admitsDrain(partition, memory);
 }
 
-/** The answers the public read says a ticket's open actions admit, in listed order. */
 async function admitsOffered(
   partition: Partition,
   ticket: TicketId,
@@ -106,7 +85,6 @@ async function admitsOffered(
   return open.map((action) => action.admits);
 }
 
-/** Answers the ticket's one open action at the fence the read named. */
 async function admitsResolve(
   partition: Partition,
   memory: ProjectMemory,
@@ -136,7 +114,6 @@ async function admitsResolve(
   return admitsDrain(partition, memory);
 }
 
-/** Releases a second ticket waiting on the first, which the first's revoke strands. */
 async function admitsDependent(
   partition: Partition,
   memory: ProjectMemory,

@@ -1,38 +1,3 @@
-/**
- * The execution and attempt rows as PostgreSQL returns them, and their
- * translation into the values `src/interpreter/executionScheduler.ts` declares.
- *
- * WHY A TRANSLATION AT ALL. The same reason `./rows.ts` has one: the driver
- * hands back `bigint` columns as strings and `text` columns as unbranded
- * strings, so a row is a foreign shape and the port's types are this tree's.
- * Parsing once, here, is what stops the widening from happening at each call
- * site, and it is where a counter too large for an exact integer is refused
- * rather than silently rounded.
- *
- * THE STAGE COLUMN IS THE IDENTITY'S KEY AND THE PORT'S STAGE IS AN INDEX.
- * `execution_request_task.stage` is the positive key a task identity names;
- * what this tree's ports carry is the position in the released program, which
- * is one less because a stage's key is its position — the rule
- * `programsWellFormed` states — and every reader of a stage here reads it
- * through this translation rather than subtracting where it is used.
- *
- * A REGISTRATION CARRIES NO PROVENANCE OF ITS OWN, so reading one is a join.
- * The authorizing sequence, the effect position, the ticket version, the task
- * kind and the stage all belong to the request and the task row that authorized
- * the registration, and issue #180 has the
- * registration pin the request rather than copy them — a copy is a second
- * version of a fact that can drift from the effect that authorized it. The
- * query checker reads only a literal statement, never one built from an
- * interpolated constant, so that join cannot be named once and shared: each
- * read writes it itself, in full, and a change to the provenance is made at
- * every read.
- *
- * A NARROWING IS A REFUSAL AND NEVER A DEFAULT. A status, outcome, route or
- * attempt state outside the closed set is a row no migration can have written,
- * so it raises rather than resolving to whichever member the reader thought
- * most likely.
- */
-
 import { configurationWithOverrides } from "../../contract/configurationOverrides.ts";
 import {
   workerImageFaults,
@@ -88,7 +53,6 @@ import {
   type WorkloadTask,
 } from "../../interpreter/workloadTask.ts";
 
-/** One execution row joined to the request and task row that authorized it. */
 export interface ExecutionRow {
   readonly tenant: string;
   readonly project: string;
@@ -111,12 +75,9 @@ export interface ExecutionRow {
   readonly configuration_revision: string;
   readonly configuration_digest: string;
   readonly configuration_canonical: string;
-  /** What the ticket holds overridden of that configuration, as text. */
   readonly configuration_overrides: string | null;
-  /** The catalog entries the ticket selected, as text, which a version 1 ticket holds none of. */
   readonly configuration_selection: string | null;
   readonly requirement_identity: string;
-  /** The four requirement columns, which an approval's execution holds none of. */
   readonly requirement_value: string | null;
   readonly requirement_digest: string | null;
   readonly requirement_source: string | null;
@@ -131,7 +92,6 @@ export interface ExecutionRow {
   readonly retries_spent: string;
 }
 
-/** One attempt row as the fence and the lease leave it. */
 export interface AttemptRow {
   readonly tenant: string;
   readonly project: string;
@@ -148,7 +108,6 @@ export interface AttemptRow {
   readonly manifest: string;
 }
 
-/** The partition a scheduler row belongs to. */
 export function schedulerRowPartition(row: {
   readonly tenant: string;
   readonly project: string;
@@ -156,7 +115,6 @@ export function schedulerRowPartition(row: {
   return { tenant: asTenantId(row.tenant), project: asProjectId(row.project) };
 }
 
-/** Narrows a status column to the closed set, refusing a value no migration can have written. */
 function executionRowStatus(value: string): ExecutionStatus {
   const found = allExecutionStatuses.find((status) => status === value);
   if (found === undefined) {
@@ -167,7 +125,6 @@ function executionRowStatus(value: string): ExecutionStatus {
   return found;
 }
 
-/** Narrows an outcome column to the closed set, refusing a value no settlement can have written. */
 function executionRowOutcome(value: string): ExecutionOutcome {
   const found = allExecutionOutcomes.find((outcome) => outcome === value);
   if (found === undefined) {
@@ -178,7 +135,6 @@ function executionRowOutcome(value: string): ExecutionOutcome {
   return found;
 }
 
-/** Narrows a placement column to the route it stores. */
 function executionRowRoute(value: string): ExecutionRoute {
   const found = allExecutionRoutes.find((route) => route === value);
   if (found === undefined) {
@@ -187,7 +143,6 @@ function executionRowRoute(value: string): ExecutionRoute {
   return found;
 }
 
-/** Narrows an attempt state column to the closed set. */
 function attemptRowState(value: string): AttemptState {
   const found = allAttemptStates.find((state) => state === value);
   if (found === undefined) {
@@ -198,7 +153,6 @@ function attemptRowState(value: string): AttemptState {
   return found;
 }
 
-/** Narrows a refusal's image fault column to the worker contract's faults. */
 export function attemptRowImageFault(value: string): WorkerImageFault {
   const found = workerImageFaults.find((fault) => fault === value);
   if (found === undefined) {
@@ -209,7 +163,6 @@ export function attemptRowImageFault(value: string): WorkerImageFault {
   return found;
 }
 
-/** Narrows a task kind column, which the request declared and the registration mirrors. */
 export function executionRowTaskKind(value: string): ExecutionTaskKind {
   if (value !== "Work" && value !== "Evaluation") {
     throw new Error(
@@ -229,7 +182,6 @@ function executionRowRequirementSource(value: string): RequirementSource {
   return value;
 }
 
-/** The settled half of one registration, which is present exactly when it is terminal. */
 function executionRowSettlement(row: ExecutionRow) {
   return {
     ...(row.outcome === null
@@ -244,15 +196,6 @@ function executionRowSettlement(row: ExecutionRow) {
   };
 }
 
-/**
- * The agent a registration's configuration names, read from the pinned
- * configuration with its ticket's overrides applied rather than copied into
- * the row beside the requirement: the revision and digest a registration pins
- * cannot move, and the overrides are the ones the ticket holds, which change
- * after its release only where the definition they resolve does not, so the
- * answer cannot drift from the configuration the requirement was
- * materialized out of. A catalog names it in the workload the task runs.
- */
 function executionRowAgentCapability(row: ExecutionRow) {
   const configuration = JSON.parse(row.configuration_canonical) as unknown;
   const capability = declaredConfigurationIsCatalog(configuration)
@@ -266,7 +209,6 @@ function executionRowAgentCapability(row: ExecutionRow) {
   return capability === undefined ? {} : { agentCapability: capability };
 }
 
-/** The agent the workload a catalog's task runs names, under the selection its ticket holds; an approval names none. */
 function executionRowWorkloadCapability(
   row: ExecutionRow,
   configuration: unknown,
@@ -281,7 +223,6 @@ function executionRowWorkloadCapability(
     : executionAgentCapability({ worker: task.workload.worker });
 }
 
-/** The columns a task of a catalog's workload is resolved from, as a registration and the row it made both hold them. */
 export interface SchedulerWorkloadColumns {
   readonly configuration_canonical: string;
   readonly configuration_overrides: string | null;
@@ -290,11 +231,6 @@ export interface SchedulerWorkloadColumns {
   readonly evaluator: string | null;
 }
 
-/**
- * The workload one task of a catalog runs, its ticket's overrides applied,
- * under the selection its ticket holds; none for a version 1 configuration or
- * a position the selection does not name.
- */
 export function schedulerRowWorkloadTask(
   row: SchedulerWorkloadColumns,
   kind: ExecutionTaskKind,
@@ -316,7 +252,6 @@ export function schedulerRowWorkloadTask(
       );
 }
 
-/** The size a registration copied, absent where it copied none and every field is the deployment's. */
 export function executionRowResources(row: {
   readonly cpu_millis: number | null;
   readonly memory_mib: number | null;
@@ -331,7 +266,6 @@ export function executionRowResources(row: {
       };
 }
 
-/** A task row's stage key as the index a port carries, which a work task has none of. */
 export function taskRowStage(stage: string | null): {
   readonly stage?: StageIndex;
 } {
@@ -340,7 +274,6 @@ export function taskRowStage(stage: string | null): {
     : { stage: asStageIndex(projectRowCounter(stage, "task stage") - 1) };
 }
 
-/** A task row's evaluator key, which counts from one as a program draws it and which a work task has none of. */
 export function taskRowEvaluator(evaluator: string | null): {
   readonly evaluator?: number;
 } {
@@ -349,7 +282,6 @@ export function taskRowEvaluator(evaluator: string | null): {
     : { evaluator: projectRowCounter(evaluator, "task evaluator") };
 }
 
-/** What one joined execution row says about itself. */
 export function executionRowLogical(row: ExecutionRow): LogicalExecution {
   if (row.input_bundle === null || row.input_bundle_digest === null)
     throw new Error("execution row: a registered task has no input bundle");
@@ -384,11 +316,6 @@ export function executionRowLogical(row: ExecutionRow): LogicalExecution {
   };
 }
 
-/**
- * The requirement a placed execution was registered under. Only an approval's
- * execution holds none, and no runner is ever asked to take one, so a row
- * without one reaching a read that places work is a contradiction.
- */
 function executionRowRequirement(
   row: ExecutionRow,
 ): Pick<
@@ -420,7 +347,6 @@ function executionRowRequirement(
   };
 }
 
-/** What one attempt row says about itself, fence and lease included. */
 export function attemptRowPhysical(row: AttemptRow): PhysicalAttempt {
   return {
     partition: schedulerRowPartition(row),

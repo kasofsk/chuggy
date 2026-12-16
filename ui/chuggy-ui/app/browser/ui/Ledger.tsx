@@ -1,16 +1,3 @@
-/**
- * A journal drawn in its own structure: groups with a standing, blocks with an
- * eyebrow, and rows on hairline rules carrying a label, an identity, a status,
- * a window, a spend and a note.
- *
- * Total over a group current or superseded × open or closed, and over a row
- * plain or ghosted × changed or not × any number of expanders, which share the
- * one detail area beneath it. Every figure arrives
- * already formatted, so a row does no arithmetic and no two rows round the same
- * quantity differently. It is split into components because the
- * function-length cap is what keeps each of them readable.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
@@ -124,14 +111,11 @@ export interface LedgerRowProps {
   readonly note?: ReactNode | undefined;
   readonly ghost?: boolean;
   readonly changed?: boolean;
-  /** Drawn in order, the last at the row's edge; the first open one fills the
-   * detail area, so a caller keeps at most one open. */
   readonly expands?: readonly LedgerRowExpand[];
 }
 
 export interface LedgerRowExpand {
   readonly label: string;
-  /** What the button says while its detail is open. */
   readonly hide: string;
   readonly open: boolean;
   readonly onToggle: () => void;

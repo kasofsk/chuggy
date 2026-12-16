@@ -1,18 +1,3 @@
-/**
- * Where a ticket landed and what was reported of its repository's actions, as
- * the API reads them from a real server.
- *
- * EACH WAY A TICKET LANDS OR DOES NOT IS A FIXTURE OF ITS OWN. A project is
- * brought to finalization by real decisions, its permit is promoted as the
- * finalizer, and the row a change proposal leaves is written as the finalizer
- * under the relation's own constraints, so an arm is read from rows the
- * relation admits and never from ones a case made up beside it.
- *
- * THE READS ARE MADE AS THE API, through the store the route is composed over,
- * and whoever migrated is asked only what the API may not read: a permit, a
- * proposal, and what the catalog says of the door and the indexes.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -102,7 +87,6 @@ after(async () => {
   await rig.close();
 });
 
-/** One project at finalization under a landing mode, a mode left out being a brief that names no landing at all, in a partition of its own where none is named. */
 async function finalizing(
   label: string,
   mode?: BriefFinalizationMode,
@@ -122,7 +106,6 @@ async function finalizing(
   return project;
 }
 
-/** A project with a permit promoted, the candidate it promoted and when it was granted, as whoever migrated reads them. */
 interface Promoted {
   readonly project: FinalizerProject;
   readonly permit: string;
@@ -130,7 +113,6 @@ interface Promoted {
   readonly grantedAt: string;
 }
 
-/** Promotes one more permit for a project's request. */
 async function promotedAgain(
   project: FinalizerProject,
   label: string,
@@ -165,12 +147,6 @@ function proposalKey(project: FinalizerProject): readonly string[] {
   return [project.partition.tenant, project.partition.project, project.request];
 }
 
-/**
- * Writes the row a change proposal leaves over a promoted permit, as the
- * finalizer writes it before it asks the forge for anything, and then each of
- * `results` as a statement of its own, as each answer is recorded. Answers when
- * the row was opened.
- */
 async function proposed(
   from: Promoted,
   ...results: readonly (readonly [string, ...unknown[]])[]
@@ -205,7 +181,6 @@ async function proposed(
   return String(row["opened_at"]);
 }
 
-/** What a forge said of a proposal, as its evidence is stored: its standing and, for one it merged, the commit the merge left. */
 function evidence(status: string, mergeCommit?: string): string {
   return JSON.stringify({
     title: "ticket: propose it",
@@ -215,11 +190,9 @@ function evidence(status: string, mergeCommit?: string): string {
   });
 }
 
-/** The create answered, with what the forge said of the proposal it made or found. */
 const created = (kind: string, said: string) =>
   ["creation=$4, creation_evidence=$5::jsonb", kind, said] as const;
 
-/** A reading taken of a create nobody heard back from. */
 const reconciled = (kind: string, said: string, contradiction?: string) =>
   [
     "reconciliation=$4, reconciliation_evidence=$5::jsonb, reconciliation_contradiction=$6, reconciliations=reconciliations+1",
@@ -232,7 +205,6 @@ function landed(project: FinalizerProject): Promise<TicketLanded | undefined> {
   return store.landed(project.partition, asTicketId(project.ticket));
 }
 
-/** Holds that a ticket landed at one commit of its project's repository, since one instant the server names. */
 async function landedAt(
   project: FinalizerProject,
   commit: string,
@@ -555,12 +527,6 @@ test("a ticket landed in a repository since retired says so, still names its com
   assert.deepEqual(answered.rows, [{ repository, retired: true }]);
 });
 
-/**
- * An earlier request for a project's ticket, as a ticket sent back to work and
- * finalized again has behind it. It is copied from the one that stands by
- * whoever migrated, concluded and a step earlier in the journal's order,
- * because bringing a ticket round again by decisions is another suite's work.
- */
 async function requestedEarlier(
   project: FinalizerProject,
 ): Promise<FinalizerProject> {
@@ -627,7 +593,6 @@ const commitA = asGitObjectId("a".repeat(40));
 const commitB = asGitObjectId("b".repeat(40));
 const commitWide = asGitObjectId("c".repeat(64));
 
-/** Declares actions for one bound repository as the importer, each under the name beside it. */
 async function declares(
   partition: Partition,
   repository: string,
@@ -653,7 +618,6 @@ async function declares(
   assert.equal(imported.rows[0]?.imported, "Imported");
 }
 
-/** One project with one repository, bound through the API's door, declaring the actions given; a partition named is created as it is named. */
 async function declaring(
   label: string,
   actions: Readonly<Record<string, string>>,
@@ -672,7 +636,6 @@ async function declaring(
   return { partition, repository };
 }
 
-/** Three more projects declaring `build`: one sharing nothing with `partition`, one in its tenant, and one of its project's name in another tenant. */
 async function declaringBeside(
   { tenant, project }: Partition,
   label: string,
@@ -691,7 +654,6 @@ async function declaringBeside(
   ];
 }
 
-/** Records one report through the API's own store, which is the only way a row is written. */
 async function reports(
   partition: Partition,
   action: string,
@@ -724,7 +686,6 @@ function declaredOf(where: {
   return store.declared(where.partition, asRepositoryId(where.repository));
 }
 
-/** What a read answered of each action, by identity: the ordinal and commit of its newest success and of its newest report. */
 function newestOf(
   declared: readonly ActionReachDeclared[],
 ): Readonly<Record<string, unknown>> {
@@ -897,7 +858,6 @@ test("the newest report is the one weighed last and not the one whose stamp is l
   );
 });
 
-/** The server's own reading of now, as the text a ticket's landing is stamped with. */
 async function stampedNow(): Promise<string> {
   const [row] = await rig.harness.query(
     "SELECT clock_timestamp()::text AS now",
@@ -906,7 +866,6 @@ async function stampedNow(): Promise<string> {
   return String(row?.["now"]);
 }
 
-/** The successes one read answered, each as its ordinal and whether it was reported since the stamp. */
 async function earlierOf(
   partition: Partition,
   action: string,

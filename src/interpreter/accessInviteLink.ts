@@ -1,56 +1,3 @@
-/**
- * Invite links: a tenant's grant made in advance, to whoever presents the
- * token signed in, once; and the site's workspace links, its invitation made
- * in advance with the person and the workspace left blank.
- *
- * A LINK IS ITS MAKER'S GRANT. Making one asks what an invitation asks, in the
- * same order and with the same answers, and what the maker could grant then is
- * what the link gives. Redeeming asks the maker nothing again: the caller
- * holding the token is granted what it carries, whatever kind they hold.
- *
- * ONE CLOCK DECIDES, THE STORE'S. Whether a link is open, used, revoked or
- * expired is answered by the store in the statement that reads or spends it,
- * so nothing here reads a clock or derives a state.
- *
- * A WORKSPACE LINK ASKS WHAT THE SITE'S INVITATION ASKS, to make, list or
- * revoke one, and using it writes what that invitation writes for whoever
- * presents it, in a workspace the plane draws the id of and names after the
- * GitHub login the directory records for them. The two kinds never meet: a
- * tenant's routes reach its links alone, and the site's its workspace links.
- *
- * A REDEMPTION READS THE LINK BEFORE IT SPENDS IT, so a workspace link whose
- * drawn id something holds, or whose user the directory could not answer for,
- * is answered and stays open. The id is then carried in the spend, where the
- * store refuses one another link has made, so two links never make one
- * workspace, and a link already spent answers the workspace it made rather
- * than drawing another.
- *
- * A SPEND IS GIVEN BACK WHERE THE GRANT FAULTS. The grants are written as one
- * request, all or none, so a link given back is open again and nothing was
- * granted; the fault is then raised as the authority's outage is everywhere.
- * The display name is written after them, so one that faults leaves the
- * workspace made and named by its id until it is renamed, and is raised.
- *
- * A USED LINK ANSWERS ITS USER AGAIN WHAT IT GAVE, and nothing is written, so
- * a person whose answer was lost and who sends again is told what they hold
- * from it, and one whose access was since removed is not given it back. Anyone
- * else is answered absent. Wherever a redemption finds no open link to take,
- * it asks the store for the used link the digest names whose user is the
- * caller, and the answer says what the link gave, never what is held now.
- *
- * A SUMMARY IS A READ, AND ASKS NOBODY WHO THEY ARE. It is the open link's
- * kind, a tenant's link's display name and role, and its maker's GitHub login,
- * and anything not open, a token nobody holds among them, is answered the same
- * `Ended`, which is what a redemption by anyone but the link's user answers.
- *
- * A REGISTRATION IS ADMITTED BY READING A LINK, NEVER BY SPENDING IT. The
- * directory may ask twice about one registration, or fail it after admitting
- * it, and redeeming is still what spends the link.
- *
- * THE TOKEN IS DRAWN AND DIGESTED BY WHAT COMPOSES THE PLANE, and only the
- * digest reaches the store. The mint's answer is the only one carrying it.
- */
-
 import {
   accessOwnedTenantSchema,
   accessWorkspaceLinkDisplayName,
@@ -93,13 +40,11 @@ import {
 import type { ProjectGrantWriter } from "./projectGrant.ts";
 import { asTenantId, type TenantId } from "./projectStore.ts";
 
-/** What a link grants, as the store keeps it: the tenant role and each project's roles. */
 export interface AccessInviteLinkGrants {
   readonly role: AccessTenantRole;
   readonly projects: NonNullable<AccessInvitationGrants["projects"]>;
 }
 
-/** One link as the store answers it, `mintedBy` and `usedBy` each a subject. */
 export type AccessInviteLinkStored = AccessInviteLinkGrants & {
   readonly link: string;
   readonly newAccounts: boolean;
@@ -115,7 +60,6 @@ export type AccessInviteLinkStored = AccessInviteLinkGrants & {
       }
   );
 
-/** The open link a digest names as its summary reads it, `mintedBy` a subject. */
 export type AccessInviteLinkPresented = { readonly mintedBy: string } & (
   | { readonly kind: "Workspace" }
   | {
@@ -125,7 +69,6 @@ export type AccessInviteLinkPresented = { readonly mintedBy: string } & (
     }
 );
 
-/** What one mint writes. */
 export interface AccessInviteLinkMint extends AccessInviteLinkGrants {
   readonly tenant: TenantId;
   readonly digest: string;
@@ -133,7 +76,6 @@ export interface AccessInviteLinkMint extends AccessInviteLinkGrants {
   readonly mintedBy: string;
 }
 
-/** What one workspace link's mint writes. */
 export interface AccessWorkspaceLinkMint {
   readonly digest: string;
   readonly createAccounts: boolean;
@@ -142,7 +84,6 @@ export interface AccessWorkspaceLinkMint {
   readonly mintedBy: string;
 }
 
-/** One workspace link as the store answers it, a `Used` one naming the workspace its use made. */
 export type AccessWorkspaceLinkStored = {
   readonly link: string;
   readonly createAccounts: boolean;
@@ -161,7 +102,6 @@ export type AccessWorkspaceLinkStored = {
     }
 );
 
-/** What a workspace link's spend came to where its link was open: spent, or refused because another link made the workspace it names. */
 export type AccessWorkspaceLinkSpent =
   | {
       readonly spent: "Spent";
@@ -170,7 +110,6 @@ export type AccessWorkspaceLinkSpent =
     }
   | { readonly spent: "Taken" };
 
-/** What one mint came to: the link and when it expires, or nothing because the tenant, or the site, holds as many open links as it may. */
 export type AccessInviteLinkWritten =
   | {
       readonly written: "Minted";
@@ -179,24 +118,11 @@ export type AccessInviteLinkWritten =
     }
   | { readonly written: "LimitReached" };
 
-/** A link spent: whose tenant it is and what it grants. */
 export interface AccessInviteLinkSpent extends AccessInviteLinkGrants {
   readonly link: string;
   readonly tenant: TenantId;
 }
 
-/**
- * The durable side of a link's whole life. `mint` writes under the tenant's
- * bound and drops its ended links past the number kept, `spend` is the single
- * write taking an open tenant's link for `subject`, `revoke` the single write
- * ending an open one, `restore` gives back a spent link of either kind, and
- * `opened`, `presented` and `summarized` each read the open link a digest
- * names without spending it, `usedBy` reads the used link of either kind a digest names
- * whose user is `subject`, whatever the clock says; each `workspace` statement
- * is its tenant counterpart over the site's workspace links alone,
- * `workspaceSpend` also writing the workspace and refusing one another used
- * link holds.
- */
 export interface AccessInviteLinkStore {
   mint(link: AccessInviteLinkMint): Promise<AccessInviteLinkWritten>;
   listed(tenant: TenantId): Promise<readonly AccessInviteLinkStored[]>;
@@ -236,7 +162,6 @@ export interface AccessInviteLinkStore {
   ): Promise<AccessWorkspaceLinkSpent | undefined>;
 }
 
-/** A used link as its user is answered it again: a tenant's with what it grants, a workspace link with the workspace its use made. */
 export type AccessInviteLinkUsed =
   | ({
       readonly kind: "Tenant";
@@ -244,7 +169,6 @@ export type AccessInviteLinkUsed =
     } & AccessInviteLinkGrants)
   | { readonly kind: "Workspace"; readonly workspace: TenantId };
 
-/** How a token is drawn and digested, and a workspace link's new workspace's id drawn, each supplied. */
 export interface AccessInviteLinkSecrets {
   readonly draw: () => string;
   readonly digest: (token: string) => string;
@@ -270,7 +194,6 @@ export interface AccessInviteLinkSettings {
   readonly issuer: string;
 }
 
-/** The refusals every route shares: a plane with no store, and a caller or a link the plane answers as absent. */
 export interface AccessInviteLinkRefusal {
   readonly outcome: "NotConfigured" | "Absent";
 }
@@ -333,18 +256,14 @@ export interface AccessInviteLinkService {
     caller: Principal,
     link: string,
   ): Promise<AccessInviteLinkRevocation>;
-  /** Uses the link `token` names. */
   redeemed(
     caller: Principal,
     token: string,
   ): Promise<AccessInviteLinkRedemption>;
-  /** What the link `token` names gives, asked by anyone and spending nothing. */
   summarized(token: string): Promise<AccessInviteLinkSummaryResult>;
-  /** Whether a person with no account may register holding `token`: only while it is an open link whose maker could make accounts. */
   registrationAdmitted(token: string | undefined): Promise<boolean>;
 }
 
-/** The caller's subject under the plane's issuer, which every authenticated caller of the plane has. */
 function accessInviteLinkSubject(issuer: string, caller: Principal): string {
   const subject = oidcPrincipalSubject(issuer, caller);
   if (subject === undefined)
@@ -356,7 +275,6 @@ function accessInviteLinkSubject(issuer: string, caller: Principal): string {
 
 type AccessInviteLinkKept = NonNullable<AccessInviteLinkPorts["links"]>;
 
-/** What a mint answers once the store has written it or refused it at its bound. */
 function accessInviteLinkMintAnswer(
   written: AccessInviteLinkWritten,
   token: string,
@@ -432,7 +350,6 @@ async function accessWorkspaceLinkMinted(
   return accessInviteLinkMintAnswer(written, token, newAccounts);
 }
 
-/** Each of `subjects` named by the directory in one question, a subject it does not name answered alone. */
 async function accessInviteLinkPeople(
   directory: AccessDirectory | undefined,
   subjects: readonly string[],
@@ -448,7 +365,6 @@ async function accessInviteLinkPeople(
   return (subject) => named.get(subject) ?? { subject };
 }
 
-/** Every link the tenant keeps, each subject in it named by the directory in one question. */
 async function accessInviteLinksNamed(
   directory: AccessDirectory | undefined,
   stored: readonly AccessInviteLinkStored[],
@@ -482,7 +398,6 @@ async function accessInviteLinksNamed(
   };
 }
 
-/** Every workspace link the site keeps, each subject in it named by the directory in one question. */
 async function accessWorkspaceLinksNamed(
   directory: AccessDirectory | undefined,
   stored: readonly AccessWorkspaceLinkStored[],
@@ -539,7 +454,6 @@ async function accessInviteLinkRevoked(
     : { outcome: "Ended" };
 }
 
-/** Revoking a workspace link, which asks what making it asked: `CreateTenant`, and `ManageSiteAuthorities` where it carries `createAccounts`. */
 async function accessWorkspaceLinkRevoked(
   access: ProjectAccess,
   store: AccessInviteLinkStore,
@@ -561,13 +475,6 @@ async function accessWorkspaceLinkRevoked(
     : { outcome: "Ended" };
 }
 
-/**
- * Writes a spent link's grants as one request, giving the link back and
- * raising where that faults. Until the give-back the link reads as used by its
- * caller, who is answered as though this send had worked, and where the
- * give-back never happens that stays so with nothing granted for as long as
- * the row is kept.
- */
 async function accessInviteLinkGrantsWritten(
   ports: AccessInviteLinkPorts,
   store: AccessInviteLinkStore,
@@ -582,7 +489,6 @@ async function accessInviteLinkGrantsWritten(
   }
 }
 
-/** What a redemption that found no open link to take answers: what the link gave, where the caller used it, and absent otherwise. */
 async function accessInviteLinkUsedAnswer(
   store: AccessInviteLinkStore,
   digest: string,
@@ -608,7 +514,6 @@ async function accessInviteLinkUsedAnswer(
   }
 }
 
-/** The display name a workspace link makes `subject`'s workspace with, after the GitHub login the directory records for them. */
 async function accessWorkspaceLinkRedeemedDisplayName(
   directory: AccessDirectory | undefined,
   subject: string,
@@ -621,7 +526,6 @@ async function accessWorkspaceLinkRedeemedDisplayName(
   return accessWorkspaceLinkDisplayName(account?.githubLogin);
 }
 
-/** Using an open workspace link: an id drawn, admissible and free, and its user's display name read, before the spend that carries the id, and the site's invitation's grants and the display name after. */
 async function accessWorkspaceLinkRedeemed(
   ports: AccessInviteLinkPorts,
   links: AccessInviteLinkKept,
@@ -700,7 +604,6 @@ async function accessInviteLinkRedeemed(
   };
 }
 
-/** The summary of the open link `token` names, its maker named by the directory and a tenant's link's tenant by its display name, and `Ended` for any other token. */
 async function accessInviteLinkSummarized(
   ports: AccessInviteLinkPorts,
   links: AccessInviteLinkKept,
@@ -727,7 +630,6 @@ async function accessInviteLinkSummarized(
   };
 }
 
-/** The site's workspace link routes over a store. */
 function accessWorkspaceLinkRoutes(
   ports: AccessInviteLinkPorts,
   links: AccessInviteLinkKept,

@@ -1,9 +1,3 @@
-/**
- * The workflow runs credential: served only for its own name, only for the
- * requester's one repository, only where that repository's binding is live with
- * its workflow runs on, and minted fresh for every ask.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -51,7 +45,6 @@ const requester: CredentialRequester = {
   overridden: false,
 };
 
-/** The project's binding of the requester's repository, live with its workflow runs on unless a case says otherwise. */
 function bound(
   standing: Partial<ProjectRepositoryBound> = {},
 ): ProjectRepositoryBound {
@@ -65,7 +58,6 @@ function bound(
   };
 }
 
-/** One mint as the issuer asked it. */
 interface Asked {
   readonly repository: RepositoryId;
   readonly partition: Partition;
@@ -73,7 +65,6 @@ interface Asked {
   readonly mint: Pick<ForgeTokenRequest, "unheld"> | undefined;
 }
 
-/** An issuer over `binding` and a forge answering each mint from `minted` in turn, recording every read and mint. */
 function issuer(
   binding: () => Promise<ProjectRepositoryBound | undefined>,
   minted: readonly (() => Promise<ForgeTokenMinted>)[] = [

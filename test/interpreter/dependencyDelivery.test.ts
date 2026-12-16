@@ -1,9 +1,3 @@
-/**
- * What a ticket's dependencies delivered: where a change is, read from the
- * landing that finished its ticket; what a dispatch pins and the one question
- * it asks; and what a briefing derives from the pins.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -49,7 +43,6 @@ const headCommit = asGitObjectId("3".repeat(40));
 const dispatched = asGitObjectId("9".repeat(40));
 const execution = asExecutionId("execution");
 
-/** A dependency's passing work result, produced in `repository`. */
 function resultIn(
   repository: RepositoryId,
   manifest = "manifest",
@@ -62,7 +55,6 @@ function resultIn(
   };
 }
 
-/** A landing's request and its one prepared attempt, before it concluded. */
 const landingOpen: TicketLandingRecord = {
   cycle: 1,
   generation: 1,
@@ -77,14 +69,12 @@ const landingOpen: TicketLandingRecord = {
   },
 };
 
-/** A landing that succeeded, with whatever else a case gives it. */
 function landingOf(
   parts: Partial<TicketLandingRecord> = {},
 ): TicketLandingRecord {
   return { ...landingOpen, concluded: "Succeeded", ...parts };
 }
 
-/** A landing whose request was invalidated before it concluded. */
 function landingUnconcluded(): TicketLandingRecord {
   return { ...landingOpen, request: "Invalidated" };
 }
@@ -164,7 +154,6 @@ test("a ticket no landing succeeded for is the commit its work produced, and one
   assert.equal(dependencyChangeCommit(unsourced), undefined);
 });
 
-/** The ports a pinning case reads, answering each dependency from `results` and recording each question. */
 function pinningPorts(
   results: ReadonlyMap<number, DependencyResult>,
   asked: CommitAncestryQuestion[],
@@ -304,7 +293,6 @@ test("a dispatch at no commit asks nothing, and a result its rows do not hold is
   );
 });
 
-/** What a dispatch at `dispatched` in `own` pinned, starting this execution there or not. */
 function pinnedAt(
   startsAtBegan: boolean,
   results: DependencyPinned["results"],
@@ -321,11 +309,6 @@ function pinnedAt(
   };
 }
 
-/**
- * Three dependencies a dispatch at `dispatched` in `own` pinned, which this
- * execution does not start at: one landed and reporting, one in another
- * repository, and one committed whose ancestry was not found out.
- */
 const derivingPorts: DependencyDeliveriesPorts = {
   pinned: {
     pinned: () =>

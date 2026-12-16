@@ -1,13 +1,3 @@
-/**
- * The API, as this browser's ports and as the one bridge a screen reads a
- * console query through.
- *
- * What a read is — its key, its fetch, its type and its freshness — is the
- * query's, in `core/consoleQuery.ts` and the factories built on it. What is
- * here is only what needs this tab: the session the ports run under, whether
- * the stream holds its position, and the cache.
- */
-
 import {
   hashKey,
   notifyManager,
@@ -45,13 +35,6 @@ import {
   useProjectStreamHoldingAsked,
 } from "./stream.tsx";
 
-/**
- * The ports every read runs on, where a refusal the session could not see
- * coming ends it, and one refusing for want of agreement is told to the gate
- * of the store joined above, where one is. Believing in a session the API
- * refuses draws every screen as a failed read while `Sign out`, the only
- * control that could clear it, sits on a bar the landing page never draws.
- */
 export function useApiPorts(): ApiPorts {
   const holder = useSessionHolder();
   const agreementRequired = useContext(AgreementRequiredHeard);
@@ -63,8 +46,6 @@ export function useApiPorts(): ApiPorts {
   }, [holder, agreementRequired]);
 }
 
-/** Whether this tab reaches the network, as the cache's own reads and writes
- * hold it: a write pressed while it does not waits rather than being sent. */
 export function useApiOnline(): boolean {
   return useSyncExternalStore(
     (changed) => onlineManager.subscribe(changed),
@@ -72,10 +53,6 @@ export function useApiOnline(): boolean {
   );
 }
 
-/** One query's options, the same however many queries a screen asks for at
- * once, so a key two screens read is read one way: kept for ever while the
- * stream holds its position under a `Streamed` read, whose frames keep it, and
- * stale at once otherwise. */
 export function panelQueryOptions<T>(
   ports: ApiPorts,
   streamHolding: boolean,
@@ -93,21 +70,11 @@ export function panelQueryOptions<T>(
   });
 }
 
-/**
- * After a press has written pages into a list's entry, the read of that entry
- * running, if one is, started again, since it gathered from the entry as it
- * stood when it began and would land with fewer pages than the press wrote.
- * The restart cancels it silently, keeping every write since it began, the
- * frames folded among them, and gathers every page the entry now holds; a
- * press that finds no read running starts none.
- */
 export function panelReadRestarted(client: QueryClient, key: QueryKey): void {
   if (client.isFetching({ queryKey: key, exact: true }) === 0) return;
   void client.invalidateQueries({ queryKey: key, exact: true });
 }
 
-/** What turns a console query into the cache's options under this tab's ports
- * and stream, for `useQueries` over several of them. */
 export function usePanelQueryOptions(): <T>(
   query: ConsoleQuery<T>,
 ) => ReturnType<typeof panelQueryOptions<T>> {
@@ -116,8 +83,6 @@ export function usePanelQueryOptions(): <T>(
   return (query) => panelQueryOptions(ports, streamHolding, query);
 }
 
-/** The query's state, carrying a press that reads it again where its last read
- * failed. */
 export function panelQueryState<T>(query: UseQueryResult<T>): PanelState<T> {
   const state = panelStateFromQuery<T>({
     data: query.data,
@@ -134,13 +99,6 @@ export function panelQueryState<T>(query: UseQueryResult<T>): PanelState<T> {
   return state;
 }
 
-/**
- * An answer of absent, kept through the read after it and through a read that
- * fails, as an answer of data is. A query holding no data is pending again from
- * the moment it is read again, its error and all, so a resource the reader has
- * none of would be drawn unread on every poll, and what a screen holds beneath
- * that answer taken away with it.
- */
 function usePanelAbsenceKept<T>(
   key: QueryKey,
   query: UseQueryResult<T>,
@@ -157,19 +115,11 @@ function usePanelAbsenceKept<T>(
     : state;
 }
 
-/** What a screen may say of one query beyond what the query says of itself:
- * whether it is asked for at all, and what is drawn until it answers. */
 export type PanelQueryObserved<T> = ConsoleQuery<T> & {
   readonly enabled?: boolean;
   readonly placeholderData?: typeof keepPreviousData;
 };
 
-/**
- * The bridge from a console query to the state a panel draws, registering a
- * list's refresh for as long as the screen is mounted. `combine` is handed the
- * cache's own answer beside that state, for what a screen reads off the query
- * itself.
- */
 export function usePanelState<T>(query: PanelQueryObserved<T>): PanelState<T>;
 export function usePanelState<T, S>(
   query: PanelQueryObserved<T>,
@@ -197,11 +147,6 @@ export function usePanelState<T, S>(
   return combine === undefined ? state : combine(state, answer);
 }
 
-/** How many times one key's read has answered: every read that landed and
- * every write held as one moves it, and a failed read does not. Only that
- * key's events are heard, and the cache tells its listeners inside another
- * component's render whenever a query is built there, so this hears them once
- * the cache's batch is over, as the library's own hooks of the cache do. */
 export function usePanelAnswers(key: QueryKey): number {
   const client = useQueryClient();
   const keyed = hashKey(key);

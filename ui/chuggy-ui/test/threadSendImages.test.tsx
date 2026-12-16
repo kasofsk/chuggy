@@ -1,10 +1,3 @@
-/**
- * A message sent with images: each uploaded as the bytes pasted, then the
- * message naming what the uploads answered. A backlogged mailbox hands both
- * back and a second press reaches the same row with the same images, an edit
- * of either releases the turn, and an upload that fails sends nothing.
- */
-
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -27,9 +20,6 @@ interface Posted {
   readonly body: unknown;
 }
 
-/** The door as a case scripts it: each upload and each message answered by
- * the next the case names, an upload minting `artifact-N` by default and a
- * message taken by default. */
 function doorAnswering(script: {
   readonly uploads?: (() => Response)[];
   readonly messages?: (() => Response)[];

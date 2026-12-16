@@ -1,21 +1,3 @@
-/**
- * A mutation and what answering it does: the button, one fragment of effect,
- * and at most one more — and, for a press that asks before it submits, the
- * ask it opened, drawn under them.
- *
- * Total over `actionStates` — ready, busy, refused, and offered-not-at-all —
- * each in the full form the ticket page draws and the compact form a table row
- * has room for. A refusal is visible text and never a `title`, because a reason
- * a reader has to hover for is a reason they will not find; an answer the
- * machine does not admit draws no button at all, because a wall whose only exit
- * is elsewhere must not offer a control that submits into it.
- *
- * The effect's id comes from `useId`, so it is a single token whatever the
- * action is called and is unique across however many of these a page draws —
- * `aria-describedby` is an id-reference list, and an action word with a space
- * in it would split into two references naming nothing.
- */
-
 import { useId } from "react";
 import type { ReactNode } from "react";
 
@@ -39,10 +21,8 @@ export interface OfferedActionProps {
   readonly refusedBecause?: string;
   readonly offered?: boolean;
   readonly danger?: boolean;
-  /** Whether it is the one action its place leads with. */
   readonly primary?: boolean;
   readonly variant?: ActionForm;
-  /** Whether the ask a press opens is open, where the press opens one. */
   readonly expanded?: boolean;
   readonly onChoose: () => void;
   readonly children?: ReactNode;
@@ -79,7 +59,6 @@ function ActionLines(props: {
   );
 }
 
-/** No button: the line alone, which is the whole of what the machine offers. */
 function ActionAbsent(props: {
   readonly effect: string;
   readonly more: string | undefined;

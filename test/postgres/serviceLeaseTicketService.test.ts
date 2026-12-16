@@ -1,15 +1,3 @@
-/**
- * Two copies of the ticket service over one database, which take no service
- * lease: each project's turn is fenced by the project's own, so an input is
- * journaled once whichever copy decides it, including when the copy that took
- * it first is stopped mid-turn and the other takes the project over, and the
- * first's turn then goes on to commit late.
- *
- * THE TURN IS THE REAL ONE over the real store, under the writer's own role;
- * the copy stopped mid-turn is held once it has taken the project and loaded
- * its journal, before it commits what it decided.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -34,10 +22,8 @@ after(async () => {
   await harness.close();
 });
 
-/** The bounds each copy runs a pass under. */
 const runtimeConfig = { projectsPerPassMax: 8, projectLeaseSeconds: 60 };
 
-/** A commit the first copy to reach it is held at until `release`, and every later one passes. */
 function heldCommit(): {
   readonly reached: Promise<void>;
   readonly release: () => void;
@@ -64,7 +50,6 @@ function heldCommit(): {
   };
 }
 
-/** One copy's pass, under `owner`, each commit it makes first passing `before` and recorded into `answers`. */
 function copyOf(
   owner: OwnerId,
   before: () => Promise<void>,
@@ -98,7 +83,6 @@ function copyOf(
     );
 }
 
-/** How many entries the project's journal holds, and the state of every input decided into it. */
 async function journaled(partition: Partition): Promise<{
   readonly entries: number;
   readonly inputs: readonly string[];

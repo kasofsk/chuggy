@@ -1,22 +1,3 @@
-/**
- * A found counterexample written in the corpus format, and the failure report
- * that points at it.
- *
- * THE FILE IS A GOLDEN IN EVERY RESPECT THE REPLAYER CONSUMES: an ITF states
- * array carrying `mbt::actionTaken` and `mbt::nondetPicks` beside the instance's
- * `tickets`, `ledgers`, `lastStep`, `prevTickets` and `prevLedgers` variables,
- * with a manifest row naming it, so
- * `test/conformance/` replays it exactly as it replays a committed row —
- * pointed at the directory with `CHUG_GOLDEN_DIR`, or committed as a new row if
- * the divergence it reproduces is real. The states are what this tree's own
- * deciders produced, which is the point: the fixture pins the divergence, and
- * once the defect is fixed the replay of it goes red at the divergent step.
- *
- * WHAT CANNOT BE WRITTEN IS SAID INSTEAD. A counterexample whose last step
- * threw has no post-state to record, so the report carries the seed and the
- * instance — which reproduce the run exactly — and no file.
- */
-
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,12 +25,10 @@ import {
   type WalkStep,
 } from "./walk.ts";
 
-/** A seed as the manifest spells one. `Number()` reads the same spelling back. */
 export function seedLabel(seed: number): string {
   return `0x${seed.toString(16)}`;
 }
 
-/** A whole `mbt::nondetPicks` record, every pick present, absent draws as `None`. */
 function nondetPicksOf(drawn: Drawn): unknown {
   return Object.fromEntries(
     Object.entries(drawnWire(drawn)).map(([name, wire]) => [
@@ -59,10 +38,6 @@ function nondetPicksOf(drawn: Drawn): unknown {
   );
 }
 
-/**
- * The ITF document for a failing trace: the initial state, then one state per
- * step holding the action, its picks, and what the deciders produced.
- */
 export function counterexampleDocument(
   config: Config,
   instance: string,
@@ -118,16 +93,11 @@ export function counterexampleDocument(
   };
 }
 
-/** Where a written counterexample landed. */
 export interface WrittenCounterexample {
   readonly file: string;
   readonly directory: string;
 }
 
-/**
- * Writes the trace and a manifest row naming it, so the directory is a corpus
- * the conformance replay consumes as it stands.
- */
 export function writeCounterexample(
   directory: string,
   config: Config,
@@ -161,7 +131,6 @@ export function writeCounterexample(
   return { file, directory };
 }
 
-/** A failure's parts, in the order a reader acts on them. */
 function failureLines(failure: StepFailure): string {
   const parts: string[] = [];
   if (failure.failed.length > 0) {
@@ -179,10 +148,6 @@ function failureLines(failure: StepFailure): string {
   return parts.join("; ");
 }
 
-/**
- * The whole failure report: what failed and where, the shrunk trace written as
- * a corpus the replayer consumes, and the pair that reproduces the run.
- */
 export function counterexampleReport(
   config: Config,
   instance: string,
@@ -214,7 +179,6 @@ export function counterexampleReport(
   return lines.join("\n");
 }
 
-/** The fixture half of the report, or why there is none. */
 function counterexampleReportFixture(
   config: Config,
   instance: string,

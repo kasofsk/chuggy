@@ -1,29 +1,3 @@
-/**
- * The project authority one process composes, chosen by its
- * `<prefix>ACCESS_AUTHORITY` and read from one environment record.
- *
- * UNSET OR `keto` IS KETO, read from the root's `KETO_` variables exactly as
- * each root has always read them, and from nothing else. `spicedb` is SpiceDB,
- * read from no `KETO_` variable at all: `<prefix>SPICEDB_ENDPOINT` is reached
- * in plaintext, `<prefix>SPICEDB_KEY_FILE` holds the preshared key, and
- * `<prefix>SPICEDB_TIMEOUT_MS` bounds a call only where the root has a Keto
- * timeout to stand beside. Any other value refuses the start, naming the
- * selector.
- *
- * ONE SPICEDB ENDPOINT ANSWERS BOTH SIDES, so a root that writes at all is
- * composed writing under SpiceDB, whether or not its Keto write address is
- * optional, and every port is served by one client.
- *
- * THE KEY IS READ ONCE, AS THE PORTS ARE COMPOSED, and never as the settings
- * are parsed, so the settings are plain data a configuration may carry and
- * print. It loses one final newline, and an empty or unreadable file refuses
- * the start naming the variable. No refusal quotes the key, its file or the
- * endpoint.
- *
- * `close` ENDS EVERY PORT: under SpiceDB it closes the client, and under Keto
- * it makes every request refuse as a closed client's call does.
- */
-
 import { readFileSync } from "node:fs";
 
 import { ketoAccessErasure } from "../adapters/keto/accessErasure.ts";
@@ -58,7 +32,6 @@ import {
 } from "../interpreter/projectGrant.ts";
 import type { AccessErasure } from "../interpreter/unrunDeletion.ts";
 
-/** The prefix of every variable one process reads its authority under. */
 export type AccessAuthorityPrefix =
   | "CHUG_API_"
   | "CHUG_ACCESS_PLANE_"
@@ -71,10 +44,8 @@ export type AccessAuthorityEnvironment = Readonly<
   Record<string, string | undefined>
 >;
 
-/** Whether a root cannot start without one side of the authority, may, or never reads it. */
 export type AccessAuthorityNeed = "Required" | "Optional" | "Unread";
 
-/** What one side is, given how much a root needs it. */
 export type AccessAuthorityHeld<
   Need extends AccessAuthorityNeed,
   Held,
@@ -84,23 +55,16 @@ export type AccessAuthorityHeld<
     ? Held | undefined
     : undefined;
 
-/**
- * How one root reads its authority. An optional read address is absent where
- * it is unset or empty, and an optional write address only where it is unset.
- */
 export interface AccessAuthorityReads<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
 > {
   readonly read: Read;
   readonly write: Write;
-  /** The sides the root's timeout bounds, each other side running under `projectAccessTimeoutMsDefault`. */
   readonly timeout: "ReadAndWrite" | "Read" | "Unread";
-  /** How the root reads a positive bound, so a timeout is refused as its other bounds are. */
   readonly bound: (name: string, fallback: number) => number;
 }
 
-/** Where SpiceDB is, the file its key is read from and the variable naming that file, and one call's bound. */
 export interface AccessAuthoritySpicedb {
   readonly endpoint: string;
   readonly keyFile: string;
@@ -108,7 +72,6 @@ export interface AccessAuthoritySpicedb {
   readonly requestTimeoutMs: number;
 }
 
-/** What a root's variables name, each side as much as the root needs it. */
 export type AccessAuthoritySettings<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
@@ -124,7 +87,6 @@ export type AccessAuthoritySettings<
       readonly write: AccessAuthorityHeld<Write, AccessAuthoritySpicedb>;
     };
 
-/** Every port that reads the authority. */
 export interface AccessAuthorityReading {
   readonly access: ProjectAccess;
   readonly claims: TenantClaims;
@@ -132,14 +94,12 @@ export interface AccessAuthorityReading {
   readonly tuples: AccessTupleReader;
 }
 
-/** The ports one process composes, and what ends them. */
 export interface AccessAuthority<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
 > {
   readonly reading: AccessAuthorityHeld<Read, AccessAuthorityReading>;
   readonly grants: AccessAuthorityHeld<Write, ProjectGrantWriter>;
-  /** Erasure, wherever the authority is both read and written. */
   readonly erasure: AccessErasure | undefined;
   close(): void;
 }
@@ -154,7 +114,6 @@ function accessAuthorityRequired(
   return value;
 }
 
-/** One side's address under Keto, or nothing where the root may go without it or never reads it. */
 function accessAuthorityKetoAddress(
   environment: AccessAuthorityEnvironment,
   name: string,
@@ -221,7 +180,6 @@ function accessAuthorityKetoSettings<
   } as AccessAuthoritySettings<Read, Write>;
 }
 
-/** The endpoint under SpiceDB, or nothing where the root may go without it and names none. */
 function accessAuthoritySpicedbNamed<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
@@ -251,7 +209,6 @@ function accessAuthoritySpicedbNamed<
   };
 }
 
-/** What `prefix`'s variables in `environment` name, read before anything is reached. */
 export function accessAuthoritySettings<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
@@ -278,7 +235,6 @@ export function accessAuthoritySettings<
   }
 }
 
-/** The preshared key, without its final newline, or a refusal naming its variable alone. */
 function accessAuthorityKey(named: AccessAuthoritySpicedb): string {
   let text: string;
   try {
@@ -360,7 +316,6 @@ function accessAuthoritySpicedb(
   };
 }
 
-/** The ports `settings` name, reading a SpiceDB key here and nowhere else. */
 export function accessAuthorityComposed<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
@@ -374,7 +329,6 @@ export function accessAuthorityComposed<
   return composed as AccessAuthority<Read, Write>;
 }
 
-/** The ports `prefix`'s variables in `environment` name. */
 export function accessAuthority<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,

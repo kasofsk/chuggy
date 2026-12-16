@@ -1,9 +1,3 @@
-/**
- * What the ticket editor keeps in the browser: the vim preference and each
- * screen's YAML, under the keys an author's earlier visits wrote, and a store
- * that refuses costing the copy and nothing on screen.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -32,7 +26,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** Every write and removal the browser's storage is asked for refused. */
 function storeRefusing(): void {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new DOMException("quota", "QuotaExceededError");

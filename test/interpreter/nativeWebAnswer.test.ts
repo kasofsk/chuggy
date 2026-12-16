@@ -1,10 +1,3 @@
-/**
- * A resolution's submission is held to who may answer the action it names and
- * to the feedback that action takes, before anything reaches the mailbox: a
- * refused answer is named, a caller who may not read is told nothing is there,
- * and an accepted one is offered under the caller's own authority.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -157,7 +150,6 @@ test("a caller who may not read the project is told the action is not found", as
   assert.deepEqual(accepted, []);
 });
 
-/** `listed` showing `shown`. */
 function showing(shown: EvaluationApprovalShown): NativeActionAsked {
   return { ...listed, shown };
 }

@@ -1,8 +1,3 @@
-/**
- * Who owns each door of the installed schema and which roles may reach it: the
- * doors, the columns behind them, and the predicates no role may call.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -317,7 +312,6 @@ test("repository doors preserve their ownership and restricted grants", async ()
   });
 });
 
-/** The validator the fan-out left, named as the grants that govern it name it. */
 const fanoutValidator = "public.decision_event_is_valid(jsonb)";
 
 test("the validator replaced whole stays the boundary owner's and nobody's to execute", async () => {
@@ -345,7 +339,6 @@ test("the validator replaced whole stays the boundary owner's and nobody's to ex
   });
 });
 
-/** The identity as the relation holds it, in the order the columns arrived. */
 const identityColumns = [
   "tenant",
   "project",
@@ -393,7 +386,6 @@ test("the api reads every column of the identity and writes none of them", async
   });
 });
 
-/** The door replaced whole, named as the grants that govern it name it. */
 const identityDoor =
   "public.submit_task_completion(text,text,text,bigint,bigint,integer,text,text,text,text,text,text)";
 
@@ -427,7 +419,6 @@ test("the door replaced whole keeps its owner and the one role that may open it"
   });
 });
 
-/** What each role may do with the two relations a release fills, and what it may not. */
 const releasedPrivileges: readonly (readonly [
   string,
   string,
@@ -448,7 +439,6 @@ const releasedPrivileges: readonly (readonly [
   ["ticket_source", apiRole, "INSERT", false],
 ];
 
-/** The columns the api reads off a ticket's source, which is every one it has. */
 const releasedSourceColumns = [
   "tenant",
   "project",
@@ -459,7 +449,6 @@ const releasedSourceColumns = [
   "ref",
 ];
 
-/** The columns the door that builds an obligation reads a release back out of, and the position the finalizer's rework door bounds its read by. */
 const releasedEntryColumns = ["tenant", "project", "entry", "seq"];
 
 test("the two relations a release fills are open to the roles that write and read them and no others", async () => {
@@ -510,13 +499,11 @@ test("the two relations a release fills are open to the roles that write and rea
   });
 });
 
-/** The predicates the arms weigh a reference and a task definition with. */
 const releasedPredicates = [
   "public.command_reference(jsonb)",
   "public.command_task_definition(jsonb)",
 ];
 
-/** Asserts each predicate is the boundary owner's and no runtime role's to execute. */
 async function predicatesClosed(
   subject: pg.Pool,
   predicates: readonly string[],
@@ -552,7 +539,6 @@ test("the reference predicates are the boundary owner's and nobody's to execute"
   });
 });
 
-/** The predicates 014 installs, each the boundary owner's and nobody else's to execute. */
 const eventsPredicates = [
   "public.released_ticket_is_valid(jsonb)",
   "public.task_identity_is_valid(jsonb)",
@@ -576,7 +562,6 @@ test("the command validator rebuilt whole stays the boundary owner's and nobody'
   });
 });
 
-/** A function as the installed schema declares it: whether it runs as its owner, the roles that may execute it, and roles named because they may not. */
 interface DoorDeclared {
   readonly signature: string;
   readonly definer: boolean;
@@ -584,7 +569,6 @@ interface DoorDeclared {
   readonly strangers: readonly string[];
 }
 
-/** A door: a definer, owned by the boundary owner and executable by `callers` alone among the roles named. */
 function boundaryGrantsDoor(
   signature: string,
   callers: readonly string[],
@@ -593,7 +577,6 @@ function boundaryGrantsDoor(
   return { signature, definer: true, callers, strangers };
 }
 
-/** The doors and functions a role reaches the schema through, and the roles each is shut to. */
 const boundaryGrantsDoors: readonly DoorDeclared[] = [
   {
     signature: `${statusMoveFunction}(text,text,boolean)`,
@@ -925,7 +908,6 @@ const boundaryGrantsDoors: readonly DoorDeclared[] = [
   ),
 ];
 
-/** How one function is declared, its path where it runs as its owner, and whether each role named may execute it, `public` among them. */
 async function boundaryGrantsDoorRead(
   subject: pg.Pool,
   door: DoorDeclared,
@@ -979,7 +961,6 @@ test("every door is the boundary owner's, pinned to its path where it runs as it
   });
 });
 
-/** A privilege one role holds or is refused on a column, or on a whole relation where the column is `null`. */
 type ColumnGrant = readonly [
   relation: string,
   column: string | null,
@@ -988,7 +969,6 @@ type ColumnGrant = readonly [
   held: boolean,
 ];
 
-/** What the roles reaching each relation hold of it, and what they are refused. */
 const boundaryGrantsColumns: readonly ColumnGrant[] = [
   ["ticket_projection", "configuration_revision", "UPDATE", apiRole, false],
   ["ticket_projection", "configuration_digest", "UPDATE", apiRole, false],
@@ -1130,7 +1110,6 @@ test("each role holds of a relation the columns it reaches it by, and is refused
   });
 });
 
-/** Every privilege any role but the one that migrated holds on these columns of a relation, as role, privilege and the columns it covers. */
 async function boundaryGrantsHolders(
   subject: pg.Pool,
   relation: string,
@@ -1149,7 +1128,6 @@ async function boundaryGrantsHolders(
   return held.rows.map((row) => row.held);
 }
 
-/** Each relation's columns, and every privilege any role holds on them. */
 const boundaryGrantsHeld: readonly (readonly [
   string,
   readonly string[],

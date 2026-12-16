@@ -1,50 +1,3 @@
-/**
- * The connection pool, the migration runner and the shared query plumbing:
- * everything the other modules in this adapter need that is not a statement
- * about a relation.
- *
- * THE POOL IS BOUNDED AND SO IS EVERY WAIT. House rule 9 asks for an explicit
- * limit on anything that can grow, and a database client has three: how many
- * connections it will open, how long a caller will queue for one of them, and
- * how long it will wait for one answer. The middle one is not optional
- * either — an unbounded queue for a connection is how pool pressure stops
- * limiting activation and starts hiding it.
- * 006 adds the reason the first matters here — ticket-service replicas borrow
- * connections only for short replay reads and decision transactions, and pool
- * pressure is meant to limit actor activation rather than queue behind an
- * unbounded pool.
- *
- * AN IDLE CLIENT CAN STILL FAIL, AND THAT FAILURE HAS TO GO SOMEWHERE. A
- * pooled connection sits attached to a live backend, so a server restart, an
- * administrative termination or a partition raises an error on a client
- * nobody is currently using. `pg` emits it on the pool, and an emitted error
- * with no listener is an uncaught exception that ends the process — a crash
- * through a path this adapter never designed, rather than the fail-closed stop
- * 006 asks for. So a handler is always attached, and a deployment that wants
- * to stop accepting on it supplies its own.
- *
- * A CHECKED-OUT CLIENT NEEDS THAT HANDLER JUST AS MUCH. `pg` moves its own
- * listener aside for as long as a caller holds a client, so the same
- * termination arriving mid-transaction reaches a client nobody is listening to
- * and ends the process for the same reason. The transaction below therefore
- * listens for as long as it holds one; the in-flight statement rejects with
- * that failure and the transaction rolls back, so the caller still learns what
- * happened and only learns it once.
- *
- * OWNERSHIP IS NEVER A CONNECTION-SCOPED LOCK. A session advisory lock would
- * be the shorter way to make one writer per project, and it is wrong: 006
- * requires the lease to live in a durable row so a project survives the
- * process that held it, and a connection-scoped lock disappears with the
- * socket. The one advisory lock this file does take is the migration lock,
- * which guards a schema change rather than an authority and is released before
- * anything decides anything.
- *
- * MIGRATIONS ARE APPLIED UNDER THAT LOCK AND RECORDED IN THE SAME
- * TRANSACTION, so two replicas starting together apply each version once. A
- * version whose statements fail rolls back with its ledger row, which is what
- * makes a half-applied schema impossible rather than merely unlikely.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import pg from "pg";
 
@@ -55,44 +8,26 @@ import {
 } from "../../interpreter/serviceRuntime.ts";
 import { migrationLedger, migrations, type Migration } from "./schema.ts";
 
-/** How many connections one pool opens, how long a caller waits for one, and how long any one statement may run. */
 export interface PostgresLimits {
   readonly connectionsMax: number;
   readonly connectionWaitMs: number;
   readonly statementTimeoutMs: number;
 }
 
-/** The limits a ticket-service process uses when a deployment names none. */
 export const postgresLimitsDefault: PostgresLimits = {
   connectionsMax: 8,
   connectionWaitMs: 5_000,
   statementTimeoutMs: 10_000,
 };
 
-/**
- * The lock the migration runner takes. It is an arbitrary constant whose only
- * requirement is that nothing else in this database uses it.
- */
 const migrationLockKey = 0x63687567;
 
-/** What an idle client's failure is reported to; `pg` has already discarded the client by then. */
 export type PostgresIdleFailure = (failure: Error) => void;
 
-/** Says the failure happened rather than swallowing it, which is what a deployment overrides. */
 export const postgresIdleFailureDefault: PostgresIdleFailure = (failure) => {
   process.stderr.write(`postgres: an idle client failed: ${failure.message}\n`);
 };
 
-/**
- * Opens a bounded pool against the URL, applying the statement cap to every
- * session it hands out, and JIT off: the statements this adapter issues are
- * short reads and writes, and one whose estimate passes `jit_above_cost`
- * spends more compiling than running.
- *
- * JIT is set as each session connects rather than as a startup option,
- * because `pg` lets a URL's own `options`, which a deployment URL carries to
- * set its role, replace the pool's.
- */
 export function postgresPool(
   url: string,
   limits: PostgresLimits = postgresLimitsDefault,
@@ -110,33 +45,18 @@ export function postgresPool(
   return pool;
 }
 
-/** The pool's configuration with `onConnect` as pg-pool calls it: awaited before a new session is handed out, where @types/pg declares its return void. */
 type PostgresPoolConfig = Omit<pg.PoolConfig, "onConnect"> & {
   readonly onConnect: (client: pg.ClientBase) => Promise<void>;
 };
 
-/** Takes JIT off before the pool hands a new session out; a session it cannot set is ended and its caller refused. */
 async function postgresPoolSessionOpened(client: pg.ClientBase): Promise<void> {
   await client.query(sql`SET jit = off`);
 }
 
-/**
- * An identity on a string whose declared type is narrower than string: the
- * query checker rewrites a union-typed parameter comparison into a form
- * whose parse depends on the whitespace around the operator, and a plain
- * string never takes that path. Every union-typed comparison wraps, because
- * a site today's parser happens to survive is one reformat away from a red
- * check-queries.
- */
 export function postgresTextParameter(value: string): string {
   return value;
 }
 
-/**
- * Runs `work` inside one transaction, committing when it returns and rolling
- * back when it throws. The client is always released and listened to
- * throughout, including when the rollback itself fails.
- */
 export async function postgresTransaction<Result>(
   pool: pg.Pool,
   work: (client: pg.PoolClient) => Promise<Result>,
@@ -158,7 +78,6 @@ export async function postgresTransaction<Result>(
   }
 }
 
-/** Applies one version and records it, so a failure takes the ledger row with it. */
 async function postgresMigrateOne(
   client: pg.PoolClient,
   migration: Migration,
@@ -180,11 +99,6 @@ async function postgresAppliedMigrations(
   return applied.rows;
 }
 
-/**
- * Brings the database up to the declared schema, returning the versions this
- * call applied. Concurrent callers serialize on the migration lock and the
- * loser applies nothing.
- */
 export async function postgresMigrate(
   pool: pg.Pool,
 ): Promise<readonly number[]> {
@@ -219,7 +133,6 @@ function postgresMigrateCompatibleTarget(
     .map(({ version, name }) => ({ version, name }));
 }
 
-/** Plans and applies one rollback-compatible target under the migration lock. */
 export async function postgresMigrateCompatible(
   pool: pg.Pool,
   deployment: RuntimeDeploymentSchema,

@@ -69,14 +69,12 @@ import { storedOverridesOf, storedSelectionOf } from "./ticketBrief.ts";
 import { sessionRowMember, sessionRowText } from "./sessionRows.ts";
 import { postgresTransaction } from "./pool.ts";
 
-/** The digest either kind of bearer is keyed by, which is all the database holds of it. */
 function workerSecretDigest(
   secret: AttemptCapabilitySecret | SessionBearerSecret,
 ): string {
   return createHash("sha256").update(secret, "utf8").digest("hex");
 }
 
-/** The verdict one run-evidence write answered with, refusing anything else. */
 function workerRunStored(
   verdict: string | null | undefined,
   what: string,
@@ -125,7 +123,6 @@ function workerInput(
   };
 }
 
-/** An attempt's input references as a read answers them, refused past their bound. */
 function workerInputs(inputs: unknown): readonly WorkerInputReference[] {
   if (!Array.isArray(inputs) || inputs.length > inputBundleReferencesMax)
     throw new Error(
@@ -206,7 +203,6 @@ interface WorkerTaskRow {
   readonly inputs: unknown;
 }
 
-/** A recorded invocation, which the scheduler wrote in the shape of the pod document it came from. */
 const workerTaskInvocationSchema = workTaskDocumentSchema
   .pick({
     profile: true,
@@ -293,7 +289,6 @@ interface WorkerTaskWorkloadRow {
   readonly personal: boolean | null;
 }
 
-/** The name of the one workload of a catalog a task runs, or none where the revision is no catalog or names none there. */
 function workerTaskWorkloadName(
   canonical: string,
   row: Pick<WorkerTaskWorkloadRow, "overrides" | "selection">,
@@ -355,7 +350,6 @@ interface SessionTaskRow {
   readonly launch: unknown;
 }
 
-/** A recorded session invocation, which the scheduler wrote in the shape of the pod document it came from. */
 const sessionTaskInvocationSchema = sessionTaskDocumentSchema
   .pick({
     capabilities: true,
@@ -365,7 +359,6 @@ const sessionTaskInvocationSchema = sessionTaskDocumentSchema
   })
   .strict();
 
-/** What a pool-held attempt's claim recorded beside its invocation, which its runner is launched with nothing else to name. */
 const sessionTaskLaunchSchema = sessionTaskDocumentSchema
   .pick({ api: true, bounds: true })
   .extend({ model: sessionTaskAnswerSchema.shape.model.unwrap() })
@@ -547,12 +540,6 @@ export function postgresWorkerRunContext(pool: pg.Pool): WorkerRunContextPort {
   };
 }
 
-/**
- * A run's totals with the credential the run named, and in the same
- * transaction the account usage they arrived with under that credential,
- * wherever the totals are stored or already were, so a repeated post offers
- * its readings again and the boundary keeps whichever was observed later.
- */
 export function postgresWorkerRunTotal(pool: pg.Pool): WorkerRunTotalPort {
   return {
     record: (input) =>
@@ -585,16 +572,6 @@ export function postgresWorkerRunTotal(pool: pg.Pool): WorkerRunTotalPort {
   };
 }
 
-/**
- * Narrowing a live attempt to the label its own run ended under, and to the
- * credential not delivered and why where it names one, through the boundary
- * that already ends one; the lease sweep ends it either way.
- *
- * Which of the two boundaries is `runEndedLoss`'s answer to the label rather
- * than the pod's: `lose_worker_attempt` spends a retry because the attempt ran,
- * and `withdraw_worker_attempt` spends none because a provider that refused
- * every request held the work rather than failing it.
- */
 export function postgresWorkerRunEnded(pool: pg.Pool): WorkerRunEndedPort {
   return {
     end: async (input) => {
@@ -614,11 +591,6 @@ export function postgresWorkerRunEnded(pool: pg.Pool): WorkerRunEndedPort {
   };
 }
 
-/**
- * Withdrawing an attempt its run ended under a label that spends no retry, and
- * where that label is `RunRateLimited`, keeping that the provider refused the
- * account in the same transaction, with the limit where the run named one.
- */
 async function postgresWorkerRunEndedWithdrawn(
   client: pg.PoolClient,
   digest: string,

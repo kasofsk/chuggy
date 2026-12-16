@@ -31,7 +31,6 @@ const deploy = {
   name: "Deploy to staging",
 };
 
-/** A directory beside the action directory, of a name as long, so that nothing but the prefix tells a file in it from a declaration. */
 const directoryBeside = repositoryActionRoot.replace("actions", "another");
 
 function pathOf(file: string): string {

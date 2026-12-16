@@ -31,7 +31,6 @@ import type {
   PrincipalAuthentication,
 } from "../../src/adapters/http/server.ts";
 
-/** A secret minted the way the scheduler mints one, so the language under test is the real one. */
 function mintedSecret(): SessionBearerSecret {
   return asSessionBearerSecret(
     `${sessionBearerPrefix}${randomUUID()}${randomUUID()}`,
@@ -47,10 +46,6 @@ const identity: SessionBearerIdentity = {
   capabilities: ["ProjectRead"],
 };
 
-/**
- * Every authority records every token they are offered, because what the cases
- * below are about is which one is offered a token at all.
- */
 function authorities(
   offered: string[],
   answers: {
@@ -204,7 +199,6 @@ test("the two bearer languages are disjoint, so the routing is total", async () 
   assert.equal(sessionBearerPattern.test(mintedSecret()), true);
 });
 
-/** Text the prefix routes to this side and the brand refuses, which is nobody's credential. */
 const malformed = [
   sessionBearerPrefix,
   `${sessionBearerPrefix}${"a".repeat(31)}`,
@@ -247,7 +241,6 @@ test("the prefix is compared exactly, so a case that no minting produces is the 
   assert.deepEqual(offered, [`oidc:${token}`]);
 });
 
-/** A secret drawn the way the mint draws one, so the language under test is the real one. */
 function drawnToken(): string {
   return `${accessTokenPrefix}${randomBytes(32).toString("base64url")}`;
 }

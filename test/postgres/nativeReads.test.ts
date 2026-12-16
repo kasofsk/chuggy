@@ -39,26 +39,14 @@ async function currentEpoch(): Promise<string> {
   return epoch;
 }
 
-/**
- * When the entry seeded at `seq` committed. A hand-written journal dates itself
- * rather than taking `now()`, so a case can say what the read will answer
- * without depending on how the server renders a time.
- */
 function seededEntryAt(seq: number): number {
   return Date.UTC(2026, 0, 1, 0, 0, seq);
 }
 
-/** One ticket with its instant as a moment, which is what a case compares. */
 function dated(ticket: TicketResource): Record<string, unknown> {
   return { ...ticket, changedAt: Date.parse(ticket.changedAt) };
 }
 
-/**
- * One journal entry at `seq`, seeded through the real chain: an entry decides
- * an accepted operation, so nothing standing on one here holds because a
- * constraint was skipped. Every case needs them, because a projection row is
- * written beside an entry and the read dates the row from it.
- */
 async function seedEntry(
   partition: Partition,
   label: string,
@@ -94,7 +82,6 @@ async function seedEntry(
   await seeding.commit();
 }
 
-/** A dispatch of `ticket` journalled at `seq`, which names the ticket and is no release. */
 function seededDispatch(seq: number, ticket: number): string {
   return encodeEntry({
     seq,
@@ -102,12 +89,6 @@ function seededDispatch(seq: number, ticket: number): string {
   });
 }
 
-/**
- * The release of `ticket` journalled at `seq`, naming its dependencies in the
- * order given, which is the only place in the store those edges are written
- * down. The order is set on the written bytes because the encoder writes a set
- * in an order of its own.
- */
 function seededRelease(
   seq: number,
   ticket: number,
@@ -123,7 +104,6 @@ function seededRelease(
   return JSON.stringify(written);
 }
 
-/** One ticket of each terminal shape, and one parked with the wall it hit. */
 async function seedFilterProjection(partition: Partition) {
   await subject.harness.query(
     "UPDATE project SET head=5 WHERE tenant=$1 AND project=$2",
@@ -317,13 +297,6 @@ test("project reads page newest activity with a stable identity tie-breaker", as
   );
 });
 
-/**
- * A journal whose earliest entry naming this ticket is not the one that released
- * it. The machine cannot currently write that order — a release is the first
- * entry a ticket has — so nothing else in these suites separates "the earliest
- * entry naming the ticket" from "the entry that released it", and the read is
- * specified to be the second.
- */
 test("an earlier entry naming the ticket is not mistaken for its release", async () => {
   const partition = await postgresHarnessProject(
     subject.harness.store,
@@ -482,10 +455,6 @@ test("a ticket read carries the detail its project page carries", async () => {
   assert.equal(await reads.ticket(partition, id(9)), undefined);
 });
 
-/**
- * `escalation_evidence` carries no CHECK, so the read is where a value off the
- * three rosters is caught: it raises rather than serve a name no client spells.
- */
 test("evidence the wire cannot spell stops the ticket read", async () => {
   const partition = await postgresHarnessProject(
     subject.harness.store,
@@ -679,7 +648,6 @@ test("a project's open actions are its own, and an empty project lists none", as
   });
 });
 
-/** A further escalation of a ticket already projected, raised at `sequence` and offering both answers. */
 async function seedFurtherEscalation(
   partition: Partition,
   label: string,
@@ -703,7 +671,6 @@ async function seedFurtherEscalation(
   return label;
 }
 
-/** Settles one action as `state`, with `resolution` where it was answered. */
 async function settleAction(
   partition: Partition,
   action: string,
@@ -717,10 +684,6 @@ async function settleAction(
   );
 }
 
-/**
- * Ticket 1 with an escalation resumed, one withdrawn and one open, raised in
- * that order, and ticket 2 with an escalation of its own.
- */
 async function seedActionHistory(label: string): Promise<Partition> {
   const partition = await postgresHarnessProject(subject.harness.store, label);
   const resumed = await seedOpenAction(
@@ -843,11 +806,6 @@ test("a stored answer the kind cannot ask for stops both reads", async () => {
       offers: ["Resume", "Revoke"],
     },
   );
-  /**
-   * `native_action_resolution_pairs_with_its_kind` is what makes an escalation
-   * offering `Approve` unwritable, so planting one means standing it down for
-   * the insert. The read's own raise is what this case is about.
-   */
   await subject.harness.query(
     "ALTER TABLE native_action_resolution DISABLE TRIGGER USER",
   );
@@ -913,12 +871,6 @@ test("the fence the read publishes is the one acceptance admits", async () => {
   );
 });
 
-/**
- * What a revoke leaves behind: it transitions its own ticket and nothing else,
- * so ticket 4 stays Pending behind two revokes. Its release names them
- * descending, beside a Work dependency and a Done one, so an answer in
- * release order is told apart from the ascending one the read promises.
- */
 async function seedRevokedDependencies(label: string): Promise<Partition> {
   const partition = await postgresHarnessProject(subject.harness.store, label);
   await subject.harness.query(
@@ -994,7 +946,6 @@ test("revoked dependencies are ascending in the detail read and in both pages", 
   }
 });
 
-/** An update of `ticket` to its second revision, journalled at `seq` and naming `deps`. */
 function seededUpdate(
   seq: number,
   ticket: number,
@@ -1014,7 +965,6 @@ function seededUpdate(
   return JSON.stringify(written);
 }
 
-/** Every read of ticket 4's waits: the detail read and both pages, which must agree. */
 async function waitsOfFour(partition: Partition): Promise<readonly unknown[]> {
   const reads = postgresNativeReads(subject.pool);
   const detail = await reads.ticket(partition, id(4));
@@ -1073,11 +1023,6 @@ test("a Pending ticket's waits follow its last update, not its release", async (
   );
 });
 
-/**
- * Ticket 6 stays Pending on one dependency in each phase, named descending so
- * an answer in release order is told apart from the ascending one the read
- * promises; ticket 7 names none, and ticket 8 is past Pending on three.
- */
 async function seedOpenDependencies(label: string): Promise<Partition> {
   const partition = await postgresHarnessProject(subject.harness.store, label);
   await subject.harness.query(
@@ -1160,11 +1105,6 @@ test("open dependencies are the same in the detail read and in both pages", asyn
   }
 });
 
-/**
- * Ticket 1 was first drafted under a member and revised under another, ticket
- * 2's first revision carries an authority that is no member's though a member
- * revised it after, and ticket 3 has no draft at all.
- */
 async function seedCreators(label: string): Promise<Partition> {
   const partition = await postgresHarnessProject(subject.harness.store, label);
   const keys = [partition.tenant, partition.project];
@@ -1255,12 +1195,6 @@ test("a ticket names the member its first revision was drafted under, in the det
 
 const hourMs = 3_600_000;
 
-/**
- * Tickets whose titles a search can and cannot hold, a literal `%` and `_`
- * among them, and a number that is a prefix of another's. Ticket 2 finished a
- * day and an hour ago and ticket 3 an hour ago; ticket 1 is Pending and has not
- * moved since the year began.
- */
 async function seedSearchable(label: string): Promise<Partition> {
   const partition = await postgresHarnessProject(subject.harness.store, label);
   const keys = [partition.tenant, partition.project];
@@ -1301,7 +1235,6 @@ async function seedSearchable(label: string): Promise<Partition> {
   return partition;
 }
 
-/** Every ticket a walk of `query` reaches, one page of `limit` at a time, in the order it reached them, with the count each page answered. */
 async function searchWalked(
   partition: Partition,
   query: Omit<ProjectReadQuery, "limit">,
@@ -1409,11 +1342,6 @@ test("the active list holds a quiet Pending ticket and what finished within the 
   );
 });
 
-/**
- * The searchable tickets, filed: `alice` drafted 1, 3 and 12 first and `bob` 2
- * and 121, while 4 was first drafted under no member's authority though
- * `alice` revised it, and 5 has no draft.
- */
 async function seedFiled(label: string): Promise<Partition> {
   const partition = await seedSearchable(label);
   const keys = [partition.tenant, partition.project];

@@ -1,8 +1,3 @@
-/**
- * The hosted-runs route over the real boundary: what a member is answered, what
- * a stranger is, and what an authority that cannot answer becomes on the wire.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -17,7 +12,6 @@ import { unaskedNativeWebPorts } from "../interpreter/nativeWebFixtures.ts";
 import { servedNativeHttpApp, unservedNativeWeb } from "./threadFixtures.ts";
 
 const partition = { tenant: asTenantId("acme"), project: asProjectId("atlas") };
-/** The principal `servedNativeHttpApp` authenticates the valid bearer as. */
 const caller = asPrincipal("issuer geoff");
 const url = "/api/v1/tenants/acme/projects/atlas/hosted-runs";
 const authorized = { authorization: "Bearer valid" };

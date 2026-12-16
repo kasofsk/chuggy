@@ -1,8 +1,3 @@
-/* The epic page's Graph tab: the graph in layers beside the side panel, its
-   cards, their ports, the lines under them and the key. A card outside the
-   epic is dashed and tagged, and a blocked card is dashed, so what a card is
-   does not rest on hue alone. */
-
 @layer page {
   .epic-graph-section {
     display: grid;
@@ -45,7 +40,6 @@
     flex: none;
   }
 
-  /* The bar over the graph: the key with its counts, and the toggles. */
   .epic-graph-bar {
     display: flex;
     flex-wrap: wrap;
@@ -90,9 +84,6 @@
     margin-inline-start: auto;
   }
 
-  /* The lines lie under the layers, whose cards are opaque and hide what
-     passes behind them. A new look's layer of lines fades in over the last
-     one's, which fades out under it. */
   .epic-graph-drawing {
     position: relative;
   }
@@ -149,7 +140,6 @@
     stroke: none;
   }
 
-  /* Each layer a row: its gutter, then its cards wrapping in a centred flow. */
   .epic-graph-layers {
     position: relative;
     display: grid;
@@ -181,7 +171,6 @@
     font-size: var(--text-md);
   }
 
-  /* Its height is what the layer's cards leave it, never its own drawing's. */
   .epic-graph-spine {
     flex: 1 1 0;
     width: var(--rail);
@@ -274,7 +263,6 @@
     border-style: dashed;
   }
 
-  /* The longest chain, outlined and stepped, while nothing is selected. */
   .epic-card[data-step] .epic-card-button {
     border-style: solid;
     border-color: var(--ink-1);
@@ -310,7 +298,6 @@
     }
   }
 
-  /* Out of the chain of the ticket in focus. */
   .epic-card[data-dim] .epic-card-button {
     border-color: var(--edge);
     background: var(--surface-1);
@@ -325,8 +312,6 @@
     opacity: 0.4;
   }
 
-  /* One dot per dependency along the top edge, shrinking where there are
-     many to fit. */
   .epic-card-ports {
     position: absolute;
     top: 0;
@@ -360,7 +345,6 @@
     }
   }
 
-  /* A port a strong line lands on. */
   .epic-card-port[data-lit] {
     outline: var(--hairline) solid var(--ink-1);
     outline-offset: var(--hairline);
@@ -423,7 +407,6 @@
     font-size: var(--text-xs);
   }
 
-  /* The selected ticket, beside the graph. */
   .epic-graph-side {
     grid-area: side;
     display: grid;
@@ -537,8 +520,6 @@
     display: none;
   }
 
-  /* The selected ticket on a phone, in a sheet fixed to the foot of the
-     screen, and the room it leaves under the graph. */
   .epic-graph-sheet-room {
     display: block;
   }
@@ -637,18 +618,12 @@
     gap: var(--space-2);
   }
 
-  /* The way to the Tickets tab, drawn only where the page is narrow. */
   .epic-graph-as-list {
     display: none;
     margin: 0;
     font-size: var(--text-sm);
   }
 
-  /* Where the page is narrow the graph takes its width, the side panel under
-     it where the screen is wide enough to draw one rather than the sheet.
-     The drawing keeps a layer's cards in one row at a card's width and pans
-     sideways inside its box; it never scrolls up or down itself, so a swipe
-     up or down scrolls the page. */
   @container page (max-width: 40em) {
     .epic-graph {
       grid-template-columns: minmax(0, 1fr);

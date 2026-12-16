@@ -1,9 +1,3 @@
-/**
- * The text link: drawn as an anchor carrying the sheet's class and no other,
- * and a finger's size on a narrow screen only. The router is stubbed so the
- * link is drawn with no provider around it.
- */
-
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";

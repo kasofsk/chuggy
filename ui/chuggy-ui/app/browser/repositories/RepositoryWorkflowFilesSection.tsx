@@ -1,9 +1,3 @@
-/**
- * Whether the jobs this project runs may change this repository's GitHub
- * workflow files, written through the finalization's own route and fenced the
- * same way: the finalization goes with it as this page read it.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";

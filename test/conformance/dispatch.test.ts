@@ -1,24 +1,3 @@
-/**
- * The dispatch table's contract, stated against `model/domain.qnt` rather than
- * against a reading of it.
- *
- * WHAT A REPLAY CANNOT NOTICE IS A MISSING ARM. The corpus routes on the action
- * a trace recorded, so an action the model gains and no committed golden
- * happens to fire costs nothing: every trace still replays, every comparison
- * still holds, and the table quietly covers less of the machine than it claims.
- * That is the failure this file exists for, and it is why the roster is read
- * out of the model at run time instead of being checked by eye.
- *
- * THE ROSTER IS BOUND AT BOTH ENDS. Against the model, so an action added there
- * is a failure here; and against the switch, so a name in the roster with no
- * arm behind it is a failure too — otherwise the constant would drift from the
- * function it describes and each would keep vouching for the other.
- *
- * THE LAST ARM HAS NO DECIDER, and its contract is therefore the only one a
- * comparison against a golden could not state on its own: `settle` decides
- * nothing, so the replay keeps the state and the last decision it was handed.
- */
-
 import type { TicketGraph } from "../../src/domain/generated/modelTypes.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -36,7 +15,6 @@ import {
 const ROOT = join(import.meta.dirname, "..", "..");
 const emptyGraph: TicketGraph = { tickets: new Map() };
 
-/** A state that records no draw at all, so an arm that needs one refuses by naming it. */
 const noPicks: Picks = {
   ticket: undefined,
   dependencies: undefined,
@@ -48,7 +26,6 @@ const noPicks: Picks = {
   command: undefined,
 };
 
-/** Why a call refused, or nothing when it returned. */
 function refusal(action: string): string | undefined {
   try {
     replayStep(emptyGraph, action, noPicks);

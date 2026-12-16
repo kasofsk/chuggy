@@ -1,9 +1,3 @@
-/**
- * The chat pane's slice: a move is written to the browser's store only where
- * the viewport divides and read back by the next store, and each project's
- * record holds its pick whether or not a pane is drawn.
- */
-
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import type { ReactNode } from "react";
@@ -100,8 +94,6 @@ function shown(): string {
   return screen.getByRole("button").textContent ?? "";
 }
 
-/** A thread's own page draws no pane, so what the reader picked has to be
- * held by something that page does not take away. */
 test("a pick outlives the part that made it, and is there when that part is drawn again", () => {
   const store = consoleStoreBare();
   const view = render(picking(store, true));

@@ -1,21 +1,3 @@
-/**
- * The latest report of each runner the pool plane serves, and the facts of its
- * latest poll, held in memory and served as metric families.
- *
- * A REPORT IS A READING, NOT A FACT. Nothing here is stored or decided on, so a
- * restart forgets every report and each runner's next one restores it.
- *
- * A RUNNER IS HELD AGAINST WHO ITS BEARER RESOLVED TO, never against anything
- * it sent, and its labels are taken from that identity alone but for the
- * machine name its report gives.
- *
- * A RUNNER IS SERVED ONLY WHILE ITS REPORT IS HELD. Its poll facts are kept
- * from its first poll, so its series are whole from its first report, and are
- * served beside that report alone. A report or poll facts older than the age
- * bound are dropped, and past the runners bound the runner heard from least
- * recently is dropped whole.
- */
-
 import {
   workerPoolSettlementOutcomes,
   workerRunnerImagePullBoundsSecs,
@@ -35,15 +17,12 @@ import type {
 import { oidcPrincipalSubject } from "./principal.ts";
 import type { PersonalRunnerIdentity } from "./workerPoolIdentity.ts";
 
-/** How long a report or a poll's facts are held once made. */
 export const workerPoolReportAgeMsMax = 180_000;
 
-/** A caller whose reports are held: a member's personal runner. */
 export type WorkerPoolReporter = PersonalRunnerIdentity & {
   readonly kind: "Personal";
 };
 
-/** What a poll named that is served beside its runner's report, where it named each. */
 export interface WorkerPoolPolled {
   readonly runner?: WorkerRunner;
   readonly memoryRoomMib?: number;
@@ -51,7 +30,6 @@ export interface WorkerPoolPolled {
 }
 
 export interface WorkerPoolReportSettings {
-  /** The issuer a personal runner's owner and client are subjects of. */
   readonly issuer: string;
   readonly runnersMax: number;
   readonly ageMsMax: number;
@@ -61,7 +39,6 @@ export interface WorkerPoolReportSettings {
 export interface WorkerPoolReports {
   polled(reporter: WorkerPoolReporter, polled: WorkerPoolPolled): void;
   reported(reporter: WorkerPoolReporter, report: WorkerRunnerReport): void;
-  /** Every held runner's series, of the runners whose report is held. */
   families(): readonly MetricsFamily[];
 }
 
@@ -74,7 +51,6 @@ interface WorkerPoolReportHeld {
   };
 }
 
-/** One held runner whose report is held, as the families are built from it. */
 interface WorkerPoolReportServed {
   readonly labels: MetricsLabels;
   readonly poll: (WorkerPoolPolled & { readonly atMs: number }) | undefined;
@@ -84,7 +60,6 @@ interface WorkerPoolReportServed {
 
 const workerPoolReportBytesPerMib = 1_048_576;
 
-/** The labels every series of one runner carries, those a personal runner does not name empty. */
 function workerPoolReportLabels(
   reporter: WorkerPoolReporter,
   host: string,
@@ -100,7 +75,6 @@ function workerPoolReportLabels(
   };
 }
 
-/** A gauge of what `measured` reads of each runner, a runner it reads nothing of left out. */
 function workerPoolReportGauge(
   served: readonly WorkerPoolReportServed[],
   name: string,
@@ -118,7 +92,6 @@ function workerPoolReportGauge(
   };
 }
 
-/** A counter of each runner's tally by every label of `roster`, a label its report left out counting none. */
 function workerPoolReportTally<Label extends string>(
   served: readonly WorkerPoolReportServed[],
   family: { readonly name: string; readonly help: string },
@@ -280,7 +253,6 @@ function workerPoolReportCountFamilies(
   ];
 }
 
-/** The bucket counts and sum of a histogram a report left out, which observed nothing. */
 function workerPoolReportHistogramNone(bounds: readonly number[]) {
   return { bucketCounts: bounds.map(() => 0).concat(0), sumSecs: 0 };
 }
@@ -377,7 +349,6 @@ function workerPoolReportBytes(mib: number | undefined): number | undefined {
   return mib === undefined ? undefined : mib * workerPoolReportBytesPerMib;
 }
 
-/** What is held of one runner once whatever of it is past `ageMsMax` is dropped. */
 function workerPoolReportFresh(
   held: WorkerPoolReportHeld,
   nowMs: number,
@@ -395,7 +366,6 @@ function workerPoolReportFresh(
   };
 }
 
-/** Drops from `held` whatever of each runner is past `ageMsMax`, and each runner nothing is left of. */
 function workerPoolReportSwept(
   held: Map<string, WorkerPoolReportHeld>,
   nowMs: number,
@@ -409,7 +379,6 @@ function workerPoolReportSwept(
   }
 }
 
-/** Each held runner whose report is held, labelled. */
 function workerPoolReportServed(
   held: ReadonlyMap<string, WorkerPoolReportHeld>,
   issuer: string,
@@ -432,7 +401,6 @@ function workerPoolReportServed(
   );
 }
 
-/** The reports and poll facts of at most `runnersMax` runners, each held no longer than `ageMsMax`. */
 export function workerPoolReports(
   settings: WorkerPoolReportSettings,
 ): WorkerPoolReports {

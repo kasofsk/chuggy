@@ -1,9 +1,3 @@
-/**
- * The administrative command, run as a process against a real authority. It is
- * driven as a process because what it is being asked is whether the variables
- * an operator exports reach the tuple the API then reads.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -25,7 +19,6 @@ import {
 
 const access = ketoHarnessAccess();
 
-/** The command, run with the variables a case exports and nothing else of its own. */
 const provision = (environment: Readonly<Record<string, string>>) =>
   ketoHarnessCommand("src/roots/provisionProjectAccess.ts", environment);
 
@@ -165,7 +158,6 @@ test("a relation the model does not declare is refused before anything is writte
   assert.equal(await ketoHarnessClaims().claimed(partition.tenant), false);
 });
 
-/** Whether a principal of `subject` administers the site. */
 async function administersSite(subject: string): Promise<boolean> {
   return (
     (await access.authorizeSite(

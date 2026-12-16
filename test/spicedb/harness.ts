@@ -1,13 +1,3 @@
-/**
- * What every suite in this directory needs of the SpiceDB `check-spicedb`
- * starts: its endpoints, a token of the suite's own with a schema written
- * under it, and each adapter over a client to it.
- *
- * `serve-testing` KEEPS A DATASTORE PER TOKEN, so a suite that writes its
- * schema under a fresh token sees nothing another suite wrote, and a schema
- * that differs from `schema.zed` is written under a token of its own.
- */
-
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
@@ -36,10 +26,8 @@ export const spicedbHarnessEndpointVar = "CHUG_SPICEDB_ENDPOINT";
 export const spicedbHarnessReadonlyEndpointVar =
   "CHUG_SPICEDB_READONLY_ENDPOINT";
 
-/** The bound every call a suite makes runs under. */
 export const spicedbHarnessTimeoutMs = 2_000;
 
-/** One of the two endpoints, or a failure saying which gate supplies it. */
 export function spicedbHarnessEndpoint(
   variable: string = spicedbHarnessEndpointVar,
 ): string {
@@ -51,12 +39,10 @@ export function spicedbHarnessEndpoint(
   return endpoint;
 }
 
-/** A token no other suite or case writes under. */
 export function spicedbHarnessToken(): string {
   return `serve-testing-${randomUUID()}`;
 }
 
-/** The vendor's own client, for what no adapter asks: writing a schema. */
 export function spicedbHarnessVendorClient(
   token: string,
   variable: string = spicedbHarnessEndpointVar,
@@ -68,12 +54,10 @@ export function spicedbHarnessVendorClient(
   );
 }
 
-/** The adapter's own schema text, read where the adapter reads it. */
 export function spicedbHarnessSchema(): Promise<string> {
   return readFile(spicedbSchemaPath, "utf8");
 }
 
-/** Writes `schema` under `token`. */
 export async function spicedbHarnessSchemaWritten(
   token: string,
   schema: string,
@@ -86,7 +70,6 @@ export async function spicedbHarnessSchemaWritten(
   }
 }
 
-/** Every adapter, over one client. */
 export interface SpicedbHarnessAdapters {
   readonly client: SpicedbClient;
   readonly access: ProjectAccess;
@@ -117,7 +100,6 @@ export function spicedbHarnessAdaptersAt(
   };
 }
 
-/** Every adapter over the writing endpoint, under a fresh token holding `schema.zed` or the schema a case names. */
 export async function spicedbHarnessAdapters(
   schema?: string,
   variable: string = spicedbHarnessEndpointVar,
@@ -133,7 +115,6 @@ export async function spicedbHarnessAdapters(
   };
 }
 
-/** Runs a case over adapters it is handed, closing their client however it ends. */
 export async function spicedbHarnessWith(
   adapters: SpicedbHarnessAdapters | Promise<SpicedbHarnessAdapters>,
   run: (adapters: SpicedbHarnessAdapters) => Promise<void>,

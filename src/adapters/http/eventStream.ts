@@ -1,21 +1,3 @@
-/**
- * The server-sent-events transport for the project stream and the thread live
- * stream: each one's frame encoding, the socket a hub writes through, and the
- * read that turns a change row into the changed kind's representation.
- *
- * THE RESPONSE HEAD IS WRITTEN BY THE FIRST FRAME, not by the handler. Every
- * refusal a stream can be given — no bearer, no access, no capacity, or a read
- * that failed — is decided before the reply is hijacked, and a socket that is
- * handed over has frames waiting for it already; a refusal that had sent a 200
- * first would be a refusal a browser reads as a stream.
- *
- * A REPRESENTATION IS BUILT IN `outcomes.ts`, not assembled again here, and a
- * status that is not a 200 is the tombstone: the resource the row named is no
- * longer readable. Most kinds take the builder their GET route takes. A
- * project's is its inventory entry, and an execution's is the row its list
- * answers, read without its attempts or result.
- */
-
 import type { FastifyReply } from "fastify";
 
 import { assertNever } from "../../domain/assertNever.ts";
@@ -46,7 +28,6 @@ import {
 
 export const projectStreamMediaType = "text/event-stream";
 
-/** What a change row's identity means to the kind that named it. */
 export type StreamedNativeWeb = Pick<
   NativeWeb,
   | "configuration"
@@ -74,7 +55,6 @@ function representationOf(
     : null;
 }
 
-/** The three kinds a change row names by ticket number, each its own resource. */
 async function ticketKeyedRead(
   web: StreamedNativeWeb,
   kind: "Ticket" | "Draft" | "NativeAction",
@@ -94,11 +74,6 @@ async function ticketKeyedRead(
   }
 }
 
-/**
- * Every kind's read. The kinds `StreamedNativeWeb` holds no read for are read as
- * tombstones: a frame carrying none of the resource has a browser read it again,
- * and a read that raised would reset every open stream on the project instead.
- */
 export function projectResourceReader(
   web: StreamedNativeWeb,
 ): ProjectResourceReader {
@@ -170,7 +145,6 @@ function frameOf(event: ProjectStreamEvent): string {
   return `event: ${event.event}\n${identity}data: ${JSON.stringify(event.data)}\n\n`;
 }
 
-/** The head a stream answers with, and the one an intermediary must not buffer. */
 export const projectStreamHeaders: Readonly<Record<string, string>> = {
   "content-type": projectStreamMediaType,
   "cache-control": "no-store",
@@ -178,13 +152,6 @@ export const projectStreamHeaders: Readonly<Record<string, string>> = {
   "x-accel-buffering": "no",
 };
 
-/**
- * Resets the connection under a reply, which frees what its socket holds
- * unwritten and what the kernel holds unread for it, where a socket that is
- * only closed leaves that with the kernel for as long as its peer does not
- * read. A socket already being shut down is closed instead, because one asked
- * to reset then is never closed at all.
- */
 function cut(raw: FastifyReply["raw"]): void {
   const socket = raw.socket;
   try {
@@ -196,30 +163,17 @@ function cut(raw: FastifyReply["raw"]): void {
   raw.destroy();
 }
 
-/** A socket a hub writes through, which also answers what it has been written and can be cut. */
 interface EventStreamSocket<Event> extends EventStreamSink<Event> {
   sentBytes(): number;
   cut(): void;
 }
 
-/**
- * Has an open reply cut as its peer says it will send no more, before the
- * server answers that in kind: a socket being shut down can no longer be reset,
- * and would go on holding whatever that peer never read. A reply that is over
- * is listened for no longer, so a connection the server keeps gathers nothing
- * from the streams it carried.
- */
 function cutWhenPeerEnds(raw: FastifyReply["raw"], cutting: () => void): void {
   const socket = raw.socket;
   socket?.prependOnceListener("end", cutting);
   raw.once("close", () => socket?.removeListener("end", cutting));
 }
 
-/**
- * A socket a hub writes frames through, each written as `frameOf` encodes it.
- * It is cut where it is ended still holding bytes unwritten, which are what its
- * peer is not taking, and where its peer says it will send no more.
- */
 function eventStreamSocket<Event>(
   reply: FastifyReply,
   frameOf: (event: Event) => string,
@@ -265,12 +219,10 @@ export function projectStreamSocket(reply: FastifyReply): ProjectStreamSink {
   return eventStreamSocket(reply, frameOf);
 }
 
-/** A thread live frame carries no identity, because nothing of the stream is kept to resume from. */
 export function threadLiveFramed(event: ThreadLiveStreamEvent): string {
   return `event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`;
 }
 
-/** A socket the thread live hub writes through, taking each frame as the hub had it encoded. */
 export function threadLiveSocket(reply: FastifyReply): ThreadLiveSink {
   return {
     ...eventStreamSocket(reply, (frame: string) => frame),

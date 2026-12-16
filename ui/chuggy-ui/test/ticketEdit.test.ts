@@ -1,14 +1,3 @@
-/**
- * What editing a Pending ticket decides: the form its draft reads back as, the
- * configuration it starts on, the revision that form becomes, the update that
- * releases it, and what the provenance says about the draft beside the live
- * revision.
- *
- * The revision is round-tripped through `draftRevisionSchema` by the assembler
- * itself, so what is checked here is its content: the version it is written
- * against and the dependencies the form holds.
- */
-
 import { expect, test } from "vitest";
 
 import type { DraftResponse } from "../../../src/contract/responses.ts";
@@ -40,14 +29,12 @@ import { ticketInstants } from "./ticketInstants.ts";
 import { copyTextEn } from "../app/copy/catalog.ts";
 import type { Copy } from "../app/core/copy.ts";
 
-/** A line in the words the screen draws it, or none. */
 function said(copy: Copy | undefined): string | undefined {
   return copy === undefined ? undefined : copyTextEn(copy);
 }
 
 const repository = "https://forge.test/kasofsk/chuggy";
 
-/** A released draft as a ticket kept from before either field was read back. */
 const unbriefed: DraftResponse = {
   ...creationDraft,
   state: "Released",
@@ -104,8 +91,6 @@ test("a draft reads back as the form that would revise it to itself", () => {
   });
 });
 
-/** A draft kept from before briefs were stored has none: the form is empty
- * where a person would write, and lands as a form naming no repository does. */
 test("a draft with no brief prefills nothing a person writes", () => {
   const form = editFormFrom(
     unbriefed,
@@ -170,8 +155,6 @@ test("the revision is written against the draft version it was read at", () => {
   });
 });
 
-/** A revision replaces the whole draft, so an untouched edit sends back the
- * overrides it read, each held in the form as overridden. */
 test("a draft's overrides read back as overridden, and an untouched revision sends them as they were", () => {
   const overrides = {
     worker: {
@@ -209,7 +192,6 @@ test("a draft's overrides read back as overridden, and an untouched revision sen
   expect(plain.assembled === "Body" && "overrides" in plain.body).toBe(false);
 });
 
-/** A list's empty lines are lines it holds, wherever they sit in it. */
 test("an untouched revision sends an override's empty lines as the draft holds them", () => {
   const draft: DraftResponse = {
     ...released,
@@ -253,7 +235,6 @@ test("the revision sends the overrides the form holds, not the draft's", () => {
   expect(given.assembled === "Body" && "overrides" in given.body).toBe(false);
 });
 
-/** A reader who may override and may not skip planned evaluations. */
 const nonholder = { mayOverride: true, maySkipPlanned: false };
 
 test("a draft already holding a program shorter than its plan revises only to the whole plan for a reader who may not skip it", () => {
@@ -299,8 +280,6 @@ test("the revision carries the dependencies the form holds", () => {
   ).toStrictEqual([8]);
 });
 
-/** Ticket 3 is held though the project no longer offers it, which is what a
- * revoked dependency looks like, and ticket 12 is the one being edited. */
 test("an edit offers what creation does less the ticket itself, and every dependency its draft holds", () => {
   const holding = {
     ...released,
@@ -330,8 +309,6 @@ test("a form fault stops the revision, named as creation names it", () => {
   ).toStrictEqual(["intent"]);
 });
 
-/** What the repository's newest commit declares, in name order, the first a
- * draft's own name and the second the one a first-ready rule would take. */
 const development = creationOffer(
   creationDeclared("n-development", repository, "development"),
 );
@@ -340,7 +317,6 @@ const sonnet = creationOffer(
 );
 const declared = [development, sonnet];
 
-/** A draft pinned at an older commit's revision of one declared name. */
 function pinned(name: string, revision: string): DraftResponse {
   return {
     ...released,
@@ -365,11 +341,6 @@ function revisionPinned(
     : undefined;
 }
 
-/**
- * The edit of a title is the case that moved tickets: the form took the first
- * ready revision listed, which is another name's wherever a repository
- * declares more than one.
- */
 test("an edit starts on the name its draft holds, at that name's newest revision", () => {
   const draft = pinned("development", "o-development");
   expect(editOfferListed(draft, declared)).toBe(true);
@@ -416,8 +387,6 @@ test("a draft whose own revision could not be read starts on no configuration", 
   expect(revisionPinned(draft, edit)).toBe(undefined);
 });
 
-/** An initialization read for the revision a draft held before somebody else
- * revised it would pin the ticket back to that one. */
 test("an initialization of another revision than the draft holds keeps nothing", () => {
   const draft = pinned("development-opus", "o-opus");
   const other = creationOffer(
@@ -429,8 +398,6 @@ test("an initialization of another revision than the draft holds keeps nothing",
   });
 });
 
-/** An authored revision has no name but itself, so a newer authored one is
- * another configuration and not a later revision of this draft's. */
 test("an authored draft keeps its revision where the project offers another", () => {
   const offers = [creationOffer(creationSummary("r5", "Ready"))];
   expect(editOfferListed(creationDraft, offers)).toBe(false);
@@ -451,10 +418,6 @@ test("a name two repositories declare does not say which of them a draft came fr
   );
 });
 
-/**
- * A form holds the name an offer is chosen by, and that is not the draft's
- * where two repositories declare one name and each is told apart by its own.
- */
 test("an edit of a draft at an offered revision starts on the name that offer is chosen by", () => {
   const elsewhere = "https://forge.test/gdoteof/scratch";
   const offered = creationConfigurationsOffered(
@@ -512,7 +475,6 @@ test("a draft naming no released version is not read as current", () => {
   expect(release).toStrictEqual({ release: "Unrecorded" });
 });
 
-/** A reader who may not override revises the draft's overrides only as they stand. */
 test("a reader who may not override keeps the draft's overrides in any key order, and is refused a change", () => {
   const draft: DraftResponse = {
     ...released,

@@ -1,12 +1,3 @@
-/**
- * The creation screen over a project's own reads, where the form suite beside
- * it is handed a context already read: what the screen does about a read that
- * came back short, about a submit the project moved under whose re-read then
- * fails, about a submit that finds its ticket already made, about which
- * reader its abilities read says is pressing, and about whether the project's
- * work has a runner to go to.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -84,7 +75,6 @@ const listing = {
   ],
 };
 
-/** One project's reads, any of which a case may answer for itself. */
 function routed(
   answered: (request: SentRequest) => Response | undefined,
 ): (request: SentRequest) => Response {
@@ -111,8 +101,6 @@ function routed(
   };
 }
 
-/** The screen over the project's reads, which are what it returns as sent:
- * a `fetch` laid over them answers the abilities read before they see it. */
 async function drawCreation(
   answered: (request: SentRequest) => Response | undefined,
   over: (served: typeof fetch) => typeof fetch = (served) => served,
@@ -149,10 +137,6 @@ async function offeredNames(): Promise<readonly (string | null)[]> {
     .map((item) => item.textContent);
 }
 
-/**
- * One of two offers went unread, which leaves one: the screen says the read
- * was short and asks, the one left not being known to be the only one.
- */
 test("an offer that could not be read is left out, said, and the one left is asked about", async () => {
   await drawCreation(({ url }) =>
     url.endsWith("/n-sonnet") ? unreadable() : undefined,
@@ -162,11 +146,6 @@ test("an offer that could not be read is left out, said, and the one left is ask
   expect(await offeredNames()).toStrictEqual(["development"]);
 });
 
-/**
- * A submit the project moved under reads the project again and says so. Where
- * that read fails, the form stays as the reader left it and says it was not
- * updated, and the note does not claim the read it could not make.
- */
 test("a submit the project moved under, whose re-read fails, keeps the form and says it was not updated", async () => {
   const failing = { on: false };
   const sent = await drawCreation(({ method, url }) => {
@@ -201,8 +180,6 @@ test("a submit the project moved under, whose re-read fails, keeps the form and 
   ).toBeTruthy();
 });
 
-/** The project's reads failing from here on, and every read asked again, as a
- * refresh in the background asks. */
 async function rereadFailing(
   failing: { on: boolean },
   client: QueryClient,
@@ -218,7 +195,6 @@ function purposeBox(): HTMLTextAreaElement {
   );
 }
 
-/** A read in the background that fails leaves the form as the reader left it. */
 test("text typed into the form survives a read of the project that fails behind it", async () => {
   const failing = { on: false };
   const client = new QueryClient({
@@ -239,8 +215,6 @@ test("text typed into the form survives a read of the project that fails behind 
   expect(purposeBox().value).toBe("ship it");
 });
 
-/** A submit still out when a read in the background fails keeps its outcome,
- * so the reader is told what became of it rather than pressing again. */
 test("a submit in flight keeps its outcome through a read of the project that fails", async () => {
   const failing = { on: false };
   const client = new QueryClient({
@@ -306,11 +280,6 @@ test("Create ticket is busy from its press until the submit is answered", async 
   expect(submit.getAttribute("aria-busy")).not.toBe("true");
 });
 
-/**
- * The form reaches no address bar, so the way to a ticket its submit found is
- * this screen's to draw. The release is declined before it is accepted, which
- * leaves the draft held, and the draft is then released from somewhere else.
- */
 test("a submit that finds its ticket already made draws the way to it in the note", async () => {
   const draft = { released: false };
   await drawCreation(({ method, url }) => {
@@ -357,8 +326,6 @@ test("a reader who may not mutate, arriving by address, is told View only and no
   expect(sent).toStrictEqual([]);
 });
 
-/** The address mounts the abilities read and the form at once, so the form's
- * reads wait for the one that says whether they would be refused. */
 test("the form's reads wait for the abilities read, and are sent once it says the reader may mutate", async () => {
   const held = heldAnswer();
   const sent = await drawCreation(
@@ -378,11 +345,6 @@ test("the form's reads wait for the abilities read, and are sent once it says th
   ).not.toStrictEqual([]);
 });
 
-/**
- * Which reader is pressing is the abilities read's to say, and the form is not
- * drawn before that read comes back. One that failed decides nothing here, as
- * it decides nothing of any control.
- */
 test.each([
   ["it says may dispatch", abilitiesEvery, "Starts work"],
   [
@@ -404,8 +366,6 @@ test.each([
   },
 );
 
-/** A reader who may dispatch, over a project whose runner reads answer as
- * the case says. */
 function dispatcherOver(
   reads: WorkRunnerReads,
 ): (served: typeof fetch) => typeof fetch {
@@ -413,8 +373,6 @@ function dispatcherOver(
     abilitiesOver(abilitiesEvery)(workRunnerOver(reads)(served));
 }
 
-/** The line beside Create ticket, and whether the way to a runner is drawn
- * after it. */
 function effectDrawn(): readonly [string | null, boolean] {
   const described = screen
     .getByRole("button", { name: "Create ticket" })
@@ -464,11 +422,6 @@ const runnerReads: readonly (readonly [
   ["whose route read has not come back", { work: unanswered }, waiting],
 ];
 
-/**
- * A press that starts work in a project with no runner parks the ticket it
- * made, so the form says there is none and where one is added. It is drawn
- * while either read is out, on the line that starts nothing.
- */
 test.each(runnerReads)(
   "a project %s tells a reader who may dispatch what Create ticket does",
   async (_project, reads, drawn) => {
@@ -491,8 +444,6 @@ test("the line a read was out for is the one its answer earns, once it is back",
   expect(effectDrawn()).toStrictEqual(["No runner", true]);
 });
 
-/** A reader who may not dispatch starts nothing by pressing, so a runner is
- * not what stands between the press and the work. */
 test("a reader who may not dispatch reads the same line with no runner as with one", async () => {
   await drawCreation(
     () => undefined,
@@ -504,7 +455,6 @@ test("a reader who may not dispatch reads the same line with no runner as with o
   expect(effectDrawn()).toStrictEqual(waiting);
 });
 
-/** Every initialization answered as the gated catalog's, at the revision asked for. */
 function gatedInitialization({ url }: SentRequest): Response | undefined {
   if (!url.includes("/draft-initializations/")) return undefined;
   const revision = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));

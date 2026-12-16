@@ -1,14 +1,3 @@
-/**
- * The React binding for the ticket editor: it owns the handle's lifetime and
- * nothing else. The document lives in the CodeMirror view, so this component
- * pushes a new text into the view only when the text it is given is not the
- * text the view already holds — otherwise every keystroke would replace the
- * document under the caret.
- *
- * It is the default export because it is loaded as a chunk of its own: an
- * author who never opens the YAML never downloads the editor.
- */
-
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -29,7 +18,6 @@ export interface TicketEditorProps {
   readonly onChange: (text: string) => void;
   readonly problems: readonly TicketYamlProblem[];
   readonly vocabulary: readonly TicketYamlKey[];
-  /** What the text's catalog names resolve to, none where its configuration is no catalog. */
   readonly catalog: TicketYamlCatalog | undefined;
 }
 
@@ -73,12 +61,6 @@ function useEditorHandle(
   return { host, handle, ready };
 }
 
-/**
- * Whether vim keys are on outlives the editor, because it is how this author
- * types rather than a fact about the document. A read the store cannot make is
- * an author who is not a vim user, and a write it cannot make costs the
- * preference and nothing else: it is still applied to this editor.
- */
 const vimStorageKey = "chug.editor.vim";
 
 function ticketEditorVimRemembered(): boolean {
@@ -153,11 +135,6 @@ function EditorActions(props: {
   );
 }
 
-/**
- * The view is built in the words of the wording it mounts under, and
- * CodeMirror draws its own panels and gutters once, so a wording chosen is a
- * view built again from the text it holds.
- */
 export default function TicketEditor(props: TicketEditorProps): ReactNode {
   const { wording } = useCopyWording();
   return <TicketEditorWorded key={wording} {...props} />;
@@ -170,8 +147,6 @@ function TicketEditorWorded(props: TicketEditorProps): ReactNode {
     if (ready && handle.current?.getValue() !== props.value)
       handle.current?.setValue(props.value);
   }, [ready, handle, props.value]);
-  /** Problems are handed over by what they say, so a render that restates the
-     same ones does not redraw them. */
   const problems = props.problems;
   const said = JSON.stringify(problems);
   const problemsSet = useEffectEvent(() => {

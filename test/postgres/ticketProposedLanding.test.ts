@@ -1,12 +1,3 @@
-/**
- * The pull request a ticket's newest successful landing opened, as the API
- * reads it from a real server to merge it.
- *
- * EACH LANDING IS BUILT AS THE FINALIZER RECORDS IT, as the landings suite
- * builds one: a permit promoted, a proposal row written as the finalizer
- * writes it, and the request concluded through the finalizer's own door.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -76,7 +67,6 @@ function proposedOf(
   );
 }
 
-/** One project at finalization landing by pull request, in a partition of its own. */
 async function finalizing(label: string): Promise<FinalizerProject> {
   const project = await finalizerProject(rig, label);
   await finalizerBriefFinalizationTarget(
@@ -90,7 +80,6 @@ async function finalizing(label: string): Promise<FinalizerProject> {
   return project;
 }
 
-/** A permit promoted for the project's request: the attempt that spent it, and what that attempt built. */
 async function promotion(
   project: FinalizerProject,
   label: string,
@@ -110,7 +99,6 @@ async function promotion(
   };
 }
 
-/** The evidence a forge's answer is stored as, its identity numbered unless `number` is null. */
 function evidence(candidate: string, number: number | null = 9): string {
   return JSON.stringify({
     identity: {
@@ -129,7 +117,6 @@ function evidence(candidate: string, number: number | null = 9): string {
   });
 }
 
-/** The proposal row a promoted permit leaves, then `assignments` with `$4` its one value. */
 async function proposalOver(
   project: FinalizerProject,
   promoted: { permit: string; candidate: string },
@@ -167,7 +154,6 @@ async function proposalOver(
 
 const created = "creation='Created', creation_evidence=$4::jsonb";
 
-/** Concludes the project's request through the finalizer's door and decides it. */
 async function concluded(
   project: FinalizerProject,
   conclusion: FinalizationConclusion,

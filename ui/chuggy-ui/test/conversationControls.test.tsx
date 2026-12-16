@@ -1,14 +1,3 @@
-/**
- * The controls the conversation surface offers beside what it draws: the copy
- * of an answer and of a block of code, the way back to the foot of the column
- * for a reader who scrolled away from it, and the composer's row of controls
- * under its box.
- *
- * jsdom scrolls nothing and measures nothing, so the column is given the
- * measures a scrolled one has and its events are sent by hand, in the order a
- * reader's own scroll sends them.
- */
-
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -160,8 +149,6 @@ describe("the copy of a block of code", () => {
   });
 });
 
-/** The column given the measures of one that scrolls, and a scroll that lands
- * where it is sent and says so. */
 function scrolling(container: HTMLElement): {
   readonly sent: number[];
   readonly at: (scrollTop: number) => void;
@@ -199,7 +186,6 @@ function scrolling(container: HTMLElement): {
   };
 }
 
-/** Once the column has answered what it hears of its own content changing, which reaches it in a microtask. */
 async function heard(): Promise<void> {
   await act(() => Promise.resolve());
 }
@@ -271,7 +257,6 @@ describe("the way back to the foot of the column", () => {
   });
 });
 
-/** A composer that takes images and a stop, under one turn at `standing`. */
 function composing(
   standing: ConversationExchange["standing"],
   onSend = vi.fn(() => Promise.resolve<ConversationSent>("Sent")),

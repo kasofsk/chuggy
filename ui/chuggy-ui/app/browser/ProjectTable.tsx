@@ -1,34 +1,3 @@
-/**
- * The ticket list: the first screen inside a project, one row a ticket, which a
- * reader searches, sorts and filters to what needs them, what is moving and
- * what is next.
- *
- * Each row carries its ticket's latest execution, so a `Ticket` frame moves a
- * row and an `Execution` frame changes what one row says it is running, both
- * folded into the one entry the rows are read under. The filter, the creator,
- * the owner, the search and the order a sort reads in are asked of the wire,
- * and the rows on screen stand until the read under a new choice answers; the
- * search, the sort, the filter, the creator and the owner are the page's
- * address, so a link holds the view. The filter, the creator and the owner
- * are chosen in the one Filter control, and each that is set is a mark under
- * the bar that takes it away. Each state's count at the bar's start, read
- * under every state and by recent activity, chooses the filter as the State
- * field does. A project holding no ticket at all says so in one line instead,
- * and a list its reader narrowed to nothing offers the way back to every
- * ticket.
- *
- * A ROW OFFERS ONE ACTION, DISPATCH, AS ITS READY CHIP. A ready row reads the
- * dispatch view for the version a dispatch names, and its chip is the button;
- * every other action is the ticket page's, which holds the reads that decide
- * what a resume or a revoke does.
- *
- * A read gathers as many pages as the reader had asked for, because the entry
- * it writes is under the partition prefix that the degraded stream's fallback
- * and a `Project` frame both invalidate; rebuilding it from the first page
- * would take a reader's pages away on a timer. "Show more" appends to the entry
- * the next page that adds a row, and restarts a read it finds running.
- */
-
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -145,14 +114,11 @@ import "./ProjectTable.css";
 
 interface TicketRowsHeld {
   readonly state: PanelState<ProjectTicketRows>;
-  /** The rows drawn are an earlier ask's, standing until this one answers. */
   readonly kept: boolean;
   readonly readMore: (() => void) | undefined;
   readonly reading: boolean;
 }
 
-/** The rows for one filter, order and search, the refresh that keeps them
- * live, and the read that appends the next page to them. */
 function useTicketRows(
   partition: PartitionIdentity,
   ask: TicketListAsk,
@@ -199,16 +165,12 @@ function useTicketRows(
   };
 }
 
-/** Where this browser keeps the reader's filter. */
 const ticketListFilterStoreKey = "chug.ticket-list.filter";
 
 function ticketListFilterOf(word: unknown): TicketFilter {
   return ticketFilterOf(word) ?? ticketFilterAll;
 }
 
-/** The row's state: a chip as wide on every row, so the column lines up. What
- * holds it there is on the row's own lines: what it waits on at the end of
- * its first, and an escalation's cause in its meta. */
 export function TicketListState(props: {
   readonly row: ProjectTableRow;
   readonly dispatch?: TicketRowDispatch | undefined;
@@ -223,8 +185,6 @@ export function TicketListState(props: {
   );
 }
 
-/** Why an escalated row is held, in its meta, where its badge says more than
- * the phase its state chip already shows. */
 export function TicketListEscalation(props: {
   readonly row: ProjectTableRow;
 }): ReactNode {
@@ -235,7 +195,6 @@ export function TicketListEscalation(props: {
   return <span className="ticket-list-escalation">{text(badge)}</span>;
 }
 
-/** The repository the ticket works in, by owner and name, with its whole address on hover. */
 function TicketListRepository(props: {
   readonly row: ProjectTableRow;
 }): ReactNode {
@@ -281,7 +240,6 @@ export function TicketListDependencies(props: {
   );
 }
 
-/** The row's owner where it is not its creator, after an arrow from them. */
 function TicketListOwner(props: {
   readonly owner: string | undefined;
   readonly creatorNames: ReadonlyMap<string, string>;
@@ -299,9 +257,6 @@ function TicketListOwner(props: {
   );
 }
 
-/** Who filed the row and who owns it where that is someone else, drawn in the
- * meta where the list is wide and in the foot where it is narrow; the sheet
- * shows one of the two. */
 function TicketListCreator(props: {
   readonly row: ProjectTableRow;
   readonly creatorNames: ReadonlyMap<string, string>;
@@ -319,7 +274,6 @@ function TicketListCreator(props: {
   );
 }
 
-/** What the row waits on, and the epics it belongs to, where it has either. */
 function ticketListWaits(props: {
   readonly row: ProjectTableRow;
   readonly standings: ReadonlyMap<number, TicketListStanding>;
@@ -340,8 +294,6 @@ function ticketListWaits(props: {
   );
 }
 
-/** The row's foot: who filed it where the list is narrow, then its place in a
- * landing queue just before its state, which a ready row's dispatch is. */
 function TicketListFoot(props: {
   readonly row: ProjectTableRow;
   readonly partition: PartitionIdentity;
@@ -392,7 +344,6 @@ export function TicketListRow(props: {
   readonly partition: PartitionIdentity;
   readonly nowMs: number;
   readonly creatorNames: ReadonlyMap<string, string>;
-  /** The project's landing queues, where the page holds them. */
   readonly queues: LandingQueuesResponse | undefined;
 }): ReactNode {
   const row = props.row;
@@ -440,10 +391,6 @@ const ticketListDependencyGlyph = (
   </ListGlyph>
 );
 
-/** How many of the rows read under every state stand in each state that is
- * not an end, each the button that filters the list to its state or, as the
- * filter, back to every ticket; dimmed while a filter is set that draws none
- * of its tickets. Where they do not fit they scroll sideways. */
 function TicketListCounts(props: {
   readonly rows: readonly ProjectTableRow[];
   readonly filter: TicketFilter;
@@ -481,8 +428,6 @@ function TicketListCounts(props: {
   );
 }
 
-/** What the State field offers past All: every phase, Pending followed by
- * the standings it narrows to. */
 const ticketListFilterChoices: readonly Exclude<
   TicketFilter,
   typeof ticketFilterAll
@@ -497,18 +442,14 @@ function ticketListFilterText(
   return ticketFilterIsStanding(filter) ? filter : text(phaseLabel(filter));
 }
 
-/** Anyone, as the Creator and Owner fields hold it, which no principal is. */
 const ticketListMemberAnyone = "";
 
-/** What each of the Filter control's narrowings is labelled, in its field and its mark. */
 const ticketListFilterLabels = {
   filter: { id: "project-table-state-label" },
   creator: { id: "project-table-creator-label" },
   owner: { id: "project-table-owner-label" },
 } as const satisfies Record<TicketListFilterActive["kind"], Copy>;
 
-/** How a member is named in the Creator and Owner fields and their marks: the
- * reader as Me, anyone else as their row's creator is. */
 function useTicketListMemberText(
   partition: PartitionIdentity,
 ): (principal: string) => string {
@@ -521,8 +462,6 @@ function useTicketListMemberText(
       : creatorLabel(principal, creatorNames).text;
 }
 
-/** Who filed, or who owns, the tickets the list holds: anyone, the reader,
- * or one of the project's people. */
 function TicketListMemberField(props: {
   readonly member: "creator" | "owner";
   readonly partition: PartitionIdentity;
@@ -598,8 +537,6 @@ function TicketListSortPicker(props: {
   );
 }
 
-/** The state the list holds: every ticket, one phase, or one of Pending's
- * standings. */
 function TicketListStateField(props: {
   readonly filter: TicketFilter;
   readonly onFilter: (filter: TicketFilter) => void;
@@ -627,18 +564,15 @@ function TicketListStateField(props: {
   );
 }
 
-/** Everything the Filter control and the marks under the bar are drawn from. */
 interface TicketListFilters {
   readonly filter: TicketFilter;
   readonly onFilter: (filter: TicketFilter) => void;
-  /** Takes away every narrowing the Filter control holds. */
   readonly onFiltersCleared: () => void;
   readonly partition: PartitionIdentity;
   readonly query: TicketListQuery;
   readonly onQuery: (query: TicketListQuery) => void;
 }
 
-/** A mark for each narrowing the Filter control holds, each taking it away. */
 function useTicketListMarks(
   filters: TicketListFilters,
 ): readonly ListFilterMark[] {
@@ -662,18 +596,13 @@ function useTicketListMarks(
   }));
 }
 
-/** The bar over the list: each state's count at its start, then the search,
- * the one Filter control holding the state, the creator and the owner, and the
- * sort; and under it a mark for each of those that is set. */
 function TicketListControls(
   props: TicketListFilters & {
-    /** The rows the counts are of, read under every state. */
     readonly counted: readonly ProjectTableRow[];
     readonly search: string;
     readonly onSearch: (search: string) => void;
     readonly sort: TicketListSort;
     readonly onSort: (sort: TicketListSort) => void;
-    /** Whether the page is wide, where the panel is a popover. */
     readonly wide: boolean;
   },
 ): ReactNode {
@@ -730,8 +659,6 @@ function TicketListControls(
   );
 }
 
-/** How many tickets a search matched, and, where that is a count of the rows
- * read while pages remain, that it is of those read so far. */
 function ticketListStatusMatched(
   matched: number,
   soFar: boolean,
@@ -745,10 +672,6 @@ function ticketListStatusMatched(
   });
 }
 
-/** One line under the controls where the list needs one: how many tickets a
- * search, a creator or an owner matched, across the project or, under a standing the server cannot
- * count, among the rows drawn; or that the list draws none, of the tickets
- * there are or, while pages remain, of those read so far. */
 function ticketListStatus(
   rows: ProjectTicketRows,
   filter: TicketFilter,
@@ -772,19 +695,14 @@ function ticketListStatus(
     : text({ id: "project-table-status-none-active" });
 }
 
-/** How many skeleton rows stand where a read's rows will be. */
 const ticketListSkeletonRowsCount = 3;
 
-/** Rows standing where a read's rows will be, until it is read. */
 function TicketListSkeleton(): ReactNode {
   return Array.from({ length: ticketListSkeletonRowsCount }, (_, index) => (
     <RecordRowSkeleton key={index} />
   ));
 }
 
-/** The one line under the controls, and, where the list draws no row, the
- * way to the next page while there is one, and the way back to every ticket
- * where the reader narrowed it to none. */
 function TicketListStatus(props: {
   readonly status: string | undefined;
   readonly more: RecordListMore | undefined;
@@ -808,8 +726,6 @@ function TicketListStatus(props: {
   );
 }
 
-/** The rows drawn, as one list, and skeleton rows after them while a further
- * page is read. */
 function TicketListRecords(props: {
   readonly shown: readonly ProjectTableRow[];
   readonly standings: ReadonlyMap<number, TicketListStanding>;
@@ -842,22 +758,15 @@ function TicketListRecords(props: {
   );
 }
 
-/** The rows the list's read holds that its filter draws, in the order the sort
- * asks for: skeleton rows while the first read, or a further page, is read,
- * and the one line a read that failed is drawn as. A dependency reads its
- * standing from every row held, drawn or not. */
 function TicketListRows(props: {
   readonly state: PanelState<ProjectTicketRows>;
   readonly filter: TicketFilter;
   readonly partition: PartitionIdentity;
   readonly nowMs: number;
   readonly sort: TicketListSort;
-  /** The server narrowed the read, by a search, a creator or an owner. */
   readonly narrowed: boolean;
   readonly readMore: (() => void) | undefined;
-  /** A further page is being read. */
   readonly reading: boolean;
-  /** Clears the filter, the search, the creator and the owner. */
   readonly onClear: () => void;
 }): ReactNode {
   const text = useCopyText();
@@ -922,11 +831,6 @@ function ProjectTableTitle(): ReactNode {
   return <ScreenTitle>{text({ id: "project-table-title" })}</ScreenTitle>;
 }
 
-/** The page's section, holding the project's banner over the list or the
- * line that stands for it, drawn knowing whether the section is wide, which
- * is the width the bar is laid out against. Nothing under the banner is drawn
- * until it is known whether there is one, so the band never lands above rows
- * already drawn. */
 function ProjectTableSection(props: {
   readonly partition: PartitionIdentity;
   readonly children: (wide: boolean) => ReactNode;
@@ -953,9 +857,6 @@ function ProjectTableSection(props: {
   );
 }
 
-/** The reader's filter: the address's, else the one this browser kept as the
- * list mounted, so a choice in another tab does not move this one. A choice is
- * written to both. */
 function useTicketListFilter(
   query: TicketListQuery,
   onQuery: (query: TicketListQuery) => void,
@@ -980,11 +881,6 @@ function useTicketListFilter(
   };
 }
 
-/**
- * What the reader is typing, and the address it is written into once it has
- * stood `ticketListSearchWaitMs`. A search the address moves to by any other
- * way, a link or going back, replaces what is typed.
- */
 function useTicketListTyped(
   query: TicketListQuery,
   onQuery: (query: TicketListQuery) => void,
@@ -1008,11 +904,6 @@ function useTicketListTyped(
   return [typed, setTyped];
 }
 
-/** Everything the page needs before it draws: the partition, the filter,
- * sort and search the address and this browser's own keeping agree on, the
- * rows under them, and the rows the counts are of: under every state and by
- * recent activity, so neither the filter nor the sort changes them, which in
- * the default view is the list's own read. */
 function useProjectTableState(props: {
   readonly query: TicketListQuery;
   readonly onQuery: (query: TicketListQuery) => void;
@@ -1060,7 +951,6 @@ function useProjectTableState(props: {
   };
 }
 
-/** A further page that could not be read, beside the rows that were. */
 function ProjectTableMoreFailed(props: {
   readonly failure: ApiFailure | undefined;
 }): ReactNode {

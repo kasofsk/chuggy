@@ -102,11 +102,6 @@ const authority = {
     Promise.resolve(asInstallationId("018f84a1-4c2b-7def-8abc-0123456789ab")),
 };
 
-/**
- * What the app takes, read from the app rather than restated here: a suite
- * holding its own copy of that roster is a second place for it to drift, and
- * the boundary gains a method every slice or two.
- */
 type ServedNativeWeb = Parameters<typeof createNativeHttpApp>[0];
 
 function fakeTicket(calls: string[]): NativeWeb["ticket"] {
@@ -125,7 +120,6 @@ function fakeTicket(calls: string[]): NativeWeb["ticket"] {
   };
 }
 
-/** One ticket with an escalation, one whose escalation offers only a revoke, and one with none. */
 const nativeActionsByTicket = new Map<number, readonly TicketNativeAction[]>([
   [
     1,
@@ -163,7 +157,6 @@ function fakeTicketNativeActions(
   };
 }
 
-/** One page of a project's open actions, with a cursor position to encode. */
 function fakeNativeActions(calls: string[]): NativeWeb["nativeActions"] {
   return (_principal, _partition, query) => {
     calls.push(
@@ -184,11 +177,6 @@ function fakeNativeActions(calls: string[]): NativeWeb["nativeActions"] {
   };
 }
 
-/**
- * Ticket 1's actions, an escalation resumed, one withdrawn and one open, with a
- * further page where none was resumed; any other ticket is one its caller may
- * not read.
- */
 function fakeNativeActionHistory(
   calls: string[],
 ): NativeWeb["ticketNativeActionHistory"] {
@@ -226,7 +214,6 @@ function fakeNativeActionHistory(
   };
 }
 
-/** An upload the roster admits or refuses, and a read answering one fixed image back. */
 function fakeProjectArtifacts(
   calls: string[],
 ): Pick<NativeWeb, "uploadProjectArtifact" | "projectArtifact"> {
@@ -313,7 +300,6 @@ function fakeOperations(
   };
 }
 
-/** The run-evidence reads, each recording the attempt and the cursor it was asked for. */
 function fakeOperationsRunEvidence(
   calls: string[],
 ): Pick<
@@ -422,7 +408,6 @@ function fakeDrafts(
   };
 }
 
-/** What a project read names beyond what it always could, which a read naming none of it leaves out of its call. */
 function projectReadNewFields(query: ProjectReadQuery): string {
   return [
     ...(query.search === undefined ? [] : [`q=${query.search}`]),
@@ -520,7 +505,6 @@ function selectorRecord(
   };
 }
 
-/** The write standing in place of the one a conflicting caller read. */
 const selectorMovedBy = {
   administrator: {
     kind: asAuthorityKind("User"),
@@ -569,11 +553,6 @@ function fakeSelectorSettings(
   };
 }
 
-/**
- * The minting service the credential route answers from, refusing the
- * repository this suite treats as unbound and reporting the forge as down for
- * the one it treats as unreachable.
- */
 function fakeForgeCredentials(calls: string[]): ForgeCredentialMinting {
   return {
     mint: (_principal, _partition, request) => {
@@ -595,10 +574,6 @@ function fakeForgeCredentials(calls: string[]): ForgeCredentialMinting {
   };
 }
 
-/**
- * Placement as the routes see it: `atlas` is administered under the hosted
- * grant, `pooled` without it, and every other project is not found.
- */
 function fakeExecutionPlacement(
   calls: string[],
 ): ExecutionPlacementAdministration {
@@ -718,7 +693,6 @@ test("a project's selector settings are read, written and historied", async () =
 const forgeCredentialsPath =
   "/api/v1/tenants/acme/projects/atlas/forge-credentials";
 
-/** One credential request, the repository being what each case is about. */
 function forgeCredentialRequest(repository: string, permissions = "write") {
   return {
     method: "POST" as const,
@@ -775,12 +749,6 @@ test("a repository this caller may not mint for is not found and a forge that is
   assert.ok(waiting.headers["retry-after"] !== undefined);
 });
 
-/**
- * The route over the real minting stack, the store holding one claim: the
- * tenant in the path is what decides whether that claim may be read, so a
- * project of another tenant that has somehow bound the repository is answered
- * exactly as an unbound one is.
- */
 const realForgeCredentialsBindings: Pick<
   ProjectRepositoryLandingStore,
   "landing"
@@ -920,7 +888,6 @@ test("a settings write that lost its fence is a conflict rather than a rewrite",
   );
 });
 
-/** An old core still writing the selector's own fields is told no, and nothing is written. */
 test("a settings write naming the selector's mode is refused before it is written", async () => {
   const calls: string[] = [];
   await using app = appOf(calls);
@@ -1030,7 +997,6 @@ test("the schema of a configuration file is a public read served as a JSON Schem
   assert.deepEqual(calls, []);
 });
 
-/** Two runner packages' pins, kept as a site keeps them. */
 const pinnedFixture = workerRunnerReleasesRead({
   "chuggy-darwin": {
     version: "0.16.0",
@@ -1044,7 +1010,6 @@ const pinnedFixture = workerRunnerReleasesRead({
   },
 });
 
-/** An app serving `releases` as its pins, every optional service but them left out. */
 function appPinning(calls: string[], releases = pinnedFixture) {
   return createNativeHttpApp(
     fakeWeb(calls),
@@ -1566,8 +1531,6 @@ test("a cursor one ticket order issued is refused by every other", async () => {
   ]);
 });
 
-/** A position the server itself would have minted, which is the only value the
- * route accepts and the only one a client ever holds. */
 const executionsCursor = encodeExecutionCursor(
   { tenant: asTenantId("tenant"), project: asProjectId("project") },
   { ticket: asTicketId(3), task: asTaskId(5) },
@@ -1733,12 +1696,6 @@ test("image/svg+xml and a non-image media type are both refused, neither ever st
       `${mediaType}: ${String(refused.statusCode)}`,
     );
   }
-  /**
-   * `image/svg+xml` and `application/pdf` have no content-type parser
-   * registered anywhere and never reach the route; `text/plain` has
-   * fastify's own built-in parser, so the route is reached and refuses it
-   * itself as the non-image media type it is.
-   */
   assert.deepEqual(calls, ["uploadProjectArtifact:text/plain:0"]);
 });
 
@@ -1874,7 +1831,6 @@ test("the configurations listing passes latest through, and refuses one that is 
   ]);
 });
 
-/** An import reaches the web naming only its repository, and is answered that it imported. */
 test("an import asks the web for its repository and answers that it imported", async () => {
   const calls: string[] = [];
   await using app = appOf(calls);
@@ -1892,7 +1848,6 @@ test("an import asks the web for its repository and answers that it imported", a
   assert.deepEqual(calls, ["importRepositoryConfigurations:repository-named"]);
 });
 
-/** A draft creation carrying `intent`, as a member's console or a session's tool sends it. */
 function draftCreationOf(intent: string) {
   return {
     method: "POST" as const,
@@ -1943,7 +1898,6 @@ test("a draft refused for its intent is told the field and what to change", asyn
   assert.deepEqual(calls, []);
 });
 
-/** The ways a bodyless request arrives, the first two being how a session's tool and a plain client send one. */
 const bodylessFramings: readonly Readonly<Record<string, string>>[] = [
   { "content-type": nativeHttpMediaType },
   {},
@@ -2259,14 +2213,12 @@ test("only a token this server rejected carries the invalid-token challenge", as
   assert.equal(offered.headers["www-authenticate"], "Bearer");
 });
 
-/** A secret minted the way the scheduler mints one, so the routing under test is the real one. */
 function sessionSecret(): string {
   return `${sessionBearerPrefix}${randomUUID()}${randomUUID()}`;
 }
 
 const liveSession = asSessionId("session-one");
 
-/** The token the token authority answers for, a writer in the session's project. */
 const liveToken = {
   partition: { tenant: asTenantId("tenant"), project: asProjectId("project") },
   token: "0b5f3c1e-7a4d-4f2b-9c8e-1d2a3b4c5d6e",
@@ -2276,11 +2228,6 @@ const liveToken = {
   expiresAt: "2027-01-01T00:00:00.000Z",
 };
 
-/**
- * The server as it is composed once a session authority and a token authority
- * stand beside the issuer, which is the only arrangement in which every bearer
- * kind is routed.
- */
 function threeBearerAppOf(calls: string[], known: ReadonlySet<string>) {
   return createNativeHttpApp(
     fakeWeb(calls),
@@ -2330,7 +2277,6 @@ function threeBearerAppOf(calls: string[], known: ReadonlySet<string>) {
   );
 }
 
-/** One submission, offered under whichever bearer a case is about. */
 function submissionUnder(token: string) {
   return {
     method: "POST" as const,
@@ -2347,7 +2293,6 @@ function submissionUnder(token: string) {
   };
 }
 
-/** A submission under `token`, known to no authority, refused as an invalid bearer and not as an outage. */
 async function refusedAsInvalid(token: string) {
   const calls: string[] = [];
   await using app = threeBearerAppOf(calls, new Set());
@@ -2406,7 +2351,6 @@ test("a malformed or unknown access token is unauthenticated, and never reported
   }
 });
 
-/** A draft creation, offered under whichever bearer a case is about. */
 function draftUnder(token: string) {
   const creation = draftCreationOf("intent");
   return {
@@ -2422,8 +2366,6 @@ test("a draft created under an OIDC bearer has no origin session", async () => {
   assert.deepEqual(calls, ["oidc:valid", "createDraft"]);
 });
 
-/** The origin is the thread a ticket's events wake, so it is the session whose
- * bearer carried the request and never one the body names. */
 test("a draft created under a session bearer has that session as its origin", async () => {
   const calls: string[] = [];
   const secret = sessionSecret();
@@ -2447,11 +2389,6 @@ test("a session bearer no live row answers is unauthenticated, not forbidden", a
   assert.deepEqual(calls, ["session-authority"]);
 });
 
-/**
- * A malformed session bearer must not reach the hook's blanket catch, which
- * would report a bad token as this server's own outage — so the case is written
- * against the status the server actually sends rather than against the routing.
- */
 test("a malformed session bearer is refused, and never reported as an outage", async () => {
   for (const token of [
     sessionBearerPrefix,

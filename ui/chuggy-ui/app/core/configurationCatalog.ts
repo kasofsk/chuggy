@@ -1,19 +1,3 @@
-/**
- * A version 2 or 3 configuration's canonical JSON, read into the catalog a
- * ticket selects from: its workloads, the plans that run them, its finalizers,
- * and the defaults a selection leaves standing.
- *
- * IT IS READ AS LOOSELY AS A DOCUMENT IS, every leaf on its own, so bytes that
- * are no catalog are none rather than a failed screen. A catalog is told from
- * a version 1 document by its own `version`, which is the one thing nothing
- * else on a ticket or a draft says.
- *
- * WHAT A SELECTION INITIALIZES IS DERIVED HERE, not read again: one stage per
- * stage of the selected plan, each with its evaluators, and the check lines on
- * the first stage a commands workload runs in — what the API's initialization
- * answers under that selection.
- */
-
 import { z } from "zod";
 
 import {
@@ -109,46 +93,30 @@ const catalogSchema = z.looseObject({
   }),
 });
 
-/** A workload's runner: one of the contract's, Unknown where it writes one the console does not know, and absent where the catalog names it by a file no import has read. */
 export type CatalogRunner = WorkloadRunner | "Unknown" | undefined;
 
-/** What an approval workload asks: who may answer it, and what they are shown. */
 export interface CatalogApproval {
-  /** A role whose permit holders may answer, or the principals listed. */
   readonly approvers: ApprovalRole | readonly string[];
   readonly instructions: string | undefined;
 }
 
-/** One workload, as much of it as a reader choosing among them is shown. */
 export interface CatalogWorkload {
   readonly name: string;
   readonly runner: CatalogRunner;
-  /** What it is as an evaluator, Review where it says nothing. */
   readonly purpose: string;
-  /** Its agent's model, labelled; absent for a commands workload and for an
-   * agent whose mode names none, which runs its agent's default. */
   readonly model: string | undefined;
   readonly prompt: string | undefined;
   readonly promptPath: string | undefined;
   readonly commands: readonly string[];
-  /** Whether it runs again as an evaluator of an unchanged diff, Always where it says nothing. */
   readonly reevaluate: string;
-  /** The agent that runs it, as the mode names it. */
   readonly agent: string | undefined;
-  /** Its reasoning effort, where the mode names one. */
   readonly effort: string | undefined;
-  /** The arguments its agent is started with. */
   readonly agentArguments: readonly string[];
-  /** The access it declares, where the catalog writes one. */
   readonly access: string | undefined;
-  /** What it asks of a person, for an approval workload alone. */
   readonly approval: CatalogApproval | undefined;
-  /** The workload exactly as the catalog writes it, for a view of it as a document. */
   readonly definition: unknown;
 }
 
-/** The model a workload's agent runs as a reader is shown it: the one it
- * names, or its agent's default, and none for a workload that runs no agent. */
 export function catalogWorkloadModel(
   workload: CatalogWorkload,
 ): CopyOrData | undefined {
@@ -156,7 +124,6 @@ export function catalogWorkloadModel(
   return workload.model ?? { id: "configuration-catalog-model-default" };
 }
 
-/** Who may answer an approval: a role in words, or the people listed. */
 export function catalogApproversLine(
   approvers: CatalogApproval["approvers"],
 ): CopyOrData {
@@ -167,7 +134,6 @@ export function catalogApproversLine(
   return approvers.map((principal) => creatorLabel(principal).text).join(", ");
 }
 
-/** What a workload runs, as the one word beside its name: its model where an agent runs it, and its runner otherwise. */
 export function catalogWorkloadRuns(workload: CatalogWorkload): CopyOrData {
   switch (workload.runner) {
     case "Agent":
@@ -183,12 +149,10 @@ export function catalogWorkloadRuns(workload: CatalogWorkload): CopyOrData {
   }
 }
 
-/** Whether a ticket may select a workload as its work, which an approval never is. */
 export function catalogWorkloadWorks(workload: CatalogWorkload): boolean {
   return workload.runner !== "Approval";
 }
 
-/** A plan's stages in one line, saying so where any of them waits on a person's approval. */
 export function catalogPlanLine(
   catalog: ConfigurationCatalog,
   stages: readonly CatalogPlanStage[],
@@ -212,7 +176,6 @@ export interface CatalogPlanStage {
 
 export interface CatalogFinalizer {
   readonly name: string;
-  /** The finalization a ticket it lands takes where its brief names none. */
   readonly finalization?: BriefFinalizationOf<string | undefined>;
 }
 
@@ -228,7 +191,6 @@ export interface ConfigurationCatalog {
   };
 }
 
-/** A runner as written, read as one of the contract's or as unknown. */
 function configurationCatalogRunner(
   written: string | undefined,
 ): CatalogRunner {
@@ -270,11 +232,6 @@ function configurationCatalogEntry(
   };
 }
 
-/**
- * A finalizer's finalization: a version 3 one's as it writes it, and a version
- * 2 one's landing mapped forward to its kind as the importer maps it, ordered
- * `Direct`.
- */
 function catalogFinalizerFinalization(
   version: number,
   finalizer: NonNullable<z.output<typeof catalogSchema>["finalizers"]>[string],
@@ -285,7 +242,6 @@ function catalogFinalizerFinalization(
   return forward.forward === "Mapped" ? forward.finalization : undefined;
 }
 
-/** The catalog these bytes are, or none where they are any other document or no JSON at all. */
 export function configurationCatalogOf(
   canonical: string,
 ): ConfigurationCatalog | undefined {
@@ -327,11 +283,6 @@ export function configurationCatalogOf(
   };
 }
 
-/**
- * The entries a ticket runs on: what it selects, and the catalog's default for
- * what it does not. The revision it follows is what it chose and nothing else,
- * so a catalog changing its default moves no ticket that chose.
- */
 export interface CatalogSelected {
   readonly work: string;
   readonly evaluation: string;
@@ -351,7 +302,6 @@ export function configurationCatalogSelected(
   };
 }
 
-/** One workload by name, none where the catalog holds no such workload. */
 export function configurationCatalogWorkload(
   catalog: ConfigurationCatalog,
   name: string,
@@ -359,7 +309,6 @@ export function configurationCatalogWorkload(
   return catalog.workloads.find((workload) => workload.name === name);
 }
 
-/** The selection with every entry naming its default left out, which is the selection a ticket taking it holds, and the revision it follows where it chose one. */
 export function configurationCatalogSelection(
   catalog: ConfigurationCatalog,
   selected: CatalogSelected,
@@ -380,13 +329,11 @@ export function configurationCatalogSelection(
   };
 }
 
-/** What of a catalog one ticket overrides: the workloads it replaces or adds, and the plans. */
 export type CatalogOverrides = Pick<
   ConfigurationOverrides,
   "workloads" | "plans"
 >;
 
-/** The catalog these bytes are with a ticket's overrides applied by the contract's own function, which is the catalog that ticket runs. */
 export function configurationCatalogOverridden(
   canonical: string,
   overrides: CatalogOverrides | undefined,
@@ -409,14 +356,6 @@ export function configurationCatalogOverridden(
   );
 }
 
-/**
- * An initialization read under the catalog's defaults, as it reads under this
- * selection and these overrides instead: the selected plan's program, its stage count as the most
- * a program holds, and the key of the first stage a commands workload runs in,
- * counted from one as the program's are, without the note the server wrote of
- * the plan it read. A plan the catalog does not hold
- * leaves it as read.
- */
 export function configurationCatalogInitialization(
   initialization: DraftInitializationResponse,
   selection: ConfigurationSelection | undefined,
@@ -456,20 +395,17 @@ export function configurationCatalogInitialization(
   };
 }
 
-/** One entry a reader may select, as a picker offers it. */
 export interface CatalogChoice {
   readonly value: string;
   readonly text: string;
 }
 
-/** How a finalizer lands, as the line beside its name: its own method, or the repository's landing where it names none. */
 export function catalogFinalizerLabel(finalizer: CatalogFinalizer): Copy {
   return finalizer.finalization === undefined
     ? { id: "configuration-catalog-repository-finalization" }
     : finalizationMethodLabel(finalizer.finalization);
 }
 
-/** What each field of a selection chooses among, the catalog's default marked as one. */
 export interface CatalogChoices {
   readonly work: readonly CatalogChoice[];
   readonly evaluation: readonly CatalogChoice[];

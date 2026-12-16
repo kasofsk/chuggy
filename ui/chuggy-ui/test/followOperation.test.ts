@@ -1,13 +1,3 @@
-/**
- * The follow as it actually runs: the requests it makes, in order, and the
- * waits between them.
- *
- * The machine's suite cannot see any of this. A wait read from the step the
- * response has just replaced still settles every operation, so the only thing
- * that catches it is driving the runner against a server that says `retry-after`
- * and reading back when the waiting happened.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpMediaType } from "../../../src/contract/http.ts";
@@ -46,7 +36,6 @@ interface Server {
   readonly waitsMs: number[];
 }
 
-/** A fetch port over scripted answers, recording every call and every wait. */
 function serverDouble(answer: (call: string, at: number) => Answer): Server {
   const calls: string[] = [];
   const waitsMs: number[] = [];
@@ -109,7 +98,6 @@ function project(ticket: number): Answer {
   };
 }
 
-/** Deferred once to exhaustion, then accepted, polled and confirmed. */
 function backloggedThenSettles(ticket: number) {
   return serverDouble((call, at) => {
     if (call.startsWith("POST"))
@@ -194,8 +182,6 @@ test("an abandoned screen stops the follow rather than only its reporting", asyn
   ).toBe(false);
 });
 
-/** A value shaped like an error and not one of this realm's, as one thrown
- * across a frame is. */
 const foreign: Error = { name: "AbortError", message: "aborted" };
 
 test("a wait that throws no error abandons the follow with the catalog's reason", async () => {

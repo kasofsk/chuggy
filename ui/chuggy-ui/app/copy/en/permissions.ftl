@@ -1,5 +1,3 @@
-## Who holds each permission of a project, a workspace and the site.
-
 permissions-withheld-workspace = { -workspace(case: "upper", form: "a") } { -role-admin } manages permissions
 permissions-withheld-project = { -project(case: "upper", form: "a") } { -role-admin } manages permissions
 permissions-withheld-site = { -site(case: "upper", form: "a") } { -role-admin } manages permissions

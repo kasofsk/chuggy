@@ -1,11 +1,3 @@
-/**
- * A workspace's people, decided with no renderer: every refusal the plane
- * names and every role it rosters has its own word, a row says what its person
- * holds and nothing else, an invitation's fields are held to the contract's
- * schema, each answer comes to one line, and a change is offered only where
- * the reader's abilities say they may make it.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -67,12 +59,10 @@ import type {
 import { copyTextEn } from "../app/copy/catalog.ts";
 import type { Copy } from "../app/core/copy.ts";
 
-/** A line in the base language's words, nothing where there is no line. */
 function en(copy: Copy | undefined): string | undefined {
   return copy === undefined ? undefined : copyTextEn(copy);
 }
 
-/** A box with its label in the base language's words. */
 function enBox(box: TenantPersonBox | undefined) {
   return box === undefined
     ? undefined

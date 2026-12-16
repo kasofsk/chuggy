@@ -1,9 +1,3 @@
-/**
- * The read of a ticket's landings over a doubled store and artifact port: what
- * each recorded request stands at, what of its conflict and its pull request
- * is answered, how many landings one read answers, and who is answered none.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -202,7 +196,6 @@ test("an attempt and a hold naming failed checks at every bound fit the bound a 
   );
 });
 
-/** A manifest's stored bytes, naming the paths given. */
 function manifestBytes(paths: readonly string[]): Uint8Array {
   return new TextEncoder().encode(
     conflictManifestText({
@@ -216,7 +209,6 @@ function manifestBytes(paths: readonly string[]): Uint8Array {
   );
 }
 
-/** The read over a store answering `records` and a port answering `artifact`, recording what each was asked. */
 function readsOver(
   records: readonly TicketLandingRecord[] | undefined,
   artifact: ProjectArtifactRead = { read: "NotFound" },
@@ -379,7 +371,6 @@ test("a pull request's link is answered only where a report could carry it", asy
     assert.deepEqual(await answered(url), proposal, url ?? "none");
 });
 
-/** A cycle decided unstacked, numbered `cycle`. */
 function unstacked(cycle: number): TicketLandingStack {
   return { cycle, prepared: "Unstacked", reason: "Unchosen" };
 }

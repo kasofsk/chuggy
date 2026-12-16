@@ -1,9 +1,3 @@
-/**
- * What a theme document puts on the tokens, held to the contract's rosters and
- * to `tokens.css`, which theme a scope wears, and the cache the first paint
- * reads, kept apart scope by scope.
- */
-
 import { expect, test } from "vitest";
 
 import {

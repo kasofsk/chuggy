@@ -1,24 +1,3 @@
-/**
- * What a Stacked ticket's evaluation runs over, decided by the finalizer once
- * per work cycle, before the cycle's first evaluation spawns, and read, never
- * decided again, by that spawn and every one after it.
- *
- * A CYCLE'S STACK IS CHOSEN ONCE. `stackPrepared` computes `stackFor` from the
- * queue, mints the stack commit, publishes it, and hands back what the finalizer
- * writes in one transaction: the record, or the reason the cycle is evaluated
- * unstacked. A cycle that has begun evaluating keeps what it began with.
- *
- * THE QUEUE IS READ BEFORE THE TIP, so a ticket that lands between the two
- * reads is beneath a tip that already holds it, which folds in as nothing,
- * rather than missing from a stack built on a tip before it.
- *
- * A STACK THAT CANNOT BE MINTED IS A DECISION, AND ONE THAT CANNOT BE ASKED
- * ABOUT IS NOT. A merge that conflicts, a push the remote refuses, a queue with
- * nothing to stack over, a failure cap and a barrier each leave the cycle
- * decided unstacked. A target nobody could read, or a queue too large to read,
- * leaves nothing, and the next pass asks again.
- */
-
 import {
   stackRefOf,
   type EvaluationStackStore,
@@ -55,7 +34,6 @@ async function queueRead(
   ]).catch((): undefined => undefined);
 }
 
-/** The tip a stack over `target` is folded onto, or nothing where it could not be read. */
 export async function stackTipObserved(
   git: Pick<GitPromotionPort, "observeTarget">,
   binding: RepositoryBinding,
@@ -67,10 +45,6 @@ export async function stackTipObserved(
   return observed?.observed === "Target" ? observed.target : undefined;
 }
 
-/**
- * What the cycle of a ticket whose work was accepted is to be left, or nothing
- * where the question cannot be answered now.
- */
 export async function stackPrepared(
   ports: EvaluationStackingPorts,
   epoch: RecoveryEpoch,

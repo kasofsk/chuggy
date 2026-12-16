@@ -1,15 +1,3 @@
-/**
- * A member's own runners page, at a phone's width and the desk's: its roster
- * as cards on the phone and columns on the desk, then the question a runner's
- * removal waits on. No state scrolls the page sideways, on the phone every
- * control each state draws is at least the touch height, and every read is
- * one the stub answers. The shell around a page is not the page's, so the
- * touch height is held under the page's own column, the element its head is
- * in. On the phone the chat host's card is titled by its name, the line under
- * it at the regular weight; on the desk the runners page's projects keep the
- * settings listings' fixed columns and light no row under the pointer.
- */
-
 import {
   expect,
   renderedNoOverflow,

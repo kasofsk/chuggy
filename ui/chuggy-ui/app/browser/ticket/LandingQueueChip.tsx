@@ -1,10 +1,3 @@
-/**
- * A ticket's place in its landing queue, as `position/total` on the status
- * badge of its tone, with the place in words on hover and as its name. A
- * ticket in no queue draws nothing, and so does every ticket while the read is
- * out or has failed, since the read is then nothing.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
@@ -24,20 +17,14 @@ import { readValue } from "../../core/freshness.ts";
 
 import "./ticket.css";
 
-/** The project's landing queues, read once by the page that draws chips from
- * them; nothing while the read is out or has failed. */
 export function useLandingQueues(
   partition: PartitionIdentity,
 ): LandingQueuesResponse | undefined {
   return readValue(usePanelState(landingQueuesQuery(partition)));
 }
 
-/** The place `landingQueuePlaceOf` answers, nothing where it answers none. */
 export function LandingQueueChip(props: {
   readonly place: LandingQueuePlace | undefined;
-  /** Inside a link or button, whose own focus the chip must not split, the
-   * words are the chip's name alone: the ticket's page draws them on hover or
-   * press. */
   readonly inLink?: boolean | undefined;
 }): ReactNode {
   const text = useCopyText();

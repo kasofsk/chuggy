@@ -1,8 +1,3 @@
-/* TabNav: a row of tabs over a hairline, the current one in full ink on a
-   rail. A row wider than its container scrolls inside it, which
-   ScrollSides.css cues, and clips anything drawn past a tab, so a tab's focus
-   outline is drawn inside it. */
-
 @layer ui {
   .tab-nav {
     min-width: 0;
@@ -61,14 +56,10 @@
     }
   }
 
-  /* The list is as wide as its tabs rather than its row, so a tab or count
-     that arrives after mount resizes what the row's measure observes. */
   .tab-nav ul {
     width: max-content;
   }
 
-  /* A tab is what takes the focus, and its ring at a faded edge would be cut
-     away, so a fading row holding a keyboard focus drops its fade. */
   .tab-nav.scroll-sides:is([data-more-start], [data-more-end]):has(
       :focus-visible
     ) {

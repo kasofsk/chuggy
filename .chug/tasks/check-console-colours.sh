@@ -1,49 +1,4 @@
 #!/bin/sh
-# The console's TypeScript states no colour; it references a token.
-#
-# THE RULE: no `.ts` or `.tsx` under `ui/chuggy-ui/app/` writes a literal
-# colour — a hex, a colour function (`rgb()`, `rgba()`, `hsl()`, `hsla()`,
-# `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), or a CSS named
-# colour used as a style value. A colour is a token, referenced as
-# `var(--…)` or as the class a sheet fills from one. The failure it prevents: a
-# theme repaints the console by setting tokens, so a literal is a patch of the
-# old palette in a themed console, and in the default theme it looks right.
-#
-# WHERE IT LOOKS. A colour in TypeScript is a value, so only the text of string
-# literals is judged: quoted strings, the text of a template literal outside
-# its `${}`, and with them every JSX attribute value. Comments are prose and
-# code is names, so `this.#face`, `deadbeef` and `0xfff` are silent. A named
-# colour is a whole lowercase word of a string, a hyphenated word staying whole,
-# so `conversation-waiting-gold`, `whitespace` and the name `Azure` are not
-# colours and `red` and `1px solid red` are. The roster is CSS Color Level 4's named colours, the same
-# one `check-console-sheets.sh` holds the sheets to. `currentColor`,
-# `transparent` and `inherit` name no colour of their own and are not literals.
-#
-# STANDING EXCEPTIONS, each with its reason:
-#   - test files (`*.test.ts`, `*.test.tsx`, `*.spec.ts`, `*.spec.tsx`),
-#     wherever they sit. Their colours are fixtures that set a token and read
-#     back what it resolved to, and draw nothing; so do the literals in
-#     `ui/chuggy-ui/test/tokenContrast.test.ts` and
-#     `ui/chuggy-ui/tools/rendered/harness.spec.ts`, which sit outside the scope
-#     besides.
-#   - `ui/chuggy-ui/public/manifest.webmanifest`, which is not TypeScript and
-#     keeps fixed colours: a manifest is fetched once and cannot follow a theme.
-#   - sheets, which are where colours are defined; `check-console-sheets.sh`
-#     holds them.
-#
-# WHAT IT CANNOT SEE. A colour assembled at run time — a hex built from
-# numbers, a name read from a variable — and a colour in a data file a module
-# loads. The string reader is a lexer, not a parser: a regex literal is told
-# from a division by the character before it, and an apostrophe in JSX text
-# opens a string to the end of its line. Copy lives in the catalog rather than
-# in JSX text, so the second is rare; either can only misread the one line it
-# is on. An English sentence in a string that names a colour is read as one,
-# and a colour name written with a capital, `Tomato`, is read as a name.
-#
-# Usage:
-#   .chug/tasks/check-console-colours.sh [<file>...]
-#
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -56,8 +11,6 @@ cd "$root" || exit 2
 
 app="ui/chuggy-ui/app"
 
-# The arguments if given, else every tracked module of the console but its
-# tests. A named file is scanned wherever it lives.
 set -f
 if [ "$#" -eq 0 ]; then
 	corpus="$(git ls-files "$app/*.ts" "$app/*.tsx" 2>/dev/null |

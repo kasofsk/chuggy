@@ -1,16 +1,3 @@
-/* Button and ButtonLink: the paint of five variants over one pill. The pill's
-   shape, face and padding are utilities on the class string, so nothing here
-   states a property the utilities layer would win back; its weight is here,
-   where a pressed toggle's can override it. A control that is only
-   its glyph is a square instead, which on a narrow screen is the least a
-   finger is given. A pressed toggle is a wash and a heavier word rather than
-   a fill, so it is never read as the primary action; the quiet danger is a
-   destructive entry point and the filled one the step that confirms it. A
-   disabled control's edge is one that clears the contrast a mark needs. A
-   busy button keeps its variant's paint, disabled or not, and turns a ring
-   beside its label, which holds still under reduced motion; on a square the
-   ring is drawn over the glyph instead. */
-
 @layer ui {
   .btn {
     background: var(--surface-1);

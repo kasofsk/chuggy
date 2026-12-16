@@ -1,12 +1,3 @@
-/**
- * The two boxes a reader types into, and the section chrome they sit in.
- *
- * What is asserted is the accessible shape and the states an attribute carries
- * — the label the box answers to, the refusal, the unit — because those are
- * what a stylesheet cannot supply and what every case of the settings page
- * reaches the box through.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
@@ -57,8 +48,6 @@ test("an input that takes typing is not read only", () => {
   expect(screen.getByLabelText<HTMLInputElement>("Title").readOnly).toBe(false);
 });
 
-/** A box with no unit draws none rather than an empty one, and a box that is
- * not numeric is not aligned as though it were. */
 test("an input with no unit and no numeric flag draws neither", () => {
   const { container } = render(
     <Input label="Title" value="" onChange={() => undefined} />,
@@ -90,8 +79,6 @@ test("an input told it takes nothing typed is disabled with what it holds, and a
   expect(screen.getByLabelText<HTMLInputElement>("Open").disabled).toBe(false);
 });
 
-/** `field-sizing` grows the box in a browser that has it; `rows` is what stops
- * a browser without it opening the box at its own default of two lines. */
 test("a textarea opens at the fallback height and marks its own face", () => {
   render(
     <Textarea
@@ -115,9 +102,6 @@ test("a proportional textarea is not marked as mono", () => {
   );
 });
 
-/** The section variant is a settings card: the line under the title saying what
- * the section holds, and the foot its own actions sit in. Neither is drawn by a
- * panel that was not given one, which is what keeps the variant compatible. */
 test("a section panel draws its about line and its foot", () => {
   const { container } = render(
     <Panel

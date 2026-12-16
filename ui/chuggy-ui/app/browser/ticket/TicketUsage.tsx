@@ -1,15 +1,3 @@
-/**
- * The Usage tab: what the ticket's runs cost and took, as four tiles, by step
- * and by model, and where delivery stands where the ticket's repository
- * declares actions.
- *
- * Cost, tokens, turns and the by-model table are the ticket read's own
- * roll-up, which the server summed over every execution. Run time and the
- * by-step table are summed here over the executions read by
- * `core/ticketUsage.ts`, as the Runs tab and the sidebar sum them, and a short
- * page says so.
- */
-
 import type { ReactNode } from "react";
 
 import type { RunTotals } from "../../../../../src/contract/responses.ts";
@@ -45,7 +33,6 @@ const ticketUsageUnmeasured: FigureValue = {
   why: { id: "figures-absent-run" },
 };
 
-/** The basis a ticket's cost was priced on, in a reader's words. */
 function ticketUsageBasisLabel(basis: RunCostBasis, text: CopyText): string {
   switch (basis) {
     case "List":
@@ -169,7 +156,6 @@ function ticketUsageStepRow(
   };
 }
 
-/** One row a step and the total last, which the sheet sets apart. */
 function TicketUsageBySteps(props: {
   readonly steps: readonly TicketUsageStep[];
   readonly total: TicketUsageStep;

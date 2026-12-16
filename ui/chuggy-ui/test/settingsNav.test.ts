@@ -1,10 +1,3 @@
-/**
- * The settings' navigation, derived from the roster of sections: a group a
- * level in the order the levels nest and the reader's own last, each entry the
- * address its page has in the frame it is drawn in, and of the sections only
- * the ones the ability that shows each gives the reader.
- */
-
 import { expect, test } from "vitest";
 
 import type { AccessSiteAbilities } from "../../../src/contract/accessPlane.ts";

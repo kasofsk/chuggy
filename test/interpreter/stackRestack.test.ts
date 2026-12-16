@@ -1,10 +1,3 @@
-/**
- * `stackRestack.ts` against the re-stack scenarios of
- * `model/tests/stacking_test.qnt`, each replayed as the queue it reaches and
- * whether the pending ticket is sent back over it, and its memo of the folds
- * that conflicted.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -29,7 +22,6 @@ import {
 import { asGitObjectId } from "../../src/interpreter/finalizer.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
 
-/** A Stacked ticket that passed over `beneath` with nothing landed since. */
 function stacked(ticket: number, beneath: readonly number[]): StackEntry {
   return entry(ticket, "Stacked", "Pending", {
     stack: { beneath: beneath.map((at) => member(at)), landings: [] },
@@ -203,7 +195,6 @@ test("restackEndingUnstackedWaitsForTheLineToChange: the line last sent back ove
     );
 });
 
-/** A Stacked ticket pending over `beneath`, its stack broken by ticket 7 landing since its tip, though 7 was not first beneath it. */
 function deadStacked(ticket: number, beneath: readonly number[]): StackEntry {
   return entry(ticket, "Stacked", "Pending", {
     stack: { beneath: beneath.map((at) => member(at)), landings: [member(7)] },

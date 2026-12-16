@@ -1,38 +1,4 @@
 #!/bin/sh
-# The worker image's Claude Code and Codex pins are each no more than
-# `CHUG_AGENT_LAG_RELEASES_MAX` releases behind the newest one their bump can
-# reach.
-#
-# A configuration names its model by family, `--model=sonnet`, and a family is
-# whichever model the pinned Claude Code takes it to mean, so a pin left behind
-# runs an older model while nothing in the tree reads wrong.
-#
-# A RELEASE IS A STABLE VERSION NEWER THAN THE PIN, up to the newest a bump
-# moves to: for Claude Code the one npm's latest Agent SDK names as its
-# `claudeCodeVersion`, since `just bump-claude-code` moves the two together and
-# can go no further, and for Codex npm's `latest`. A prerelease is not one, and
-# neither is a platform build, whose version carries its platform as a suffix.
-#
-# THE REGISTRY IS READ AS THE BUMP READS IT: registry.npmjs.org, through node's
-# own `fetch`, so no npm setting or cache stands between the two. Each read is
-# bounded, and one that fails, stalls or answers what npm would not ends as a
-# could-not-run. `CHUG_AGENT_LAG_REGISTRY` names another registry, and
-# `CHUG_AGENT_LAG_TIMEOUT_SECONDS` another bound.
-#
-# A CHANGE UNDER `images/worker` SELECTS IT, where the pins are, as does a
-# change to this script or to the sequencer, which selects every gate, and so
-# does a full run. Other changes do not, so most tickets are not made to take on
-# a bump outside their scope. Never reused: npm moves under a tree that does
-# not.
-#
-# THE RUNTIME IMAGE, AND THE WORKER IMAGE BUILT ON IT, ARE HELD TO IT. The
-# `agent-lag` stage of images/worker/Dockerfile runs it on the pins that file
-# sets, and the runtime stage binds that stage's verdict, so a build of either
-# refuses them past the cap, but for the cached verdict that stage describes. A
-# pin a build overrides with `--build-arg` is not read.
-#
-# Exits 0 clean, 1 when either is further behind, 2 when it could not run. Two
-# is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -43,7 +9,7 @@ if [ -z "$root" ]; then
 fi
 cd "$root" || exit 2
 
-whole_number() { # <variable> <value>
+whole_number() {
 	case "$2" in
 	*[!0-9]*)
 		echo "check-agent-lag: LINTER ERROR — $1 is $2, not a whole number"
@@ -63,7 +29,7 @@ if [ ! -r "$dockerfile" ]; then
 	exit 2
 fi
 
-pin() { # <ARG name>
+pin() {
 	if [ "$(grep -c "^ARG $1=" "$dockerfile")" != 1 ]; then
 		echo "check-agent-lag: LINTER ERROR — $dockerfile sets ARG $1 other than once" >&2
 		return 1
@@ -78,10 +44,7 @@ if ! command -v node >/dev/null 2>&1; then
 	exit 2
 fi
 
-# How many stable releases lie after the pin, up to and including the ceiling,
-# and the ceiling, read off the registry; or, exiting 3, which read or which
-# input is not what it should be.
-report_behind() { # <pin> <ceiling's document> <ceiling's field> <package's document>
+report_behind() {
 	node --input-type=module -e '
 const [pin, registry, timeoutSeconds, ceilingPath, ceilingField, packagePath] = process.argv.slice(1)
 const refuse = (why) => { console.log(why); process.exit(3) }
@@ -117,7 +80,7 @@ console.log(after.length + " " + ceiling)
 }
 
 findings=0
-report() { # <name> <pin> <ceiling's document> <ceiling's field> <package's document> <remedy>
+report() {
 	if ! result="$(report_behind "$2" "$3" "$4" "$5")"; then
 		echo "check-agent-lag: LINTER ERROR — $1: ${result:-its releases could not be counted}"
 		exit 2

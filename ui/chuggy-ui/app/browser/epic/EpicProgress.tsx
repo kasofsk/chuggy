@@ -1,15 +1,3 @@
-/**
- * How far an epic's tickets have come: its status chip, and a slim bar with a
- * segment for each group of its members, Done first, then Running, Escalated
- * and Pending, each in its group's tone, Pending in the track's. An empty
- * epic draws no bar.
- *
- * The bar is an SVG, so a segment is as wide as its share without a `style`
- * attribute the served policy refuses. Under the bar on the page a key names
- * each group with its count; in a list's row the bar has its words beside it.
- * Nothing moves.
- */
-
 import type { ReactNode } from "react";
 
 import type { EpicSummaryResponse } from "../../../../../src/contract/responses.ts";
@@ -38,7 +26,6 @@ export function EpicStatusChip(props: {
   );
 }
 
-/** What the bar says, each part in words, joined as a sentence or a line. */
 function useEpicProgressSaid(
   progress: EpicProgressFigures,
   joint: string,
@@ -49,7 +36,6 @@ function useEpicProgressSaid(
     .join(joint);
 }
 
-/** The track and a segment for each group with members. */
 function EpicProgressTrack(props: {
   readonly segments: readonly EpicProgressSegment[];
 }): ReactNode {
@@ -70,7 +56,6 @@ function EpicProgressTrack(props: {
   );
 }
 
-/** The bar, read as a progress bar of the members done, named in words. */
 function EpicProgressBar(props: {
   readonly progress: EpicProgressFigures;
   readonly segments: readonly EpicProgressSegment[];
@@ -90,7 +75,6 @@ function EpicProgressBar(props: {
   );
 }
 
-/** A swatch, the count and the word for each group with members. */
 function EpicProgressKey(props: {
   readonly segments: readonly EpicProgressSegment[];
 }): ReactNode {
@@ -118,7 +102,6 @@ function EpicProgressKey(props: {
   );
 }
 
-/** The header's bar, the page's full width, with its key under it. */
 export function EpicProgressPage(props: {
   readonly progress: EpicProgressFigures;
 }): ReactNode {
@@ -132,7 +115,6 @@ export function EpicProgressPage(props: {
   );
 }
 
-/** A list row's bar, with what it says beside it. */
 export function EpicProgressRow(props: {
   readonly progress: EpicProgressFigures;
 }): ReactNode {

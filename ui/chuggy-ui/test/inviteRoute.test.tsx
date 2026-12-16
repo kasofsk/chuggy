@@ -1,15 +1,3 @@
-/**
- * The invite page where the console's root and its router draw it: a browser
- * with no session at the page's address is drawn the page and not the
- * signed-out card, and a person who pressed Sign in on it comes back signed in
- * to the address the sign-in was asked to return to, where the router draws it
- * once any agreement the deployment asks for is given.
- *
- * Nothing of the console is mocked. The session is a real holder over the
- * harness' ports, the address bar is this document's, and the tree is `App`
- * as the process root mounts it.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
@@ -35,7 +23,6 @@ import {
 import type { SessionHarness } from "./sessionHolderHarness.ts";
 import { renderCopied } from "./copied.tsx";
 
-/** The router restores a scroll position on every load, and jsdom scrolls nothing. */
 beforeEach(() => {
   vi.stubGlobal("scrollTo", () => undefined);
 });
@@ -52,8 +39,6 @@ const granted = {
   projects: [{ project: "atlas", roles: ["Viewer"] }],
 };
 
-/** A sign-in asked to return to the invite page, the address bar at its
- * callback, and the holder the returning document is drawn under. */
 async function returnedFromSignIn(
   harness: SessionHarness,
 ): Promise<SessionHolder> {

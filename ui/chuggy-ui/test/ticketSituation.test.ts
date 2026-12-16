@@ -1,9 +1,3 @@
-/**
- * Which one card the ticket's Overview holds, and what it says: the run going
- * now as its step and cycle, or what a parked ticket waits on, where it
- * stopped and the run it stopped at.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -53,7 +47,6 @@ function reads(over: Partial<SituationReads> = {}): SituationReads {
   };
 }
 
-/** Ticket 21's runs and the reads a page over them would hold. */
 function over21(
   shapes: readonly ExecutionShape[],
   over: Partial<TicketResponse>,
@@ -161,7 +154,6 @@ test("a parked ticket's stop is read from as much of its cycle as the page holds
   ).toMatchObject({ where: undefined, run: undefined });
 });
 
-/** The first ticket of a project with no runner parks here, before any run. */
 test("a ticket parked with nowhere to run says so, and leads to Runners", () => {
   expect(
     ticketSlot(
@@ -189,9 +181,6 @@ test("a ticket parked with nowhere to run says so, and leads to Runners", () => 
   });
 });
 
-/** A job a usage limit stopped is resumed by the scheduler once the pauses
- * holding it end, and the card says when in the reader's own zone; one held
- * by credentials turned off is not, and the card says that. */
 test("a ticket the scheduler resumes once its usage pauses end says so under its wall, with when where a pause still holds it, and one credentials turned off hold says that instead", () => {
   const nowMs = new Date(2026, 9, 3, 9, 0).getTime();
   const until = new Date(2026, 9, 3, 14, 5).toISOString();
@@ -227,11 +216,6 @@ test("a ticket the scheduler resumes once its usage pauses end says so under its
   expect(parked({ off: true })).toMatchObject({ more: "Credentials off" });
 });
 
-/**
- * The newcomer's evaluation clone died on her own runner: the card names the
- * runner rather than a failed evaluation, says how often the scheduler resumed
- * it, and reads the worker's own line off the attempt that kept one.
- */
 test("a job lost on its runner says where, how often, and the attempt its worker spoke for", () => {
   const silent = {
     runner: { kind: "Pool" as const, pool: "runner-a" },
@@ -272,7 +256,6 @@ test("a job lost on its runner says where, how often, and the attempt its worker
   });
 });
 
-/** The slot of a ticket whose work escalated at a failed step, to a reader offered the ticket's setup lines or not. */
 const parkedAtStep = (
   failed: {
     readonly evidence:
@@ -302,12 +285,6 @@ const parkedAtStep = (
     copyTextEn,
   );
 
-/**
- * A run stopped at its setup names the step, says where a wrong line is fixed
- * to a reader offered the ticket's setup lines, and reads the worker's own line
- * off the attempt that kept one; any other step, and a reader not offered
- * them, keeps the wall's own line.
- */
 test("a run stopped at a failed step names the step, and the attempt its worker spoke for", () => {
   const setup = {
     evidence: "RunSetupFailed",
@@ -376,8 +353,6 @@ test("a run its runner stopped for low disk says that runner needs room, to any 
   });
 });
 
-/** A run ended for a credential not delivered says which and what to change
- * where it was told, and keeps the wall's own line where it was not. */
 test("a run ended for a credential not delivered names it and what to change, to any reader", () => {
   expect(
     parkedAtStep(
@@ -411,12 +386,6 @@ test("a run ended for a credential not delivered names it and what to change, to
   });
 });
 
-/**
- * A landing whose push the repository declined, or whose pushed branch would
- * not read, parks at the finalization wall once its hold has waited, and the
- * card says what has to change before Resume gets it past; a workflow refusal
- * leads to where Workflow files is set.
- */
 test("a landing whose push was declined or would not read says what to change, and a workflow refusal leads to Repositories", () => {
   const parked = (
     evidence:
@@ -554,7 +523,6 @@ test("a live run a phase no longer running left behind is not drawn as now", () 
 
 const escalatedSince = "2026-11-02T22:21:18Z";
 
-/** The slot of a ticket parked at the finalization wall at `evidence`, over `landings`. */
 function parkedOver(
   evidence:
     | "ProposalDequeued"
@@ -579,7 +547,6 @@ function parkedOver(
   );
 }
 
-/** The landings of a ticket whose newest escalated from `kind`, naming `removal` where given. */
 function escalatedFrom(
   kind: Parameters<typeof landingEscalated>[2],
   removal?: { readonly reason: string; readonly actor?: string },

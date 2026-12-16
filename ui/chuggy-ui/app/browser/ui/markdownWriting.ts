@@ -1,41 +1,3 @@
-/**
- * A section of a text still being written, as the blocks its reader is drawn.
- *
- * `markdownTree.ts` reads marks that are whole, which is right for a text that
- * is: a mark half written is the characters it is. Read that way while the
- * rest is still arriving, an answer shows a star, a bracket or a row of pipes
- * that a moment later was never there. This closes what the block being
- * written leaves open and holds back what cannot be read yet, so each moment
- * of a text draws as what it is about to be. It is applied only while more is
- * coming, and the whole text is always read as itself.
- *
- * ONLY THE LAST BLOCK IS HALF WRITTEN, and inside it only the paragraph, the
- * heading, the cell or the fence the text ends in. The parser says which that
- * is, so a mark is closed inside a list three deep exactly as it is at the
- * margin.
- *
- * THE SECTION IS PARSED ONCE, AND ONLY WHAT IT ENDS IN IS READ AGAIN. The words
- * of that paragraph, heading or cell are rewritten and read as a line of words,
- * and what they read into is put where the parser left the block. So a long
- * list being written costs its one parse and the words of its last line.
- *
- * A MARK IS OPENED EARLY ONLY IF THE FINISHED TEXT WILL HONOUR IT. A star and
- * a pair of tildes are closed as soon as they open, because their closing is
- * what a writer nearly always goes on to write. An underscore is not: it is a
- * name's own far more often, so it marks once its pair is whole and is never
- * guessed at. Nor is a star inside a word, which is a power or a pattern more
- * often than it is bold, and waits for its pair. A link is its own words until
- * its address is whole.
- *
- * WHERE A MARK COULD BECOME TWO THINGS IT IS READ AS THE LIKELIER. A bracket
- * a word does not run into is a link's until what follows says otherwise, so
- * words a writer did mean to put in brackets gain them a moment late.
- *
- * EVERY SCAN HERE IS ONE PASS. Nothing finds where a run ends with a pattern
- * that tries again from each place the run could begin, and a closing mark
- * does not look again under the open ones it has already failed against.
- */
-
 import { markdownBlank, markdownBlankCut } from "./markdownPieces.ts";
 import { markdownLineRead, markdownSectionRead } from "./markdownTree.ts";
 import type {
@@ -48,40 +10,28 @@ import type {
 type Code = MarkdownNodeOf<"code">;
 type ListItem = MarkdownNodeOf<"listItem">;
 
-/** One opened mark a writer has yet to close. */
 interface MarkdownWritingOpen {
   readonly mark: "*" | "~";
-  /** How long the run was written, which the rule of three is stated over. */
   readonly written: number;
   readonly both: boolean;
   readonly at: number;
   readonly end: number;
-  /** Whether it stands inside a word, where only its writer closes it. */
   readonly waits: boolean;
   count: number;
 }
 
-/** What a character is drawn as when it is not simply itself: nothing, or
- * itself and no mark. */
 const drawnRemoved = 1;
 const drawnEscaped = 2;
 
-/** What a scan of one block's text has come to. */
 interface MarkdownWritingScan {
   readonly content: string;
   at: number;
-  /** Where the text is cut, everything past it being held back. */
   cut: number;
-  /** The backticks an open code span is closed with. */
   code: string;
   readonly drawn: Uint8Array;
-  /** Whether the rest of the text is known to close no reference. */
   unreferenced: boolean;
   readonly opens: MarkdownWritingOpen[];
-  /** Where in `opens` the tildes are. */
   readonly tildes: number[];
-  /** For each kind of closing run, how many of `opens` from the first hold
-   * nothing it pairs with. */
   readonly bottoms: number[];
   readonly brackets: { readonly at: number; readonly linked: boolean }[];
 }
@@ -90,7 +40,6 @@ const markdownWritingSpacePattern = /\s/u;
 const markdownWritingPunctuationPattern = /[\p{P}\p{S}]/u;
 const markdownWritingWordPattern = /[\p{L}\p{N}_]/u;
 
-/** Whether a character is one of a set, the end of a text being none. */
 function markdownWritingAmong(set: string, character: string): boolean {
   return character !== "" && set.includes(character);
 }
@@ -103,8 +52,6 @@ function markdownWritingPunctuation(character: string): boolean {
   return markdownWritingPunctuationPattern.test(character);
 }
 
-/** Whether a run could open a mark and whether it could close one, by the
- * grammar's own rule about what stands on either side of it. */
 function markdownWritingFlanks(
   content: string,
   at: number,
@@ -129,8 +76,6 @@ function markdownWritingRunEnd(content: string, at: number): number {
   return end;
 }
 
-/** The grammar's rule of three: a run that could open or close does not pair
- * with one whose length makes three with its own, unless both are threes. */
 function markdownWritingPairs(
   open: MarkdownWritingOpen,
   written: number,
@@ -141,8 +86,6 @@ function markdownWritingPairs(
   return open.written % 3 === 0 && written % 3 === 0;
 }
 
-/** The open marks cut back to a count, and with them what was known of the
- * ones cut. */
 function markdownWritingOpensCut(
   scan: MarkdownWritingScan,
   length: number,
@@ -153,12 +96,6 @@ function markdownWritingOpensCut(
     scan.bottoms[kind] = Math.min(scan.bottoms[kind] ?? 0, length);
 }
 
-/**
- * Where in `opens` the innermost star a closing run pairs with is, or nothing.
- * A run that finds none leaves word of how far it looked, which only its
- * length in threes and its sides decide, so the next of its kind looks no
- * further down.
- */
 function markdownWritingOpener(
   scan: MarkdownWritingScan,
   written: number,
@@ -175,8 +112,6 @@ function markdownWritingOpener(
   return undefined;
 }
 
-/** A closing run of stars spent against the stars still open, innermost
- * first; what it could not spend is handed back. */
 function markdownWritingClosed(
   scan: MarkdownWritingScan,
   written: number,
@@ -216,7 +151,6 @@ function markdownWritingStars(scan: MarkdownWritingScan): void {
   scan.opens.push({ mark: "*", written, both, at, end, waits, count });
 }
 
-/** A pair of tildes strikes and no other count of them does. */
 function markdownWritingTildes(scan: MarkdownWritingScan): void {
   const at = scan.at;
   const end = markdownWritingRunEnd(scan.content, at);
@@ -243,16 +177,12 @@ function markdownWritingTildes(scan: MarkdownWritingScan): void {
   }
 }
 
-/** An underscore run is never guessed at, and one the text ends on is held
- * back: closed there it would mark, and a letter later be a name again. */
 function markdownWritingUnderscores(scan: MarkdownWritingScan): void {
   const end = markdownWritingRunEnd(scan.content, scan.at);
   if (end === scan.content.length) scan.cut = scan.at;
   scan.at = end;
 }
 
-/** Where a run of exactly this many backticks next begins, which is what
- * closes a code span opened by one. */
 function markdownWritingCodeClose(
   content: string,
   from: number,
@@ -267,8 +197,6 @@ function markdownWritingCodeClose(
   return -1;
 }
 
-/** A code span: skipped where it is whole, and closed where it is not — less
- * the backticks the text ends on, which may be the start of its closing. */
 function markdownWritingCode(scan: MarkdownWritingScan): void {
   const content = scan.content;
   const at = scan.at;
@@ -295,8 +223,6 @@ function markdownWritingCode(scan: MarkdownWritingScan): void {
 const markdownWritingReferencePattern =
   /^\[\[\s*(?:t(?:i(?:c(?:k(?:e(?:t\s*(?::\s*(?:[1-9]\d*\s*\]?)?)?)?)?)?)?)?)?$/iu;
 
-/** A bracket taken for a link's, along with the mark before it that makes the
- * link a picture. */
 function markdownWritingBracketRemoved(
   scan: MarkdownWritingScan,
   at: number,
@@ -326,8 +252,6 @@ function markdownWritingBracketOpen(scan: MarkdownWritingScan): void {
   scan.at = at + 1;
 }
 
-/** Where the address a link opens at this place ends, or nothing where it is
- * still being written. */
 function markdownWritingAddressEnd(content: string, from: number): number {
   let depth = 1;
   for (let at = from; at < content.length; at += 1) {
@@ -340,8 +264,6 @@ function markdownWritingAddressEnd(content: string, from: number): number {
   return -1;
 }
 
-/** A closing bracket: a link whole is skipped, and one whose address has yet
- * to come or to finish is drawn as the words it will wear. */
 function markdownWritingBracketClose(scan: MarkdownWritingScan): void {
   const content = scan.content;
   const at = scan.at;
@@ -367,11 +289,8 @@ function markdownWritingBracketClose(scan: MarkdownWritingScan): void {
 
 const markdownWritingAddressStarts = ["http://", "https://", "mailto:"];
 
-/** How much of an address's start is looked at to say whether it is one. */
 const markdownWritingAddressStartChars = 8;
 
-/** Whether what follows an angle bracket is, so far, an address with a scheme
- * a member could be sent to. */
 function markdownWritingAddressBegun(rest: string): boolean {
   const written = rest.slice(0, markdownWritingAddressStartChars).toLowerCase();
   return markdownWritingAddressStarts.some(
@@ -382,17 +301,11 @@ function markdownWritingAddressBegun(rest: string): boolean {
 const markdownWritingAngledPattern =
   /^(?:[A-Za-z][A-Za-z0-9+.-]{1,31}:|[A-Za-z0-9.+_-]+@[A-Za-z0-9.-]+$)/u;
 
-/** The longest name an email is held back for while it is still only a name. */
 const markdownWritingNameCharsMax = 64;
 
 const markdownWritingNamePattern = /^[A-Za-z0-9.+_-]*$/u;
 const markdownWritingEmailPattern = /^[A-Za-z0-9.+_-]+@[A-Za-z0-9.-]*$/u;
 
-/**
- * An angle bracket: an address between two is skipped whole, and one still
- * being written is drawn without the bracket it will not keep. What may yet be
- * an email's name is held back until an `@` or anything else says which it is.
- */
 function markdownWritingAngle(scan: MarkdownWritingScan): void {
   const content = scan.content;
   const at = scan.at;
@@ -423,8 +336,6 @@ function markdownWritingAngle(scan: MarkdownWritingScan): void {
 
 const markdownWritingBareTrail = "?!.,:*_~";
 
-/** A bare address is one run to the grammar, so the marks inside it are its
- * own; the punctuation it ends on is not part of it. */
 function markdownWritingBareEnd(content: string, at: number): number {
   if (markdownWritingWordPattern.test(content.charAt(at - 1))) return at;
   const head = content.slice(at, at + markdownWritingAddressStartChars);
@@ -443,10 +354,8 @@ function markdownWritingBareEnd(content: string, at: number): number {
   return end;
 }
 
-/** The longest a character reference is while it is still being written. */
 const markdownWritingReferenceCharsMax = 33;
 
-/** Whether the text ends in a character reference still being written. */
 function markdownWritingReferenceBegun(content: string, at: number): boolean {
   return (
     content.length - at <= markdownWritingReferenceCharsMax &&
@@ -454,7 +363,6 @@ function markdownWritingReferenceBegun(content: string, at: number): boolean {
   );
 }
 
-/** One character of the block taken into the scan. */
 function markdownWritingStep(scan: MarkdownWritingScan): void {
   const content = scan.content;
   const at = scan.at;
@@ -481,8 +389,6 @@ function markdownWritingStep(scan: MarkdownWritingScan): void {
   else scan.at = at + 1;
 }
 
-/** The scan's text up to a place, with what it removed left out and what it
- * escaped written as no mark. */
 function markdownWritingKept(scan: MarkdownWritingScan, to: number): string {
   const parts: string[] = [];
   let from = 0;
@@ -497,7 +403,6 @@ function markdownWritingKept(scan: MarkdownWritingScan, to: number): string {
   return parts.join("");
 }
 
-/** Whether nothing a reader would see is kept between two places. */
 function markdownWritingBlank(
   scan: MarkdownWritingScan,
   from: number,
@@ -512,8 +417,6 @@ function markdownWritingBlank(
   return true;
 }
 
-/** How many kinds of closing run there are: a length in threes, and whether
- * the run could open too. */
 const markdownWritingKinds = 6;
 
 function markdownWritingScanned(content: string): MarkdownWritingScan {
@@ -537,11 +440,6 @@ function markdownWritingScanned(content: string): MarkdownWritingScan {
   return scan;
 }
 
-/**
- * Where a block's closing marks are put: the end of its last line that holds
- * more than marks. A line of stars or tildes alone with more of them put after
- * it would be a rule or a fence, so a block that is marks alone gets none.
- */
 function markdownWritingCloseAt(kept: string): number {
   let end = kept.length;
   while (end > 0) {
@@ -561,12 +459,6 @@ function markdownWritingCloseAt(kept: string): number {
   return -1;
 }
 
-/**
- * One block's words with their open marks closed. A mark with nothing after it
- * yet is held back with whatever it was waiting on, because closed around
- * nothing it would be read as something else; a star waiting inside a word is
- * written as no mark where others are closed around it.
- */
 export function markdownWritingInline(content: string): string {
   const scan = markdownWritingScanned(content);
   const opens = scan.opens.filter((open) => open.at < scan.cut);
@@ -593,20 +485,13 @@ export function markdownWritingInline(content: string): string {
   return `${kept.slice(0, at)}${closing}${kept.slice(at)}`;
 }
 
-/** A line that is so far only the start of a mark — a heading's, a listed
- * line's, a rule's, a quote's, or the row under a table's header — past the
- * marks of whatever it is listed or quoted in. */
 const markdownWritingAlonePattern =
   /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])[ \t])*(?:#{1,6}|\+|[-*_:|](?:[ \t]*[-*_:|])*|\d{1,9}[.)]?)?[ \t]*$/u;
 
-/** The longest line read as only the start of a mark, which bounds what the
- * pattern above is asked to try. */
 const markdownWritingAloneCharsMax = 64;
 
-/** A listed line that is so far only the box a task is ticked in. */
 const markdownWritingTaskPattern = /^\[(?:[ xX]\]?)?[ \t\n]*$/u;
 
-/** The block a text ends in, and the blocks holding it, outermost first. */
 interface MarkdownWritingLeaf {
   readonly node: MarkdownNode;
   readonly held: readonly MarkdownParent[];
@@ -620,8 +505,6 @@ const markdownWritingHolderTypes: readonly string[] = [
   "tableRow",
 ];
 
-/** Whether a block is one that holds other blocks, a table's rows and a row's
- * cells among them. */
 function markdownWritingHolds(node: MarkdownNode): node is MarkdownParent {
   return markdownWritingHolderTypes.includes(node.type);
 }
@@ -643,7 +526,6 @@ function markdownWritingLeaf(
   return undefined;
 }
 
-/** The blocks a holder holds, or the section's own, as what may be changed. */
 function markdownWritingChildren(
   blocks: MarkdownBlock[],
   parent: MarkdownParent | undefined,
@@ -651,7 +533,6 @@ function markdownWritingChildren(
   return parent === undefined ? blocks : parent.children;
 }
 
-/** The block the text ends in put aside for others, or for nothing. */
 function markdownWritingPlaced(
   blocks: MarkdownBlock[],
   leaf: MarkdownWritingLeaf,
@@ -661,8 +542,6 @@ function markdownWritingPlaced(
   children.splice(children.length - 1, 1, ...nodes);
 }
 
-/** The block the text ends in taken away, and with it every block that held
- * nothing else: what the line it stands on wrote is not drawn yet. */
 function markdownWritingPruned(
   blocks: MarkdownBlock[],
   leaf: MarkdownWritingLeaf,
@@ -684,18 +563,12 @@ function markdownWritingSpan(node: MarkdownNode): {
   };
 }
 
-/** What a line opens on that is its quote's or its list's and not its own. */
 function markdownWritingLead(line: string): string {
   let at = 0;
   while (markdownWritingAmong(" \t>", line.charAt(at))) at += 1;
   return line.slice(0, at);
 }
 
-/**
- * A fence still open inside a list or a quote, written by its own rules: its
- * language is held until its line is whole, and so is a line that is so far
- * only part of its close. Nothing is said of code that is indented or closed.
- */
 function markdownWritingFence(text: string, node: Code): void {
   const lines = text.slice(markdownWritingSpan(node).start).split("\n");
   const fence = /^(?:`{3,}|~{3,})/u.exec(lines[0] ?? "")?.[0];
@@ -714,15 +587,12 @@ function markdownWritingFence(text: string, node: Code): void {
   node.value = cut < 0 ? "" : node.value.slice(0, cut);
 }
 
-/** Where a line's last pipe that is not escaped is. */
 function markdownWritingPipeLast(line: string): number {
   for (let at = line.length - 1; at >= 0; at -= 1)
     if (line.charAt(at) === "|" && line.charAt(at - 1) !== "\\") return at;
   return 0;
 }
 
-/** A cell's words: what follows its opening pipe, or nothing where its own
- * closing pipe has already ended them. */
 function markdownWritingCellWords(cell: string): string | undefined {
   const lead = markdownWritingLead(cell);
   const piped = cell.charAt(lead.length) === "|";
@@ -734,7 +604,6 @@ function markdownWritingCellWords(cell: string): string | undefined {
   return closed ? undefined : content;
 }
 
-/** How many cells a header's line holds, or none where every one is empty. */
 function markdownWritingCells(line: string): number {
   const cells = line
     .replace(/^[ \t]*\|/u, "")
@@ -743,21 +612,11 @@ function markdownWritingCells(line: string): number {
   return cells.every((cell) => markdownBlank(cell)) ? 0 : cells.length;
 }
 
-/** A paragraph's last line read as the header of a table about to be. */
 interface MarkdownWritingHeader {
-  /** The lines above it, which stay a paragraph. */
   readonly above: string;
-  /** The header with the cell being written closed, and under it the row the
-   * next line will carry; nothing where no cell holds anything yet. */
   readonly table: string | undefined;
 }
 
-/**
- * A paragraph whose end is a table's header, as the table it is about to be.
- * The row under the header is given as many cells as the header has once its
- * last one is closed, so a cell that opens on a mark held back is not counted
- * before it is drawn.
- */
 function markdownWritingHeader(
   lines: readonly string[],
 ): MarkdownWritingHeader | undefined {
@@ -777,8 +636,6 @@ function markdownWritingHeader(
   };
 }
 
-/** Whether a line of a paragraph is one its quote or its list did not open:
- * the grammar carries such a line along, and reads no table from it. */
 function markdownWritingCarried(
   leaf: MarkdownWritingLeaf,
   line: string,
@@ -791,11 +648,6 @@ function markdownWritingCarried(
   return quoted < quotes || (listed && lead.length < column);
 }
 
-/**
- * A paragraph's lines without what each opens on that is its quote's or its
- * list's, and the header its last line is where it is one. `ticked` says the
- * paragraph is a task's, whose box the grammar has already taken as its own.
- */
 function markdownWritingLines(
   text: string,
   leaf: MarkdownWritingLeaf,
@@ -818,8 +670,6 @@ function markdownWritingLines(
   };
 }
 
-/** The table a header is about to be, under the lines that stay a paragraph,
- * or nothing where either cannot be read. */
 function markdownWritingTable(
   header: MarkdownWritingHeader,
 ): readonly MarkdownNode[] | undefined {
@@ -833,9 +683,6 @@ function markdownWritingTable(
   return [...(above.length === 0 ? [] : [paragraph]), ...table];
 }
 
-/** A paragraph the text ends in, rewritten: its marks closed, or its last
- * line drawn as the table header it is, or all of it held where it is so far
- * only a task's box. */
 function markdownWritingParagraph(
   text: string,
   blocks: MarkdownBlock[],
@@ -870,8 +717,6 @@ function markdownWritingParagraph(
   }
 }
 
-/** A heading's words: what its line holds between the marks it opens with
- * and the ones that may close it. */
 function markdownWritingHeadingWords(line: string): string {
   let start = 0;
   while (line.charAt(start) === " ") start += 1;
@@ -888,8 +733,6 @@ function markdownWritingHeadingWords(line: string): string {
   return line.slice(start, closed ? marks : end);
 }
 
-/** A heading or a cell the text ends in, its words read again with their
- * marks closed: a line's end closes either. */
 function markdownWritingLine(
   text: string,
   node: MarkdownNodeOf<"heading" | "tableCell">,
@@ -911,7 +754,6 @@ function markdownWritingLine(
   if (read !== undefined) node.children = [...read];
 }
 
-/** The block a section ends in rewritten, where it is one still open. */
 function markdownWritingBlock(
   text: string,
   blocks: MarkdownBlock[],
@@ -925,19 +767,12 @@ function markdownWritingBlock(
     markdownWritingLine(text, node);
 }
 
-/** A text without the blank lines after the first it closes on: they say
- * nothing the first did not, and the parser reads every one. */
 function markdownWritingBlanksCut(text: string): string {
   const closed = markdownBlankCut(text, 0, text.length);
   const blank = closed < text.length ? text.indexOf("\n", closed + 1) : -1;
   return blank < 0 ? text : text.slice(0, blank + 1);
 }
 
-/**
- * A section still being written as the blocks it is drawn as, or nothing
- * where `markdownTree.ts` will not read it. A last line that is so far only
- * the start of a mark is held back whole.
- */
 export function markdownWritten(
   written: string,
 ): readonly MarkdownBlock[] | undefined {

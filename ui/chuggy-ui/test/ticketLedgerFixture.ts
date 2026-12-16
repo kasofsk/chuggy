@@ -1,16 +1,3 @@
-/**
- * The journal of one real ticket, as the executions route answers it.
- *
- * Three cycles, two of them superseded, a stage that passed an artifact the
- * ticket no longer holds, a stage the fabric relaunched its container for, and
- * a resume that re-asks the evaluator its stage blocked, at the next
- * generation. The list is held by execution identity — a string the model
- * never gives meaning to — in an order the route no longer answers in, so
- * every suite reading it proves the derivation recovers a cycle from whatever
- * order a page reaches it in; only `task` orders it, and only each row's own
- * `identity` says which cycle, stage and generation it belongs to.
- */
-
 import type {
   ExecutionSummary,
   ExecutionsResponse,
@@ -25,7 +12,6 @@ import type {
 } from "../../../src/contract/rosters.ts";
 import type { TicketProgram } from "../app/core/ticketLedger.ts";
 
-/** What a case wants of a run's figures; everything else about them is filled in. */
 export interface TotalsShape {
   readonly turns: number;
   readonly durationMs: number;
@@ -45,23 +31,17 @@ export interface ExecutionShape {
   readonly totals?: TotalsShape;
   readonly registeredAt?: string;
   readonly takenAt?: string;
-  /** That nothing has taken it, where its status alone would say something has. */
   readonly untaken?: true;
   readonly terminalAt?: string;
   readonly carrier?: BriefingCarrier;
   readonly runStartedAt?: string;
-  /** The earlier run whose passing verdict settled it, which nothing then takes. */
   readonly carriedFrom?: ExecutionSummary["carriedFrom"];
 }
 
-/** A work task's identity, in the cycle a case names. */
 export function workIdentity(cycle: number): TaskIdentity {
   return { type: "WorkTask", value: { ticket: 21, cycle } };
 }
 
-/** An evaluation task's identity: its cycle, stage and generation a case
- * names, its evaluator the first of a stage's width unless a fan-out case
- * names another. */
 export function evalIdentity(
   cycle: number,
   stage: number,
@@ -80,19 +60,10 @@ const ledgerTaskGapMs = 600_000;
 const ledgerTokensPerTurn = 1_000;
 const ledgerRunMs = 90_000;
 
-/**
- * One task's window, in the one spelling whose text orders the way its clock
- * does. A case wanting the spellings to disagree states its own instants.
- */
 function ledgerInstant(offsetMs: number): string {
   return new Date(ledgerEpochMs + offsetMs).toISOString();
 }
 
-/**
- * A run's figures around what a case asked for. `costBasis` widens because the
- * roster has one member, so a rollup over two bases has to be built rather than
- * found on any wire this console can read.
- */
 function ledgerTotals(shape: TotalsShape): RunTotals {
   const tokensInput = shape.turns * ledgerTokensPerTurn;
   const usage = {
@@ -118,8 +89,6 @@ function ledgerTotals(shape: TotalsShape): RunTotals {
   };
 }
 
-/** One row, with everything the ledger never reads held constant: taken as
- * it registered, unless it is queued or a case says nothing has taken it. */
 export function ledgerExecution(shape: ExecutionShape): ExecutionSummary {
   const { totals, untaken, ...wire } = shape;
   const registeredAt = ledgerInstant(shape.task * ledgerTaskGapMs);
@@ -163,7 +132,6 @@ export function ledgerExecution(shape: ExecutionShape): ExecutionSummary {
   };
 }
 
-/** A page of the given rows, its cursor naming more where a case wants a short one. */
 export function ledgerPage(
   shapes: readonly ExecutionShape[],
   cursor?: string,
@@ -174,13 +142,11 @@ export function ledgerPage(
     : { executions, nextCursor: cursor };
 }
 
-/** Two evaluation stages, one work task each, two reworks. */
 export const ticket21Program: TicketProgram = [
   { key: 1, evaluators: [{ key: 1 }] },
   { key: 2, evaluators: [{ key: 1 }] },
 ];
 
-/** The seven executions the ticket held while it was parked. */
 export const ticket21Parked: readonly ExecutionShape[] = [
   {
     execution: "execution-38e5111e-2",
@@ -235,15 +201,10 @@ export const ticket21Parked: readonly ExecutionShape[] = [
   },
 ];
 
-/**
- * Cycle 3's evaluator blocked rather than failed, so its wall is one a resume
- * re-asks in place; the seventh execution's totals stay its own.
- */
 const ticket21ResumedBase: readonly ExecutionShape[] = ticket21Parked.map(
   (shape) => (shape.task === 7 ? { ...shape, outcome: "Blocked" } : shape),
 );
 
-/** The eighth execution: the resume's re-ask of the evaluator stage 1 blocked. */
 const ticket21Resume: ExecutionShape = {
   execution: "execution-c40de507-8",
   task: 8,

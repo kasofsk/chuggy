@@ -1,9 +1,3 @@
-/**
- * The deletion routes as the API answers them: what holds a project or a
- * workspace, a deletion answered 204, one refused 409 naming what holds it,
- * and the same miss for a caller who may not delete.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -28,7 +22,6 @@ const bearer = { authorization: "Bearer valid" };
 const administrator = asPrincipal("administrator");
 const stranger = asPrincipal("stranger");
 
-/** Deletions answering `administrator` with what `held` names, every other caller absent. */
 function deletions(
   projectHeld: readonly ProjectDeletionHolding[],
   tenantHeld: readonly TenantDeletionHolding[],
@@ -78,7 +71,6 @@ function deletions(
   };
 }
 
-/** A refusal's envelope, beside the holding it names. */
 const projectRefusalSchema = errorEnvelopeSchema.extend({
   held: projectDeletionResponseSchema.shape.held,
 });

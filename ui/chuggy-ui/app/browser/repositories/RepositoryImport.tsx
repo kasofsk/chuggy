@@ -1,13 +1,3 @@
-/**
- * A repository's last configuration import, and Import now.
- *
- * The route keeps every attempt it makes, a refused one included, so whatever
- * it answers the listing is read again and the line is drawn from that; the
- * button stays working until it has been. A refusal the line does not already
- * draw as no fault is said under it, and a refused import names the file it
- * was refused for under it too.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
@@ -40,23 +30,16 @@ import { Identity } from "../ui/Identity.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { StatusBadge } from "../ui/StatusBadge.tsx";
 
-/** One Import now: whether its request is out, and the line its refusal left. */
 export interface RepositoryImporting {
   readonly busy: boolean;
   readonly refused: string | undefined;
   readonly importNow: () => void;
 }
 
-/** The instant of the attempt the line drew when Import now was pressed. */
 interface RepositoryImportOver {
   readonly over: string | undefined;
 }
 
-/**
- * One Import now, over once the listing has been read again whatever the route
- * answered, because it keeps a refused attempt too. A refusal is one only where
- * the line read again does not already draw it as no fault.
- */
 function repositoryImportWrite(
   partition: PartitionIdentity,
   repository: string,
@@ -91,7 +74,6 @@ function repositoryImportWrite(
   };
 }
 
-/** `over` is the instant of the attempt the line draws, which a press is made over. */
 export function useRepositoryImportNow(
   partition: PartitionIdentity,
   repository: string,

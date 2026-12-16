@@ -1,18 +1,3 @@
-/**
- * Making one access token, in a dialog: its name, Read or Write, and how long
- * it stands, over one line saying what it is for and linking the docs page on
- * using one. A refusal is one line under
- * the form with everything typed still there. A token made replaces the form
- * with its secret, which only `Done` or Escape puts away, because the secret
- * is shown this once.
- *
- * CLOSING FORGETS THE SECRET. The dialog's state holds the mint's answer, and
- * closing it, or the dialog going away, drops that answer from the write and
- * from the cache the write kept it in. The write keeps no answer once no
- * screen holds it, so a mint that lands after the dialog went is dropped too,
- * and nothing holds the secret once it is put away.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -56,12 +41,10 @@ import {
 } from "./InvitationFields.tsx";
 import { InviteFoot } from "./InviteDialog.tsx";
 
-/** The key every mint in one project's dialog is written under. */
 function accessTokenMintKey(tenant: string, project: string): MutationKey {
   return consoleWriteKey("access-token-mint", tenant, project);
 }
 
-/** One token made, over once the list has answered again. */
 function accessTokenMintWrite(
   partition: PartitionIdentity,
   text: CopyText,
@@ -76,8 +59,6 @@ function accessTokenMintWrite(
   };
 }
 
-/** Every answered mint under `mutationKey` taken out of the cache, so the
- * secret one answered is held by nothing. */
 function accessTokenMintForgotten(
   client: QueryClient,
   mutationKey: MutationKey,
@@ -93,7 +74,6 @@ interface AccessTokenMinting {
   readonly busy: boolean;
   readonly status: string | undefined;
   readonly change: (form: AccessTokenForm) => void;
-  /** The dialog opening or closing: nothing typed, made or said. */
   readonly begin: () => void;
   readonly mint: () => void;
 }
@@ -131,7 +111,6 @@ function useAccessTokenMint(
   };
 }
 
-/** The docs page on using a token, as a link in a line of the dialog. */
 function AccessTokenHowToUse(): ReactNode {
   const text = useCopyText();
   return (
@@ -141,9 +120,6 @@ function AccessTokenHowToUse(): ReactNode {
   );
 }
 
-/** A token just made, as the whole body of the dialog: its secret in a field
- * a reader selects from, the control that copies it, the line that says it is
- * not shown again, and the line that says where it is used. */
 function AccessTokenMade(props: {
   readonly minted: AccessTokenMintedResponse;
 }): ReactNode {

@@ -1,23 +1,3 @@
-/**
- * The randomized layer's own evidence: the roster held against the model, the
- * init refusal the model states as a validity condition, seed purity, the
- * accumulator's red side, and the seeded walk over the three full-roster
- * instances of `model/mc/mc_chuggy.qnt`.
- *
- * THE WALK HERE IS THE BOUNDED DEFAULT; `.chug/tasks/check-random.sh` runs this
- * same suite at the sample count the model gate's randomized stage uses, so the
- * depth of a run is the caller's and the samples consumed are counted into a
- * tally the gate's clean line reports. `CHUG_WALK_SEED` with
- * `CHUG_WALK_INSTANCE` reproduces one named run, which is what a failure
- * message tells a reader to do.
- *
- * WHAT A GREEN WALK MEANS is bounded the way the model gate's randomized stage
- * is bounded: sampled evidence, not a proof. What it adds over the conformance
- * replay is states no golden recorded — the deciders steered by the draw sets
- * rather than past them — and the one property no single state can refute,
- * exclusivity of the completion emission over the run.
- */
-
 import type { LastDecision } from "../../src/domain/generated/modelTypes.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -49,7 +29,6 @@ import {
 
 const ROOT = join(import.meta.dirname, "..", "..");
 
-/** The instances the sweep walks, the ones the model gate runs. */
 const INSTANCES = ["mc_chuggy"];
 
 const samplesDefault = 25;
@@ -69,11 +48,6 @@ interface PlannedRun {
   readonly seed: number;
 }
 
-/**
- * Every run this invocation makes: one named run when `CHUG_WALK_SEED` and
- * `CHUG_WALK_INSTANCE` reproduce a failure, else the seeded sweep — sequential
- * seeds from the base, so the seed a message names is the seed a rerun sets.
- */
 function plannedRuns(): readonly PlannedRun[] {
   const seedRaw = process.env["CHUG_WALK_SEED"];
   const instanceRaw = process.env["CHUG_WALK_INSTANCE"];

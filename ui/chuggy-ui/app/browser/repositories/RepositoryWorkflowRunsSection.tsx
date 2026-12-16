@@ -1,9 +1,3 @@
-/**
- * Whether the jobs this project runs may start and read this repository's
- * GitHub workflow runs, written through the finalization's own route and fenced
- * the same way: the other settings go with it as this page read them.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";

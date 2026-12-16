@@ -1,11 +1,4 @@
 #!/bin/sh
-# Shell test for check-console-copy.sh.
-#
-# Each check the gate's header names gets a fixture catalog carrying the
-# defect, beside a clean one the same shape, so a case passes on the finding
-# and not on a catalog the tool could not read at all.
-#
-# Run:  .chug/tasks/check-console-copy.test.sh
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -17,8 +10,6 @@ TOOL="$ROOT/ui/chuggy-ui/tools/copyCatalog.ts"
 C="$WORK/catalog"
 G="$WORK/generated"
 
-# A base language of two sections and a term, and one vernacular renaming the
-# term, with its types generated so the case under test is the only defect.
 catalog() {
 	rm -rf "$C" "$G"
 	mkdir -p "$C/en" "$C/en-x-job"
@@ -29,9 +20,7 @@ catalog() {
 	spellings '{}'
 }
 
-# The spellings file, holding the term's rejected words and the exemptions
-# given, as a JSON object of message id to what it may spell.
-spellings() { # <spells>
+spellings() {
 	printf '{ "rejects": { "-ticket": ["issue", "work item"] }, "spells": %s }\n' "$1" > "$C/copySpellings.json"
 }
 
@@ -39,14 +28,12 @@ generate() {
 	node "$TOOL" --catalog="$C" --generated="$G" >/dev/null 2>&1 || true
 }
 
-copy_check() { # [<argument>...]
+copy_check() {
 	set +e
 	(cd "$ROOT" && node "$TOOL" --check --catalog="$C" --generated="$G" "$@") >"$OUT" 2>&1
 	RC=$?
 	set -e
 }
-
-# --- The tree's own catalog, through the gate ------------------------------
 
 set +e
 (cd "$ROOT" && "$SUT") >"$OUT" 2>&1
@@ -60,14 +47,10 @@ RC=$?
 set -e
 check "outside a git checkout exits 2, not 0" 2 "$RC" "not a git checkout"
 
-# --- A clean fixture, and the count its line reports -------------------------
-
 catalog
 generate
 copy_check
 check "a clean catalog reports the files and layers it read" 0 "$RC" "4 catalog file(s) clean across 1 vernacular(s), generated modules current"
-
-# --- Each defect -------------------------------------------------------------
 
 catalog
 generate
@@ -266,10 +249,6 @@ generate
 copy_check
 check "a term outside terms.ftl is a finding" 1 "$RC" "-run: a term belongs in terms.ftl"
 
-# --- The generated types -----------------------------------------------------
-
-# A section's module is imported by name alone, so its type must be the same
-# one whether the section holds no message, one with no variable, or one with.
 catalog
 printf '%s\n' '## Nothing yet.' > "$C/en/ticket.ftl"
 generate
@@ -282,8 +261,6 @@ generate
 cp "$G/ticketCopy.ts" "$OUT"
 check "a section's type takes no parameter once a message has variables" 0 0 "export interface TicketCopy {"
 
-# The formatter judges a generated module like any other code, so one whose
-# line runs past its width must already be broken as the formatter breaks it.
 catalog
 printf '%s\n' 'ticket-escalation-finalization-unavailable-long = done' 'ticket-done = done' > "$C/en/ticket.ftl"
 generate

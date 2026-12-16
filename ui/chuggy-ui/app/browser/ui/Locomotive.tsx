@@ -1,38 +1,3 @@
-/**
- * A pixel locomotive, inlined at the card's scale and animated as a
- * sprite, so the console's first paint says a read is in flight rather than
- * only saying so in words.
- *
- * The engine holds its position and the ground passes under it, rather than
- * the engine crossing the card: a card's width belongs to layout, not to a
- * stylesheet, so a keyframe that travelled it would have to measure the card
- * from React and hold that measurement in state. A ground that tiles needs no
- * measurement — it is one `@keyframes` rule sliding a repeating background by
- * one tile, in `Locomotive.css`.
- *
- * The engine's own life is a sprite: four frames sit side by side, drawn once
- * as one wide `<svg>`, and `.locomotive-engine` is a window one frame wide
- * with `overflow: hidden` around it. `.locomotive-sprite` is the sheet,
- * `steps(4)` in `Locomotive.css` holding each frame still and then jumping to
- * the next rather than sliding between them, timed off `--duration-chug` —
- * zeroed for reduced motion, where the sheet sits on its first frame, drawn
- * and still. No frame is chosen from React: nothing here carries per-frame
- * state, a timer, or a `style` attribute, only the four frames' coordinates
- * and one CSS animation.
- *
- * The drawing is a copy of `public/favicon.svg`'s `rect`s rather than a
- * shared import: an SVG file is not import-able as markup without a bundler
- * plugin this console does not otherwise need. That file holds this sprite's
- * first frame — the engine at rest.
- *
- * `LocomotiveEngine` is the sprite alone, kept apart from the ground so the
- * card reads as one thing that holds its place and one that passes under it.
- * The strip
- * above a waiting composer draws chuggernaut's train instead, which crosses
- * the strip rather than standing on a ground, and so shares no drawing with
- * this engine.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
@@ -45,10 +10,6 @@ type PuffStage = "none" | "near" | "drifting" | "fading";
 const frameWidthUnits = 16;
 const frameCount = 4;
 
-/**
- * The colour each pixel is drawn in, as the role its class names; the fill
- * of each is a token, set in `Locomotive.css`.
- */
 const ink = "ink";
 const bodyRed = "body";
 const bodyRedLight = "body-light";

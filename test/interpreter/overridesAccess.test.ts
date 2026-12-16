@@ -1,9 +1,3 @@
-/**
- * Who may make a ticket run other than its checked-in configuration: an
- * holder of `OverrideTicketConfig` to set overrides, anyone who may revise a draft to keep or
- * drop the ones it holds.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

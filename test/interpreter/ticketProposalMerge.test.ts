@@ -1,10 +1,3 @@
-/**
- * The boundary of a person's merge of a ticket's pull request: it is
- * authorized as the ticket's read and then by `MergeProposals`, the pull
- * request is read before any merge is asked, and what the forge answers is
- * named.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -56,7 +49,6 @@ const landing: TicketProposedLanding = {
   url,
 };
 
-/** The pull request as a reading finds it, open and mergeable unless `over` says otherwise. */
 function found(over: Partial<ChangeProposalEvidence> = {}): ChangeProposalRead {
   return {
     read: "Found",

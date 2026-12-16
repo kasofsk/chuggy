@@ -1,18 +1,7 @@
-/**
- * What the suites of a ticket's own sub-reads share: the case holding that a
- * ticket named by something other than its number is refused there exactly as
- * the ticket's own read refuses it.
- */
-
 import assert from "node:assert/strict";
 
 import type { callerApp } from "./callerAppFixture.ts";
 
-/**
- * Holds that the sub-read at `suffix` refuses a ticket named by something other
- * than its number as the ticket's own read does, reading nothing beneath. Each
- * naming gets an app of its own from `opened`, which records what it read.
- */
 export async function ticketReadRefusesWhatTheTicketDoes(
   opened: (read: string[]) => ReturnType<typeof callerApp>,
   suffix: string,

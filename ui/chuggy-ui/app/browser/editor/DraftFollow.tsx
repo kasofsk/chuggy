@@ -1,14 +1,3 @@
-/**
- * An editor following the server draft it is open on: the form held over the
- * draft as the project's cache has it, and the notice drawn where a revision
- * has moved past what is typed or the draft has closed.
- *
- * What moves the form is the core's to decide; this holds the state it
- * decides over, keeps the version a YAML copy was typed over beside that copy
- * so a screen opening on it again knows what it stood on, and draws the
- * choice between taking the draft's revision and keeping one's own.
- */
-
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -41,13 +30,10 @@ import {
 import type { AuthoringFollow } from "./TicketAuthoring.tsx";
 
 export interface DraftFollowing<Form> {
-  /** The revision the form is drawn from, which a submit is written over. */
   readonly base: DraftResponse;
-  /** The version what is typed stands on. */
   readonly version: number;
   readonly initial: Form;
   readonly form: Form;
-  /** Whether the form says anything its base does not. */
   readonly edited: boolean;
   readonly changed: (form: Form) => void;
   readonly standing: DraftFollowStanding;
@@ -68,10 +54,6 @@ function draftFollowOpenedFrom<Form>(
   );
 }
 
-/**
- * The form over a draft as it is revised. `formOf` is read for every revision
- * observed, so a caller holds it steady across renders.
- */
 export function useDraftFollow<Form>(input: {
   readonly current: DraftResponse;
   readonly own: DraftResponse | undefined;
@@ -122,8 +104,6 @@ export function useDraftFollow<Form>(input: {
   };
 }
 
-/** A draft that is nothing left to release, a released one drawn with the
- * way to its ticket. */
 export function DraftClosedNotice(props: {
   readonly closed: DraftFollowClosed;
   readonly released: (ticket: number) => ReactNode;
@@ -141,8 +121,6 @@ export function DraftClosedNotice(props: {
   );
 }
 
-/** What a following editor says of where it stands, and nothing while it is
- * on the draft as it is. */
 export function DraftFollowNotice(props: {
   readonly standing: DraftFollowStanding;
   readonly onTaken: () => void;

@@ -1,14 +1,3 @@
-/**
- * The agreement gate hearing the API refuse a signed-in person for want of
- * agreement, at either door: the store's own ports and the screens', joined
- * as `main.tsx` joins them. Several such answers read the standing once, the
- * router drawn while it is unanswered; its answer draws the page, under the
- * changed notice where the gate had passed by a standing and under none where
- * the deployment did not ask, the router where every policy is agreed, or the
- * page that could not read. Agreeing draws the router again, its refused read
- * asked again and its refused write not sent again.
- */
-
 import { act, cleanup, screen } from "@testing-library/react";
 import type { ThunkAction, UnknownAction } from "@reduxjs/toolkit";
 import { afterEach, expect, test, vi } from "vitest";
@@ -65,9 +54,6 @@ const notRead = () =>
 const refused = () =>
   answer({ error: { code: agreementRequiredCode, message: "agree" } }, 403);
 
-/** An API that refuses every read and write outside `/agreements/v1` for want
- * of agreement while `api.asking` and not `api.agreed`, answers the standing
- * from `standings` in turn and a send with every policy agreed. */
 interface Scripted {
   asking: boolean;
   agreed: boolean;
@@ -105,7 +91,6 @@ type Sent = ThunkAction<
   UnknownAction
 >;
 
-/** A write sent on the store's own ports, as a thunk sends one. */
 function storeSent(): Sent {
   return async (_dispatch, _state, extra) => {
     await apiSend(extra.ports, { method: "PUT", path: writePath, body: {} });

@@ -1,13 +1,3 @@
-/**
- * A Pending ticket's dependencies changed by real updates through the writer,
- * read back by every reader of them and by the dispatch that follows.
- *
- * EACH READER IS ASKED AFTER THE UPDATE, NOT BEFORE IT ONLY. The journal is
- * replayed from genesis, the dispatch view is the one the API serves, the
- * ticket's read is the one the console and the change stream render,
- * and the change log is asked for what the update appended.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -67,11 +57,9 @@ after(async () => {
   await rig.close();
 });
 
-/** One case's project and the writer's memory of it, which every decision here carries forward. */
 interface Project {
   readonly partition: Partition;
   memory: ProjectMemory;
-  /** Each released ticket's draft: the configuration it was released at and the version it is at. */
   readonly drafts: Map<number, { configuration: string; version: number }>;
 }
 
@@ -84,7 +72,6 @@ async function opened(label: string): Promise<Project> {
   return { partition, memory, drafts: new Map() };
 }
 
-/** Accepts `command` and decides everything it enqueues, answering what each decision was and the operation it was. */
 async function decided(
   at: Project,
   label: string,
@@ -107,7 +94,6 @@ async function decided(
   return { decided: drained.decided, operation: submission.operation };
 }
 
-/** Releases a ticket waiting on `deps`, answering its number. */
 async function released(
   at: Project,
   label: string,
@@ -133,7 +119,6 @@ async function released(
   return ticket;
 }
 
-/** Revokes `ticket`, refusing anything but a commit. */
 async function revoked(
   at: Project,
   label: string,
@@ -147,7 +132,6 @@ async function revoked(
   assert.deepEqual((await decided(at, label, command)).decided, ["Committed"]);
 }
 
-/** Revises a released ticket's draft to wait on `deps` and submits the update at the revision the ticket is at. */
 async function updated(
   at: Project,
   label: string,
@@ -180,7 +164,6 @@ async function updated(
   });
 }
 
-/** The manual dispatch of `ticket` at the version the writer holds it at. */
 function dispatchOf(at: Project, ticket: number): Submission["command"] {
   const version = at.memory.ticketVersions.get(ticket);
   assert.ok(version !== undefined);
@@ -192,7 +175,6 @@ function dispatchOf(at: Project, ticket: number): Submission["command"] {
   };
 }
 
-/** What a ticket's own read says of its dependencies: all of them, the revoked ones and the open ones. */
 async function waits(at: Project, ticket: number) {
   const read = await postgresNativeReads(rig.harness.pool).ticket(
     at.partition,
@@ -205,7 +187,6 @@ async function waits(at: Project, ticket: number) {
   };
 }
 
-/** The dispatch view the API serves, as each candidate and the dependencies it pins. */
 async function candidates(at: Project) {
   const page = await postgresDispatchViews(rig.harness.pool).read(
     at.partition,
@@ -215,7 +196,6 @@ async function candidates(at: Project) {
   return page.candidates.map((each) => [each.ticket, each.dependencies]);
 }
 
-/** The dependencies the journal replayed from genesis holds `ticket` to, beside what the live writer holds. */
 async function replayedDependencies(at: Project, ticket: number) {
   const loaded = await rig.harness.store.load(at.memory.lease);
   assert.ok(loaded.parsed === "Ok");
@@ -228,7 +208,6 @@ async function replayedDependencies(at: Project, ticket: number) {
   };
 }
 
-/** Every ticket's phase as the projection holds it, ascending. */
 async function phases(at: Project) {
   const found = await rig.harness.query(
     `SELECT ticket::int AS ticket, phase FROM ticket_projection
@@ -238,7 +217,6 @@ async function phases(at: Project) {
   return found.map((row) => [row["ticket"], row["phase"]]);
 }
 
-/** The finalization request a ticket's passing evaluation opened, as a claim is taken on it. */
 async function finalizing(
   at: Project,
   ticket: number,
@@ -271,11 +249,6 @@ async function finalizing(
   };
 }
 
-/**
- * Dispatches `ticket`, passes its work and its evaluation, and concludes a
- * landing that lands nothing through the finalizer's door. The passing work
- * result its journal accepted is then written as the scheduler would have.
- */
 async function finished(
   at: Project,
   label: string,

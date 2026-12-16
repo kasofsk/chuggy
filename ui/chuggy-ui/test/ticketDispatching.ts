@@ -1,10 +1,3 @@
-/**
- * What a creation that goes on to dispatch is answered by: a draft created,
- * then a release, a dispatch view and a dispatch that each answer what the
- * case says. Left unsaid, the release is carried out, the view lists the
- * ticket as a candidate and the dispatch is carried out.
- */
-
 import type { Answer, Sent } from "./answeringApi.ts";
 import { creationDraft, creationPartition } from "./ticketCreationFixture.ts";
 import { ticketInstants } from "./ticketInstants.ts";
@@ -13,14 +6,11 @@ import {
   ticketPageCandidate,
 } from "./ticketPageFixture.ts";
 
-/** The ticket a creation makes, as the dispatch view lists a candidate. */
 export const dispatchingCandidate = {
   ...ticketPageCandidate,
   ticket: creationDraft.ticket,
 };
 
-/** A dispatch view listing these candidates, the created ticket unless a case
- * says another. */
 export function dispatchingView(
   candidates: readonly unknown[] = [dispatchingCandidate],
 ): Answer {
@@ -30,23 +20,17 @@ export function dispatchingView(
   };
 }
 
-/** What the API answers a request with before deciding anything. */
 export function dispatchingRefusal(status: number, code: string): Answer {
   return { status, body: { error: { code } } };
 }
 
 export interface TicketDispatching {
-  /** What the actor decided of the release. */
   readonly released?: object;
-  /** What the read of the dispatch view answers. */
   readonly view?: Answer;
-  /** What the dispatch is answered with where the API does not accept it. */
   readonly declined?: Answer;
-  /** What the actor decided of the dispatch. */
   readonly dispatched?: object;
 }
 
-/** A decision the actor refused, by the code it refused with. */
 export function dispatchingRefused(code: string): object {
   return {
     state: "Refused",
@@ -61,7 +45,6 @@ interface Submission {
   readonly mutation: { readonly mutation: string };
 }
 
-/** The mutation a request submitted, and nothing for any other request. */
 export function dispatchingMutation(one: Sent): string | undefined {
   return one.method === "POST" && one.path.endsWith("/operations")
     ? (one.body as Submission).mutation.mutation
@@ -81,11 +64,6 @@ const dispatchingProject = {
   ],
 };
 
-/**
- * The API over one creation. Each submission is accepted under the identity
- * it was sent with, and polled by it, so a case reads which of the two an
- * answer was to.
- */
 export function ticketDispatching(
   said: TicketDispatching = {},
 ): (method: string, path: string, body: unknown) => Answer {

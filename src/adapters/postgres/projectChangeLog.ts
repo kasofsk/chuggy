@@ -1,18 +1,3 @@
-/**
- * PostgreSQL reads over the durable project change log, and the one connection
- * per process that listens for its doorbell.
- *
- * A LOST CONNECTION IS DEGRADED, NOT FATAL. The reads above it run on the pool
- * and keep working, so the doorbell going quiet costs the streams their latency
- * and nothing else; `listener.ts` brings it back.
- *
- * THE CHANNEL AND THE FUNCTIONS ARE NAMED IN FULL rather than interpolated,
- * because a name assembled at run time is a name `check-queries` cannot resolve
- * against the schema. That the channel is the one the append rings is proved
- * against a real server in `test/postgres/projectChangeLog.test.ts`, by ringing
- * it, which no name check could establish.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -105,7 +90,6 @@ export function postgresProjectChangeLog(pool: pg.Pool): ProjectChangeLog {
   };
 }
 
-/** The doorbell rings once it is listening, because whatever was appended while it was not rang nothing. */
 export function postgresProjectChangeDoorbell(
   url: string,
   limits: PostgresListenerLimits = postgresListenerLimitsDefault,

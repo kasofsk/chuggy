@@ -1,19 +1,8 @@
-/**
- * The pool plane's second listener, which serves its runners' reports as a
- * scrape page through the metrics plane's routes, on a port of its own so a
- * scraper may be admitted to it alone.
- *
- * IT IS THERE ONLY WHERE A PORT IS NAMED. A plane naming none opens no listener
- * and is otherwise unchanged, so a deployment that has not named one yet starts
- * as it did before.
- */
-
 import type { FastifyInstance } from "fastify";
 
 import type { WorkerPoolReports } from "../../interpreter/workerPoolReports.ts";
 import { createMetricsPlaneApp } from "./metricsPlaneServer.ts";
 
-/** Where the listener is opened, or that there is none. */
 export type PoolPlaneMetricsAddress =
   | { readonly read: "None" }
   | { readonly read: "Address"; readonly host: string; readonly port: number }
@@ -21,7 +10,6 @@ export type PoolPlaneMetricsAddress =
 
 const poolPlaneMetricsPortMax = 65_535;
 
-/** The address a host and a port setting name, an absent or empty port naming none and a host naming none being the loopback. */
 export function poolPlaneMetricsAddressRead(
   host: string | undefined,
   port: string | undefined,
@@ -37,7 +25,6 @@ export function poolPlaneMetricsAddressRead(
   };
 }
 
-/** The listener `address` names, serving what `reports` holds, opened; or nothing where it names none. */
 export async function poolPlaneMetricsListening(
   reports: WorkerPoolReports,
   address: Exclude<PoolPlaneMetricsAddress, { read: "Refused" }>,

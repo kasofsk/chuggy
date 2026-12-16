@@ -1,18 +1,3 @@
-/**
- * The ports the scheduler root's suite hands its process, declared where the
- * type checker can hold them to what the composition root takes.
- *
- * A STRING PROGRAM IS NOT TYPECHECKED. The suite drives the root in a child
- * process because nothing may import one, so a service composed inside that
- * string may name a field or a method the root does not have and stay green
- * for as long as nothing dereferences it. Declared here instead, every field
- * and every method is `ExecutionSchedulerService`'s own, checked by the
- * compiler rather than by whether a run reaches it.
- *
- * NOTHING HERE ANSWERS. Each port refuses or reports itself unavailable, which
- * is what keeps the suite's database as it was found however far a pass gets.
- */
-
 import { githubPipelinePaths } from "../../src/adapters/forge/githubPipelines.ts";
 import {
   executionSchedulerDefaults,
@@ -28,7 +13,6 @@ import type { SessionLaunchFacts } from "../../src/interpreter/workerPoolSession
 import { ticketServiceDefaults } from "../../src/interpreter/ticketService.ts";
 import { workerPoolMemoryMibDefault } from "../../src/interpreter/workerPool.ts";
 
-/** Everything `schedulerProcessRoot` takes but the store it opens for itself. */
 export const schedulerRootService: Omit<
   ExecutionSchedulerService,
   | "store"
@@ -72,7 +56,6 @@ export const schedulerRootService: Omit<
   metrics: silentSchedulerTelemetry,
 };
 
-/** Everything `schedulerProcessRootSessions` takes but the ports it opens for itself. */
 export const schedulerRootSessions: Omit<
   SessionSchedulerService,
   "store" | "bindings"
@@ -102,7 +85,6 @@ export const schedulerRootSessions: Omit<
   config: sessionSchedulerDefaults,
 };
 
-/** What the root publishes of a session's launch beyond its policy. */
 export const schedulerRootSessionLaunch: Pick<
   SessionLaunchFacts,
   "bounds" | "model" | "deadlineSecs"
@@ -119,7 +101,6 @@ export const schedulerRootSessionLaunch: Pick<
   deadlineSecs: 600,
 };
 
-/** A Keto authority nothing listens at, which is what the root's own access adapter is asked of. */
 export const schedulerRootAccess = {
   authority: "Keto",
   read: {
@@ -128,7 +109,6 @@ export const schedulerRootAccess = {
   } satisfies ProjectAccessSettings,
 } as const;
 
-/** The wake pass's bound the root is handed, which a deployment names rather than the root. */
 export const schedulerRootWakes: { readonly wakesPerPassMax: number } = {
   wakesPerPassMax: 1,
 };

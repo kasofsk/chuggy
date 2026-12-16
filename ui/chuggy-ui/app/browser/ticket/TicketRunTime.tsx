@@ -1,15 +1,3 @@
-/**
- * A run's time, or a set's, as the ticket's pages draw it: how long it ran,
- * with its wait beside it where that is long enough to read, or that it waits
- * and for how long.
- *
- * What is drawn is `core/figures.ts`'s reading of `core/runTotals.ts`'s sums.
- * Inline by default; a cell the stylesheet stacks puts the wait under the run.
- * A line that says its run is still going says so only once something took it.
- * Runs an earlier verdict settled, which never ran, say only that they were
- * reused.
- */
-
 import type { ReactNode } from "react";
 
 import { runTimeLineOf } from "../../core/figures.ts";

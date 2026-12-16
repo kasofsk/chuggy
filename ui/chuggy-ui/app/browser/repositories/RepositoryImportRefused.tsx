@@ -1,10 +1,3 @@
-/**
- * One line naming the first live binding whose newest import was refused, and
- * how many more were, linking to its page: drawn over a project's tickets and
- * its Inbox, and nothing while no import was refused or while the listing is
- * unread.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 

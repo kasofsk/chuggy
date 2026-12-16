@@ -1,13 +1,3 @@
-/**
- * A project's Appearance page: drawn to an administrator as three fields and
- * to anyone else as the view-only line; the default theme chosen and cleared,
- * kept as a copy, and offered back from the reader's own theme where that
- * has changed since; and an icon or a banner refused before anything is sent
- * where its type or its size is not one its role takes, refused in the same
- * words where the server refuses it, and otherwise uploaded, named, previewed
- * and cleared, each write confirmed in the shell's toast.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -51,7 +41,6 @@ const uploadPath = `${projectPath}/artifacts`;
 
 const mine: ThemeDocument = { ...builtInThemes.ember, name: "Mine" };
 
-/** A request the page sent: a JSON body parsed, bytes as they were sent. */
 interface Sent {
   readonly method: string;
   readonly url: string;
@@ -60,14 +49,11 @@ interface Sent {
 
 interface Drawing {
   readonly administer?: boolean;
-  /** The project's default theme as the server keeps it. */
   readonly theme?: ThemeDocument;
   readonly owned?: readonly ThemeDocument[];
-  /** What naming an image answers, where it refuses. */
   readonly namingRefused?: Response;
 }
 
-/** A server that keeps what it is sent. */
 function appearanceServer(drawing: Drawing): (request: Sent) => Response {
   let theme = drawing.theme;
   const images: { icon?: string; banner?: string } = {};
@@ -125,7 +111,6 @@ function appearanceServer(drawing: Drawing): (request: Sent) => Response {
   };
 }
 
-/** The page under `appearanceServer`. */
 async function drawPage(drawing: Drawing = {}): Promise<readonly Sent[]> {
   const sent: Sent[] = [];
   const answered = appearanceServer(drawing);

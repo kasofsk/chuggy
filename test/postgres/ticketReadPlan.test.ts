@@ -1,20 +1,3 @@
-/**
- * The project read's ticket page and the ticket read are planned below
- * `jit_above_cost` even in a session that has JIT on, so the pool's JIT
- * setting is not what keeps either from compiling.
- *
- * THE PLAN IS THE READ'S OWN. Each pooled client explains the statement the
- * read hands it that joins the per-ticket functions, with the read's own
- * parameters, before running it, so a case cannot drift from the statement the
- * route issues. The control restores the default estimate on those functions
- * inside a transaction it rolls back, and holds that the same statement then
- * carries a JIT block: a server that could not JIT would otherwise pass the
- * case for the wrong reason. The identity page is not controlled, because on
- * an empty projection its limit over the key's order is planned cheap at
- * either estimate, and neither is the searched page, whose rows are read by
- * identity once its positions are picked.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -31,24 +14,20 @@ import { postgresReadHarness } from "./readHarness.ts";
 
 const subject = postgresReadHarness();
 
-/** A statement as `pg` is handed it by the read, which is a text and its parameters. */
 interface ExplainedStatement {
   readonly text: string;
   readonly values: readonly unknown[];
 }
 
-/** Whether a statement is the one that joins the per-ticket functions. */
 function ticketReadPlanIsJoined(text: string): boolean {
   return text.includes("ticket_runner_loss(");
 }
 
-/** Whether an `EXPLAIN (FORMAT JSON)` answer carries the block a JIT-compiled plan does. */
 function ticketReadPlanJits(explained: unknown): boolean {
   const plans = explained as readonly Record<string, unknown>[];
   return plans.some((plan) => "JIT" in plan);
 }
 
-/** One read a case plans, as a route issues it. */
 interface TicketReadPlanned {
   readonly name: string;
   readonly read: (
@@ -89,13 +68,11 @@ const ticketReadsPlanned: readonly TicketReadPlanned[] = [
   },
 ];
 
-/** A client's own `query`, as the wrapper around it issues statements. */
 type TicketReadPlanIssue = (
   statement: unknown,
   values?: readonly unknown[],
 ) => Promise<pg.QueryResult>;
 
-/** Explains `statement` into `explained` first where it is a joined statement the read built. */
 async function ticketReadPlanExplained(
   issue: TicketReadPlanIssue,
   statement: unknown,
@@ -118,10 +95,6 @@ async function ticketReadPlanExplained(
   });
 }
 
-/**
- * The joined statements one read issues through a pool whose every session
- * has JIT turned back on, each beside its plan.
- */
 async function ticketReadPlanOf(
   planned: TicketReadPlanned,
 ): Promise<readonly (ExplainedStatement & { readonly plan: unknown })[]> {

@@ -1,17 +1,3 @@
-/**
- * The draw sets: which commands the environment sends, as pure predicates
- * over an observed `TicketGraph`. `decide` (`src/domain/deciders.ts`) is what
- * accepts or refuses a command; these say only where the machine's actions,
- * the actor's harness and the walks draw from, and each is the model's own
- * form of the same name (`model/domain.qnt`). The release room is the one
- * bound here `decide` does not refuse over: it keeps the model's fleet finite,
- * and a deployment's writer bounds only the tickets a project holds unfinished.
- *
- * They are parameterised by a `TicketGraph` rather than reading ambient state,
- * because a draw is taken at a state the caller holds — a value, not a live
- * variable.
- */
-
 import {
   aDispatchSource,
   aFinalizationEvidence,
@@ -52,29 +38,18 @@ import { isPending, isTerminal, phaseOf, revocationAllowed } from "./phase.ts";
 import { workTaskIdentity } from "./task.ts";
 import { ledgerAt, type Ledgers } from "./ledger.ts";
 
-/** Anything not settled and not past the point of no return. */
 export function revocableIn(graph: TicketGraph, id: TicketId): boolean {
   return revocationAllowed(ticketAt(graph, id).state);
 }
 
-/**
- * A parked ticket. Every wall the sum can hold resumes somewhere (`resumeOf`
- * is total), so there is no stamp left to hold this to beyond the desk task.
- */
 export function retryableIn(graph: TicketGraph, id: TicketId): boolean {
   return hasOpenHumanTask(ticketAt(graph, id));
 }
 
-/** What this ticket waits on before it may run — the single definition every reader shares. */
 export function waitsOn(graph: TicketGraph, id: TicketId): ReadonlySet<number> {
   return ticketAt(graph, id).definition.dependencies;
 }
 
-/**
- * What this ticket's dependencies produced. Derived, never stored, and stable:
- * every dep is Done before a dependent can dispatch, and Done is absorbing, so
- * nothing here can change under a reader.
- */
 export function depArtifacts(
   graph: TicketGraph,
   ledgers: Ledgers,
@@ -91,11 +66,6 @@ export function depsDoneIn(graph: TicketGraph, id: TicketId): boolean {
   return dependenciesComplete(graph, ticketAt(graph, id));
 }
 
-/**
- * May this id be claimed? The fleet has room, the id is one the universe
- * offers, and nothing holds it — including a ticket long since settled, since
- * an id is never reused.
- */
 export function canReleaseIn(
   config: Config,
   graph: TicketGraph,
@@ -108,26 +78,18 @@ export function canReleaseIn(
   );
 }
 
-/** What a release draws its dependencies from: anything not revoked, which `decideCreate` refuses. */
 export function dependableIn(graph: TicketGraph): readonly TicketId[] {
   return ticketIds(graph).filter((k) => ticketAt(graph, k).state !== "Revoked");
 }
 
-/** The tombstones: the dependencies no create or update may add. */
 export function revokedIn(graph: TicketGraph): readonly TicketId[] {
   return ticketIds(graph).filter((k) => ticketAt(graph, k).state === "Revoked");
 }
 
-/** Tickets an update may be drawn for: the Pending ones. */
 export function revisablesIn(graph: TicketGraph): readonly TicketId[] {
   return ticketIds(graph).filter((j) => isPending(ticketAt(graph, j).state));
 }
 
-/**
- * What an update of `id` draws its dependencies from, ascending: those it has,
- * a tombstone among them, and any other it may add. One that reaches `id` is
- * among them, and `decideUpdate` refuses it.
- */
 export function redependableIn(
   graph: TicketGraph,
   id: TicketId,
@@ -138,7 +100,6 @@ export function redependableIn(
   );
 }
 
-/** The tickets that reach `id`: adding any of them to it closes a cycle. */
 export function dependentsIn(
   graph: TicketGraph,
   id: TicketId,
@@ -146,10 +107,6 @@ export function dependentsIn(
   return ticketIds(graph).filter((k) => dependencyClosure(graph, k).has(id));
 }
 
-/**
- * The update an author sends for a ticket: its next revision, written against
- * the revision it holds, over the dependencies and the plan the author drew.
- */
 export function updateOf(
   ticket: Ticket,
   dependencies: ReadonlySet<number>,
@@ -179,7 +136,6 @@ export function readiesIn(graph: TicketGraph): readonly TicketId[] {
   return ticketIds(graph).filter((j) => isReady(graph, j));
 }
 
-/** Tickets the fabric is currently running a task for, which is who a completion can be delivered to. */
 export function completableIn(graph: TicketGraph): readonly TicketId[] {
   return ticketIds(graph).filter(
     (j) => liveTasks(ticketAt(graph, j)).length > 0,
@@ -194,19 +150,16 @@ export function retryablesIn(graph: TicketGraph): readonly TicketId[] {
   return ticketIds(graph).filter((j) => retryableIn(graph, j));
 }
 
-/** Tickets holding an evaluation that may be dropped unjudged: one running, or one an evaluator wall stopped. */
 export function invalidatablesIn(graph: TicketGraph): readonly TicketId[] {
   return ticketIds(graph).filter(
     (j) => invalidatableEvaluation(ticketAt(graph, j).state) !== null,
   );
 }
 
-/** The derived waiting room's other half: Pending behind a dependency not yet Done. */
 export function isBlockedIn(graph: TicketGraph, id: TicketId): boolean {
   return isPending(ticketAt(graph, id).state) && !depsDoneIn(graph, id);
 }
 
-/** The ids a release may still claim, which is what makes a fleet quiet or not. */
 export function releasableIdsIn(
   config: Config,
   graph: TicketGraph,
@@ -215,18 +168,12 @@ export function releasableIdsIn(
   return ticketIdUniverse(config).filter((j) => !graph.tickets.has(j));
 }
 
-/** Tickets running their finalizer, which is who a finalizer's result is drawn for. */
 export function finalizingIn(graph: TicketGraph): readonly TicketId[] {
   return ticketIds(graph).filter(
     (j) => phaseOf(ticketAt(graph, j).state) === "Finalization",
   );
 }
 
-/**
- * A fleet nothing can move: no id left to release, and every ticket settled at
- * a terminal. It is the stutter's guard, so a run that reaches it records that
- * it did rather than deadlocking.
- */
 export function quietIn(config: Config, graph: TicketGraph): boolean {
   return (
     releasableIdsIn(config, graph).length === 0 &&
@@ -234,10 +181,6 @@ export function quietIn(config: Config, graph: TicketGraph): boolean {
   );
 }
 
-/**
- * The tasks of this ticket the fabric could still report on: the work cycle's
- * one task, or the obligations the running stage owes, in the roster's order.
- */
 export function outstandingTasksIn(
   graph: TicketGraph,
   id: TicketId,
@@ -245,12 +188,6 @@ export function outstandingTasksIn(
   return liveTasks(ticketAt(graph, id));
 }
 
-/**
- * Every task identity this ticket has ever been owed: one work task per cycle
- * it started, and every evaluator of every run its instances hold. A superset
- * of the live set, which is the point: a report about a settled task is built
- * from here to show `decide` refuses it.
- */
 export function deliverableTasksIn(
   graph: TicketGraph,
   ledgers: Ledgers,
@@ -266,7 +203,6 @@ export function deliverableTasksIn(
   ];
 }
 
-/** A process failure for a task of ticket `id`, at the evidence the suites derive for it. */
 export function failureReportOf(
   id: number,
   task: TaskIdentity,
@@ -281,7 +217,6 @@ export function failureReportOf(
   };
 }
 
-/** A finalizer's success for ticket `id`'s attempt (`workCycle`, `generation`). */
 export function finalizationReportOf(
   id: number,
   workCycle: number,
@@ -298,7 +233,6 @@ export function finalizationReportOf(
   };
 }
 
-/** An invalidation of ticket `id`'s evaluation of `workCycle`. */
 export function invalidationOf(id: number, workCycle: number): TicketCommand {
   return {
     type: "InvalidateEvaluation",
@@ -306,18 +240,10 @@ export function invalidationOf(id: number, workCycle: number): TicketCommand {
   };
 }
 
-/** An id the instance can name that is not `id`: the universe holds 1 and 2 whenever it holds a ticket. */
 export function otherIdOf(id: number): number {
   return id === 1 ? 2 : 1;
 }
 
-/**
- * The updates an environment may send out of turn for ticket `id` (the
- * model's `updateProbesIn`): one at a revision the ticket is not at, one whose
- * definition names another ticket, one adding every tombstone and one adding
- * every live ticket reaching it, each wrong in that one way only where it is
- * wrong at all; and, for an id not released, the first revision.
- */
 export function updateProbesIn(
   config: Config,
   graph: TicketGraph,
@@ -369,18 +295,6 @@ export function updateProbesIn(
   ];
 }
 
-/**
- * The commands an environment may send out of turn (the model's
- * `commandProbesIn`, in its order): for every id the instance can name, a
- * create that collides, names itself, names what does not exist or names every
- * tombstone, the updates `updateProbesIn` names, and a dispatch, a revoke and a
- * resume; a failure for every task a ticket has ever been owed, and for the
- * first work task of an id not released; and a finalizer's result for the
- * attempt a ticket is on, the generation before it and the cycle before it; and
- * an invalidation of the cycle a ticket is on and of the cycle before it, and
- * of the first cycle of an id not released. Every one is well-formed, so which of them `decide` refuses is the ticket's
- * state and nothing else.
- */
 export function commandProbesIn(
   config: Config,
   graph: TicketGraph,
@@ -444,7 +358,6 @@ export function commandProbesIn(
   return [...perId, ...reports, ...finalizations, ...invalidations];
 }
 
-/** The probes `decide` refuses in this graph. No refusal asks the policy, so any one will do. */
 export function refusedCommandsIn(
   config: Config,
   graph: TicketGraph,

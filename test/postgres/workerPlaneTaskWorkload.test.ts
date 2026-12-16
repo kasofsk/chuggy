@@ -1,9 +1,3 @@
-/**
- * The workload a job attempt's bearer finds its task runs, driven against a
- * real PostgreSQL: read under the worker plane's own role from the revision
- * the attempt pins, with its ticket's overrides and selection applied.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -57,7 +51,6 @@ const agentWorkload = (text: string) => ({
   },
 });
 
-/** A catalog of two work workloads and two plans, each a stage of two command evaluators. */
 const catalog = canonicalConfigurationOf({
   version: 2,
   image: "worker:v2",
@@ -74,10 +67,8 @@ const catalog = canonicalConfigurationOf({
   defaults: { work: "build", evaluation: "checks" },
 });
 
-/** Which task a case opens: the work, or the evaluator of the first stage keyed `evaluator`. */
 type Opened = "Work" | { readonly evaluator: number };
 
-/** The bearer of the one attempt opened on a fresh project's task. */
 async function openedSecret(
   label: string,
   opened: Opened,

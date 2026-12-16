@@ -1,12 +1,3 @@
-/**
- * The locomotive: drawn and moving in the Loading card, and nowhere else.
- *
- * The primitive is asserted first with no provider around it, the way every
- * other primitive is; `App` is mocked no further than the route tree its
- * `SignedIn` branch never reaches from these phases, so a real session
- * snapshot is what drives which card is drawn.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";

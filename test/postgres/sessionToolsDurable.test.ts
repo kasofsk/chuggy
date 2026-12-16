@@ -1,14 +1,3 @@
-/**
- * The doors a session's tools reach, driven against a real PostgreSQL by the
- * role each door is granted to.
- *
- * EVERY CASE HERE IS ABOUT A CONTROL AND NOT ABOUT A SHAPE. A column bound, a
- * grant, a revoke and a filter are each a claim about what the server refuses,
- * and the only way to hold one is to attempt the thing it refuses as the
- * identity that would attempt it. So the drafts page is read through the API's
- * own role, and every other role is asked for the same door and refused.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -96,7 +85,6 @@ const draftAuthority: Authority = {
   subject: asAuthoritySubject("session-tools"),
 };
 
-/** One configuration a draft may be authored against, on the owner's own pool. */
 async function sessionToolsConfiguration(
   partition: Partition,
 ): Promise<ConfigurationRevisionId> {
@@ -112,7 +100,6 @@ async function sessionToolsConfiguration(
   return revision;
 }
 
-/** One open draft, through the doors a member's own command goes through. */
 async function sessionToolsDraft(
   partition: Partition,
   revision: ConfigurationRevisionId,
@@ -172,10 +159,6 @@ test("a page of drafts answers the open ones ascending, and pages past them", as
   assert.equal(rest.nextCursor, undefined);
 });
 
-/**
- * The release path is the whole ticket machinery, and the state column is what
- * the page filters on, so this case moves the column the filter reads.
- */
 test("a page that ends the collection says so, however it ends", async () => {
   const partition = await sessionToolsProject("boundary");
   const revision = await sessionToolsConfiguration(partition);
@@ -211,11 +194,6 @@ test("a page that ends the collection says so, however it ends", async () => {
   );
 });
 
-/**
- * Two projects of one tenant, each holding the ticket number the other does,
- * because `draft` is keyed by tenant, project and ticket and a project's first
- * draft is ticket one wherever it is.
- */
 test("a draft's brief is read from its own project, not its tenant", async () => {
   const tenant = asTenantId(`tenant-shared-${randomUUID()}`);
   const mine = {
@@ -370,12 +348,6 @@ test("the pod is answered the objectives its session was opened with", async () 
   );
 });
 
-/**
- * The reads a session's tools reach, beside every role that holds one — the pool
- * plane among them, whose claim of a session records the repository its pod
- * reads — so the case names them all rather than asserting a door has one
- * holder it never had.
- */
 const sessionToolDoors: readonly {
   readonly door: string;
   readonly holders: readonly string[];
@@ -404,7 +376,6 @@ const sessionToolDoors: readonly {
   },
 ];
 
-/** Every runtime credential this installation deploys. */
 const runtimeRoles = [
   apiRole,
   schedulerRole,
@@ -469,12 +440,6 @@ test("the scheduler's own credential can read a project's repository binding", a
   }
 });
 
-/**
- * The plane reads a binding to hold a repository a pod names to what its
- * project binds live, and that read is all it holds: the table behind the
- * function stays out of reach, so the plane can learn what a project binds and
- * never which projects bind anything.
- */
 test("the worker plane's own credential reads a binding through the function and nowhere else", async () => {
   const partition = await sessionToolsProject("plane-binding");
   const plane = postgresHarnessRolePool(workerPlaneRole);
@@ -519,10 +484,6 @@ test("the API's own credential is what pages a project's drafts", async () => {
   }
 });
 
-/**
- * The secret is one no attempt holds: the refusal under test is the grant's, and
- * the server answers it before it reads a row.
- */
 test("the retyped session facts stay the plane's alone", async () => {
   const pool = postgresHarnessRolePool(apiRole);
   try {
@@ -535,7 +496,6 @@ test("the retyped session facts stay the plane's alone", async () => {
   }
 });
 
-/** The provisioning command with this suite's own defaults for what it never varies. */
 function provisionSession(
   environment: Readonly<Record<string, string>>,
 ): Promise<{ readonly code: number; readonly output: string }> {
@@ -630,11 +590,6 @@ test("a session may be named by one principal form and never by two", async () =
   assert.match(neither.output, /CHUG_PROVISION_SESSION_PRINCIPAL is required/u);
 });
 
-/**
- * An exported empty variable is what a template that always emits a key leaves
- * behind, and it names no form at all: refusing it as "both" would name a
- * variable the deployment did not mean to set.
- */
 test("an empty issuer or subject is a variable nobody set", async () => {
   const partition = await sessionToolsProject("emptyforms");
   const session = `session-empty-${randomUUID()}`;

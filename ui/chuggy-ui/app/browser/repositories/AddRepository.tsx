@@ -1,37 +1,3 @@
-/**
- * Adding a repository, which begins with which repository it is and names no
- * app before: one the address carries, one the person names, or one of what
- * the tenant's portal installations grant, marked against what this project
- * already binds and against what the worker app was read not to grant. Once
- * one is chosen the dialog is `ConnectRepository`'s, which keeps it in view
- * and offers choosing another.
- *
- * THE ROSTER IS READ WHEN A PERSON OPENS THE PICKER, AND AGAIN ON A CLOCK OF
- * ITS OWN WHILE IT STAYS OPEN, because the forge can be slow to list a grant
- * just made and nothing tells this console when it does. A listing costs the
- * forge a request whenever it is asked for, so an opening's own readings are
- * counted and stop, and none is made in a tab out of view;
- * `ui/chuggy-ui/app/core/projectRepositories.ts` names the pace and the count.
- * None is raised by the project's stream either, which reports nothing that
- * changes what an installation grants: the roster is held under the tenant's
- * key, which no frame and no refetch of the partition reaches.
- *
- * THE ROSTER IS DRAWN WHEN THE PORTAL APP'S LISTINGS ARE READ, and the worker
- * app's follow it: an opening's first reading writes what it has under its own
- * key before it asks for them. A row is marked once they answer and nothing is
- * drawn of them before.
- *
- * A READING THE PICKER MAKES BY ITSELF CHANGES WHAT IS DRAWN ONLY WHEN IT IS
- * WHOLE, so no row loses a mark to get it back. One that a listing did not
- * answer says nothing and is answered as the roster that stood, which leaves
- * no failure under the key for the next opening to draw.
- *
- * A ROW ONCE DRAWN KEEPS ITS PLACE UNTIL THE PICKER CLOSES, because a press
- * chooses at once and a row moved under the pointer between aim and press
- * chooses another repository. A reading's new rows are drawn after every row, and one
- * it no longer lists stands where it stood, saying so, and cannot be pressed.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -95,7 +61,6 @@ function reachableOf(
   };
 }
 
-/** What one installation grants, under the account its claim names. */
 async function readGrant(
   ports: ApiPorts,
   tenant: string,
@@ -113,11 +78,6 @@ async function readGrant(
   };
 }
 
-/**
- * What the worker installations grant, one that does not answer `Ok` left out.
- * The roster is the portal app's, so a worker listing that was not read takes
- * nothing down and marks no row.
- */
 async function readWorkerGrants(
   ports: ApiPorts,
   tenant: string,
@@ -129,14 +89,6 @@ async function readWorkerGrants(
   return answered.flatMap((one) => (one.outcome === "Ok" ? [one.value] : []));
 }
 
-/**
- * What every portal installation the tenant holds grants: a listing that is
- * partial makes the whole roster partial, because a repository the reader
- * cannot find may be in the part that was not answered. The first installation
- * in the tenant's order that does not answer `Ok` is therefore the answer for
- * them all, deliberately, so one revoked claim is read as a refusal rather
- * than as a roster silently missing the account it covered.
- */
 async function readPortalGrants(
   ports: ApiPorts,
   tenant: string,
@@ -153,8 +105,6 @@ async function readPortalGrants(
   return { outcome: "Ok", value: portal };
 }
 
-/** An opening's first reading: the portal app's roster handed to `drawn`
- * before the worker app's listings are asked for, then the roster they mark. */
 async function readReachable(
   ports: ApiPorts,
   tenant: string,
@@ -169,8 +119,6 @@ async function readReachable(
   return { outcome: "Ok", value: reachableOf(portal.value, worker) };
 }
 
-/** A reading the open picker makes by itself: the whole roster, and nothing
- * where a listing of either app did not answer. */
 async function rereadReachable(
   ports: ApiPorts,
   tenant: string,
@@ -185,7 +133,6 @@ async function rereadReachable(
     : undefined;
 }
 
-/** A row, which chooses its repository unless the latest reading no longer lists it. */
 function RepositoryChoiceRow(props: {
   readonly choice: RepositoryChoice;
   readonly onChoose: (choice: RepositoryChoice) => void;
@@ -221,20 +168,12 @@ function RepositoryChoiceRow(props: {
   );
 }
 
-/**
- * The roster, read under the tenant's key when the picker opens and written
- * there as it arrives, then read again by itself while the picker stays open.
- * A read the picker abandoned by closing writes nothing, what it still hears
- * being older than whatever the next opening read.
- */
 function useReachable(
   tenant: string,
   installations: readonly ForgeInstallationResponse[],
   workers: readonly ForgeInstallationResponse[],
 ): PanelState<ForgeReachable> {
   const client = useQueryClient();
-  /** Whether this opening's first reading has drawn the portal app's roster,
-   * which is what a reading made by itself stands on. */
   const [firstDrawn, setFirstDrawn] = useState(false);
   const [rereads, setRereads] = useState(0);
   const query = forgeReachableQuery(
@@ -261,13 +200,6 @@ function useReachable(
   return usePanelState(query);
 }
 
-/**
- * The rows this opening of the picker has drawn, each reading laid over them
- * in the render that first sees it, so no frame draws a reading in its own
- * order. They are kept here and not under the tenant's key because they are
- * this opening's: the key holds each reading as the forge listed it, which is
- * what the next opening first draws, and closing the picker lets them go.
- */
 function useRowsDrawn(
   read: readonly ForgeRepositoryResponse[] | undefined,
 ): readonly RepositoryDrawn[] {
@@ -281,7 +213,6 @@ function useRowsDrawn(
   return rows;
 }
 
-/** The repository named by typing it: `owner/name`, or its address on the forge. */
 function ConnectNamed(props: {
   readonly onChoose: (named: RepositoryNamed) => void;
 }): ReactNode {
@@ -325,7 +256,6 @@ function ConnectNamed(props: {
   );
 }
 
-/** The roster of what the tenant's portal installations grant, a row choosing its repository. */
 function ConnectListed(props: {
   readonly partition: PartitionIdentity;
   readonly installations: readonly ForgeInstallationResponse[];
@@ -378,7 +308,6 @@ function ConnectListed(props: {
   );
 }
 
-/** The first step: which repository this is for, before any app is named. */
 function ConnectChoose(props: {
   readonly partition: PartitionIdentity;
   readonly installations: readonly ForgeInstallationResponse[];
@@ -444,23 +373,15 @@ function AddRepositoryBody(props: {
 
 export function AddRepository(props: {
   readonly partition: PartitionIdentity;
-  /** The portal app's claims, which are what the roster is read under. */
   readonly installations: readonly ForgeInstallationResponse[];
-  /** The worker app's claims on the same accounts, read to mark its rows. */
   readonly workers: readonly ForgeInstallationResponse[];
   readonly bound: readonly ProjectRepositoryResponse[];
-  /** Whether the project's work has a runner to go to, which a bind's next step turns on. */
   readonly runner: WorkRunner;
-  /** Whether this reader can connect a repository here at all. */
   readonly addable: boolean;
-  /** What the page's address asked of the flow when the picker opened. */
   readonly asked: RepositoryConnectAsked;
-  /** The word the person came back from the forge with, where they did. */
   readonly returned: ForgeReturnWord | undefined;
-  /** The page's own state, because the page draws the presses that open it. */
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  /** Told of a bind the route accepted, the picker staying open over what it came to. */
   readonly onBound: () => void;
 }): ReactNode {
   const text = useCopyText();

@@ -1,14 +1,3 @@
-/**
- * The session an accepted operation came through: written onto the row, and
- * outside the idempotency scope.
- *
- * TWO THREADS OF ONE MEMBER OFFERING ONE KEY ARE THAT MEMBER RETRYING. The
- * scope stays the tenant, the project, the authority kind and the key digest,
- * so a second submission through a different session finds the original rather
- * than accepting a second operation — which is what makes `via_session` an
- * audit column and not an identity axis.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -39,7 +28,6 @@ after(async () => {
   await rig.close();
 });
 
-/** The session an operation was submitted through, as the row holds it. */
 async function storedSession(
   partition: { readonly tenant: string; readonly project: string },
   operation: string,

@@ -1,12 +1,4 @@
-## The setup program's lines, each the text after its word and colon. A
-## line's word, a step's name and state, `stop`, a flag and a command line
-## are the program's own grammar, so each is handed in as data. A condition a
-## rule names begins with once, if or when and has no full stop, since the
-## rule ends the sentence.
-
 setup-program = chuggy setup
-
-## Shared words.
 
 setup-came-nothing = did nothing
 setup-came-no-further = went no further
@@ -14,8 +6,6 @@ setup-came-unchanged = nothing was changed
 setup-when-sign-in-again = if the person asks to try signing in again
 setup-site = { -brand-name } { -site }
 setup-stale = this copy of { setup-program } may be older than the { -site }
-
-## How a site stands, after its address.
 
 setup-site-unknown = no { -brand-name } { -site } is remembered on this machine yet
 setup-site-named = { $site }
@@ -28,17 +18,12 @@ setup-site-unconfigured = { $site }, not a { setup-site } this program can read
 setup-site-issuer = { $site }, its sign-in server is not answering
 setup-site-unagreed = { $site }, needs your agreement
 
-## What setup will do, said before any of it is done, and the yes it waits on.
-
 setup-start-tell = I'll set { -brand-name } up for { $repository }. Here is what happens: 1. Sign you in to { -brand-name }. 2. Add { -brand-name }'s plugin and tools to your agent. 3. Create { -project(form: "a") }. 4. Connect { $repository } on { -github }. 5. Set up { -runner(form: "a") } and { -chat-host(form: "a") } on this machine. 6. File a first { -ticket } to check it all works. I'll say what each step does as we get to it. Okay to start?
 setup-start-folder = the { -repository } in this folder
 setup-start-when = once the person says yes to setting { -brand-name } up
 setup-rule-start-wait = Until the person says yes, do nothing else: start no { -subagent }, no sign-in and no other command.
 setup-rule-start-site = Run { $command } with the address of the person's { setup-site } after it, such as { $example }, only { $when }. Ask the person for the address if you do not have it.
 
-## How the program is driven, said to whoever has not yet signed in.
-
-# The words before each colon are the lines' own, which the agent reads.
 setup-rule-drive = Run the command on the next: line exactly as written, and stop where it says { $stop }. Say each tell: line to the person as it is written. Put each ask: line to the person, and pass their answer in the flag it names.
 setup-rule-explore = Start { -subagent(form: "a") } in the background that explores this folder's { -repository } and reports which toolchains work on it needs, and which images the { -repository } already defines for its CI or development. Go on with the person through the sign-in and the other steps that do not depend on the { -repository } while it works, and use its report where the worker image is chosen.
 setup-rule-directory = Never read or print anything under { $directory }: it holds the sign-in.
@@ -53,8 +38,6 @@ setup-rule-ticket = Run { $command } with { $title } and a short title for what 
     [worker] , then { $image } and the image recommended, or the one the person wants instead, then { $toolchains } and the toolchains it needs
    *[none] { "" }
 }, each quoted as one word, only once the person has said what they want done.
-
-## The arguments, asked wrongly. Each flag and command word is the program's own.
 
 setup-asked-command = { setup-program } has no such command; it runs bare, as { $signIn }, as { $signOut }, as { $made }, as { $mcp }, as { $runner }, as { $chatHost }, as { $configuration }, as { $check }, as { $imported }, as { $bound }, as { $merged }, as { $served }, as { $filed }, as { $watched }, as { $plugged } or as { $used }
 setup-asked-flag = { setup-program } takes { $site }, { $workspace }, { $project }, { $plugin }, { $usage } and { $wait }, { $name } with { $made }, { $opened } with { $bound }, { $replace } with { $chatHost }, { $chatHostFlag }, { $tokenFile } and { $apiKeyFile } with { $runner }, { $test } with { $configuration }, { $title }, { $intent }, { $image }, { $toolchains } and { $chosen } with { $filed }, { $fiveHour } and { $sevenDay } with { $used }, { $start } and { $more } when run bare, each once with a value, and no other flag
@@ -77,8 +60,6 @@ setup-asked-more = { $flag } takes one of { $answers }: which of the things offe
 setup-asked-usage = { $flag } takes only { $keep }, once the person has said no to raising where { -brand-name } pauses their work
 setup-asked-percent = { $used } takes { $fiveHour }, { $sevenDay } or both, each a whole percentage in digits
 
-## A machine the program is not served on, or a Node too old to run it.
-
 setup-platforms-and = { $one } and { $other }
 setup-unserved-found = { setup-program } runs on { $served }, and this machine is { $platform }
 setup-unserved-tell = { setup-program } runs on { $served } and this machine is neither, so it did nothing. Run it from a machine that is one of those.
@@ -89,8 +70,6 @@ setup-node-found = { $found }; { setup-program } needs { $needs }
 setup-node-tell = { setup-program } needs { $needs } on this machine, so it did nothing. Tell me once one is installed, or if you want me to install it.
 setup-node-when = once node on this machine is { $needs }
 
-## A sign-in page waiting.
-
 setup-waiting-address = Open { $address } in the browser where you are signed in to { -github } as the account you want to use.
 setup-waiting-finish = { setup-waiting-address } Then allow { setup-program }.
 setup-waiting-opened = opened { $address } in a browser
@@ -100,8 +79,6 @@ setup-waiting-attached = the sign-in page opened earlier is still waiting
 setup-waiting-unopened = no browser could be opened from here
 setup-waiting-unopened-tell = { setup-waiting-finish }
 setup-waiting-rule = Run the command on the next: line again, and go on running it while the sign-in page waits: it waits on the same page and opens no other. Nothing has failed, so do not tell the person that it did or give them a deadline. Once the page has closed, that command says what became of it.
-
-## How a sign-in ended, where nothing is run after it until the person asks.
 
 setup-ended-no-renewal-found = the sign-in was allowed without leave to stay signed in
 setup-ended-no-renewal-tell = The sign-in went through without the permission that keeps { setup-program } signed in, so it was not kept. Next time, tick every box on the page that asks before pressing Allow. Tell me when you are ready to sign in again.
@@ -127,18 +104,12 @@ setup-ended-busy-tell = The sign-in was answered while another { setup-program }
 setup-ended-faulted-found = the sign-in page stopped on something it did not expect
 setup-ended-faulted-tell = The sign-in page stopped before the sign-in finished, so { setup-program } is not signed in. Tell me if you want to try signing in again.
 
-## A sign-in removed from this machine.
-
 setup-sign-out-did = removed this machine's sign-in to { $site }
 setup-sign-out-none = this machine held no sign-in to { $site }
 setup-sign-out-tell = Signed out of { -brand-name } on this machine. { -runner(case: "upper", form: "plural") } and { -chat-host(form: "plural") } keep running.
 
-## How a sign-in ended, where the bare command says how the site stands.
-
 setup-ended-site-changed = another { -site } was chosen on this machine while the sign-in page waited, so nothing was signed in
 setup-ended-workspaces-unread = the sign-in went through, but the { -site } did not say which { -workspace(form: "plural") } are yours
-
-## A run that stopped on this machine.
 
 setup-fault-unwritable-found = { setup-program } could not make or write { $path }
 setup-fault-unwritable-tell = { setup-program } stopped because it could not write { $path } on this machine. Tell me once it can.
@@ -148,7 +119,6 @@ setup-fault-unreadable-tell = { setup-program } stopped because it could not rea
 setup-fault-unreadable-when = once { $path } can be read
 setup-fault-unkept-found = the sign-in was renewed and could not be kept: { setup-program } could not write { $path }
 setup-fault-unkept-tell = { setup-program } renewed your sign-in and then could not write it to { $path } on this machine, so it was not kept and you may have to sign in again. Tell me once that path can be written.
-# HOME is the variable's own name, which is code.
 setup-fault-homeless-found = this machine did not say where the person's home directory is
 setup-fault-homeless-tell = { setup-program } keeps its sign-in in your home directory, and this machine did not say where that is. Tell me once HOME is set.
 setup-fault-homeless-when = once HOME names the person's home directory
@@ -161,8 +131,6 @@ setup-busy-found-pid = { $running }, as process { $pid }
 setup-busy-tell = Another { setup-program } command is still running on this machine, so this one { $came }. I will run it again once the other has ended.
 setup-busy-when = once that command has ended
 
-## A site, or its sign-in server, that could not be worked with.
-
 setup-issuer-found = the sign-in server did not answer
 setup-issuer-tell = The { setup-site }'s sign-in server is not answering, so I cannot tell whether { setup-program } is signed in. Tell me if you want me to try again.
 setup-unreachable-found = the { -site } did not answer
@@ -170,17 +138,12 @@ setup-unreachable-tell = { $site } did not answer, so { setup-program } { $came 
 setup-unconfigured-found = the address answered, and not as a { setup-site }
 setup-unconfigured-tell = What answered at { $site } is not a { setup-site } this program can read, so { setup-program } { $came }. Check the address, and tell me if you want me to try again.
 
-## A site that asks the person's agreement to its policies before it answers.
-
 setup-unagreed-found = the { -site } asks for your agreement to its policies before it answers
 setup-unagreed-tell = The { setup-site } asks you to agree to its policies before { setup-program } can go on. Open { $site } in your browser, sign in and agree there, and tell me once you have.
 setup-unagreed-when = once the person says they have agreed
 setup-unagreed-rule = Until then, run no other { setup-program } command. Agreeing is the person's alone: do not open the { -site } for them and do not agree on their behalf.
 
-## A read that failed, or that this copy of the program could not read.
-
 setup-forgotten = the { -site } refused the remembered sign-in, so it was forgotten
-# The outcome is the request's own name for how it failed, which is code.
 setup-workspaces-unread-found = the { -site } did not say which { -workspace(form: "plural") } are yours ({ $outcome })
 setup-workspaces-unread-tell = The { setup-site } did not answer when I asked which { -workspace(form: "plural") } are yours, so I cannot say where you stand. Tell me if you want me to look again.
 setup-failed-tell = The { setup-site } did not answer everything I asked it, so I cannot say what comes next. Tell me if you want me to look again.
@@ -188,12 +151,7 @@ setup-failed-stale = { $found }; { setup-stale }
 setup-stale-tell = This copy of { setup-program } could not read what the { setup-site } sent, and may be older than the { -site }. Tell me if you want me to fetch the { -site }'s own copy.
 setup-stale-when = if the person asks to fetch { setup-program } again
 
-## A run of the runner command that found no runner is needed.
-
 setup-hosted-found = { -hosted-runs } take the work of { $project }, so it needs no { -runner }
-
-## Each step, in its few words. A step whose subject was not read says
-## which, and how.
 
 setup-step-unread = { $subject } { $fate }
 setup-step-named = { $name }: { $detail }
@@ -213,7 +171,6 @@ setup-read-finalizations = { -ticket(form: "a") }'s { -finalization(form: "plura
 setup-fate-refused = not shown to you
 setup-fate-cut = sent only in part
 setup-fate-unasked = not read
-# The outcome is the request's own name for how it failed, which is code.
 setup-fate-failed = not answered ({ $outcome })
 setup-step-workspace-none = you are in no { -workspace } yet
 setup-step-workspace-unnamed = you are in no { -workspace } named { $workspace }
@@ -252,8 +209,6 @@ setup-step-ticket-unstarted = { -ticket } { $ticket } is { -release(form: "ed") 
 setup-step-ticket-moving = { -ticket } { $ticket } is in { $phase }
 setup-step-ticket-draft = { -ticket } { $ticket } is { -draft(form: "a") }, not { -release(form: "ed") }
 
-## What the folder's remote came to, among the projects it was looked for in.
-
 setup-remote-among = { -project } the { -site } shows you
 setup-remote-among-within = { -project } of { $workspace } the { -site } shows you
 setup-remote-unbound = this folder's remote { $remote } is added to no { $among }, so it proposes none
@@ -261,13 +216,7 @@ setup-remote-one = this folder's remote { $remote } is added to { $project } and
 setup-remote-several = this folder's remote { $remote } is added to more than one { $among } ({ $projects }), so it proposes none
 setup-remote-unread = this folder's remote { $remote } could not be looked for in every { $among }, so it proposes none
 
-## What is pressed on a console page that spells its own name, by that name.
-
 setup-pressed-dispatch = Dispatch
-
-## The one next thing: a step the person does by hand, and the condition the
-## checklist may be read again under. A name pressed or seen on a page is
-## handed in as the message that page draws.
 
 setup-mend-admin-tell = Setting { -brand-name } up takes { -role-admin(form: "a") } of the { -workspace }, and you are not one in { $workspace }. Ask { -role-admin(form: "a") } of { $workspace } to make you one on its People page, { $people }. Tell me once you are { -role-admin(form: "a") }.
 setup-mend-admin-when = once the person says they are { -role-admin(form: "a") } of { $workspace }
@@ -284,13 +233,11 @@ setup-mend-reach-app = { $app ->
         [portal] Portal
        *[worker] Worker
     }
-# The pages are the forge's own.
 setup-mend-reach-granted = { setup-mend-reach-app }: { $page }, already granted { $repository }
 setup-mend-reach-granted-unread = { setup-mend-reach-app }: already granted { $repository }
 setup-mend-reach-ungranted = { setup-mend-reach-app }: installed, not let into { $repository } yet
 setup-mend-reach-uninstalled = { setup-mend-reach-app }: not installed on { $account } yet
 setup-mend-reach-installed-none = {""}
-# A claim takes proof of owning the account, which any workspace's admin may hold.
 setup-mend-reach-installed = { $count ->
         [one] { $accounts } already has { -brand-name }'s apps installed, so I can see its { -repository(form: "plural") }. Another { -workspace } can only where one of its { -role-admin(form: "plural") } owns { $accounts } on { -github }.{" "}
        *[other] { $accounts } already have { -brand-name }'s apps installed, so I can see their { -repository(form: "plural") }. Another { -workspace } can only where one of its { -role-admin(form: "plural") } owns the account on { -github }.{" "}
@@ -313,9 +260,6 @@ setup-mend-configuration-last = its last import: { $word }
 setup-mend-configuration-last-file = its last import: { $word }, { $file }
 setup-mend-configuration-tell = { $repository } is added, but { -brand-name } holds no { -configuration } of its own for it ({ $last }). Next I write a starting one into this checkout, as { $path }, and fill in with you what it leaves for you to choose. I then test it as { -brand-name }'s import would, commit it and push it to the default branch of { $repository }, and have { -brand-name } import it, which says how that went.
 setup-rule-configuration = Run { $with } with the command that tests this { -repository } after it, quoted as one word, where you know that command, and { $without } where you do not.
-
-## The repository's own configuration, which the configuration, check and
-## import commands write, judge and have imported.
 
 setup-configuration-written = wrote { $path }, a starting { -configuration } for this { -repository }
 setup-configuration-blank = { $field } is left blank: { $what }
@@ -352,7 +296,6 @@ setup-import-did = asked { -brand-name } to import { $repository }
 setup-import-refused = { -brand-name } did not import { $repository }: { $refusal }
 setup-bind-none = nothing to add: the next thing is not adding this folder's { -repository }
 setup-bind-waited = the wait ended before { -github } let both apps into this folder's { -repository }
-# The answer is the Add dialog's own line, which another section holds.
 setup-bind-did = asked { -brand-name } to add { $repository }, and it answered { $said }
 setup-bind-connected = Both apps can reach { $repository }. It is connected to { $project }.
 setup-bind-refused = { -brand-name } did not add { $repository }: { $refusal }
@@ -372,16 +315,10 @@ setup-serve-none = nothing to change: the next thing is not your { -runner } tak
 setup-serve-given = gave your { -personal-runner(form: "plural") } { $project }
 setup-serve-given-failed = { -brand-name } did not give your { -personal-runner(form: "plural") } { $project }: { $failure }
 
-## The MCP step, which the mcp command does on this machine with the
-## person's yes.
-
 setup-offer-mcp-when = once the person says yes to { -brand-name }'s MCP server on this machine
 setup-mend-mcp-offer = Next, let's connect { -brand-name } to your agent here. Okay?
 setup-mend-mcp-offer-absent = Next, let's install the { -brand-name } { -cli } here. Okay?
 setup-mend-mcp-offer-behind = Next, let's install the { -brand-name } { -cli } here. Okay?
-
-## The plugin step, which the plugin command does in Claude Code with the
-## person's yes, and passes over on their no.
 
 setup-offer-plugin-when = once the person says yes to { -brand-name }'s plugin in { -claude-code }
 setup-rule-plugin-skip = Run { $command } only if the person says no to { -brand-name }'s plugin in { -claude-code }.
@@ -389,9 +326,6 @@ setup-mend-plugin-adds = It adds two skills to { -claude-code }: one that sets {
 setup-mend-plugin-does = It is installed with { -claude-code }'s own commands, for you alone: they write your { -claude-code } user settings and clone the plugin into the plugins folder of ~/.claude, and the plugin runs nothing.
 setup-mend-plugin-offer = The first step is { -brand-name }'s plugin for { -claude-code }. { setup-mend-plugin-adds } { setup-mend-plugin-does } With your yes I will install it. Tell me yes to go ahead, or no to go on without it.
 setup-mend-plugin-offer-off = The first step is { -brand-name }'s plugin for { -claude-code }, which is installed here and off. { setup-mend-plugin-adds } { setup-mend-plugin-does } With your yes I will update it and turn it on. Tell me yes to go ahead, or no to go on without it.
-
-## A run of the plugin command: the plugin on and its setup skill handed to
-## the agent, or why it is not, which passes the step over.
 
 setup-plugin-did = { $did ->
     [Installed] installed
@@ -410,15 +344,9 @@ setup-plugin-old = { $said ->
 setup-plugin-unlisted = { -claude-code }'s commands ended well and its list of plugins does not show { $plugin }
 setup-plugin-off = { $plugin } is installed and still off after { -claude-code } was asked to turn it on
 
-## A run of the project command. A refusal is the console form's own word for
-## it, handed in as the message the form draws.
-
 setup-project-made = made { $project }, called { $name }
 setup-project-refused-found = the { -project } was not made: { $refusal }
 setup-project-refused-tell = The { -project } was not made: { $refusal }. Tell me what to do instead.
-
-## The runner's step, which the runner command does on this machine once it
-## is announced, unless the person objects or asks for another machine.
 
 setup-offer-when = once the person has been told what it does here, has not objected, and has not asked for it on another machine instead
 setup-offer-credential-when = once the person points you to the file of a token from `claude setup-token`, with the first, or of an Anthropic API key, with the second, and has not asked for it on another machine instead
@@ -489,8 +417,6 @@ setup-mend-fit-commands = { $first }{ $then ->
    *[alone] { "" }
 }
 
-## The ticket's step.
-
 setup-mend-ticket-create = Open { $page }, say what you want done and press { $create }
 setup-ask-ticket = What would you like done first in { $project }? Say it in a sentence or two, or ask me to suggest something small from this { -repository }. I will make it { -ticket(form: "a") } and start it.{ $choose ->
     [choose] { " " }The { -project } offers { $names }: which { -configuration } should it use?
@@ -547,10 +473,6 @@ setup-mend-wait-limited-paused = It is waiting until your { -claude } plan's own
 setup-mend-decision-tell = { -ticket(case: "upper") } { $ticket } is { -escalation }: it waits on a decision of yours at { $page }. Tell me once it is moving again.
 setup-mend-decision-when = once the person says { -ticket } { $ticket } is moving again
 
-## The person's own usage of their Claude plan, over where chuggy pauses
-## their work, said before the first ticket and while it waits; the usage
-## command, which raises it on their yes; and what that command wrote.
-
 setup-usage-window-five-hour = 5-hour
 setup-usage-window-seven-day = weekly
 setup-usage-over = Your { -claude } plan is at { $reading }% of its { $window } limit, and { -brand-name } pauses your work at { $threshold }%, so your { -ticket(form: "plural") } won't run right now. I can raise that to { $offered }% so { $held ->
@@ -581,13 +503,9 @@ setup-usage-raised = { -brand-name } now pauses your work at { $percent }% of yo
 setup-usage-refused = { -brand-name } did not change where it pauses your work: { $refusal }
 setup-usage-failed = { -brand-name } did not change where it pauses your work: { $failure }
 
-## A step that was not read. The step's name is the checklist's own.
-
 setup-mend-unread-found = the { $step } step is not read: { $detail }
 setup-mend-unread-refused-tell = The { setup-site } does not show you what the { $step } step is read from, so I cannot say whether it is done. { -role-admin(case: "upper", form: "a") } of the { -workspace } can see it, or can give you the access to. Tell me if your access changes.
 setup-mend-unread-cut-tell = The { setup-site } sent only part of what the { $step } step is read from, so I cannot say whether it is done. Tell me if you want me to look again.
-
-## A question only the person answers, and the flag the answer is passed in.
 
 setup-ask-workspace = Which { -workspace }
 setup-ask-project = Which { -project } of { $workspace }
@@ -604,8 +522,6 @@ setup-ask-unnamed = { $of } is this for?{ $whole ->
    *[part] { " " }{ setup-ask-part }
 } Pass the name as { $flag }.
 
-## Setup done.
-
 setup-done = { -brand-name } is set up for { $project }{ $how ->
     [said] : { $detail }
    *[unsaid] { "" }
@@ -616,10 +532,6 @@ setup-done = { -brand-name } is set up for { $project }{ $how ->
     [merging] { " " }The { -repository }'s own { -configuration } is in place once you merge { $url }, and later { -ticket(form: "plural") } run on it then.
    *[none] { "" }
 } The next { -ticket } is made at { $page }.
-
-## What is offered once setup's last step is done: more runners, the
-## repository's configuration changed with the person, and where else
-## chuggy is set. None of them is a step.
 
 setup-more-offer = { $done } A few more things you might want: 1. Add more { -runner(form: "plural") }, on another machine. 2. Customize your default { -ticket } { -configuration }, including your own image for your { -ticket(form: "plural") } to run in. 3. Review what else you can configure. Want any of these?
 setup-rule-more = Run { $runners } where the person wants more { -runner(form: "plural") }, { $configuration } where they want their { -configuration } different, and { $review } where they want to see what else they can set, one at a time in the order they named them. Run { $none } where they want none of these.
@@ -634,18 +546,11 @@ setup-more-review = What else you can set, and where: who may { -dispatch } { -t
 setup-more-none = Setup is done; whenever you want any of these later, paste the line you set { -brand-name } up with into { -claude-code } again: { $line }
 setup-rule-merge-self = Run { $command } only if the person would rather merge it themselves.
 
-## The page a sign-in returns to unless it ends signed in, in the person's
-## browser: the program's name, what happened as its heading, and what to do
-## next under it.
-
 setup-page-brand = { -brand-name }
 setup-page-unfinished = This sign-in did not finish
 setup-page-answered = This sign-in page has already been answered
 setup-page-nothing = There is nothing here
 setup-page-next = Go back to your { -agent }. You can close this tab.
-
-## The build's last step, which starts the program it built. A first run is
-## this program's, not a stage's.
 
 setup-built-starts = the setup program at { $path } starts as a first run does
 setup-built-absent = the setup program at { $path } is not there

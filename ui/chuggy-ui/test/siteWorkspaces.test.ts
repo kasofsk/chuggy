@@ -1,10 +1,3 @@
-/**
- * The site's workspaces and its invitation into one of the person's own: who
- * is drawn them, what a row says of a workspace, how the form starts, what a
- * name may be before it is sent, what is sent, and the one line each answer
- * comes to.
- */
-
 import { expect, test } from "vitest";
 
 import {

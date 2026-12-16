@@ -81,7 +81,6 @@ test("the command parses its complete plain-data configuration", async () => {
   assert.deepEqual(JSON.parse(found.stdout), validConfiguration);
 });
 
-/** Runs one program against one configuration, which is how this root is asked anything. */
 async function configured(
   program: string,
   configuration: unknown,

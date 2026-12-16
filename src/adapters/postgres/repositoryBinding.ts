@@ -1,15 +1,3 @@
-/**
- * PostgreSQL side of binding a repository to a project: the owner's door, and
- * the epoch a binding is made under, which is the one reader every other holder
- * of an epoch already asks.
- *
- * THE ABSENT PROJECT IS A RAISE AND IS READ AS ONE. The door refuses a binding
- * against a project it cannot find by raising, because an operator's identity
- * must stay unspent; the message it raises with is the only thing that tells
- * that refusal apart from a foreign key this door could violate some other way,
- * so both terms are matched and anything else is left to raise.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -55,7 +43,6 @@ const allOutcomes: readonly RepositoryBindingOutcome[] = [
   "RepositoryBoundElsewhere",
 ];
 
-/** What the door raises with when the project it was asked to bind into is not there. */
 const projectAbsentCode = "23503";
 const projectAbsentMessage = "repository binding project is absent";
 
@@ -70,11 +57,6 @@ function repositoryBindingProjectAbsent(failure: unknown): boolean {
   );
 }
 
-/**
- * One binding as every door that answers a whole one selects it. `retired_at`
- * is null on a live binding, which is the one column here whose absence says
- * something rather than being a half-read row.
- */
 interface ProjectRepositoryBoundRow {
   readonly repository: string | null;
   readonly bound_at: string | null;
@@ -111,13 +93,6 @@ function projectRepositoryBoundOf(
   };
 }
 
-/**
- * Every repository one project binds, oldest first, through the door the API
- * and the scheduler hold EXECUTE on. It is a door rather than a table read
- * because `project_repository` is the finalizer's and the scheduler's relation,
- * and a SELECT grant on it would hand the API every project's bindings to
- * answer one project's question with.
- */
 export function postgresProjectRepositoryBindings(
   pool: pg.Pool,
 ): ProjectRepositoryBindings {
@@ -137,14 +112,6 @@ export function postgresProjectRepositoryBindings(
   };
 }
 
-/**
- * The repositories one execution's project binds live beside the one its own
- * input bundle pins, oldest first, and whether that one's binding lets
- * pipelines be written, through the same per-project door, which the
- * scheduler holds for this read alone. A failed read is `Unavailable` rather
- * than a throw, because the scheduler holds an attempt it could not brief
- * instead of losing its loop.
- */
 export function postgresReadOnlyRepositories(
   pool: pg.Pool,
 ): ReadOnlyRepositoriesPort {
@@ -183,11 +150,6 @@ export function postgresReadOnlyRepositories(
   };
 }
 
-/**
- * What a project's members wrote it is for, read from its project settings
- * under the scheduler's own role, and none where no row or no text is there. A
- * failed read is `Unavailable` for the same reason the repositories' is.
- */
 export function postgresProjectNorthStar(pool: pg.Pool): ProjectNorthStarPort {
   return {
     northStar: async (partition): Promise<ProjectNorthStarRead> => {
@@ -209,7 +171,6 @@ export function postgresProjectNorthStar(pool: pg.Pool): ProjectNorthStarPort {
   };
 }
 
-/** One live binding of an execution's project, and whether it is the one the execution's bundle pins. */
 interface ReadOnlyRepositoryRow {
   readonly repository: string | null;
   readonly pipelines_writable: boolean | null;
@@ -235,14 +196,6 @@ function postgresReadOnlyRepositoriesRead(
   };
 }
 
-/**
- * Every LIVE binding there is, through the door only the importer holds
- * EXECUTE on: a retired one names a remote the estate has moved on from, and
- * an import that kept asking it would fail every run.
- * It is a door for `list_project_repository_bindings`'s reason and crosses
- * partitions for the importer's: its caller imports for the whole estate, so
- * the partition is a column of the answer rather than an argument to the ask.
- */
 export function postgresRepositoryBindingListing(
   pool: pg.Pool,
 ): RepositoryBindingListing {
@@ -326,12 +279,6 @@ export function postgresRepositoryBinding(
   };
 }
 
-/**
- * The SQLSTATEs a write against one binding did not complete under.
- * `query_canceled` is every cancellation a statement can meet, its deadline
- * included, and `deadlock_detected` is the cycle a server broke to let one
- * write through; both leave a write that can be made again.
- */
 const bindingIncompleteWriteCodes: readonly string[] = ["57014", "40P01"];
 
 function repositoryBindingWriteIncomplete(failure: unknown): boolean {
@@ -340,7 +287,6 @@ function repositoryBindingWriteIncomplete(failure: unknown): boolean {
   return typeof code === "string" && bindingIncompleteWriteCodes.includes(code);
 }
 
-/** The row a write against one binding answered with, whichever outcome it answered. */
 interface ProjectRepositoryWrittenRow extends ProjectRepositoryBoundRow {
   readonly outcome: string | null;
 }
@@ -358,27 +304,18 @@ function postgresRepositoryLandingOutcome(
   return { outcome: row.outcome, binding: projectRepositoryBoundOf(row) };
 }
 
-/** The mode column a repository's finalization is stored under, null for a kind that names none. */
 function repositoryFinalizationMode(
   finalization: RepositoryFinalization,
 ): string | null {
   return finalization.kind === "GitMerge" ? finalization.mode : null;
 }
 
-/** The policy column a repository's finalization is stored under, null for a kind that names none. */
 function repositoryFinalizationPolicy(
   finalization: RepositoryFinalization,
 ): string | null {
   return finalization.kind === "GitMerge" ? finalization.policy : null;
 }
 
-/**
- * One binding's settings, read through a door the API, the worker plane and
- * the finalizer hold EXECUTE on and written through one only the API holds.
- * The point read is a door of its own rather than a search of the listing,
- * because a project binding more repositories than the listing answers would
- * have the one asked about fall off the end of it.
- */
 export function postgresProjectRepositoryLanding(
   pool: pg.Pool,
 ): ProjectRepositoryLandingStore {
@@ -434,12 +371,6 @@ function postgresRepositoryRetirementOutcome(
   return { outcome: row.outcome, binding: projectRepositoryBoundOf(row) };
 }
 
-/**
- * One binding retired through the door the API holds EXECUTE on. It takes the
- * same row lock and answers the same incompleteness as the landing write, for
- * the same reason: the caller's next act is to read the binding again, and a
- * write cancelled under its lock is one that can be made again.
- */
 export function postgresProjectRepositoryRetirement(
   pool: pg.Pool,
 ): ProjectRepositoryRetirementStore {

@@ -1,11 +1,3 @@
-/**
- * The inbox: every ticket a person is needed for, one entry each, read whole.
- *
- * Two things put a ticket here — a phase of `inboxPhases` and an open native
- * action — and the store answers the union of them in the tickets list's
- * `RecentActivity` order.
- */
-
 import { inboxPhases } from "../contract/http.ts";
 import type { Phase } from "../domain/phase.ts";
 import type { AuthorizedResult } from "./authorizedProject.ts";
@@ -30,16 +22,13 @@ import type { Principal } from "./principal.ts";
 import type { ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/** What the store is asked for: the phases that, with the open actions, make the union, and the page. */
 export interface InboxReadQuery {
   readonly phases: readonly Phase[];
   readonly after?: TicketActivityPosition;
   readonly limit: number;
 }
 
-/** One page of the union as the store reads it, its tickets in order and their open actions beside them. */
 export interface InboxReadPage {
-  /** Every ticket of the union, before any cursor. */
   readonly count: number;
   readonly tickets: readonly TicketResource[];
   readonly actions: readonly ProjectNativeActionAsked[];
@@ -82,7 +71,6 @@ export interface ProjectInboxPorts {
     OperationalReadStore,
     "ticketLatestExecutions"
   >;
-  /** Where an approval's change summary is drawn from. */
   readonly handoffs?: HandoffContentPort;
 }
 
@@ -103,7 +91,6 @@ function checkedProjectInboxQuery(query: ProjectInboxQuery): ProjectInboxQuery {
   return query;
 }
 
-/** The page's tickets in its order, each with its open actions. */
 function projectInboxEntries(
   tickets: readonly TicketResource[],
   actions: readonly ProjectNativeAction[],
@@ -114,7 +101,6 @@ function projectInboxEntries(
   }));
 }
 
-/** Read access is the tickets list's. */
 export function projectInbox(
   access: ProjectAccess,
   ports: ProjectInboxPorts,

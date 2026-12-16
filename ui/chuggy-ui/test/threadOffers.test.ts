@@ -1,10 +1,3 @@
-/**
- * What a member's thread puts in front of them, read off its conversation:
- * which calls are offers and pages, where a card stands against its subject,
- * what a confirmation's reply says it came to, how a reply the mailbox has
- * not taken is kept, and when the console follows a `navigate`.
- */
-
 import { describe, expect, test } from "vitest";
 
 import type { ConsolePage } from "../../../src/contract/consolePage.ts";
@@ -45,7 +38,6 @@ import type { KeyValuePort } from "../app/core/sessionHolder.ts";
 import type { PanelState } from "../app/core/freshness.ts";
 import { creationDraft } from "./ticketCreationFixture.ts";
 
-/** Where a card stands, with why it is closed as the base language says it. */
 function stoodSaid(standing: ThreadOfferStanding): Record<string, unknown> {
   switch (standing.standing) {
     case "Closed":
@@ -60,7 +52,6 @@ function stoodSaid(standing: ThreadOfferStanding): Record<string, unknown> {
   }
 }
 
-/** A dependency's draft as the cache holds it once read. */
 function dependencyRead(
   ticket: number,
   state: DraftResponse["state"],

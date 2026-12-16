@@ -1,10 +1,3 @@
-/**
- * A Stacked ticket's landing against a real PostgreSQL and a real repository:
- * the stack its evaluation ran over is read from the store, the accepted
- * commit is merged with the target as it stands, and the landing is prepared
- * only where that merge is the tree the stack was.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -38,7 +31,6 @@ after(async () => {
   await rig.close();
 });
 
-/** A Stacked ticket whose worker published one commit, with the reference moved once by the ticket beneath it. */
 async function stackedAfterBeneath(label: string): Promise<{
   project: FinalizerProject;
   remote: FinalizerRemote;
@@ -60,7 +52,6 @@ async function stackedAfterBeneath(label: string): Promise<{
   return { project, remote, worked };
 }
 
-/** The tree a clean merge of the reference as it stands with the worker's commit has. */
 function mergedTree(remote: FinalizerRemote, worked: string): string {
   return finalizerGitVerb(
     remote.origin,
@@ -146,10 +137,6 @@ test("a stacked ticket evaluated over no stack lands as a serialized one does, s
   assert.equal(attempt?.["recheck_base_ref"], null);
 });
 
-/**
- * Stands for the work cycle that re-reports after a send-back: the request
- * that was sent back is invalidated and a later one of the same ticket opens.
- */
 async function requestSuperseded(
   project: FinalizerProject,
   pass: number,
@@ -175,7 +162,6 @@ async function requestSuperseded(
   );
 }
 
-/** Passes the project's request `times` over, moving the reference before each so the commit evaluated is behind it. */
 async function passesBehindTheTarget(
   project: FinalizerProject,
   remote: FinalizerRemote,
@@ -218,10 +204,6 @@ test("a ticket sent back three times is never held, whether a stack stopped stan
   }
 });
 
-/**
- * A ticket escalated at `RecheckReworksExhausted`, which a pass once held at
- * and none holds at now, goes on to its re-check when resumed.
- */
 test("a ticket escalated with its re-checks exhausted is sent back to re-check once resumed, and not held again", async () => {
   const { project, worked } = await stackedAfterBeneath("recheck-resumed");
   const store = postgresFinalizer(rig.pool);

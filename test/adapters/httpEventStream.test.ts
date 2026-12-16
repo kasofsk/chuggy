@@ -1,17 +1,3 @@
-/**
- * The event stream route over a real socket: what a browser is answered with
- * before a stream exists, what it reads once one does, and what the stream
- * costs the rest of the server.
- *
- * `app.inject` CANNOT SEE ANY OF IT. A stream hijacks its reply and never
- * finishes, so the injected reply resolves at neither the head nor the frames;
- * every case here holds an ordinary HTTP connection open and reads it.
- *
- * THE HUB IS THE REAL ONE and only the change log and its doorbell are doubles,
- * because the claims being made are about the route, the socket and the
- * representation a row is turned into — each of which the hub is upstream of.
- */
-
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
@@ -72,12 +58,6 @@ const authority = {
 
 const notFound = () => Promise.resolve({ result: "NotFound" } as const);
 
-/**
- * What the app takes, which is one boundary and not the methods a case serves.
- * It is `createNativeHttpApp`'s own parameter rather than a second Pick list:
- * three copies of one roster is where a method added to the app stops being
- * added to the suites that drive it.
- */
 type ServedWeb = Parameters<typeof createNativeHttpApp>[0] &
   Parameters<typeof projectResourceReader>[0];
 
@@ -167,7 +147,6 @@ interface Served {
   readonly log: FakeLog;
   readonly doorbell: FakeDoorbell;
 
-  /** How many requests the server has heard close, which a route hears in the same turn. */
   requestsClosed(): number;
   close(): Promise<void>;
 }
@@ -235,7 +214,6 @@ async function served(
   };
 }
 
-/** The representation the newest change frame carried. */
 function changeData(found: Held): unknown {
   const last = payloads(found).at(-1);
   assert.ok(last !== null && typeof last === "object");
@@ -332,7 +310,6 @@ test("a live change arrives as the kind's own GET representation", async () => {
   );
 });
 
-/** The resource each kind's read is driven with. */
 const kindResources: Readonly<Record<ProjectChangeKind, string>> = {
   Operation: "operation-one",
   Ticket: "3",
@@ -344,11 +321,6 @@ const kindResources: Readonly<Record<ProjectChangeKind, string>> = {
   Session: "lead-atlas",
 };
 
-/**
- * The kinds the reader holds no read for. They must read as tombstones rather
- * than raise, because `framesForRow` turns a read that keeps raising into a
- * stream reset and the session turn triggers append one on every turn.
- */
 const kindsWithoutReads = ["Session"] as const;
 
 test("a kind whose read the API does not hold is a tombstone, not a raise", async () => {
@@ -599,7 +571,6 @@ test("a stream whose bearer names no expiry runs to its own age", async () => {
   assert.ok(opened.body().includes(":\n\n"));
 });
 
-/** A stream carries what it is sent in order, so a later change of its own arriving is all it was sent before having arrived. */
 test("a change never reaches a stream on another tenant's namesake project", async () => {
   const rig = await rigOf();
   const mine = await stream(rig);

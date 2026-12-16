@@ -1,8 +1,3 @@
-/**
- * Whether the scheduler's own role reads what an execution's project is for,
- * asked of the server by running the read a briefing is gathered from.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -21,7 +16,6 @@ after(async () => {
   await rig.close();
 });
 
-/** A project of its own, with a settings row holding `northStar` where one is given. */
 async function northStarProject(
   label: string,
   settings?: { readonly northStar: string | null },

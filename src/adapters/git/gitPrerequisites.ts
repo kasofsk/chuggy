@@ -1,18 +1,3 @@
-/**
- * What this adapter needs to be there before it can serve any promotion at all:
- * a git that writes merge trees and verbatim patch-ids, and a scratch it can
- * work in.
- *
- * A PREREQUISITE IS A VERDICT AND NOT AN EXCEPTION HERE. `scratchOpen` refuses
- * both of these at construction, which is right for a composition and useless
- * to a process that has to say which of its preconditions is unmet; these ask
- * the same two questions in the vocabulary a runtime reports.
- *
- * THE SCRATCH IS MADE RATHER THAN REQUIRED. Making one is what opening one
- * already does, so a check that insisted on finding it would refuse a
- * deployment this adapter would have served.
- */
-
 import { constants } from "node:fs";
 import { access, mkdir } from "node:fs/promises";
 
@@ -22,10 +7,8 @@ import {
 } from "../../interpreter/serviceRuntime.ts";
 import { gitRun, gitVersionAdmits, type GitEnvironment } from "./gitRun.ts";
 
-/** The bound the one call this asks for an answer on is made under. */
 const gitAvailableTimeoutMsMax = 30_000;
 
-/** Requires a git that writes merge trees and verbatim patch-ids on the path this environment names. */
 export function gitAvailablePrecondition(
   environment: GitEnvironment,
 ): RuntimePrecondition {
@@ -58,7 +41,6 @@ export function gitAvailablePrecondition(
   };
 }
 
-/** Requires the scratch directory to be one this process can make and write in. */
 export function gitScratchWritablePrecondition(
   directory: string,
 ): RuntimePrecondition {

@@ -1,10 +1,3 @@
-/**
- * A project's access tokens against a real server: concurrent mints keep both
- * bounds, a maker holds a name once in a project, a lifetime past its bound is
- * refused by the table, the epoch a token records is the newest, and only the
- * API reaches the table.
- */
-
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -46,7 +39,6 @@ after(async () => {
   await harness.close();
 });
 
-/** One mint's row, its identity and digest fresh, named `name` and made by `maker`. */
 function minting(
   maker: Principal,
   name: string,

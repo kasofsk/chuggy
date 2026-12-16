@@ -1,9 +1,3 @@
-/**
- * The card a ticket that needs someone draws, where the line that says why
- * can name the page the way past it is on: the link after the line, into the
- * ticket's own project, and no link where the line names no page.
- */
-
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -21,8 +15,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) =>
 
 afterEach(cleanup);
 
-/** The card of a ticket parked at `escalation`, with one action under it, for
- * a reader the card offers its setup lines where `setupOverridable` says so. */
 function drawParked(
   escalation: TicketEscalation,
   setupOverridable = false,

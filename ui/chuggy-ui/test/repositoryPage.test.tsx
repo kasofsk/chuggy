@@ -1,14 +1,3 @@
-/**
- * One repository's page: the finalization it defaults to, whether its jobs may
- * change its workflow files, what it declares under `.chug/configurations`,
- * and when that was last imported.
- *
- * THE CONFLICT IS THE CASE WITH TEETH. Two administrators editing one binding
- * must not clobber each other, so what is asserted about a `409` is the second
- * write's `expected` — the reader is left fenced against what now stands, not
- * against what this page read before somebody else wrote.
- */
-
 import type { FinalizationChoice } from "../app/core/finalizationChoice.ts";
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
@@ -166,26 +155,14 @@ interface Init {
 }
 
 interface Drawing {
-  /** Which repository the address names, the default being the bound one. */
   readonly repository?: string;
-  /** The bindings the project answers with. */
   readonly bound?: readonly unknown[];
-  /** What the finalization write answers with, in turn, each in the route's own
-   * envelope: the row the write left, or the row it lost to. */
   readonly written?: readonly Response[];
-  /** Whether every configurations page holds a cursor, so the walk hits the
-   * budget rather than the listing's end. The revisions are the first page's
-   * alone, a listing holding each one once. */
   readonly truncated?: boolean;
-  /** The revisions the project answers with, the default being the fixture. */
   readonly declares?: readonly unknown[];
-  /** A `fetch` laid over the page's own, where a case answers one more read. */
   readonly over?: (served: typeof fetch) => typeof fetch;
-  /** What each import answers with, in turn, the default being an import. */
   readonly imported?: readonly Promise<Response>[];
-  /** The bindings the project answers with once an import was sent. */
   readonly boundAfter?: readonly unknown[];
-  /** What the first listing read after an import was sent answers with, where a case holds it back. */
   readonly relisted?: Promise<Response>;
 }
 
@@ -252,7 +229,6 @@ function sectionOf(title: string): HTMLElement {
   return screen.getByRole("region", { name: new RegExp(`^${title}`) });
 }
 
-/** The kind in force, which is the radio the group draws as checked. */
 function chosenFinalization(): string | undefined {
   return ["Git merge", "Pull request", "None"].find(
     (name) =>
@@ -268,7 +244,6 @@ async function press(name: string): Promise<void> {
   await settled();
 }
 
-/** Opens one section, every section drawing an Edit of its own. */
 async function edit(title: string): Promise<void> {
   await turned(() => {
     fireEvent.click(
@@ -278,7 +253,6 @@ async function edit(title: string): Promise<void> {
   await settled();
 }
 
-/** Which of Off and On a setting's section draws chosen. */
 function chosenSwitch(title: string): string | undefined {
   return ["Off", "On"].find(
     (name) =>
@@ -288,7 +262,6 @@ function chosenSwitch(title: string): string | undefined {
   );
 }
 
-/** One setting's section opened and its On chosen. */
 async function switchedOn(title: string): Promise<void> {
   await edit(title);
   await turned(() => {
@@ -298,7 +271,6 @@ async function switchedOn(title: string): Promise<void> {
   });
 }
 
-/** Whether the workflow files section draws them allowed. */
 function chosenWorkflowFiles(): string | undefined {
   return chosenSwitch("Workflow files");
 }
@@ -324,8 +296,6 @@ test("the page reads its own binding, and says what it lands as", async () => {
   styleless();
 });
 
-/** A repository the project does not bind has no finalization to draw and no
- * configurations of its own to list, so the page says only that. */
 test("a repository this project does not bind draws nothing but Not bound", async () => {
   await drawPage({ repository: "https://forge.test/kasofsk/none" });
   expect(screen.getByText("Not connected")).toBeTruthy();
@@ -333,9 +303,6 @@ test("a repository this project does not bind draws nothing but Not bound", asyn
   expect(screen.queryByRole("region", { name: /^Configurations/u })).toBeNull();
 });
 
-/** A retired binding's page, reached by its address, says under its name
- * that it is unbound; a live one's says nothing. Either says its whole address
- * under the name, which is only the address's last two segments. */
 test.each([
   [
     "a retired",
@@ -368,8 +335,6 @@ test.each([
   },
 );
 
-/** The page is headed once, by the repository, and each section of it is a
- * heading at the level under that. */
 test("the page has one h1, the repository, and its sections are headed under it", async () => {
   await drawPage();
   expect(
@@ -412,9 +377,6 @@ test("a saved finalization is written against the one the page read", async () =
   ).toBeTruthy();
 });
 
-/** A policy orders a git merge and nothing else, so the section offers one
- * only while the kind chosen is a git merge, and writes it inside the
- * finalization it belongs to. */
 test("a git merge's policy is offered only under a git merge, and is written with it", async () => {
   const serialized = { ...push, policy: "Serialized" } as const;
   const sent = await drawPage({
@@ -467,11 +429,6 @@ test("a git merge's policy can be Stacked, and is written as chosen", async () =
   });
 });
 
-/**
- * The conflict answers the row as it now stands, and the reader chose the same
- * mode it moved to — so the draft takes it, the section says so, and the reload
- * is the one action offered.
- */
 test("a finalization that moved under the write says so, and rebases onto what stands", async () => {
   const sent = await drawPage({
     written: [
@@ -529,8 +486,6 @@ test("the workflow files section says they are off until a binding allows them",
   expect(chosenWorkflowFiles()).toBe("On");
 });
 
-/** The section moves its own setting and writes the finalization as the page
- * read it, so the finalization it did not touch is fenced rather than written over. */
 test("allowing workflow files writes them against what the page read, the finalization unchanged", async () => {
   const sent = await drawPage({
     bound: [binding(proposal)],
@@ -554,8 +509,6 @@ test("allowing workflow files writes them against what the page read, the finali
   expect(chosenFinalization()).toBe("Pull request");
 });
 
-/** A finalization written by the other section moves under this one; the
- * retry is fenced against the finalization that now stands, the choice standing. */
 test("workflow files the binding moved under say so, and the retry fences on what stands", async () => {
   const sent = await drawPage({
     written: [
@@ -590,9 +543,6 @@ test("workflow files the binding moved under say so, and the retry fences on wha
   });
 });
 
-/** One section's write moves the binding the other section's draft was read
- * from, so the other's next write fences against the setting it now holds
- * rather than writing back the one the page first read. */
 test("a finalization saved after workflow files were allowed keeps them allowed", async () => {
   const sent = await drawPage({
     written: [
@@ -652,10 +602,6 @@ test("cancelling a choice leaves the finalization the page read", async () => {
   expect(chosenFinalization()).toBe("Git merge");
 });
 
-/**
- * The listing is the project's, so a revision another repository declares must
- * not appear here — the row it would draw reads as this repository's.
- */
 test("the configurations are this repository's own, incomplete rows saying so", async () => {
   await drawPage();
   const rows = within(sectionOf("Configurations")).getAllByRole("row");
@@ -672,9 +618,6 @@ test("the configurations are this repository's own, incomplete rows saying so", 
   ]);
 });
 
-/** On a narrow container a configuration is a card, so the table is the
- * stacked one: the configuration titles its card, and every other cell carries
- * its column's label. */
 test("the configurations are a table that stacks into cards", async () => {
   await drawPage();
   const section = sectionOf("Configurations");
@@ -688,11 +631,6 @@ test("the configurations are a table that stacks into cards", async () => {
   ).toBe("Workload worker");
 });
 
-/**
- * The rows a budget stopped short of are indistinguishable from rows that do
- * not exist, so a walk that stopped says so instead of the page reading as a
- * repository that declares nothing.
- */
 test("a walk the budget stopped says so, in place of the empty state", async () => {
   await drawPage({ truncated: true, declares: [] });
   const section = sectionOf("Configurations");
@@ -769,8 +707,6 @@ test("the workflow runs section follows workflow files, off until a binding allo
   expect(chosenWorkflowFiles()).toBe("Off");
 });
 
-/** The section moves its own setting and writes the others as the page read
- * them, so the settings it did not touch are fenced rather than written over. */
 test("allowing workflow runs writes them against what the page read, the other settings unchanged", async () => {
   const sent = await drawPage({
     bound: [binding(proposal, chuggy, true)],
@@ -867,7 +803,6 @@ test("a reader who may not administer reads the workflow runs and is offered no 
   expect(finalizationEditOffered("Workflow runs")).toBe(false);
 });
 
-/** The bound repository as the listing answers it, carrying the last import where one is given. */
 function attempted(lastImport?: unknown): unknown {
   return {
     ...(binding(push) as object),
@@ -877,7 +812,6 @@ function attempted(lastImport?: unknown): unknown {
 
 const attemptCommit = "cfaca0a0f14ec03845a4e01458ac6c3a56d52a23";
 
-/** The line the Configurations card opens with, as a reader reads it. */
 function importLine(): string | null {
   return (
     within(sectionOf("Configurations")).getByText("Last import").parentElement
@@ -891,7 +825,6 @@ function importOffered(): HTMLElement | null {
   });
 }
 
-/** A repository no import was attempted of says so, and is offered one. */
 test.each([
   ["never attempted", undefined, "Last importNever"],
   [
@@ -958,11 +891,6 @@ test("a refused import names the file it was refused for and its fault under the
   ).toBeDefined();
 });
 
-/**
- * The import names the repository and no commit, so the server imports the
- * head it reads; the button is working until the listing it redraws from has
- * been read again.
- */
 test("Import now asks for the repository's head, works until the line is redrawn, and draws what it kept", async () => {
   let answerImport: (answered: Response) => void = () => undefined;
   const sent = await drawPage({
@@ -999,7 +927,6 @@ test("Import now asks for the repository's head, works until the line is redrawn
   expect(within(sectionOf("Configurations")).queryByRole("status")).toBeNull();
 });
 
-/** A refused import is kept like any other, so the line says what it came to and the refusal is said under it. */
 test("a refused Import now says why under the line, which draws the attempt it kept", async () => {
   await drawPage({
     bound: [attempted()],
@@ -1050,7 +977,6 @@ test("a retired binding reads its line and is offered no Import now", async () =
   expect(importOffered()).toBeNull();
 });
 
-/** An attempt kept by the import a case presses for, two seconds before the page's clock. */
 function keptNow(outcome: unknown, commit?: string): unknown {
   return attempted({
     attemptedAt: "2026-10-17T11:59:58.000000Z",
@@ -1119,10 +1045,6 @@ test("a second Import now takes back what the first one said while it works", as
   await settled();
 });
 
-/**
- * An empty repository is a miss and a repository declaring nothing a refusal,
- * yet each is kept and drawn as no fault, so the redrawn line says it alone.
- */
 test.each([
   [
     "holds no commit",

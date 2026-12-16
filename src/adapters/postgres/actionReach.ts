@@ -1,22 +1,3 @@
-/**
- * PostgreSQL reads for a ticket's action reach: where the ticket landed, what
- * its repository declares with the newest of what was reported, and the
- * successes beneath an action's newest.
- *
- * WHERE A TICKET LANDED IS READ THROUGH A DOOR, since the rows it is read from
- * are the finalizer's. The ticket is found first in the projection the API
- * already reads, so a ticket the project does not have is told from one that
- * landed nowhere.
- *
- * EACH ACTION'S NEWEST SUCCESS AND NEWEST REPORT ARE ONE INDEX READ APIECE,
- * and the successes beneath are the newest so many by ordinal and no more, so
- * no read here grows with a log's length.
- *
- * A STAMP IS COMPARED WHERE IT WAS WRITTEN. When the ticket landed goes back
- * to the database as the text it came out as, and the database says which
- * reports began after it.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -50,7 +31,6 @@ import {
 } from "../../interpreter/ticketActionReach.ts";
 import { projectRowCounter } from "./rows.ts";
 
-/** One report as a read here selects it, every column nullable because a read reaches it through an outer join or an expression. */
 interface ActionReachObservationRow {
   readonly ordinal: string | null;
   readonly outcome: string | null;
@@ -128,14 +108,12 @@ async function actionReachLanded(
   };
 }
 
-/** One declared action beside one of its newest reports, `newest` saying which and nothing where none was reported. */
 interface ActionReachDeclaredRow extends ActionReachObservationRow {
   readonly action: string;
   readonly name: string;
   readonly newest: string | null;
 }
 
-/** What an action's newest reports are once one more row is read into them. */
 function actionReachNewestWith(
   held: ActionReachNewest,
   row: ActionReachDeclaredRow,
@@ -152,7 +130,6 @@ function actionReachNewestWith(
   }
 }
 
-/** Folds the rows of one read into its actions, in the order they came, each with whichever newest reports it has. */
 function actionReachDeclared(
   rows: readonly ActionReachDeclaredRow[],
 ): readonly ActionReachDeclared[] {
@@ -204,7 +181,6 @@ async function actionReachDeclares(
   return actionReachDeclared(found.rows);
 }
 
-/** One success beneath an action's newest, its own columns as the relation holds them, and whether it was reported since a stamp. */
 interface ActionReachEarlierRow extends ActionReachObservationRow {
   readonly ordinal: string;
   readonly outcome: string;

@@ -1,28 +1,3 @@
-/**
- * A ticket's runs as its Runs tab, its run pages and its landing page draw
- * them: cycles newest first, each a list of steps named as the plan names
- * them, every run a page of its own at its task's number.
- *
- * IT READS THE LEDGER, NEVER THE PAGE AGAIN. Which cycle, stage and evaluator
- * a run belongs to is `ticketLedger.ts`'s, and every sum is `runTotals.ts`'s;
- * what this adds is the name of each step, the few words a cycle ended on and
- * the address of each run.
- *
- * A RUN'S TIME AND ITS WAIT ARE `runTotals.ts`'s, read off the summary rather
- * than what a worker measured, so a command list still reads the time it took;
- * a cycle's are its runs' summed.
- *
- * A STAGE IS NAMED BY THE PLAN its catalog selects, and by its number where the
- * configuration is no catalog or is not read yet.
- *
- * A TICKET THAT LANDS NOTHING HAS NO LANDING TO REACH, so its Landing row says
- * so rather than waiting on one.
- *
- * AN APPROVAL'S RUN IS A PERSON'S ANSWER. It reads as awaiting, approved or
- * rejected rather than as a run's verdict, and its page offers its Summary
- * alone, having no transcript, no runner and nothing a worker recorded.
- */
-
 import type {
   ExecutionResponse,
   ExecutionSummary,
@@ -55,7 +30,6 @@ import type {
 } from "./ticketLedger.ts";
 import type { Tone } from "./tones.ts";
 
-/** One run: its task's number, which is its address, and how it stands. */
 export interface TicketRunStep {
   readonly kind: "Run";
   readonly task: number;
@@ -63,21 +37,16 @@ export interface TicketRunStep {
   readonly cycle: number;
   readonly verdict: SetVerdict;
   readonly execution: ExecutionSummary;
-  /** A generation an evaluator's resume replaced. */
   readonly superseded: boolean;
-  /** An approval's, which a person answers and no runner takes. */
   readonly approval: boolean;
 }
 
-/** A stage of the plan with no run to show: not reached, or not on this page. */
 export interface TicketRunGap {
   readonly kind: "Gap";
   readonly name: string;
   readonly words: string;
 }
 
-/** The cycle's landing, or that it has none yet; `lands` is false for a
- * ticket whose finalization lands nothing, which never has one. */
 export interface TicketRunLanding {
   readonly kind: "Landing";
   readonly name: string;
@@ -90,16 +59,12 @@ export type TicketRunsRow = TicketRunStep | TicketRunGap | TicketRunLanding;
 export interface TicketRunsCycle {
   readonly ordinal: number;
   readonly standing: CycleStanding;
-  /** What the cycle came to, in a few words. */
   readonly outcome: string;
-  /** Its runs' executions, whose times and waits are its own summed. */
   readonly executions: readonly ExecutionSummary[];
   readonly spend: RunSpend;
   readonly rows: readonly TicketRunsRow[];
 }
 
-/** What the runs are read against: the names the plan gives its stages, and
- * whether the ticket's finalization lands anything. */
 export interface TicketRunsPlan {
   readonly names: StageNames;
   readonly lands: boolean;
@@ -125,7 +90,6 @@ function ticketRunsStep(
   };
 }
 
-/** A verdict as the one word its badge says, an approval's in a person's terms. */
 export function ticketRunVerdictLabel(
   verdict: SetVerdict,
   approval: boolean,
@@ -187,7 +151,6 @@ function ticketRunsStageRows(
   }
 }
 
-/** The step a cycle stopped at: its stage as the plan names it, or work. */
 function ticketRunsCycleStep(
   cycle: Cycle,
   names: StageNames,
@@ -199,7 +162,6 @@ function ticketRunsCycleStep(
     : copyOrDataText(text, stageLabel(last.stage, names));
 }
 
-/** What a cycle came to: where it stopped, who sent it back, or its landing. */
 export function ticketRunsCycleOutcome(
   cycle: Cycle,
   names: StageNames,
@@ -268,7 +230,6 @@ function ticketRunsCycleOf(
   };
 }
 
-/** The ledger's cycles as the Runs tab lists them, newest first. */
 export function ticketRunsOf(
   ledger: Ledger,
   landings: TicketLandingsJoined,
@@ -280,7 +241,6 @@ export function ticketRunsOf(
     .map((cycle) => ticketRunsCycleOf(cycle, plan, landings, text));
 }
 
-/** The run a task's number names, and none where the page holds no such run. */
 export function ticketRunsFind(
   cycles: readonly TicketRunsCycle[],
   task: number,
@@ -291,14 +251,12 @@ export function ticketRunsFind(
   return undefined;
 }
 
-/** A run's own address segment, which is its task's number and nothing else. */
 export function ticketRunTaskOf(segment: string): number | undefined {
   return /^[0-9]+$/u.test(segment) && Number.isSafeInteger(Number(segment))
     ? Number(segment)
     : undefined;
 }
 
-/** Whether a run can still move, which is what a live run page opens on. */
 export function ticketRunLive(verdict: SetVerdict): boolean {
   return verdict === "Starting" || verdict === "Running";
 }
@@ -313,15 +271,11 @@ export const ticketRunViews = [
 
 export type TicketRunView = (typeof ticketRunViews)[number];
 
-/** A run page's address query: the sub-tab it names, if it names one, and
- * the tool call its transcript is opened at, by the call's own identity. */
 export interface TicketRunQuery {
   readonly view?: TicketRunView;
   readonly step?: string;
 }
 
-/** The sub-tab an address names, its word read in any case, and the call it
- * names where it names one. */
 export function ticketRunQueryOf(
   search: Readonly<Record<string, unknown>>,
 ): TicketRunQuery {
@@ -337,22 +291,13 @@ export function ticketRunQueryOf(
   };
 }
 
-/** What a run's page can offer beyond its Summary and Details. */
 export interface TicketRunOffers {
-  /** A person's answer to an approval, which nothing ran. */
   readonly approval: boolean;
-  /** A command stage's result that lists the commands it ran. */
   readonly commands: boolean;
-  /** An agent carried the run out, so its context was recorded. */
   readonly agent: boolean;
-  /** An earlier verdict settled it, so nothing ran and nothing was recorded. */
   readonly carried: boolean;
 }
 
-/** The sub-tabs a run offers: Output only where a command run wrote some,
- * Context only where an agent carried the run out, for a run an earlier
- * verdict settled only its Summary and Details, since it has no transcript,
- * and for an approval its Summary alone. */
 export function ticketRunViewsOffered(
   offers: TicketRunOffers,
 ): readonly TicketRunView[] {
@@ -372,8 +317,6 @@ export function ticketRunViewsOffered(
   });
 }
 
-/** The sub-tab a run page draws: the one its address names where the run
- * offers it, and otherwise Summary, or Transcript while the run is live. */
 export function ticketRunViewShown(
   asked: TicketRunView | undefined,
   offered: readonly TicketRunView[],
@@ -383,11 +326,9 @@ export function ticketRunViewShown(
   return live && offered.includes("Transcript") ? "Transcript" : "Summary";
 }
 
-/** How much of a digest's hex is kept either side of the cut. */
 const ticketRunImageHexHead = 8;
 const ticketRunImageHexTail = 6;
 
-/** An image reference with its digest cut in the middle, the name kept whole. */
 export function ticketRunImageLabel(image: string): Label {
   const at = image.lastIndexOf(":");
   const hex = image.slice(at + 1);
@@ -400,23 +341,18 @@ export function ticketRunImageLabel(image: string): Label {
   return { text: cut, title: image };
 }
 
-/** The millis one CPU is asked as. */
 const ticketRunCpuMillis = 1_000;
 
 type TicketRunTotals = NonNullable<ExecutionSummary["runTotals"]>;
 
-/** What a run's Details list says of it; a field absent is one the wire did not carry. */
 export interface TicketRunDetails {
-  /** What the run was placed on, absent for an approval's, which no runner takes. */
   readonly runner: string | undefined;
   readonly image: Label | undefined;
   readonly worker: string | undefined;
   readonly cpus: string | undefined;
-  /** How long it waited, absent for a run an earlier verdict settled, which waited for nothing. */
   readonly waited: Figure | undefined;
   readonly attempts: number;
   readonly model: string | undefined;
-  /** The distinct credentials its attempts' runs named, in attempt order. */
   readonly credential: string | undefined;
   readonly turns: number | undefined;
   readonly apiTime: Figure | undefined;
@@ -443,7 +379,6 @@ const ticketRunModeWords: Readonly<
   Capability: { id: "ticket-run-mode-capability" },
 };
 
-/** The distinct credentials the run's attempts named, in attempt order, absent where none named one. */
 function ticketRunCredential(execution: ExecutionResponse): string | undefined {
   const named = new Set<string>();
   for (const attempt of execution.attempts) {
@@ -453,7 +388,6 @@ function ticketRunCredential(execution: ExecutionResponse): string | undefined {
   return named.size === 0 ? undefined : [...named].join(", ");
 }
 
-/** The run's wait, counted to now while nothing has taken it. */
 function ticketRunWaited(execution: ExecutionResponse, nowMs: number): Figure {
   return durationFigure(runTimeOf([execution], nowMs).waitedMs);
 }
@@ -506,7 +440,6 @@ export function ticketRunDetailsOf(
   };
 }
 
-/** The mark a run, a landing or a step not reached is drawn with. */
 export type TicketRunMark =
   "Check" | "Cross" | "Spin" | "Alert" | "Slash" | "Open" | "Merge";
 
@@ -527,14 +460,11 @@ export function ticketRunMarkOf(verdict: SetVerdict): TicketRunMark {
   }
 }
 
-/** A mark and the tone it is drawn in. */
 export interface TicketRunMarked {
   readonly mark: TicketRunMark;
   readonly tone: Tone;
 }
 
-/** A landing's mark: the merge mark while it merged or is under way, and its
- * failure, its escalation or its invalidation otherwise. */
 export function ticketRunLandingMarked(
   landing: TicketLanding,
 ): TicketRunMarked {
@@ -554,13 +484,10 @@ export function ticketRunLandingMarked(
   }
 }
 
-/** The name a row is listed under. */
 export function ticketRunsRowName(row: TicketRunsRow): string {
   return row.name;
 }
 
-/** The cycle whose landing the landing page draws: the newest holding one,
- * or the current cycle where none does. */
 export function ticketRunsLandingCycle(
   cycles: readonly TicketRunsCycle[],
 ): number | undefined {

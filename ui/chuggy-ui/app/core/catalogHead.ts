@@ -1,12 +1,3 @@
-/**
- * What a repository's head says of one configuration the Catalog page draws,
- * against the newest version an import made of it.
- *
- * THE HEAD IS COMPARED BY DIGEST, the address an import would store it under,
- * so a head that declares the same configuration in other bytes of the same
- * canonical form matches, and one that declares anything else differs.
- */
-
 import type {
   RepositoryConfigurationHeadDeclaration,
   RepositoryConfigurationHeadResponse,
@@ -21,7 +12,6 @@ type CatalogHeadFault = Extract<
   { readonly state: "ConfigurationsRefused" }
 >["faults"][number];
 
-/** Where the head was read, for the line that names it. */
 export interface CatalogHeadAt {
   readonly branch: string;
   readonly commit: string;
@@ -45,7 +35,6 @@ export type CatalogHeadStanding =
       readonly why: "BranchAbsent" | "CommitAbsent" | "SnapshotRefused";
     };
 
-/** The configuration the head declares under a name, none where it declares none. */
 export function catalogHeadDeclaration(
   head: CatalogHeadRead,
   name: string,
@@ -80,7 +69,6 @@ export function catalogHeadStandingOf(
   }
 }
 
-/** Where the head was read, as the variables a line names it by. */
 function catalogHeadAtArgs(at: CatalogHeadAt): {
   readonly branch: string;
   readonly commit: string;
@@ -99,8 +87,6 @@ const catalogHeadUnreadTexts: Readonly<
   SnapshotRefused: { id: "configuration-catalog-head-snapshot-refused" },
 };
 
-/** What the head says of the configuration, in the one line the page draws
- * while the head's version stands in the import's place. */
 export function catalogHeadText(
   standing: CatalogHeadStanding,
   name: string,
@@ -131,7 +117,6 @@ export function catalogHeadText(
   }
 }
 
-/** One fault an import of the head would be refused with, as the page lists it. */
 export function catalogHeadFaultText(fault: CatalogHeadFault): string {
   return [fault.path, fault.fault, fault.configurationFault, fault.reference]
     .filter((part) => part !== undefined)

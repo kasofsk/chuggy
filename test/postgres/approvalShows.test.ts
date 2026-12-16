@@ -1,10 +1,3 @@
-/**
- * What an approval shows, read over a real server: the document the earlier
- * stage's command evaluator handed back, through every read that lists the
- * approval, or the reason it cannot be shown; and where the change summary
- * that same run handed back is, for an approval whose workload names one.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -54,7 +47,6 @@ interface Showing {
   memory: ProjectMemory;
 }
 
-/** The ticket's newest spawn request of `kind`, registered through the real store. */
 function spawnRegistered(
   at: { readonly project: SchedulerProject },
   kind: "SpawnWork" | "SpawnEvaluation",
@@ -63,7 +55,6 @@ function spawnRegistered(
   return schedulerSpawnRegistered(rig, at.project.partition, kind, label);
 }
 
-/** The next admitted execution reported `verdict` handing back `handoffs`, decided; returns its execution. */
 async function reported(
   at: Showing,
   label: string,
@@ -86,7 +77,6 @@ async function reported(
   return placed.attempt.execution;
 }
 
-/** A ticket whose plan stage passed handing back `handoffs`, its approval asked; returns the plan's execution. */
 async function asking(
   label: string,
   handoffs: readonly { path: string; digest: string; bytes: number }[],
@@ -110,7 +100,6 @@ async function asking(
   return { at, plan };
 }
 
-/** Every read of the ticket's open approval: its ticket's, its project's and the inbox's lists, and what an answer to it is judged against. */
 async function askedEverywhere(at: Showing) {
   const native = postgresNativeReads(ingress);
   const partition = at.project.partition;
@@ -135,12 +124,10 @@ async function askedEverywhere(at: Showing) {
   ];
 }
 
-/** What every read of the ticket's open approval says it shows. */
 async function shownEverywhere(at: Showing) {
   return (await askedEverywhere(at)).map((each) => each?.shown);
 }
 
-/** Where every read of the ticket's open approval says its change summary is. */
 async function changesAtEverywhere(at: Showing) {
   return (await askedEverywhere(at)).map((each) => each?.changesAt);
 }

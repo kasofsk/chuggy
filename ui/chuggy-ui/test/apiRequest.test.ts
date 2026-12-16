@@ -1,12 +1,3 @@
-/**
- * One request, from the headers it sends to the outcome it hands back.
- *
- * The two things a browser owns and the contract cannot are checked here: that
- * every request carries a deadline and that `retry-after` is honoured a bounded
- * number of times; and that an answer refusing the person for want of
- * agreement is told to the port that listens for it.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpMediaType } from "../../../src/contract/http.ts";
@@ -18,7 +9,6 @@ import type { ApiFetchInit, ApiPorts } from "../app/core/apiRequest.ts";
 interface Answer {
   readonly status: number;
   readonly body?: unknown;
-  /** Sent as it is rather than as JSON, for a body that is not a document. */
   readonly text?: string;
   readonly headers?: Record<string, string>;
 }
@@ -112,8 +102,6 @@ test("a request that outlives its deadline is unreachable, not a hang", async ()
   expect(outcome.outcome).toBe("Unreachable");
 });
 
-/** A fetch that rejects as a browser's does once its signal is aborted: with
- * the reason the signal was aborted for. */
 const fetchUntilAborted: ApiPorts["fetch"] = (_url, init) =>
   new Promise((_resolve, reject) => {
     const aborted = () => {
@@ -211,7 +199,6 @@ test("404 and 401 stay the outcomes the contract classified them as", async () =
 
 const installation = { method: "GET", path: "/api/v1/installation" } as const;
 
-/** A renewing port, and the record of how often each end of it was asked. */
 function renewing(
   held: Harness,
   answers: readonly boolean[],
@@ -252,8 +239,6 @@ test("a refused bearer is renewed once and the request is sent again", async () 
   expect(held.sent).toHaveLength(2);
 });
 
-/** A second refusal after a fresh token is an answer about the session, not
- * about the request, so it is said to be one rather than renewed again. */
 test("a refusal that survives the renewal is told to the port, not renewed", async () => {
   const held = harness([{ status: 401 }, { status: 401 }]);
   const port = renewing(held, [true, true]);
@@ -343,7 +328,6 @@ test("a fetch that rejects is unreachable", async () => {
   expect(result).toEqual({ outcome: "Unreachable", reason: "Failed to fetch" });
 });
 
-/** The ports, and how often an answer asking for agreement was told to them. */
 function agreementListening(ports: ApiPorts): {
   readonly ports: ApiPorts;
   readonly told: () => number;

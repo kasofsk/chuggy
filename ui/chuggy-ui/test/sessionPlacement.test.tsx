@@ -1,9 +1,3 @@
-/**
- * The session placement as every screen reads it. No frame says a runner
- * polled, so the read is polled, and a runner that comes back is drawn live
- * with no reload and nothing pressed.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -58,8 +52,6 @@ test("a runner that comes back is read as live within one poll", async () => {
   expect(result.current).toBeUndefined();
 });
 
-/** Reads are counted rather than timed, so two that land in one millisecond
- * are two, and one that fails is none. */
 test("the placement's reads count every answer and no failure", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },

@@ -1,28 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Publishes the worker contract: packs it and releases the tarball on GitHub
- * under the tag `worker-contract-v<label>`, made at the commit it was packed
- * from. A consumer installs the release's asset by its URL, and its lockfile
- * pins the tarball's integrity.
- *
- * THE LABEL IS THE PUBLISHER'S. `--release <label>` names it, as a major, a
- * minor and a patch, and the package is versioned, tagged and titled by it.
- * Without one the label is the release the contract names in its header, which
- * is frozen, so it labels one package only.
- *
- * IT REFUSES BEFORE IT PACKS. A working tree with changes is not the commit the
- * tag would name, and a label already released or already tagged is one GitHub
- * or git would refuse halfway through. `--dry-run` does everything but the
- * release and the tag.
- *
- * THE BUILD SYSTEM PUBLISHES, AT MERGE. For every commit on `main` whose
- * `src/contract` differs from the newest release's, the build system runs this
- * script there, labelled the minor after the newest `worker-contract-v*` tag. A
- * ticket's job never runs it; a person runs it by hand only where that release
- * did not happen.
- */
-
 import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,7 +17,6 @@ import {
   type PackedWorkerContract,
 } from "./pack-worker-contract.ts";
 
-/** Everything a publish reads or changes outside this module, so a test can stand in for git and GitHub. */
 export interface WorkerContractPublishPorts {
   readonly clean: () => boolean;
   readonly commit: () => string;
@@ -69,12 +45,10 @@ export type WorkerContractPublished =
       readonly tag: string;
     };
 
-/** The tag a label is published under. */
 export function workerContractTag(release: string): string {
   return `worker-contract-v${release}`;
 }
 
-/** Packs the contract as `release` into `outDirectory` unless a refusal holds, then releases and tags it unless `dryRun`. */
 export function publishWorkerContract(
   ports: WorkerContractPublishPorts,
   name: string,
@@ -111,7 +85,6 @@ export function publishWorkerContract(
   return { published: "Released", packed, commit, tag };
 }
 
-/** One command's output, raised where it exits other than `allowed` says. */
 function publishWorkerContractCommand(
   command: string,
   args: readonly string[],
@@ -131,10 +104,6 @@ function publishWorkerContractCommand(
   return { status, stdout: run.stdout, stderr: run.stderr };
 }
 
-/**
- * Whether `gh release view <tag>` said the release exists. A release GitHub
- * has not found is an answer, and every other failure is not.
- */
 export function publishWorkerContractReleased(viewed: {
   readonly status: number;
   readonly stdout: string;
@@ -145,7 +114,6 @@ export function publishWorkerContractReleased(viewed: {
   throw new Error("gh could not say whether the release exists");
 }
 
-/** Releases the tarball, which makes the tag at `commit` on the remote. */
 function publishWorkerContractRelease(
   tag: string,
   commit: string,

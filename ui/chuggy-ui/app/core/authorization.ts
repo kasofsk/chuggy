@@ -1,13 +1,3 @@
-/**
- * The authorization code flow with PKCE, expressed as data.
- *
- * Every function here builds a request or reads an answer; the redirect, the
- * holding of the tokens and the scheduling of a refresh are the caller's. The
- * client is public and registered with no authentication method, so no request
- * below carries a secret, and the authorize request carries `audience` because
- * the issuer mints an empty one otherwise.
- */
-
 import { z } from "zod";
 
 import { pkceChallengeMethod } from "./pkce.ts";
@@ -59,7 +49,6 @@ export function discoveryUrl(configuration: ConsoleConfiguration): string {
   return `${configuration.issuer}${discoveryPath}`;
 }
 
-/** The issuer the document claims must be the issuer the console asked. */
 export function parseDiscovery(
   configuration: ConsoleConfiguration,
   value: unknown,
@@ -93,7 +82,6 @@ export function authorizeUrl(
   return `${endpoints.authorize}?${query.toString()}`;
 }
 
-/** The issuer's refusal, its code and its own words, which are data. */
 function parseAuthorizationRefusal(
   refusal: string,
   description: string | null,
@@ -152,7 +140,6 @@ export function tokenRefreshRequest(
   });
 }
 
-/** Absent from the discovery document, an issuer offers no revocation at all. */
 export function tokenRevocationRequest(
   configuration: ConsoleConfiguration,
   endpoints: AuthorizationEndpoints,
@@ -172,7 +159,6 @@ const tokenResponseSchema = z.object({
   expires_in: z.number().int().positive().optional(),
 });
 
-/** A response with no stated lifetime is one that has already run out. */
 export function parseIssuedTokens(value: unknown): IssuedTokens {
   const issued = tokenResponseSchema.parse(value);
   return {

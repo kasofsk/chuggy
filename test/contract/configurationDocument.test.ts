@@ -1,21 +1,3 @@
-/**
- * The JSON Schema a configuration file is published as takes every file an
- * import takes, and refuses every file whose shape an import refuses.
- *
- * EACH VERDICT IS ASKED OF THE IMPORT, never restated here: a case is one file
- * put both to the importer and to the published schema, and the two answers are
- * compared. The files are this tree's own declarations, the bootstrap as a
- * file, a file of each shape the format admits, and seeded mutations of them.
- *
- * A RULE THE SCHEMA CANNOT STATE IS THE ONE DISAGREEMENT ALLOWED: the schema
- * takes a file the import refuses, and only for a fault naming such a rule.
- * Each of those faults has a case of its own here, and where one also names a
- * shape the schema does state, that shape has a case among the refusals.
- *
- * THE VALIDATOR IS STRICT, so a keyword the schema carries that it does not
- * know fails the compile rather than constraining nothing.
- */
-
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
@@ -62,14 +44,12 @@ const schemaTakes = new Ajv2020({ strict: true, allErrors: true }).compile(
 const repository = asRepositoryId("https://github.com/kasofsk/chuggy.git");
 const commit = asGitObjectId("a".repeat(40));
 
-/** One file a catalog names, as this checkout holds it. */
 function treeReferenced(path: string): RepositoryConfigurationReferenced {
   return statSync(path, { throwIfNoEntry: false })?.isFile() === true
     ? { path, found: "File", content: readFileSync(path, "utf8") }
     : { path, found: "Absent" };
 }
 
-/** Every file one declaration's catalog names, read from this checkout as an import reads a commit. */
 function treeReferences(
   content: string,
 ): ReadonlyMap<string, RepositoryConfigurationReferenced> {
@@ -89,7 +69,6 @@ function treeReferences(
   }
 }
 
-/** What an import answers for one file: Ready, or its fault and the configuration's. */
 function imported(content: string): string {
   const readiness = repositoryConfigurationImportReadiness({
     repository,
@@ -110,12 +89,10 @@ function imported(content: string): string {
     .join(":");
 }
 
-/** Whether the published schema takes one file, its errors read from `schemaTakes` after. */
 function published(content: string): boolean {
   return schemaTakes(JSON.parse(content));
 }
 
-/** The import's answers for a rule the schema says it cannot state. */
 const heldFaults = [
   "ConfigurationInvalid",
   "ConfigurationInvalid:EmptyBrief",
@@ -131,7 +108,6 @@ const heldFaults = [
   "ApprovalOutsidePlan",
 ];
 
-/** Asserts the schema takes a file the import takes, and refuses one the import refuses but for a held fault. */
 function assertAnsweredAlike(document: unknown, context: string): void {
   const content = JSON.stringify(document);
   const verdict = imported(content);
@@ -173,7 +149,6 @@ const containerRequirement = {
   image: "worker:v1",
 };
 
-/** The least configuration an import takes, which each case below changes one part of. */
 const configuration = {
   version: 1,
   image: "worker:v1",
@@ -184,7 +159,6 @@ const configuration = {
   worker: { mode: claude, setup: [], files: [] },
 };
 
-/** A catalog whose plan stages list an approval evaluator alone and beside a commanded one. */
 function approvalCatalog(approval: object): object {
   return {
     version: 2,
@@ -208,7 +182,6 @@ function approvalCatalog(approval: object): object {
   };
 }
 
-/** A catalog whose agent and commands workloads each name when they are run again as evaluators. */
 function reevaluateCatalog(reevaluate: unknown): object {
   return {
     version: 2,
@@ -234,7 +207,6 @@ function reevaluateCatalog(reevaluate: unknown): object {
   };
 }
 
-/** A catalog whose agent and commands evaluators each name the route their jobs take. */
 function routeCatalog(route: unknown): object {
   const catalog = reevaluateCatalog("Always") as {
     readonly workloads: {
@@ -253,7 +225,6 @@ function routeCatalog(route: unknown): object {
   };
 }
 
-/** A catalog whose commands workload names the files its evaluation job hands back. */
 function handoffsCatalog(handoffs: unknown): object {
   return {
     version: 2,
@@ -271,7 +242,6 @@ function handoffsCatalog(handoffs: unknown): object {
   };
 }
 
-/** A catalog whose approval, a stage after the commands workload handing back plan.txt, shows `shows`. */
 function showsCatalog(
   shows: unknown,
   handoffs: readonly string[] = ["plan.txt"],
@@ -302,7 +272,6 @@ function showsCatalog(
   };
 }
 
-/** `showsCatalog` over `shows`, its approval holding a destructive rule naming admins. */
 function destructiveCatalog(
   shows: unknown,
   handoffs: readonly string[] = ["plan.txt"],
@@ -322,12 +291,10 @@ function destructiveCatalog(
   };
 }
 
-/** One file declaring a configuration under a name. */
 function declared(declaredConfiguration: unknown, name = "declared"): unknown {
   return { version: 1, name, configuration: declaredConfiguration };
 }
 
-/** A configuration of each shape the format admits beyond the least one. */
 const shapes: readonly unknown[] = [
   configuration,
   showsCatalog({ evaluator: "plan", document: "plan.txt" }),
@@ -474,12 +441,10 @@ const shapes: readonly unknown[] = [
 
 const defaultBranch = asGitRefName("refs/heads/main");
 
-/** This tree's own declaration files, as an import reads them. */
 const treeFiles = readdirSync(repositoryConfigurationRoot)
   .filter((name) => name.endsWith(".json"))
   .map((name) => readFileSync(`${repositoryConfigurationRoot}${name}`, "utf8"));
 
-/** The bootstrap configuration as the file a repository would hold it in. */
 const bootstrapFile = bootstrapConfigurationFile({
   repository,
   defaultBranch,
@@ -499,7 +464,6 @@ test("every declaration this tree makes, and the bootstrap as a file, the import
   }
 });
 
-/** The bootstrap's catalog declared under `version`, its default finalizer `finalizer`. */
 function catalogFinalizing(version: number, finalizer: unknown): string {
   const document = JSON.parse(bootstrapFile) as {
     readonly configuration: { readonly defaults: object };
@@ -546,7 +510,6 @@ test("a catalog's finalizer names a landing mode under version 2 and a whole fin
   }
 });
 
-/** The bootstrap's catalog declared under `version`, the first stage of each plan named `name`. */
 function catalogStageNamed(version: number, name: string): string {
   const document = JSON.parse(bootstrapFile) as {
     readonly configuration: {
@@ -596,7 +559,6 @@ test("a file of each shape the format admits the import and the schema both take
   }
 });
 
-/** A file whose shape the import refuses, and the fault it refuses it for. */
 const refusedShapes: readonly (readonly [unknown, string])[] = [
   [{ ...(declared(configuration) as object), extra: true }, "EnvelopeInvalid"],
   [{ version: 2, name: "declared", configuration }, "EnvelopeInvalid"],
@@ -859,7 +821,6 @@ test("a file whose shape the import refuses the schema refuses", () => {
   }
 });
 
-/** A file the import refuses for a rule the schema says it cannot state, and the fault it refuses it for. */
 const heldRules: readonly (readonly [unknown, string])[] = [
   [
     declared(destructiveCatalog({ evaluator: "plan", document: "plan.txt" })),
@@ -1037,7 +998,6 @@ test("a file refused for a rule the schema cannot state the schema takes, and ev
   );
 });
 
-/** The leaves a mutation writes, each at or one past a bound or a roster's edge. */
 const mutationLeaves: readonly unknown[] = [
   null,
   true,
@@ -1084,7 +1044,6 @@ const mutationLeaves: readonly unknown[] = [
   codex,
 ];
 
-/** The keys a mutation adds, each one the format names somewhere or none does. */
 const mutationKeys = [
   "checks",
   "commands",
@@ -1114,13 +1073,11 @@ const mutationKeys = [
   "mediaType",
 ];
 
-/** Every object and list in a document, the document included. */
 function mutationContainers(root: unknown): (object | unknown[])[] {
   if (typeof root !== "object" || root === null) return [];
   return [root, ...Object.values(root).flatMap(mutationContainers)];
 }
 
-/** A copy of a document with one part removed, added, repeated or replaced. */
 function mutated(random: Random, root: unknown): unknown {
   const copy: unknown = structuredClone(root);
   const node = pickFrom(random, mutationContainers(copy));
@@ -1144,7 +1101,6 @@ function mutated(random: Random, root: unknown): unknown {
   return copy;
 }
 
-/** How many mutated files one run puts to both, and the seed of their draws. */
 const mutationSamples = 2_000;
 const mutationSeed = 1;
 
@@ -1171,7 +1127,6 @@ test("a mutated file the import takes the schema takes, and one it refuses the s
   assert.ok(verdicts.size > heldFaults.length);
 });
 
-/** The node of the published schema at `keys`, which the suite asserts is there. */
 function publishedAt(...keys: readonly (string | number)[]): object {
   let node: unknown = configurationDocumentJsonSchema();
   for (const key of keys) {
@@ -1182,7 +1137,6 @@ function publishedAt(...keys: readonly (string | number)[]): object {
   return node;
 }
 
-/** The position the published schema states one configuration version at among the configuration's variants. */
 function publishedVersion(version: number): number {
   const variants = publishedAt("properties", "configuration", "oneOf");
   assert.ok(Array.isArray(variants));
@@ -1195,7 +1149,6 @@ function publishedVersion(version: number): number {
   return position;
 }
 
-/** The node the published schema states a version 1 configuration's field in. */
 function publishedField(field: string, ...keys: readonly (string | number)[]) {
   return publishedAt(
     "properties",
@@ -1212,7 +1165,6 @@ const outputShapeTakes = new Ajv2020({ strict: true, allErrors: true }).compile(
   publishedField("outputs", "anyOf", 0, "items"),
 );
 
-/** Whether the reader of a configuration's outputs takes one entry as an output. */
 function outputRead(entry: unknown): boolean {
   const read = (outputs: unknown) =>
     configuredOutputs(
@@ -1228,7 +1180,6 @@ const outputEntry = {
   renderer: "Json",
 };
 
-/** Entries the reader skips and the shape refuses, and entries it skips for a rule the shape cannot state. */
 const outputsSkipped: readonly (readonly [unknown, "Refused" | "Held"])[] = [
   [
     { ...outputEntry, renderer: "Image", mediaType: "image/svg+xml" },
@@ -1307,7 +1258,6 @@ test("the outputs shape the schema shows is the one their reader takes, and no a
     );
 });
 
-/** References the distribution grammar spells, each a shape a project's image is named by. */
 const imageReferencesWellFormed = [
   "worker:v1",
   "ubuntu",
@@ -1319,7 +1269,6 @@ const imageReferencesWellFormed = [
   "Registry.Example/app",
 ];
 
-/** Texts no reference spells, each refused for one term of the grammar. */
 const imageReferencesIllFormed = [
   "",
   "Worker:v1",
@@ -1364,7 +1313,6 @@ test("an image is a reference the distribution grammar spells, and the published
   }
 });
 
-/** The image property a published configuration states at the release header and at the platform default's container requirement. */
 interface PublishedImages {
   readonly properties: {
     readonly configuration: {
@@ -1447,7 +1395,6 @@ test("the published schema says where a job run in an image works and has its re
     assert.ok(header.description.includes(said), said);
 });
 
-/** The resources property a published configuration states, as far as this suite reads it. */
 interface PublishedResources {
   readonly properties: {
     readonly configuration: {

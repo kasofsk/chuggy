@@ -1,9 +1,3 @@
-/**
- * The task a session attempt's pod fetches, against a real PostgreSQL. Every
- * case reads the epoch that stands when it runs, because one case restores the
- * epoch away.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -85,7 +79,6 @@ const plane = createWorkerPlaneApp({
 
 after(() => plane.close());
 
-/** The runtime session a first attempt binds, which a resumed one carries. */
 const reference = "1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
 
 const policy: SessionPolicy = {
@@ -101,7 +94,6 @@ const policy: SessionPolicy = {
   mirrors: {},
 };
 
-/** Ceilings no case reaches, and the shortest backoff a resumed case can wait out. */
 const schedulerConfig = {
   ...sessionSchedulerDefaults,
   placementBackoffSecs: 1,
@@ -109,18 +101,15 @@ const schedulerConfig = {
   clusterAttemptsMax: sessionRigBoundless,
 };
 
-/** How many passes a case runs for its own session before it gives up, and how far apart. */
 const passesMax = 40;
 const passIntervalMs = 100;
 
-/** One placement the fake was asked for, and what its pod read before the placement was recorded. */
 interface SessionPlacementAsked {
   readonly placement: SessionPlacement;
   readonly state: unknown;
   readonly fetched: unknown;
 }
 
-/** The session scheduler over the real store and binding read, placing through a fake that fetches its pod's task as a pod that starts at once would. */
 function scheduling(
   captured: SessionPlacementAsked[],
 ): SessionSchedulerService {
@@ -152,11 +141,6 @@ function scheduling(
   };
 }
 
-/**
- * Runs placement passes under the epoch that stands until this session is
- * placed, and hands back what it was placed with. Its pod's fetch while the
- * attempt was still Placing answered the task the pod is launched with.
- */
 async function placed(session: SessionId): Promise<SessionPlacement> {
   const epoch = await rig.harness.store.currentRecoveryEpoch();
   const captured: SessionPlacementAsked[] = [];
@@ -180,7 +164,6 @@ async function placed(session: SessionId): Promise<SessionPlacement> {
   throw new Error(`session task suite: ${session} was never placed`);
 }
 
-/** A session of a project of its own with one turn queued, the project bound to a repository or not. */
 async function queuedSession(
   label: string,
   bound: boolean,
@@ -198,7 +181,6 @@ async function queuedSession(
   return { partition, session };
 }
 
-/** What the opening recorded for one attempt, read as the owner. */
 async function storedInvocation(
   attempt: FencedSessionAttempt,
 ): Promise<unknown> {
@@ -210,13 +192,10 @@ async function storedInvocation(
   return rows[0]?.invocation;
 }
 
-/** The task a bearer is answered with, as the pod reads it. */
 const fetchedTask = (bearer: string) => taskFetched(plane, bearer);
 
-/** What the fetch leaves out of the pod's document, all of it the site's. */
 const siteFields = ["workerPlane", "api", "bounds"];
 
-/** The task a placement's pod is launched with, read back off the pod itself, less what its site adds. */
 function pushedTask(
   placement: SessionPlacement,
 ): Readonly<Record<string, unknown>> {
@@ -349,7 +328,6 @@ test("an attempt opened before invocations were recorded is answered as not reco
   });
 });
 
-/** Opens a session's next attempt under the epoch that stands, carrying whatever the case offers as its invocation. */
 async function openedWith(
   partition: Partition,
   session: SessionId,

@@ -1,37 +1,3 @@
-/**
- * What one installation grants, paged under a bound this deployment sets.
- *
- * THE TOKEN IS SCOPED TO THE INSTALLATION AND NOT TO A REPOSITORY, as only this
- * mint is: the question is which repositories exist at all, and a token naming
- * them would be a token asked for by a caller that already had the answer. It
- * asks for `read` and nothing more, so the listing cannot be made by a
- * credential that could also push.
- *
- * THE TOKEN IS MINTED FOR THE LISTING IT PAGES. What an installation grants
- * changes on the forge with no word to this deployment, and whether a token
- * minted before a grant shows it is the forge's to say, so every listing asks
- * for a mint of its own and is never read under one made before it was asked
- * for.
- *
- * A BOUND IS ANSWERED HONESTLY RATHER THAN SILENTLY. An installation on an
- * account with more repositories than this deployment will page for is answered
- * with the first of them and `truncated`, so a reader that cannot find what it
- * wants knows the listing is partial rather than concluding the repository is
- * not there. The forge's own count is what decides that flag, so a bound that
- * happens to land exactly on the last page does not report more.
- *
- * THE SELECTION AND THE ACCOUNT ARE THE FORGE'S OWN ACCOUNT OF THE LISTING:
- * whether the installation was given every repository or chosen ones is read
- * from the listing's top level, and the account's number from the owner of the
- * rows, which one installation's rows all share. Rows naming two owners are an
- * answer this side cannot read.
- *
- * A REFUSED MINT IS `Denied` AND EVERY OTHER FAILURE IS AN OUTAGE, as at every
- * other forge edge: an installation this app no longer holds is settled, and a
- * forge that could not be reached, would not answer, or answered something this
- * side cannot read has settled nothing.
- */
-
 import { z } from "zod";
 
 import type {
@@ -56,16 +22,13 @@ import {
   type GithubRequestOptions,
 } from "./githubAppRequest.ts";
 
-/** The bounds a deployment gets when it names none. */
 export const githubInstallationRepositoriesDefaults = {
   repositoriesMax: 500,
   pageSize: 100,
 } as const;
 
-/** The status the listing is answered with. */
 const githubListingStatus = 200;
 
-/** The fields of a listing this tree reads, the rest being the forge's own account of it. */
 const githubRepositoriesSchema = z.object({
   total_count: z.number().int().nonnegative(),
   repository_selection: z.enum(["all", "selected"]),
@@ -86,7 +49,6 @@ type GithubRepositoryRow = z.infer<
   typeof githubRepositoriesSchema
 >["repositories"][number];
 
-/** Everything the adapter is composed with: where the forge is, what mints for it, and how far it pages. */
 export interface GithubInstallationRepositoriesOptions extends GithubRequestOptions {
   readonly tokens: ForgeInstallationTokens;
   readonly repositoriesMax?: number;
@@ -99,7 +61,6 @@ interface GithubInstallationRepositoriesState {
   readonly pageSize: number;
 }
 
-/** One page of the installation's own collection. */
 function githubRepositoriesUrl(
   own: GithubInstallationRepositoriesState,
   page: number,
@@ -110,7 +71,6 @@ function githubRepositoriesUrl(
   return url;
 }
 
-/** One row as a reader chooses between repositories by, the clone address being its identity. */
 function githubRepositorySummary(
   row: GithubRepositoryRow,
 ): ForgeRepositorySummary {
@@ -124,13 +84,11 @@ function githubRepositorySummary(
   };
 }
 
-/** The forge's word for an installation's selection, in this tree's. */
 const githubRepositorySelections = {
   all: "All",
   selected: "Selected",
 } as const satisfies Record<string, ForgeRepositorySelection>;
 
-/** The one account every row stands on, nothing where no row is listed and a refusal where two are named. */
 function githubRepositoriesAccount(
   owners: readonly number[],
 ): ForgeAccountId | undefined | "Mixed" {
@@ -140,7 +98,6 @@ function githubRepositoriesAccount(
   return asForgeAccountId(String(first));
 }
 
-/** Pages the listing under one minted bearer, stopping at the bound or at the last page. */
 async function githubRepositoriesPaged(
   own: GithubInstallationRepositoriesState,
   bearer: string,
@@ -190,7 +147,6 @@ async function githubRepositoriesPaged(
   };
 }
 
-/** The listing over its options, refusing at construction what it could never serve. */
 export function githubInstallationRepositories(
   options: GithubInstallationRepositoriesOptions,
 ): ForgeInstallationRepositories {

@@ -1,9 +1,3 @@
-/**
- * The ticket list's rows over the project's landing queues: a queued row draws
- * its place beside its state chip, a row in no queue draws none, and a queue
- * read that fails leaves every row drawn.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";

@@ -1,11 +1,3 @@
-/**
- * What the register command a token is handed over in declares, asked before
- * the token is minted: the package the machine runs and, folded away since few
- * runners need either, whether it runs work on itself and the capabilities it
- * declares it meets. Nothing is minted where what was typed is not a
- * capability, the fold opened to say why, and a refused mint returns to the ask.
- */
-
 import { useId, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -35,7 +27,6 @@ import "./RunnerMint.css";
 
 const runnerPackageNames = Object.keys(runnerPackages) as RunnerPackageName[];
 
-/** The machine a runner or a chat host is made of. */
 export function RunnerMachine(props: {
   readonly chosen: RunnerPackageName;
   readonly onChoose: (chosen: RunnerPackageName) => void;
@@ -111,7 +102,6 @@ function RunnerCapabilities(props: {
   );
 }
 
-/** What few runners need, folded away until asked for. */
 function RunnerAdvanced(props: {
   readonly open: boolean;
   readonly onOpen: (open: boolean) => void;
@@ -142,16 +132,12 @@ function RunnerAdvanced(props: {
   );
 }
 
-/** The line a refused mint leaves in its ask. */
 export function runnerMintRefusal(failure: ApiFailure): Copy {
   return failureWords(failure).word;
 }
 
-/** A registration token's mint, from the press that opens its panel through
- * the token it answered, which stands with the ask it declares until closed. */
 export interface RunnerMinting {
   readonly writing: ConsoleWriting<RunnerAsk, WorkerPoolTokenResponse>;
-  /** Whether the panel the ask or the steps are drawn in is. */
   readonly opened: boolean;
   readonly open: () => void;
   readonly close: () => void;
@@ -180,8 +166,6 @@ export function useRunnerMinting(
   };
 }
 
-/** The ask, while it is filled in and while the caller mints its token, a
- * member's own runner's. */
 function RunnerAskForm(props: { readonly minting: RunnerMinting }): ReactNode {
   const [chosen, setChosen] = useState<RunnerPackageName>("linux");
   const [host, setHost] = useState(false);
@@ -236,8 +220,6 @@ function RunnerAskForm(props: { readonly minting: RunnerMinting }): ReactNode {
   );
 }
 
-/** Registering by hand: the ask while the token is unminted, and once it
- * is, the steps it is handed over in. */
 export function RunnerByHand(props: {
   readonly minting: RunnerMinting;
   readonly kind: RunnerKind;

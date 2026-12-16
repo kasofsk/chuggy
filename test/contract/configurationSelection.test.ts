@@ -1,9 +1,3 @@
-/**
- * What a ticket selects from its catalog: the entries it names, and which
- * revision of its configuration it follows, resolved from the ticket, then
- * the catalog, then the revision it was released on.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

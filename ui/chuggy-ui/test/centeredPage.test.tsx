@@ -1,8 +1,3 @@
-/**
- * The centred page: one level-one title, a `main` and the document's title
- * only where it is asked for them, and actions that stack primary first where the page is narrow.
- */
-
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

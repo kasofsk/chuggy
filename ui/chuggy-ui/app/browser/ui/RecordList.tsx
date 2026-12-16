@@ -1,20 +1,3 @@
-/**
- * A list of records, one row each, joined into one rounded block under the
- * bar that heads it, and a "show more" under the block. The pages a list has
- * read are rows of the one list, so a page's last row is no seam.
- *
- * A row is a title that is a link and a heading at the level its page needs,
- * a meta line under it with a trailing slot at its end, and a foot. The meta
- * line and the foot hold their height when they are empty, so every row is as
- * tall whatever it carries, and a skeleton row is as tall again, so a list
- * read in under its skeletons does not jump.
- *
- * A compact list is one a reader picks from, beside what the row opens: each
- * row is one line at the touch height, the whole row pressing its link, with
- * the title, then the meta where the width allows, then the trailing slot. A
- * compact row draws no foot.
- */
-
 import { createLink } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
@@ -36,9 +19,7 @@ export interface RecordListMore {
 export function RecordList(props: {
   readonly label: string;
   readonly children: ReactNode;
-  /** The next page, while there is one to read. */
   readonly more?: RecordListMore | undefined;
-  /** Whether each row is one line, as a list beside the record it opens is. */
   readonly compact?: boolean;
 }): ReactNode {
   const more = props.more;
@@ -72,7 +53,6 @@ export function RecordRow(props: {
   readonly link: LinkOptions;
   readonly level: RecordRowLevel;
   readonly meta?: ReactNode;
-  /** What stands at the meta line's end. */
   readonly trailing?: ReactNode;
   readonly foot?: ReactNode;
 }): ReactNode {
@@ -99,7 +79,6 @@ export function RecordRow(props: {
   );
 }
 
-/** A row's shape with nothing read into it, which no reader is told about. */
 export function RecordRowSkeleton(): ReactNode {
   return (
     <li className="record-list-item" aria-hidden="true">

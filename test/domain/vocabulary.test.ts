@@ -1,15 +1,3 @@
-/**
- * The vocabulary's contract against the specification's own output: every
- * ticket map in every committed golden decodes into `Ticket` and re-encodes to
- * the bytes it came from.
- *
- * That is the check a spot check cannot replace. A field dropped from the
- * record type, a variant decoded to the wrong arm, a set whose order was
- * inherited rather than imposed — each survives an assertion about the field
- * somebody remembered to write, and none survives exact equality against the
- * whole map for every state of every trace.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -108,7 +96,6 @@ test("every golden decision decodes and re-encodes identically", () => {
 });
 
 test("the completions ghost the record does not store matches what the trace stores", () => {
-  /** decodeTicket refuses a mismatch, so reaching the corpus's end without throwing is the assertion. */
   for (const { trace } of goldens()) {
     const ticketsVar = varNamed(trace, "::tickets");
     for (const state of trace.states) {

@@ -1,16 +1,3 @@
-/**
- * PostgreSQL read side of the claimed forge installations, and the owner's door
- * that records one.
- *
- * THE READ IS A TABLE READ AND THE WRITE IS A FUNCTION. The API role holds
- * SELECT on the relation and EXECUTE on the door, which runs as the boundary
- * owner, so a claim is written only through the outcome the door decides.
- *
- * THE TENANT IS A TERM OF EVERY READ. Each tenant holds its own row for an
- * account, so a read that left the tenant out would answer another tenant's
- * claim as this one's.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -37,7 +24,6 @@ import { allForgeInstallationRecorded } from "../../interpreter/forgeInstallatio
 import type { TenantId } from "../../interpreter/projectStore.ts";
 import { projectRowInstant } from "./rows.ts";
 
-/** The installation a tenant claimed for one account, read as the branded row it is. */
 export function postgresForgeInstallations(
   pool: pg.Pool,
 ): ForgeInstallationStore {
@@ -66,7 +52,6 @@ export function postgresForgeInstallations(
   };
 }
 
-/** One claim as the relation holds it, every column of it NOT NULL. */
 interface ForgeInstallationRow {
   forge: string;
   app: string;
@@ -76,7 +61,6 @@ interface ForgeInstallationRow {
   claimed_at: string | null;
 }
 
-/** One row as the interpreter reads it, every identity narrowed where it is read. */
 function forgeInstallationClaimed(
   row: ForgeInstallationRow,
 ): ForgeInstallationClaimed {
@@ -90,13 +74,6 @@ function forgeInstallationClaimed(
   };
 }
 
-/**
- * A tenant's claims, oldest first and broken apart by the account, which is the
- * key, so a listing a reader pages by eye is stable as later claims arrive. The
- * listing reads one row past the ceiling the response schema answers under, so
- * a tenant holding more than that is told the page is partial instead of being
- * handed a silently short one.
- */
 async function forgeInstallationClaimsPage(
   pool: pg.Pool,
   tenant: TenantId,
@@ -117,12 +94,6 @@ async function forgeInstallationClaimsPage(
   };
 }
 
-/**
- * The one claim a tenant holds under an installation identity, which is a
- * lookup and never a search of the listing's page: a page bound used as an
- * ownership test answers `NotFound` for a claim past it, which is a tenant
- * refused what it holds.
- */
 async function forgeInstallationClaim(
   pool: pg.Pool,
   tenant: TenantId,
@@ -140,7 +111,6 @@ async function forgeInstallationClaim(
   return row === undefined ? undefined : forgeInstallationClaimed(row);
 }
 
-/** The tenant's own claims, read as a page and one row at a time. */
 export function postgresForgeInstallationClaims(
   pool: pg.Pool,
 ): ForgeInstallationClaims {
@@ -151,7 +121,6 @@ export function postgresForgeInstallationClaims(
   };
 }
 
-/** The owner's door onto a claim, every outcome of it one the interpreter declares. */
 export function postgresForgeInstallationRecording(
   pool: pg.Pool,
 ): ForgeInstallationRecording {

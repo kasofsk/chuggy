@@ -1,8 +1,3 @@
-/**
- * Where a ticket's finalization lands, as its brief and its binding name it,
- * and the ref its work task merges from that.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

@@ -1,56 +1,3 @@
-/**
- * The durable finalization authority against PostgreSQL: ordering the requests
- * a decision authorized, holding one for a bounded stretch, gathering what the
- * pure pass reads, and submitting the one conclusion `TicketGraph` is ever told.
- *
- * THE QUEUE IS THE REQUEST TABLE AND THERE IS NO PROJECTION OF IT. Requests are
- * drawn in `authorizing_seq` order, which is journal-derived and therefore
- * rebuilt by replay; a stored copy of that order would be the duplicate standing
- * rule three rejects, and a second thing to repair after a restore.
- *
- * THE ROW LOCK HANDS WORK OUT AND THE EPOCH SAYS WHO MAY HOLD IT. A claim is a
- * lease taken under `FOR UPDATE SKIP LOCKED`, stamped with the epoch it was
- * taken in, and every move here refuses outright unless that epoch is still the
- * current one. So an executor alive after a takeover can neither claim, extend,
- * release nor reopen: the epoch it holds is not the epoch the database is in,
- * and no statement below matches on any other.
- *
- * A CLAIM MOVES THE REQUEST OUT OF THE OPEN SET, AND ONLY ITS HOLDER OR
- * RECOVERY MOVES IT BACK. `Registered` is what a held request is, so the
- * claimable index offers only work nobody holds and two passes never draw the
- * same row. A lease that lapses is not self-healing, for the same reason a
- * permit is not: the row still says it is held. Reopening is a durable move
- * asked for by name — by the holder releasing a claim it stopped short of
- * settling, or by a fresh process condemning one — and it bumps the claim
- * generation, which is what stops the previous holder's later moves from
- * matching anything.
- *
- * NOTHING HERE CONCLUDES A TICKET. The role holds no privilege on `operation`,
- * `decision_input`, `journal_entry` or `ticket_projection`, so the only way a
- * result reaches the mailbox is `submit_finalization_result`, which builds the
- * envelope from durable rows and refuses a binding those rows disagree with.
- * `Invalidated` is written for exactly one answer from that door — a project
- * that will admit no result at all — because a request no submission can ever
- * fulfil is a request no later claim should draw again.
- *
- * NOTHING HERE PERFORMS A GIT ACT. No view gathered here carries an observed
- * target, because reading the remote is the pass's own work through a port this
- * adapter does not hold; the permit and the reading it concludes are
- * `./finalizerPermit.ts`, and each is a transaction that opens and commits with
- * no remote call inside it. A durable move that assumed a promotion had happened
- * would forge the one outcome the repository is the only authority on.
- *
- * THE GLOBAL LOCK ORDER IS REQUEST, THEN REPOSITORY, THEN PROJECT, THEN PERMIT,
- * THEN ATTEMPT, and within each class in key order. The sweeps take their
- * requests in key order and the door this file calls takes the request and then
- * the project inside it. The claim is the one statement that takes requests in
- * queue order instead, and it may: `SKIP LOCKED` makes it wait for nothing, so
- * it is in no cycle whatever order it reaches rows in.
- *
- * NOTHING HERE READS A CLOCK. Every lease and expiry is a duration handed to the
- * server, which is the only party whose clock the durable state may depend on.
- */
-
 import { randomUUID } from "node:crypto";
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
@@ -141,7 +88,6 @@ import {
 } from "./finalizerRows.ts";
 import { finalizerRole } from "./schema.ts";
 
-/** One claimed request row. */
 interface ClaimRow {
   readonly tenant: string;
   readonly project: string;
@@ -154,7 +100,6 @@ interface ClaimRow {
   readonly kind: string;
 }
 
-/** One gathered view row: the request, its binding, its latest attempt, and what followed from it. */
 interface ViewRow {
   readonly state: string;
   readonly lifecycle: string;
@@ -229,19 +174,16 @@ function finalizerViewOf(
   };
 }
 
-/** What the one door returned about one offered conclusion. */
 interface SubmissionRow {
   readonly result: string | null;
   readonly operation: string | null;
 }
 
-/** What the hold door returned about one recorded hold, the count absent from a refusal. */
 interface HoldRow {
   readonly result: string | null;
   readonly hold_passes: number | null;
 }
 
-/** What one claimed row grants its holder. */
 function finalizerRowClaim(
   row: ClaimRow,
   owner: FinalizerOwnerId,
@@ -286,7 +228,6 @@ function finalizerRowClaim(
   };
 }
 
-/** One Serialized ticket on the path to its landing, as the queue reads it. */
 interface SerializedRow {
   readonly tenant: string;
   readonly project: string;
@@ -296,12 +237,6 @@ interface SerializedRow {
   readonly rank: string | null;
 }
 
-/**
- * Every Serialized ticket on the path to its landing, across partitions. The
- * filter on the brief, which a release stores by mode, only keeps Direct
- * tickets, which are most, and any that is no git merge out of the read;
- * whether a ticket queues is `serializedQueues`' to say.
- */
 async function finalizerSerializedCandidates(
   client: pg.PoolClient,
 ): Promise<readonly SerializedCandidate[]> {
@@ -324,13 +259,6 @@ async function finalizerSerializedCandidates(
   );
 }
 
-/**
- * Takes a bounded lease on the oldest requests nobody holds, drawing nothing
- * under a superseded epoch and no finalization of a Serialized ticket that is
- * waiting on the holder of its reference, so a waiting request stays open and
- * costs neither a lease nor a hold pass. A waiting request with a failed
- * attempt is drawn, because all it can do is conclude.
- */
 async function finalizerClaimRequests(
   client: pg.PoolClient,
   owner: FinalizerOwnerId,
@@ -375,7 +303,6 @@ async function finalizerClaimRequests(
   return claimed.rows.map((row) => finalizerRowClaim(row, owner, epoch));
 }
 
-/** Takes a bounded lease on one ticket's open, unheld `RunFinalizer` request that has no attempt, under the current epoch. */
 async function finalizerClaimUnattempted(
   client: pg.PoolClient,
   owner: FinalizerOwnerId,
@@ -413,7 +340,6 @@ async function finalizerClaimUnattempted(
   return row === undefined ? undefined : finalizerRowClaim(row, owner, epoch);
 }
 
-/** Extends a lease the caller still holds at its own generation, under the epoch it took it in. */
 async function finalizerExtendClaim(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -434,7 +360,6 @@ async function finalizerExtendClaim(
   return held.rowCount === 1;
 }
 
-/** Gives a claim back once its request has settled, so no lease outlives the work it covered. */
 async function finalizerSettleClaim(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -453,11 +378,6 @@ async function finalizerSettleClaim(
   return released.rowCount === 1;
 }
 
-/**
- * Reopens a request its holder stopped short of settling, at a later claim
- * generation and under the epoch it was taken in, so the next draw finds it
- * open; a settled request is `finalizerSettleClaim`'s.
- */
 async function finalizerReleaseClaim(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -477,14 +397,12 @@ async function finalizerReleaseClaim(
   return released.rowCount === 1;
 }
 
-/** One claim a fence condemns, named by the key its reopening is driven from. */
 interface CondemnedClaim {
   readonly tenant: string;
   readonly project: string;
   readonly request: string;
 }
 
-/** The held claims whose leases have run out, in key order and bounded. */
 async function finalizerCondemnedLapsed(
   client: pg.PoolClient,
   requestsMax: number,
@@ -497,7 +415,6 @@ async function finalizerCondemnedLapsed(
   return found.rows;
 }
 
-/** The held claims a restore superseded, in key order and bounded. */
 async function finalizerCondemnedStaleEpoch(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,
@@ -512,11 +429,6 @@ async function finalizerCondemnedStaleEpoch(
   return found.rows;
 }
 
-/**
- * Reopens at most `requestsMax` claims the fence condemns, in key order, and
- * drops the lease without reopening where the request has already settled. The
- * claim generation is bumped either way, which is what retires the holder.
- */
 async function finalizerReclaim(
   client: pg.PoolClient,
   condemn: (
@@ -545,7 +457,6 @@ async function finalizerReclaim(
   return reopened.rowCount ?? 0;
 }
 
-/** The one preparation the view was gathered around, or nothing where none was made. */
 function finalizerRowAttempt(
   row: ViewRow,
   request: string,
@@ -604,7 +515,6 @@ function finalizerRowAttempt(
   };
 }
 
-/** What reading the target ref proved about the candidate, absent until reconciliation wrote it. */
 function finalizerRowReconciliation(
   row: ViewRow,
   permit: CommitPermitId,
@@ -634,7 +544,6 @@ function finalizerRowReconciliation(
   };
 }
 
-/** The permit that authorizes the one irreversible act, absent until it is granted. */
 function finalizerRowPermit(
   row: ViewRow,
 ): Pick<FinalizationView, "permit" | "reconciliation"> {
@@ -667,14 +576,6 @@ function finalizerRowPermit(
   };
 }
 
-/**
- * Everything the pure pass reads, gathered before it runs — the observed target
- * excepted, reading the remote being the caller's through a port this adapter
- * does not hold. Which binding a request works against is its attempt's, then
- * the brief its own ticket was released with, because a project fact could
- * answer a sibling ticket's repository instead of this one's and the draft's
- * brief may hold a revision nobody released.
- */
 async function finalizerDurableView(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -728,7 +629,6 @@ async function finalizerDurableView(
   return row === undefined ? undefined : finalizerViewOf(row, claim);
 }
 
-/** Takes the request out of the open set for good, which a project admitting no result leaves behind. */
 async function finalizerInvalidate(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -741,13 +641,6 @@ async function finalizerInvalidate(
   );
 }
 
-/**
- * Records what one pass left a request held at, through the one function that
- * may write those columns. The claim goes with it because the count is written
- * every pass where a conclusion is written once: a second finalizer holding a
- * lapsed lease would otherwise count the same hold a second time and halve the
- * dwell before the desk hears about it.
- */
 async function finalizerRecordHold(
   client: pg.PoolClient,
   record: FinalizationHoldRecord,
@@ -775,7 +668,6 @@ async function finalizerRecordHold(
   );
 }
 
-/** Narrows the door's verdict to the closed set the port declares. */
 function finalizerSubmissionOf(row: SubmissionRow): FinalizationSubmitted {
   if (row.result === "Submitted" || row.result === "AlreadySubmitted") {
     if (row.operation === null) {
@@ -795,13 +687,6 @@ function finalizerSubmissionOf(row: SubmissionRow): FinalizationSubmitted {
   );
 }
 
-/**
- * The one evidence slot the door takes, which each outcome fills with what it
- * concluded on: the failure a preparation priced, the kind the request is
- * recorded as held at, and nothing at all for a success. An outcome added to
- * the roster is a compile error here rather than a submission that silently
- * carries no evidence.
- */
 function finalizerFailureKindOf(
   conclusion: FinalizationConclusion,
 ): string | null {
@@ -817,11 +702,6 @@ function finalizerFailureKindOf(
   }
 }
 
-/**
- * Offers one conclusion to the one authenticated door. What the envelope says is
- * the function's own work; what this passes is the binding it claims to hold,
- * and a project that will admit no result at all retires the request.
- */
 async function finalizerSubmitResult(
   client: pg.PoolClient,
   offer: FinalizationOffer,
@@ -848,7 +728,6 @@ async function finalizerSubmitResult(
   return verdict;
 }
 
-/** The two moves preparation owns, over the same pool the rest of the authority runs on. */
 function postgresFinalizerPreparation(
   pool: pg.Pool,
 ): FinalizerPreparationStore {
@@ -864,7 +743,6 @@ function postgresFinalizerPreparation(
   };
 }
 
-/** The moves a change proposal owns, over the same pool the rest of the authority runs on. */
 function postgresFinalizerProposals(pool: pg.Pool): FinalizerProposalStore {
   return {
     changeProposal: (claim) =>
@@ -936,7 +814,6 @@ function postgresFinalizerProposals(pool: pg.Pool): FinalizerProposalStore {
   };
 }
 
-/** The record of what the forge answered each act a proposal keeps answers to. */
 function postgresFinalizerProposalAnswers(
   pool: pg.Pool,
 ): Pick<FinalizerProposalStore, "recordChangeProposalAnswer"> {
@@ -948,7 +825,6 @@ function postgresFinalizerProposalAnswers(
   };
 }
 
-/** The moves following a change proposal through its base's merge queue owns. */
 function postgresFinalizerProposalQueue(
   pool: pg.Pool,
 ): Pick<
@@ -978,7 +854,6 @@ function postgresFinalizerProposalQueue(
   };
 }
 
-/** The moves one holder makes on its own claims: taking, renewing and giving them back. */
 function postgresFinalizerClaims(
   pool: pg.Pool,
 ): Pick<
@@ -1020,7 +895,6 @@ function postgresFinalizerClaims(
   };
 }
 
-/** The durable finalization authority for one installation, over a finalizer-role pool. */
 export function postgresFinalizer(
   pool: pg.Pool,
 ): FinalizerStore & FinalizerPreparationStore & FinalizerProposalStore {

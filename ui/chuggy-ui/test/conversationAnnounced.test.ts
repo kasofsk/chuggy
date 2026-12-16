@@ -1,9 +1,3 @@
-/**
- * What a conversation says aloud as it changes: a reply once as it begins and
- * once whole as it settles, the work as its line and never its body, and
- * nothing for the first draw, a read, or history read in above.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -46,7 +40,6 @@ function writing(
   };
 }
 
-/** Every announcement a run of draws makes, each draw against the last. */
 function saidAcross(
   draws: readonly (readonly ConversationExchange[] | undefined)[],
 ): readonly ConversationAnnouncement[] {

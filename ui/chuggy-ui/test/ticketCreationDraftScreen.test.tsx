@@ -1,14 +1,3 @@
-/**
- * The new-ticket screen opened on a draft the project already holds: the form
- * seeded from it, a submit that revises and releases that same draft, and the
- * form and its YAML following the draft as frames revise it — redrawn while
- * untouched, and kept, with a choice, once typed into — and what was typed
- * saved to the draft before the reader's thread is sent to.
- *
- * Revisions arrive as the project stream's own `Draft` frames, so what is
- * checked is the editor over the cache those frames write.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -73,7 +62,6 @@ const chuggy = "https://forge.test/kasofsk/chuggy";
 
 const storeKey = ticketYamlStoreKey(creationPartition, 12);
 
-/** Draft 12 as the member's agent wrote it, unreleased. */
 const twelve: DraftResponse = {
   ...creationDraft,
   configurationRevision: "n-development",
@@ -88,7 +76,6 @@ const twelve: DraftResponse = {
   },
 };
 
-/** The same draft as the agent revised it next. */
 function revisedBy(title: string, over: Partial<DraftResponse> = {}) {
   return {
     ...twelve,
@@ -98,8 +85,6 @@ function revisedBy(title: string, over: Partial<DraftResponse> = {}) {
   } as DraftResponse;
 }
 
-/** The project's API over draft 12, which a revision moves on and a release
- * settles as succeeded. */
 function routed(held: {
   draft: DraftResponse;
 }): (request: SentRequest) => Response {
@@ -153,7 +138,6 @@ function routed(held: {
 interface Drawn {
   readonly sent: readonly SentRequest[];
   readonly server: StreamServer;
-  /** The draft as the API answers it, which a case may move under the screen. */
   readonly held: { draft: DraftResponse };
 }
 

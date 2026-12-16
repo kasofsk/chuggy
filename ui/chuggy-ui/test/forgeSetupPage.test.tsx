@@ -1,8 +1,3 @@
-/**
- * The landing the forge sends a person back to after an install, mounted. What
- * is asserted is the traffic and the redirect, not only the words.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -29,12 +24,6 @@ const held = vi.hoisted(
   }),
 );
 
-/**
- * The digest is a double that answers at once: the real one is answered from
- * another thread, so a redirect that waits for it can land after the turns a
- * case waits out, or in the case that follows. What a challenge must equal is
- * asserted in `ui/chuggy-ui/test/pkce.test.ts`.
- */
 vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof BrowserPorts>()),
   sleepMs: () => Promise.resolve(),
@@ -88,22 +77,17 @@ function drawLanding(
   return drawnStrict(<ForgeSetupPage />, answered);
 }
 
-/** A return this tab cannot place: what happened, what to do, and Home. */
 const unexpected = {
   title: "GitHub sent you back unexpectedly",
   actions: ["Home"],
 };
 
-/** The navigation that puts the person back where they followed the install. */
 const returned = { href: transaction.returnPath, replace: true };
 
-/** The word held for the page returned to, or `null` where none is. */
 function heldWord(): unknown {
   return JSON.parse(sessionStorage.getItem(forgeReturnKey) ?? "null");
 }
 
-/** The installs the press has been sent on to go with it, which is what the
- * callback reads before it sends anybody on again. */
 test("a matching install sends the person to authorize, with this tab's transaction stored", async () => {
   const { sent } = await drawLanding();
   expect(sent.map((request) => request.method)).toStrictEqual(["GET"]);
@@ -131,8 +115,6 @@ test("a matching install sends the person to authorize, with this tab's transact
   );
 });
 
-/** Left as an entry of its own, the landing is what Back from the next
- * install's page opens, and opened again it takes that install's transaction. */
 test("a matching install leaves in this address's place, so no visit back lands on it", async () => {
   await drawLanding();
   expect(held.replaced).toHaveLength(1);
@@ -162,8 +144,6 @@ test("a state that is not this tab's asks nothing, stays and links home", async 
   ).toBe("/");
 });
 
-/** What the landing did beyond drawing: every request, every address left for
- * and every navigation, which for a return it cannot match is none of them. */
 function landingActs(landed: DrawnStrict): readonly unknown[] {
   return [
     ...landed.sent,
@@ -173,8 +153,6 @@ function landingActs(landed: DrawnStrict): readonly unknown[] {
   ];
 }
 
-/** GitHub's own settings page sends this return to whoever saves there, so it
- * is the ordinary way back for a person this tab never sent. */
 test("an update with nothing stored asks nothing, says where from without alarm and links home", async () => {
   sessionStorage.clear();
   held.arrived = { action: "update" };
@@ -192,8 +170,6 @@ test("an update with nothing stored asks nothing, says where from without alarm 
   ).toBe("/");
 });
 
-/** The state is what proves a return is this tab's, so one without it starts
- * no authorization; the page the press left by is still this tab's own. */
 test.each([[undefined], ["someone-else"]])(
   "an update carrying state %s against this tab's press starts nothing and offers the page it left by",
   async (state) => {
@@ -228,8 +204,6 @@ test("a landing carrying no state asks nothing", async () => {
   expect(centeredPageSaid()).toStrictEqual(unexpected);
 });
 
-/** The transaction is spent on the first landing, so a reload — which is the
- * same address opened a second time — has nothing left to match against. */
 test("the transaction is spent, and the landing opened again asks nothing", async () => {
   await drawLanding();
   expect(sessionStorage.getItem(forgeInstallTransactionKey)).toBeNull();
@@ -240,8 +214,6 @@ test("the transaction is spent, and the landing opened again asks nothing", asyn
   expect(centeredPageSaid()).toStrictEqual(unexpected);
 });
 
-/** A `request` is somebody asking an owner to install; nothing is installed
- * to authorize for yet, so the person goes back with that word. */
 test("a request that awaits an owner asks nothing and returns with Requested, on the landing's frame", async () => {
   held.arrived = { ...held.arrived, action: "request" };
   expect((await drawLanding()).sent).toStrictEqual([]);
@@ -257,11 +229,6 @@ test("a request that awaits an owner asks nothing and returns with Requested, on
   });
 });
 
-/**
- * The decision is taken once and kept, which is what a re-render would
- * otherwise undo: the transaction is spent by the taking, so a second taking
- * finds nothing and the landing that just matched says it was not expected.
- */
 test("the decision survives the page being drawn again", async () => {
   const landed = await drawLanding();
   landed.redraw();

@@ -1,21 +1,3 @@
-/**
- * The site's workspaces: one row a workspace, saying who administers it and
- * whom they may invite, under how many there are and the one action that
- * makes another. A creation's line stands over the list until the action is
- * pressed again.
- *
- * The list and the action are for a reader the site's abilities say may make
- * a workspace, and the list is read only for them. Those abilities answer
- * nothing to a reader who may do nothing on the site, so their absence is this
- * reader's standing rather than a fault, and the page says who creates
- * workspaces instead.
- *
- * The site's workspace links are read beside the workspaces, and only a read
- * that answered with a list draws anything: a plane that keeps no links, a
- * read not yet answered and one that failed all leave the page as it is
- * without them, with no way to make a link and no section of them.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -57,8 +39,6 @@ import { useSiteAbilities } from "./tenantPermissionsResource.ts";
 import "./tenantPeople.css";
 import { Tooltip } from "../ui/Tooltip.tsx";
 
-/** Who administers one workspace, a line a person, then the count of those
- * the answer does not name. */
 function SiteWorkspaceAdmins(props: {
   readonly listed: AccessSiteTenant;
   readonly unnamed: Copy | undefined;
@@ -141,8 +121,6 @@ function SiteWorkspacesTable(props: {
   );
 }
 
-/** The list for a reader who may make a workspace, the line the last creation
- * left held here so it outlives the read the creation set off, and under the list the site's links. */
 function SiteWorkspacesListed(props: {
   readonly tenant: string;
   readonly abilities: AccessSiteAbilities;

@@ -1,8 +1,3 @@
-/**
- * The disclosure: a trigger naming the body it shows, the body mounted only
- * while open, and no style element appended for the served policy to refuse.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { useState } from "react";

@@ -1,11 +1,3 @@
-/**
- * The wording: the pseudo wording over the base language, what is stored, and
- * the control on the preferences page that sets it for a site administrator
- * alone.
- *
- * A second reading mounts the provider again, which is what a reload does.
- */
-
 import {
   act,
   cleanup,
@@ -47,7 +39,6 @@ vi.mock("@tanstack/react-router", () => ({
   useRouterState: () => "/",
 }));
 
-/** A vernacular that calls a ticket a job, and nothing else. */
 const jobs: CopyVernaculars = {
   "en-x-jobs": [
     `-ticket = { $case ->
@@ -142,8 +133,6 @@ async function wordingPageDrawn(
   await settled();
 }
 
-/** The wordings the page offers, by their names, and none where it offers no
- * choice of wording. */
 function wordingOffered(): readonly string[] {
   const group = screen.queryByRole("radiogroup", { name: /Wording/u });
   if (group === null) return [];

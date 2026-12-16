@@ -1,9 +1,3 @@
-/**
- * The boundary of a project's epics: every read reauthorizes before it reaches
- * the store, and a write asks for `Mutate` and tells a reader without it from
- * a caller who cannot see the project.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

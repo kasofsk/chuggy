@@ -1,10 +1,3 @@
-/**
- * What `/status` and `/usage` say of the reader's thread: the standing, route
- * and model the status line reads, and the sums the usage line pages the
- * mailbox for, back to its first turn or to the bound. And what `/clear` does:
- * the close first, the open only after a close that answered `Ok`.
- */
-
 import { describe, expect, test } from "vitest";
 
 import type { ThreadResponse } from "../../../src/contract/responses.ts";
@@ -33,7 +26,6 @@ import type {
 import { sessionPlacementBody } from "./sessionPlacementFixture.ts";
 import { threadBody, threadTurn } from "./threadFixture.ts";
 
-/** What the command line says of a `/clear`, in the base language. */
 function clearedSaid(
   cleared: Parameters<typeof threadClearedWord>[0],
 ): string | undefined {
@@ -195,8 +187,6 @@ describe("the usage sums", () => {
   });
 });
 
-/** A mailbox of `pages` pages, newest first, each one turn, each naming the
- * next older by its cursor and the oldest naming none. */
 function pagesServed(pages: number): {
   readonly read: ThreadUsagePageRead;
   readonly asked: { readonly before?: number; readonly limit: number }[];

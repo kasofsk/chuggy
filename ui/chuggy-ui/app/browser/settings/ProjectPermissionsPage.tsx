@@ -1,16 +1,3 @@
-/**
- * A project's permissions: who may grant each of its roles and who may change
- * that, drawn and changed by the workspace page's own section. Each holder a
- * route removes is removed on its press and each permission carries `Add`,
- * offering what it admits and has not got, a person among the project's people
- * where they are read; either change reads the project's list and its people
- * again.
- *
- * The project's list answers only a reader who may change every permission on
- * it, so an absent list is this reader's standing rather than a fault, and the
- * page says who manages permissions instead. A cut list says so.
- */
-
 import { useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -46,7 +33,6 @@ import {
 } from "./projectPermissionsResource.ts";
 import { SettingsPage } from "./SettingsPage.tsx";
 
-/** No route sends a workspace's admins on a project. */
 function projectPermissionRoutes(
   ports: ApiPorts,
   partition: PartitionIdentity,

@@ -1,11 +1,3 @@
-// `copy/no-literal-text`: what a reader is shown is the catalog's, so a
-// component spells none of it. The rule reports text between tags that holds
-// a letter, and a string or a template with a letter in its own text that is
-// a child of an element or the value of an attribute a reader is shown. A
-// value built some other way, such as a choice between two strings, is not
-// read; a string with no letter, such as a separator or a number, is not copy.
-
-/** The attributes whose value a reader is shown or hears. */
 const copyAttributes = new Set([
   "alt",
   "aria-description",
@@ -20,7 +12,6 @@ const copyAttributes = new Set([
 
 const letter = /\p{L}/u;
 
-/** Whether an expression is written-out text holding a letter. */
 function copySpelled(expression) {
   if (expression.type === "Literal")
     return (
@@ -33,7 +24,6 @@ function copySpelled(expression) {
   return false;
 }
 
-/** @type {import("eslint").Rule.RuleModule} */
 const noLiteralText = {
   meta: {
     type: "problem",

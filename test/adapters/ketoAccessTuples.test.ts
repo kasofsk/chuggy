@@ -1,10 +1,3 @@
-/**
- * The listing as the access plane asks it of the authority: what each query is
- * sent as, one relation and one principal across a namespace among them, how
- * a tuple's subject is read, and that the widest page this tree can write is
- * read rather than refused as past its bound.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -31,7 +24,6 @@ const settings = checkedProjectAccessSettings({
   requestTimeoutMs: 250,
 });
 
-/** A reader answering every page with `body`, and the URLs it was asked. */
 function readerOf(body: string) {
   const asked: URL[] = [];
   const reader = ketoAccessTuples(settings, (input) => {

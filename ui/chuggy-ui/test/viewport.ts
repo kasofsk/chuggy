@@ -1,21 +1,3 @@
-/**
- * The width a case is reading at. The document a suite runs against answers no
- * media query at all, and the shell asks them — the rail is a drawer or a
- * column, the details are the middle or an aside, the chat pane slides or does
- * not — so a case that mounts the shell states the width instead of inheriting
- * one, and a case about the pane's slide states whether the reader takes
- * motion.
- *
- * It lays nothing out either, and the library dividing the frame measures its
- * panels to divide it. So a case that mounts the shell also states the frame:
- * the group is as wide as the viewport, each panel takes the share the library
- * last gave it, and every observer is told the size of what it observes, as a
- * browser tells it after a layout. A case may state the pages' column instead,
- * which is then what the column measures whatever share the library gave it.
- * A case that states the frame again has resized the window, and every
- * observer already made is told the sizes it then has.
- */
-
 import { vi } from "vitest";
 
 import { viewportEmPixels, viewportHeightEmDefault } from "./viewportSizes.ts";
@@ -27,12 +9,9 @@ const viewportAsked = /(min|max)-width:\s*([0-9.]+)em/u;
 export interface ViewportFrame {
   readonly columnEm?: number;
   readonly heightEm?: number;
-  /** Whether the reader takes motion, or has asked for less; a case stating
-   * neither answers no to both. */
   readonly motion?: boolean;
 }
 
-/** What the viewport answers a query it is asked. */
 function viewportMatches(
   query: string,
   em: number,
@@ -73,13 +52,10 @@ interface ViewportObserved {
   readonly observed: Set<Element>;
 }
 
-/** Every observer the mounted tree made, with what each observes. */
 const viewportObservers = new Set<ViewportObserved>();
 
-/** What tells the observers whenever the library restyles a panel. */
 let viewportRestyled: MutationObserver | undefined;
 
-/** A panel's share of its group, as the library last styled it. */
 function viewportAtEmGrown(element: HTMLElement): number {
   const grown = Number.parseFloat(element.style.flexGrow);
   return Number.isFinite(grown) && grown > 0 ? grown : 1;
@@ -92,8 +68,6 @@ function viewportAtEmPanels(group: HTMLElement): readonly HTMLElement[] {
   );
 }
 
-/** Where a child of the divided frame sits: each panel at its share, or the
- * pages at the column a case stated, and an edge between them at none. */
 function viewportAtEmChildBox(
   element: HTMLElement,
   group: HTMLElement,
@@ -129,10 +103,8 @@ function viewportAtEmChildBox(
   return undefined;
 }
 
-/** Where jsdom puts any element, which is nowhere. */
 const viewportUnplaced: ViewportBox = { left: 0, top: 0, width: 0, height: 0 };
 
-/** Where an element of the divided frame sits, or nothing for any other. */
 function viewportAtEmBox(
   element: Element,
   em: number,
@@ -151,8 +123,6 @@ function viewportAtEmBox(
   return viewportAtEmChildBox(element, group, groupBox, frame);
 }
 
-/** Every observer told the size of everything it observes, as a browser does
- * after it lays a frame out. */
 function viewportFramesDelivered(): void {
   for (const held of [...viewportObservers]) {
     const entries = [...held.observed].map((target) => {
@@ -170,8 +140,6 @@ function viewportFramesDelivered(): void {
   }
 }
 
-/** A delivery after the turn that changed a size, since a browser tells its
- * observers after it lays out and not inside the change. */
 function viewportAtEmDelivered(): void {
   setTimeout(viewportFramesDelivered, 0);
 }

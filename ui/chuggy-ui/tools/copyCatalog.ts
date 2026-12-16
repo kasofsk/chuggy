@@ -1,18 +1,3 @@
-/**
- * The console's copy catalog, read as a whole: what
- * `.chug/tasks/check-console-copy.sh` holds it to, and the modules generated
- * from it.
- *
- * `node ui/chuggy-ui/tools/copyCatalog.ts` writes two modules for each file of
- * the base language: its ids and their variables as types, under
- * `app/core/generated/`, and its text, under `app/copy/generated/`, which is
- * what the catalog loads. Every vernacular's text is one module beside them,
- * so a vernacular is offered by adding its files. `--check` writes nothing,
- * and reports a module that differs from what would be written as stale. `--catalog=<dir>` and
- * `--generated=<dir>` name another catalog and another directory for the
- * types. Exits 0 clean, 1 on a finding, 2 when it could not run.
- */
-
 import {
   existsSync,
   mkdirSync,
@@ -28,32 +13,20 @@ import type { Entry, Message, Term } from "@fluent/syntax";
 
 const consoleDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** The language every vernacular is a layer over. */
 const copyBase = "en";
 
-/** A vernacular's directory: the base language with a private-use subtag. */
 const copyLayerPattern = /^en-x-[a-z0-9]{1,8}$/u;
 
-/** The wording drawn from the base language itself, which no directory may
- * claim. */
 const copyPseudo = "en-x-pseudo";
 
-/** The module every vernacular's text is generated in. */
 const copyVernacularsModule = "vernaculars.ts";
 
-/** Where beside the catalog its files are generated as modules a bundler and
- * Node alike can import. */
 const copySourcesDir = "generated";
 
-/** The formatter's line width, its default, past which it breaks a line. */
 const copyFormatterWidth = 80;
 
-/** The file that holds the terms, and the only one that does. */
 const copyTermsFile = "terms.ftl";
 
-/** The file beside the base language holding, by term, the words each term
- * replaces, and by message id, what each message may spell: a term's English,
- * as `-<term>`, or one word a term rejects. */
 const copySpellingsFile = "copySpellings.json";
 
 interface CopySpellings {
@@ -97,7 +70,6 @@ function copyShown(path: string): string {
   return relative(process.cwd(), path) || path;
 }
 
-/** A file's entries, each piece of it the parser could not read a finding. */
 function copyFileRead(path: string, findings: string[]): CopyFile {
   const source = readFileSync(path, "utf8");
   const resource = new FluentParser({ withSpans: true }).parse(source);
@@ -123,7 +95,6 @@ function copyDirectoryRead(dir: string, findings: string[]): CopyFile[] {
     .map((name) => copyFileRead(join(dir, name), findings));
 }
 
-/** Every node under one, depth first, so a check reads a pattern whole. */
 function copyNodes(node: unknown, found: unknown[] = []): unknown[] {
   if (Array.isArray(node)) {
     for (const item of node) copyNodes(item, found);
@@ -141,8 +112,6 @@ function copyOfType<T>(entry: Entry, type: string): T[] {
   );
 }
 
-/** The base's messages by id, which a message referencing one is formatted
- * alongside. */
 type CopyMessages = ReadonlyMap<string, Message>;
 
 function copyMessagesOf(files: readonly CopyFile[]): CopyMessages {
@@ -154,9 +123,6 @@ function copyMessagesOf(files: readonly CopyFile[]): CopyMessages {
   );
 }
 
-/** The variables an entry is formatted with, in the order first named. A
- * message it references is formatted with the same ones, so theirs are its
- * own; each is read once, which bounds the walk by the catalog. */
 function copyVariables(
   entry: Message | Term,
   messages: CopyMessages,
@@ -180,7 +146,6 @@ function copyVariables(
   return [...new Set(names)];
 }
 
-/** The words a term is drawn as, across every variant it has. */
 function copyTermWords(term: Term): readonly string[] {
   const words = copyOfType<{ readonly value: string }>(term, "TextElement")
     .map((text) => text.value.trim())
@@ -188,7 +153,6 @@ function copyTermWords(term: Term): readonly string[] {
   return [...new Set(words)];
 }
 
-/** The words a message says itself, outside every placeable it references. */
 function copyMessageText(message: Message): string {
   return copyOfType<{ readonly value: string }>(message, "TextElement")
     .map((text) => text.value)
@@ -203,8 +167,6 @@ function copySpelled(text: string, word: string): boolean {
   ).test(text);
 }
 
-/** One list of the spellings file: an object of non-empty lists of
- * non-empty words, anything else unreadable. */
 function copySpellingsList(
   value: unknown,
   key: string,
@@ -254,8 +216,6 @@ function copySpellingsRead(catalog: string): CopySpellings {
   };
 }
 
-/** Each term and message id the spellings file names, which the base must
- * define. */
 function copySpellingsDefined(
   files: readonly CopyFile[],
   spellings: CopySpellings,
@@ -277,13 +237,6 @@ function copySpellingsDefined(
       findings.push(`${at}: spells for ${id}, which is no message`);
 }
 
-/**
- * A message that spells a term's English instead of referencing it, or says a
- * word a term replaces, unless its exemptions name that term or that word; and
- * an exemption naming what the message no longer says, which outlives what it
- * excused. A term's exemption excuses its English alone, and each rejected
- * word needs its own.
- */
 function copyTermsSpelled(
   files: readonly CopyFile[],
   spellings: CopySpellings,
@@ -346,8 +299,6 @@ function copyTermsSpelled(
     }
 }
 
-/** Each term and message a file's entries reference, which must be defined
- * where they are formatted: in the base, or in the base under a layer. */
 function copyReferencesResolved(
   files: readonly CopyFile[],
   defined: ReadonlySet<string>,
@@ -371,12 +322,10 @@ function copyReferencesResolved(
     }
 }
 
-/** An entry as a reference names it, a term with its leading dash. */
 function copyEntryKey(entry: Message | Term): string {
   return `${entry.type === "Term" ? "-" : ""}${entry.id.name}`;
 }
 
-/** Ids prefixed by their section, unique, and terms in their own file. */
 function copyIdsPlaced(files: readonly CopyFile[], findings: string[]): void {
   const seen = new Set<string>();
   for (const file of files)
@@ -398,7 +347,6 @@ function copyIdsPlaced(files: readonly CopyFile[], findings: string[]): void {
     }
 }
 
-/** What a layer may define: an id the base defines, with its variables. */
 function copyLayerHeld(
   base: readonly CopyFile[],
   layer: CopyLayer,
@@ -433,7 +381,6 @@ function copyCamel(section: string): string {
   );
 }
 
-/** The module a section's ids and variables are typed in. */
 function copyModuleName(section: string): string {
   return `${copyCamel(section)}Copy.ts`;
 }
@@ -442,10 +389,6 @@ function copyKey(name: string): string {
   return /^[A-Za-z_$][\w$]*$/u.test(name) ? name : JSON.stringify(name);
 }
 
-/** A section's module, in the formatter's own layout: each message's
- * variables by name, and a section holding no message yet as one that names
- * no id. What a variable may be handed is `app/core/copy.ts`'s to say, so a
- * module's type is the same however its messages change. */
 function copyModule(
   file: CopyFile,
   messagesAll: CopyMessages,
@@ -519,7 +462,6 @@ function copyTemplate(source: string): string {
   return `\`${source.replace(/[\\`]|\$\{/gu, (found) => `\\${found}`)}\``;
 }
 
-/** A base file as a module holding its text, which the catalog is loaded from. */
 function copySourceModule(file: CopyFile, catalogShown: string): string {
   return [
     `/** Generated by ui/chuggy-ui/tools/copyCatalog.ts from ${catalogShown}/${copyBase}/${file.section}.ftl.`,
@@ -530,7 +472,6 @@ function copySourceModule(file: CopyFile, catalogShown: string): string {
   ].join("\n");
 }
 
-/** Every vernacular's files' text, by its name, in the formatter's own layout. */
 function copyVernacularsSource(layers: readonly CopyLayer[]): string {
   const lines = [
     "/** Generated by ui/chuggy-ui/tools/copyCatalog.ts from each vernacular's directory.",
@@ -551,8 +492,6 @@ function copyVernacularsSource(layers: readonly CopyLayer[]): string {
   return lines.join("\n");
 }
 
-/** Each module in `dir` that differs from what is wanted of it, or that
- * nothing wants, written instead where this is not a check. */
 function copyWritten(
   dir: string,
   suffix: string,
@@ -584,9 +523,6 @@ function copyWritten(
   return stale;
 }
 
-/** The two modules each base file generates: its ids and variables as types
- * for the decision layer, and its text for the catalog to load; and the one
- * holding every vernacular's text. */
 function copyGenerated(
   base: readonly CopyFile[],
   layers: readonly CopyLayer[],

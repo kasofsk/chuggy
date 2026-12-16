@@ -1,9 +1,3 @@
-/**
- * A connector's credential: a fresh token for the requester's own project's
- * connector, shaped and delivered by that connector's adaptor alone, and every
- * refusal or outage answered as one.
- */
-
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";
@@ -101,7 +95,6 @@ const signer: JobIdentitySigner = await (async () => {
   return built.signer;
 })();
 
-/** A read holding `held` in each of `holders` alone, every read recorded. */
 function connectorsHeld(
   held: readonly Connector[],
   reads: unknown[] = [],
@@ -124,7 +117,6 @@ function connectorsHeld(
   };
 }
 
-/** An issuer over `held`, its clock answering `times` in turn. */
 function issuerOver(
   held: readonly Connector[],
   over: Partial<ConnectorCredentialOptions> = {},
@@ -334,7 +326,6 @@ test("a name that is no connector credential is not served, and nothing is read"
   assert.deepEqual(reads, []);
 });
 
-/** `connector`'s own adaptor but for the token shape, which is `tokenTarget`'s. */
 function adaptorShaping(
   tokenTarget: ConnectorAdaptor["tokenTarget"],
 ): (connector: Connector) => ConnectorAdaptor {

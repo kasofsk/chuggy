@@ -1,9 +1,3 @@
-/**
- * One repository bound into a project, made through the door the suites that
- * read a binding also read. It is shared because a suite that inserted the row
- * itself would be asserting against a binding no bind ever made.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
@@ -14,7 +8,6 @@ import { checkedRepositoryBindingCommand } from "../../src/interpreter/repositor
 import type { RepositoryBindingOutcome } from "../../src/interpreter/repositoryBinding.ts";
 import { postgresHarnessEpoch, type PostgresHarness } from "./harness.ts";
 
-/** Binds the named repository under the epoch that stands, and answers the door's own outcome. */
 export async function fixtureBindRepository(
   harness: PostgresHarness,
   pool: pg.Pool,
@@ -35,7 +28,6 @@ export async function fixtureBindRepository(
   );
 }
 
-/** Binds one repository named for the case and answers its identity. */
 export async function fixtureBoundRepository(
   harness: PostgresHarness,
   pool: pg.Pool,

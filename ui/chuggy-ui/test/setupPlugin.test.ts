@@ -1,10 +1,3 @@
-/**
- * `plugin` against a stand-in `claude` that answers as Claude Code's own
- * commands do with `--json`: a list of installed plugins as one array, and
- * each command that changes one ending on a line saying how it went, after
- * whatever its marketplace printed ahead of it.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -29,11 +22,9 @@ const installPath = "/home/me/.claude/plugins/cache/chuggy/chuggy/0.1.0";
 const readFromFolder =
   "/home/me/.claude/plugins/marketplaces/chuggy/plugins/chuggy";
 
-/** The stand-in's state: its version, the plugin as installed, and the command that fails where one does. */
 interface Claude {
   version: string | undefined;
   plugin: { enabled: boolean; readFromFolder?: string } | undefined;
-  /** Whether enabling the plugin leaves it on, which a managed setting can stop. */
   enables: boolean;
   failing: readonly string[] | undefined;
   readonly ran: (readonly string[])[];
@@ -50,7 +41,6 @@ function claudeOf(given: Partial<Claude> = {}): Claude {
   };
 }
 
-/** What `claude plugin list --json` prints: every plugin installed, ours among them where it is, across lines. */
 function listed(claude: Claude): string {
   const other = {
     id: "other@elsewhere",
@@ -82,7 +72,6 @@ function listed(claude: Claude): string {
   return `${JSON.stringify([other, ...ours], undefined, 2)}\n`;
 }
 
-/** A command's last line under `--json`, after what a marketplace printed ahead of it. */
 function resulted(command: string, ok: boolean): SetupChildEnded {
   const result = ok
     ? {
@@ -128,7 +117,6 @@ function ran(claude: Claude, command: readonly string[]): SetupChildEnded {
   return { ended: "Unstarted" };
 }
 
-/** A machine's ports with `claude` the stand-in, or no `claude` at all. */
 function portsOf(claude: Claude): SetupPorts {
   const ports = setupMachine().ports();
   return {
@@ -164,7 +152,6 @@ async function plugged(claude: Claude): Promise<SetupPluginEnded> {
   return report.ended;
 }
 
-/** The commands a run changed anything with, past the reads. */
 function changed(claude: Claude): readonly string[] {
   return claude.ran
     .filter(

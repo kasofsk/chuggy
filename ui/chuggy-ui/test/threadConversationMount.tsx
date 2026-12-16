@@ -1,9 +1,3 @@
-/**
- * One thread's conversation as its page mounts it: under a session, a query
- * client and the project's stream, and drawn again with each thread read a
- * case hands it.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderCopied } from "./copied.tsx";
 import type { ReactNode } from "react";
@@ -61,9 +55,6 @@ export function threadConversationMounted(
   };
 }
 
-/** The reads a thread's page makes as it mounts, answered at once: the hosted
- * grant, the placement, and the store holding `entries`. Anything else is the
- * case's to answer. */
 export function threadReadsAnswered(
   url: string,
   entries: readonly ThreadTranscriptResponse["entries"][number][],

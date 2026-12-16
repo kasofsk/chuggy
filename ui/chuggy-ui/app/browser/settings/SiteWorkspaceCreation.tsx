@@ -1,27 +1,3 @@
-/**
- * Inviting a person into a workspace of their own, in a dialog: the
- * workspace's name first, then its owner's fields together under their own
- * word, so no field has to say whose it is, and the box that hands account
- * creation on, the reader's to change only where they manage the site's
- * permissions.
- *
- * Each field's fault stands under it before anything is sent, and while the
- * request is unanswered no field and no action takes a press and nothing
- * closes the dialog. A refusal is one line beside the actions with everything
- * typed still there, standing until the form is changed or sent again. A
- * creation closes the dialog, reads the list again and hands its line to the
- * page, which is where it is drawn. Every opening starts from nothing typed
- * and nothing said.
- *
- * Where the site keeps workspace links the same dialog makes one, called a
- * signup link and said to make its opener a workspace of their own: the box and
- * a note, and no workspace and no person, since whoever opens the link names
- * the workspace and owns it. A link made replaces the form with its address,
- * which only `Done` or Escape puts away, because the address is shown this
- * once. The write that made the link is the one place its token is, and
- * closing the dialog lets that write go.
- */
-
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -74,26 +50,20 @@ import { TenantInviteLinkMade } from "./TenantInviteLinkMade.tsx";
 
 interface SiteWorkspaceCreating {
   readonly form: SiteWorkspaceForm;
-  /** The note a link is made with, which a person's invitation does not carry. */
   readonly note: string;
   readonly mode: InviteMode;
-  /** The link this opening made, which only the write that made it holds. */
   readonly made: AccessInviteLinkMinted | undefined;
   readonly busy: boolean;
-  /** The line the last refusal left, until the form is changed or sent again. */
   readonly refused: string | undefined;
   readonly change: (form: SiteWorkspaceForm) => void;
   readonly annotate: (note: string) => void;
   readonly choose: (mode: InviteMode) => void;
-  /** The dialog opening: nothing typed, a person to invite, and nothing said yet. */
   readonly begin: () => void;
-  /** The dialog closing, which is where the write that made a link is let go, its token with it. */
   readonly forget: () => void;
   readonly create: () => void;
   readonly mint: () => void;
 }
 
-/** One workspace created, over once the site's list has answered again. */
 function siteWorkspaceCreationWrite(
   tenant: string,
   text: CopyText,
@@ -106,7 +76,6 @@ function siteWorkspaceCreationWrite(
   };
 }
 
-/** One workspace link made, over once the site's links have answered again. */
 function siteWorkspaceLinkWrite(
   tenant: string,
   text: CopyText,
@@ -120,8 +89,6 @@ function siteWorkspaceLinkWrite(
   };
 }
 
-/** One opening of the dialog under the site abilities now read, from its start
- * to the line a creation hands on, the one a refusal leaves, or the link it made. */
 function useSiteWorkspaceCreation(
   tenant: string,
   abilities: AccessSiteAbilities,
@@ -186,7 +153,6 @@ interface SiteWorkspaceDrawn {
   readonly creating: SiteWorkspaceCreating;
 }
 
-/** The box that hands account creation on, the same under a person's fields and in a link's. */
 function SiteWorkspaceCreateAccounts(props: SiteWorkspaceDrawn): ReactNode {
   const { form, busy, change } = props.creating;
   const text = useCopyText();
@@ -203,7 +169,6 @@ function SiteWorkspaceCreateAccounts(props: SiteWorkspaceDrawn): ReactNode {
   );
 }
 
-/** The workspace an invitation makes and the person it names, neither of which a link's form holds. */
 function SiteWorkspacePerson(props: SiteWorkspaceDrawn): ReactNode {
   const { form, busy, change } = props.creating;
   const text = useCopyText();
@@ -287,7 +252,6 @@ function SiteWorkspaceFields(
   );
 }
 
-/** What sending the form is called in each mode, and while it is unanswered. */
 const siteWorkspaceSendWords: Record<InviteMode, InviteSendWords> = {
   Person: {
     idle: { id: "settings-workspaces-create" },
@@ -323,12 +287,9 @@ function SiteWorkspaceFoot(props: {
   );
 }
 
-/** The action over the list and the dialog it opens, `onSaid` given a
- * creation's line, and nothing as the dialog opens again. */
 export function SiteWorkspaceNew(props: {
   readonly tenant: string;
   readonly abilities: AccessSiteAbilities;
-  /** Whether the site keeps workspace links, which is whether one may be made here. */
   readonly links: boolean;
   readonly onSaid: (line: Copy | undefined) => void;
 }): ReactNode {

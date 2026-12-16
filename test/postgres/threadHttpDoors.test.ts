@@ -1,20 +1,3 @@
-/**
- * The thread routes over a real database, through the ports the ROOT
- * composes: the API's own role, the thread definers, and the HTTP boundary
- * above them.
- *
- * WHAT A DOUBLE CANNOT ANSWER. `test/adapters/httpThreads.test.ts` settles the
- * transport against a fake boundary and `test/postgres/threadDurable.test.ts`
- * settles the definers against a real server; neither can say the two were ever
- * joined. Until this suite there was no case in which `NativeThreadPorts` was
- * composed at all, so every route raised "no thread ports were composed" in a
- * deployment while every gate stayed green.
- *
- * THE BUNDLE IS THE ROOT'S OWN. `nativeThreadPorts` in `src/roots/nativeHttp.ts`
- * differs from what is built here in one thing — where the credential slot comes
- * from — because a root reads an environment and a case names a value.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { randomUUID } from "node:crypto";
@@ -66,7 +49,6 @@ import {
   type ThreadRigMember,
 } from "./threadHarness.ts";
 
-/** A reader who holds no thread, so a page they read is ordered as the project's threads alone are. */
 const onlooker = asPrincipal("onlooker");
 
 let rig: ThreadRig;
@@ -79,13 +61,11 @@ after(async () => {
   await rig.close();
 });
 
-/** The volume the batch rows point at, filled by the cases that record one. */
 const storeReads = sessionStoreDouble();
 
 const authorized = { authorization: "Bearer valid" };
 const versioned = { ...authorized, "content-type": nativeHttpMediaType };
 
-/** The app the routes are driven through, under the caller's own principal. */
 function threadApp(principal: ThreadRigMember["principal"]) {
   return threadRigApp({
     rig,
@@ -99,7 +79,6 @@ function pathOf(partition: Partition): string {
   return `/api/v1/tenants/${partition.tenant}/projects/${partition.project}/threads`;
 }
 
-/** One member of a project no other case is holding, under the derived principal. */
 async function readableMember(
   label: string,
 ): Promise<{ partition: Partition; member: ThreadRigMember }> {
@@ -113,11 +92,6 @@ async function readableMember(
   return { partition, member };
 }
 
-/**
- * The first turn a thread's door at `route` is posted, under a turn this
- * mints, answered accepted as its first ordinal, and the thread as its read
- * then answers it.
- */
 async function firstTurnPosted(
   app: ReturnType<typeof threadApp>,
   thread: string,
@@ -141,7 +115,6 @@ async function firstTurnPosted(
   return { turn, body: threadResponseSchema.parse(read.json()) };
 }
 
-/** Another member's thread in the project, opened through the definer, by its session. */
 async function theirThread(
   partition: Partition,
   label: string,
@@ -159,7 +132,6 @@ async function theirThread(
   return theirs.thread.session;
 }
 
-/** Opens a thread of the caller's through the door under a key, refusing anything but the entry. */
 async function openedThread(
   app: ReturnType<typeof threadApp>,
   partition: Partition,
@@ -175,7 +147,6 @@ async function openedThread(
   return threadEntryResponseSchema.parse(opened.json());
 }
 
-/** Records one batch of the thread's stream, its bytes where the store read finds them. */
 async function storedBatch(
   partition: Partition,
   session: SessionId,
@@ -255,7 +226,6 @@ test("an open past the member's limit is refused with the limit, and nothing is 
   assert.equal((await rig.threads.threads(partition, onlooker, 64)).length, 1);
 });
 
-/** Where one member's limit is read and written, under the project the route names. */
 function limitPathOf(partition: Partition, member: ThreadRigMember): string {
   const subject = oidcPrincipalSubject(threadRigIssuer, member.principal);
   assert.ok(subject !== undefined);
@@ -399,7 +369,6 @@ test("the transcript route walks the thread's own store", async () => {
   assert.equal(page.elided, 0);
 });
 
-/** A thread with a turn waiting, whose store holds more batches than one page of it answers. */
 async function pagedThread(
   app: ReturnType<typeof threadApp>,
   partition: Partition,
@@ -476,11 +445,6 @@ test("the held walk pages the store past the page a reader asked for", async () 
   );
 });
 
-/**
- * The two refusals the composed stack decides rather than the transport: the URL
- * naming a thread that is not the caller's, and a message to a thread whose
- * owner has no membership left.
- */
 test("the door refuses another member's mailbox and an ownerless one", async () => {
   const { partition, member } = await readableMember("refused");
   const theirs = await theirThread(partition, "http-refused-other");
@@ -537,7 +501,6 @@ test("a reply to an offer reaches my own mailbox as an OfferReply turn, and anot
   assert.equal(elsewhere.json<HttpErrorEnvelope>().error.code, "NotYourThread");
 });
 
-/** Sends one message through the door and answers the turn it minted. */
 async function sentTurn(
   app: ReturnType<typeof threadApp>,
   partition: Partition,
@@ -554,12 +517,6 @@ async function sentTurn(
   return turn;
 }
 
-/**
- * The stop route joined to its definer: the member's own turn ends by the
- * call, the thread read then answers it ended, and a second call says it had.
- * The door answers a turn a runner held and one that waited the same, and the
- * read is what tells them apart.
- */
 test("a stop ends my own turn through the door, and the thread read answers whether a runner held it", async () => {
   const { partition, member } = await readableMember("stop");
   await using app = threadApp(member.principal);
@@ -652,7 +609,6 @@ test("the stop door refuses another member's thread, a closed one and a project 
   assert.equal(gated.statusCode, 404, gated.body);
 });
 
-/** A caller with no membership at all reads nothing, which is what gates every route. */
 test("a project the caller is not a member of answers nothing on any route", async () => {
   const { partition } = await readableMember("gated");
   const stranger = oidcPrincipal(threadRigIssuer, `stranger-${randomUUID()}`);
@@ -681,7 +637,6 @@ test("a project the caller is not a member of answers nothing on any route", asy
   assert.equal(message.statusCode, 404, message.body);
 });
 
-/** The bound the door checks before anything reaches a mailbox. */
 test("a message over the door's own bound never reaches the database", async () => {
   const { partition, member } = await readableMember("bound");
   await using app = threadApp(member.principal);

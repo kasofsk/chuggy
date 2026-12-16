@@ -30,13 +30,6 @@ vi.mock("@tanstack/react-router", async () =>
 
 runPageEachCase();
 
-/**
- * One run's own page and the Runs tab that lists it: its transcript, read as
- * the run writes it, what it said of itself under Summary, and its one line
- * on its row.
- */
-
-/** The run's own page, on the sub-tab a case names. */
 function runPage(
   served: RunPageServed,
   view?: TicketRunView,
@@ -47,12 +40,10 @@ function runPage(
   );
 }
 
-/** The run's own page under Summary, what it says of itself. */
 function summaryOf(drawn: RunPageDrawn): string {
   return drawn.container.querySelector(".ticket-run-body")?.textContent ?? "";
 }
 
-/** The run's one line on its row of the Runs tab. */
 function rowLine(drawn: RunPageDrawn): Element | null {
   return drawn.container.querySelector(".ticket-runs-line");
 }
@@ -65,7 +56,6 @@ const ticket = {
   ...ticketInstants,
 };
 
-/** A settled result naming the attempt a case reported under. */
 function resultOf(
   attempt: string,
   over: Record<string, unknown> = {},
@@ -82,9 +72,6 @@ function resultOf(
   };
 }
 
-/** The high-water mark rides the read a frame has the run's execution read
- * again by; a pane that re-read from the first batch would cost the transcript
- * twice over. */
 test("a rising high-water mark reads exactly the batches above what is held", async () => {
   let attempt = runAttempt("a1");
   const rendered = await runPage(
@@ -131,8 +118,6 @@ test("a rising high-water mark reads exactly the batches above what is held", as
   ).toContain("batch 4");
 });
 
-/** Complete is the attempt no longer being live, not the pane having caught up,
- * and a pane that kept reading a sealed run would read forever. */
 test("a run whose attempt has ended reads no further", async () => {
   let attempt = runAttempt("a1");
   const rendered = await runPage(
@@ -184,8 +169,6 @@ test("a run's transcript says how many turns it took, and offers what it wrote a
   );
 });
 
-/** The result belongs to the attempt it names, so the run's summary is that
- * result's report whatever attempt was lost before it. */
 test("a run relaunched after a loss draws the report its result recorded", async () => {
   const rendered = await runPage({
     ticket,
@@ -208,8 +191,6 @@ test("a run relaunched after a loss draws the report its result recorded", async
   expect(summaryOf(rendered)).toBe("the work passed");
 });
 
-/** #363: a worker below the schema that carries a summary reports none, and a
- * blank pane says nothing about why. */
 test("a result with no report says the run has no summary", async () => {
   const rendered = await runPage({
     ticket,
@@ -224,8 +205,6 @@ test("a result with no report says the run has no summary", async () => {
   expect(summaryOf(rendered)).toBe("No summary");
 });
 
-/** The server's sum is over every attempt of every execution, including the
- * ones past the page this screen holds; a client sum would be quietly short. */
 test("the ticket's total is the figure the ticket read answered with", async () => {
   await runPageDrawn({
     ticket,
@@ -241,9 +220,6 @@ test("the ticket's total is the figure the ticket read answered with", async () 
   ).toContain("$0.30");
 });
 
-/** A report the worker wrote as markdown must draw as markdown, and the
- * newline between two lines of the same paragraph must survive as a line
- * break rather than being folded into a run-on sentence. */
 test("a reported run draws its markdown under Summary and keeps its line breaks", async () => {
   const rendered = await runPage({
     ticket,
@@ -263,8 +239,6 @@ test("a reported run draws its markdown under Summary and keeps its line breaks"
   expect(report?.textContent).toBe("All good.Every check passed.");
 });
 
-/** An old worker wrote no evidence, and the page it leaves is a stated absence
- * rather than a blank one. */
 test("a run from a worker that wrote no evidence says so", async () => {
   const rendered = await runPage(
     {
@@ -282,14 +256,9 @@ test("a run from a worker that wrote no evidence says so", async () => {
   expect(transcriptReads(rendered.reads)).toEqual([]);
 });
 
-/** What a runner uploads for the container it saw killed, as the worker core
- * writes it. */
 const killed =
   "Worker exited before reporting: its container exited with status 137";
 
-/** A run lost before it reported and settled as a failure naming it, as the
- * fabric settles a pool's lost attempt, its worker's text served where it
- * left any. */
 function lostRun(content: string | undefined): RunPageServed {
   const summary = runSummary({ outcome: "ProcessFailed" });
   const left = content === undefined ? {} : { error: { bytes: 70 } };
@@ -325,8 +294,6 @@ test("a run whose worker said why it ended shows the reason on its row", async (
   expect(errorReads(rendered.reads)).toHaveLength(1);
 });
 
-/** The fabric's own words are the result's report, so a run that left none
- * draws those, and the worker's text is never asked for. */
 test("a run whose worker left no reason shows the settled result's line, and asks for none", async () => {
   const rendered = await runPageDrawn(lostRun(undefined));
   expect(rowLine(rendered)?.textContent).toBe(
@@ -335,7 +302,6 @@ test("a run whose worker left no reason shows the settled result's line, and ask
   expect(errorReads(rendered.reads)).toEqual([]);
 });
 
-/** The text is the worker's, so a reason is drawn as what it says. */
 test("a reason that reads as markup is drawn as text", async () => {
   const written = '<img src="x" onerror="alert(1)"><b>killed</b>';
   const rendered = await runPageDrawn(lostRun(written));
@@ -344,12 +310,10 @@ test("a reason that reads as markup is drawn as text", async () => {
   expect(line?.querySelector("img, b")).toBeNull();
 });
 
-/** A runner's placement failure, whose engine's own words start past the cut. */
 const pullFailed =
   "Worker could not start: the runner could not pull ghcr.io/kasofsk/chuggy-worker:0.31.0 for this run. " +
   "The container engine answered: Error response from daemon: manifest for ghcr.io/kasofsk/chuggy-worker:0.31.0 not found: manifest unknown";
 
-/** A phone cannot hover, so the run's own page is where a long reason is read. */
 test("a reason longer than a row's line is drawn whole on the run's page", async () => {
   const listed = await runPageDrawn(lostRun(pullFailed));
   expect(rowLine(listed)?.textContent).not.toContain("manifest unknown");
@@ -371,11 +335,9 @@ test("a reason longer than a row's line is drawn whole on the run's page", async
   expect(summaryOf(rendered)).toBe(pullFailed);
 });
 
-/** What a runner says of an assignment larger than its machine, as the worker core refuses one. */
 const tooLarge =
   "the assignment asks for 8000 CPU millis and this machine has 4000";
 
-/** A run released with a size and refused by the one pool that claimed it, which blocks it unrun. */
 const refusedRun: RunPageServed = (() => {
   const summary = runSummary({
     outcome: "Blocked",
@@ -409,11 +371,8 @@ test("a run no runner could size says the runner's refusal on its row and its pa
   expect(errorReads([...listed.reads, ...rendered.reads])).toEqual([]);
 });
 
-/** What a runner says of an image it cannot run in, which it leaves as the
- * worker's text and refuses with as well. */
 const imageFault = "Worker could not start: the image has no git on its PATH";
 
-/** A run refused for its image, its worker's text and its refusal the same words. */
 const imageRefusedRun: RunPageServed = (() => {
   const summary = runSummary({ outcome: "Blocked", runTotals: undefined });
   return {
@@ -451,7 +410,6 @@ function styleRules(list: CSSRuleList): readonly CSSStyleRule[] {
   );
 }
 
-/** Every value the ticket page's sheet, at any width, gives one element for one property. */
 function ticketDeclared(element: Element, property: string): readonly string[] {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(ticketSheet);
@@ -461,8 +419,6 @@ function ticketDeclared(element: Element, property: string): readonly string[] {
   });
 }
 
-/** The row is a glance and the run's page is where the whole is read, so a
- * line is clipped rather than wrapped at every width. */
 test("a row's line is held to one line and clipped", async () => {
   const rendered = await runPageDrawn(lostRun(killed));
   const line = rowLine(rendered);

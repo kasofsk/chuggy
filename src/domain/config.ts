@@ -1,17 +1,3 @@
-/**
- * The constants a deployment is instantiated with, and the universes they
- * generate.
- *
- * The model declares these as module constants and instantiates a module per
- * configuration. Here they are a value passed in, so the deciders stay pure
- * functions usable at any configuration, needing no ambient state and no
- * module-level instantiation ceremony.
- *
- * The universes below are what a release draws from, which is why an
- * ill-formed ticket cannot enter a reachable state and no decider defends
- * against one mid-flight.
- */
-
 import type {
   EvaluatorDefinition,
   FinalizationResult,
@@ -21,29 +7,18 @@ import type {
 } from "./generated/modelTypes.ts";
 import { asTicketId, type TicketId } from "./ids.ts";
 
-/** One deployment's constants. */
 export interface Config {
   readonly nTickets: number;
   readonly nTasks: number;
   readonly maxStages: number;
 }
 
-/**
- * The ids a release may claim, deliberately wider than the fleet bound: the
- * gap is what puts sparse and numerically reversed dependency edges into
- * reachable states rather than leaving them untested.
- */
 export function ticketIdUniverse(config: Config): readonly TicketId[] {
   const universe: TicketId[] = [];
   for (let j = 1; j <= config.nTickets * 2; j++) universe.push(asTicketId(j));
   return universe;
 }
 
-/**
- * The definition an evaluator runs under, at model scope: a distinct positive
- * reference per slot, derived from the evaluator's own key, where the release
- * resolves that stage's configuration and folds the digests it stores.
- */
 export function evaluatorTaskOf(key: number): TaskDefinition {
   return {
     workload: 4 * key - 3,
@@ -53,23 +28,16 @@ export function evaluatorTaskOf(key: number): TaskDefinition {
   };
 }
 
-/** One authored evaluator: a key, and the definition the release resolved for it. */
 export function evaluatorOf(key: number): EvaluatorDefinition {
   return { key, task: evaluatorTaskOf(key) };
 }
 
-/** Every evaluator key the bound allows, ascending: the default plan's roster, and the longest a stage can list. */
 export function everyEvaluator(config: Config): readonly EvaluatorDefinition[] {
   const roster: EvaluatorDefinition[] = [];
   for (let key = 1; key <= config.nTasks; key++) roster.push(evaluatorOf(key));
   return roster;
 }
 
-/**
- * The stage rosters an author may draw from: every non-empty ascending list of
- * distinct keys in range, grown one key at a time. Keys are authored names
- * rather than positions, so a sparse roster is a choice like any other.
- */
 export function stageChoices(
   config: Config,
 ): readonly (readonly EvaluatorDefinition[])[] {
@@ -79,16 +47,10 @@ export function stageChoices(
   return grown.filter((roster) => roster.length >= 1);
 }
 
-/** The default plan: one stage listing every evaluator the bound allows, which is what a ticket whose evaluators all share stage 0 runs as. */
 export function defaultPlan(config: Config): readonly StageDefinition[] {
   return [{ key: 1, evaluators: everyEvaluator(config) }];
 }
 
-/**
- * Whether a plan is one a release may carry: non-empty, within the stage
- * bound, each stage keyed by its position and listing a non-empty roster of
- * distinct keys in range. This is the plan half of the release's rule below.
- */
 export function isValidPlan(
   config: Config,
   stages: readonly StageDefinition[],
@@ -108,19 +70,12 @@ export function isValidPlan(
   );
 }
 
-/**
- * The references a release pins for one ticket, at model scope: one distinct
- * small positive int per slot, where the real release folds the digest of the
- * material each one names.
- */
 export function releaseRef(id: number, slot: number): number {
   return 20 * id + slot;
 }
 
-/** The band each revision's references are shifted by, so a number says which revision pinned it. */
 export const revisionBand = 1000;
 
-/** The references an update to `revision` pins: the release's, shifted into that revision's band. */
 export function revisionRef(
   id: number,
   revision: number,
@@ -129,7 +84,6 @@ export function revisionRef(
   return releaseRef(id, slot) + revisionBand * (revision - 1);
 }
 
-/** The definition this revision of this ticket carries, over the dependencies and the plan the author drew. */
 export function revisedTicketOf(
   id: number,
   revision: number,
@@ -151,7 +105,6 @@ export function revisedTicketOf(
   };
 }
 
-/** The definition a release of this ticket carries: its first revision. */
 export function releasedTicketOf(
   id: number,
   dependencies: ReadonlySet<number>,
@@ -160,12 +113,6 @@ export function releasedTicketOf(
   return revisedTicketOf(id, 1, dependencies, stages);
 }
 
-/**
- * This deployment's bounds on a release, beside the package's own rule
- * (`releasedTicketValid` in `src/domain/ticket.ts`): the plan is one
- * `isValidPlan` admits. A definition outside it is refused at authoring time
- * rather than defended against mid-flight.
- */
 export function releasedTicketBounded(
   config: Config,
   definition: ReleasedTicket,
@@ -173,11 +120,6 @@ export function releasedTicketBounded(
   return isValidPlan(config, definition.evaluationPlan.stages);
 }
 
-/**
- * The source references the application may observe, at model scope: two
- * disjoint bands, one a dispatch draws from and one a work result is accepted
- * at, so a number read back says which observation made it.
- */
 export const aDispatchSource = 9;
 export const anAcceptedSource = 11;
 export const dispatchSources: readonly number[] = [
@@ -189,26 +131,14 @@ export const acceptedSources: readonly number[] = [
   anAcceptedSource + 1,
 ];
 
-/**
- * The evidence a finalizer may return, at model scope: drawn for the reason a
- * source is, in a band of its own beside the sources.
- */
 export const aFinalizationEvidence = 15;
 export const finalizationEvidences: readonly number[] = [
   aFinalizationEvidence,
   aFinalizationEvidence + 1,
 ];
 
-/**
- * The evidence an evaluation is invalidated on, at model scope: an observation
- * made outside the machine, in a band of its own beside the finalizer's.
- */
 export const anInvalidationEvidence = 17;
 
-/**
- * What a finalizer may report: any of the three results, at any evidence it
- * may return. The machine draws the result, never the cause.
- */
 export const finalizationResults: readonly FinalizationResult[] = (
   [
     "FinalizationSucceeded",

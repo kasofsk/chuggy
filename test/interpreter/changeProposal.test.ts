@@ -155,10 +155,8 @@ test("a proposal already merged contradicts only the landing that was not going 
   );
 });
 
-/** The ceilings every publication case below is continued under. */
 const bounds = { creationsMax: 2, reconciliationsMax: 2 };
 
-/** One create in flight, with however many readings a case has already taken. */
 function unanswered(
   creations: number,
   reconciliations: number,
@@ -309,7 +307,6 @@ test("no publication in flight and no answered one reaches a create", () => {
   }
 });
 
-/** One string of the character a JSON rendering spends the most on. */
 function escaped(chars: number): string {
   return String.fromCodePoint(1).repeat(chars);
 }
@@ -623,7 +620,6 @@ test("a marker read back out of a stored row is bounded rather than believed", (
   }
 });
 
-/** The commit a merge of this request's proposal left. */
 const mergeCommit = asGitObjectId("f".repeat(40));
 
 const mergeRequest = changeProposalMergeRequest({
@@ -789,23 +785,19 @@ test("every arm of the merge reading roster is one this reconciliation answers w
   );
 });
 
-/** The ceilings every merging case below is continued under. */
 const mergeBounds = { mergesMax: 2, readingsMax: 2, updatesMax: 2 };
 
-/** The head this request proposed, pinned, with nothing updated yet. */
 const pinned: ChangeProposalMergeGathered = {
   head: request.head.commit,
   updating: changeProposalUpdatingNone,
   queueing: changeProposalQueueingNone,
 };
 
-/** A reading that found the proposal open and the forge ready to merge it. */
 const mergeableReading = {
   reconciled: "Unmerged",
   evidence: evidence({ mergeability: "Mergeable" }),
 } as const;
 
-/** A reading that found the proposal open and the forge's own rules refusing it. */
 const blockedReading = {
   reconciled: "Unmerged",
   evidence: evidence({
@@ -814,7 +806,6 @@ const blockedReading = {
   }),
 } as const;
 
-/** A merge the forge's own rules refused, its reading heard so many seconds ago. */
 function waiting(
   merges: number,
   heardAgeSecs: number,
@@ -823,7 +814,6 @@ function waiting(
   return { merging: "Waiting", merges, reading, heardAgeSecs };
 }
 
-/** A merge answered as a moved head, the forge last heard so many seconds ago. */
 function moved(
   heardAgeSecs: number,
   reading?: ChangeProposalMergeReconciliationStored,
@@ -831,7 +821,6 @@ function moved(
   return { merging: "Moved", reading, heardAgeSecs };
 }
 
-/** One merge in flight, with however many readings a case has already taken. */
 function unheard(
   merges: number,
   readings: number,
@@ -1283,7 +1272,6 @@ test("a merging bound that is not a count is refused rather than treated as none
   }
 });
 
-/** A reading that found the proposal open and its base moved past it. */
 const behindReading = {
   reconciled: "Unmerged",
   evidence: evidence({
@@ -1292,10 +1280,8 @@ const behindReading = {
   }),
 } as const;
 
-/** The head the forge's update of the pinned head made. */
 const updatedHead = asGitObjectId("e".repeat(40));
 
-/** A reading that found the proposal open at the updated head, the forge saying what a case needs. */
 function updatedReading(
   overrides: Partial<ChangeProposalEvidence> = {},
 ): ChangeProposalMergeReconciliationStored {
@@ -1308,7 +1294,6 @@ function updatedReading(
   };
 }
 
-/** The pinned head with updating standing as a case needs it. */
 function updating(
   overrides: Partial<ChangeProposalMergeGathered["updating"]>,
 ): ChangeProposalMergeGathered {
@@ -1318,7 +1303,6 @@ function updating(
   };
 }
 
-/** The pinned head, with what git proved of the updated one. */
 function adopting(
   adoption: "Adoptable" | "Unadoptable" | "Unread",
 ): ChangeProposalMergeGathered {
@@ -1496,7 +1480,6 @@ test("a head git proved the pinned one brought up to date is adopted and then me
   );
 });
 
-/** A moved head heard just now, waiting the whole cadence on whoever moved it. */
 const headMoved = {
   next: "Held",
   reason: "HeadMoved",
@@ -1570,7 +1553,6 @@ test("no merge is spent on a head that is neither the pinned one nor adoptable",
   );
 });
 
-/** The proposal an earlier request of the ticket recorded, as its row addresses it. */
 const recordedProposal = {
   forge,
   remote: asProposalRemoteIdentity("proposal-17"),
@@ -1694,14 +1676,12 @@ test("an adopted proposal is judged by where it stands and never by the words it
   );
 });
 
-/** When the pinned head was last added to its base's merge queue, and when it was removed after that, twice. */
 const enqueuedAtMs = asProposalQueueInstant(Date.parse("2026-11-02T10:00:00Z"));
 const removedAt = asProposalQueueInstant(Date.parse("2026-11-02T10:05:30Z"));
 const removedAgainAt = asProposalQueueInstant(
   Date.parse("2026-11-02T10:12:00Z"),
 );
 
-/** A standing read on a base requiring a merge queue, the proposal open at the pinned head and not queued. */
 function standing(
   overrides: Partial<ChangeProposalQueueStanding> = {},
 ): ChangeProposalQueueStanding {
@@ -1714,7 +1694,6 @@ function standing(
   };
 }
 
-/** A standing read finding the pinned head removed from the queue, for the reason and by the login a case names. */
 function removedBy(
   kind: ChangeProposalQueueRemovalKind,
   reason: string,
@@ -1731,7 +1710,6 @@ function removedBy(
   });
 }
 
-/** The pinned head, followed through its base's merge queue as far as a case names, the standing read just taken. */
 function queueing(
   read: ChangeProposalQueueStanding | undefined,
   overrides: Partial<ChangeProposalQueueing> = {},
@@ -1746,7 +1724,6 @@ function queueing(
   };
 }
 
-/** A merge the queue released unspent, which is where every standing read on a queue branch leaves the row. */
 const queuedIdle: ChangeProposalMerging = { merging: "Idle", merges: 0 };
 
 test("a refusal no standing read has seen is read in its base's merge queue before anything else", () => {

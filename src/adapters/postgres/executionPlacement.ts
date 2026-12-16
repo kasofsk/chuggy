@@ -1,9 +1,3 @@
-/**
- * PostgreSQL side of where a project's executions run: the project's own row,
- * the routing the scheduler publishes at boot, and the door the API writes the
- * row through.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -38,7 +32,6 @@ function placementRouteOptional(
   return value === null ? undefined : placementRoute(value);
 }
 
-/** The routes a project chose, read under the scheduler's role. */
 export async function postgresProjectPlacement(
   pool: pg.Pool,
   partition: Partition,
@@ -59,7 +52,6 @@ export async function postgresProjectPlacement(
       };
 }
 
-/** The overrides as a published routing document holds them: tenant, then project, then kind. */
 export function projectRoutesDocument(
   projectRoutes: ReadonlyMap<TenantId, ReadonlyMap<ProjectId, object>>,
 ): string {
@@ -73,7 +65,6 @@ export function projectRoutesDocument(
   );
 }
 
-/** One door's verdict on a placement write, which names no outcome the store does not know. */
 export function placementWriteOutcome(
   outcome: string | null | undefined,
 ): PlacementWrite {
@@ -83,7 +74,6 @@ export function placementWriteOutcome(
   return known;
 }
 
-/** Publishes the routing this scheduler registers under, before its loop reads anything. */
 export function postgresExecutionRoutingPrecondition(
   pool: pg.Pool,
   routing: ExecutionRouting,
@@ -110,7 +100,6 @@ export function postgresExecutionRoutingPrecondition(
   };
 }
 
-/** The API's read of one project's placement and the door it writes it through. */
 export function postgresExecutionPlacement(
   pool: pg.Pool,
 ): ExecutionPlacementStore {

@@ -1,44 +1,3 @@
-/**
- * The worker pool's assignment guard against the specification it refines:
- * `src/interpreter/workerPoolAssignment.ts` restates `model/runner.qnt`'s
- * `canAssign` and `placementOutcome` for a pool, and this reads the model at
- * run time to check that the restatement still says the same thing.
- *
- * A HAND-MAINTAINED COPY OF A PROVED DEFINITION GOES STALE SILENTLY, which is
- * the failure this exists to prevent. The runner machine emits no golden, so
- * nothing replays against it. Instead this reads out of the model's own
- * source its rosters, the terms `canAssign` conjoins with each predicate it
- * calls opened, `policyConfigures` as `policyAllows` without drain, the
- * arms of `placementOutcome` and the terms of each block they test, and the
- * runs of
- * `model/tests/runner_test.qnt` that call a guard. A constructor of a roster it
- * reads, a term or an arm changed there, or a run added, removed or renamed, is
- * a failure here until the refinement answers it.
- *
- * A POOL-ROUTED EXECUTION SETTLED WITHOUT A VERIFIED REPORT IS THE MODEL'S
- * `cancel`. The ledger settles every conclusion with an outcome `Terminal`,
- * and only a verified report is `schedulerVerify`; a block, or a claimed
- * attempt that ended unreported, is `Cancelled`. A refusal is `cancel` of the
- * refused assignment, which its session owns, so its slot is released. A
- * claimed attempt that was lost, withdrawn, released or fenced by a restore is
- * `cancel` of an assignment its session owns only while the pool is
- * registered as it was, and once it registered again no slot moves. A block
- * no pool is configured for has nothing assigned, and is the ledger's
- * `Launching` to `Cancelled`. Which of these it was is the scheduler's
- * evidence and never a model term. Since nothing in the model or its instance
- * places a placement again, the ledger opens no attempt once a pool has
- * claimed one. `runnerConclusions` below is this mapping, read against the
- * definitions that conclude, the runs that show them, and the instance that
- * cancels across a takeover.
- *
- * WHAT IT DOES NOT PROVE. It holds the decider to the model over the rows of
- * `test/interpreter/runnerCases.ts`, and says nothing of the claim a pool
- * makes against PostgreSQL, which states the guard a second time. That a
- * `Terminal` outcome comes only from a verified report is the scheduler's, and
- * `runnerConclusions` states it rather than reads it. That no attempt opens
- * once a pool claimed one is `test/postgres/schedulerPools.test.ts`'s.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -80,12 +39,10 @@ import {
 
 const modelRoot = join(import.meta.dirname, "..", "..");
 
-/** The runner model as text, which is the authority every roster and term below is read from. */
 function runnerSource(): string {
   return readFileSync(join(modelRoot, "model", "runner.qnt"), "utf8");
 }
 
-/** The runner model's own runs, which the case table restates. */
 function runnerTestSource(): string {
   return readFileSync(
     join(modelRoot, "model", "tests", "runner_test.qnt"),
@@ -93,14 +50,12 @@ function runnerTestSource(): string {
   );
 }
 
-/** The registered-runner instance's source, whose step and invariants the conclusions lean on. */
 function runnerInstanceSource(): string {
   return runnerFlattened(
     readFileSync(join(modelRoot, "model", "mc", "mc_runner.qnt"), "utf8"),
   );
 }
 
-/** The instance with its initial state set aside, which leaves what its actions write themselves. */
 function runnerInstanceActions(): string {
   const instance = runnerInstanceSource();
   const at = instance.indexOf("pure val initialState: RunnerState = {");
@@ -112,7 +67,6 @@ function runnerInstanceActions(): string {
   );
 }
 
-/** The constructors a one-line sum type declares, in the order the model writes them. */
 function runnerRoster(name: string): readonly string[] {
   const found = new RegExp(`\\n  type ${name} = ([^{\\n]+)\\n`).exec(
     runnerSource(),
@@ -121,12 +75,10 @@ function runnerRoster(name: string): readonly string[] {
   return found[1].split("|").map((constructor) => constructor.trim());
 }
 
-/** Quint written on one line, so a term reads the same however the model wraps it. */
 function runnerFlattened(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** What an opening bracket at `at` encloses, found by depth over both kinds of bracket the model nests. */
 function runnerBracketed(text: string, at: number): string {
   assert.ok(
     text[at] === "(" || text[at] === "{",
@@ -144,7 +96,6 @@ function runnerBracketed(text: string, at: number): string {
   );
 }
 
-/** The expression that starts at `from`, up to the comma or bracket that ends it. */
 function runnerValue(text: string, from: number): string {
   let depth = 0;
   for (let index = from; index < text.length; index++) {
@@ -157,14 +108,12 @@ function runnerValue(text: string, from: number): string {
   return text.slice(from).trim();
 }
 
-/** Each value flattened Quint gives a record's `field`, written as `field:` or through `with`. */
 function runnerWrites(text: string, field: string): readonly string[] {
   return [
     ...text.matchAll(new RegExp(`\\b${field}: |with\\("${field}", `, "g")),
   ].map((found) => runnerValue(text, found.index + found[0].length));
 }
 
-/** Flattened Quint with each record type it declares set aside, so a field left in it is written rather than typed. */
 function runnerUntyped(text: string): string {
   let rest = runnerFlattened(text);
   for (
@@ -180,7 +129,6 @@ function runnerUntyped(text: string): string {
   return rest;
 }
 
-/** The pieces a separator divides where no bracket is open. */
 function runnerTopLevel(text: string, separator: string): readonly string[] {
   const pieces: string[] = [];
   let depth = 0;
@@ -198,7 +146,6 @@ function runnerTopLevel(text: string, separator: string): readonly string[] {
   return pieces.map((piece) => piece.trim()).filter((piece) => piece !== "");
 }
 
-/** One pure definition as the model writes it, up to the next member of the module. */
 function runnerDefinitionText(name: string): string {
   const source = runnerSource();
   const start = source.indexOf(`\n  pure def ${name}(`);
@@ -208,7 +155,6 @@ function runnerDefinitionText(name: string): string {
   return end < 0 ? rest : rest.slice(0, end);
 }
 
-/** The body of one pure definition, flattened: what follows its signature up to the next member of the module. */
 function runnerDefinition(name: string): string {
   const text = runnerFlattened(runnerDefinitionText(name));
   const signature = /^pure def \w+\([^)]*\): [\w[\]]+ = /.exec(text);
@@ -216,7 +162,6 @@ function runnerDefinition(name: string): string {
   return text.slice(signature[0].length).trim();
 }
 
-/** A definition with each `and { }` block it holds emptied, beside the terms each conjoins. */
 function runnerBlocks(body: string): {
   readonly skeleton: string;
   readonly blocks: readonly (readonly string[])[];
@@ -238,18 +183,12 @@ function runnerBlocks(body: string): {
   return { skeleton: skeleton + body.slice(from), blocks };
 }
 
-/** The terms a predicate conjoins: an `and { }` block's members, or an infix chain's. */
 function runnerConjuncts(body: string): readonly string[] {
   return body.startsWith("and {")
     ? runnerTopLevel(runnerBracketed(body, body.indexOf("{")), ",")
     : runnerTopLevel(body, " and ");
 }
 
-/**
- * A term, or the terms of the predicate it calls, each arm's qualified by the
- * constructor it matches. An arm that is `true` conjoins nothing, so it names
- * no term a case could make false.
- */
 function runnerExpanded(term: string): readonly string[] {
   const call = /^([a-z]\w*)\(/.exec(term)?.[1];
   if (call === undefined || !runnerSource().includes(`pure def ${call}(`))
@@ -273,7 +212,6 @@ function runnerExpanded(term: string): readonly string[] {
   );
 }
 
-/** Every term `canAssign` conjoins, the session it is guarded on first and each predicate it calls opened one level. */
 function runnerCanAssignTerms(): readonly string[] {
   const body = runnerDefinition("canAssign");
   assert.ok(
@@ -297,12 +235,6 @@ const runnerGuards = [
   "sessionHasSlot",
 ];
 
-/**
- * `placementOutcome` as `workerPoolPlacementOutcome` restates it, in the
- * model's words: its arms in the order they are taken, with each block they
- * test emptied, and then the terms that configure a runner and the terms that
- * place a configured one.
- */
 const runnerOutcome = {
   skeleton: [
     "val e = executionById(s, id)",
@@ -328,11 +260,6 @@ const runnerOutcome = {
   ],
 };
 
-/**
- * Each outcome the ledger settles a pool-routed execution with, as the status
- * `model/runner.qnt` concludes it with, the definition that moves it there,
- * and the run of `model/tests/runner_test.qnt` that shows it doing so.
- */
 const runnerConclusions = {
   Passed: {
     status: "Terminal",
@@ -359,12 +286,6 @@ const runnerConclusions = {
   { status: ExecutionStatus; by: string; run: string }
 >;
 
-/**
- * Each definition of the model that writes an execution, beside the status it
- * moves it to. A write that names no status, or names one by anything but its
- * constructor, is a failure, because what it moves the execution to cannot be
- * read.
- */
 function runnerStatusWriters(): ReadonlyMap<string, string> {
   const writers = new Map<string, string>();
   for (const [, name] of runnerSource().matchAll(/\n {2}pure def (\w+)\(/g)) {
@@ -393,7 +314,6 @@ function runnerStatusWriters(): ReadonlyMap<string, string> {
   return writers;
 }
 
-/** A definition's result once the calls it binds its names to are set aside. */
 function runnerResult(body: string): string {
   let rest = body;
   for (
@@ -407,7 +327,6 @@ function runnerResult(body: string): string {
   return rest;
 }
 
-/** The runs of `model/tests/runner_test.qnt` that call one of the guards this restates. */
 function runnerGuardRuns(): readonly string[] {
   const runs = runnerTestSource().split("\n  run ").slice(1);
   return runs

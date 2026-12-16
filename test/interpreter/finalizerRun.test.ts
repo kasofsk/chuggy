@@ -1,14 +1,3 @@
-/**
- * The finalizer pass at the lowest tier that can express it: which durable move
- * each decision produces, and the ceilings that stop a pass reaching the remote
- * more times than its configuration allows.
- *
- * WHAT THIS TIER CAN DECIDE is the branch and the bound. Whether the permit is
- * exclusive, whether the grant commits before the update, and whether a reading
- * spends the permit atomically are all claims about PostgreSQL, and are proved
- * against a real server in `test/postgres/finalizerPermit.test.ts`.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -189,35 +178,28 @@ import {
   type TicketBriefPort,
 } from "../../src/interpreter/ticketBrief.ts";
 
-/** Every observation the finalizer declares, read off the sink that ignores them all. */
 const declared: readonly string[] = telemetryObservations(
   silentFinalizerMetrics,
 );
 
-/** The epoch every claim in this suite is fenced by. */
 const epoch = asRecoveryEpoch("epoch-run");
 
-/** The commit widths git addresses objects at, spelled once for the fixtures. */
 const commitOf = (marker: string): string => marker.repeat(40).slice(0, 40);
 
-/** The hash every digest in this suite is taken under, which is the root's own choice. */
 const digestOf = (value: string): string =>
   createHash("sha256").update(value, "utf8").digest("hex");
 
-/** One project every fixture claim belongs to. */
 const partition: Partition = {
   tenant: asTenantId("tenant-run"),
   project: asProjectId("project-run"),
 };
 
-/** The remote every fixture attempt promotes into. */
 const binding: RepositoryBinding = {
   partition,
   repository: asRepositoryId("repository-run"),
   recoveryEpoch: epoch,
 };
 
-/** One claimed request, distinct by the request identity it names. */
 function claimOf(request: string): FinalizationClaim {
   return {
     partition,
@@ -233,7 +215,6 @@ function claimOf(request: string): FinalizationClaim {
   };
 }
 
-/** One prepared attempt over the target the fixture remote reports. */
 function attemptOf(request: string): FinalizationAttempt {
   return {
     ...attemptBaseOf(request),
@@ -242,7 +223,6 @@ function attemptOf(request: string): FinalizationAttempt {
   };
 }
 
-/** Everything one attempt says about itself before its outcome does. */
 function attemptBaseOf(
   request: string,
 ): Omit<FinalizationAttempt, "outcome" | "candidate" | "failureKind"> {
@@ -262,7 +242,6 @@ function attemptBaseOf(
   };
 }
 
-/** The attempt one failure leaves, which pins no candidate because it produced none. */
 function attemptFailedOf(
   request: string,
   kind: FinalizationFailureKind,
@@ -270,7 +249,6 @@ function attemptFailedOf(
   return { ...attemptBaseOf(request), outcome: "Failed", failureKind: kind };
 }
 
-/** One granted permit for one attempt. */
 function permitOf(request: string): CommitPermit {
   return {
     permit: asCommitPermitId(`permit-${request}`),
@@ -281,29 +259,21 @@ function permitOf(request: string): CommitPermit {
   };
 }
 
-/** What one fixture store hands out and what it was asked to write. */
 interface FinalizerRecorder
   extends FinalizerStore, FinalizerPreparationStore, FinalizerProposalStore {
   readonly grants: PermitRequest[];
   readonly readings: ReconciliationRecord[];
   readonly settled: string[];
-  /** Every request whose claim a pass gave back short of settling it, in order. */
   readonly released: string[];
-  /** Whether every lease renewal is refused, which is what the pass sees of a claim it no longer holds. */
   extensionsRefused?: boolean;
-  /** Every lease renewal a pass asked for, in order: the request and how many seconds from then it was to run out. */
   readonly extensions: {
     readonly request: string;
     readonly leaseSecs: number;
   }[];
-  /** Every hold this store was asked to record, in order, a cleared one naming no kind. */
   readonly holds: (FinalizationUnavailableKind | undefined)[];
-  /** The files each of those records named, beside it. */
   readonly refusals: (ConflictSummary | undefined)[];
-  /** The failed checks each hold record named, beside `holds`. */
   readonly holdChecks: (QueueFailedChecks | undefined)[];
   readonly submitted: string[];
-  /** The conclusion each of those offers carried, which is what the request ends as. */
   readonly concluded: FinalizationConclusion[];
   readonly attempts: AttemptRecord[];
   readonly opened: ChangeProposalRecord[];
@@ -311,60 +281,43 @@ interface FinalizerRecorder
   readonly mergeResults: ChangeProposalMergeResult[];
   gathering: HandoffGathering;
   granted?: PermitGranted;
-  /** What the row says the forge was asked for, written when the first attempt is counted. */
   askedProposal?: ChangeProposalAsked;
-  /** What the request row is recorded as held at, which is the whole of what the hold door keeps. */
   heldKind: FinalizationUnavailableKind | undefined;
   heldPasses: number;
-  /** The counters a change proposal row keeps, which are the whole of its state. */
   proposalAttempts: number;
   proposalRefusals: number;
   proposalDeclines: number;
   proposalReadings: number;
   proposalCreation?: ChangeProposalCreationStored;
   proposalReading?: ChangeProposalReconciliationStored | undefined;
-  /** The counters the merge half of that row keeps, which are the whole of its state. */
   proposalMergeAttempts: number;
   proposalMergeRefusals: number;
   proposalMergeDeclines: number;
   proposalMergeReadings: number;
   proposalMerge?: ChangeProposalMergeAnswer | undefined;
   proposalMergeReading?: ChangeProposalMergeReconciliationStored | undefined;
-  /** How many seconds ago the store says the forge was last heard about the merge, which a case moves to stand for the clock. */
   proposalMergeHeardAgeSecs: number;
-  /** The head adopted in place of the one asked for, and the counters updating it keeps. */
   proposalMergeHead?: GitObjectId;
   proposalUpdates: number;
   proposalUpdateDeclines: number;
   proposalUpdateUnread: boolean;
-  /** Whether it is this proposal's turn among those behind on its base, which a case sets to stand for its siblings. */
   proposalUpdateTurn: boolean;
-  /** How following the row through its base's merge queue stands, which is the whole of what its queue columns keep. */
   queueUnread: boolean;
   queueRefused: boolean;
   queueEntered: boolean;
   queueStanding?: ChangeProposalQueueStanding;
   queueRequeuedAfter?: ProposalQueueInstant | undefined;
-  /** The proposal an earlier request of the ticket proved on the head and base asked about, and every place it was asked about. */
   ticketProposal?: ChangeProposalIdentity;
   readonly ticketPlaces: Pick<ChangeProposalRequest, "head" | "base">[];
-  /** The sendbacks for queue check failures earlier requests of the ticket recorded, beside the ones this store's own attempts record. */
   earlierQueueSendbacks?: number;
-  /** Whether this request stands in the cycle a re-check of the ticket's newest queue check failure made. */
   queueRechecked?: boolean;
-  /** Whether this store can hold the evidence an answer carries at all. */
   unstorable?: boolean;
-  /** Whether every result is refused, which is what the pass sees of a crash before one lands. */
   dropResults?: boolean;
-  /** The requests waiting on the holder of their reference, which only a re-stack's claim draws. */
   waiting: FinalizationView[];
-  /** Every ticket a re-stack asked to claim the waiting request of, in order. */
   readonly unattemptedClaims: TicketId[];
-  /** Whether every attempt is refused, which is what the pass sees of a claim a takeover retired. */
   dropAttempts?: boolean;
 }
 
-/** One passed work execution every preparation fixture reads its revision from. */
 const passedWork: HandoffWork = {
   execution: asExecutionId("execution-run"),
   attempt: asAttemptId("attempt-run"),
@@ -374,7 +327,6 @@ const passedWork: HandoffWork = {
   configuration: { revision: "revision-run", digest: digestOf("revision-run") },
 };
 
-/** One declared handoff artifact, whose digest is a real hash of the bytes named for it. */
 function handoffOf(path: string, content: string): HandoffArtifact {
   return {
     execution: passedWork.execution,
@@ -385,14 +337,6 @@ function handoffOf(path: string, content: string): HandoffArtifact {
   };
 }
 
-/**
- * The proposal half of that store, which keeps the counters a real one does:
- * every attempt is counted before the create it stands for, an answer is
- * written once, every recorded reading counts itself, and a released attempt
- * takes its reading with it. A row counting an attempt nothing has caught up
- * with reads back as a create in flight, exactly as the durable authority reads
- * one, so a case can leave the row a crash leaves.
- */
 function recordingProposals(
   store: () => FinalizerRecorder,
 ): FinalizerProposalStore {
@@ -460,13 +404,6 @@ function recordingProposals(
   };
 }
 
-/**
- * The merge queue half of that row: a refused merge in flight makes a standing
- * read due, a standing read finding the base requiring a queue releases that
- * merge unspent, every standing read clears a reading kept with nothing in
- * flight, an enqueue is marked before it is asked, and its answer enters the
- * head, refuses it or releases it.
- */
 function recordingProposalQueue(
   store: () => FinalizerRecorder,
 ): Pick<
@@ -528,11 +465,6 @@ function recordingProposalQueue(
   };
 }
 
-/**
- * The adoption half of that store: the proposal the ticket's earlier requests
- * proved, as a case names it, and a row started as its adoption, which counts
- * no create and is refused where a row already stands.
- */
 function recordingProposalAdoptions(
   store: () => FinalizerRecorder,
 ): Pick<
@@ -576,7 +508,6 @@ function recordingProposalAdoptions(
   };
 }
 
-/** What one fixture row reads back as, absent until an attempt has written one. */
 function recordedProposalOf(
   own: FinalizerRecorder,
 ): StoredChangeProposal | undefined {
@@ -612,16 +543,6 @@ function recordedProposalOf(
       };
 }
 
-/**
- * The merge half of that row, which keeps its own counters exactly as the
- * create's half keeps its: an attempt is counted before the merge it stands
- * for, the answer is written once, a released attempt takes its reading with
- * it unless the merge waits on the forge, blocked or closed, when the reading
- * is what it waits on, a reading of a waiting merge counts against no merge in
- * flight, and every write that heard the forge makes it heard just now. A merge
- * is asked only of a row whose create was answered, which is the evidence the
- * number comes out of.
- */
 function recordingProposalMerges(
   store: () => FinalizerRecorder,
 ): Pick<
@@ -691,12 +612,6 @@ function recordingProposalMerges(
   };
 }
 
-/**
- * The updating half of that row: an update is counted before it is asked and
- * stands unread until a reading is recorded, a decline releases it unspent,
- * and a head is adopted only where the kept reading found the proposal there,
- * a moved head's answer giving way to it with the merge it answered released.
- */
 function recordingProposalUpdates(
   store: () => FinalizerRecorder,
 ): Pick<
@@ -747,7 +662,6 @@ function recordingProposalUpdates(
   };
 }
 
-/** Whether the row's merge waits on the forge: refused by its rules with the reading kept, or answered as a moved head. */
 function proposalMergeAwaited(own: FinalizerRecorder): boolean {
   if (own.proposalMerge !== undefined)
     return own.proposalMerge.merged === "HeadMoved";
@@ -758,7 +672,6 @@ function proposalMergeAwaited(own: FinalizerRecorder): boolean {
   );
 }
 
-/** Whether the row's merge is followed through its base's merge queue, nothing in flight beside it. */
 function proposalQueueFollowed(own: FinalizerRecorder): boolean {
   return (
     own.proposalMerge === undefined &&
@@ -767,12 +680,10 @@ function proposalQueueFollowed(own: FinalizerRecorder): boolean {
   );
 }
 
-/** The attempts something has caught up with, whether or not they spent a create. */
 function proposalReleasesOf(own: FinalizerRecorder): number {
   return own.proposalRefusals + own.proposalDeclines;
 }
 
-/** Whether one attempt is in flight, which is what a release and an answer both need. */
 function proposalReleasable(own: FinalizerRecorder): boolean {
   return (
     own.proposalCreation === undefined &&
@@ -780,7 +691,6 @@ function proposalReleasable(own: FinalizerRecorder): boolean {
   );
 }
 
-/** Which of the three states the fixture's counters put its row in. */
 function proposalPublicationOf(
   own: FinalizerRecorder,
 ): OpenedChangeProposalPublication {
@@ -797,23 +707,16 @@ function proposalPublicationOf(
       };
 }
 
-/**
- * Whether the row holds evidence of a proposal at all, which is what the number
- * a merge addresses comes out of. Either answer carries it, because a create
- * nobody heard back from is read by a marker and answered all the same.
- */
 function proposalEvidenced(own: FinalizerRecorder): boolean {
   return [own.proposalCreation, own.proposalReading].some(
     (answer) => answer !== undefined && "evidence" in answer,
   );
 }
 
-/** The merge attempts something has caught up with, whether or not they spent a merge. */
 function proposalMergeReleasesOf(own: FinalizerRecorder): number {
   return own.proposalMergeRefusals + own.proposalMergeDeclines;
 }
 
-/** Releases the merge in flight, counting it under `counted` and taking its reading with it. */
 function proposalMergeReleased(
   own: FinalizerRecorder,
   counted: "proposalMergeRefusals" | "proposalMergeDeclines",
@@ -825,7 +728,6 @@ function proposalMergeReleased(
   return Promise.resolve({ wrote: "Row" });
 }
 
-/** Whether one merge is in flight, which is what a release and an answer both need. */
 function proposalMergeReleasable(own: FinalizerRecorder): boolean {
   return (
     own.proposalMerge === undefined &&
@@ -833,7 +735,6 @@ function proposalMergeReleasable(own: FinalizerRecorder): boolean {
   );
 }
 
-/** Which state the fixture's merge counters put its row in. */
 function proposalMergingOf(own: FinalizerRecorder): ChangeProposalMerging {
   const merge = own.proposalMerge;
   const heardAgeSecs = own.proposalMergeHeardAgeSecs;
@@ -859,7 +760,6 @@ function proposalMergingOf(own: FinalizerRecorder): ChangeProposalMerging {
   };
 }
 
-/** The empty ledgers a fixture store starts with, one per kind of move it records. */
 function recordingLedgers(): Pick<
   FinalizerRecorder,
   | "grants"
@@ -897,7 +797,6 @@ function recordingLedgers(): Pick<
   };
 }
 
-/** The counters a fixture row starts at, which is what a store holding no proposal counts. */
 function recordingProposalCounters(): Pick<
   FinalizerRecorder,
   | "proposalAttempts"
@@ -937,12 +836,6 @@ function recordingProposalCounters(): Pick<
   };
 }
 
-/**
- * The hold half of that store, which keeps what the durable authority keeps:
- * the same kind counts one more pass, another kind starts over, and a record
- * naming none clears both. Every request one case drives shares the row, as
- * every other counter here does.
- */
 function recordingHolds(
   store: () => FinalizerRecorder,
 ): Pick<FinalizerStore, "recordHold"> {
@@ -964,11 +857,6 @@ function recordingHolds(
   };
 }
 
-/**
- * The requests waiting on the holder of their reference: a re-stack claims
- * one only while no attempt answers it, and every request, drawn or waiting,
- * reads back as its view.
- */
 function recordingWaiting(
   views: readonly FinalizationView[],
   store: () => FinalizerRecorder,
@@ -1001,7 +889,6 @@ function recordingWaiting(
   };
 }
 
-/** A store that answers from the views a case hands it and records every move. */
 function recordingStore(
   views: readonly FinalizationView[],
   held: readonly HeldPermit[] = [],
@@ -1069,7 +956,6 @@ function recordingStore(
   return own;
 }
 
-/** What one fixture remote was asked for, answering whatever the case chose. */
 interface GitRecorder extends GitPromotionPort {
   readonly observations: RepositoryBinding[];
   readonly promotions: CandidatePromotion[];
@@ -1082,31 +968,24 @@ interface GitRecorder extends GitPromotionPort {
   readonly containedQuestions: CandidateHeldQuestion[];
   readonly differingQuestions: PathsDifferingQuestion[];
   readonly stackRemovals: GitRefName[];
-  /** Every stack a re-stack asked to have folded. */
   readonly folds: StackFolding[];
-  /** What a fold answers, a clean one unless a case says otherwise. */
   folded: StackFolded;
   readonly treeReads: GitObjectId[];
-  /** The tree every commit is read as recording, absent where none could be read. */
   commitTree: GitObjectId | undefined;
-  /** The trees particular commits are read as recording instead, keyed by commit. */
   readonly commitTrees: Map<GitObjectId, GitObjectId | undefined>;
   stackRemoved: StackRemoved;
   promoted: CandidatePromoted;
   proved: AncestryProved;
   observed: TargetObserved;
   prepared: CandidatePrepared;
-  /** What a source preparation answers, and `prepared` where a case names nothing of its own. */
   preparedSource?: CandidateSourcePrepared;
   integrated: CandidateIntegrated;
   adoptable: HeadAdoption;
   held: CandidateHeld;
   contained: TargetContained;
-  /** What a comparison under the refused paths answers, no file differing until a case says otherwise. */
   differing: PathsDiffering;
 }
 
-/** The half of that remote that compares a candidate with its target under some paths. */
 function recordingDiffering(
   git: () => GitRecorder,
 ): Pick<
@@ -1124,7 +1003,6 @@ function recordingDiffering(
   };
 }
 
-/** The half of that remote that answers whether the target's tip is in a candidate's history, containing it until a case says otherwise. */
 function recordingContainment(
   git: () => GitRecorder,
 ): Pick<
@@ -1142,7 +1020,6 @@ function recordingContainment(
   };
 }
 
-/** The half of that remote that reads a commit's tree, every commit recording the tree a stack is given until a case says otherwise. */
 function recordingTrees(
   git: () => GitRecorder,
 ): Pick<
@@ -1165,7 +1042,6 @@ function recordingTrees(
   };
 }
 
-/** An integration that answered a candidate, recording the tree given. */
 function integratedAs(candidate: string, tree = "d"): CandidateIntegrated {
   return {
     integrated: "Candidate",
@@ -1174,11 +1050,6 @@ function integratedAs(candidate: string, tree = "d"): CandidateIntegrated {
   };
 }
 
-/**
- * A remote that records every act and answers each of them however the case
- * chose. A binding that names a reference is observed at that reference, as the
- * adapter behind this port does.
- */
 function recordingGit(): GitRecorder {
   const own: GitRecorder = {
     observations: [],
@@ -1249,7 +1120,6 @@ function recordingGit(): GitRecorder {
   return own;
 }
 
-/** The stack half of the recorder: removals and folds noted, minting that always conflicts. */
 function recordingStacks(
   recorder: () => GitRecorder,
 ): Pick<
@@ -1288,7 +1158,6 @@ function recordingStacks(
   };
 }
 
-/** The two artifact ports one case drives, each answering whatever it chose. */
 interface ArtifactRecorder extends HandoffContentPort, ProjectArtifactPort {
   readonly requests: HandoffRequest[];
   readonly writes: ProjectArtifactWrite[];
@@ -1296,7 +1165,6 @@ interface ArtifactRecorder extends HandoffContentPort, ProjectArtifactPort {
   wrote: ProjectArtifactWritten;
 }
 
-/** A store that hands back the bytes a case named and records what it was asked to write. */
 function recordingArtifacts(): ArtifactRecorder {
   const own: ArtifactRecorder = {
     requests: [],
@@ -1322,7 +1190,6 @@ function recordingArtifacts(): ArtifactRecorder {
   return own;
 }
 
-/** Identities drawn in order, so a case can name the attempt a preparation will mint. */
 function countingIdentities(): FinalizerIdentityFactory {
   let drawn = 0;
   return {
@@ -1337,7 +1204,6 @@ function countingIdentities(): FinalizerIdentityFactory {
   };
 }
 
-/** One view of a claimed request that is ready to promote. */
 function promotableView(request: string): FinalizationView {
   return {
     lifecycle: "Active",
@@ -1348,7 +1214,6 @@ function promotableView(request: string): FinalizationView {
   };
 }
 
-/** A request whose project binds no repository, which is the plainest of the holds a resume could clear. */
 function unboundView(request: string): FinalizationView {
   return {
     lifecycle: "Active",
@@ -1357,7 +1222,6 @@ function unboundView(request: string): FinalizationView {
   };
 }
 
-/** A permit concluded with no reading behind it, which is durable rows disagreeing rather than anything a resume clears. */
 function contradictedView(request: string): FinalizationView {
   return {
     ...promotableView(request),
@@ -1365,12 +1229,6 @@ function contradictedView(request: string): FinalizationView {
   };
 }
 
-/**
- * A brief port answering whichever of the two branches a case names — the one
- * its work happens on, the one its finalization lands on, or both, each being
- * optional of the other. A mode other than the default is a landing whether or
- * not it names a target, and a case naming nothing at all has no brief.
- */
 function briefsOf(
   branch?: string,
   target?: string,
@@ -1399,7 +1257,6 @@ function briefsOf(
   return { brief: () => Promise.resolve(brief) };
 }
 
-/** The forges a case binds, none at all being what a deployment landing every ticket by pushing names. */
 function forgesOf(port?: ChangeProposalPort): ChangeProposalForges {
   return {
     selector: { select: () => port },
@@ -1413,40 +1270,31 @@ function forgesOf(port?: ChangeProposalPort): ChangeProposalForges {
   };
 }
 
-/** What one fixture forge was asked for, and what it was told to answer. */
 interface ForgeRecorder extends ChangeProposalPort {
   readonly creates: ChangeProposalRequest[];
   readonly reads: ChangeProposalRequest[];
   readonly merges: ChangeProposalMergeRequest[];
   readonly numbered: ChangeProposalMergeRequest[];
   readonly updates: ChangeProposalMergeRequest[];
-  /** Whether the update was counted on the row before it was asked. */
   readonly updatedBeforeUpdate: boolean[];
   updated: ChangeProposalUpdated;
-  /** Whether the row saying a create may have happened was already there when it was called. */
   readonly openedBeforeCreate: boolean[];
-  /** Whether the row saying a merge may have happened was already there when it was called. */
   readonly mergedBeforeMerge: boolean[];
   created: ChangeProposalCreated["created"];
   read: ChangeProposalRead["read"];
-  /** What the proposal a marker found says about itself. */
   readEvidence: Partial<ChangeProposalEvidence>;
   merged: ChangeProposalMerged;
-  /** What a reading by number finds, and what the proposal it found says about itself. */
   numberRead: ChangeProposalRead["read"];
   numberEvidence: Partial<ChangeProposalEvidence>;
-  /** A proposal a reading by number finds whole, which is how a case stands in one no create of its own opened. */
   numberFound?: ChangeProposalEvidence;
   readonly queueReads: ChangeProposalMergeRequest[];
   readonly enqueues: ChangeProposalMergeRequest[];
   readonly dequeues: ChangeProposalMergeRequest[];
-  /** What a standing read answers, and what it finds over the proposed head on a base that requires no queue. */
   queueRead: ChangeProposalQueueRead["read"];
   queueStanding: Partial<ChangeProposalQueueStanding>;
   enqueued: ChangeProposalEnqueued;
 }
 
-/** The evidence the forge answers a request with, which is that request's own fields. */
 function forgeEvidence(
   request: ChangeProposalRequest,
   overrides: Partial<ChangeProposalEvidence> = {},
@@ -1469,11 +1317,6 @@ function forgeEvidence(
   };
 }
 
-/**
- * The half of that forge about the proposal's branch: its update, which reads
- * whether the store counted it first, and its base's merge queue, which
- * requires none until a case says otherwise.
- */
 function recordingForgeBranch(
   forge: () => ForgeRecorder,
   store: FinalizerRecorder,
@@ -1534,11 +1377,6 @@ function recordingForgeBranch(
   };
 }
 
-/**
- * A forge that records what it was asked for, and reads the store as it is
- * called: the row saying a create may have happened must already be there when
- * `create` runs, and this is what sees whether it was.
- */
 function recordingForge(store: FinalizerRecorder): ForgeRecorder {
   const own: ForgeRecorder = {
     creates: [],
@@ -1606,11 +1444,6 @@ function recordingForge(store: FinalizerRecorder): ForgeRecorder {
   return own;
 }
 
-/**
- * The request this forge was asked to open, which is what a reading by number
- * is checked against. Every case reading one back has opened it first, so a
- * store with no create recorded is a fixture that never reached the read.
- */
 function proposedRequestOf(own: ForgeRecorder): ChangeProposalRequest {
   const request = own.creates.at(-1);
   if (request === undefined)
@@ -1618,11 +1451,6 @@ function proposedRequestOf(own: ForgeRecorder): ChangeProposalRequest {
   return request;
 }
 
-/**
- * The service a case drives, over the ceilings it names. A claim takes one
- * step per pass unless the case names more, because most views here stand
- * still whatever the pass writes, and a chain over one would repeat its step.
- */
 function serviceOf(
   store: FinalizerRecorder,
   git: GitPromotionPort,
@@ -1646,8 +1474,6 @@ function serviceOf(
   };
 }
 
-/** One pass over the fixtures a case installed. */
-/** Every request the forge's merge queue and merge have been sent so far. */
 function queueRequests(forge: ForgeRecorder): number {
   return (
     forge.merges.length +
@@ -1737,7 +1563,6 @@ test("a pass held by an unreadable ref spends the permit on neither answer", asy
   assert.equal(store.readings[0]?.reconciliation.observed, undefined);
 });
 
-/** Every answer a proof can give, each over a ref that holds what the case says. */
 const everyProof: readonly AncestryProved[] = [
   { proved: "NotAncestor", observed: asGitObjectId(commitOf("a")) },
   { proved: "Ancestor", observed: asGitObjectId(commitOf("c")) },
@@ -1745,7 +1570,6 @@ const everyProof: readonly AncestryProved[] = [
   { proved: "Unreadable", evidence: "RemoteUnreachable" },
 ];
 
-/** What a proof is recorded as beside no decline, which is what it always was. */
 const undeclinedVerdicts = {
   NotAncestor: "NotPromoted",
   Ancestor: "Promoted",
@@ -1753,11 +1577,6 @@ const undeclinedVerdicts = {
   Unreadable: "Unreadable",
 } as const;
 
-/**
- * The evidence an ambiguous push answered with reaches the reading only where
- * the repository declined it and the ref then held no candidate, an absent or
- * unreadable ref among them; every other ambiguity is read as it always was.
- */
 test("a declined push's reading keeps the decline wherever the ref holds no candidate, and no other ambiguity keeps one", async () => {
   const kept: (readonly [string, string, string, string])[] = [];
   for (const evidence of populated(allGitEvidence, "allGitEvidence")) {
@@ -1786,11 +1605,6 @@ test("a declined push's reading keeps the decline wherever the ref holds no cand
   ]);
 });
 
-/**
- * A held reading is re-proved beside the decline it kept, so the verdict that
- * concludes carries it and an absent ref concludes as not promoted; one that
- * kept none is read as it always was.
- */
 test("a held reading is re-read beside the decline it kept", async () => {
   const kept: (readonly [string, string, string, string])[] = [];
   for (const declined of [undefined, ...allPromotionDeclines]) {
@@ -1833,33 +1647,24 @@ test("a held reading is re-read beside the decline it kept", async () => {
   ]);
 });
 
-/** The binding's own branch an unheld target's commit was read from. */
 const unheldBase = asGitRefName("refs/heads/main");
 
-/** A target the remote did not hold at preparation, its commit read from the binding's own branch. */
 const unheldTarget = {
   ref: asGitRefName("refs/heads/chuggy/unheld"),
   commit: asGitObjectId(commitOf("a")),
   baseRef: unheldBase,
 };
 
-/** One view ready to promote onto a target the remote did not hold at preparation. */
 function promotableUnheld(request: string): FinalizationView {
   const view = promotableView(request);
   return { ...view, attempt: { ...attemptOf(request), target: unheldTarget } };
 }
 
-/** What a proof beside no decline is recorded as onto a target the attempt found unheld. */
 const unheldVerdicts = {
   ...undeclinedVerdicts,
   Absent: "NotPromoted",
 } as const;
 
-/**
- * A ref proved absent onto a target the attempt found unheld is not promoted,
- * with nothing observed, on the first reading and on a held re-read alike;
- * every other proof reads as it does over a target the remote held.
- */
 test("an absent ref onto a target nobody held at preparation reads as not promoted, first read or re-read", async () => {
   for (const proved of everyProof) {
     for (const evidence of [
@@ -1917,7 +1722,6 @@ test("a settled request gives its claim back and moves nothing else", async () =
   assert.equal(report.holds, 0);
 });
 
-/** One view of a claimed request that has no attempt yet, which is what prepares one. */
 function preparableView(request: string): FinalizationView {
   return {
     lifecycle: "Active",
@@ -1961,7 +1765,6 @@ test("a clean preparation builds over the observed target and records one prepar
   );
 });
 
-/** The branch the brief-bearing cases name, which is nobody's default. */
 const briefBranch = "refs/heads/chuggy/footer-2026";
 
 test("a finalization observes and pins the branch the ticket's brief names", async () => {
@@ -1983,7 +1786,6 @@ test("a finalization observes and pins the branch the ticket's brief names", asy
   assert.equal(store.attempts[0]?.target.ref, briefBranch);
 });
 
-/** A remote holding every ref a case asks for but the one it names, and its default under none. */
 function gitWithoutBranch(branch: string): GitRecorder {
   const git = recordingGit();
   git.observeTarget = (repository) => {
@@ -2035,10 +1837,8 @@ test("a brief branch the remote does not hold is prepared over the binding's own
   );
 });
 
-/** The branch a case's finalization lands on, which is neither the work's nor anyone's default. */
 const landingBranch = "refs/heads/chuggy/footer-landing";
 
-/** A remote holding a commit of its own under every ref, so two branches cannot be confused. */
 function gitPerBranch(): GitRecorder {
   const git = recordingGit();
   git.observeTarget = (repository) => {
@@ -2120,7 +1920,6 @@ test("a brief landing somewhere while naming no branch of its own is built over 
   );
 });
 
-/** The line every case's ticket is titled with, its brief naming no title of its own. */
 const mergingTitle = "ticket 1: carry the ticket's own branch";
 
 test("a push landing on a branch apart from its work's integrates as a merge commit naming the ticket, and pins that commit", async () => {
@@ -2196,7 +1995,6 @@ test("a pushed source landing elsewhere whose work branch nobody named or read h
   assert.deepEqual(store.attempts, []);
 });
 
-/** A remote answering for the branch a case lands on and failing on the one it worked on. */
 function gitWithoutWorkBranch(): GitRecorder {
   const git = recordingGit();
   git.observeTarget = (repository) => {
@@ -2287,7 +2085,6 @@ test("a ticket whose brief names no branch is finalized against the binding's ow
   assert.equal(store.attempts[0]?.target.ref, "refs/heads/main");
 });
 
-/** One view whose candidate is promoted onto the branch the ticket's brief names. */
 function promotableOnBriefBranch(request: string): FinalizationView {
   return {
     ...promotableView(request),
@@ -2420,14 +2217,12 @@ test("a proposing brief naming no base is promoted onto its own branch", async (
   );
 });
 
-/** A finalization that merges the proposal it opens. */
 const proposalMerged = {
   kind: "GitMerge",
   mode: "PullRequestMerge",
   policy: "Direct",
 } as const;
 
-/** One view whose candidate is promoted and whose brief lands it by opening a proposal. */
 function proposedView(
   request: string,
   finalization: FinalizationView["finalization"] = { kind: "PullRequest" },
@@ -2446,7 +2241,6 @@ function proposedView(
   };
 }
 
-/** The service every proposal case drives: the ticket's brief, and the forge it is bound to. */
 function proposingService(
   store: FinalizerRecorder,
   git: GitPromotionPort,
@@ -2541,7 +2335,6 @@ test("the base a proposing work task is briefed to merge is the base the finaliz
   }
 });
 
-/** The service a merging case drives: the same brief, landing by merging what it opened. */
 function mergingService(
   store: FinalizerRecorder,
   forge: ForgeRecorder,
@@ -2583,11 +2376,6 @@ test("a merging brief asks for the merge its proved proposal authorizes and conc
   });
 });
 
-/**
- * The proposal an earlier request of the same ticket opened from the brief's
- * branch into its landing branch, at the head that request promoted and under
- * its own marker and words, which a reading by its number finds open.
- */
 function earlierProposal(
   overrides: Partial<ChangeProposalEvidence> = {},
 ): ChangeProposalEvidence {
@@ -2758,16 +2546,11 @@ test("a create nobody heard back from is read by its marker, and the merge is as
   assert.deepEqual(store.concluded, [{ outcome: "FinalizationSucceeded" }]);
 });
 
-/** What a proposal the forge's own rules will not let merge says of itself, `mergeable_state` as read. */
 const blockedEvidence: Partial<ChangeProposalEvidence> = {
   mergeability: "Blocked",
   mergeState: asProposalMergeState("blocked"),
 };
 
-/**
- * A merging case whose forge refuses the merge for its own rules and whose
- * reading finds them still standing, with every hold it reports kept.
- */
 function blockedCase(bounds: Partial<typeof finalizerDefaults> = {}): {
   readonly store: FinalizerRecorder;
   readonly forge: ForgeRecorder;
@@ -2792,11 +2575,6 @@ function blockedCase(bounds: Partial<typeof finalizerDefaults> = {}): {
   return { store, forge, git, service, emitted };
 }
 
-/**
- * Drives a blocked case from nothing to the merge waiting on the forge: the
- * create, the merge, the standing read finding no queue, its reading, and the
- * wait.
- */
 async function blockedWaiting(
   service: FinalizerService,
   store: FinalizerRecorder,
@@ -2809,15 +2587,10 @@ async function blockedWaiting(
   );
 }
 
-/** Makes the fixture's clock say the forge was last heard about the merge long enough ago to be asked again. */
 function rereadDue(store: FinalizerRecorder): void {
   store.proposalMergeHeardAgeSecs = proposalMergeRereadSecs;
 }
 
-/**
- * Has the forge read a waiting merge as mergeable with `evidence`, merge it
- * when asked, and the pass after prove it landed on the second merge asked.
- */
 async function mergedOnceMergeable(
   store: FinalizerRecorder,
   forge: ForgeRecorder,
@@ -3062,7 +2835,6 @@ test("a required check that has already failed waits as a pending one does, read
   );
 });
 
-/** A head a person moved the proposal to after the finalizer opened it, by a push or the forge's own update of the branch. */
 function movedHead(
   store: FinalizerRecorder,
   commit: string,
@@ -3132,7 +2904,6 @@ test("a moved head waits on whoever moved it, is never merged again, and lands o
   );
 });
 
-/** The evidence a reading of a proposal its base has moved past answers with. */
 const behindEvidence: Partial<ChangeProposalEvidence> = {
   mergeability: "Behind",
   mergeState: asProposalMergeState("behind"),
@@ -3388,11 +3159,6 @@ test("a merge the forge refused, over a base that changed paths no job may push,
   ]);
 });
 
-/**
- * Replaces the views one store answers for with several of the same shape, which
- * is how a case fans one proved proposal row out over a pass's worth of claimed
- * requests.
- */
 function fannedOut(views: FinalizationView[], lifecycle: Lifecycle): void {
   views.splice(
     0,
@@ -3404,10 +3170,6 @@ function fannedOut(views: FinalizationView[], lifecycle: Lifecycle): void {
   );
 }
 
-/**
- * What one pass held and what it priced, so a case can say which reason refused
- * the work it did not do, and that the work it did was reported.
- */
 function holdingService(
   service: FinalizerService,
   emitted: FinalizerHoldReason[],
@@ -3532,10 +3294,6 @@ test("a proposing brief naming no base opens into the branch the remote defaults
   );
 });
 
-/**
- * A remote whose default branch is unreadable once and the work's own branch
- * after that, which is the base moving between the gathering and the proposal.
- */
 function gitWithLateDefault(): GitRecorder {
   const git = recordingGit();
   const answers: TargetObserved[] = [
@@ -3985,7 +3743,6 @@ test("a source handoff is verified from Git and integrated without reading artif
   assert.equal(store.attempts[0]?.outcome, "Prepared");
 });
 
-/** One immutable candidate the named execution declared, over the commit the marker spells. */
 function sourceOf(work: HandoffWork, marker: string): HandoffSource {
   return {
     execution: work.execution,
@@ -4000,7 +3757,6 @@ function sourceOf(work: HandoffWork, marker: string): HandoffSource {
   };
 }
 
-/** A store whose one preparable request hands off the source the marker spells, and nothing else. */
 function sourcedStore(): FinalizerRecorder {
   const store = recordingStore([preparableView("request-one")]);
   store.gathering = {
@@ -4011,13 +3767,11 @@ function sourcedStore(): FinalizerRecorder {
   return store;
 }
 
-/** The one file under the refused paths a case's target changed. */
 const refusedFiles: ConflictSummary = {
   paths: [".github/workflows/ci.yml"],
   truncated: false,
 };
 
-/** A store handing off a job's source, over a binding that does or does not let jobs write pipelines. */
 function refusingStore(pipelinesWritable?: boolean): FinalizerRecorder {
   const store = recordingStore([
     {
@@ -4029,7 +3783,6 @@ function refusingStore(pipelinesWritable?: boolean): FinalizerRecorder {
   return store;
 }
 
-/** A remote whose integration conflicts and whose target differs from the candidate as `differing` says. */
 function refusingGit(differing: PathsDiffering): GitRecorder {
   const git = recordingGit();
   git.integrated = {
@@ -4128,11 +3881,6 @@ test("a refused-paths comparison git could not make holds rather than sending th
   assert.deepEqual(store.concluded, []);
 });
 
-/**
- * A source whose history no longer holds its base is a preparation that
- * produced no candidate, which the next pass concludes as needing work; it is
- * not a hold, so nothing is recorded toward a dwell and nothing is integrated.
- */
 test("a source that does not descend from its base fails its preparation rather than holding", async () => {
   const store = sourcedStore();
   const git = recordingGit();
@@ -4149,12 +3897,6 @@ test("a source that does not descend from its base fails its preparation rather 
   assert.deepEqual(store.submitted, []);
 });
 
-/**
- * Every evidence a source preparation can fail with, beside the hold it
- * reaches and what that hold writes on the request: a remote that could not be
- * read is the target's, and dwells toward a result, and the rest stay
- * operational holds that write nothing.
- */
 test("a source that could not be proved is held, and recorded only where the roster names why", async () => {
   const expected: Record<GitEvidence, FinalizerHoldReason> = {
     RemoteUnreachable: "TargetUnreadable",
@@ -4200,7 +3942,6 @@ test("a source that could not be proved is held, and recorded only where the ros
   }
 });
 
-/** The sink is told which request each advance was about, and where it was held or that it was not. */
 test("every advance names its request to the sink, beside the hold it was left at", async () => {
   const store = recordingStore([
     unboundView("request-held"),
@@ -4257,7 +3998,6 @@ test("a ticket that reworked prepares the source its latest passed work declared
   );
 });
 
-/** A remote that answers each observation in turn, which is how a target moves mid-preparation. */
 function movingTarget(
   git: GitRecorder,
   answers: readonly TargetObserved[],
@@ -4389,7 +4129,6 @@ test("a candidate holding a real change is still integrated, and an unanswered q
   assert.deepEqual(unanswering.integrations, []);
 });
 
-/** The service a case drives for a ticket whose brief lands it as the given policy. */
 function landingService(
   store: FinalizerRecorder,
   git: GitPromotionPort,
@@ -4446,7 +4185,6 @@ test("a serialized landing whose accepted commit holds the target's tip lands th
   assert.equal(store.attempts[0]?.failureKind, undefined);
 });
 
-/** The one attempt a landing that lands on its target sent back to re-check the accepted commit for `reason` leaves. */
 function recheckRecorded(
   store: FinalizerRecorder,
   reason: FinalizationRecheckReason,
@@ -4576,7 +4314,6 @@ test("a direct landing over a moved target still merges, and never asks for cont
 
 const stackedTree = asGitObjectId(commitOf("d"));
 
-/** The service a stacked ticket lands through, the stack its evaluation ran over being the one given. */
 function stackedService(
   store: FinalizerRecorder,
   git: GitPromotionPort,
@@ -4695,7 +4432,6 @@ test("aStackedTicketEvaluatedUnstackedLandsAsSerialized: with no stack record it
   assert.deepEqual(moved.promotions, []);
 });
 
-/** A remote whose target moved past the accepted commit, and whose merge of the two answers `integrated`. */
 function movedGit(integrated: CandidateIntegrated): GitRecorder {
   const git = recordingGit();
   git.contained = "Uncontained";
@@ -4797,7 +4533,6 @@ test("a stacked landing whose merge conflicts records MergeConflict as before an
   assert.equal(store.attempts[0]?.failureKind, "MergeConflict");
 });
 
-/** A stacked ticket whose brief lands by a proposal merged by the forge. */
 function proposingStacked(
   store: FinalizerRecorder,
   git: GitPromotionPort,
@@ -4857,11 +4592,6 @@ test("a serialized landing by pull request sent back to re-check records why, an
   assert.notEqual(store.attempts[0]?.target.ref, landingBranch);
 });
 
-/**
- * A remote that does not hold the proposal's head, holds the landing branch at
- * `landing` and its default at `main`, and proves an accepted commit holds
- * only the tip `held`.
- */
 function gitUnpushedHead(
   landing: string,
   main: string,
@@ -4894,7 +4624,6 @@ function gitUnpushedHead(
   return git;
 }
 
-/** A serialized ticket whose brief opens a pull request from its own branch into `target`, the remote's default where it names none. */
 function proposingSerialized(
   store: FinalizerRecorder,
   git: GitPromotionPort,
@@ -4998,7 +4727,6 @@ test("a pull request into another branch from an unpushed head is promoted on th
   );
 });
 
-/** A promoted candidate under the policy given whose brief merges its proposal, over the stack given, driven to the pass after its merge. */
 async function proposalMergeConcluding(
   policy: BriefGitMergePolicy,
   stack: EvaluationStack | undefined,
@@ -5039,7 +4767,6 @@ async function proposalMergeConcluding(
   return { store, git, report: await passOver(service) };
 }
 
-/** A Stacked ticket's promoted candidate whose brief merges its proposal, over the stack given, driven to the pass after its merge. */
 function stackedMergeConcluding(
   stack: EvaluationStack | undefined,
   commitTree: GitObjectId | undefined,
@@ -5439,12 +5166,6 @@ test("a sink that fails at every observation cannot fail the pass it observed", 
   assert.ok(thrown.length > 0, "no observation was attempted");
 });
 
-/**
- * A landing that lands nothing concludes where it is read: the pass asks the
- * brief, sees the mode and submits the one result. The recorders are what say
- * no port was reached, because a decision asserted alone would not show a
- * gather that observed a target or read an artifact before deciding.
- */
 test("a pass over a ticket that lands nothing concludes it and asks no remote", async () => {
   const store = recordingStore([preparableView("request-one")]);
   const git = recordingGit();
@@ -5468,15 +5189,6 @@ test("a pass over a ticket that lands nothing concludes it and asks no remote", 
   assert.deepEqual(artifacts.requests, []);
 });
 
-/**
- * The dwell, from both sides: a hold a resume could get past is written on the
- * request every pass that finds it and reported as the result once the record
- * says the pass count is spent, with the kind as the evidence, and a hold a
- * resume could not get past is written nowhere and reported never however many
- * passes find it. Every case here drives the real pass over a recorder that
- * counts as the durable authority counts, so what is asserted is what the door
- * would be asked for.
- */
 test("a hold a resume could clear is recorded every pass and reported once the dwell is spent", async () => {
   const store = recordingStore([unboundView("request-one")]);
   const service = serviceOf(store, recordingGit(), { holdPassesMax: 3 });
@@ -5577,11 +5289,6 @@ test("a hold off the roster leaves the count another kind is keeping alone", asy
   assert.equal(store.heldPasses, 1);
 });
 
-/**
- * The kind a hold is recorded at is the pass's own, cleared before each
- * request. A request moving behind a held one would otherwise be written at
- * the kind the held one found, and counted toward a dwell it never entered.
- */
 test("a request that moves behind a held one records no kind of its own", async () => {
   const store = recordingStore([
     unboundView("request-one"),
@@ -5596,10 +5303,6 @@ test("a request that moves behind a held one records no kind of its own", async 
   assert.deepEqual(store.submitted, [], "neither request is the dwell");
 });
 
-/**
- * A merging case on a base that requires a merge queue, whose forge refuses a
- * merge there as GitHub does, over the views a case may move the lifecycle of.
- */
 function queueCase(bounds: Partial<typeof finalizerDefaults> = {}): {
   readonly views: FinalizationView[];
   readonly store: FinalizerRecorder;
@@ -5624,11 +5327,6 @@ function queueCase(bounds: Partial<typeof finalizerDefaults> = {}): {
   return { views, store, forge, service, emitted };
 }
 
-/**
- * Drives a queue case from nothing to its proposal queued: the create, the
- * refused merge, the standing read finding a queue, the enqueue, and the
- * standing read finding the proposal in it.
- */
 async function queuedWaiting(
   service: FinalizerService,
   forge: ForgeRecorder,
@@ -5757,10 +5455,6 @@ test("a person's dequeue escalates with the hold the console reads, and nothing 
   assert.equal(store.queueStanding?.removal?.actor, "a-person");
 });
 
-/**
- * Drives a queued proposal through a removal for failed checks, whose read is
- * the last thing the pass that follows decides over.
- */
 async function queueChecksFailed(
   store: FinalizerRecorder,
   forge: ForgeRecorder,
@@ -5782,7 +5476,6 @@ async function queueChecksFailed(
   await passOver(service);
 }
 
-/** What a pass after a finalization recorded `attempt` concludes it as. */
 async function queueChecksFailedSettled(
   attempt: NonNullable<FinalizationView["attempt"]>,
 ): Promise<FinalizerRecorder["concluded"]> {
@@ -5915,7 +5608,6 @@ test("a spent bound holds as merges spent and escalates only where a sendback to
   );
 });
 
-/** A failed-checks reader answering `answer` and noting what it was asked. */
 function failedChecksReading(
   answer: () => Promise<QueueFailedChecks | undefined>,
 ): QueueFailedChecksPort & { readonly asked: QueueFailedChecksRequest[] } {
@@ -6073,7 +5765,6 @@ test("a project closing while its proposal is queued gives it up, reads where it
   assert.equal(store.attempts.at(-1)?.outcome, "Failed");
 });
 
-/** A store of stacks due to be taken down, noting each removal it is told of. */
 function stacksDue(
   cycles: readonly number[],
   unrecorded: readonly number[] = [],
@@ -6149,7 +5840,6 @@ type StackPreparation = Parameters<
   NonNullable<FinalizerService["stacks"]>["prepare"]
 >[1];
 
-/** A store of stacks to prepare, noting each preparation it is told of. */
 function stacksUnprepared(cycles: readonly number[]): NonNullable<
   FinalizerService["stacks"]
 > & {
@@ -6274,7 +5964,6 @@ test("a cycle whose target nobody could read is left unprepared for the next pas
   assert.deepEqual(stacks.prepared, []);
 });
 
-/** A store of evaluations over stacks, noting each invalidation it is told of. */
 function stacksEvaluating(
   over: readonly {
     readonly ticket: number;
@@ -6359,7 +6048,6 @@ test("a queue that cannot be read leaves the stacks over it for the next pass", 
   assert.deepEqual(stacks.offered, []);
 });
 
-/** A queue entry of B's reference: ticket 9 ranked first, the case's own ticket 1 behind it. */
 function restackEntry(
   ticket: number,
   policy: "Serialized" | "Stacked",
@@ -6377,7 +6065,6 @@ function restackEntry(
   };
 }
 
-/** A store of stacks naming ticket 1 pending unstacked over `queue`, with what its stacked failures and last re-stack were. */
 function stacksRestackable(
   queue: readonly StackEntry[],
   over: {
@@ -6403,7 +6090,6 @@ function stacksRestackable(
   };
 }
 
-/** Ticket 1's request waiting on the holder, which no ordinary claim draws. */
 function restackCase(stacks: NonNullable<FinalizerService["stacks"]>) {
   const store = recordingStore([]);
   store.waiting = [preparableView("request-waiting")];
@@ -6536,7 +6222,6 @@ test("a re-stack that ended unstacked is not sent back again over the same line,
   assert.equal(moved.store.attempts[0]?.failureKind, "Restack");
 });
 
-/** A re-stack case whose queue, line and accepted commit a test can move between passes. */
 function restackMoving() {
   let queue: readonly StackEntry[] = [restackHolder, restackPending];
   const stacks: NonNullable<FinalizerService["stacks"]> = {
@@ -6642,13 +6327,11 @@ test("a waiting request someone else claimed first is left for the next pass", a
   assert.deepEqual(store.attempts, []);
 });
 
-/** A stack beneath ticket 7, broken by ticket 6 landing since its tip. */
 const restackDead: StackStanding = {
   beneath: [{ ticket: asTicketId(7), commit: asGitObjectId(commitOf("e")) }],
   landings: [{ ticket: asTicketId(6), commit: asGitObjectId(commitOf("f")) }],
 };
 
-/** Tickets 1 and 2 restackable over `queue`, which a test moves between passes, each with a request waiting on the holder. */
 function restackPair(first: readonly StackEntry[]) {
   let queue = first;
   const stacks: NonNullable<FinalizerService["stacks"]> = {
@@ -6744,12 +6427,6 @@ test("a pending ticket whose stack stands is never sent back, and nothing is sen
   }
 });
 
-/**
- * The view the durable rows of a chaining case hold at each gathering: the
- * attempt the store recorded, the permit it granted and the reading that
- * concluded it, so a pass that keeps advancing one claim decides from what its
- * own last step wrote, as the durable authority's view does.
- */
 function chainedViewOf(
   store: FinalizerRecorder,
   start: FinalizationView,
@@ -6787,14 +6464,12 @@ function chainedViewOf(
   };
 }
 
-/** A store whose one request's view follows what the pass writes to it. */
 function chainingStore(start: FinalizationView): FinalizerRecorder {
   const store = recordingStore([start]);
   store.durableView = () => Promise.resolve(chainedViewOf(store, start));
   return store;
 }
 
-/** The chain the defaults allow one claim, which a deployment naming no bound runs. */
 const chainedDefaults = {
   claimStepsPerPassMax: finalizerDefaults.claimStepsPerPassMax,
 };

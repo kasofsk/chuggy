@@ -1,20 +1,3 @@
-/**
- * The one next thing the setup program names, for every standing.
- *
- * Where the machine was not looked at, each thing a step can lack but the
- * repository's configuration is mended by the person on a page of the
- * console: the table below holds every such lack, and will not compile with
- * one missing, against the page's full
- * address, what is pressed there, and the condition the checklist may be read
- * again under. The runner's step is the one this program does, so where the
- * machine was looked at and could take a runner it is offered, under a rule
- * that waits on her yes. The project's step is done by this program too, once
- * she has said what to call the project. The repository's configuration is
- * the agent's to write with her, from `configuration` on. A trip to GitHub,
- * and the repository both apps are granted, are the one command run unasked:
- * `bind`, which waits on GitHub and adds the repository.
- */
-
 import { expect, test } from "vitest";
 
 import { setupConfigurationPath } from "../app/core/setupConfiguration.ts";
@@ -84,7 +67,6 @@ const chosen: SetupChoice = {
   project: "widgets",
 };
 
-/** A standing whose first step that is not done lacks `lack`. */
 function lacking(
   lack: SetupLack,
   given: Partial<SetupStanding> = {},
@@ -120,18 +102,15 @@ function thing(lack: SetupLack, given?: Partial<SetupStanding>): SaidThing {
   );
 }
 
-/** The next thing for a site, in the catalog's words. */
 async function nextSaid(site: SetupSite, asking?: Asking) {
   return saidNext(await nextOf(site, asking));
 }
 
-/** What the person is told of a lack, which is nothing where it is not hers to mend. */
 function told(lack: SetupLack, given?: Partial<SetupStanding>): string {
   const next = thing(lack, given);
   return next.thing === "Hand" ? next.tell : "";
 }
 
-/** What a thing for the agent and the person tells, which is nothing where it is the person's alone. */
 function told_(lack: SetupLack): string {
   const next = thing(lack);
   return next.thing === "Configure" ? next.tell : "";
@@ -145,10 +124,8 @@ const hand = (tell: string, when: string): SaidThing => ({
 
 const pages = `${stoodSite}/acme/widgets`;
 
-/** How a chat host is registered on another machine, by the commands its personal runners page shows. */
 const create = `Open ${pages}/tickets/new, say what you want done and press Create ticket`;
 
-/** Every thing a step can lack, the lack as it is found, and what the person is told to do about it. */
 const mends: {
   readonly [
     Kind in Exclude<
@@ -231,7 +208,6 @@ const mends: {
   ],
 };
 
-/** `watch` run at once for the project, beside where its first ticket is. */
 const watchRun = (tell: string): SaidThing => ({
   thing: "Run",
   command: "Watch",
@@ -257,7 +233,6 @@ test("a first ticket on its way to its landing is watched: watch is run at once 
   );
 });
 
-/** `bind` run at once for the project, beside what `tell` has the person do on GitHub. */
 const bindRun = (tell: string | undefined): SaidThing => ({
   thing: "Run",
   command: "Bind",
@@ -266,7 +241,6 @@ const bindRun = (tell: string | undefined): SaidThing => ({
   project: "widgets",
 });
 
-/** Every trip to GitHub a step can lack, the lack as it is found, and what the person is told to do there while `bind` waits. */
 const trips: {
   readonly [Kind in "Account" | "App" | "Grant"]: readonly [
     Extract<SetupLack, { readonly lacks: Kind }>,
@@ -309,7 +283,6 @@ test.each(Object.entries(trips))(
   },
 );
 
-/** What `plugin` offers, with `tell` said. */
 const pluginOffered = (tell: string): SaidThing => ({
   thing: "Offer",
   command: "Plugin",
@@ -348,7 +321,6 @@ test("signed in with no workspace, the plugin is what is next where Claude Code 
   expect(past.carried).toEqual({ ...setupAnswersNone, ...skip });
 });
 
-/** What `mcp` offers for the project, with `tell` said. */
 const mcpOffered = (tell: string): SaidThing => ({
   thing: "Offer",
   command: "Mcp",
@@ -379,7 +351,6 @@ test("the MCP step offers mcp in one sentence naming the step, an install where 
   );
 });
 
-/** What a next thing tells the person, where it tells them anything. */
 function toldOf(said: SaidThing): string {
   if (!("tell" in said) || said.tell === undefined) throw new Error(said.thing);
   return said.tell;
@@ -426,7 +397,6 @@ test("the MCP step is the one next only while it is the first step not done, whi
   expect(setupRunnerDue(lacking_({ lacks: "Mcp" }))).toBeUndefined();
 });
 
-/** The repository holding no configuration, with what its last import came to. */
 function unconfigured(
   lastImport?: Extract<
     SetupLack,
@@ -779,7 +749,6 @@ test("with every step done, setup is said to be done in the ticket step's own wo
 
 const pullRequest = "https://github.com/acme-org/widgets/pull/2";
 
-/** Setup said to be done in the ticket step's words, with `configuration` said of the repository's own, and the three things offered after it. */
 function closingWith(detail: string, configuration = ""): SaidThing {
   return {
     thing: "More",
@@ -794,7 +763,6 @@ function closingWith(detail: string, configuration = ""): SaidThing {
 
 const closing = (detail: string): SaidThing => closingWith(detail);
 
-/** What a reader of this repository is told as the offer to merge `ticket`'s pull request, leaning towards leaving it to the person where `leave` is said. */
 function mergeOffered(ticket: number, leave = ""): SaidThing {
   return {
     thing: "Offer",
@@ -809,7 +777,6 @@ function mergeOffered(ticket: number, leave = ""): SaidThing {
 const mergeLeaning =
   " I would leave it to you: a repository with a history of its own often has rules an app cannot pass, such as a branch protection or a required review or check, and its owners may want to review the change first.";
 
-/** A site set up to a done first ticket with `landings`, its repository holding only the bootstrap unless `own`. */
 function doneWith(
   landings: readonly TicketLandingResponse[],
   own = false,
@@ -819,7 +786,6 @@ function doneWith(
   return own ? site : setupSiteBootstrap(site);
 }
 
-/** A site with everything but the ticket done and ticket 6 being landed with `landings`, its repository holding only the bootstrap unless `own`. */
 function landingWith(
   landings: readonly TicketLandingResponse[],
   own = false,
@@ -830,7 +796,6 @@ function landingWith(
   return own ? site : setupSiteBootstrap(site);
 }
 
-/** A site with everything but the ticket done and ticket 7 in its work with `executions`, its executions read meeting `fate` where a case says so. */
 function workingWith(
   executions: Parameters<SetupSite["projects"][number]["executions"]["set"]>[1],
   fate?: SetupSiteFate,
@@ -842,7 +807,6 @@ function workingWith(
   return site;
 }
 
-/** The tell of ticket 7 in its work, with what it waits on of the person's runners said after its phase. */
 const working = (waits: string): SaidThing =>
   watchRun(
     `Ticket 7 is in Work.${waits} Setup is done when it finishes. ${pages}/tickets/7 shows where it is. I'll keep watching it and tell you what changes.`,
@@ -969,7 +933,6 @@ test.each(["Refused", "Failed", "Garbled", "Unauthenticated", "Cut"] as const)(
   },
 );
 
-/** The line that sets up the runner, with the chat host where `chat`, on another machine. */
 function otherMachine(chat: boolean): string {
   const things = chat ? "runner and chat host" : "runner";
   const host = chat ? " --chat-host yes" : "";
@@ -987,7 +950,6 @@ const offered = (tell: string, chat = false): SaidThing => ({
   elsewhere: otherMachine(chat),
 });
 
-/** What is next for a lack once the machine was looked at and showed `room`. */
 function here(
   lack: SetupLack,
   room: SetupRunnerRoom,
@@ -1011,7 +973,6 @@ function here(
 
 const roomy: SetupRunnerRoom = { room: "Open", engine: "docker" };
 
-/** The lacks of the runner's step, which `runner` mends. */
 const runnerKinds: readonly string[] = ["Runner", "RunnerLive"];
 const runnerIs =
   "The next step is a runner: the machine that does the work on your tickets";
@@ -1023,7 +984,6 @@ const runnerAndHost =
 const putHere =
   "The runner package, chuggy-linux, runs it as a background service of yours that starts when you log in. Work on your tickets then runs on this machine in containers, on your Claude plan.";
 
-/** What no tell of the runner's step says where the machine fits a job as it stands: a memory, Colima, or a file's mode. */
 const unsaid = /GiB|MiB|Colima|mode 600|setup-token/u;
 const takesWork =
   "Your runner will take work for acme/widgets. Say if you'd rather it didn't.";
@@ -1046,7 +1006,6 @@ test("with neither a runner nor the person's chat host, the offer installs both 
   expect(toldOf(told)).not.toContain("Now let's");
 });
 
-/** What is next for a runner the machine lacks, where its settings and Claude login are as `looked` says. */
 function hereFound(
   chat: boolean,
   looked: Pick<SetupRunnerHere, "settings" | "loginMissing" | "claude">,
@@ -1082,7 +1041,6 @@ test("runner settings already on this machine are named before anything is chang
   );
 });
 
-/** The runner step's opening, with the chat host where `chat`. */
 function opening(chat: boolean): string {
   return chat
     ? "Now let's set up your chat host and a runner. The chat host will power your chat in the chuggy web app, and the runner will run your work. You'll need a token from `claude setup-token` or an Anthropic API key. Point me to it and I'll set these up on this machine. If you want them hosted elsewhere, let me know."
@@ -1367,7 +1325,6 @@ test("the machine is looked at only where the runner's step is the first not don
   ).toBeUndefined();
 });
 
-/** The step that decides what is next at each stage of a site set up one thing at a time: the first that is not done. */
 const deciding: Readonly<
   Record<
     SetupSiteStage,
@@ -1695,7 +1652,6 @@ test("the page bind opens is the connect flow, on the folder's repository where 
   ).toBeUndefined();
 });
 
-/** A personal runner of the person's registered and not given the project. */
 const serving: SetupLack = { lacks: "Serving" };
 
 const servingWhen =

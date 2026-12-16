@@ -1,27 +1,3 @@
-/**
- * The scheduler process root against a real PostgreSQL: whether a precondition
- * its deployment supplies is reached at all, and whether it can refuse.
- *
- * THIS TIER IS THE LOWEST ONE THAT CAN ASK. The root owns its own pool, so
- * there is no seam a unit case could hand a fake through, and the database
- * preconditions run first — a case without a server stops at
- * `schema-compatible` and never reaches what it came to check. Only a pool
- * that answers the schema, the role and the epoch gets that far, and this
- * suite's server is the one that supplies it.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE.
- * `.dependency-cruiser.cjs` forbids an import of `src/roots/` from anywhere, so
- * the case runs the module in a child process of its own, under the scheduler's
- * own role exactly as its deployment would.
- *
- * THE LOOP IS NEVER ENTERED. The last supplied precondition refuses, so the
- * runtime answers before a pass could write anything, and the database this
- * suite's cases share is left as it was found. That is why the ports it hands
- * the root are declared in `./schedulerRootPorts.ts` rather than inside the
- * program text: nothing here dereferences them, so the compiler is what has
- * to.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -80,7 +56,6 @@ before(async () => {
   configurationDigest = created.revision.digest;
 });
 
-/** The session half's binding read, made by the composition root itself. */
 function schedulerRootBindingProgram(partition: Partition): string {
   return `
     const roots = await import('./src/roots/controlPlane.ts');
@@ -99,7 +74,6 @@ function schedulerRootBindingProgram(partition: Partition): string {
   `;
 }
 
-/** The registry read a launch pass asks of work routed to pools, made by the composition root itself: the personal runners of `owner`. */
 function schedulerRootPoolsProgram(
   partition: Partition,
   owner: string,
@@ -144,21 +118,18 @@ after(async () => {
   await harness.close();
 });
 
-/** The URL of this suite's database with every session running as the scheduler's role. */
 function schedulerRootUrl(): string {
   const url = new URL(postgresHarnessUrl());
   url.searchParams.set("options", `-c role=${schedulerRole}`);
   return url.toString();
 }
 
-/** The one named image this suite's root publishes, so a start can be read off the table. */
 const schedulerRootWorker = {
   image: "registry.invalid/scheduler-root-worker:1",
   name: "scheduler-root-worker",
   version: "1",
 };
 
-/** One start of the root, with two supplied preconditions counting their own calls. */
 function schedulerRootProgram(): string {
   return `
     const roots = await import('./src/roots/controlPlane.ts');
@@ -254,11 +225,6 @@ test("the production scheduler root reads configurations through PostgreSQL", as
   assert.equal(read.read, "Configuration");
 });
 
-/**
- * Which adapter the root reaches for, asked as the scheduler's own role: a stub
- * would satisfy the type and answer nothing, and that is every session placed
- * with no tree.
- */
 test("the scheduler root reads the binding its session pass places on", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
@@ -296,10 +262,6 @@ test("the scheduler root reads the binding its session pass places on", async ()
   assert.equal(read.binding?.repository, repository);
 });
 
-/**
- * The same question of the registry, which is what a launch pass asks of work
- * routed to pools: the personal runners of the execution's owner.
- */
 test("the scheduler root reads an owner's personal runners, and asks a Keto adapter rather than a stand-in about the owner", async () => {
   const partition = await postgresHarnessProject(
     harness.store,

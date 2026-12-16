@@ -1,8 +1,3 @@
-/**
- * A selector section drawn as rows rather than one text, whose foot counts the
- * rows the open draft moved.
- */
-
 import type { ReactNode } from "react";
 
 import type { Copy } from "../../../core/copy.ts";
@@ -19,13 +14,11 @@ import { Figure } from "../../ui/Figure.tsx";
 import { StatusBadge } from "../../ui/StatusBadge.tsx";
 import { SelectorSection } from "./SelectorSection.tsx";
 
-/** What the page hands a section of rows: the draft, what its write would refuse, and the card's controls. */
 export interface SelectorRowsChrome {
   readonly draft: SelectorSettingsDraft;
   readonly faults: Readonly<Record<string, Copy>>;
   readonly editing: boolean;
   readonly editable: boolean;
-  /** The draft can be written as it stands. */
   readonly ready: boolean;
   readonly saved: SelectorSettingsShown | undefined;
   readonly onChange: (draft: SelectorSettingsDraft) => void;
@@ -35,9 +28,6 @@ export interface SelectorRowsChrome {
   readonly onReload: () => void;
 }
 
-/** A row the open draft moved, as its mark with the word for assistive
- * technology: before the key of a closed row, and leading the standing of an
- * open one, whose key is its field's label. */
 export function SelectorEditedMark(): ReactNode {
   const text = useCopyText();
   return (

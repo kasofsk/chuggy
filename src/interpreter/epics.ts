@@ -1,13 +1,3 @@
-/**
- * A project's epics at the boundary: the reads any reader of the project may
- * make, each reauthorizing before it reaches the store, and the one write,
- * which asks for `Mutate`.
- *
- * A write refused for want of `Mutate` is told apart from a project the caller
- * cannot read: a reader already knows the project is there, and the control
- * they pressed is theirs to be told they do not hold.
- */
-
 import type { EpicHistoryQuery, EpicListQuery } from "../contract/epics.ts";
 import type { EpicCommand, EpicOutcome } from "../domain/epics.ts";
 import type {
@@ -21,12 +11,10 @@ import type { Principal } from "./principal.ts";
 import type { ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/** A read of one epic: the value, or the absence of a project or epic the caller can see. */
 export type EpicRead<Value> =
   | { readonly result: "NotFound" }
   | { readonly result: "Found"; readonly value: Value };
 
-/** A write: refused for want of the project, for want of the kind, or decided by the domain. */
 export type EpicWritten =
   | { readonly result: "NotFound" }
   | { readonly result: "Forbidden" }
@@ -67,7 +55,6 @@ function composedEpics(store?: EpicStore): EpicStore {
   return store;
 }
 
-/** Reads one thing of one epic, which is absent where the epic is. */
 function epicReader<Arguments extends unknown[], Value>(
   access: ProjectAccess,
   read: (

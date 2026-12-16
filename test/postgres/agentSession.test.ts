@@ -1,14 +1,3 @@
-/**
- * The lifecycle of one agent session against a real server: what may be opened,
- * what a mailbox does with the turns it is given, and what closing one does to
- * the turns it never finished.
- *
- * THE UNIQUENESS RULES ARE THE SERVER'S. A member's open threads within their
- * limit and one thread per open key are the server's, so every case here
- * drives the boundary rather than an adapter's opinion of it, and a rule that regressed to a
- * convention would show up as an opened session rather than as a conflict.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 

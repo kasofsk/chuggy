@@ -1,25 +1,3 @@
-/**
- * The coded values the wire sends a person, as the sentences they read:
- * descriptors, whose words are `sentences.ftl`'s.
- *
- * A code is the API's word to another program; a screen that prints it makes
- * the reader look it up, and there is nowhere to look. Each switch is total
- * over the roster it speaks for, so a member gained stops compiling here rather
- * than reaching a reader as an unexplained word, and
- * `test/ui/mutationSentences.test.ts` drives the boundary's own response
- * builders to hold the two rosters below to what those routes can answer with.
- *
- * EVERY FALLBACK NAMES ITSELF AS ONE. A code belonging to no roster is said to
- * be unknown rather than explained away, so a reader is told the console has
- * nothing for it — and so the suite above can tell a rostered answer from a
- * fallback, which is the only thing that makes its forward direction bite.
- *
- * A LINE'S LENGTH IS HELD PER PART. A line joined from two, as a creation's
- * refusal is to where its draft stands in `‹reason› · ‹held›`, keeps both facts
- * and may run longer than either;
- * `ui/chuggy-ui/test/codeSentencesShort.test.ts` holds each part to the limit.
- */
-
 import {
   nativeActionAnswerRefusalCodes,
   programSkipsPlannedEvaluationsCode,
@@ -37,7 +15,6 @@ import type { ApiFailure } from "./apiRequest.ts";
 import type { Copy } from "./copy.ts";
 import { failureWords } from "./failureWords.ts";
 
-/** Which wall the ticket hit, in the person's own terms. */
 export function escalationKindSentence(kind: EscalationKind): Copy {
   switch (kind) {
     case "WorkFailureEscalated":
@@ -53,7 +30,6 @@ export function escalationKindSentence(kind: EscalationKind): Copy {
   }
 }
 
-/** What an open native action is asking, short enough for a badge to carry. */
 export function nativeActionKindSentence(kind: NativeActionKind): Copy {
   switch (kind) {
     case "TicketEscalation":
@@ -63,7 +39,6 @@ export function nativeActionKindSentence(kind: NativeActionKind): Copy {
   }
 }
 
-/** What the actor did with the submission, before any refusal code refines it. */
 export function operationStateSentence(state: OperationState): Copy {
   switch (state) {
     case "Pending":
@@ -79,23 +54,16 @@ export function operationStateSentence(state: OperationState): Copy {
   }
 }
 
-/**
- * Why an operation was refused. The machine's refusal is the one the wire
- * carries beside the code, which names the tickets, task or attempt it was
- * refused over; the boundary's is its code alone.
- */
 export type OperationRefusal =
   | Extract<OperationResponse, { readonly refusal: unknown }>["refusal"]
   | {
       readonly [Code in OperationBoundaryRefusalCode]: { readonly type: Code };
     }[OperationBoundaryRefusalCode];
 
-/** A ticket as the console writes its number everywhere else. */
 function operationRefusalTicket(ticket: number): string {
   return `#${String(ticket)}`;
 }
 
-/** Several tickets as one phrase, in the order the wire gave them. */
 function operationRefusalTickets(tickets: readonly number[]): Copy {
   const named = tickets.map(operationRefusalTicket);
   const last = named.pop();
@@ -105,7 +73,6 @@ function operationRefusalTickets(tickets: readonly number[]): Copy {
     : { id: "sentences-tickets-many", args: { named: named.join(", "), last } };
 }
 
-/** Which task a report was for, as its identity names it. */
 function operationRefusalTask(task: TaskIdentity): Copy {
   switch (task.type) {
     case "WorkTask":
@@ -118,13 +85,11 @@ function operationRefusalTask(task: TaskIdentity): Copy {
   }
 }
 
-/** A refusal the machine names the tickets, task or attempt of. */
 type OperationRefusalNamed = Extract<
   OperationRefusal,
   { readonly value: unknown }
 >;
 
-/** A refusal over a ticket and the dependencies it names. */
 type OperationRefusalOfDependencies = Extract<
   OperationRefusalNamed,
   {
@@ -136,7 +101,6 @@ type OperationRefusalOfDependencies = Extract<
   }
 >;
 
-/** A refusal of a report for a task or a cycle that is not current. */
 type OperationRefusalOfReport = Extract<
   OperationRefusalNamed,
   {
@@ -145,7 +109,6 @@ type OperationRefusalOfReport = Extract<
   }
 >;
 
-/** Why the machine declined the command, naming what it declined over. */
 function operationRefusalTicketSentence(refused: OperationRefusalNamed): Copy {
   switch (refused.type) {
     case "TicketAlreadyExists":
@@ -204,7 +167,6 @@ function operationRefusalTicketSentence(refused: OperationRefusalNamed): Copy {
   }
 }
 
-/** Why the machine declined a ticket over the dependencies it named. */
 function operationRefusalDependenciesSentence(
   refused: OperationRefusalOfDependencies,
 ): Copy {
@@ -221,7 +183,6 @@ function operationRefusalDependenciesSentence(
   }
 }
 
-/** Why the machine declined a report that is not current. */
 function operationRefusalReportSentence(
   refused: OperationRefusalOfReport,
 ): Copy {
@@ -253,7 +214,6 @@ function operationRefusalReportSentence(
   }
 }
 
-/** A ticket and the dependencies it was refused over. */
 function operationRefusalDependencies(value: {
   readonly ticket: number;
   readonly dependencies: readonly number[];
@@ -264,7 +224,6 @@ function operationRefusalDependencies(value: {
   };
 }
 
-/** Why the actor declined the submitted mutation, and what to do about it. */
 export function operationRefusalSentence(refused: OperationRefusal): Copy {
   if ("value" in refused) return operationRefusalTicketSentence(refused);
   switch (refused.type) {
@@ -321,11 +280,6 @@ export function operationRefusalSentence(refused: OperationRefusal): Copy {
   }
 }
 
-/**
- * Why a ticket that follows its configuration's newest revision stays on the
- * one it holds, as one line: a held one in the words its release would be
- * refused with. A ticket that is current or would move has nothing to say.
- */
 export function ticketFollowingSentence(
   following: TicketFollowing | undefined,
 ): Copy | undefined {
@@ -344,13 +298,6 @@ export function ticketFollowingSentence(
   }
 }
 
-/**
- * The coded refusals the boundary itself answers a submission or a cancellation
- * with, which is a roster disjoint from the actor's own: a refusal there is a
- * decision the actor made, and one here is the boundary declining to carry the
- * request to it at all. `ProjectionBehind` is not among them because the follow
- * reads it as a step rather than as a failure.
- */
 export const mutationRefusalCodes = [
   "IdempotencyConflict",
   "InvalidMutation",
@@ -388,10 +335,6 @@ export function mutationRefusalSentence(code: MutationRefusalCode): Copy {
   }
 }
 
-/**
- * The conflicts the draft door answers a revision with. `DraftChanged` is the
- * version fence and `DraftNotEditable` a draft whose ticket has left Pending.
- */
 export const draftRevisionRefusalCodes = [
   "DraftChanged",
   "DraftNotEditable",
@@ -410,8 +353,6 @@ export function draftRevisionRefusalSentence(
   }
 }
 
-/** Why a revision did not get through: the door's own conflict where it named
- * one, and a failure read as any submission's otherwise. */
 export function draftRevisionFailureSentence(failure: ApiFailure): Copy {
   const code =
     failure.outcome === "Conflict"
@@ -422,9 +363,6 @@ export function draftRevisionFailureSentence(failure: ApiFailure): Copy {
     : draftRevisionRefusalSentence(code);
 }
 
-/** Why a draft's deletion did not get through: it was written since it was
- * read, or it is a draft no longer, and a failure read as any submission's
- * otherwise. */
 export function draftDeletionFailureSentence(failure: ApiFailure): Copy {
   const code =
     failure.outcome === "Conflict"
@@ -440,7 +378,6 @@ export function draftDeletionFailureSentence(failure: ApiFailure): Copy {
   }
 }
 
-/** The coded deferrals the same two routes answer with, each meaning try again. */
 export const mutationDeferralCodes = [
   "DispatchBacklog",
   "MailboxBackpressure",
@@ -474,12 +411,6 @@ function mutationDeferralCodeOf(
   return mutationDeferralCodes.find((known) => known === code);
 }
 
-/**
- * Why a submission did not get through. A coded reason is read from the
- * boundary's roster, since the actor's refusals arrive on a settled operation
- * and never as a failure; a code outside it is named as unrecognised rather
- * than offered to the reader as the explanation.
- */
 export function operationFailureSentence(failure: ApiFailure): Copy {
   switch (failure.outcome) {
     case "Unauthenticated":

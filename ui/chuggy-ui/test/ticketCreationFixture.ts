@@ -1,11 +1,3 @@
-/**
- * One draft initialization and the forms built from it, shared by the suites
- * that check what a creation screen decides and what it sends.
- *
- * The values are the wire's own shapes, so a schema that gains a field fails
- * here rather than in one suite that happened to be updated.
- */
-
 import { repositoryFinalizationOfLanding } from "../../../src/contract/requests.ts";
 import { bootstrapConfigurationRevisionPrefix } from "../../../src/contract/responses.ts";
 import type {
@@ -56,10 +48,8 @@ export function creationSummary(
       };
 }
 
-/** The commit a declared fixture row is imported at unless a case says another. */
 export const creationCommit = "cfaca0a0f14ec03845a4e01458ac6c3a56d52a23";
 
-/** A revision one repository declares under a name, at one commit. */
 export function creationDeclared(
   revision: string,
   repository: string,
@@ -77,13 +67,6 @@ export function creationDeclared(
   return { ...creationSummary(revision, readiness), provenance };
 }
 
-/**
- * A project's listing, answered by path, in which `repository` is found only
- * by its newest revisions: every revision is page after page of another
- * repository's imports, past any budget, and the newest of each name is one
- * page holding this repository's newest commit, the other repository, and a
- * name an older commit declared and the newest dropped.
- */
 export function creationHistoryDeep(
   repository: string,
   other: string,
@@ -144,8 +127,6 @@ export const creationDraft: DraftResponse = {
   authoring: creationInitialization.defaults,
 };
 
-/** What a form over that initialization creates its draft with, saying the
- * least a form may. */
 export const creationBody: TicketCreationRequest["body"] = {
   configurationRevision: creationInitialization.configuration.revision,
   configurationDigest: creationInitialization.fence.configurationDigest,
@@ -154,7 +135,6 @@ export const creationBody: TicketCreationRequest["body"] = {
   brief: { intent: "ship it", links: [] },
 };
 
-/** Each finalization a form chooses, a git merge ordered `Direct`. */
 export const creationPush = {
   kind: "GitMerge",
   mode: "Push",
@@ -172,8 +152,6 @@ export const creationNone = {
   kind: "None",
 } as const satisfies FinalizationChoice;
 
-/** One binding as the listing answers it, whose finalization is what a form
- * seeded from it starts on. */
 export function creationBinding(
   repository: string,
   mode: BriefFinalizationMode = "Push",
@@ -190,18 +168,10 @@ export function creationBinding(
   };
 }
 
-/**
- * A stand-in for the revision a repository's bootstrap is authored at, which
- * the server names for the repository and the console reads as given.
- */
 export function creationBootstrapRevision(repository: string): string {
   return `${bootstrapConfigurationRevisionPrefix}${repository}`;
 }
 
-/**
- * One binding beside what the project holds for its repository, as the
- * listing answers it: the names it declared, the bootstrap, or nothing.
- */
 export function creationListed(
   binding: ProjectRepositoryResponse,
   held?: "Imported" | "Bootstrapped",
@@ -220,10 +190,6 @@ export function creationListed(
   };
 }
 
-/**
- * One listed revision as an offer: the fixture's initialization under that
- * revision, with whatever a case says its configuration decides differently.
- */
 export function creationOffer(
   listed: ConfigurationSummary = creationSummary("r3", "Ready"),
   over: Partial<DraftInitializationResponse> = {},
@@ -243,8 +209,6 @@ export function creationOffer(
   };
 }
 
-/** What a project offering one configuration offers, which is every case's
- * but the choice's own. */
 export const creationOffers: readonly CreationOffer[] = [creationOffer()];
 
 export function creationForm(
@@ -258,13 +222,9 @@ export function creationForm(
   };
 }
 
-/** The YAML a browser kept while its project offered one configuration, and
- * so drew no key for it, as it stands once the project offers several. */
 export const creationYamlKeptUnasked =
   "title: Ship it\nintent: |-\n  do it\nbranch:\nfinalization:\n  kind: GitMerge\n  mode: Push\n  target:\n  policy: Direct\ndependencies:\n  - 7\nprogram:\n  - evaluators: 2\n  - evaluators: 1\n";
 
-/** A catalog of several workloads, plans and finalizers, each prompt
- * inline as an import resolves it. */
 export const creationCatalogCanonical = JSON.stringify({
   version: 2,
   image: "an-image",
@@ -308,7 +268,6 @@ export const creationCatalogCanonical = JSON.stringify({
   defaults: { work: "build", evaluation: "review", finalization: "land" },
 });
 
-/** The same catalog with its gated plan's stages named in free text. */
 export const creationCatalogStagesNamedCanonical = JSON.stringify({
   ...(JSON.parse(creationCatalogCanonical) as object),
   plans: {
@@ -320,7 +279,6 @@ export const creationCatalogStagesNamedCanonical = JSON.stringify({
   },
 });
 
-/** An offer whose configuration is the catalog above, initialized under its defaults. */
 export function creationCatalogOffer(
   listed: ConfigurationSummary = creationSummary("c1", "Ready"),
 ): CreationOffer {
@@ -339,11 +297,6 @@ export function creationCatalogOffer(
   };
 }
 
-/**
- * An offer of the same catalog, or of `canonical`, defaulting to its plan of a
- * two-evaluator stage and a one-evaluator stage, initialized as the API answers
- * under that default.
- */
 export function creationGatedOffer(
   listed: ConfigurationSummary = creationSummary("c1", "Ready"),
   canonical: string = creationCatalogCanonical,
@@ -368,11 +321,6 @@ export function creationGatedOffer(
   };
 }
 
-/**
- * What an edit of a Pending ticket reads past its configurations: the bound
- * repository, the ticket's draft and the ticket as a case holds them, and the
- * project page an update is confirmed in, at the ticket's next revision.
- */
 export function editReadAnswered(
   url: string,
   held: {

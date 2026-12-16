@@ -1,10 +1,3 @@
-/**
- * Every migration the schema declares, in version order. Version 1 installs
- * the whole schema; each version after it that the baseline replaced keeps the
- * name its ledger row carries and runs only `baselineReplaced`, and each after
- * those is a file of its own.
- */
-
 import { baselineReplaced, migration001 } from "./001-baseline.ts";
 import { migration223 } from "./223-service-lease.ts";
 import { migration224 } from "./224-worker-task-workload-personal.ts";
@@ -14,7 +7,6 @@ import { migration227 } from "./227-thread-wake-horizon.ts";
 import { migration228 } from "./228-personal-runner-claim-hold.ts";
 import type { Migration } from "../shared.ts";
 
-/** The versions the baseline replaced, each under the name its ledger row carries. */
 const replaced: readonly (readonly [number, string])[] = [
   [2, "worker-pool"],
   [3, "the handoff phases leave the schema"],

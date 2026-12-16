@@ -18,13 +18,10 @@ const partition = {
 };
 const latestBase = "b".repeat(40);
 const produced = "c".repeat(40);
-/** The two references the fixture's rows are keyed by: a dispatch's, and a pass's. */
 const dispatched = 9;
 const accepted = 11;
-/** A commit two of one ticket's results claim, from these two bases. */
 const claimed = "e".repeat(40);
 const claimedFrom = ["1".repeat(40), "2".repeat(40)];
-/** A commit two results of one set produced from one base, which then changed nothing. */
 const repeated = "f".repeat(40);
 const repeatedFrom = "3".repeat(40);
 
@@ -170,7 +167,6 @@ test("a commit only another ticket's or another tenant's work produced answers n
   );
 });
 
-/** Catches an unchanged result read as producing its own base, which would walk back to it forever. */
 test("a result that produced the commit it started at says nothing of it", async () => {
   assert.deepEqual(
     await postgresExecutionSourceHistory(pool).workResultBases(

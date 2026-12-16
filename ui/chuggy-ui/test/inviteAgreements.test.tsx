@@ -1,10 +1,3 @@
-/**
- * The policies the open invite card names before sign-in, where the
- * deployment asks for agreement: two listed are drawn as links under the
- * card's line; none listed, a read that failed, or a deployment that asks for
- * none draws nothing; and the card's sign-in is pressable before they answer.
- */
-
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -28,8 +21,6 @@ afterEach(() => {
 const policiesPath = "/agreements/v1/policies";
 const line = "After signing in you are asked to agree to:";
 
-/** The open card under a deployment asking for agreement, its policies read
- * as `policies` answers. */
 function openedAsking(
   policies: () => Response | Promise<Response>,
   agreements: { readonly agreements?: boolean } = { agreements: true },

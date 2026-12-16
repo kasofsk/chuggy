@@ -1,10 +1,3 @@
-/**
- * Where a project's threads run, over the real boundary and the real
- * administration: what a reader and an administrator are answered, which
- * routes the tenant's hosted grant decides on a write, and that the lead and
- * offering an older client reads and writes are fixed and ignored.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -24,13 +17,11 @@ import { memoryProjectAccess } from "../postgres/projectAccessMemory.ts";
 import { servedNativeHttpApp, unservedNativeWeb } from "./threadFixtures.ts";
 
 const partition = { tenant: asTenantId("acme"), project: asProjectId("atlas") };
-/** The principal `servedNativeHttpApp` authenticates the valid bearer as. */
 const caller = asPrincipal("issuer geoff");
 const url = "/api/v1/tenants/acme/projects/atlas/session-placement";
 const authorized = { authorization: "Bearer valid" };
 const json = { "content-type": "application/vnd.chuggy.v1+json" };
 
-/** A store whose thread routes on the project's own Pool row, asking runners after the member it was asked about, each standing apart from the others. */
 function storeRecording(
   written: SessionPlacementChoice[],
   answered: PlacementWrite = "Written",

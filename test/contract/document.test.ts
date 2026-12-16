@@ -1,14 +1,3 @@
-/**
- * `GET /api/v1/contract` renders what the committed golden holds, and a
- * difference is a finding rather than a diff nobody reads.
- *
- * The comparison is over both sides re-serialised canonically, because the
- * golden is a JSON file and the formatter owns its whitespace; every other
- * difference survives that — a key added, removed, reordered or revalued. The
- * document is generated from the request schemas rather than written beside
- * them, so a change to any of them changes what every client is told.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -30,7 +19,6 @@ const document = golden as {
   schemas: Readonly<Record<string, unknown>>;
 };
 
-/** Every route name the golden document names, sorted. */
 const documentRouteNames = [
   "abilities",
   "accessToken",

@@ -1,10 +1,3 @@
-/**
- * The bar an epic's progress is drawn as: a segment for each group with
- * members, Done, Running, Escalated then Pending, each in its group's tone, a
- * key naming each with its count, a progress bar named in words, and no bar
- * for an empty epic; and in a list's row, the words beside the bar.
- */
-
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
@@ -33,8 +26,6 @@ function progressOf(byPhase: Partial<Phases>, drafts = 0) {
   return { byPhase: counted, drafts, done: counted.Done, total };
 }
 
-/** An epic holding a member in every group, a draft among the Pending, and a
- * Revoked one the total leaves out. */
 const everyGroup = progressOf(
   {
     Done: 3,

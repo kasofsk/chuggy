@@ -1,5 +1,3 @@
-/** A catalog's referenced files, read at the import's commit and stored inline beside their paths. */
-
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -50,7 +48,6 @@ const worker = {
   files: [],
 };
 
-/** A catalog whose work prompt is a file and whose reviewer is a workload file naming its own prompt file. */
 const catalog = {
   version: 2,
   image: "worker:v2",
@@ -328,7 +325,6 @@ type ImportPorts = Parameters<
   typeof importRepositoryConfigurations
 >[0]["ports"];
 
-/** An import of this repository at the commit, by the importer, through `snapshots` and into `store`. */
 function imported(
   snapshots: ImportPorts["snapshots"],
   store: ImportPorts["store"],
@@ -401,7 +397,6 @@ test("a reference read that cannot reach the commit is the outcome a snapshot sa
   });
 });
 
-/** This tree's own declarations, read from the checkout as an import reads a commit. */
 async function treeDeclarations(): Promise<
   readonly RepositoryConfigurationDeclaration[]
 > {
@@ -458,7 +453,6 @@ test("this tree's own catalogs import, and each runs the gates before any agent 
   }
 });
 
-/** Every file the catalog names, its two prompts long enough that the catalog stored inline is longer than a configuration may be. */
 const longWorkPrompt = "w".repeat(configurationCanonicalCharsMax / 2);
 const longReviewPrompt = "r".repeat(configurationCanonicalCharsMax / 2);
 const longFiles: readonly RepositoryConfigurationReferenced[] = [

@@ -1,9 +1,3 @@
-/* A project's appearance: its three fields in one column, each a card; an
-   image's preview above its actions; the icon as the project's mark at its
-   sizes on a surface of each scheme; and the banner as its band, cropped to
-   fill it, at a phone's width and at the column's. In a narrow column every
-   action is given a finger's height. */
-
 @layer page {
   .appearance {
     container-type: inline-size;

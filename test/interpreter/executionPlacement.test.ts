@@ -1,9 +1,3 @@
-/**
- * Where a project's executions run, as its administrator reads and chooses it:
- * who may read, who may write, and which routes the tenant's hosted grant
- * decides.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -37,7 +31,6 @@ const partition: Partition = {
 };
 const principal = asPrincipal("https://issuer.test#owner");
 
-/** An authority granting the project kinds and tenant kinds a case names, recording every question. */
 function accessGranting(
   project: readonly ProjectAccessKind[],
   tenant: readonly TenantAccessKind[],
@@ -66,7 +59,6 @@ const standing: ExecutionPlacementStanding = {
   placement: { Work: "InCluster", Evaluation: "Pool" },
 };
 
-/** A store answering `written` to every write and recording what it was asked to write. */
 function storeAnswering(
   written: PlacementWrite,
   writes: ExecutionRoutes[],

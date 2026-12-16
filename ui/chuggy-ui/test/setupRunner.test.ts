@@ -1,17 +1,3 @@
-/**
- * `runner`, over a machine and an installation that are both doubles: what it
- * does on each state of the machine, what it says, and what it never does.
- * Most cases are of a project whose chats run on the cluster, so they are of
- * the project's runner alone; the person's chat host beside it has cases of
- * its own.
- *
- * Every case that prints checks that no secret the doubles handed out is in a
- * line: no bearer, no renewal token, no registration token, no pool
- * credential, and nothing of the Claude login. The machine is a box whose
- * programs answer as the real ones were found to, so a case moves one probe or
- * one act and reads what the run then did.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -99,12 +85,9 @@ import {
 } from "./setupSite.ts";
 import type { SetupSite } from "./setupSite.ts";
 
-/** `runner` as the rule of an offer that asks of no chat host names it. */
 const runnerAlone = ["runner", "--workspace", "acme", "--project", "widgets"];
-/** `runner` as an offer that makes this machine the person's chat host too names it. */
 const runner = [...runnerAlone, "--chat-host", "yes"];
 const mcp = ["mcp", "--workspace", "acme", "--project", "widgets"];
-/** The first line of a run of `mcp`, which names the site and needs no sign-in. */
 const sited = `site: ${machineSite}`;
 const serverFound = `found: Claude Code in this folder runs chuggy's MCP server for acme/widgets, as ${boxHome}/.claude.json names it`;
 const flags = "--workspace acme --project widgets";
@@ -120,7 +103,6 @@ const mint = `POST ${machineSite}/api/v1/tenants/acme/personal-runner-registrati
 const chat = boxChatFile("acme", setupSiteMember);
 const chatUnit = boxChatUnitName("acme", setupSiteMember);
 const chatMint = `POST ${machineSite}/api/v1/tenants/acme/chat-host-registration-tokens`;
-/** The write that lets the person's runner take the project's work: the project given to it. */
 const serve = [
   `PUT ${machineSite}/api/v1/tenants/acme/personal-runner/projects/widgets`,
 ];
@@ -137,12 +119,10 @@ interface Ran {
   readonly lines: readonly string[];
 }
 
-/** Everything the doubles handed out that no line may hold. */
 function secrets(machine: SetupMachine): readonly string[] {
   return [...machine.world.secrets, ...machine.issued, boxLoginSecret];
 }
 
-/** One command as the entry prints it: it holds no secret whatever the run met, and where it says a thing was done it does not say nothing was. */
 async function ran(
   machine: SetupMachine,
   argv: readonly string[] = runner,
@@ -162,23 +142,19 @@ async function ran(
   return { exit: setupReportExit(report), lines };
 }
 
-/** A site whose projects' chats run on the cluster, so that a runner of the project is all it lacks. */
 function projectOnly(site: SetupSite): SetupSite {
   for (const project of site.projects) project.threads = "InCluster";
   return site;
 }
 
-/** A machine signed in to a site set up as far as a runner, with nothing of a runner on it but an engine and a Claude login, where the project's runner is all the site lacks. */
 function fresh(): Promise<SetupMachine> {
   return machineSignedIn(projectOnly(setupSiteAt("Configured")));
 }
 
-/** The same machine before `mcp` was run there: no runner package, and no server named for the project. */
 function bare(): Promise<SetupMachine> {
   return machineSignedIn(projectOnly(setupSiteAt("Configured")), false);
 }
 
-/** The same machine and site, where the person's chats in the project run on a chat host and they have none. */
 function both(): Promise<SetupMachine> {
   return machineSignedIn(setupSiteAt("Configured"));
 }
@@ -201,7 +177,6 @@ const { found, did } = rosterLines({
   chatUnit,
 });
 
-/** What a run finds of the project's runner on a machine that has it all. */
 const projectFound = [
   signedIn,
   found.engine,
@@ -286,7 +261,6 @@ test("a second run on a machine that has everything finds each thing as it is, w
   expect(machine.sent.length).toBeGreaterThan(2);
 });
 
-/** What a run that makes this machine the person's chat host does once the project's runner is live, which set their services to outlive a logout. */
 const chatMade = [
   did.chatSized,
   did.chat,
@@ -743,11 +717,9 @@ test("a chat host's check is waited on far longer than the runner's, so one that
   );
 });
 
-/** What a run is told last of a credential a chat host cannot be handed: the services restarted onto the settings that name the copy. */
 const restartedOnto =
   "Then restart this machine's runner services, which read the settings only as they start: systemctl --user restart 'chuggy-linux-*.service'. The old one can go once they have. Tell me once they have restarted.";
 
-/** The rule a run names again once a credential a chat host cannot be handed is copied where it can be. */
 const copiedAgain = again(
   "once the person says the runner's Claude login is copied alone into a directory of its own and its services have restarted",
 );
@@ -1806,7 +1778,6 @@ test("lingering already on is left, one that is off or unread is turned on, and 
   );
 });
 
-/** What the tell says of a service not running after its last exit, by what its package means by the status. */
 const exitedSaid = {
   unrestarted: (status: number) =>
     `It last exited with status ${String(status)}, which it exits with where chuggy denied its registration or its settings leave it no work, and it is not started again.`,
@@ -1867,7 +1838,6 @@ test("a unit still activating at its first look after its start is asked again a
   expect(machine.box.acts.slice(-3)).toEqual(["start", "shown", "shown"]);
 });
 
-/** How many times a run asked the site whether the person's runner is live: every read of their runners but the one asking whether the project is given to them, and, on a machine already `held` as theirs, the one asking whether the site knows that registration. */
 function polls(machine: SetupMachine, held = false): number {
   const asked = machine.sent.filter((sent) =>
     sent.endsWith("/personal-runner"),
@@ -1875,7 +1845,6 @@ function polls(machine: SetupMachine, held = false): number {
   return Math.max(asked - (held ? 2 : 1), 0);
 }
 
-/** The person's runners in the workspace as the site holds them. */
 function personalHeld(machine: SetupMachine): { live: boolean[] } {
   const held = machine.world.personal.get("acme");
   if (held === undefined) throw new Error("no personal runner");
@@ -2044,8 +2013,6 @@ test("a project whose work the cluster runs needs no runner, and the machine is 
   expect(writes(hosted)).toEqual([]);
 });
 
-/** A member's own runner takes their work wherever they are given the
- * project, so whether they administer it is not asked. */
 test("a member who does not administer the project is not stopped, and the run gives their runner the project", async () => {
   const viewer = await fresh();
   for (const held of viewer.world.projects) held.administer = false;
@@ -2104,7 +2071,6 @@ test("a read the site hides once the run has acted is the person's to take up as
   expect(unseen.lines.slice(3, 5)).toEqual([found.package, did.settings]);
 });
 
-/** A Mac signed in to the same site, its Claude login at chuggy-darwin's place, and chuggy-darwin installed by `mcp` where `served`. */
 async function mac(served = true): Promise<SetupMachine> {
   const machine = await machineSignedIn(
     projectOnly(setupSiteAt("Configured")),
@@ -2384,7 +2350,6 @@ test("a sign-in that cannot be entered again ends the run as not signed in, afte
   ]);
 });
 
-/** The run as far as the mint, where the site stops taking its bearer and `then` is how the machine or the site is found when the sign-in is entered again. */
 async function lapsedAt(then: (machine: SetupMachine) => void): Promise<Ran> {
   const machine = await fresh();
   machine.answering = () => {
@@ -2483,7 +2448,6 @@ const runnerIs =
 const takesWork =
   "Your runner will take work for acme/widgets. Say if you'd rather it didn't.";
 
-/** The rule giving the line that sets this up on another machine instead, naming the chat host where `chat`. */
 function otherMachine(chat: boolean): string {
   const things = chat ? "runner and chat host" : "runner";
   const host = chat ? " --chat-host yes" : "";
@@ -2548,7 +2512,6 @@ test("from the offer to live: the command the rule names sets the runner up, and
   );
 });
 
-/** The bare command's offer where the person's chats run on a chat host: its tell, naming no size, and the rules naming `runner` with it. */
 function chatOffer(program: string): readonly string[] {
   return [
     `tell: I'll install your chat host and your runner on this machine, as yours alone. Say if you'd rather not have either here, or want them on another machine. ${runnerService.replace("chuggy-linux", program)} ${takesWork}`,
@@ -2561,7 +2524,6 @@ function chatOffer(program: string): readonly string[] {
 
 const chatOffered = chatOffer("chuggy-linux");
 
-/** The chat host's size the run wrote into the settings at `at`. */
 function chatWritten(machine: SetupMachine, at = boxSettings): unknown {
   return (JSON.parse(machine.box.paths.get(at) ?? "{}") as { chat?: unknown })
     .chat;
@@ -2583,7 +2545,6 @@ test("where the person's chats run on a chat host, the bare command offers it be
   );
 });
 
-/** What an engine may run beside a run that is no runner's: a buildkitd and a postgres. */
 const boxBesideContainers: BoxContainer[] = [
   {
     id: "b1",
@@ -2816,7 +2777,6 @@ test("--chat-host yes writes the chat host's size into settings it wrote itself,
   });
 });
 
-/** As much of a tell as says which of the machine's lacks it is of. */
 const tellHead = 140;
 
 test("the bare command says why this machine cannot take a runner where it cannot, offers nothing, and still names the page for another machine", async () => {
@@ -2930,8 +2890,6 @@ test("a runner registered and not running is offered to be started here only whe
   expect(writes(stale)).toEqual([mint]);
 });
 
-/** A project's pool takes no one's work, so its registration on this
- * machine is no runner of the person's and is left as it was. */
 test("a machine that holds only a project's pool's registration is offered and run as one that holds none, and the pool's file is left as it was", async () => {
   const bare = await machineSignedIn(projectOnly(setupSiteAt("Offline")));
   const pooled = await machineSignedIn(projectOnly(setupSiteAt("Offline")));
@@ -2962,7 +2920,6 @@ test("the machine is looked at only where the runner's step is the one next, and
   expect(looked).toEqual(["Configured", "Offline"]);
 });
 
-/** An API that records what reached it and answers a mint. */
 function reaching(): { readonly api: ApiPorts; readonly reached: string[] } {
   const reached: string[] = [];
   return {
@@ -3092,12 +3049,10 @@ function chatAgain(when: string, replace?: string): string {
   return `rule: Run node ${machineScript} chat-host --workspace acme${replacing} only ${when}.`;
 }
 
-/** Whether a run asked the site anything of a project. */
 function projectAsked(machine: SetupMachine): boolean {
   return machine.sent.some((asked) => asked.includes("/projects/"));
 }
 
-/** What a first run of chat-host does on a machine with an engine and a Claude login and nothing else. */
 const chatHostMade = [
   signedIn,
   found.engine,

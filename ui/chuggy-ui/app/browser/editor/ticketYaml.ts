@@ -1,50 +1,3 @@
-/**
- * A ticket form written as YAML, and YAML read back as one.
- *
- * THE YAML IS A VIEW OF THE FORM AND NOT A SECOND BRIEF. It carries the fields
- * the form draws and no others, so what one release sends is decided by the
- * same `creationBodyFrom` whichever way it was typed, and every fault a form
- * states is stated here at the key it belongs to rather than restated. A key
- * the form does not draw — checks where no stage is commanded, a repository in
- * a project that binds none — is refused rather than carried, because the form
- * would never send it and the reader could not see it there.
- *
- * THE CONFIGURATION IS READ FIRST, wherever its key is written, because it
- * decides which of the other keys the form draws: the checks, the dependencies
- * and the program are a configuration's. Under a text that names none they are
- * left unjudged, the one thing wrong with it being that it names none — and a
- * text writing one of them under none reads as no form, because the form it
- * would read as has nowhere to hold what they say. The overrides are a
- * configuration's too, written as one map under its own field names, and only
- * where the form holds one: a field left out is the configuration's, and a
- * field no ticket may override is refused at its own key.
- *
- * A CATALOG'S TICKET WRITES NO PROGRAM. The plan it selects is its program,
- * and the form sends that plan's stages; the text writes the selection, under
- * `plans` each plan it adds or replaces whole, and under `workloads` each
- * workload it takes in to override or adds as an evaluator. The plans are read
- * before the selection, which may name one.
- *
- * AN IMAGE IS WRITTEN AS THE IDENTITY ITS UPLOAD ANSWERED, never as bytes: the
- * form attaches, and the text may only keep or drop what the screen knows the
- * project holds, so an identity it does not know is refused at its key. The
- * key is the author's and no configuration's, so it is read under whichever
- * one the text names and under none.
- *
- * A KEY LEFT OUT IS EMPTY, except the three a form never leaves empty: the
- * finalization and the dependencies keep what the form held, and so does a
- * program the reader moved, an unmoved one being the named configuration's
- * default.
- *
- * A FINALIZATION IS WRITTEN BY ITS KIND, as the brief writes it: a `GitMerge`
- * names its mode and its policy and no other kind names either, and `None`
- * names no target, so the text holds no finalization the server refuses. The
- * target is the branch name the form's box holds rather than a reference.
- *
- * This lives under `browser/` rather than `core/` because the parser is a
- * package the decision layer may not reach; everything here is still pure.
- */
-
 import type { TicketYamlKey } from "./ticketYamlKey.ts";
 import {
   Document,
@@ -124,18 +77,13 @@ import {
 } from "./ticketYamlWorkloads.ts";
 import type { Copy, CopyOrData, CopyText } from "../../core/copy.ts";
 
-/** What a document is read and written against: the project's offer, and the
- * form a key left out keeps its value from. */
 export interface TicketYamlContext {
   readonly base: TicketCreationForm;
   readonly offers: readonly CreationOffer[];
   readonly repositories: readonly ProjectRepositoryResponse[];
-  /** The project images this screen knows exist, which are the only ones the
-   * text may name. */
   readonly images: readonly string[];
 }
 
-/** One thing wrong with the text, over the characters it is about. */
 export interface TicketYamlProblem {
   readonly from: number;
   readonly to: number;
@@ -147,25 +95,17 @@ export interface TicketYamlSpan {
   readonly to: number;
 }
 
-/**
- * What one text reads as: a form exactly where nothing is wrong with the
- * text, and where each top-level key sits, so a fault the form earns is drawn
- * at the key it names.
- */
 export interface TicketYamlReading {
   readonly form: TicketCreationForm | undefined;
   readonly problems: readonly TicketYamlProblem[];
   readonly keys: ReadonlyMap<string, TicketYamlSpan>;
 }
 
-/** What a form is drawn by: its configuration, and its selection from and overrides of a catalog. */
 type TicketYamlDrawing = Pick<
   TicketCreationForm,
   "configuration" | "selection" | "workloads" | "plans"
 >;
 
-/** What the named configuration draws the form under, as it reads under the
- * form's selection and overrides, a name nothing offers drawing it under nothing. */
 function ticketYamlDrawn(
   context: TicketYamlContext,
   form: TicketYamlDrawing,
@@ -173,7 +113,6 @@ function ticketYamlDrawn(
   return creationOfferDrawn(context.offers, form)?.initialization;
 }
 
-/** The catalog the named configuration is, none where it is no catalog. */
 function ticketYamlCatalog(
   context: TicketYamlContext,
   configuration: string,
@@ -181,8 +120,6 @@ function ticketYamlCatalog(
   return creationCatalogOf(creationOfferOf(context.offers, configuration));
 }
 
-/** Whether the form asks which configuration, decided by the form the screen
- * opened on so the key does not come and go as the text is typed. */
 function ticketYamlConfigurationOffered(context: TicketYamlContext): boolean {
   return creationConfigurationAsked(context.offers, context.base.configuration);
 }
@@ -191,7 +128,6 @@ function ticketYamlRepositoryOffered(context: TicketYamlContext): boolean {
   return context.repositories.length > 0;
 }
 
-/** The keys a configuration decides whether the form draws at all. */
 const ticketYamlConfigured: ReadonlySet<string> = new Set([
   "checks",
   "dependencies",
@@ -202,8 +138,6 @@ const ticketYamlConfigured: ReadonlySet<string> = new Set([
   "workloads",
 ]);
 
-/** The keys this project's form draws under one configuration, in the order
- * it draws them. */
 function ticketYamlKeys(
   context: TicketYamlContext,
   form: TicketYamlDrawing,
@@ -234,7 +168,6 @@ function ticketYamlKeys(
   ];
 }
 
-/** The canonical text of the configuration a form names, none where nothing offers it. */
 function ticketYamlCanonical(
   context: TicketYamlContext,
   configuration: string,
@@ -243,7 +176,6 @@ function ticketYamlCanonical(
     .configuration.canonical;
 }
 
-/** The selection a form runs, every entry written out, its catalog's defaults among them, and the revision it follows only where it chose one. */
 function ticketYamlSelectionShown(
   context: TicketYamlContext,
   form: TicketCreationForm,
@@ -263,7 +195,6 @@ function ticketYamlSelectionShown(
   };
 }
 
-/** Whether a value has no block spelling: an empty list or map, which is left out rather than written; empty text is written as nothing. */
 function ticketYamlUnwritten(value: unknown): boolean {
   return Array.isArray(value)
     ? value.length === 0
@@ -272,8 +203,6 @@ function ticketYamlUnwritten(value: unknown): boolean {
         Object.keys(value).length === 0;
 }
 
-/** A form's finalization as its text writes it, the target box's name inside
- * it under every kind that names one. */
 function ticketYamlFinalizationShown(
   form: TicketCreationForm,
 ): Readonly<Record<string, string | null>> {
@@ -294,12 +223,6 @@ function ticketYamlFinalizationShown(
   }
 }
 
-/**
- * A form's overrides as its text writes them, every list in block style: a
- * mode's arguments are left out where it has none, since a mode read without
- * them has none, and a field overridden with an empty list is written with no
- * value, since leaving it out would give it back to the configuration.
- */
 function ticketYamlOverridesShown(
   held: CreationOverrides,
 ): Record<string, unknown> | undefined {
@@ -330,7 +253,6 @@ function ticketYamlIsRecord(
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The text a form reads as. */
 export function ticketYamlOf(
   form: TicketCreationForm,
   context: TicketYamlContext,
@@ -391,7 +313,6 @@ type TicketYamlTook<T> =
   | {
       readonly took: "Problem";
       readonly message: CopyOrData;
-      /** Where inside the value it is about, where that is narrower. */
       readonly at?: TicketYamlSpan;
     };
 
@@ -410,7 +331,6 @@ function ticketYamlRefused<T>(
 
 const ticketYamlOneLine: Copy = { id: "ticket-authoring-yaml-one-line" };
 
-/** A scalar as the text the form holds, nothing written reading as empty. */
 function ticketYamlTextOf(node: unknown): TicketYamlTook<string> {
   if (node === null || node === undefined) return ticketYamlTook("");
   if (!isScalar(node)) return ticketYamlRefused(ticketYamlOneLine);
@@ -442,7 +362,6 @@ function ticketYamlWholeOf(node: unknown): number | undefined {
     : undefined;
 }
 
-/** The member of a roster a scalar names, or the sentence naming the roster. */
 function ticketYamlMemberOf<Member extends string>(
   node: unknown,
   roster: readonly Member[],
@@ -469,13 +388,11 @@ const ticketYamlFinalizationFields = [
 type TicketYamlFinalizationField =
   (typeof ticketYamlFinalizationFields)[number];
 
-/** A finalization as the form holds it: its choice, and its target box's text. */
 type TicketYamlFinalization = Pick<
   TicketCreationForm,
   "finalization" | "targetBranchName"
 >;
 
-/** The fields a finalization's kind names, which are the only ones it may write. */
 function ticketYamlFinalizationNamed(
   kind: FinalizationChoice["kind"],
 ): readonly TicketYamlFinalizationField[] {
@@ -489,7 +406,6 @@ function ticketYamlFinalizationNamed(
   }
 }
 
-/** What one field of a finalization reads as, at the value it is about. */
 function ticketYamlFinalizationFieldOf<T>(
   field: TicketYamlFinalizationField,
   pairs: ReadonlyMap<TicketYamlFinalizationField, TicketYamlPair>,
@@ -510,7 +426,6 @@ function ticketYamlFinalizationFieldOf<T>(
     : took;
 }
 
-/** The choice a finalization's fields make under the kind they name. */
 function ticketYamlFinalizationChoiceOf(
   kind: FinalizationChoice["kind"],
   pairs: ReadonlyMap<TicketYamlFinalizationField, TicketYamlPair>,
@@ -531,10 +446,6 @@ function ticketYamlFinalizationChoiceOf(
   return ticketYamlTook({ kind, mode: mode.value, policy: policy.value });
 }
 
-/**
- * A finalization as its text writes it: a map naming its kind, and under that
- * kind the fields it names and no others, each refused at its own key.
- */
 function ticketYamlFinalizationOf(
   node: unknown,
 ): TicketYamlTook<TicketYamlFinalization> {
@@ -596,7 +507,6 @@ function ticketYamlFinalizationOf(
   });
 }
 
-/** The configuration a text names: one of the offers, or none yet. */
 function ticketYamlConfigurationOf(
   node: unknown,
   context: TicketYamlContext,
@@ -620,7 +530,6 @@ const ticketYamlSelectionFields = [
   "configuration",
 ] as const;
 
-/** The values one field of a selection may take: the catalog's workloads, plans or finalizers, or the revisions a ticket may follow. */
 function ticketYamlSelectionNames(
   catalog: ConfigurationCatalog,
   field: (typeof ticketYamlSelectionFields)[number],
@@ -640,7 +549,6 @@ function ticketYamlSelectionNames(
   }
 }
 
-/** The selection a text writes, each entry a name the catalog or the text's own plans hold and one naming its default left out, and the revision it follows kept as written. */
 function ticketYamlSelectionOf(
   node: unknown,
   catalog: ConfigurationCatalog,
@@ -763,8 +671,6 @@ function ticketYamlImagesOf(
       });
 }
 
-/** One overridden value as the form holds it: lines as text, and a mode or
- * files as the data written, for the body's schema to judge. */
 function ticketYamlOverrideOf(
   field: OverrideField,
   node: unknown,
@@ -786,12 +692,10 @@ const ticketYamlOverridesShape: Copy = {
 
 const ticketYamlPlainKey: Copy = { id: "ticket-authoring-yaml-plain-key" };
 
-/** Whether a name is a block some overridable field sits in. */
 function ticketYamlOverrideBlock(name: string): boolean {
   return overrideFields.some((field) => field.startsWith(`${name}.`));
 }
 
-/** The pairs of one map, each under the path it names below `prefix`. */
 function ticketYamlOverridePairs(
   node: unknown,
   prefix: string,
@@ -817,8 +721,6 @@ function ticketYamlOverridePairs(
   return ticketYamlTook(pairs);
 }
 
-/** The overrides a text writes, each field one the contract lets a ticket
- * override and refused at its own key where it is not. */
 function ticketYamlOverridesOf(
   node: unknown,
 ): TicketYamlTook<CreationOverrides> {
@@ -845,7 +747,6 @@ function ticketYamlOverridesOf(
   return ticketYamlTook(held);
 }
 
-/** The workloads a text writes, each read against the catalog's as what it overrides, refused at the field it is about; one the catalog lacks is added only where a plan the text writes names it. */
 function ticketYamlWorkloadsOf(
   node: unknown,
   canonical: string,
@@ -907,7 +808,6 @@ function ticketYamlNoKey(key: string): TicketYamlApplied {
   });
 }
 
-/** The keys a configuration decides, each read against the one the form names. */
 function ticketYamlConfiguredApplied(
   key: string,
   value: unknown,
@@ -954,8 +854,6 @@ function ticketYamlConfiguredApplied(
   }));
 }
 
-/** Each key's reading, applied to the form it is building. The configuration
- * is already in that form, so its key is only judged here. */
 function ticketYamlKeyApplied(
   key: string,
   value: unknown,
@@ -1005,7 +903,6 @@ function ticketYamlKeyApplied(
   }
 }
 
-/** The form every key left out reads as. */
 function ticketYamlEmpty(base: TicketCreationForm): TicketCreationForm {
   return {
     ...base,
@@ -1032,8 +929,6 @@ function ticketYamlKeyNameOf(pair: Pair): string | undefined {
 
 type TicketYamlPair = YAMLMap.Parsed["items"][number];
 
-/** A text as its top-level pairs, or what is wrong with one that is not a map
- * of them. */
 type TicketYamlParsed =
   | { readonly parsed: "Pairs"; readonly pairs: readonly TicketYamlPair[] }
   | {
@@ -1069,11 +964,8 @@ function ticketYamlParsed(text: string): TicketYamlParsed {
   };
 }
 
-/** Whether a text names a configuration: one, none, or a name its own key
- * is refused for. */
 type TicketYamlNaming = "Named" | "Unnamed" | "Refused";
 
-/** The value a text writes under one key, none where it writes no such key. */
 function ticketYamlWritten(
   pairs: readonly TicketYamlPair[],
   key: string,
@@ -1081,10 +973,6 @@ function ticketYamlWritten(
   return pairs.find((pair) => ticketYamlKeyNameOf(pair) === key)?.value;
 }
 
-/**
- * The form a text starts from before its other keys are read: every key left
- * out, under the configuration the text names, and whether it names one.
- */
 function ticketYamlNamed(
   pairs: readonly TicketYamlPair[],
   context: TicketYamlContext,
@@ -1108,12 +996,6 @@ function ticketYamlNamed(
   };
 }
 
-/**
- * The form a text starts from, drawn under the selection it writes where its
- * configuration is a catalog, since that decides the program and checks the
- * other keys are read against. A selection naming what the catalog does not
- * hold is reported at its own key.
- */
 function ticketYamlStart(
   pairs: readonly TicketYamlPair[],
   context: TicketYamlContext,
@@ -1152,7 +1034,6 @@ function ticketYamlStart(
       };
 }
 
-/** The names a written map holds its entries under, none where it is no map. */
 function ticketYamlWrittenNames(node: unknown): readonly string[] {
   return isMap(node)
     ? (node.items as readonly TicketYamlPair[]).flatMap((pair) => {
@@ -1162,7 +1043,6 @@ function ticketYamlWrittenNames(node: unknown): readonly string[] {
     : [];
 }
 
-/** The plans a text writes, each whole in the catalog's plan shape and naming only workloads the catalog holds or the text writes. */
 function ticketYamlPlansOf(
   node: unknown,
   catalog: ConfigurationCatalog,
@@ -1200,8 +1080,6 @@ function ticketYamlPlansOf(
   return ticketYamlTook(plans);
 }
 
-/** What a text naming no configuration is told where it writes a key one
- * decides, which is what the form says of naming none. */
 const ticketYamlUnnamedFault: CreationFault = {
   field: "configuration",
   reason: creationFaultSentence("configuration"),
@@ -1253,7 +1131,6 @@ export function ticketYamlRead(
   return { form: problems.length === 0 ? form : undefined, keys, problems };
 }
 
-/** The key each field's fault is drawn at; the fence belongs to no key. */
 function ticketYamlKeyOf(field: CreationField): string | undefined {
   switch (field) {
     case "configuration":
@@ -1276,8 +1153,6 @@ function ticketYamlKeyOf(field: CreationField): string | undefined {
   }
 }
 
-/** The faults a form earned, each over the key it names, or the document's
- * first character where the key is not written. */
 export function ticketYamlFaultProblems(
   faults: readonly CreationFault[],
   keys: ReadonlyMap<string, TicketYamlSpan>,
@@ -1299,7 +1174,6 @@ export function ticketYamlFaultProblems(
 
 type TicketYamlDescribed = Omit<TicketYamlKey, "key">;
 
-/** What the keys a configuration decides mean under the one the form names. */
 function ticketYamlConfiguredDescribed(
   drawn: DraftInitializationResponse | undefined,
   text: CopyText,
@@ -1353,7 +1227,6 @@ function ticketYamlConfiguredDescribed(
   };
 }
 
-/** What each field of a selection means and the names it may take, under the catalog a form names. */
 function ticketYamlSelectionKeys(
   catalog: ConfigurationCatalog | undefined,
   plans: readonly string[],
@@ -1418,7 +1291,6 @@ function ticketYamlDescribed(
   };
 }
 
-/** The fields a finalization is written with, each with the values it takes. */
 function ticketYamlFinalizationKeys(
   form: TicketCreationForm,
   text: CopyText,
@@ -1460,7 +1332,6 @@ function ticketYamlFinalizationKeys(
   }));
 }
 
-/** The one key written inside a stage, which only a drawn program has. */
 function ticketYamlNestedKeys(
   drawn: DraftInitializationResponse | undefined,
   text: CopyText,

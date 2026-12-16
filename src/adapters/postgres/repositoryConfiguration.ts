@@ -1,5 +1,3 @@
-/** PostgreSQL read side of a project's immutable repository binding, and the last import attempted of each. */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 import { z } from "zod";
@@ -60,7 +58,6 @@ export function postgresProjectRepositoryBinding(
   };
 }
 
-/** Keeps one attempt through the door once it has come out, which replaces the binding's row unless the one kept was recorded later. */
 export function postgresRepositoryConfigurationImportAttempts(
   pool: pg.Pool,
 ): RepositoryConfigurationImportAttempts {
@@ -79,13 +76,11 @@ export function postgresRepositoryConfigurationImportAttempts(
   };
 }
 
-/** The refusals a kept attempt holds, as the import found them. */
 const repositoryConfigurationImportRowRefusalsSchema = z
   .array(repositoryConfigurationRefusalSchema)
   .min(1)
   .max(repositoryConfigurationImportRefusalsKeptMax);
 
-/** One stored attempt's refusals, where it holds any, refusing a row holding half of them. */
 function repositoryConfigurationImportAttemptRowRefusals(
   refusals: unknown,
   refusalCount: number | null,
@@ -117,7 +112,6 @@ function repositoryConfigurationImportAttemptRowRefusals(
   };
 }
 
-/** One stored attempt's words as the outcome they name, refusing a word no roster here holds. */
 function repositoryConfigurationImportAttemptRowOutcome(
   result: string,
   absent: string | null,
@@ -196,7 +190,6 @@ async function readRepositoryConfigurationImportAttempts(
   );
 }
 
-/** Reads the last import attempted of each repository a project binds, through the API's own grant. */
 export function postgresRepositoryConfigurationImportAttemptsRead(
   pool: pg.Pool,
 ): RepositoryConfigurationImportAttemptsRead {

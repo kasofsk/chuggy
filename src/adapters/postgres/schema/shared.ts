@@ -1,4 +1,3 @@
-/** One migration: the version that orders it, the name that reports it, and the statements it applies. */
 export interface Migration {
   readonly version: number;
   readonly name: string;
@@ -10,7 +9,6 @@ export const apiRole = "chuggy_api";
 export const selectorServiceRole = "chuggy_selector_service";
 export const selectorControlRole = "chuggy_selector_control";
 export const selectorReviewRole = "chuggy_selector_review";
-/** Writes a project's four thread settings, clearing every other override it held. */
 export const selectorProjectThreadSettingsFunction =
   "update_selector_project_thread_settings";
 
@@ -22,14 +20,11 @@ export const repositoryConfigurationImportRecordFunction =
 export const repositoryActionImportFunction = "import_repository_actions";
 export const actionObservationRecordFunction = "record_action_observation";
 export const ticketLandedCommitReadFunction = "read_ticket_landed_commit";
-/** The live binding that declares one action. */
 export const actionDeclaringBindingReadFunction =
   "read_action_declaring_binding";
-/** A live binding's landed tickets, newest landing first, each with the work cycle it landed through. */
 export const repositoryLandedTicketsReadFunction =
   "read_repository_landed_tickets";
 export const ticketLandingsReadFunction = "read_ticket_landings";
-/** The pull request one ticket's newest successful landing opened, addressed by the number its proved evidence records. */
 export const ticketProposedLandingReadFunction = "read_ticket_proposed_landing";
 export const projectCreateFunction = "create_project";
 export const projectCreationGrantsFunction = "record_project_creation_grants";
@@ -40,19 +35,13 @@ export const repositoryBindingListAllFunction = "list_repository_bindings";
 export const repositoryLandingReadFunction = "read_project_repository_landing";
 export const repositoryLandingWriteFunction = "set_project_repository_landing";
 export const repositoryRetirementWriteFunction = "retire_project_repository";
-/** One of a project's connectors, by its name. */
 export const connectorReadFunction = "read_project_connector";
-/** A project's connectors, by name. */
 export const connectorListFunction = "list_project_connectors";
-/** Creates or replaces one connector against the revision its writer read, appending its change. */
 export const connectorWriteFunction = "write_project_connector";
-/** Removes one connector against the revision its writer read, appending its change. */
 export const connectorRemoveFunction = "remove_project_connector";
-/** One page of a project's connector changes, newest first. */
 export const connectorChangesListFunction = "list_project_connector_changes";
 export const executionPlacementSetFunction = "set_project_execution_placement";
 export const sessionPlacementSetFunction = "set_project_session_placement";
-/** The one resolution of where a session kind runs for one project. */
 export const sessionRouteFunction = "session_route";
 export const sessionRunnerStandingFunction = "session_runner_standing";
 export const forgeInstallationRecordFunction = "record_forge_installation";
@@ -88,11 +77,8 @@ export const chatHostSessionImagesFunction = "chat_host_session_images";
 export const chatHostFenceFunction = "fence_chat_host_attempts";
 export const chatHostSessionUnlistedEndFunction =
   "end_unlisted_chat_host_session_attempts";
-/** Whether an execution's ticket is started: an execution of it registered before this one, or an attempt of this one other than the attempt named claimed, any where none is named. */
 export const executionAttemptStartedFunction = "execution_attempt_started";
-/** When a ticket's first execution was registered, which is its age to a claim. */
 export const executionTicketRegisteredFunction = "execution_ticket_registered";
-/** The completions of a cluster whose freed slot waits for their ticket's next stage: unanswered, or answered with a stage of that ticket not yet admitted. */
 export const executionBetweenStagesFunction = "execution_between_stages";
 export const personalRunnerHoldingCompletionsFunction =
   "personal_runner_holding_completions";
@@ -103,48 +89,31 @@ export const workerRunTranscriptFunction = "record_worker_run_transcript_batch";
 export const workerRunTurnsFunction = "record_worker_run_turns";
 export const workerRunTotalFunction = "record_worker_run_total";
 export const workerRunContextFunction = "record_worker_run_context";
-/** The account an attempt spent and the agent it spent it on, each derived from the attempt's own row. */
 export const agentAccountFunction = "execution_attempt_agent_account";
 export const workerRunUsageFunction = "record_worker_run_usage";
 export const workerRunLimitFunction = "record_worker_run_limit";
-/** Whether an account's agent is paused, until when and why, from its readings, its limit, its settings and its presses at the database's own time. */
 export const agentAccountPauseFunction = "agent_account_pause";
-/** `agent_account_pause`'s answer and the names of the credentials holding it, in the order `agent_account_credential_standing` lists them. */
 export const agentAccountPauseHoldingFunction = "agent_account_pause_holding";
-/** Each credential of an account's agent that is paused, until when and why, by the rule `agent_account_pause` answers the agent by. */
 export const agentAccountCredentialPauseFunction =
   "agent_account_credential_pause";
-/** Whether an account's agent is paused for a runner naming some of its credentials: only while every one named is, until the earliest of those ends. */
 export const agentAccountNamedPauseFunction = "agent_account_named_pause";
-/** Each of the credentials named of an account's agent that is paused, and until when. */
 export const agentAccountNamedCredentialPausesFunction =
   "agent_account_named_credential_pauses";
-/** The credential a reading or a limit is kept under, its agent's default where the run named none, with room made for it among the credentials kept. */
 export const agentAccountCredentialKeptFunction =
   "agent_account_credential_kept";
-/** A person's thresholds and session options for one agent account, their defaults where they wrote none. */
 export const agentAccountSettingsFunction = "agent_account_settings";
-/** Whether an account's pause holds back a session of one kind, for a runner that gave Claude the names it is handed: always a lead, and a thread or an inquiry as its owner's option says. */
 export const agentAccountSessionPausedFunction = "agent_account_session_paused";
-/** Each agent of one person's account: their settings, each window's newest reading across its credentials, the newest limit across them and the pause they come to, `agent_account_pause`'s, with the credentials holding it. */
 export const agentAccountStandingFunction = "agent_account_standing";
-/** Each credential of one person's account an agent holds a reading or a limit of: its readings and the pause holding that credential alone. */
 export const agentAccountCredentialStandingFunction =
   "agent_account_credential_standing";
-/** One person's settings for one agent of their account, written whole. */
 export const agentAccountSettingWriteFunction = "write_agent_account_setting";
-/** One person's press to try an agent of their account again, recorded only while a limit holds it paused. */
 export const agentAccountPressFunction = "press_agent_account";
-/** One person's credential of an agent of their account retired: its readings and its limit dropped, refused while a live runner of theirs names it. */
 export const agentAccountCredentialRetireFunction =
   "retire_agent_account_credential";
-/** Each hold on each credential of an account's agent, one row per reason with its end: a window at its threshold, a limit, or the person's turning it off. */
 export const agentAccountCredentialHoldsFunction =
   "agent_account_credential_holds";
-/** One person's credential of an agent of their account turned off by name, so every runner of theirs is held off it. */
 export const agentAccountCredentialOffFunction =
   "turn_off_agent_account_credential";
-/** One person's credential of an agent of their account turned on again. */
 export const agentAccountCredentialOnFunction =
   "turn_on_agent_account_credential";
 export const sessionOpenFunction = "open_agent_session";
@@ -184,9 +153,7 @@ export const sessionTurnReleaseFunction = "release_session_attempt_turns";
 export const projectDraftsReadFunction = "read_project_drafts";
 export const sessionStoreBatchesReadFunction = "read_session_store_batches";
 export const sessionStoreStreamListFunction = "list_session_store_streams";
-/** A session's context readings, a page of turns at a time, as the API reads them. */
 export const sessionContextReadFunction = "read_session_context";
-/** What a session was opened under that its context read answers: its appended prompt and its compaction window. */
 export const sessionOpeningReadFunction = "read_session_opening";
 export const sessionCapabilitiesSetFunction = "set_session_capabilities";
 export const threadOpenFunction = "open_member_thread";
@@ -209,54 +176,27 @@ export const unscopedThreadOpenFunction = "open_unscoped_thread";
 export const memberThreadsReadFunction = "read_member_threads";
 export const finalizerRole = "chuggy_finalizer";
 export const completionFunction = "submit_task_completion";
-/**
- * What that function answers a passed work result whose commit no source row
- * records. The ticket's next spawn would have nowhere to run, so the door
- * settles nothing and the scheduler names it rather than reading it as a
- * binding it built wrong.
- */
 export const sourceUnrecordedResult = "SourceUnrecorded";
-/**
- * What it answers an evaluator's report whose cycle records no passed work
- * result. A judgement is asked under the reference the work reported, so with
- * no such row there is no context to build the obligation from and the door
- * settles nothing.
- */
 export const workResultUnrecordedResult = "WorkResultUnrecorded";
 export const finalizationFunction = "submit_finalization_result";
-/** Whether a ticket's escalation waits only on tasks lost on the runners that claimed them. */
 export const ticketRunnerLossFunction = "ticket_runner_loss";
-/** The escalated tickets the scheduler may resume as lost on their runners. */
 export const runnerLostTicketsFunction = "runner_lost_tickets";
-/** The scheduler's door for answering one such escalation as a person would. */
 export const runnerLossResumeFunction = "submit_runner_loss_resume";
-/** Whether a ticket's escalation waits only on tasks a usage limit stopped or lost on their runners, each of them free to run again: a limited one where its account's agent, or a credential a runner of that account names, would let a claim through. */
 export const ticketRateLimitResumableFunction = "ticket_rate_limit_resumable";
-/** The escalated tickets the scheduler may resume once a usage limit that stopped them no longer pauses their accounts, as a runner of each would claim it. */
 export const rateLimitedTicketsFunction = "rate_limited_tickets";
-/** The scheduler's door for answering one such escalation as a person would. */
 export const rateLimitResumeFunction = "submit_rate_limit_resume";
-/** When an escalation the scheduler will resume by itself is free: the latest, across its limited tasks, of the earliest end among the pauses holding each. */
 export const ticketUsageResumeFunction = "ticket_usage_resume";
-/** The Pending tickets the importer may move onto a repository head's revision. */
 export const configurationFollowingCandidatesFunction =
   "configuration_following_candidates";
-/** The importer's door for moving one such ticket onto that revision. */
 export const configurationFollowingMoveFunction =
   "follow_configuration_revision";
-/** The failed run step an escalated ticket's work or evaluation stopped at. */
 export const ticketRunStepFailureFunction = "ticket_run_step_failure";
-/** The dependencies a ticket's last update named. */
 export const ticketUpdatedDependenciesFunction = "ticket_updated_dependencies";
-/** The journal position a ticket's rank on its reference was taken at. */
 export const ticketFinalizationRankFunction = "ticket_finalization_rank";
-/** The API's door for one project's tickets on a landing queue, each with its rank. */
 export const projectLandingQueueCandidatesFunction =
   "project_landing_queue_candidates";
-/** The API's door for what the finalizer prepared each of a Stacked ticket's work cycles over. */
 export const ticketEvaluationStacksReadFunction =
   "read_ticket_evaluation_stacks";
-/** The finalizer's door for abandoning an evaluation whose stack no longer stands. */
 export const stackInvalidationFunction = "submit_stack_invalidation";
 export const activeWorkFunction = "project_active_work";
 export const backlogFunction = "execution_backlog";
@@ -264,7 +204,6 @@ export const statusMoveFunction = "execution_status_move_is_legal";
 export const digestFoldFunction = "result_digest_fold";
 export const accountIdentityFunction = "project_capacity_account";
 
-/** Creates a runtime role if this cluster has never seen it. */
 export function roleStatement(role: string): string {
   return `
   DO $$
@@ -279,50 +218,31 @@ export function roleStatement(role: string): string {
 `;
 }
 
-/** The door a draft is created into an epic through. */
 export const draftInEpicFunction = "create_draft_in_epic";
 
-/** What a project holds that keeps it from deletion, read by the API. */
 export const projectDeletionHoldsFunction = "project_deletion_holds";
 
-/** The door a project that never ran work is deleted through. */
 export const projectDeleteFunction = "delete_unrun_project";
 
-/** Whether a deleted project's name is vacant, read by the API before it grants on a project made under it. */
 export const projectVacatedFunction = "project_vacated";
 
-/** The door a vacancy is filled through, once a project made under the name has its predecessor's tuples erased. */
 export const projectVacancyFillFunction = "fill_project_vacancy";
 
-/** What a tenant holds that keeps it from deletion, read by the API. */
 export const tenantDeletionHoldsFunction = "tenant_deletion_holds";
 
-/** The door a tenant that holds no project is deleted through. */
 export const tenantDeleteFunction = "delete_unrun_tenant";
 
-/** What a chat host's thread attempt is, read by the worker plane before the attempt wakes its own thread. */
 export const threadJobWakeViewFunction = "thread_job_wake_view";
 
-/** The door a chat host's thread attempt wakes its own thread through. */
 export const threadJobWakeFunction = "wake_thread_job";
 
-/** Every theme one person owns, by number. */
 export const ownedThemesFunction = "owned_themes";
-/** One theme created for one person, refused past the bound they are held to. */
 export const ownedThemeCreateFunction = "create_owned_theme";
-/** One theme of one person's written whole. */
 export const ownedThemeWriteFunction = "write_owned_theme";
-/** One theme of one person's deleted, with the choice that names it. */
 export const ownedThemeDeleteFunction = "delete_owned_theme";
-/** One person's global theme choice, none where they hold none. */
 export const themeChoiceReadFunction = "read_theme_choice";
-/** One person's global theme choice written whole, or cleared. */
 export const themeChoiceWriteFunction = "write_theme_choice";
-/** One project's default theme written whole, or cleared, and who set it. */
 export const projectThemeSetFunction = "set_project_theme";
-/** One person's theme for one project, none where they hold none. */
 export const projectThemeOverrideReadFunction = "read_project_theme_override";
-/** One person's theme for one project written whole, or cleared. */
 export const projectThemeOverrideWriteFunction = "write_project_theme_override";
-/** One project's icon or banner named, or cleared, and who named it. */
 export const projectImageSetFunction = "set_project_image";

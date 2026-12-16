@@ -1,15 +1,3 @@
-/**
- * axe over every primitive under `app/browser/ui/`, each drawn in its
- * variants and states, with the findings `accessibilityExceptions.ts` lists
- * let pass. The folder is read, so a primitive added without a case fails the
- * roster case here rather than going unchecked.
- *
- * jsdom lays nothing out and paints nothing, so the rules that read a box,
- * a scroll or a colour are off here and the rendered cases are where they
- * run; so are the rules that judge a whole document, since a primitive drawn
- * alone is not a page.
- */
-
 import axe from "axe-core";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { DropdownMenu } from "radix-ui";
@@ -120,8 +108,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The rules that read a laid-out box, a scroll extent or a painted colour,
- * none of which jsdom has, and those that judge a whole document. */
 const primitivesRulesOff = [
   "color-contrast",
   "link-in-text-block",
@@ -135,8 +121,6 @@ const primitivesRulesOff = [
   "bypass",
 ];
 
-/** Every finding axe makes on the document as it stands, as `rule target`,
- * but those `exceptions` let pass. */
 async function primitivesFindings(
   exceptions: readonly AccessibilityException[] = accessibilityExceptions,
 ): Promise<readonly string[]> {
@@ -163,8 +147,6 @@ async function primitivesFindings(
   );
 }
 
-/** One state of a primitive: what is drawn, and what is done to it before it
- * is judged, such as opening what it opens. */
 interface PrimitiveCase {
   readonly state: string;
   readonly drawn: ReactNode;
@@ -173,8 +155,6 @@ interface PrimitiveCase {
 
 const nothing = (): void => undefined;
 
-/** Presses the button `name`, by a click or, for a menu, the arrow a
- * keyboard opens it with, and waits for what it opens, by `role`. */
 async function primitivesPressed(
   name: string | RegExp,
   role: string,
@@ -188,7 +168,6 @@ async function primitivesPressed(
   await screen.findByRole(role);
 }
 
-/** Focuses the button `name` and waits for the tooltip it shows. */
 async function primitivesFocused(name: string): Promise<void> {
   await act(async () => {
     fireEvent.focus(screen.getByRole("button", { name }));
@@ -1365,7 +1344,6 @@ const primitiveCases: Readonly<Record<string, readonly PrimitiveCase[]>> = {
   ],
 };
 
-/** Every component module in the folder, by the name of its file. */
 const primitiveModules = Object.keys(
   import.meta.glob("../app/browser/ui/*.tsx"),
 ).map((path) => path.slice(path.lastIndexOf("/") + 1, -".tsx".length));

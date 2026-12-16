@@ -1,12 +1,3 @@
-/**
- * The inbox at a phone's width and the desk's: an evaluation approval asking
- * this reader, an escalation whose title runs past a phone and a ticket its
- * phase alone puts there, each group under its heading. The phone's is under a coarse pointer, as a phone's is. Neither
- * scrolls the page sideways, at rest or with Revoke's dialog open; on the
- * phone every control the page and the dialog draw is at least the touch
- * height; and every read is one the stub answers.
- */
-
 import { inboxResponseSchema } from "../../../../src/contract/responses.ts";
 
 import {

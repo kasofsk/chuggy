@@ -1,12 +1,3 @@
-/**
- * A project's access tokens: the reader's own, or every one to a reader who
- * administers the project, each drawn on the page's own clock, and New token
- * to every reader unless the abilities read answers that they may not.
- *
- * Every reader of the project sees the page, because a token made while they
- * held the permit stands after they lose it, and they delete it here.
- */
-
 import { useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 

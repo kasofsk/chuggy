@@ -1,11 +1,3 @@
-/**
- * The `InvalidRequest` bodies the API answers a connector write with, made
- * from the contract's own schemas as the server makes them: each issue one
- * line, its path joined by dots before its message, one without a path its
- * message alone. The name is parsed from the address before the body, so a
- * refused name is the one line its schema says.
- */
-
 import { connectorNameSchema } from "../../../../src/contract/connectors.ts";
 import { connectorWriteRequestSchema } from "../../../../src/contract/connectorAdministration.ts";
 import type { z } from "zod";

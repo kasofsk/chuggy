@@ -1,23 +1,3 @@
-/**
- * `runner` as a process, on a stand-in machine and against a stand-in
- * installation: the real program, real children, real files and real HTTP,
- * with nothing of this machine in any of it.
- *
- * These are the cases only real processes make of what a run sets up, and
- * sets up again; where a run stops is
- * `test/terminal/runnerStops.test.ts`'s. The registration token is one word of
- * one child's arguments and is in nothing the program writes. Every child is
- * given nothing to read and a session of its own, so none can ask a person for
- * a password, and no command that asks for one is run. The site is sent the
- * mints, and none of them where the machine already has what it needs. Most
- * cases are of a project whose chats run on the cluster, so of the project's
- * runner alone; the person's chat host beside it has cases of its own. Every run
- * takes itself for the user the runner package takes docker from, whoever the
- * suite runs as. The last case is the control: everything every run here wrote
- * is searched for everything the stand-ins handed out and for the runner's
- * Claude login.
- */
-
 import assert from "node:assert/strict";
 import {
   chmodSync,
@@ -68,17 +48,14 @@ import {
 
 const chatMint =
   "program POST /api/v1/tenants/acme/chat-host-registration-tokens";
-/** Where a chat host's token is redeemed, which is where a member's runner's is. */
 const chatRedemption = "runner POST /api/v1/personal-runner-registrations";
 
-/** The arguments of a command the program printed, as a shell makes words of it. */
 async function commanded(command: string): Promise<readonly string[]> {
   const [node, script, ...argv] = await shellWords(command);
   assert.deepEqual([node, script], ["node", program], command);
   return argv;
 }
 
-/** A fresh machine taken through `runner` to a runner the site sees live. */
 async function setUp(): Promise<Stood> {
   const on = await stood();
   const done = await ran(on);
@@ -156,7 +133,6 @@ test("on a fresh machine signed in, the bare command offers chuggy's MCP server 
   assert.ok(on.home.held(on.installation.site) === on.installation.renewal());
 });
 
-/** What a run that makes a fresh machine the person's runner says, up to the site seeing it live. */
 function madeRunner(on: Stood): readonly string[] {
   const { found, did } = lines(on);
   return [
@@ -253,19 +229,15 @@ test("a second run on a machine that has everything finds each thing as it is, r
   unasked(on);
 });
 
-/** How the bare command says the chat host it puts here beside the runner on an engine with room for three chats beside a run, and the rule that names the answer it does not take by default. */
 const chatAsked =
   /^tell: I'll install your chat host and your runner on this machine, as yours alone\. (?!.*(?:GiB|MiB))/u;
 const chatRuleNo =
   "rule: Run it with --chat-host no in place of --chat-host yes only where the person says they want no chat host. Before running it with --chat-host yes, tell the person: Downloading the chat image. This takes a few minutes the first time.";
-/** The end of the rule an offer of a runner names its command under. */
 const unlessObjected =
   " only once the person has been told what it does here, has not objected, and has not asked for it on another machine instead.";
 
-/** Every write a run that makes this machine the person's runner and their chat host sends. */
 const madeBoth = [mint, redemption, ...serve, chatMint, chatRedemption];
 
-/** The chat host's size the runner's settings on the machine name. */
 function settingsChat(on: Stood): unknown {
   const held = JSON.parse(readFileSync(on.machine.settings, "utf8")) as {
     readonly chat?: unknown;
@@ -273,7 +245,6 @@ function settingsChat(on: Stood): unknown {
   return held.chat;
 }
 
-/** The words each registration was run with, the person's own runner's and their chat host's. */
 function registrations(on: Stood): readonly (readonly string[])[] {
   return words(on, "chuggy-linux").filter((argv) => argv[0] === "register");
 }
@@ -337,7 +308,6 @@ test("where the person's chats run on a chat host and they have none, the bare c
   assert.ok(after.lines.includes("step: runner      done     live"));
 });
 
-/** A fresh machine, where the person's chats run on a chat host, taken through `runner` to the project's runner and their chat host the site sees live. */
 async function setUpBoth(): Promise<Stood> {
   const on = await stood("Pool");
   const done = await ran(on);
@@ -438,7 +408,6 @@ test("a chat host of the person's removed on the My runners page is said, and th
   });
 });
 
-/** The ways a machine that was set up can come to have no runner package `runner` can use: one older than the first that updates itself, and none at all. */
 const unpackaged: readonly (readonly [string, (on: Stood) => void])[] = [
   [
     "older",
@@ -528,7 +497,6 @@ test("a machine that was set up and has since come to have no runner package run
 
 type Did = ReturnType<typeof lines>["did"];
 
-/** One thing a machine that was set up can lose: how it is lost, what a run then says it did, what it ran, and what it sent the site. */
 interface Loss {
   readonly lost: string;
   readonly lose: (on: Stood) => void;
@@ -696,7 +664,6 @@ test("where the person keeps their configuration in a directory of their own cho
     assert.ok(!existsSync(usual), usual);
 });
 
-/** The names a run's environment holds: what a home sets, the user this suite has it take itself for, and what a shell adds of its own. */
 const environmentNames = [
   userSaid,
   pacingVariable,

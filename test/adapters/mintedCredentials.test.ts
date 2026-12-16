@@ -1,15 +1,3 @@
-/**
- * The minted source over one installation store: which repository selects which
- * installation, which tenant may read it, and what a repository no claim of
- * that tenant's covers comes to.
- *
- * A MINT IS THE ASSERTION AND SO IS ITS ABSENCE. A repository on another host,
- * an account nobody claimed and an account another tenant claimed are refused
- * without a mint being attempted, and the recorded requests are what prove it.
- * The same goes for the pipeline definitions: what a request carries is the
- * binding's allowance, and a set naming none reads no binding.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -62,7 +50,6 @@ const fixtureRepository = asRepositoryId(
 );
 const fixtureInstallationId = asForgeInstallationId("156333284");
 
-/** One project's binding of the fixture repository, under the tenant it names. */
 function fixtureBinding(tenant = fixtureTenant): RepositoryBinding {
   return {
     partition: { tenant, project: asProjectId("chuggy") },
@@ -71,11 +58,6 @@ function fixtureBinding(tenant = fixtureTenant): RepositoryBinding {
   } as unknown as RepositoryBinding;
 }
 
-/**
- * The claimed installations this suite composes, recording every query asked.
- * The claim is one tenant's, and a query naming another answers nothing exactly
- * as a row read by tenant and account does.
- */
 function fixtureInstallations(
   claimed: readonly string[],
   asked: ForgeInstallationQuery[] = [],
@@ -97,7 +79,6 @@ function fixtureInstallations(
   };
 }
 
-/** One binding of the fixture repository, live and allowing the pipeline definitions unless a case says otherwise. */
 function fixtureBound(
   standing: Partial<ProjectRepositoryBound> = {},
 ): ProjectRepositoryBound {
@@ -111,7 +92,6 @@ function fixtureBound(
   };
 }
 
-/** The binding read a mint makes, recording each partition and repository it was asked about. */
 function fixtureBindings(
   bound: ProjectRepositoryBound | undefined,
   asked: (readonly [Partition, RepositoryId])[] = [],
@@ -438,11 +418,6 @@ test("a store and a mint that raised each say which, and still raise to a caller
   }
 });
 
-/**
- * Each binding a write or a proposal can meet, and whether it allows the
- * pipeline definitions: only a live one that allows them does, and a project
- * binding no such repository allows nothing.
- */
 const fixturePipelinesBindings: readonly (readonly [
   string,
   ProjectRepositoryBound | undefined,
@@ -504,7 +479,6 @@ test("a set naming no pipeline definitions reads no binding and carries none", a
   );
 });
 
-/** A read that failed established nothing, so the mint waits rather than going ahead without the definitions. */
 test("a binding read that raised is an outage the source names, and mints nothing", async () => {
   const askedMints: ForgeTokenRequest[] = [];
   const raised = new Error("the binding read went away");

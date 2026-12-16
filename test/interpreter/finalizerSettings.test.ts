@@ -1,13 +1,3 @@
-/**
- * The finalizer's configuration parse: what a deployment must name, what it may
- * leave to the layer that owns the default, and what it may not say at all.
- *
- * THE NEGATIVE SPACE IS THE POINT HERE. A bound left unnamed must be absent
- * rather than guessed, a variable outside the git allowlist must not reach a git
- * child — the database URL above all — and a credential source must be a path
- * and never a value.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -328,12 +318,6 @@ test("a forge binding naming no file is the one this deployment mints for", () =
   ]);
 });
 
-/**
- * A forge is the repositories it holds and the API it is asked through
- * together. What this pins is that a binding naming only the first is refused
- * where it is read, rather than composing an adapter that sends that forge's
- * credential to whatever API the adapter defaults to.
- */
 test("a forge binding naming a repository host without its API host is refused", () => {
   assert.throws(
     () =>

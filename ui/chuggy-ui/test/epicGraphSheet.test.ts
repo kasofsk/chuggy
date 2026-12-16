@@ -1,9 +1,3 @@
-/**
- * How far the phone's sheet scrolls to bring a card into the room above it:
- * not at all where the card is wholly in the room, and otherwise as far as
- * centres it there, from below or above.
- */
-
 import { expect, test } from "vitest";
 
 import { epicGraphSheetScrollOf } from "../app/core/epicGraphSheet.ts";

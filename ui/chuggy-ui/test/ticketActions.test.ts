@@ -1,12 +1,3 @@
-/**
- * What `actionsFor` offers, phase by phase over the whole roster.
- *
- * The roster is walked rather than listed, so a phase the wire gains arrives
- * here as a case with no expectation rather than as a phase nobody looked at.
- * `test/ui/ticketActions.test.ts` is where the same offers are held against the
- * model's own predicates.
- */
-
 import { expect, test } from "vitest";
 
 import { escalationKinds, phaseRoster } from "../../../src/contract/rosters.ts";

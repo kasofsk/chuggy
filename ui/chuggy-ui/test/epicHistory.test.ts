@@ -1,8 +1,3 @@
-/**
- * An epic's history in rows: what each revision changed in one line, who made
- * it, and the runs of one actor's small edits folded into one row.
- */
-
 import { expect, test } from "vitest";
 
 import type { EpicRevisionField } from "../../../src/contract/epics.ts";

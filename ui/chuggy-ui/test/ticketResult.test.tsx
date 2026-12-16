@@ -43,7 +43,6 @@ const ticket = {
   ...ticketInstants,
 };
 
-/** One failed execution carried by `carrier`, its result as a case names. */
 function failedRun(
   result: Record<string, unknown>,
   carrier: string | undefined,
@@ -70,8 +69,6 @@ function rowLine(drawn: RunPageDrawn): Element | null {
   return drawn.container.querySelector(".ticket-runs-line");
 }
 
-/** The run's own page, at the sub-tab a case names, once it has read what it
- * reads. */
 async function runPage(
   served: RunPageServed,
   view?: TicketRunView,
@@ -84,7 +81,6 @@ async function runPage(
   return drawn;
 }
 
-/** The sub-tabs the run's page offers. */
 function views(): readonly (string | null)[] {
   return within(screen.getByRole("navigation", { name: "Run" }))
     .getAllByRole("link")

@@ -1,10 +1,3 @@
-/**
- * The inbox's groups and where focus goes when an item leaves: each entry in
- * the one group its ask puts it in, the groups in their order with an empty one
- * left out, and focus to the next item drawn, then the group's heading, then
- * the first group's, then the line saying the inbox is clear.
- */
-
 import { expect, test } from "vitest";
 
 import type {

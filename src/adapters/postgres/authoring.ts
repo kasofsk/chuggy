@@ -1,5 +1,3 @@
-/** PostgreSQL implementation of versioned native authoring. */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -68,7 +66,6 @@ import { configurationRevisionDigest } from "../../interpreter/configurationDige
 import { postgresWorkerCatalog } from "./workerCatalog.ts";
 import { domainConfigurationOf } from "../../interpreter/domainConfiguration.ts";
 
-/** A draft's brief, overrides and selection, as both a draft and a page of drafts answer them. */
 interface DraftBriefColumns {
   readonly title: string | null;
   readonly intent: string | null;
@@ -100,7 +97,6 @@ interface ConfigurationRow extends ConfigurationVersionRow {
   readonly digest: string;
 }
 
-/** A revision's row, with the file each of its workloads was read from as one JSON object. */
 interface ConfigurationReadRow extends ConfigurationRow {
   readonly workload_paths: string | null;
 }
@@ -254,7 +250,6 @@ async function readDraft(
   return row === undefined ? undefined : draftResourceOf(partition, row);
 }
 
-/** The revision one release names, read at the keys the release pins. */
 async function readDraftRevision(
   pool: pg.Pool,
   partition: Partition,
@@ -288,7 +283,6 @@ async function readDraftRevision(
   };
 }
 
-/** One draft row as the resource both the single read and the page answer. */
 function draftResourceOf(partition: Partition, row: DraftRow): DraftResource {
   const brief = draftBriefOf(row);
   const overrides = storedOverridesOf(row.overrides);
@@ -321,11 +315,6 @@ function draftResourceOf(partition: Partition, row: DraftRow): DraftResource {
   };
 }
 
-/**
- * One `read_project_drafts` row. A set-returning function's columns are
- * nullable to the query checker, so the four the relation declares `NOT NULL`
- * are narrowed here rather than assumed.
- */
 interface DraftPageRow extends ConfigurationVersionRow, DraftBriefColumns {
   readonly ticket: string | null;
   readonly authoring_version: string | null;
@@ -340,7 +329,6 @@ function draftPageColumn(value: string | null, what: string): string {
   return value;
 }
 
-/** A page row as a draft row. A page holds only open drafts, and an open draft was never released. */
 function draftPageRow(row: DraftPageRow): DraftRow {
   return {
     ...row,
@@ -356,11 +344,6 @@ function draftPageRow(row: DraftPageRow): DraftRow {
   };
 }
 
-/**
- * One page of a project's open drafts. The page is asked for one more row than
- * it answers, which is what `more` is: whether the collection continues past
- * what this body carries.
- */
 async function readDrafts(
   pool: pg.Pool,
   partition: Partition,
@@ -390,7 +373,6 @@ async function readDrafts(
   };
 }
 
-/** The file each workload was read from, as the read aggregated them. */
 function workloadPathsOf(stored: string): Readonly<Record<string, string>> {
   const parsed: unknown = JSON.parse(stored);
   if (
@@ -655,7 +637,6 @@ async function createConfiguration(
 
 type CreatedRow = { result: string | null; ticket: string | null };
 
-/** The draft's own door, or the one that joins its ticket to an epic in the same transaction. */
 async function createDraftRow(
   pool: pg.Pool,
   input: CreateDraftInput,
@@ -699,10 +680,6 @@ async function createDraft(
   };
 }
 
-/**
- * Why the head fence missed, read after it did: a project that is not Active
- * mints no ticket at any head, and an Active one answers the head it holds now.
- */
 async function createDraftStale(
   pool: pg.Pool,
   partition: Partition,
@@ -802,7 +779,6 @@ async function deleteDraft(
   };
 }
 
-/** Answers the native authoring port through constrained server functions. */
 export function postgresAuthoring(
   pool: pg.Pool,
 ): AuthoringStore & RepositoryConfigurationStore {
@@ -830,12 +806,6 @@ type HeldConfigurationsQuery = Parameters<
   RepositoryConfigurationsHeldRead["held"]
 >[0];
 
-/**
- * How many names each repository asked about declared into the project, and
- * the text of each bootstrap revision asked about that it holds. Both are the
- * tables the configurations listing already reads, so this is that listing's
- * question asked of one project's rows rather than of every page of them.
- */
 async function readConfigurationsHeld(
   pool: pg.Pool,
   query: HeldConfigurationsQuery,
@@ -868,7 +838,6 @@ async function readConfigurationsHeld(
   };
 }
 
-/** Answers what a project holds from the configuration step, through the API's own reads. */
 export function postgresRepositoryConfigurationsHeld(
   pool: pg.Pool,
 ): RepositoryConfigurationsHeldRead {

@@ -1,9 +1,3 @@
-/**
- * A field's bindings: the label drawn and bound to its control, the hint and
- * the error the control is described by, the invalid state an error sets, and
- * the required mark that is a word and not a second name for the box.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

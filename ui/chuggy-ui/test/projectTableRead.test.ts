@@ -1,12 +1,3 @@
-/**
- * The line of the screen that is not drawing: what the ticket read takes its
- * page count from.
- *
- * It is the query's own read handed the entry by the bridge, and replacing
- * either half silently undoes a fix the rows depend on, so it is driven here
- * against a real query cache and a recording transport rather than a renderer.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { expect, test } from "vitest";
 

@@ -1,10 +1,3 @@
-/**
- * The setup program names a workspace to the person by its display name in
- * every sentence, and by its id in every command and address, which is what
- * the program and the site take. Where the person's own list of workspaces
- * gives no name for it, the sentence says the id.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -17,7 +10,6 @@ import type { SetupSite, SetupSiteStage } from "./setupSite.ts";
 
 const named = "Acme's Workspace";
 
-/** A site set up as far as `stage`, whose one workspace, `acme`, is called something else. */
 function siteNamed(stage: SetupSiteStage): SetupSite {
   const site = setupSiteAt(stage);
   site.tenants = site.tenants.map((held) => ({ ...held, displayName: named }));

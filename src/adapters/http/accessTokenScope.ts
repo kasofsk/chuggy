@@ -1,40 +1,10 @@
-/**
- * Where an access token may act: in its own token's project, under its own
- * token's access, and nowhere else. Its maker may be authorized far more
- * widely, and whoever holds the token holds the maker, so the token is
- * confined to the project its row names and to what its access admits.
- *
- * A TOKEN NEVER DOES WHAT CHUGGY KEEPS FOR A PERSON AT THE KEYBOARD. Whatever
- * its access, it answers no evaluation approval, merges no pull request, sets
- * neither the lead's settings nor placement, because nothing unattended
- * merges, approves or steers on text the work under review may have written.
- * The approval is refused where it is answered, `ApproverNotAPerson`; the rest
- * are `Refused` here. A dispatch is its maker's own, and `Write` admits it.
- *
- * EVERY AUTHENTICATED ROUTE IS CLASSIFIED HERE, by name and method. `Read`
- * admits every read a session may make of its own project except the two
- * streams, so no admitted request outlives a deletion of the token; `Write`
- * admits those and every write a session may make there. `Refused` is
- * everything else: the person's own routes, every route addressed to no
- * project, and the project's own tokens. A `Public` route is one the
- * authentication hook passes over.
- *
- * THE TABLE IS EXHAUSTIVE OVER THE ROUTE TABLE, so a route named there without
- * a class is a compile error, and a method or path served without an entry
- * here is refused at run time. `HEAD` is admitted as `GET` is. The project and
- * access compared are the ones the token authority answered, never ones the
- * request carries.
- */
-
 import type { AccessTokenAccess } from "../../contract/accessToken.ts";
 import { nativeHttpRoutes, type NativeHttpRoute } from "../../contract/http.ts";
 import type { AccessTokenBearerIdentity } from "../../interpreter/accessToken.ts";
 import type { SessionBearerMethod } from "./sessionBearerScope.ts";
 
-/** What one served method admits a token to: a read, a write, or nothing. */
 export type AccessTokenMethodClass = AccessTokenAccess | "Refused";
 
-/** One route's class: public, or a class for each method it is served under. */
 export type AccessTokenRouteClass =
   | "Public"
   | Readonly<Partial<Record<SessionBearerMethod, AccessTokenMethodClass>>>;
@@ -51,7 +21,6 @@ const refusedReadWrite = { GET: "Refused", POST: "Refused" } as const;
 const refusedReadRemove = { GET: "Refused", DELETE: "Refused" } as const;
 const refusedReplaceRemove = { PUT: "Refused", DELETE: "Refused" } as const;
 
-/** Every route in the route table, and what each admits an access token to. */
 export const accessTokenRouteClasses = {
   contract: "Public",
   configurationSchema: "Public",
@@ -171,7 +140,6 @@ export const accessTokenRouteClasses = {
   threadLive: refusedRead,
 } as const satisfies Readonly<Record<NativeHttpRoute, AccessTokenRouteClass>>;
 
-/** Each served method and path, keyed as `METHOD /path`, and its class, with every public route left out. */
 export const accessTokenMethodClasses: ReadonlyMap<
   string,
   AccessTokenMethodClass
@@ -191,24 +159,14 @@ export const accessTokenMethodClasses: ReadonlyMap<
   ),
 );
 
-/**
- * What the authentication hook does with one token on one route. `ReadOnly`
- * is a write in the token's own project under a token that may only read.
- */
 export type AccessTokenAdmission =
   "Admitted" | "OtherPartition" | "ReadOnly" | "Refused";
 
-/** What a token is confined by: its project, and what it may do there. */
 export type AccessTokenConfinement = Pick<
   AccessTokenBearerIdentity,
   "partition" | "access"
 >;
 
-/**
- * Whether a token confined as `token` may reach the route a request
- * matched. `url` is the matched route's pattern and `params` what the router
- * read out of the path, so nothing here parses the request line.
- */
 export function accessTokenAdmission(
   token: AccessTokenConfinement,
   method: string,

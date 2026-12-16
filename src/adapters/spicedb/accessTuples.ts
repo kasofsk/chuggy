@@ -1,16 +1,3 @@
-/**
- * `AccessTupleReader` over SpiceDB: one page of a listing per call, asked
- * fully consistent, the next asked for with the cursor after the last one.
- *
- * A PAGE ASKS FOR `spicedbAccessPageRelationshipsMax`, within what SpiceDB
- * reads in one request by default, and a page shorter than that is the last.
- *
- * A PRINCIPAL IS A `user` WITH NO RELATION, and is listed as itself; every
- * other subject is a set, its relation empty where it names an object, as
- * Keto's listing answers one. An answered ID that `./client.ts` would not have
- * written, or a type the port names no namespace for, is a fault.
- */
-
 import { v1 } from "@authzed/authzed-node";
 
 import type {
@@ -38,10 +25,8 @@ import {
   type SpicedbClient,
 } from "./client.ts";
 
-/** How many relationships one page is asked for. */
 export const spicedbAccessPageRelationshipsMax = 100;
 
-/** The filter a listing is asked with, apart from its page. */
 export function spicedbAccessFilter(
   query: AccessTupleQuery,
 ): v1.RelationshipFilter {

@@ -1,24 +1,3 @@
-/**
- * Rows stored before the ticket became a `TicketState` replay under this image
- * to what the previous image derived from them: the same projection rows, the
- * same durable identities and the same task numbers. That is why the change
- * needed neither a wipe nor a new decision semantics.
- *
- * THE ROWS AND WHAT WAS DERIVED FROM THEM ARE THE PREVIOUS IMAGE'S, PINNED.
- * `stored-before-ticket-state.json` was written by the image at f8998a22. For
- * every golden `test/fixtures/corpus-before-dependency-change/` names it holds
- * the decided rows that image's golden recorded, each entry and obligation in
- * the text a store keeps; and one more journal, driven through that image's
- * deciders under the writer's rework cap, which reworks under the cap, parks at
- * it and resumes, resumes a blocked evaluator and a finalization, reworks from
- * a finalization and completes, then revokes a ticket mid-run. Beside each row
- * it holds what that image derived: the projection rows the decision changed,
- * its materialization with every request, action and finalization identity and
- * every task number minted, the source a spawn ran at, and the dispatch
- * candidates at their ticket versions. Nothing here re-derives the previous
- * image's answer.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -65,13 +44,11 @@ import { reworkPolicy } from "../../src/interpreter/reworkCap.ts";
 import { decodeTrace, stateValue } from "../itf/decode.ts";
 import { decodeDecidedStep } from "../itf/vocabulary.ts";
 
-/** One stored row, as the previous image's store kept it. */
 interface StoredRow {
   readonly entry: unknown;
   readonly obligations: readonly unknown[];
 }
 
-/** One journal and what the previous image derived from it, row by row and at its end. */
 interface Pinned {
   readonly commands?: readonly unknown[];
   readonly rows: readonly StoredRow[];
@@ -109,20 +86,16 @@ const goldenNames = (
 
 const drivenName = "stored-rework-and-finalization-resume";
 
-/** The one contract every released ticket was pinned under when the rows were derived. */
 const contract: DispatchContractPin = {
   configurationRevision: "r",
   configurationDigest: "d",
   configurationCanonical: "c",
 };
 
-/** The input the rows were materialized under: no answer, no finalization evidence. */
 const input = { source: {} } as unknown as DecisionInput;
 
-/** A value as the pin holds it: through JSON, so an absent field and an undefined one agree. */
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
-/** The rows of one journal, read through this image's decoders. */
 function storedOf(journal: Pinned): readonly {
   readonly entry: Entry;
   readonly obligations: readonly Obligation[];
@@ -133,7 +106,6 @@ function storedOf(journal: Pinned): readonly {
   }));
 }
 
-/** Each journal's rows as a store hands them to recovery. */
 function storedEntries(journal: Pinned): readonly StoredEntry[] {
   return storedOf(journal).map(({ entry }) => ({
     entry,
@@ -141,7 +113,6 @@ function storedEntries(journal: Pinned): readonly StoredEntry[] {
   }));
 }
 
-/** The decided rows a frozen golden records, read through this image's codec as a store would keep them. */
 function reemitted(name: string): readonly StoredRow[] {
   const trace = decodeTrace(
     JSON.parse(

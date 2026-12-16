@@ -1,10 +1,3 @@
-/**
- * The MCP step and `mcp`, over a machine and an installation that are both
- * doubles: when the agent's configuration counts as naming chuggy's server
- * for the project, what `mcp` changes to make it so, and that the sign-in the
- * server uses is the one this program already holds.
- */
-
 import { expect, test } from "vitest";
 
 import { signInStoreDirectory } from "../../../src/contract/signInStore.ts";
@@ -45,12 +38,10 @@ const mcp = ["mcp", "--workspace", "acme", "--project", "widgets"];
 const command = `${boxPrefix}/bin/chuggy-linux`;
 const served = { ended: "Served" } as const;
 
-/** A machine signed in to a site set up as far as its project, with nothing of chuggy's server on it. */
 function unserved(): Promise<SetupMachine> {
   return machineSignedIn(setupSiteAt("Project"), false);
 }
 
-/** The step the bare command says of the agent's configuration. */
 async function mcpStep(machine: SetupMachine): Promise<unknown> {
   const report = await machine.command([]);
   if (report.report !== "Checklist") throw new Error(report.report);
@@ -61,7 +52,6 @@ function ended(report: SetupReport): unknown {
   return report.report === "Mcp" ? report.ended : report;
 }
 
-/** A server entry as Claude Code writes one, for `project` at this site. */
 function entry(project = "widgets", run = command): unknown {
   return {
     type: "stdio",
@@ -143,14 +133,12 @@ test("mcp where the folder's local chuggy server is for another project removes 
   );
 });
 
-/** The next thing the bare command names, as its copy and not its words. */
 async function mcpNext(machine: SetupMachine): Promise<unknown> {
   const report = await machine.command([]);
   if (report.report !== "Checklist") throw new Error(report.report);
   return report.next.thing;
 }
 
-/** The Mac package installed machine-wide at `version`. */
 function darwinHeld(machine: SetupMachine, version: string): void {
   machine.box.paths.set(darwinCommand, "#!");
   machine.box.paths.set(

@@ -1,24 +1,3 @@
-/**
- * What a rendered case calls, each in one line: open a route at a viewport,
- * and then hold the page to a property no suite on a document without layout
- * can see.
- *
- * `test` is Playwright's with one worker-scoped fixture, `served`: the build's
- * `dist` behind `served.ts` for as long as the worker lives. Every browser
- * context a case opens on the worker's browser is closed when the case ends,
- * whether it passed or failed. A case opens a
- * route with `renderedOpen`, which records every content-security-policy
- * violation the document reports from its first byte, and ends with
- * `renderedNoViolations`, which fails on any.
- *
- * Before a route is opened for its case, `renderedOpen` opens it again at the
- * phone and the desk, each in a context of its own, and in each the light
- * scheme and then the dark, and fails the case on any finding `audited.ts`
- * returns there. So a route a case opens is held to axe with nothing more
- * written for it. A route a worker has once passed is not audited again on
- * that worker.
- */
-
 import { test as base, expect } from "@playwright/test";
 import type {
   Browser,
@@ -45,10 +24,6 @@ export const renderedDist = join(
   "../../dist",
 );
 
-/** The widths a screen is held at: a phone, a tablet, the desk the vitest
- * suites read at, `viewportDeskEm` in `ui/chuggy-ui/test/viewportSizes.ts`,
- * and a wide screen's, where a page beside the chat pane is wider than a
- * settings form beside the settings' navigation. */
 export const renderedViewports = {
   phone: { width: 360, height: 740 },
   tablet: { width: 768, height: 1024 },
@@ -69,22 +44,15 @@ export interface RenderedViolation {
 
 export interface Rendered {
   readonly page: Page;
-  /** Every violation the document has reported so far. */
   readonly violations: readonly RenderedViolation[];
 }
 
 export interface RenderedOpening {
   readonly route: string;
   readonly viewport: RenderedViewport;
-  /** Whether the console holds a member's session as it loads. */
   readonly signedIn: boolean;
-  /** Whether the screen is a phone's own, pressed by a finger: a coarse
-   * pointer, and touch. */
   readonly touch?: boolean;
-  /** What is on the screen once it has drawn, waited for before returning. */
   readonly ready: (page: Page) => Locator;
-  /** Whether the route is audited before it opens; only a page written to
-   * carry a defect another helper names is not. */
   readonly audited?: boolean;
 }
 
@@ -117,8 +85,6 @@ export const test = base.extend<
 
 export { expect };
 
-/** The listener is installed before any of the document's own script runs,
- * and it reports to this process, so a violation during load is seen. */
 async function renderedViolationsHeard(
   page: Page,
   violations: RenderedViolation[],
@@ -176,15 +142,8 @@ const renderedAuditedViewports: readonly RenderedViewport[] = ["phone", "desk"];
 
 const renderedAuditedSchemes = ["light", "dark"] as const;
 
-/** The routes this worker has audited clean, by origin, route and session. */
 const renderedAuditedClean = new Set<string>();
 
-/** `opening`'s route at the phone and the desk, light and then dark, with
- * motion reduced, which takes every duration to zero, so what axe measures is
- * each colour as it stands. A case's `ready` can be its own width's alone, so
- * at the other width the page is waited for by its `main`, and in each scheme
- * it is waited for to fall still, since a screen may answer the scheme in
- * script as well as in its sheets. */
 async function renderedAudited(
   browser: Browser,
   origin: string,
@@ -236,13 +195,11 @@ export async function renderedOpen(
   return { page, violations };
 }
 
-/** A violation a case knows of, by its directive and what was blocked. */
 export interface RenderedViolationKnown {
   readonly directive: string;
   readonly blocked: string;
 }
 
-/** Fails on every violation the document reported but those `known` names. */
 export function renderedNoViolations(
   rendered: Rendered,
   known: readonly RenderedViolationKnown[] = [],
@@ -260,10 +217,6 @@ export function renderedNoViolations(
   ).toEqual([]);
 }
 
-/** Wider than the viewport is a page a reader scrolls sideways; the finding
- * names the elements whose right edge is past it, under `scope` where it is
- * given, which leaves out a strip that scrolls inside itself elsewhere on the
- * page but never the page's own scroll. */
 export async function renderedNoOverflow(
   page: Page,
   scope: Locator = page.locator("body"),
@@ -290,9 +243,6 @@ export async function renderedNoOverflow(
   });
 }
 
-/** The chat pane widened by dragging its edge, again where a drag lands
- * before the panels have laid out, until the page's column is narrower than
- * `em`, a breakpoint a container query reads in the column's own em. */
 export async function renderedChatWidened(
   page: Page,
   em: number,
@@ -322,9 +272,6 @@ export async function renderedChatWidened(
   }).toPass();
 }
 
-/** A screen a page's every tab is opened on: a phone, or the desk with the
- * chat pane open and, where `narrowed`, widened until the page's column is
- * narrower than the breakpoint a case names. */
 export interface RenderedScreen {
   readonly name: string;
   readonly viewport: RenderedViewport;
@@ -337,11 +284,6 @@ export const renderedScreens: readonly RenderedScreen[] = [
   { name: "phone", viewport: "phone", narrowed: false },
 ];
 
-/** Each tab under `route`, by the level-two heading it opens with, opened
- * signed in on `screen` against the stub with `reads` ahead of its own, and
- * held to `each`: the chat pane is drawn at the desk and widened past
- * `narrowEm` where the screen says, no violation but those `known` is
- * reported, and every read is one the stub answers. */
 export async function renderedTabsOpened<
   Tab extends { readonly at: string; readonly heading: string },
 >(
@@ -384,8 +326,6 @@ export async function renderedTabsOpened<
   }
 }
 
-/** The pixels a custom property on the root resolves to as a height. Set
- * through the object model, which the policy leaves to script. */
 export async function renderedTokenPixels(
   page: Page,
   property: string,
@@ -400,9 +340,6 @@ export async function renderedTokenPixels(
   }, property);
 }
 
-/** Each box in `boxes` is drawn at no less than `--text-unzoomed`, the size
- * a phone types in without zooming, and focusing it leaves the page at its
- * own scale and no wider than the screen. */
 export async function renderedTypedUnzoomed(
   page: Page,
   boxes: Locator,
@@ -433,9 +370,6 @@ export interface RenderedInsets {
   readonly left: number;
 }
 
-/** The screen's unsafe edges, in pixels, as a phone with a notch and a home
- * indicator reports them to `env(safe-area-inset-*)`. Chromium alone can be
- * told them, through its own protocol. */
 export async function renderedSafeAreaInsets(
   page: Page,
   insets: RenderedInsets,
@@ -458,11 +392,6 @@ const renderedInteractive = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-/** Every interactive element drawn on the page, or under `scope` where it is
- * given, is at least `--height-touch` on each side; one drawn with no box is
- * not a target. A control drawn smaller than a finger and pressed through an
- * absolutely placed `::after` of its own, as a radio and a checkbox are under
- * a coarse pointer, is measured by the larger of the two. */
 export async function renderedTouchTargets(
   page: Page,
   scope: Locator = page.locator("body"),
@@ -508,8 +437,6 @@ export async function renderedComputedStyle(
   );
 }
 
-/** Custom properties written onto the root through the object model, which
- * is how a case re-themes a screen. */
 export async function renderedRootPropertiesSet(
   page: Page,
   properties: Readonly<Record<string, string>>,
@@ -538,8 +465,6 @@ const renderedColourProperties = [
   "stroke",
 ];
 
-/** Every computed colour of every element under `body`, each element named
- * by its path of tags and position so two sweeps line up row for row. */
 export async function renderedColoursSwept(
   page: Page,
 ): Promise<readonly RenderedColour[]> {

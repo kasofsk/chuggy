@@ -1,10 +1,3 @@
-/**
- * Who may answer an evaluation approval, asked of a real authority: each
- * approver shape admits exactly the principals the project's tuples make it
- * name, and refuses every other caller by name, a person who may not read the
- * project being told nothing is there.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -29,7 +22,6 @@ import {
 
 const grants = ketoHarnessGrants();
 
-/** One principal written into `relation` on the project. */
 async function granted(
   partition: Partition,
   label: string,
@@ -50,7 +42,6 @@ async function granted(
   return principal;
 }
 
-/** A project holding an administrator, a developer and a viewer. */
 async function staffed(label: string) {
   const partition = ketoHarnessPartition(label);
   return {
@@ -64,7 +55,6 @@ async function staffed(label: string) {
 
 const session = "approval-session" as SessionId;
 
-/** What each caller is answered when it would answer `asked` on the project. */
 async function answersTo(
   project: Awaited<ReturnType<typeof staffed>>,
   asked: NativeActionAsked,

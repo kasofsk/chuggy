@@ -1,14 +1,3 @@
-/**
- * What a theme document puts on the console's tokens, which theme a scope
- * wears, and the cache the first paint is drawn from.
- *
- * Every colour is written as `light-dark(light, dark)`, so the reader's own
- * light, dark or system choice still picks the side; a scheme the palette does
- * not carry keeps the sheet's own value on its side. The built-in default puts
- * nothing on the tokens, so a console with no theme is the sheet alone, and a
- * theme below the contract's contrast rule is never worn.
- */
-
 import {
   builtInThemeDefault,
   builtInThemes,
@@ -30,7 +19,6 @@ import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 
 import type { KeyValuePort } from "./sessionHolder.ts";
 
-/** The tokens of `styles/tokens.css` each colour role defines. */
 export const themeRoleTokens: Readonly<Record<ThemeRole, readonly string[]>> = {
   "surface-0": ["--surface-0"],
   "surface-1": ["--surface-1"],
@@ -48,7 +36,6 @@ export const themeRoleTokens: Readonly<Record<ThemeRole, readonly string[]>> = {
   "ink-on-accent": ["--ink-on-accent"],
 };
 
-/** The stack of `styles/tokens.css` each font of the contract's roster names. */
 export const themeFontStacks: Readonly<Record<ThemeFont, string>> = {
   System: "var(--font-prose-system)",
   Humanist: "var(--font-prose-humanist)",
@@ -58,7 +45,6 @@ export const themeFontStacks: Readonly<Record<ThemeFont, string>> = {
 export const themeFontToken = "--font-prose";
 export const themeTextRootToken = "--text-root";
 
-/** Every token a theme may set, which is every token wearing the default takes off. */
 export const themeTokens: readonly string[] = [
   ...themeRoles.flatMap((role) => themeRoleTokens[role]),
   themeFontToken,
@@ -84,8 +70,6 @@ function themeAssignmentsSide(
   return sheet;
 }
 
-/** The colours a theme draws in `scheme`: its own where it carries the
- * scheme, the sheet's where it does not. */
 export function themeColoursOf(
   theme: ThemeDocument,
   scheme: ThemeScheme,
@@ -93,7 +77,6 @@ export function themeColoursOf(
   return themeAssignmentsSide(themePaletteSchemes(theme.palette), scheme);
 }
 
-/** Whether a theme looks as the built-in default does, whatever its name. */
 function themeAssignmentsDefault(theme: ThemeDocument): boolean {
   const sheet = builtInThemes[builtInThemeDefault];
   const schemes = themePaletteSchemes(theme.palette);
@@ -109,8 +92,6 @@ function themeAssignmentsDefault(theme: ThemeDocument): boolean {
   );
 }
 
-/** The colour tokens a theme defines, the built-in default's as well, so an
- * element carrying them draws in the theme whatever its root wears. */
 export function themeColourAssignmentsOf(
   theme: ThemeDocument,
 ): readonly ThemeAssignment[] {
@@ -124,7 +105,6 @@ export function themeColourAssignmentsOf(
   );
 }
 
-/** The properties to set for a theme, none for the built-in default. */
 export function themeAssignmentsOf(
   theme: ThemeDocument,
 ): readonly ThemeAssignment[] {
@@ -139,8 +119,6 @@ export function themeAssignmentsOf(
   ];
 }
 
-/** The theme a console wears for `theme`: itself where it passes the contrast
- * rule, and the built-in default, refused, where it does not. */
 export function themeWorn(theme: ThemeDocument): {
   readonly theme: ThemeDocument;
   readonly refused: boolean;
@@ -150,8 +128,6 @@ export function themeWorn(theme: ThemeDocument): {
     : { theme: builtInThemes[builtInThemeDefault], refused: true };
 }
 
-/** The reader's global theme, from their choice and, where it names one of
- * theirs, that theme's document; nothing until that document is read. */
 export function themeGlobalOf(
   choice: ThemeChoice | undefined,
   owned: ThemeDocument | undefined,
@@ -165,10 +141,8 @@ export function themeGlobalOf(
   }
 }
 
-/** Where a theme is worn: one project, or anywhere outside every project. */
 export type ThemeScope = PartitionIdentity | undefined;
 
-/** The scope of a route's parameters: a project where it names both halves. */
 export function themeScopeOf(params: {
   readonly tenant?: string | undefined;
   readonly project?: string | undefined;
@@ -180,7 +154,6 @@ export function themeScopeOf(params: {
 
 export const themeCacheKey = "chuggy-theme-applied";
 
-/** The most scopes the cache keeps, the latest worn first. */
 export const themeCacheScopesMax = 16;
 
 interface ThemeCacheEntry {
@@ -230,8 +203,6 @@ function themeCacheEntries(store: KeyValuePort): readonly ThemeCacheEntry[] {
   }
 }
 
-/** What was last worn in `scope`, and nothing where it was the default or
- * nothing is held for it. */
 export function themeCacheRead(
   store: KeyValuePort,
   scope: ThemeScope,
@@ -243,7 +214,6 @@ export function themeCacheRead(
   );
 }
 
-/** Keeps what `scope` now wears, the default being kept as no entry. */
 export function themeCacheWrite(
   store: KeyValuePort,
   scope: ThemeScope,

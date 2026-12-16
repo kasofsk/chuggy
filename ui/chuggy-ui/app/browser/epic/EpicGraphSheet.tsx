@@ -1,17 +1,3 @@
-/**
- * The selected ticket on a phone, in a sheet fixed to the foot of the screen
- * in place of the side panel: its state, number and Close; its title; what it
- * depends on and what it blocks, each a row of pills that select that ticket;
- * and its place in the layers, a link to its page and, where the side panel
- * offers it, dispatch.
- *
- * Beside it the page gains room the sheet's height, so the last layer can
- * scroll clear of it. A ticket selected from the sheet has its card scrolled
- * to the middle of the room above the sheet, unless it is already in view
- * there. The room is an SVG's own height, since the served policy refuses a
- * `style`.
- */
-
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -36,7 +22,6 @@ import {
 import "./epicGraph.css";
 import { Tooltip } from "../ui/Tooltip.tsx";
 
-/** One row of pills under its heading, or the word for none. */
 function EpicGraphSheetRow(props: {
   readonly heading: string;
   readonly tickets: readonly number[];
@@ -95,7 +80,6 @@ function EpicGraphSheetRow(props: {
   );
 }
 
-/** The nearest ancestor that scrolls, or none where the document does. */
 function epicGraphSheetScrollerOf(element: Element): Element | undefined {
   for (
     let at = element.parentElement;
@@ -112,8 +96,6 @@ function epicGraphSheetScrollerOf(element: Element): Element | undefined {
   return undefined;
 }
 
-/** Scrolls the ticket's card to the middle of the room above the sheet,
- * unless it is already wholly in it. */
 function epicGraphSheetScrolled(
   sheet: HTMLElement,
   ticket: number,
@@ -140,8 +122,6 @@ function epicGraphSheetScrolled(
   else scroller.scrollBy(options);
 }
 
-/** The sheet's height, as each observation of its size reports it, the
- * first of which comes once it is drawn. */
 function useEpicGraphSheetHeight(sheet: HTMLElement | null): number {
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
@@ -161,7 +141,6 @@ function useEpicGraphSheetHeight(sheet: HTMLElement | null): number {
   return height;
 }
 
-/** The ticket's state mark, number and state word, and Close. */
 function EpicGraphSheetHead(props: {
   readonly ticket: EpicGraphTicket;
   readonly onClose: () => void;
@@ -195,8 +174,6 @@ function EpicGraphSheetHead(props: {
   );
 }
 
-/** Where the ticket stands in the layers, a link to its page, and dispatch
- * where the side panel offers it. */
 function EpicGraphSheetFoot(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: EpicGraphTicket;

@@ -1,36 +1,3 @@
-/**
- * One make-it-red demonstration per safety invariant: a state, or a decision,
- * carrying the defect that invariant names, and the invariant rejecting it.
- *
- * AN UNVERIFIED CONTROL IS WORSE THAN NONE, because a control that reports
- * success is believed and then never checked again. A predicate that returns
- * true on every state this tree can build is indistinguishable from one that
- * works, so each case below is red-side evidence; the green side is
- * `test/domain/bundle.test.ts`, where the whole bundle passes a fleet in
- * mid-flight, which is what stops a leaf that always fails from reading as a
- * demonstration.
- *
- * THE BAR IS THE CONJUNCT, NOT THE PREDICATE, because a case that goes red
- * when a whole invariant is mutated to constant `true` says nothing about the
- * named sub-control it appears to target: several here fail on a conjunct
- * beside the one their fixture was built for, and a conjunct nobody has fed a
- * defect can sit inside a predicate having never once performed the refusal it
- * exists for. So a case is proved against the deletion of the single conjunct
- * it names — with that conjunct gone the invariant returns true on the fixture
- * and the case fails, which is what says the two are about the same thing.
- *
- * WHAT A TICKET'S STATE CARRIES IS THE PACKAGE'S, so the defects of a state's
- * own payload — a cycle at no source, an attempt at no generation, a wall
- * disagreeing with what it parked — are demonstrated against `graphWellFormed`,
- * and the ledger's against the members that read it.
- *
- * `stuckSubsetCovered` IS THE SHAPE OF HARD. It is a tautology over its
- * two walks and the model says so at length, so the defect it names is an edit
- * to a definition rather than a state: the demonstrations below mutate one
- * walk through the same sweep operator the real one is built from, which is
- * the only thing that could catch what it exists to catch.
- */
-
 import type {
   EvaluationInstance,
   FinalizationOperation,
@@ -128,17 +95,14 @@ const fleet = healthyFleet(config);
 const world = worldOf(fleet);
 const healthy = initialView(world.graph, world.ledgers);
 
-/** A view of one state, for the invariants that read only the state; ledgers are derived, with any overrides by id. */
 const stateView = (
   post: TicketGraph,
   ledgers: ReadonlyMap<number, Partial<TicketLedger>> = new Map(),
 ): StepView => initialView(post, ledgersOf(post, ledgers));
 
-/** A view of one world, graph and ledgers as given. */
 const worldView = (state: World): StepView =>
   initialView(state.graph, state.ledgers);
 
-/** A step from `pre` to `post`, for the invariants that read the state the last decision found. */
 const stepFrom = (pre: TicketGraph, post: TicketGraph): StepView => ({
   pre,
   preLedgers: ledgersOf(pre),
@@ -147,7 +111,6 @@ const stepFrom = (pre: TicketGraph, post: TicketGraph): StepView => ({
   postLedgers: ledgersOf(post),
 });
 
-/** The view a decision taken at `pre` leaves, with `post` standing in where a defect needs its own. */
 const decidedAt = (
   pre: TicketGraph,
   decision: SuccessfulTicketDecision,
@@ -160,14 +123,11 @@ const decidedAt = (
   postLedgers: ledgersOf(post),
 });
 
-/** What every fixture ticket was released with, which is what a wall's input is held against. */
 const released = ticketOn(config).definition;
 
-/** The finalization the healthy fleet's last ticket is running, and the judgement that opened it. */
 const finalizing = fleet.closed[2]?.[0];
 assert.ok(finalizing);
 
-/** A work wall, resuming with the released input, at the source named. */
 const workWall = (source: number = anAcceptedSource): TicketState => ({
   type: "Escalated",
   value: {
@@ -176,7 +136,6 @@ const workWall = (source: number = anAcceptedSource): TicketState => ({
   },
 });
 
-/** The evaluation-failure wall, holding a dissenter's evidence, at the source named. */
 const evaluationFailureWall = (
   source: number = anAcceptedSource,
 ): TicketState => ({
@@ -187,13 +146,11 @@ const evaluationFailureWall = (
   },
 });
 
-/** The blocked wall, holding the instance it parked. */
 const blockedWall = (instance: EvaluationInstance): TicketState => ({
   type: "Escalated",
   value: { type: "EvaluationBlockedEscalated", value: instance },
 });
 
-/** The finalization wall, holding the attempt its resume follows. */
 const finalizationWall = (
   finalization: FinalizationOperation,
 ): TicketState => ({
@@ -204,23 +161,19 @@ const finalizationWall = (
   },
 });
 
-/** The attempt a finalization state runs. */
 function attemptOf(state: TicketState): FinalizationOperation {
   if (typeof state === "string" || state.type !== "Finalization")
     throw new Error("attemptOf: not a finalization state");
   return state.value;
 }
 
-/** The healthy fleet's attempt, which each finalization defect below edits one field of. */
 const attempt = attemptOf(finalizationState(finalizing));
 
-/** A cycle's input over content the ticket did not release. */
 const otherContent: WorkInput = {
   ...initialWorkInput(released),
   released: released.content + 1,
 };
 
-/** One defect per term `workInputValid` and `workInputMatchesTicket` hold an input to. */
 const workInputDefects: readonly (readonly [string, WorkInput])[] = [
   ["it runs over the content the ticket released", otherContent],
   [
@@ -245,13 +198,11 @@ const workInputDefects: readonly (readonly [string, WorkInput])[] = [
   ],
 ];
 
-/** The same judgement, of no produced result. */
 const withoutResult = (instance: EvaluationInstance): EvaluationInstance => ({
   ...instance,
   input: { ...instance.input, workResult: 0 },
 });
 
-/** One payload defect per conjunct the package holds a state to, each named by the rule it breaks. */
 const payloadDefects: readonly (readonly [string, World])[] = [
   [
     "a work cycle runs at the source its dispatch pinned",
@@ -617,7 +568,6 @@ test("terminalsAbsorbing rejects a ticket that left a terminal", () => {
   );
 });
 
-/** A Done ticket that closed `closed`, having started as many cycles as `workCyclesStarted` says. */
 const settled = (
   closed: readonly EvaluationInstance[],
   workCyclesStarted = closed.length,
@@ -808,7 +758,6 @@ test("definitionsWellFormed rejects a plan no release could have carried", () =>
   assert.ok(definitionsWellFormed(config, healthy));
 });
 
-/** A one-ticket graph's ticket with `edit` applied, and its dependencies replaced if given. */
 const but = (
   graph: TicketGraph,
   edit: Partial<Ticket>,
@@ -984,7 +933,6 @@ test("ticketIdsWellFormed rejects an id off the universe, a fleet past its bound
   assert.ok(ticketIdsWellFormed(config, healthy));
 });
 
-/** A ticket parked at the work wall, which is the smallest desk task there is. */
 const parkedTicket = (dependencies?: ReadonlySet<number>): Ticket =>
   ticketOn(config, {
     state: workWall(),
@@ -1129,10 +1077,8 @@ test("evaluationsWellFormed holds a sparse stage to the keys it lists, not to a 
   );
 });
 
-/** A fleet with one ticket ready to dispatch, which is the smallest state a decision moves. */
 const ready = graphOf([ticketOn(config)]);
 
-/** The dispatch `ready` accepts. */
 const dispatchedAt = (): SuccessfulTicketDecision =>
   acceptedOf(decideDispatch(ready, { ticket: 1, source: aDispatchSource }));
 
@@ -1188,7 +1134,6 @@ test("decisionsValid rejects an obligation the evolved state does not owe", () =
   );
 });
 
-/** Ticket 1 finalizing, and ticket 2 ready, so a dispatch of 2 leaves 1's attempt standing. */
 const finalizingBeside = graphOf([
   ticketOn(config, {
     state: finalizationState(judgedInstance(1, 1, plan)),
@@ -1197,7 +1142,6 @@ const finalizingBeside = graphOf([
   ticketOn(config),
 ]);
 
-/** Ticket 1 working its first cycle, and ticket 2 ready. */
 const workingBeside = graphOf([
   ticketOn(config, {
     state: workState(ticketOn(config)),
@@ -1206,7 +1150,6 @@ const workingBeside = graphOf([
   ticketOn(config),
 ]);
 
-/** The dispatch of ticket 2 at `pre`, owing what it owes and `extra` beside it. */
 const dispatchOfSecond = (
   pre: TicketGraph,
   ...extra: SuccessfulTicketDecision["obligations"]
@@ -1217,10 +1160,8 @@ const dispatchOfSecond = (
   return { ...decided, obligations: [...decided.obligations, ...extra] };
 };
 
-/** The attempt ticket 1 of `finalizingBeside` is on. */
 const standing = attemptOf(ticketAt(finalizingBeside, id(1)).state);
 
-/** A finalization owed for ticket `ticket`, on `finalization`, under `configuration`. */
 const finalizeOwed = (
   ticket: number,
   finalization: FinalizationOperation,
@@ -1230,7 +1171,6 @@ const finalizeOwed = (
   value: { ticket, finalization, configuration },
 });
 
-/** The work ticket 2's dispatch owes, with its definition naming no workload. */
 const workloadless = ((): SuccessfulTicketDecision["obligations"][number] => {
   const [owed] = dispatchOfSecond(finalizingBeside).obligations;
   assert.ok(owed?.type === "ExecuteTask");
@@ -1244,12 +1184,10 @@ const workloadless = ((): SuccessfulTicketDecision["obligations"][number] => {
   };
 })();
 
-/** A ticket working a cycle it never started, which is all a revoke's zeroth task can come from. */
 const zeroth = graphOf([
   ticketOn(config, { state: workState(ticketOn(config)) }),
 ]);
 
-/** Three tickets waiting on each other in a ring, and a fourth ready beside them. */
 const ringed = graphOf([
   ticketOn(config, { dependencies: depsOf(2) }),
   ticketOn(config, { dependencies: depsOf(3) }),
@@ -1257,12 +1195,10 @@ const ringed = graphOf([
   ticketOn(config),
 ]);
 
-/** `ready`, with its one ticket held a second time under another id. */
 const misKeyed: TicketGraph = {
   tickets: new Map([...ready.tickets, [id(2), ticketAt(ready, id(1))]]),
 };
 
-/** One decision per term of `decisionValid`, each named by the rule it breaks and taken at the state beside it. */
 const invalidDecisions: readonly (readonly [
   string,
   TicketGraph,

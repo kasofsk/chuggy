@@ -1,10 +1,3 @@
-/**
- * The epic page's Tickets tab as a reader meets it: the groups under their
- * marks, words and counts, each row's line of what it comes after, the ready
- * row's dispatch, the filter, and adding and removing members, which only a
- * reader who may write an Active epic is offered.
- */
-
 import {
   cleanup,
   fireEvent,
@@ -52,8 +45,6 @@ function waiting(
   };
 }
 
-/** A chain 4 → 5 → 6 with a branch 4 → 8, 2 outside the epic before 5, 9 a
- * draft, and 10 escalated, 11 done and 12 revoked. */
 function epicChained(): void {
   epicServing.view = { ...epicView, tickets: [4, 5, 6, 8, 9, 10, 11, 12] };
   epicServing.rows = [
@@ -94,7 +85,6 @@ function tab(): HTMLElement {
   return screen.getByRole("region", { name: "Tickets" });
 }
 
-/** The row whose title links to the ticket. */
 function rowOf(ticket: number): HTMLElement {
   const row = within(tab())
     .getAllByRole("listitem")
@@ -108,8 +98,6 @@ function rowOf(ticket: number): HTMLElement {
   return row;
 }
 
-/** Each group's heading as it is drawn: its word, then the figure its count
- * shows, whose name only assistive technology reads. */
 function heads(): readonly string[] {
   return within(tab())
     .queryAllByRole("heading", { level: 3 })

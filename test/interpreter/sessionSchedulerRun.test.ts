@@ -1,18 +1,3 @@
-/**
- * The session pass at the lowest tier that can express it: which durable move
- * each placement answer produces, and that every step of one pass is asked for
- * at most the bound this deployment named.
- *
- * THE BOUNDS ARE ASSERTED AS THE ARGUMENTS THE STORE WAS GIVEN, not as a count
- * of what came back. A store that was asked for everything and happened to
- * answer with two rows is a pass with no bound at all on the day the table
- * fills up, and counting the answers cannot tell the two apart.
- *
- * WHAT THIS TIER CAN DECIDE is the branch. Whether ending an attempt returns
- * its turns to the mailbox atomically is a claim about PostgreSQL and belongs
- * against a real server.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -108,7 +93,6 @@ const policy: SessionPolicy = {
   mirrors: {},
 };
 
-/** The mint a case is driven with, which draws the same values every time. */
 const bearers: SessionAttemptMint = {
   mint: () => ({
     attempt: attempt.attempt,
@@ -120,10 +104,8 @@ const bearers: SessionAttemptMint = {
   }),
 };
 
-/** One durable move asked of the store, kept as text so a whole pass is one array. */
 type StoreCall = string;
 
-/** What a case wants the store to answer, everything else being the empty answer. */
 interface StoreAnswers {
   readonly awaiting?: readonly AgentSession[];
   readonly opened?: SessionAttemptOpened;
@@ -133,22 +115,12 @@ interface StoreAnswers {
   readonly binding?: RepositoryBinding | Error | "PerProject";
   readonly observable?: readonly FencedSessionAttempt[];
   readonly observed?: SessionPodObserved;
-  /**
-   * The failure the store answers with, and when it starts answering with it.
-   * `"AfterTheObservation"` is a turn the pod wrote while the pass was working
-   * through the rows ahead of this one: a pass that read the failure with the
-   * batch sees nothing, and one that reads it after the pod has been seen to
-   * have ended sees it.
-   */
   readonly turnFailure?: SessionTurnFailure;
   readonly turnFailureFrom?: "AfterTheObservation";
-  /** Whether the store answers the attempt's session closed. */
   readonly sessionClosed?: boolean;
-  /** Where every opening the store is asked for is kept, for a case about what an attempt records. */
   readonly openings?: SessionAttemptOpening[];
 }
 
-/** A store that records the bound of every move asked of it and takes none. */
 function recordingStore(
   calls: StoreCall[],
   answers: StoreAnswers,
@@ -219,11 +191,6 @@ function recordingStore(
   };
 }
 
-/**
- * The binding a case's project has, which is none unless the case gave it one.
- * `"PerProject"` answers from the partition it was handed, because against a
- * fixed answer a per-tenant read and a per-project one are the same test.
- */
 function bindingsOf(
   calls: StoreCall[],
   binding?: RepositoryBinding | Error | "PerProject",
@@ -241,12 +208,6 @@ function bindingsOf(
               recoveryEpoch: epoch,
             }
           : binding;
-      /**
-       * Frozen, and handed to the caller afterwards, because the binding is the
-       * finalizer's value too: a pass that resolved a mirror by writing over
-       * what it read would move where pull requests are opened, and freezing is
-       * what makes that a failure here rather than a surprise on a rig.
-       */
       if (answer !== undefined) {
         Object.freeze(answer);
         answered?.push(answer);
@@ -256,7 +217,6 @@ function bindingsOf(
   };
 }
 
-/** The service one case drives, with the placement answer that case is about. */
 function service(
   calls: StoreCall[],
   answers: StoreAnswers,
@@ -319,12 +279,6 @@ test("every step of one pass is asked for at most the bound this deployment name
   });
 });
 
-/**
- * The pod's end is what ends the attempt, and the reason is the pod's. A case
- * asserting `attemptEnded LeaseExpired` would be asserting about the reaper,
- * which never ran: the pass ends the attempt before it reaps anything, so an
- * evidence here is one the observation chose.
- */
 const podEndings: readonly (readonly [
   SessionPodObserved,
   SessionTurnFailure | undefined,
@@ -365,10 +319,6 @@ for (const [observed, turnFailure, evidence] of podEndings) {
   });
 }
 
-/**
- * A closed session's pod ends its attempt `SessionClosed` whichever way it
- * exited and whatever its turns did, a refused store included.
- */
 const closedPodEndings: readonly (readonly [
   SessionContainerEnd,
   SessionTurnFailure | undefined,
@@ -407,13 +357,6 @@ for (const [phase, turnFailure] of closedPodEndings) {
   });
 }
 
-/**
- * The turn the pod failed on its way out is written after the batch of
- * attempts was answered and before this attempt's pod is asked about — the
- * window every backend round trip ahead of it opens. The evidence is the
- * refusal, which is only true of a pass that reads the failure once the pod
- * has answered.
- */
 test("a turn failed while the pass worked the rows ahead is still the attempt's reason", async () => {
   const calls: StoreCall[] = [];
   await sessionSchedulerPass(
@@ -432,12 +375,6 @@ test("a turn failed while the pass worked the rows ahead is still the attempt's 
   assert.ok(calls.includes("attemptEnded StoreRefused"), calls.join(", "));
 });
 
-/**
- * A runner reports only how its container ended, and the plane charges the
- * attempt from that and the attempt's own last turn failure. Every pair is
- * driven through the observation too, so the two are one derivation rather
- * than two that agree on the cases someone thought of.
- */
 test("a runner's report of its container's end is charged as the observed end of the same pod, on an open session and a closed one", async () => {
   for (const phase of sessionContainerEnds) {
     for (const turnFailure of [undefined, ...allSessionTurnFailures]) {
@@ -672,11 +609,6 @@ test("a session is placed with the repository its project binds", async () => {
   );
 });
 
-/**
- * The three cases below are one rule each: a bound repository the site put a
- * read in front of, one it did not, and the binding itself, which is the
- * finalizer's value and is not the session's to move.
- */
 const bound = asRepositoryId("https://forge.invalid/chuggy.git");
 const mirror = asRepositoryId("http://git.invalid./chuggy.git");
 const boundBinding: RepositoryBinding = {
@@ -723,13 +655,6 @@ test("a bound repository no mirror names is placed as the project bound it", asy
   );
 });
 
-/**
- * A mirror stands for ONE bound repository and its key is the whole of what it
- * stands for. A binding that merely ends in the same name — another owner,
- * another host, another transport, the bare name, or the same name spelled
- * differently — is a different repository, and reading this project's mirror
- * for it would hand one project's tree to another.
- */
 const mirrored = asRepositoryId("https://github.com/kasofsk/chuggy.git");
 
 async function placedRepository(
@@ -778,11 +703,6 @@ test("only the binding a mirror names is read from that mirror", async () => {
   }
 });
 
-/**
- * The finalizer opens pull requests against the binding, reading it from the
- * same definer this pass reads. A mirror stands in front of the checkout and
- * nowhere else, so the value the read answered is the value it answered.
- */
 test("the mirror is the placement's and the binding it stands for is untouched", async () => {
   const asked: SessionPlacement[] = [];
   const answered: RepositoryBinding[] = [];
@@ -896,11 +816,6 @@ test("a project that binds no repository places a session with no checkout", asy
   );
 });
 
-/**
- * A read that raised and a project that binds nothing are indistinguishable
- * once both place a session with no tree, and the read raises exactly where a
- * grant is missing. So the pass stops and the deployment says so.
- */
 test("a binding the scheduler cannot read stops the pass rather than placing without one", async () => {
   const calls: StoreCall[] = [];
   await assert.rejects(
@@ -923,11 +838,6 @@ test("a binding the scheduler cannot read stops the pass rather than placing wit
   );
 });
 
-/**
- * A binding is a PROJECT fact and one page carries several projects of one
- * tenant. A pass that resolved it per tenant would clone another project's tree
- * and `cwd` the model into it.
- */
 test("two projects of one tenant in one page are each placed with their own repository", async () => {
   const calls: StoreCall[] = [];
   const asked: SessionPlacement[] = [];
@@ -957,11 +867,6 @@ test("two projects of one tenant in one page are each placed with their own repo
   );
 });
 
-/**
- * A binding the scheduler may not read raises once per pass. Read after
- * `openAttempt` it would strand an opened, unplaced attempt for a whole lease
- * window; read before, the pass costs nothing to fail.
- */
 test("a binding that cannot be read is asked for before an attempt is opened", async () => {
   const calls: StoreCall[] = [];
   await assert.rejects(
@@ -980,13 +885,6 @@ test("a binding that cannot be read is asked for before an attempt is opened", a
   );
 });
 
-/**
- * The rule is written on the ROSTER and not on the kind, and these two cases are
- * what tell those two predicates apart: each is green under the roster and red
- * under any rule keyed on the kind, every session being a thread, so a rule
- * quietly rewritten to the kind cannot pass. A predicate nothing can refute is the control this file's header
- * argues against.
- */
 test("a thread whose roster reads no tree is placed with no checkout, bound or not", async () => {
   const asked: SessionPlacement[] = [];
   await sessionSchedulerPass(
@@ -1018,11 +916,6 @@ test("a thread whose roster reads no tree is placed with no checkout, bound or n
   );
 });
 
-/**
- * The scheduler places what the row says rather than what a door's default
- * roster says, so a session recorded with `RepositoryRead` gets its checkout:
- * the placement is not where a roster is decided.
- */
 test("a session recorded with a roster that reads the tree is placed with the binding", async () => {
   const asked: SessionPlacement[] = [];
   await sessionSchedulerPass(

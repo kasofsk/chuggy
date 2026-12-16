@@ -1,12 +1,3 @@
-/**
- * The wait a lost listener takes before trying again.
- *
- * THE ASSERTIONS ARE BOUNDS RATHER THAN VALUES, because the wait is drawn from
- * a range on purpose: a case that pinned one number would be asserting the
- * generator rather than the property, and the property is that no draw escapes
- * the range whatever the attempt count has reached.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -21,7 +12,6 @@ const limits: PostgresListenerLimits = {
   reconnectMaxMs: 30_000,
 };
 
-/** Attempt counts a reconnecting listener passes through, and ones it never should. */
 const attempts = [0, 1, 2, 4, 8, 16, 64, 1_024, 100_000];
 
 test("no wait escapes the ceiling, however long the listener has been trying", () => {
@@ -39,7 +29,6 @@ test("no wait escapes the ceiling, however long the listener has been trying", (
   }
 });
 
-/** How many draws the floor is asserted over, so one lucky draw cannot pass it. */
 const drawsPerCase = 200;
 
 test("a wait is always a wait, however small the range it is drawn from", () => {

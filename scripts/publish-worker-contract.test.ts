@@ -11,7 +11,6 @@ const name = "@chuggy/worker-contract";
 const release = "1.2.0";
 const files = "e".repeat(64);
 
-/** A git and a GitHub that hold nothing yet, recording every change asked of them; `over` makes one of them refuse. */
 function faked(over: Partial<WorkerContractPublishPorts> = {}): {
   readonly made: string[];
   readonly ports: WorkerContractPublishPorts;

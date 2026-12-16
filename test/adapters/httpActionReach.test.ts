@@ -1,14 +1,3 @@
-/**
- * The action reach route over its real service and the real project access,
- * with the store and the ancestry port beneath them doubled: what a reader is
- * answered for each mark, what a ticket that landed nowhere answers, and who
- * is answered nothing.
- *
- * EVERY BODY IS READ THROUGH THE SCHEMA THE ENDPOINT PUBLISHES, since that
- * schema is what a console is typed from, and then held whole, so a field the
- * schema would let through and the route should not send fails a case.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -66,7 +55,6 @@ const landedAt: TicketLanded = {
   since: asTicketLandedStamp("2026-10-05 22:00:00+00"),
 };
 
-/** One report, its commit named by a hex digit, saying no more than a report must. */
 function reported(
   ordinal: number,
   outcome: ActionReachObservation["outcome"],
@@ -88,17 +76,14 @@ function declares(action: string, newest: ActionReachNewest) {
   };
 }
 
-/** What the store and the port beneath one app are, and what a case reads back of them. */
 interface Beneath {
   readonly landed: TicketLanded | undefined;
   readonly declared?: readonly ActionReachDeclared[];
   readonly earlier?: readonly ActionReachEarlierSuccess[];
-  /** What the port answers of a tip, by its digit; a tip it does not name is not an ancestor. */
   readonly answers?: Readonly<Record<string, CommitAncestry | Error>>;
   readonly read: string[];
 }
 
-/** The app with the reach route over its real service, the caller holding the kinds of access given. */
 function appOver(access: readonly ProjectAccessKind[], beneath: Beneath) {
   const project = memoryProjectAccess();
   project.grant({ partition, principal: caller, access: new Set(access) });
@@ -135,7 +120,6 @@ function appOver(access: readonly ProjectAccessKind[], beneath: Beneath) {
   return callerApp(caller, { actionReach: reach });
 }
 
-/** What a reader is answered by the route, held to be a success whose body the endpoint's own schema reads back whole. */
 async function answered(app: ReturnType<typeof appOver>): Promise<unknown> {
   const found = await app.inject({ url, headers: authorized });
   assert.equal(found.statusCode, 200);
@@ -165,7 +149,6 @@ test("the route is the one the route table names", () => {
   );
 });
 
-/** A report saying everything a report may. */
 const full: ActionReachObservation = {
   ...reported(4, "Succeeded", "a"),
   observedAt: asPublicInstant("2026-10-05T22:45:50.250000Z"),
@@ -173,7 +156,6 @@ const full: ActionReachObservation = {
   link: "https://grafana.example.test/d/release?var-run=x7k2p",
 };
 
-/** One action for each mark a read of the newest reports alone comes to, in the order of their identities. */
 const declaredEach = [
   declares("build", { success: full, report: full }),
   declares("deploy", {
@@ -188,7 +170,6 @@ const declaredEach = [
   declares("rig", { report: reported(1, "Failed", "f") }),
 ];
 
-/** What a reader is answered of `declaredEach` where `a` and `d` hold the commit and `e` could not be found out. */
 const answeredEach = [
   {
     action: "build",

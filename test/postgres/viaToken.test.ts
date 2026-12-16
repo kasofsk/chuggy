@@ -1,12 +1,3 @@
-/**
- * The access token an accepted operation came through: both columns written
- * onto the row, neither for a person, and outside the idempotency scope.
- *
- * A KEY OFFERED THROUGH A TOKEN AND AGAIN AT THE CONSOLE IS ITS MAKER RETRYING,
- * since the token acts as its maker: the scope stays the tenant, the project,
- * the authority kind and the key digest, so the second finds the first.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -44,7 +35,6 @@ interface Recorded {
   readonly via_token_name: string | null;
 }
 
-/** What the row of `operation` says it came through. */
 async function recorded(
   partition: Partition,
   operation: string,
@@ -134,11 +124,6 @@ test("a dispatch through a token records it too, by the other door", async () =>
   });
 });
 
-/**
- * The API's pool with each acceptance call made as a caller of the earlier
- * parameter list makes it, its last two arguments left off, and every call so
- * made counted.
- */
 function earlierCaller(pool: pg.Pool, made: string[]): pg.Pool {
   const trailing = /,\$15,\$16\)$/u;
   const narrowed = (text: string, values: unknown) => {

@@ -1,9 +1,3 @@
-/**
- * What a ticket replaces of a catalog's workloads, written out whole and read
- * back: that the two are one override, and that the text is refused where it
- * could not be one.
- */
-
 import { expect, test } from "vitest";
 
 import {

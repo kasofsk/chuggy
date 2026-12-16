@@ -1,17 +1,3 @@
-/**
- * The ledger mints exactly what the ticket record minted before it, over every
- * golden's journal.
- *
- * THE OLD MINT IS PINNED, NOT RECOMPUTED. `mint-before-ledger.json` holds, for
- * every golden `test/fixtures/corpus-before-dependency-change/` names and every
- * state of it, each ticket's `spawned` as the image before the ledger recorded
- * it on the ticket. Its counter was folded inside `evolve`; this image folds
- * `slotsClaimed` beside it, from the states either side of a row. The journal
- * each state decided so far is replayed here through `replayJournal`, and the
- * two counters must agree at every state, because a task identity minted twice
- * is two tasks under one name.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,7 +15,6 @@ const goldenDir = join(
   "corpus-before-dependency-change",
 );
 
-/** Each golden's states, each state's tickets as `[id, spawned]` pairs in id order. */
 const pinned = JSON.parse(
   readFileSync(join(import.meta.dirname, "mint-before-ledger.json"), "utf8"),
 ) as Record<string, readonly (readonly (readonly [number, number])[])[]>;

@@ -1,13 +1,3 @@
-/**
- * What a ticket runs with, one row per step under a row per phase: who runs
- * it, its model and what the ticket overrode of it, each row opening onto its
- * details, its prompt and its YAML.
- *
- * What is drawn is `core/configurationSteps.ts`'s reading of the
- * configuration. Below the narrow breakpoint a row stacks its cells, so the
- * table never scrolls sideways.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { stringify } from "yaml";
@@ -28,8 +18,6 @@ import { MarkdownReport } from "./ui/MarkdownReport.tsx";
 
 import "./ticket/ticket.css";
 
-/** A definition as the YAML it is written in, or its JSON where YAML cannot
- * say it. */
 function definitionYaml(definition: unknown): string {
   try {
     return stringify(definition);
@@ -105,7 +93,6 @@ function ConfigurationStepPromptBody(props: {
   ));
 }
 
-/** A row's prompt and its YAML, each behind a control of its own. */
 function ConfigurationStepViews(props: {
   readonly row: ConfigurationStepRow;
 }): ReactNode {
@@ -148,7 +135,6 @@ function ConfigurationStepViews(props: {
   );
 }
 
-/** The cells of one row, after the place its chevron stands in. */
 function ConfigurationStepCells(props: {
   readonly row: ConfigurationStepRow;
 }): ReactNode {

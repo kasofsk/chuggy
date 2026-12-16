@@ -16,7 +16,6 @@ const darwin = {
   integrity: `sha512-${"A".repeat(85)}g==`,
 };
 
-/** A GitHub answering `answer` to every fetch, and a pin file holding `kept`, recording each fetch and each write. */
 function faked(
   answer: () => Promise<Response> = () =>
     Promise.resolve(new Response(tarball)),

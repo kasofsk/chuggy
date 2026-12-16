@@ -1,12 +1,3 @@
-/**
- * The epic's edit page at a phone's width under a coarse pointer: the page
- * does not scroll sideways and nothing in the form is past its edge (the
- * epic's tab strip above it scrolls inside itself), every box and press in the form is at least the
- * touch height, its Save and Cancel are stacked to the form's width in that
- * order, and focusing a field draws its text at the size a phone types into
- * without zooming, the page's scale left as it was.
- */
-
 import {
   expect,
   renderedComputedStyle,

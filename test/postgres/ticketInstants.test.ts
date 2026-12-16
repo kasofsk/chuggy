@@ -1,20 +1,3 @@
-/**
- * The two instants a ticket is dated by, driven onto a real ticket by real
- * decisions and read back against the journal that is the only place either
- * comes from.
- *
- * THE JOURNAL IS THE ORACLE, and it is the whole oracle: neither instant is
- * stored beside the projection, so every case here asks the read for a time and
- * asks `journal_entry` for the time of the entry that time is supposed to be.
- * Comparing the read against a constant would prove the column parses.
- *
- * WHY THREE DECISIONS. A release alone cannot tell the two apart, because at a
- * release they are the same instant. The dispatch is what moves one and leaves
- * the other, and the revoke that follows is what carries the ticket to a
- * terminal phase — where `changedAt` is the completion instant and the reason
- * this contract names no third field.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -37,16 +20,10 @@ import { postgresReadHarness } from "./readHarness.ts";
 
 const rig = postgresReadHarness();
 
-/** The ticket every case here drives, which is the only one its project mints. */
 const subject = id(1);
 
-/** The most decisions one answer may leave behind it, which no case here reaches. */
 const followingDecisionsMax = 8;
 
-/**
- * When the entry at `seq` committed, as the server renders it rather than as a
- * driver reconstructs it, so the comparison is against the stored value.
- */
 async function committedAt(partition: Partition, seq: number): Promise<number> {
   const found = await rig.harness.query(
     `SELECT to_char(committed_at AT TIME ZONE 'UTC',
@@ -62,14 +39,12 @@ async function committedAt(partition: Partition, seq: number): Promise<number> {
   return Date.parse(at);
 }
 
-/** The public read's instant as a moment, so a difference in rendering is not a difference in time. */
 function readAt(value: string): number {
   const parsed = Date.parse(value);
   assert.ok(!Number.isNaN(parsed), `the read answered ${value}`);
   return parsed;
 }
 
-/** The ticket as its own read serves it, refusing the absence no case here drives to. */
 async function ticketRead(partition: Partition) {
   const found = await postgresNativeReads(rig.pool).ticket(partition, subject);
   if (found === undefined)
@@ -77,10 +52,6 @@ async function ticketRead(partition: Partition) {
   return found;
 }
 
-/**
- * Decides the input the last commit left behind and anything behind that, which
- * is how an answer reaches the writer owing it.
- */
 async function answered(
   partition: Partition,
   memory: ProjectMemory,
@@ -97,7 +68,6 @@ async function answered(
   throw new Error("ticket instants case: the answers did not run out");
 }
 
-/** Offers the revoke that carries a dispatched ticket off the machine. */
 async function revoked(
   partition: Partition,
   label: string,
@@ -158,13 +128,6 @@ test("the page a project is listed by carries the same two instants", async () =
   assert.equal(row?.changedAt, own.changedAt);
 });
 
-/**
- * The state that makes one of the two optional and the other not. `journal.ts`
- * returns a refusal for a stored row it cannot parse rather than raising, so a
- * journal holding one is a state this authority admits — and the ticket is then
- * served undated by its release rather than not served at all, while the entry
- * its sequence names still dates it because reading that one parses nothing.
- */
 test("a journal entry no reader can parse leaves the release undated", async () => {
   const partition = await postgresHarnessProject(
     rig.harness.store,
@@ -209,13 +172,6 @@ test("a ticket carried off the machine is dated by the entry that ended it", asy
   assert.equal(readAt(ended.changedAt), await committedAt(partition, moved));
 });
 
-/**
- * A release-shaped entry carrying anything but a number where its ticket goes.
- * No writer can produce one — `encodeEntry` runs off a typed `Entry` — but all
- * three reads key on that value, so an expression casting it would raise on a
- * row the journal is specified to keep, which is why all three are asked and not
- * only the one whose instant goes missing.
- */
 test("a release naming no number is a row the journal keeps and the read skips", async () => {
   const partition = await postgresHarnessProject(
     rig.harness.store,
@@ -249,12 +205,6 @@ test("a release naming no number is a row the journal keeps and the read skips",
   }
 });
 
-/**
- * The reads as production runs them, which is as `chuggy_api` rather than as
- * the owner every other case here connects as. That role reaches the journal
- * through one column-level grant and nothing else, so a column this change
- * forgot to grant is every ticket page refused rather than one field missing.
- */
 test("the API role reads both instants through the grant the migration makes", async () => {
   const partition = await postgresHarnessProject(
     rig.harness.store,

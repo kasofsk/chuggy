@@ -1,9 +1,3 @@
-/**
- * Whether a person owns the account one installation stands on. Each term of
- * the proof is refuted alone, so a proof that dropped any one of them passes
- * a case here that it should have refused.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

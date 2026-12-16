@@ -1,13 +1,3 @@
-/**
- * The two motions a creation screen makes, over an API that answers whatever
- * this suite decides it answers.
- *
- * What is checked is where each motion stops: the walk for what a ticket may
- * be drawn under, the conflict that sends a reader back to the form, and the
- * settlements that are and are not a ticket to navigate to — for a creation,
- * and for an edit, whose revision and update are two requests in that order.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpBasePath } from "../../../src/contract/http.ts";
@@ -47,8 +37,6 @@ function ok(body: unknown): Answer {
   return { status: 200, body };
 }
 
-/** The double's traffic as the request lines each case compares, and the
- * bodies beside them for the one that reads what was sent. */
 function answering(answer: (method: string, path: string) => Answer): {
   readonly ports: ApiPorts;
   readonly calls: readonly string[];
@@ -85,12 +73,10 @@ function creationAnswers(
 const chuggy = "https://forge.test/kasofsk/chuggy";
 const scratch = "https://forge.test/gdoteof/scratch";
 
-/** A binding whose repository declared names into the project. */
 function imported(repository: string): ProjectRepositoryListedResponse {
   return creationListed(creationBinding(repository), "Imported");
 }
 
-/** A binding whose repository declares nothing, bound when the case says. */
 function bootstrapped(
   repository: string,
   boundAt: string,
@@ -107,7 +93,6 @@ function bindings(
   return ok({ repositories });
 }
 
-/** The initialization of whichever revision the path names. */
 function initialization(path: string): Answer {
   return ok({
     ...creationInitialization,
@@ -118,7 +103,6 @@ function initialization(path: string): Answer {
   });
 }
 
-/** A project answering one listing, page by page, and the bindings given. */
 function project(
   pages: (path: string) => unknown,
   bound: Answer = bindings(),
@@ -153,8 +137,6 @@ test("a project binding nothing is walked, newest first, until a revision is rea
   ]);
 });
 
-/** The listing a repository declaring several answers with: the newest commit
- * by name descending, then the commit before it. */
 const declaredPage = {
   configurations: [
     creationDeclared("n-sonnet", chuggy, "development-sonnet"),
@@ -171,10 +153,6 @@ const declaredPage = {
   nextCursor: "next",
 };
 
-/**
- * The first ready row of this listing is the name sorting last, which is the
- * one a context holding a single configuration took for every ticket.
- */
 test("a repository declaring several is read as each of them, with its own initialization", async () => {
   const held = project(() => declaredPage, bindings(imported(chuggy)));
   const read = await readCreationContext(held.ports, creationPartition);
@@ -198,8 +176,6 @@ test("a repository declaring several is read as each of them, with its own initi
   ]);
 });
 
-/** Every revision is a history longer than any budget, and only the newest of
- * each name is what a new ticket is drawn from. */
 test("a repository whose newest revisions lie past the budget's reach of every revision is offered from one read", async () => {
   const held = project(
     creationHistoryDeep(chuggy, scratch),
@@ -219,9 +195,6 @@ test("a repository whose newest revisions lie past the budget's reach of every r
   ).toBe(1);
 });
 
-/** The bindings are read in the same motion, and whole: whether the form asks
- * for a repository and what landing it starts on are both theirs to say, and
- * neither is the initialization's. */
 test("the context carries what the project binds", async () => {
   const held = project(() => declaredPage, bindings(imported(chuggy)));
   const read = await readCreationContext(held.ports, creationPartition);
@@ -251,8 +224,6 @@ test("a project that binds no repository says so rather than that nothing is rea
   expect(read.outcome === "Ok" && read.value.context).toBe("NoRepository");
 });
 
-/** An unbound repository is no repository to a new ticket, so the way out is
- * the Repositories page rather than a configuration. */
 test("a project whose every binding is retired says it binds no repository", async () => {
   const held = project(
     () => ({ configurations: [creationSummary("r4", "Incomplete")] }),
@@ -284,11 +255,6 @@ function offeredOf(
     : read;
 }
 
-/**
- * A second bound repository that declares, whose rows the budget never
- * reached, may declare anything: the offers drawn from the first are handed
- * over with the walk's shortfall beside them.
- */
 test("a declaring binding the budget never reached leaves the read short, and says so", async () => {
   const held = project(
     (path) =>
@@ -309,12 +275,6 @@ test("a declaring binding the budget never reached leaves the read short, and sa
 
 const fabric = "https://forge.test/gdoteof/chuggy-fabric";
 
-/**
- * One project's listing, whose first page is the declaring repository's two
- * newest imports, written when the case says, and whose bootstrap is its
- * oldest row, pages on. Nothing here reads past the first page, so the pages
- * after it are not written.
- */
 function declaringProject(
   bound: readonly ProjectRepositoryListedResponse[],
   createdAt: string,
@@ -336,12 +296,10 @@ function declaringProject(
   });
 }
 
-/** The path one repository's bootstrap initialization is read at. */
 function bootstrapPath(repository: string): string {
   return `/draft-initializations/${encodeURIComponent(creationBootstrapRevision(repository))}`;
 }
 
-/** The walk's one page, and then each offer read in name order. */
 function firstPageAndOffers(...bootstraps: readonly string[]) {
   return [
     `GET ${partitionBase}/repositories?reach=false`,
@@ -354,11 +312,6 @@ function firstPageAndOffers(...bootstraps: readonly string[]) {
   ];
 }
 
-/**
- * One repository declaring, one bound declaring nothing long before any row
- * the first page holds, and three bound today. None that declares nothing is
- * waited on, so the walk is one page, and each one's own bootstrap is read.
- */
 test("bindings that declare nothing, however old, cost the walk nothing and are offered their bootstraps", async () => {
   const today = "2026-10-07 08:00:00.5+00";
   const common = "https://forge.test/kasofsk/chuggy-common";
@@ -390,12 +343,6 @@ test("bindings that declare nothing, however old, cost the walk nothing and are 
   );
 });
 
-/**
- * A project whose first repository was bound declaring nothing, so that its
- * bootstrap was authored then, and declares now; a second is bound declaring
- * nothing. The bootstrap is older than every row the walk reads, and is read
- * by the revision the second binding's answer names and not looked for.
- */
 test("a bootstrap older than everything the walk reads is still what a later binding is offered", async () => {
   const held = declaringProject(
     [
@@ -412,8 +359,6 @@ test("a bootstrap older than everything the walk reads is still what a later bin
   expect(held.calls).toStrictEqual(firstPageAndOffers(scratch));
 });
 
-/** Every offer is a request, so a repository declaring more than one read
- * draws is offered the first of them by name and told that is not all. */
 test("a read draws no more offers than its bound, and says so past it", async () => {
   const names = Array.from(
     { length: creationOffersMax + 1 },
@@ -461,8 +406,6 @@ const refusal = (status: number, code: string): Answer => ({
 
 const unavailable = refusal(503, "Unavailable");
 
-/** A form is as drawable under the offers that were read as under all of
- * them, so one that was not is left out and the shortfall said. */
 test("an offer whose initialization cannot be read is left out, and the read says so", async () => {
   const held = answering((_method, path) => {
     if (path.endsWith("/repositories?reach=false"))
@@ -474,8 +417,6 @@ test("an offer whose initialization cannot be read is left out, and the read say
   expect(offeredOf(read)).toStrictEqual([true, ["development"]]);
 });
 
-/** The listing of bindings said the project holds a bootstrap, so one that
- * cannot be read is an offer left out like any other, whatever the refusal. */
 test.each([
   ["is unavailable", unavailable],
   ["is not found", refusal(404, "NotFound")],
@@ -495,8 +436,6 @@ test.each([
   },
 );
 
-/** With nothing to draw a form under, why is the first offer's to say: the
- * offers are read in name order, and so is what went wrong with them. */
 test("offers of which none can be read are the first one's failure, not a form with nothing to choose", async () => {
   const held = answering((_method, path) => {
     if (path.endsWith("/repositories?reach=false"))
@@ -510,8 +449,6 @@ test("offers of which none can be read are the first one's failure, not a form w
   expect(read.outcome).toBe("Fault");
 });
 
-/** A project whose bindings went unread is not one that binds nothing: read
- * as that, it would be offered its first ready row, whatever declared it. */
 test("bindings that cannot be read are the outcome, and nothing is offered without them", async () => {
   const held = answering((_method, path) =>
     path.endsWith("/repositories?reach=false") ? unavailable : ok(declaredPage),
@@ -694,8 +631,6 @@ test("a release onto a revoked ticket says so, and what to depend on instead", a
   );
 });
 
-/** What a draft left held is, and what the submit after it does, is
- * `ticketCreationHeld.test.ts`. */
 test("a follow that never settles ends in a reason, not in a navigation", async () => {
   const held = answering(
     creationAnswers(() =>
@@ -718,7 +653,6 @@ test("a follow that never settles ends in a reason, not in a navigation", async 
   expect(steps.at(-1)).toBe("Abandoned");
 });
 
-/** A Pending ticket at its second revision, and the revision its edit sends. */
 const pendingTicket = {
   ticket: 12,
   phase: "Pending" as const,
@@ -745,8 +679,6 @@ const revisedDraft = {
   releasedAuthoringVersion: 3,
 };
 
-/** The door answers the revision, the operation route takes the update, and
- * the poll answers whatever the case says the actor decided. */
 function updateAnswers(
   decided: unknown,
 ): (method: string, path: string) => Answer {

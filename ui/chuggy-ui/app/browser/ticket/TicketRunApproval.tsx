@@ -1,10 +1,3 @@
-/**
- * An approval's run as the Runs tab and its own page draw it: waiting on a
- * person, answered — approved or rejected, by whom and when, with what they
- * said as its result — or withdrawn unanswered. Nothing here is a runner's: no wait for a slot, no
- * transcript, no spend.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
@@ -31,7 +24,6 @@ type ApprovalAnswered = NonNullable<
   NonNullable<ExecutionResponse["result"]>["approval"]
 >;
 
-/** Who answered, in the words their answer was. */
 function ApprovalAnsweredBy(props: {
   readonly partition: PartitionIdentity;
   readonly read: ExecutionResponse;
@@ -49,16 +41,12 @@ function ApprovalAnsweredBy(props: {
   );
 }
 
-/** What an approval that holds no answer says in its answer's place: that it
- * waits on a person, or that it was withdrawn without one. */
 function ticketRunApprovalUnanswered(read: ExecutionResponse): Copy {
   return approvalStandingOf(read) === "Withdrawn"
     ? { id: "ticket-approval-withdrawn" }
     : { id: "ticket-approval-waiting" };
 }
 
-/** An approval's row line: who answered and the opening of what they said,
- * that it waits on a person, or that it was withdrawn. */
 export function TicketRunApprovalLine(props: {
   readonly partition: PartitionIdentity;
   readonly read: ExecutionResponse;
@@ -83,8 +71,6 @@ export function TicketRunApprovalLine(props: {
   );
 }
 
-/** When an approval was asked, while it waits, and when it was answered or
- * withdrawn after. */
 export function TicketRunApprovalTime(props: {
   readonly execution: ExecutionSummary;
   readonly nowMs: number;
@@ -99,7 +85,6 @@ export function TicketRunApprovalTime(props: {
   );
 }
 
-/** An approval's Summary: who answered, when, and their feedback whole. */
 export function TicketRunApprovalSummary(props: {
   readonly partition: PartitionIdentity;
   readonly read: ExecutionResponse;

@@ -12,10 +12,6 @@ const settings = {
   requestTimeoutMs: 1_000,
 };
 
-/**
- * Captured from Ory Hydra's own answer to a client creation, and edited only
- * into TypeScript syntax and onto this tree's values.
- */
 const hydraCreated = {
   client_id: "chuggy-pool-one",
   client_name: "chuggy-pool-one",

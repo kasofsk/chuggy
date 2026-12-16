@@ -1,24 +1,3 @@
-/**
- * The contract's worker document schemas held to the parsers that decide the
- * same documents. Whatever a parser accepts, its schema accepts; read from the
- * other side, that is whatever a schema refuses, its parser refuses. The
- * parser may refuse more — a path's normal form, an identity's brand, one field
- * against another — so nothing here asks the two to agree exactly.
- *
- * THE CASES ARE THE PARSERS' OWN SUITES' BODIES, and bodies built from each
- * schema at and one past every bound it states. A manifest body written at a
- * retained version is lifted to the version the harness writes, which is the
- * only one the schema describes.
- *
- * EACH RELEASE REPLAYED ON A PLANE WRITES DOCUMENTS THIS TREE READS. Each
- * example written at that release's version that its schema accepts is offered
- * again with every value of each roster the schema names. Lifted to the version
- * the harness writes, every one is accepted by this tree's schema. The reader
- * reads every example built from what the harness writes and each value in some
- * example, and refuses none whose example it reads but for the refusals this
- * suite names as allowed.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -49,17 +28,14 @@ import {
   type WorkerContractPlane,
 } from "./workerContractReleases.ts";
 
-/** One body and what each side answered it. */
 interface Judged {
   readonly text: string;
   readonly parser: boolean;
   readonly schema: boolean;
 }
 
-/** An example built from a schema: what it varies, the value, and whether the schema was built to accept it. */
 type Built = readonly [string, Readonly<Record<string, unknown>>, boolean];
 
-/** Whether the text parses as JSON, which is what a schema is handed. */
 function textIsJson(text: string): boolean {
   try {
     JSON.parse(text);
@@ -69,16 +45,10 @@ function textIsJson(text: string): boolean {
   }
 }
 
-/** Whether the text is JSON the schema accepts, which is a schema's answer to a body. */
 function schemaAccepts(schema: ZodType, text: string): boolean {
   return textIsJson(text) && schema.safeParse(JSON.parse(text)).success;
 }
 
-/**
- * Asserts no body is accepted by the parser and refused by the schema, over
- * cases that reach both answers. A refusal counts only where the text is JSON,
- * since text that is not JSON is refused before any schema is asked.
- */
 function assertParserAcceptsNothingSchemaRefuses(
   judged: readonly Judged[],
 ): void {
@@ -98,14 +68,12 @@ function assertParserAcceptsNothingSchemaRefuses(
   );
 }
 
-/** The names of the built examples the schema answers otherwise than it was built to. */
 function builtMisjudged(schema: ZodType, built: readonly Built[]): string[] {
   return built
     .filter(([, value, accepts]) => schema.safeParse(value).success !== accepts)
     .map(([what]) => what);
 }
 
-/** A value at a bound the schema states and one past it, built to be accepted and refused in turn. */
 function builtAtBound(
   what: string,
   bound: number,
@@ -117,7 +85,6 @@ function builtAtBound(
   ];
 }
 
-/** A manifest body at a retained version, rewritten at the one the harness writes; any other text is unchanged. */
 function manifestLifted(text: string): string {
   let value: unknown;
   try {
@@ -143,7 +110,6 @@ function manifestLifted(text: string): string {
   });
 }
 
-/** The bodies the reader's own suite reads, beyond the one per rejection its fixture keeps. */
 function manifestBodiesFromReaderSuite(): readonly string[] {
   const handoffs = Array.from({ length: reader.manifestHandoffsMax }, (_, at) =>
     row(`out/${String(at)}`),
@@ -191,7 +157,6 @@ function manifestBodiesFromReaderSuite(): readonly string[] {
   ];
 }
 
-/** A path of exactly this many code points that the reader's own segment rules admit. */
 function artifactPathOfChars(chars: number): string {
   const segment = "a".repeat(reader.artifactPathSegmentCharsMax);
   return Array.from({ length: reader.artifactPathSegmentsMax }, () => segment)
@@ -199,7 +164,6 @@ function artifactPathOfChars(chars: number): string {
     .slice(0, chars);
 }
 
-/** What the harness writes, which every manifest example varies one thing of. */
 const manifestWritten = JSON.parse(workerReport("Pass")) as Readonly<
   Record<string, unknown>
 >;
@@ -230,7 +194,6 @@ function manifestArtifact(
 
 const manifestDigest = digestFor("log/a");
 
-/** Examples of the manifest's own keys, at and past each bound the schema states for them. */
 const manifestBuiltEnvelope: readonly Built[] = [
   ["as the harness writes it", manifestWritten, true],
   ...resultVerdicts.map((verdict): Built => [
@@ -260,7 +223,6 @@ const manifestBuiltEnvelope: readonly Built[] = [
   ),
 ];
 
-/** Examples of the source handoff, which the schema reads only as four strings. */
 const manifestBuiltSource: readonly Built[] = [
   ["a source", manifestWith({ source }), true],
   ["a null source", manifestWith({ source: null }), true],
@@ -287,7 +249,6 @@ const manifestBuiltSource: readonly Built[] = [
   ],
 ];
 
-/** Examples of the evaluated tree, which is a git object id in either width and is left out where none was evaluated. */
 const manifestBuiltTree: readonly Built[] = [
   ["a tree", manifestWith({ evaluatedTree: "a".repeat(40) }), true],
   ["a wide tree", manifestWith({ evaluatedTree: "a".repeat(64) }), true],
@@ -306,7 +267,6 @@ const manifestBuiltTree: readonly Built[] = [
   ["a tree naming a number", manifestWith({ evaluatedTree: 1 }), false],
 ];
 
-/** Examples of one artifact row, at and past each bound the schema states for it. */
 const manifestBuiltArtifacts: readonly Built[] = [
   ...builtAtBound("a path", contract.artifactPathCharsMax, (chars) =>
     manifestArtifact(row(artifactPathOfChars(chars))),
@@ -374,7 +334,6 @@ test("every bound the manifest schema copies is the reader's own", () => {
   );
 });
 
-/** Paths at and one past each rule an artifact path is held to, and at each edge of the characters it admits. */
 const artifactPathCases: readonly string[] = [
   "plan.txt",
   "out/plan.txt",
@@ -457,31 +416,18 @@ test("the reader accepts no manifest the schema refuses", () => {
   );
 });
 
-/** The code the reader refuses the manifest with, or nothing where it reads it. */
 function manifestParserRefusal(text: string): string | undefined {
   const answer = accept(text);
   return answer.accepted === "Accepted" ? undefined : answer.code;
 }
 
-/**
- * The refusals a manifest whose example the reader reads may meet once a roster
- * value in it is walked: a failed verdict carrying handoffs or a source. Adding
- * one decides that a manifest an older release's schema admits may be refused.
- */
 const manifestWalkedRefusalsAllowed: readonly reader.ManifestRejection[] = [
   "HandoffsOnFailedVerdict",
   "SourceOnFailedVerdict",
 ];
 
-/**
- * An example's text, the reader's refusal of a text under the view the example
- * is read against, and whether the example was built from what the harness
- * writes. Only a built one must be read, since the reader suite that owns each
- * of the others judges it.
- */
 type Example = readonly [string, (text: string) => string | undefined, boolean];
 
-/** A document a harness writes: the plane it is written on, the names a release exports it under, how this tree reads it, and the refusals a walk may meet. */
 interface Replayed {
   readonly plane: WorkerContractPlane;
   readonly version: string;
@@ -517,7 +463,6 @@ const replayed: readonly Replayed[] = [
   },
 ];
 
-/** Each example that is a JSON object, written at `version`, where `older` accepts it there. */
 function replayExamples(
   older: ZodType,
   version: number,
@@ -534,7 +479,6 @@ function replayExamples(
   });
 }
 
-/** Each roster value offered under a path that no example the reader accepts holds there. */
 function replayUnread(
   offered: ReadonlyMap<string, ReadonlySet<unknown>>,
   read: ReadonlyMap<string, ReadonlySet<unknown>>,

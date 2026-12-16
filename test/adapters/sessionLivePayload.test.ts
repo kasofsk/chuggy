@@ -1,8 +1,3 @@
-/**
- * What the live lane reads out of a notification's payload, which is the one
- * door anything on the channel passes before the hub hears of it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

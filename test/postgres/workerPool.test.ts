@@ -1,17 +1,3 @@
-/**
- * The assignment life, driven against a real PostgreSQL under the roles the
- * deployment runs: the plane that serves runners, the plane that serves
- * harnesses, and the API.
- *
- * EVERY CASE STARTS FROM AN OPENED, UNPLACED ATTEMPT. That is the row a
- * member's personal runner claims, and it is what the scheduler leaves behind
- * when it opens an attempt for an execution registered on the pool route. Each
- * case writes `placement` itself through the owner's harness, so it routes
- * each execution rather than each project.
- *
- * WHAT A CASE ASKS OF THE PLANE IT ASKS OF A PERSONAL RUNNER, its project's
- * executions owned by the runner's owner and on their allowlist.
- */
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -81,10 +67,8 @@ after(async () => {
 const personalRegistry = postgresPersonalRunnerRegistry(apiPool);
 const assignments = postgresWorkerPoolAssignments(planePool);
 
-/** How long a claim's lease runs for, past the duration of any case here. */
 const leaseSecs = 300;
 
-/** A claim's terms, holding more than any pool here holds. */
 const terms: WorkerPoolClaimTerms = {
   leaseSecs,
   heldMax: 4,
@@ -92,16 +76,8 @@ const terms: WorkerPoolClaimTerms = {
   jobsLeft: 1,
 };
 
-/** The platform every configuration here requires, as a pool declares it. */
 const platform = "Platform:Linux:Amd64";
 
-/**
- * The requirement a project's own configuration puts on every execution of it,
- * which is where the capabilities a pool is matched against come from. A
- * capability requirement is the one a single-agent worker states, and the
- * platform default has to be it rather than refine it, because a default of a
- * different mode is a widening the materializer refuses.
- */
 function poolConfiguration(
   agent: "Claude" | "Codex" | undefined,
   resources?: unknown,
@@ -138,7 +114,6 @@ function poolConfiguration(
   });
 }
 
-/** The same document with its keys ascending at every depth, which is the form a release pins. */
 function poolCanonical(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(poolCanonical).join(",")}]`;
@@ -149,12 +124,6 @@ function poolCanonical(value: unknown): string {
     .join(",")}}`;
 }
 
-/**
- * A project whose spawn request is registered, which is what leaves work to
- * admit. It is released under the configuration the case wants its work to
- * require a capability from, because the requirement is resolved by the
- * release and is a pin afterwards, which the durable authority enforces.
- */
 async function poolProject(
   label: string,
   tasks = 1,
@@ -179,11 +148,6 @@ async function poolProject(
   return project;
 }
 
-/**
- * One execution of this project opened as an attempt, invoked and marked for a
- * pool, which is the row a claim takes. The scheduler routes its launch by the
- * same column, so nothing here is work it would also place.
- */
 async function poolAttempt(
   project: SchedulerProject,
   label: string,
@@ -219,7 +183,6 @@ async function poolAttempt(
   };
 }
 
-/** The handles one claim draws, which are opaque to the pool that is given them. */
 function handles(label: string): { assignment: string; bearer: string } {
   return {
     assignment: `assignment-${label}-${randomUUID()}`,
@@ -227,7 +190,6 @@ function handles(label: string): { assignment: string; bearer: string } {
   };
 }
 
-/** A project `poolProject` releases, every execution of it owned by `owner`. */
 async function ownedProject(
   label: string,
   tasks = 1,
@@ -244,13 +206,11 @@ async function ownedProject(
   return { ...project, owner };
 }
 
-/** One of a member's personal runners, and the projects it claims in. */
 type Runner = PersonalRunnerIdentity & {
   readonly kind: "Personal";
   readonly serves: readonly Partition[];
 };
 
-/** One more runner of the owner of `project`, registered declaring `capabilities` and allowlisting that project. */
 async function runnerOf(
   project: SchedulerProject & { readonly owner: Principal },
   label: string,
@@ -276,7 +236,6 @@ async function runnerOf(
   return { kind: "Personal", ...key, principal, serves: [project.partition] };
 }
 
-/** One claim by `runner` under the handles drawn, in the projects it serves. */
 function runnerClaim(
   runner: Runner,
   drawn: { assignment: string; bearer: string },
@@ -360,7 +319,6 @@ test("a requirement stored as capabilities matches its pools under either name i
   }
 });
 
-/** Clears the runtime an attempt was opened under, as the owner, which is a row opened before attempts kept one. */
 async function poolRuntimeCleared(
   project: SchedulerProject,
   attempt: string,
@@ -542,7 +500,6 @@ test("a released attempt ends withdrawn under the runner that claimed it, spendi
   );
 });
 
-/** One more attempt of this project opened and claimed by `runner`, and the assignment the claim drew. */
 async function runnerHeldBy(
   project: SchedulerProject,
   runner: Runner,
@@ -635,7 +592,6 @@ test("the plane serving pools moves no execution", async () => {
   assert.deepEqual(granted, { moves_status: false });
 });
 
-/** Every column the plane serving pools is granted, by relation and privilege. */
 const poolPlaneColumns = [
   ["agent_account_press", "SELECT", "agent,principal,spent_at"],
   ["agent_account_press", "UPDATE", "spent_at"],
@@ -691,19 +647,6 @@ const poolPlaneColumns = [
   ],
 ];
 
-/**
- * A claim hands out the image its execution's requirement pinned, which the
- * plane reads to do it; this is every other column the plane may touch, so an
- * attempt's invocation, the digest a bearer is checked against and a pool's
- * client are none of them. A session's launch is read whole, and a pool's
- * liveness and the runner, capabilities, memory ceiling and credentials its
- * poll named, its memory room, and whether a personal runner's capabilities advertise its
- * agents, are all of its row the plane writes, as a chat host's liveness,
- * runner and credentials are of its, while a pool's registrant is the account its claims spend and a press
- * is read and spent by the claim it lets through, as a personal runner's
- * claim records whether it benches its credential, whose outcome is read off
- * its attempt's ending and limit.
- */
 test("the plane serving pools reads and writes these columns and no others", async () => {
   assert.deepEqual(
     await rig.harness.query(
@@ -740,7 +683,6 @@ test("a runner's poll naming a set that no longer runs what it holds keeps what 
   assert.equal(await assignments.release(identity, drawn.assignment), true);
 });
 
-/** What a claim left on one attempt, which a call holding nothing leaves as it was. */
 async function poolClaimRow(
   project: SchedulerProject,
   attempt: string,
@@ -754,7 +696,6 @@ async function poolClaimRow(
   return row;
 }
 
-/** A runner of the owner of `project`, one attempt claimed by it, and the handles the claim drew. */
 async function runnerClaimedIn(
   project: SchedulerProject & { readonly owner: Principal },
   label: string,
@@ -771,14 +712,12 @@ async function runnerClaimedIn(
   return { project, identity, claimed, drawn };
 }
 
-/** One project's runner registered and one attempt claimed by it. */
 async function runnerClaimed(
   label: string,
 ): ReturnType<typeof runnerClaimedIn> {
   return runnerClaimedIn(await ownedProject(`pool-${label}`), label);
 }
 
-/** The refusal one attempt keeps, read under the scheduler that blocks on it. */
 async function poolRefusalKept(
   project: SchedulerProject,
   attempt: string,
@@ -818,7 +757,6 @@ test("a refusal keeps the image fault its runner named, and a refusal naming non
   );
 });
 
-/** Who reads an execution back through the API's role; no ticket here is theirs. */
 const reader = asPrincipal("https://issuer.invalid#an-operator");
 
 test("a refusal is read back through the API in the runner's own words, beside the size its execution asked for", async () => {
@@ -886,11 +824,6 @@ test("no attempt keeps a fault the contract does not name, or a fault beside no 
   );
 });
 
-/**
- * What the worker plane answers a harness offering this bearer for `opened`,
- * wherever a harness asks: the authority each attempt route but the task
- * consults, the task route's read and the report route's write.
- */
 async function poolBearerAnswered(
   bearer: AttemptCapabilitySecret,
   opened: PhysicalAttempt,
@@ -907,11 +840,6 @@ async function poolBearerAnswered(
   };
 }
 
-/**
- * A runner that answers Unavailable launched nothing, and releasing the
- * assignment, as the pool plane's own role does, takes its bearer back: a
- * harness launched under it anyway is answered as a bearer never issued is.
- */
 test("a released attempt's bearer is answered as one never issued", async () => {
   const { identity, claimed, drawn } = await runnerClaimed("released-bearer");
   const bearer = asAttemptCapabilitySecret(drawn.bearer);
@@ -929,10 +857,6 @@ test("a released attempt's bearer is answered as one never issued", async () => 
   );
 });
 
-/**
- * The heartbeat a harness sends for this bearer and generation, asking for a
- * lease shorter than any a runner is given.
- */
 function poolHeartbeat(bearer: string, generation: number): Promise<boolean> {
   return postgresWorkerAttemptHeartbeats(harnessPlanePool).heartbeat(
     asAttemptCapabilitySecret(bearer),
@@ -941,11 +865,6 @@ function poolHeartbeat(bearer: string, generation: number): Promise<boolean> {
   );
 }
 
-/**
- * A runner's polls lease the attempt it claimed, so the heartbeat of the
- * harness it launched answers whether that lease holds the attempt live and writes
- * nothing, however short a lease the harness asks for.
- */
 test("a harness a runner launched is answered live by its heartbeat, which renews nothing", async () => {
   const live = await runnerClaimed("heartbeat-live");
   const { bearer } = live.drawn;

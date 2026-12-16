@@ -1,20 +1,3 @@
-/**
- * What creating a ticket decides: which configuration shapes it, and the body
- * one form's contents become.
- *
- * WHICH CONFIGURATION IS THE READER'S TO SAY. A configuration is who does the
- * work, so a project offering several is asked which, and a form naming none
- * sends nothing. A form starts unasked on a name the reader has not chosen only
- * where it is the sole offer of a read that missed none, or the one a
- * duplicated ticket was authored under while the project still offers it.
- *
- * Every function here is pure, so the agent this screen is built towards drives
- * the same decisions a browser does by filling the same form value. The
- * assembled body is handed to the wire's own `draftCreationSchema` rather than
- * measured against a second spelling of its bounds, which is why a fault names
- * the field it belongs to instead of restating a limit.
- */
-
 import {
   briefBranchCharsMax,
   briefBranchPrefix,
@@ -93,49 +76,25 @@ import { draftReleaseAction } from "./ticketActions.ts";
 import type { WorkRunner } from "./workRunner.ts";
 import type { Copy } from "./copy.ts";
 
-/** The authoring half of the form, which is exactly what an initialization defaults. */
 export type CreationAuthoring = DraftInitializationResponse["defaults"];
 
 export type CreationStage = CreationAuthoring["program"][number];
 
-/**
- * One screen's whole contents: the authoring an initialization prefilled, and
- * the values only a human states. Both branches are held as the names a person
- * types rather than the references they become.
- */
 export interface TicketCreationForm extends CreationAuthoring {
-  /** The offer this ticket is drawn under, by name, empty where none is chosen. */
   readonly configuration: string;
   readonly title: string;
   readonly intent: string;
   readonly links: readonly string[];
-  /** The project images this ticket carries, by the identity each upload
-   * answered: the bytes are the project's, and never the form's. */
   readonly images: readonly string[];
   readonly checks: readonly string[];
   readonly branchName: string;
   readonly targetBranchName: string;
-  /** The bound repository the work happens in, empty where none is chosen. */
   readonly repository: string;
-  /** How this ticket is finalized, but for its target, seeded from the
-   * repository's default and the reader's from the moment they move it. */
   readonly finalization: FinalizationChoice;
-  /** What this ticket replaces of its configuration, drawn only once a
-   * configuration is chosen and kept when another is; sent only under a
-   * configuration that is no catalog. */
   readonly overrides: CreationOverrides;
-  /** What this ticket selects from a catalog, a field left out taking the
-   * catalog's default; sent only under a catalog, and cleared when another
-   * configuration is chosen, whose names are its own. */
   readonly selection: ConfigurationSelection;
-  /** What this ticket replaces of each catalog workload, by the name the
-   * catalog holds it under; sent only under a catalog, and cleared with the
-   * selection. */
   readonly workloads: Readonly<Record<string, WorkloadOverride>>;
-  /** The evaluation plans this ticket replaces or adds, by name, each whole;
-   * sent only under a catalog, and cleared with the selection. */
   readonly plans: NonNullable<ConfigurationOverrides["plans"]>;
-  /** The epic this ticket joins as it is made, by number, empty where it joins none. */
   readonly epic: string;
 }
 
@@ -156,7 +115,6 @@ export type CreationField =
 
 export interface CreationFault {
   readonly field: CreationField;
-  /** The overridden field an `overrides` fault is stated at. */
   readonly override?: OverrideField;
   readonly reason: Copy;
 }
@@ -168,12 +126,6 @@ export type CreationAssembly =
     }
   | { readonly assembled: "Faults"; readonly faults: readonly CreationFault[] };
 
-/**
- * The newest revision this project has ready that is no bootstrap, which
- * releases only in the repository it was authored for. The list arrives newest
- * first, so the first such is the latest, and a project with none is a state
- * to draw rather than a choice to offer.
- */
 export function latestReadyConfiguration(
   configurations: readonly ConfigurationSummary[],
 ): ConfigurationSummary | undefined {
@@ -183,32 +135,18 @@ export function latestReadyConfiguration(
   );
 }
 
-/**
- * An offer before its initialization is read: the name a reader chooses it
- * by, the revision that read asks for, and its row in the listing. A bootstrap
- * is offered on a binding's word and not looked for there, so it has no row.
- */
 export interface CreationOfferListed {
   readonly name: string;
   readonly revision: string;
   readonly listed: ConfigurationSummary | undefined;
 }
 
-/**
- * One configuration a ticket may be drawn under, and the initialization that
- * defaults and fences a form drawn under it.
- */
 export interface CreationOffer {
-  /** What a reader chooses it by, which is what the form holds once they have. */
   readonly name: string;
-  /** Its row in the listing, which neither a bootstrap nor a revision only a
-   * draft still holds has. */
   readonly listed: ConfigurationSummary | undefined;
   readonly initialization: DraftInitializationResponse;
 }
 
-/** The name a revision goes by: the one its repository declared it under, and
- * itself where nothing declared it. */
 export function creationConfigurationName(
   configuration: ConfigurationSummary,
 ): string {
@@ -220,8 +158,6 @@ export function creationConfigurationName(
 
 type CreationNameSpelling = (configuration: ConfigurationSummary) => string;
 
-/** A declared name beside the repository that declares it, however that
- * repository is spelled. */
 function creationNameQualified(
   spelled: (repository: string) => string,
 ): CreationNameSpelling {
@@ -233,19 +169,12 @@ function creationNameQualified(
   };
 }
 
-/** The spellings a name is tried in, plainest first. */
 const creationNameSpellings: readonly CreationNameSpelling[] = [
   creationConfigurationName,
   creationNameQualified(repositoryLabel),
   creationNameQualified((repository) => repository),
 ];
 
-/**
- * The name one offered revision is chosen by: its own, and beside its
- * repository where two repositories declare one name — short where that tells
- * them apart, whole where the two shorten alike. A name in `taken` is a
- * bootstrap's, which no declared revision is offered under.
- */
 function creationOfferName(
   configuration: ConfigurationSummary,
   offered: readonly ConfigurationSummary[],
@@ -263,17 +192,11 @@ function creationOfferName(
   return (apart ?? creationConfigurationName)(configuration);
 }
 
-/** One bootstrap a live binding is released under, beside the repository it is that binding's for. */
 interface CreationBootstrap {
   readonly revision: string;
   readonly repository: string;
 }
 
-/**
- * What the project holds for its live bindings, as the listing of them says:
- * the ones whose repositories declared names into it, and the bootstrap
- * revisions the ones declaring none are released under, each once.
- */
 function creationHeld(
   repositories: readonly ProjectRepositoryListedResponse[],
 ): {
@@ -298,11 +221,6 @@ function creationHeld(
   };
 }
 
-/**
- * The name one bootstrap is offered by: the bootstrap's own where it is the
- * only one, and beside its repository where several are — short where that
- * tells them apart, whole where two shorten alike.
- */
 function creationBootstrapName(
   bootstrap: CreationBootstrap,
   bootstraps: readonly CreationBootstrap[],
@@ -316,13 +234,6 @@ function creationBootstrapName(
   return `${bootstrapConfigurationName} · ${apart ? short : bootstrap.repository}`;
 }
 
-/**
- * The configurations a new ticket may be drawn under, by name and in name
- * order: what the newest commit of each live binding that declares has ready,
- * and the bootstrap of each that declares nothing. A project whose live
- * bindings hold neither has its newest ready revision that is no bootstrap
- * and nothing else, whichever binding that came from.
- */
 export function creationConfigurationsOffered(
   configurations: readonly ConfigurationSummary[],
   repositories: readonly ProjectRepositoryListedResponse[],
@@ -360,13 +271,6 @@ export function creationConfigurationsOffered(
   });
 }
 
-/**
- * Whether the listing read so far already decides what is offered, so a walk
- * of it may stop. A live binding that declares holds it open until the rows
- * of its newest commit are read, which they are once a row not its own
- * follows them; with none declaring, one that holds a bootstrap needs no row,
- * and otherwise the project's first ready revision is what the walk is for.
- */
 export function creationConfigurationsDecided(
   configurations: readonly ConfigurationSummary[],
   repositories: readonly ProjectRepositoryListedResponse[],
@@ -386,7 +290,6 @@ export function creationConfigurationsDecided(
   );
 }
 
-/** The offer a name stands for, a name nothing offers standing for none. */
 export function creationOfferOf(
   offers: readonly CreationOffer[],
   name: string,
@@ -394,7 +297,6 @@ export function creationOfferOf(
   return offers.find((offer) => offer.name === name);
 }
 
-/** The catalog an offer is, none where it is a version 1 configuration. */
 export function creationCatalogOf(
   offer: CreationOffer | undefined,
 ): ConfigurationCatalog | undefined {
@@ -403,13 +305,11 @@ export function creationCatalogOf(
     : configurationCatalogOf(offer.initialization.configuration.canonical);
 }
 
-/** What a form is drawn by: the configuration it names, and what it selects from and overrides of a catalog. */
 type CreationDrawing = Pick<
   TicketCreationForm,
   "configuration" | "selection" | "workloads" | "plans"
 >;
 
-/** The offer a form is drawn under, with its initialization as it reads under the form's selection and the catalog it overrides. */
 export function creationOfferDrawn(
   offers: readonly CreationOffer[],
   form: CreationDrawing,
@@ -427,12 +327,6 @@ export function creationOfferDrawn(
       };
 }
 
-/**
- * The name a form starts on: the sole offer of a read that missed none, where
- * there is no choice to make, and otherwise the one this reader chose last
- * where it is still offered. Among several, or under one that may not be all
- * there are, with none remembered it starts on nothing, never on a guess.
- */
 export function creationConfigurationStart(
   offers: readonly CreationOffer[],
   preferred: string | undefined,
@@ -443,8 +337,6 @@ export function creationConfigurationStart(
   return creationOfferOf(offers, preferred ?? "")?.name ?? "";
 }
 
-/** Whether the form asks which configuration, which is everywhere but where
- * the one offer is the one it already names. */
 export function creationConfigurationAsked(
   offers: readonly CreationOffer[],
   configuration: string,
@@ -453,17 +345,11 @@ export function creationConfigurationAsked(
   return sole?.name !== configuration;
 }
 
-/** A line a screen draws, and the value in full that hovering it reveals. */
 export interface CreationLine {
   readonly text: Copy;
   readonly title: string;
 }
 
-/**
- * The line a screen draws for a configuration it did not ask about, with the
- * commit it was imported from where the listing says one, and the revision
- * itself on hover.
- */
 export function creationConfigurationLabel(offer: CreationOffer): CreationLine {
   const held = offer.initialization.configuration;
   const version = offer.listed?.version ?? held.version;
@@ -490,13 +376,6 @@ export function creationConfigurationLabel(offer: CreationOffer): CreationLine {
   };
 }
 
-/**
- * What a ticket on the bootstrap is for, which is the one thing it can do:
- * write the repository's own configuration. An authored bootstrap is known by
- * its revision, a repository's named for it and a project's from before each
- * repository had its own being the bootstrap's name, and an imported one by the
- * name it was declared under.
- */
 export function creationBootstrapLine(offer: CreationOffer): Copy | undefined {
   const name =
     offer.listed === undefined
@@ -507,7 +386,6 @@ export function creationBootstrapLine(offer: CreationOffer): Copy | undefined {
     : undefined;
 }
 
-/** Whether a revision or a declared name is a bootstrap's. */
 function creationBootstrapIs(name: string): boolean {
   return (
     name === bootstrapConfigurationName ||
@@ -515,29 +393,18 @@ function creationBootstrapIs(name: string): boolean {
   );
 }
 
-/**
- * The bindings a new ticket may name. A retired binding is one the project has
- * stopped reading and the authority refuses a brief against, so the form neither
- * offers it nor seeds itself with it.
- */
 export function creationRepositories<Binding extends ProjectRepositoryResponse>(
   bound: readonly Binding[],
 ): readonly Binding[] {
   return bound.filter((binding) => binding.retiredAt === undefined);
 }
 
-/**
- * Whether this form must name a repository. The server refuses a release that
- * names none once the project binds one, so the form asks before rather than
- * after; a project binding none neither asks nor sends.
- */
 export function creationRepositoryRequired(
   repositories: readonly ProjectRepositoryResponse[],
 ): boolean {
   return repositories.length > 0;
 }
 
-/** The sole binding, where there is exactly one and so no choice to make. */
 export function creationRepositoryDefault(
   repositories: readonly ProjectRepositoryResponse[],
 ): string {
@@ -545,17 +412,12 @@ export function creationRepositoryDefault(
   return sole?.repository ?? "";
 }
 
-/** How this console finalizes work where no binding says otherwise, which is a
- * form in a project that binds nothing and a repository the listing no longer
- * holds. */
 const creationFinalizationUnbound: FinalizationChoice = {
   kind: "GitMerge",
   mode: "Push",
   policy: "Direct",
 };
 
-/** The finalization the chosen repository defaults to, which is what an
- * untouched field shows and what a repository change re-seeds it with. */
 export function creationFinalizationDefault(
   repositories: readonly ProjectRepositoryResponse[],
   repository: string,
@@ -564,7 +426,6 @@ export function creationFinalizationDefault(
   return bound?.finalization ?? creationFinalizationUnbound;
 }
 
-/** The authoring a form holds while no configuration has defaulted it. */
 const creationAuthoringUndrawn: CreationAuthoring = {
   dependencies: [],
   program: [],
@@ -602,17 +463,11 @@ export function creationFormFrom(
   };
 }
 
-/** A form's finalization as a reader sees it: its choice, and the text of its target box. */
 type CreationFinalization = Pick<
   TicketCreationForm,
   "finalization" | "targetBranchName"
 >;
 
-/**
- * The finalization a form is seeded with: the one the finalizer its selection
- * lands with names, which the ticket takes where its brief names none, and
- * otherwise its repository's, with no target.
- */
 function creationFinalizationSeed(
   offers: readonly CreationOffer[],
   repositories: readonly ProjectRepositoryResponse[],
@@ -642,12 +497,6 @@ function creationFinalizationSeed(
   };
 }
 
-/**
- * A form with something its finalization is seeded from changed: a
- * finalization the reader has not moved from the seed takes the new one, and a
- * moved one stands, because the seed is a starting point and the choice is
- * theirs.
- */
 function creationFinalizationReseeded(
   form: TicketCreationForm,
   changed: TicketCreationForm,
@@ -667,7 +516,6 @@ function creationFinalizationReseeded(
     : changed;
 }
 
-/** The form with another repository named, its finalization reseeded where unmoved. */
 export function creationRepositoryChosen(
   form: TicketCreationForm,
   repositories: readonly ProjectRepositoryResponse[],
@@ -682,17 +530,10 @@ export function creationRepositoryChosen(
   );
 }
 
-/** A program as the widths of its stages, which is all one differs from
- * another by: every key in it is its position. */
 function creationProgramWidths(program: readonly CreationStage[]): string {
   return program.map((stage) => String(stage.evaluators.length)).join(",");
 }
 
-/**
- * The form drawn under another configuration or selection. A program or a
- * finalization the reader has not moved takes the new default and a moved one
- * stands, as under another repository; everything typed is kept.
- */
 function creationDrawnChosen(
   form: TicketCreationForm,
   offers: readonly CreationOffer[],
@@ -717,7 +558,6 @@ function creationDrawnChosen(
   );
 }
 
-/** The form with another configuration named, and no selection, whose names were the last one's. */
 export function creationConfigurationChosen(
   form: TicketCreationForm,
   offers: readonly CreationOffer[],
@@ -732,7 +572,6 @@ export function creationConfigurationChosen(
   );
 }
 
-/** The form with another selection from the catalog it is drawn under, and the plans it overrides where it names them. */
 export function creationSelectionChosen(
   form: TicketCreationForm,
   offers: readonly CreationOffer[],
@@ -752,19 +591,10 @@ export function creationSelectionChosen(
   );
 }
 
-/** A browser's newline, as the one newline this tree stores an intent under. */
 function creationIntentNormalized(intent: string): string {
   return intent.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
 
-/**
- * What a branch field holds — either of them, so a name means the same thing
- * wherever the screen asks for one: nothing, the reference a typed name
- * becomes, or an input the field will not read. A reference pasted where a name
- * is asked for would otherwise be prefixed a second time, and nothing
- * downstream refuses the doubled value — it is a well-formed reference name,
- * and one the machine would create.
- */
 export type CreationBranch =
   | { readonly named: "None" }
   | { readonly named: "Ref"; readonly ref: string }
@@ -777,15 +607,8 @@ export function creationBranchOf(branchName: string): CreationBranch {
   return { named: "Ref", ref: `${briefBranchPrefix}${named}` };
 }
 
-/** The longest name a creation proposes, which is one a person reads in a
- * list of branches and far short of the longest the wire admits. */
 export const creationBranchProposedCharsMax = 48;
 
-/**
- * A branch name made of a title: its letters and digits in any script,
- * lowercased, each run of anything else one hyphen, and cut at the end of a
- * word where it would pass the bound. It is empty where the title holds none.
- */
 export function creationBranchNameOf(title: string): string {
   const words =
     title
@@ -802,8 +625,6 @@ export function creationBranchNameOf(title: string): string {
   return wordEnd > 0 ? cut.slice(0, wordEnd) : cut;
 }
 
-/** The branch a creation proposes: under a finalization that opens a pull
- * request, for a box left empty, where the title has a name in it. */
 export function creationBranchProposed(
   form: TicketCreationForm,
 ): string | undefined {
@@ -813,8 +634,6 @@ export function creationBranchProposed(
   return name === "" ? undefined : name;
 }
 
-/** The form a creation sends: the one it holds, with the branch it proposes
- * in the box left empty for it. */
 export function creationFormProposed(
   form: TicketCreationForm,
 ): TicketCreationForm {
@@ -822,14 +641,11 @@ export function creationFormProposed(
   return branchName === undefined ? form : { ...form, branchName };
 }
 
-/** What the branch key asks for and what naming it does, which the YAML editor explains the key with. */
 export const creationBranchHint: Copy = {
   id: "ticket-authoring-branch-hint",
   args: { prefix: briefBranchPrefix },
 };
 
-/** Where the work lands when the target box is left empty, which each
- * finalization answers for itself. */
 function creationTargetBranchUnnamed(finalization: FinalizationChoice): Copy {
   if (finalization.kind === "None")
     return { id: "ticket-authoring-target-unnamed-none" };
@@ -838,7 +654,6 @@ function creationTargetBranchUnnamed(finalization: FinalizationChoice): Copy {
     : { id: "ticket-authoring-target-unnamed-worked" };
 }
 
-/** The same, for the key that names where the work ends up instead. */
 export function creationTargetBranchHint(
   finalization: FinalizationChoice,
 ): Copy {
@@ -851,12 +666,10 @@ export function creationTargetBranchHint(
   };
 }
 
-/** The line under the form's branch box. */
 export const creationBranchFieldHint: Copy = {
   id: "ticket-authoring-branch-field-hint",
 };
 
-/** The line under the form's target box: what leaving it empty lands on. */
 export function creationTargetBranchFieldHint(
   finalization: FinalizationChoice,
 ): Copy {
@@ -867,35 +680,26 @@ export function creationTargetBranchFieldHint(
     : { id: "ticket-authoring-target-field-above" };
 }
 
-/** The one input either branch field refuses, said as the edit that fixes it. */
 export const creationBranchPrefixedSentence: Copy = {
   id: "ticket-authoring-branch-prefixed",
   args: { prefix: briefBranchPrefix },
 };
 
-/** The bound on a ticket's images, said where an attachment would pass it. */
 export const creationImagesBoundSentence: Copy = {
   id: "ticket-authoring-images-bound",
   args: { count: String(briefImagesMax) },
 };
 
-/** The types an image is attached in, as a reader names them. */
 export const creationImageTypesLabel = imageMediaTypes
   .map((type) => type.replace(/^image\//u, "").toUpperCase())
   .join(", ");
 
-/** The type an offered file is uploaded as, where it is one the upload admits. */
 export function creationImageMediaType(
   type: string,
 ): ImageMediaType | undefined {
   return imageMediaTypes.find((admitted) => admitted === type);
 }
 
-/**
- * What one attaching takes of the files it was offered: each of a type the
- * upload admits, up to the room the bound leaves beside the images held, and
- * why it took fewer than it was offered, where it did.
- */
 export function creationImagesTaken<T extends { readonly type: string }>(
   heldCount: number,
   offered: readonly T[],
@@ -918,8 +722,6 @@ export function creationImagesTaken<T extends { readonly type: string }>(
   return { taken };
 }
 
-/** What an upload that failed is said as: the upload's own refusal, and that
- * nothing was attached. */
 export function creationImageUploadSentence(failure: ApiFailure): Copy {
   const cause = threadUploadRefused(failure).cause;
   return cause === undefined
@@ -927,21 +729,14 @@ export function creationImageUploadSentence(failure: ApiFailure): Copy {
     : { id: "ticket-authoring-image-unattached-cause", args: { cause } };
 }
 
-/** What a proposal is opened from, which is the one box a push may leave empty. */
 export const creationFinalizationBranchSentence: Copy = {
   id: "ticket-authoring-finalization-branch",
 };
 
-/** What `briefLandingIsWhole` refuses, said as the two boxes that fix it. */
 export const creationFinalizationWholeSentence: Copy = {
   id: "ticket-authoring-finalization-whole",
 };
 
-/**
- * What this form checked and the reader has to satisfy, and no more than that.
- * The grammar a reference name obeys is not among them — the contract carries
- * no statement of it, so a name the server's grammar refuses is refused there.
- */
 export function creationFaultSentence(field: CreationField): Copy {
   switch (field) {
     case "configuration":
@@ -997,11 +792,6 @@ export function creationFaultSentence(field: CreationField): Copy {
   }
 }
 
-/**
- * The field an issue belongs to, the brief's own pairing naming none: it is
- * refused for a branch or for a target depending on which of them the reader
- * wrote, which is what the form's own sentence already says beside the box.
- */
 function creationFieldOf(
   path: readonly PropertyKey[],
 ): CreationField | undefined {
@@ -1020,7 +810,6 @@ function creationFieldOf(
   return path[1] === undefined ? undefined : "links";
 }
 
-/** What an overridden field the contract refuses is told, by how it is edited. */
 export function creationOverrideFaultSentence(field: OverrideField): Copy {
   switch (overrideFieldKind(field)) {
     case "Mode":
@@ -1032,7 +821,6 @@ export function creationOverrideFaultSentence(field: OverrideField): Copy {
   }
 }
 
-/** The overridden field an issue is about, by its path under `overrides`. */
 function creationOverrideOf(
   path: readonly PropertyKey[],
 ): OverrideField | undefined {
@@ -1041,8 +829,6 @@ function creationOverrideOf(
   );
 }
 
-/** One fault for each overridden field the contract refuses, and the general
- * one for an issue that names none. */
 function creationOverrideFaultsOf(
   issues: readonly { readonly path: readonly PropertyKey[] }[],
 ): readonly CreationFault[] {
@@ -1065,12 +851,6 @@ function creationOverrideFaultsOf(
   );
 }
 
-/**
- * The paths one issue is about, a union refused as a whole being the issues of
- * the option it came closest to matching, each under the union's own path, so
- * a target too long for a finalization is the target's and not the
- * finalization's. The recursion is bounded by the depth of the issue.
- */
 function creationIssuePaths(
   issue: z.core.$ZodIssue,
   at: readonly PropertyKey[],
@@ -1087,12 +867,6 @@ function creationIssuePaths(
     : closest.flatMap((option) => creationIssuePaths(option, path));
 }
 
-/**
- * The faults a field earns, with the ones this form stated itself first: a
- * field the form already has a sentence for is not given the field's general
- * one a second time, and an issue belonging to no field is left to the sentence
- * the form states beside the box that fixes it.
- */
 function creationFaultsOf(
   issues: readonly z.core.$ZodIssue[],
   stated: readonly CreationFault[],
@@ -1113,7 +887,6 @@ function creationFaultsOf(
   ];
 }
 
-/** The two references one form names: the one work starts from, and the one it lands on. */
 interface CreationBranches {
   readonly branch: CreationBranch;
   readonly target: CreationBranch;
@@ -1126,12 +899,6 @@ function creationBranchesOf(form: TicketCreationForm): CreationBranches {
   };
 }
 
-/**
- * What a proposal needs that a push does not: a branch of its own, and a target
- * that is not it where it names one. A branch box the form already refuses for
- * its prefix earns no second fault, because the prefix is the edit to make
- * first and the pairing is decided on what the fixed box would name.
- */
 function creationFinalizationFault(
   form: TicketCreationForm,
   branches: CreationBranches,
@@ -1150,14 +917,6 @@ function creationFinalizationFault(
     : { field: "target", reason: creationFinalizationWholeSentence };
 }
 
-/**
- * The faults this form decides for itself, the wire's parser deciding the rest.
- *
- * A FORM STATES NO FAULT IN A BOX IT DOES NOT DRAW: a ticket finalized by `None`
- * is asked for no target and sends none, so a value left in the target box
- * from before that choice would stop a submission with no field on screen to
- * read the reason beside.
- */
 function creationStatedFaults(
   form: TicketCreationForm,
   branches: CreationBranches,
@@ -1179,13 +938,6 @@ function creationStatedFaults(
   return stated;
 }
 
-/**
- * How this brief is finalized, sent explicitly on every submission — even
- * where it is the repository's own default — so the ticket records the
- * finalization it was released with. `None` names no reference at all, and
- * every other kind names one only where a target was typed, so a value left in
- * the box where the kind draws none is never sent.
- */
 function creationFinalizationOf(
   form: TicketCreationForm,
   branches: CreationBranches,
@@ -1202,12 +954,6 @@ function creationFinalizationOf(
   };
 }
 
-/**
- * The brief a form becomes: no check lines or images rather than an empty
- * list, and no title rather than an empty one. Check lines typed under a
- * configuration that commands a stage for them are not sent under one that
- * commands none, which draws no box to read them in.
- */
 function creationBriefOf(
   form: TicketCreationForm,
   branches: CreationBranches,
@@ -1230,11 +976,6 @@ function creationBriefOf(
   };
 }
 
-/**
- * What a form naming no offered configuration is told: that it names one, and
- * every fault its brief earns besides. Nothing is said of the authoring or the
- * fence, which are a configuration's and are not drawn without one.
- */
 function creationUndrawnFaults(
   brief: unknown,
   stated: readonly CreationFault[],
@@ -1253,11 +994,6 @@ function creationUndrawnFaults(
   };
 }
 
-/**
- * What a form sends of its configuration's own choices: the selection, and the
- * workloads and plans it overrides, under a catalog, and the overrides under
- * any other configuration, each with no key at all where it holds none.
- */
 function creationChoicesOf(
   form: TicketCreationForm,
   offer: CreationOffer | undefined,
@@ -1280,20 +1016,12 @@ function creationChoicesOf(
   return overrides === undefined ? {} : { overrides };
 }
 
-/**
- * What a reader's role lets a form send: overrides, beside what the draft
- * already holds of them, and a program that runs less than its plan.
- */
 export interface AuthoringStanding {
   readonly mayOverride: boolean;
-  /** The overrides the draft holds, none for a ticket not yet made. */
   readonly held?: unknown;
-  /** Whether the reader may release a program that leaves out part of its
-   * plan; absent, they may. */
   readonly maySkipPlanned?: boolean;
 }
 
-/** What the abilities read lets a form send: everything it has not said no to. */
 export function creationStandingOf(
   abilities: ProjectAbilities,
 ): AuthoringStanding {
@@ -1307,7 +1035,6 @@ const overridesRefusedReason: Copy = {
   id: "ticket-authoring-overrides-refused",
 };
 
-/** The fault of overrides a reader who may not override is changing, if it is one. */
 function creationOverridesFaults(
   overrides: unknown,
   standing: AuthoringStanding | undefined,
@@ -1324,7 +1051,6 @@ function creationOverridesFaults(
 
 const programShortReason: Copy = { id: "ticket-authoring-program-short" };
 
-/** The fault of a program running less than its plan, or than its catalog's where the form overrides plans, for a reader who may not release one. */
 function creationProgramFaults(
   drawn: DraftInitializationResponse,
   form: TicketCreationForm,
@@ -1344,12 +1070,6 @@ function creationProgramFaults(
   return [{ field: "authoring", reason: programShortReason }];
 }
 
-/**
- * The whole creation body, fence and all, or every field a reader has to
- * revisit. The revision and the fence are those of the offer the form names,
- * so a body assembled from a stale one is refused by the API rather than
- * silently retargeted.
- */
 export function creationBodyFrom(
   offers: readonly CreationOffer[],
   form: TicketCreationForm,
@@ -1395,16 +1115,10 @@ export function creationBodyFrom(
   };
 }
 
-/** The mutation that turns the draft just created into a ticket the machine runs. */
 export function creationReleaseMutation(draft: DraftResponse): PublicMutation {
   return draftReleaseAction(draft).mutation;
 }
 
-/**
- * The options a field offers, with the value it currently holds among them: a
- * default outside the offered set is still what the form would submit, so
- * hiding it would show a choice nobody made.
- */
 export function creationOffered<T>(
   offered: readonly T[],
   chosen: T,
@@ -1416,15 +1130,8 @@ export function creationOffered<T>(
     : [chosen, ...offered];
 }
 
-/** What a creation's press goes on to once its ticket is released: a start, no
- * more than the release, or no more because the work has no runner to go to. */
 export type CreationStart = "Starts" | "Waits" | "NoRunner";
 
-/**
- * What one press goes on to. It starts work only for a reader who may dispatch
- * in a project whose work has somewhere to run, and until both are read it
- * waits, as it does for a reader who may not.
- */
 export function creationStart(
   dispatch: ProjectAbilityRead,
   runner: WorkRunner,
@@ -1433,8 +1140,6 @@ export function creationStart(
   return runner === "NoRunner" ? "NoRunner" : "Starts";
 }
 
-/** What creating a ticket does beyond making it, for the reader pressing: work
- * starts, waits on someone who dispatches, or has no runner to start on. */
 export function creationSubmitEffect(start: CreationStart): Copy {
   switch (start) {
     case "Starts":
@@ -1446,20 +1151,12 @@ export function creationSubmitEffect(start: CreationStart): Copy {
   }
 }
 
-/** What one submit does: releases a new ticket, releases one and goes on to
- * dispatch it, or releases a Pending one's next revision. */
 export type CreationMotion = "Release" | "Start" | "Update";
 
-/** The motion a creation's submit makes, which goes on to a dispatch only
- * where the press starts work. */
 export function creationSubmitMotion(start: CreationStart): CreationMotion {
   return start === "Starts" ? "Start" : "Release";
 }
 
-/** The motion's own words: what a submit says while it sends its release,
- * while the actor decides it and while the project catches up with it, and
- * what the note reads once it has settled. A submit that goes on to dispatch
- * reads there that the ticket is starting. */
 function creationMotionWords(motion: CreationMotion): {
   readonly submitting: Copy;
   readonly following: Copy;
@@ -1489,7 +1186,6 @@ function creationMotionWords(motion: CreationMotion): {
   }
 }
 
-/** Where one submit has got to, for a screen that draws a line and not a log. */
 export function creationStepSentence(
   step: OperationStep,
   motion: CreationMotion = "Release",
@@ -1516,8 +1212,6 @@ export function creationStepSentence(
   }
 }
 
-/** A stage of the given width, its evaluators keyed densely from one, under
- * the key its position in the program gives it. */
 export function creationStageOf(count: number, key: number): CreationStage {
   return {
     key,

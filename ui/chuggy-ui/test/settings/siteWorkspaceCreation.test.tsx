@@ -1,12 +1,3 @@
-/**
- * Making a workspace from the site's workspaces page: a dialog at a form's
- * width, the fields sent as the contract states them, a field's fault under
- * it before anything is sent, each refusal's line in the foot with the dialog
- * left as it was, nothing closing it while its request is unanswered, and a
- * creation closing it, reading the list again and leaving its line over the
- * table until the dialog is opened again.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -84,12 +75,10 @@ function create(): HTMLButtonElement {
   return action(/^Creat/u);
 }
 
-/** What the dialog's foot draws: a refusal's line, then its actions. */
 function foot(): Element | null {
   return workspaceDialog().lastElementChild;
 }
 
-/** The line a refusal left, which stands nowhere but in the foot. */
 function refusal(): HTMLElement | null {
   const said = within(workspaceDialog()).queryByRole("status");
   if (said !== null && foot()?.contains(said) !== true)
@@ -97,7 +86,6 @@ function refusal(): HTMLElement | null {
   return said;
 }
 
-/** What the three fields hold and whether the box is checked, as a case reads a form. */
 function formDrawn(): readonly (string | boolean)[] {
   return [
     ...Object.keys(owner).map((label) => field(label).value),
@@ -123,7 +111,6 @@ async function filled(drawing: WorkspacesDrawing = {}): Promise<DrawnStrict> {
   return drawn;
 }
 
-/** A press outside the dialog, which Radix counts at the click the press ends in. */
 function pressedOutside(): void {
   fireEvent.pointerDown(document.body);
   fireEvent.click(document.body);
@@ -173,8 +160,6 @@ test("Cancel closes the dialog with nothing sent and nothing said", async () => 
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-/** A plane whose list answers `after` once a creation has been sent, however
- * often the page read it before. */
 function listedAfterCreation(
   after: () => Response,
   status = 201,

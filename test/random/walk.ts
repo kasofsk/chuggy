@@ -1,38 +1,3 @@
-/**
- * The seeded walk: the machine driven by the model's own draw sets, with the whole invariant bundle and the per-ticket
- * completion-emission accumulator asserted after every step.
- *
- * A RUN IS A PURE FUNCTION OF ITS SEED. Every choice — which enabled action,
- * and each of that action's draws — comes from one seeded generator, so the
- * seed and the instance name reproduce the run exactly, and that pair is what
- * a failure carries.
- *
- * EVERY DECISION GOES THROUGH THE CONFORMANCE DISPATCH TABLE, picks encoded the
- * way the corpus wires them, so the walk exercises the same route a replayed
- * golden takes and a counterexample written from it replays through the same
- * arms. `settle` is drawn only when the model's `quiet` holds and stutters,
- * exactly as the model's `step` does.
- *
- * THE ACCUMULATOR REBUILDS THE LEDGER'S `completions` GHOST FROM THE EVENT
- * STREAM. The ledger counts the steps that enter Done, so a decided completion
- * that moves nothing leaves it standing, and the disagreement exists only
- * across time, in the decisions themselves. Here every
- * `TicketFinalizationSucceeded` is charged to the stepped ticket and the
- * per-ticket predicate is asked after every step, so a decider that decides a
- * second completion — or completes without deciding one — goes red with the
- * whole bundle green, which no golden subsumes because no golden constrains a
- * walk nobody recorded.
- *
- * THE VIEW IS CARRIED AS THE MODEL CARRIES ITS GHOSTS: the ledgers ride beside
- * the graph and fold from the same event, a decision moves `(pre, last)`, a
- * refusal moves them and leaves the state, and the stutter decides nothing and
- * leaves them standing.
- *
- * `walkInit` IS THE FIRST INIT OUTSIDE THE MODEL, and it refuses what the
- * model's `init` refuses: every well-formedness conjunct holds or there is
- * nothing to walk.
- */
-
 import type { Config } from "../../src/domain/config.ts";
 import { liveTickets, ticketAt } from "../../src/domain/ticketGraph.ts";
 import type {
@@ -56,10 +21,8 @@ import { initialView } from "../domain/fixtures.ts";
 import { drawnPicks, walkActionOf, walkActions, type Drawn } from "./draws.ts";
 import { pickFrom, randomOf } from "./random.ts";
 
-/** The step bound every run takes in full, the same bound the model gate samples under. */
 export const walkStepsMax = 40;
 
-/** How a step becomes a decision, or none for the stutter; the seam a suite injects a broken decider through. */
 export type Decide = (
   config: Config,
   graph: TicketGraph,
@@ -67,17 +30,14 @@ export type Decide = (
   picks: Picks,
 ) => TicketDecision | undefined;
 
-/** The default: the conformance dispatch table, exactly as a replayed golden routes. */
 export const decideViaTable: Decide = (_config, graph, action, picks) =>
   replayStep(graph, action, picks);
 
-/** One step as the walk took it: the action's name and its draws. */
 export interface WalkStep {
   readonly action: string;
   readonly drawn: Drawn;
 }
 
-/** What one red step reports: the leaves, the refusals, the accumulator, or the break. */
 export interface StepFailure {
   readonly failed: readonly string[];
   readonly refused: readonly string[];
@@ -85,25 +45,17 @@ export interface StepFailure {
   readonly broke: string | undefined;
 }
 
-/** A finding, placed: which step of the trace, under which action. */
 export interface WalkFinding {
   readonly step: number;
   readonly action: string;
   readonly failure: StepFailure;
 }
 
-/** A whole run: the trace as taken, and the finding that ended it if one did. */
 export interface WalkOutcome {
   readonly steps: readonly WalkStep[];
   readonly finding: WalkFinding | undefined;
 }
 
-/**
- * The initial state, refusing every instantiation the model's `init` refuses:
- * each conjunct is a validity condition on the instance, so an instance that
- * admits no task set, no ticket or no well-formed plan has no initial state
- * rather than a degenerate one.
- */
 export function walkInit(config: Config): TicketGraph {
   const refusals: string[] = [];
   if (config.nTasks < 1) refusals.push("a phase carries a real task set");
@@ -119,14 +71,8 @@ export function walkInit(config: Config): TicketGraph {
   return { tickets: new Map() };
 }
 
-/** Completion emissions per ticket, accumulated across one run's decided events. */
 export type CompletionCounts = Map<TicketId, number>;
 
-/**
- * Charge a step's completion to the ticket the step was drawn for: the decided
- * `TicketFinalizationSucceeded` is the completion. One on a step with no drawn
- * ticket has no subject to charge and is itself the finding.
- */
 export function creditCompletions(
   counts: CompletionCounts,
   subject: TicketId | undefined,
@@ -141,11 +87,6 @@ export function creditCompletions(
   return [];
 }
 
-/**
- * The view after a step: a decision moves `(pre, last)` and evolves the state,
- * a refusal moves `(pre, last)` and keeps the state, and the stutter keeps all
- * three.
- */
 export function viewAfter(
   view: StepView,
   decision: TicketDecision | undefined,
@@ -173,7 +114,6 @@ export function viewAfter(
   };
 }
 
-/** The accumulator's verdict: the model's ghost conjunction, per live ticket, over the counted stream. */
 export function completionFindings(
   counts: CompletionCounts,
   graph: TicketGraph,
@@ -191,7 +131,6 @@ export function completionFindings(
   });
 }
 
-/** A failure that is neither a leaf nor the accumulator: a refusal or a throw. */
 function brokenFailure(why: string): StepFailure {
   return { failed: [], refused: [], emissions: [], broke: why };
 }
@@ -205,10 +144,6 @@ type StepOutcome =
       readonly failure: StepFailure | undefined;
     };
 
-/**
- * One step applied: the guard and the draw membership first, then the decision,
- * then the accumulator and the whole bundle on `{pre, last, post}`.
- */
 function walkStepOutcome(
   config: Config,
   before: StepView,
@@ -256,11 +191,6 @@ function walkStepOutcome(
   return { kind: "stepped", view, failure };
 }
 
-/**
- * One seeded run of the machine: enabled actions from the draw sets, the
- * action and its picks drawn, the bundle and the accumulator asserted after
- * every step, the trace kept for shrinking.
- */
 export function walkRun(
   config: Config,
   seed: number,
@@ -325,7 +255,6 @@ export function walkRun(
   return { steps, finding: undefined };
 }
 
-/** A replayed candidate's verdict: not a machine trace, a clean one, or one that still fails. */
 export type ReplayOutcome =
   | { readonly kind: "invalid"; readonly at: number; readonly why: string }
   | { readonly kind: "clean" }
@@ -335,10 +264,6 @@ export type ReplayOutcome =
       readonly finding: WalkFinding;
     };
 
-/**
- * Replays recorded steps through the same per-step application the run used,
- * checking each draw's membership at the state it meets. The shrinker's oracle.
- */
 export function walkReplay(
   config: Config,
   steps: readonly WalkStep[],
@@ -377,16 +302,11 @@ export function walkReplay(
   return { kind: "clean" };
 }
 
-/** A step with the view it produced, which is what a written counterexample records. */
 export interface RecordedStep {
   readonly step: WalkStep;
   readonly view: StepView;
 }
 
-/**
- * Replays steps and keeps every decision, for encoding into the corpus format.
- * A candidate that is not a machine trace has no states to record and throws.
- */
 export function walkRecord(
   config: Config,
   steps: readonly WalkStep[],

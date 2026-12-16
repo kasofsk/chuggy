@@ -1,12 +1,3 @@
-/**
- * Where a read's value will stand, drawn before it arrives in roughly the
- * shape it will take, so the page does not jump when it does.
- *
- * Total over `skeletonShapes`: a line of text, a row of a list, or a card. The
- * region is marked busy and says `label` to a reader who does not see the
- * page; the blocks are hidden from one, since they say nothing.
- */
-
 import type { ReactNode } from "react";
 
 import "./Skeleton.css";

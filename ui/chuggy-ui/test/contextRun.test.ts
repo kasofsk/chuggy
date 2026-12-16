@@ -1,11 +1,3 @@
-/**
- * A run's series as the Context tab reads it: rows the runtime recorded for
- * one request are one call, a subagent's calls are a series of their own, a
- * compaction falls at the call it followed, and the window is a reading's
- * where one was taken and the series' last call against the snapshot's window
- * where none was.
- */
-
 import { expect, test } from "vitest";
 
 import {

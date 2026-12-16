@@ -1,9 +1,3 @@
-/**
- * Giving a project an image, and reading it back, at the pure tier: the media
- * type recovered from an identity's own text, and the two halves over a fake
- * store and a fake minting port.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -34,7 +28,6 @@ const partition: Partition = {
   project: asProjectId("project"),
 };
 
-/** A minting port that draws identities in order, so a case can name the one it minted. */
 function countingMinting(): ProjectArtifactMinting & {
   readonly minted: string[];
 } {
@@ -53,7 +46,6 @@ function countingMinting(): ProjectArtifactMinting & {
   };
 }
 
-/** A store that answers whatever one case chose and records what it was asked. */
 function fakeStore(
   written: ProjectArtifactWritten,
   read: ProjectArtifactRead = { read: "NotFound" },

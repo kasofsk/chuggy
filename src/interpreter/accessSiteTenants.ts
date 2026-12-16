@@ -1,25 +1,3 @@
-/**
- * The site's tenants, each with the people administering it and whether they
- * may make accounts, listed to a caller the site permits `CreateTenant`.
- *
- * A TENANT IS LISTED WHERE ITS OWN OBJECT CARRIES AN `admins` TUPLE OR ITS
- * `site` LINK. One held only by a member, only by a project inheriting from it,
- * or only by a row in a database is not listed, because the plane's database
- * keeps invite links alone and it reads no relation but those two of a tenant.
- *
- * EACH RELATION IS READ ACROSS THE TENANT NAMESPACE AS ITSELF, so a site's
- * members fill no bound its administrators are read under. Who holds the
- * site's `AccountCreators` is read first, so a cut never answers that a
- * tenant's administrators may not make accounts where they may.
- *
- * EACH TENANT IS NAMED BY ITS DISPLAY NAME, read for the tenants listed in one
- * question of the store, as `./accessTenantNames.ts` answers one.
- *
- * AN ADMINISTRATOR NO PERSON NAMES IS COUNTED for its tenant as `unnamed`, as
- * an authority list counts one, and a person in several rows is named once. An
- * object no tenant's name decodes from is left out and not counted.
- */
-
 import type {
   AccessSiteTenant,
   AccessSiteTenants,
@@ -65,7 +43,6 @@ export interface AccessSiteTenantsPorts {
   readonly names?: AccessTenantNameStore | undefined;
 }
 
-/** The issuer every subject is derived under, and what one answer may read. */
 export interface AccessSiteTenantsSettings {
   readonly issuer: string;
   readonly bounds: AccessPlaneBounds;
@@ -75,7 +52,6 @@ export interface AccessSiteTenantsList {
   siteTenants(caller: Principal): Promise<AccessSiteTenants | undefined>;
 }
 
-/** Whether `tuple` is a tenant's `site` link, naming the site's object and no other. */
 function accessSiteTenantsLinked(tuple: AccessTuple): boolean {
   return (
     tuple.relation === tenantSiteRelation &&
@@ -86,7 +62,6 @@ function accessSiteTenantsLinked(tuple: AccessTuple): boolean {
   );
 }
 
-/** Each tenant the listings name, by tenant, with the `admins` tuples on its object. */
 function accessSiteTenantsHeld(
   administrators: readonly AccessTuple[],
   links: readonly AccessTuple[],

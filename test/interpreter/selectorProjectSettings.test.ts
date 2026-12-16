@@ -109,11 +109,6 @@ test("a project's own North Star and standing rules are what it resolves to, and
   );
 });
 
-/**
- * The door is a strict object, so a caller still naming a field of the
- * selector's — an old core setting `mode`, say — is told no rather than
- * answered 200 for an override nothing would run under.
- */
 test("the override door takes the four thread fields and refuses every other", () => {
   const admits = (overrides: unknown) =>
     selectorProjectSettingsSchema.safeParse({ expectedRevision: 0, overrides })
@@ -216,7 +211,6 @@ test("a write whose fence moved answers the current settings as a conflict", asy
   );
 });
 
-/** A caller told only the number cannot tell whose write it is looking at. */
 test("a conflict names the administrator whose write is now standing", async () => {
   const movedBy = {
     administrator: {
@@ -263,11 +257,6 @@ test("an unbounded history page is refused rather than asked for", async () => {
   );
 });
 
-/**
- * A model is a name Claude Code's `--model` takes, judged by the runtime and
- * by no list here; the door refuses only what could not be one or would read
- * as a flag. An effort is one of the agent SDK's five.
- */
 test("the door keeps a model name and one of the five efforts, and refuses what could not be either", () => {
   const admits = (overrides: unknown) =>
     selectorProjectSettingsSchema.safeParse({ expectedRevision: 0, overrides })

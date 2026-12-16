@@ -1,18 +1,3 @@
-/**
- * Each anti-vacuity witness refuted by a step this machine actually takes.
- *
- * A GREEN WITNESS IS A WITNESS THAT PROVED NOTHING. `model/domain.qnt` expects
- * this one violated, and the violation is what makes the invariants beside it
- * mean something: that multi-stage plans really run stage by stage rather
- * than leaving a progress that owes the next stage unreached and the
- * interpreter's advance edge untested.
- *
- * EVERY REFUTATION BELOW COMES OUT OF A DECIDER rather than out of a
- * hand-written record, because a record nobody's machine produced would refute
- * nothing. The last case is the fence: a witness declared with no step that
- * refutes it fails here.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -48,7 +33,6 @@ import type {
 
 const config = modelInstance;
 
-/** The view a decision produces, which is the shape a witness is read at. */
 function stepped(pre: TicketGraph, taken: TicketDecision): StepView {
   const decision = acceptedOf(taken);
   const preLedgers = ledgersOf(pre);
@@ -66,7 +50,6 @@ const twoStage: readonly StageDefinition[] = [
   { key: 2, evaluators: [evaluatorOf(1)] },
 ];
 
-/** A ticket running the lowest of two stages, with its one evaluator still to answer. */
 const midProgram = graphOf([
   ticketOn(config, {
     stages: twoStage,
@@ -75,7 +58,6 @@ const midProgram = graphOf([
   }),
 ]);
 
-/** The answer that concludes that stage, which is the step the witness is read at. */
 const judged = evaluationTaskOf(1, 1, 1, 1, 1);
 
 const revoked = ((): StepView => {

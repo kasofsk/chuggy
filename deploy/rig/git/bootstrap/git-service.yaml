@@ -17,8 +17,6 @@ metadata:
   namespace: chuggy-git
 spec:
   replicas: 1
-  # The repositories are the system of record and the claim is ReadWriteOnce,
-  # so the old pod releases the volume before the new one binds it.
   strategy:
     type: Recreate
   selector:
@@ -98,8 +96,6 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    # The sync reader reaches the Service directly; this host exists for the
-    # operator push, and resolves to the rig's node without a hosts entry.
     - host: git.192.168.0.114.nip.io
       http:
         paths:

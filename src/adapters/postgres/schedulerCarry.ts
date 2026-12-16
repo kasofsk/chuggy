@@ -1,38 +1,3 @@
-/**
- * The scheduler's half of a carried verdict: the rows `verdictCarrySource`
- * decides from, read under the launch's row lock, and the transaction that
- * settles an evaluation on an earlier one's passing verdict.
- *
- * ONLY AN `OnChange` WORKLOAD IS READ FOR. An evaluation whose workload is
- * `Always`, or that has opened an attempt, makes no read here and launches as
- * it always did. The rows are the same evaluator's of the same stage of the
- * ticket, latest first, bounded; an older one past the bound is not read, and
- * a task that might have carried it launches instead. Whether a work cycle's
- * stack landed is `ticket_cycle_beneath_landed`'s answer, because the scheduler
- * reads neither the stack relations nor the journal. The work cycle that last
- * reworked a merge queue's failed checks is the latest, up to the launching
- * one, whose work request's bundle pins a `FinalizationAttempt` that failed
- * `QueueChecksFailed`; the attempt is reached through that bundle, because the
- * scheduler may not read which ticket an attempt is of.
- *
- * THE CARRY IS SETTLED IN ITS OWN TRANSACTION, MODELLED ON
- * `schedulerSettleUnreported`. It takes the request, the execution and the
- * project in `./scheduler.ts`'s order, and settles nothing for an execution
- * that has opened an attempt since the launch read. The manifest needs an
- * attempt of its own execution, so it opens one that never places and ends as
- * it opens, `Carried`; no lease, pool, invocation or secret is ever written to
- * it, and no sweep reads that state. The manifest is a real one, sealed by the
- * acceptance every manifest goes through under that attempt's binding: a pass,
- * no handoffs, no diagnostics, no source, and the earlier result's report, so a
- * later work cycle's briefing reads the review it carried. It is submitted
- * through `submit_task_completion` as `Passed`, and the carry is recorded in
- * `execution_verdict_carry` once it is.
- *
- * THE EXPECTED TREE IS NOT CHECKED. That check is on the worker's report, and
- * a carried verdict was earned on another tree by design: the change identity
- * is what it is held to.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
@@ -78,10 +43,8 @@ import {
   type ExecutionRow,
 } from "./schedulerRows.ts";
 
-/** The most earlier evaluations of one evaluator a launch reads, latest first. */
 const schedulerCarryCandidatesMax = 64;
 
-/** One evaluation of the evaluator, as the launch read takes it. */
 interface CarryRow {
   readonly execution: string;
   readonly stage: string;
@@ -132,7 +95,6 @@ function schedulerCarryEarlier(
   };
 }
 
-/** The launching evaluation and the same evaluator's earlier ones, the launching one first and then latest first. */
 async function schedulerCarryRows(
   client: pg.PoolClient,
   row: ExecutionRow,
@@ -168,7 +130,6 @@ async function schedulerCarryRows(
   return found.rows;
 }
 
-/** The latest work cycle of the ticket, up to the launching evaluation's, that reworked a merge queue's failed checks. */
 async function schedulerCarryQueueChecksFailedCycle(
   client: pg.PoolClient,
   row: ExecutionRow,
@@ -200,10 +161,6 @@ async function schedulerCarryQueueChecksFailedCycle(
     : projectRowCounter(cycle, "carry queue checks failure cycle");
 }
 
-/**
- * The execution whose passing verdict the evaluation `row` names carries, or
- * undefined where it launches. `row` is the launch's, read under its lock.
- */
 export async function schedulerCarrySource(
   client: pg.PoolClient,
   row: ExecutionRow,
@@ -234,10 +191,6 @@ export async function schedulerCarrySource(
   );
 }
 
-/**
- * What the earlier execution settled as, and the report its result kept; a
- * result older than the report field kept none, and a manifest needs one.
- */
 async function schedulerCarriedResult(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -264,7 +217,6 @@ async function schedulerCarriedResult(
   };
 }
 
-/** Opens the attempt a carried manifest is bound to, ended as it opens, and answers its identity and manifest. */
 async function schedulerCarriedAttempt(
   client: pg.PoolClient,
   opening: AttemptOpening,
@@ -292,7 +244,6 @@ async function schedulerCarriedAttempt(
   return { attempt, manifest };
 }
 
-/** The manifest a carried verdict settles under, sealed like any other. */
 function schedulerCarriedManifest(
   execution: LogicalExecution,
   attempt: { readonly attempt: string; readonly manifest: string },
@@ -322,7 +273,6 @@ function schedulerCarriedManifest(
   return accepted.manifest;
 }
 
-/** Settles one admitted evaluation on `source`'s passing verdict, or says why it did not. */
 export async function schedulerCarryVerdict(
   client: pg.PoolClient,
   opening: AttemptOpening,

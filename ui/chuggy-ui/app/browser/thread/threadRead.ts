@@ -1,16 +1,3 @@
-/**
- * One thread's read, re-read on the `Session` frames that name it and left
- * alone by the rest.
- *
- * A project holds a session per member, so a read that
- * re-answered on every `Session` frame would re-read every thread on every
- * other thread's turn. The frame is a pointer and carries no body, so there is
- * nothing to fold and the read is what answers.
- *
- * A MEMBER'S OWN CHAT HAS NO STREAM. Its threads are kept at their tenant and
- * under no project, so no frame names one and its reads are polled instead.
- */
-
 import { useState } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
@@ -36,10 +23,6 @@ export function useThread(
   return usePanelState(threadQuery(partition, session));
 }
 
-/** One thread of the reader's own chat, which no frame names and so is read
- * again on its own clock: briskly while its newest turn is still being
- * written, and otherwise at the pace a session's standing is. A message sent
- * is read again at once by whoever sent it. */
 export function useMemberThread(
   tenant: string,
   session: string,
@@ -51,16 +34,12 @@ export function useMemberThread(
   return state;
 }
 
-/** What the reader may do at their tenant's chat, read as a screen drawing it
- * mounts. */
 export function useChatAbilities(
   tenant: string,
 ): PanelState<ChatAbilitiesResponse> {
   return usePanelState(chatAbilitiesQuery(tenant));
 }
 
-/** The reader's own threads at their tenant, read again at the pace a
- * session's standing is, and at once where the chat opens one. */
 export function useMemberChatThreads(
   tenant: string,
 ): PanelState<ChatThreadsResponse> {

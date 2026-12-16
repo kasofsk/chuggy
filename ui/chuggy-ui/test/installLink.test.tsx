@@ -1,15 +1,3 @@
-/**
- * Installing an app: the address a link offers, and what following one leaves
- * behind.
- *
- * THE EQUALITY IS THE WHOLE DESIGN. The landing goes on only for a state it can
- * match against the transaction this tab stored, so a link carrying one state
- * while the store holds another starts nothing, and a link followed with
- * nothing stored at all starts nothing either — either way every install in the
- * deployment reads as unexpected. What is asserted is therefore that the state
- * on the address is the state in the store.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -117,8 +105,6 @@ test("following a link stores the transaction the landing will match, sent on to
   });
 });
 
-/** Two installs are two transactions, and the store holds one: a shared state
- * would let the second landing match the first's transaction. */
 test("two links are two states", async () => {
   await drawLinks(["portal", "worker"]);
   expect(stateOn(linkTo("Install portal"))).not.toBe(
@@ -131,8 +117,6 @@ test("an app this deployment holds no key for is offered nothing", async () => {
   expect(screen.queryByRole("link")).toBeNull();
 });
 
-/** The landing goes on to an authorization, so an install made where there is
- * none would end at Not configured with the app already installed. */
 test("a deployment that answers no client to authorize is offered nothing", async () => {
   await drawLinks(["portal", "worker"], [portal, worker], false);
   expect(screen.queryByRole("link")).toBeNull();

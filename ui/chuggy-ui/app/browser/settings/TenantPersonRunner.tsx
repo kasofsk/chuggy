@@ -1,10 +1,3 @@
-/**
- * Taking every one of a person's own runners off, in their editor, for a
- * reader who administers the workspace. Nobody but their owner reads them, so
- * this is offered whether or not the person has any, and the line the press
- * leaves says which it was.
- */
-
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -18,8 +11,6 @@ import { ConsoleWriteRefusedWords, useConsoleWrite } from "../consoleWrite.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Confirm } from "../ui/Confirm.tsx";
 
-/** Every runner of the person's taken off, which nothing this reader reads
- * draws. */
 function tenantPersonRunnerRemovalWrite(
   tenant: string,
   subject: string,

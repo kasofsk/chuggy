@@ -1,31 +1,3 @@
-/**
- * What a ticket's dependencies delivered, as each job of the ticket is told it.
- *
- * WHAT A DEPENDENCY DELIVERED IS DERIVED AND STABLE. `depArtifacts` names the
- * work result each dependency's latest instance accepted, and a ticket is
- * dispatched only once every dependency is `Done`, which is absorbing, so the
- * result, the source it was produced at, the brief its ticket was released
- * with and the landing that finished it read the same at every briefing. The
- * dispatch pins the results its bundle names, and every later briefing of the
- * ticket reads that bundle.
- *
- * WHERE A DEPENDENCY'S CHANGE IS, IS ITS LANDING'S ANSWER. A success that
- * landed a commit is where it landed, through its pull request where one was
- * merged; a success that left only a pull request is that request's head; and
- * a ticket whose landing recorded no success is the commit its accepted work
- * produced, which landed nowhere.
- *
- * WHETHER THAT CHANGE IS IN THE HISTORY THE TICKET'S WORK BEGAN AT IS ASKED
- * ONCE, AT DISPATCH, AND PINNED. It is the one fact here a briefing cannot
- * derive, since the scheduler that composes one holds no repository. The
- * dispatch asks it of the commit it observed, for each dependency whose result
- * was produced in the ticket's own repository, and pins the commits found to
- * be in that history and found not to be; a commit the ancestry could not
- * answer for is pinned as neither. The answer is about two immutable commits,
- * so it is true for every job the ticket runs, and a briefing names the commit
- * it is about.
- */
-
 import { assertNever } from "../domain/assertNever.ts";
 import type { TicketId } from "../domain/ids.ts";
 import { nativeHttpDraftDependenciesMax } from "../contract/http.ts";
@@ -46,10 +18,8 @@ import {
   type TicketLandingsStore,
 } from "./ticketLandings.ts";
 
-/** The most dependencies one ticket names, which is as many as a draft may. */
 export const dependencyDeliveriesMax = nativeHttpDraftDependenciesMax;
 
-/** One dependency's accepted work result: its manifest, and where it was produced where it was produced anywhere. */
 export interface DependencyResult {
   readonly manifest: ResultManifestId;
   readonly repository?: RepositoryId;
@@ -57,14 +27,12 @@ export interface DependencyResult {
   readonly ref?: GitRefName;
 }
 
-/** The accepted work result of one dependency, as its journal names it: by the fold of its digest. */
 export interface DependencyAccepted {
   readonly dependency: TicketId;
   readonly result: number;
 }
 
 export interface DependencyResultPort {
-  /** The passing work result of `dependency` whose digest folds to `result`, or nothing where its rows hold none. */
   accepted(
     partition: Partition,
     dependency: TicketId,
@@ -72,18 +40,15 @@ export interface DependencyResultPort {
   ): Promise<DependencyResult | undefined>;
 }
 
-/** A dependency's pull request, as much of it as a briefing names. */
 export interface DependencyProposal {
   readonly url?: string;
   readonly headRef: string;
   readonly headCommit: GitObjectId;
   readonly baseRef: string;
   readonly status?: ChangeProposalStatus;
-  /** The head the forge merged, where it is not the head that was evaluated. */
   readonly mergedHead?: GitObjectId;
 }
 
-/** Where a dependency's change is. */
 export type DependencyChange =
   | {
       readonly change: "Landed";
@@ -99,7 +64,6 @@ export type DependencyChange =
     }
   | { readonly change: "Unsourced" };
 
-/** The part of a landing's pull request a briefing names, its link kept only where a report could carry it. */
 function dependencyChangeProposal(
   landing: TicketLandingRecord,
 ): DependencyProposal | undefined {
@@ -116,7 +80,6 @@ function dependencyChangeProposal(
   };
 }
 
-/** Where a dependency's change is, read from its newest landing and the result that landing was of. */
 export function dependencyChange(
   result: DependencyResult,
   landing: TicketLandingRecord | undefined,
@@ -147,7 +110,6 @@ export function dependencyChange(
   };
 }
 
-/** The commit a change is at, which is the one whose ancestry is asked; nothing for a change no repository holds. */
 export function dependencyChangeCommit(
   change: DependencyChange,
 ): GitObjectId | undefined {
@@ -164,7 +126,6 @@ export function dependencyChangeCommit(
   }
 }
 
-/** A dependency's newest landing, which for a ticket that is done is the one that finished it. */
 async function dependencyLandingNewest(
   landings: TicketLandingsStore,
   partition: Partition,
@@ -173,7 +134,6 @@ async function dependencyLandingNewest(
   return (await landings.landings(partition, dependency, 1))?.at(-1);
 }
 
-/** Everything a dispatch reads to pin its ticket's dependencies. */
 export interface DependencyPinningPorts {
   readonly results: DependencyResultPort;
   readonly landings: TicketLandingsStore;
@@ -182,7 +142,6 @@ export interface DependencyPinningPorts {
 }
 
 export interface DependencyPinningPort {
-  /** The pins of `accepted`, asked against the source a dispatch observed. */
   pins(input: {
     readonly partition: Partition;
     readonly source: DispatchSource;
@@ -190,10 +149,6 @@ export interface DependencyPinningPort {
   }): Promise<DependencyPins>;
 }
 
-/**
- * Each commit's ancestry against the dispatched commit, asked at once. An ask
- * that raised found nothing out, which is what `Unknown` already says.
- */
 async function dependencyPinningAncestries(
   ports: DependencyPinningPorts,
   partition: Partition,
@@ -267,7 +222,6 @@ async function dependencyPinningOf(
   };
 }
 
-/** Composes what a dispatch pins of its ticket's dependencies from the reads it makes and the one question it asks. */
 export function dependencyPinning(
   ports: DependencyPinningPorts,
 ): DependencyPinningPort {
@@ -277,18 +231,11 @@ export function dependencyPinning(
   };
 }
 
-/** One result a dispatch pinned, read back with whose it is and what its work reported. */
 export interface DependencyPinnedResult extends DependencyResult {
   readonly dependency: TicketId;
   readonly report?: string;
 }
 
-/**
- * What the dispatch of an execution's ticket pinned of its dependencies: the
- * repository and commit it observed, whether this execution starts at that
- * commit, the results, and the commits the observed one was found to descend
- * from and found not to.
- */
 export interface DependencyPinned {
   readonly repository?: RepositoryId;
   readonly began?: GitObjectId;
@@ -298,7 +245,6 @@ export interface DependencyPinned {
   readonly nonAncestors: readonly GitObjectId[];
 }
 
-/** What reading the pins found, an outage kept apart from a ticket with no dependency. */
 export type DependencyPinnedRead =
   | { readonly read: "Pinned"; readonly pinned: DependencyPinned }
   | { readonly read: "Unavailable" };
@@ -310,33 +256,27 @@ export interface DependencyPinnedPort {
   ): Promise<DependencyPinnedRead>;
 }
 
-/** A dependency's repository, and whether it is the one this ticket's own work is in. */
 export interface DependencyRepository {
   readonly repository: RepositoryId;
   readonly own: boolean;
 }
 
-/** What was found of whether a change's commit is in the history the ticket's work began at. */
 export interface DependencyHistory {
   readonly commit: GitObjectId;
   readonly began: GitObjectId;
-  /** Whether the job being briefed starts at `began` itself. */
   readonly startsAtBegan: boolean;
   readonly ancestry: CommitAncestry;
 }
 
-/** One dependency's delivery, as a briefing renders it. */
 export interface DependencyDelivery {
   readonly dependency: TicketId;
   readonly title?: string;
   readonly repository?: DependencyRepository;
   readonly change: DependencyChange;
-  /** Present where the dispatch asked, which is where the change's commit is in this ticket's own repository. */
   readonly history?: DependencyHistory;
   readonly report?: string;
 }
 
-/** What reading the deliveries found, an outage kept apart from a ticket with no dependency. */
 export type DependencyDeliveriesRead =
   | {
       readonly read: "Deliveries";
@@ -351,18 +291,12 @@ export interface DependencyDeliveriesPort {
   ): Promise<DependencyDeliveriesRead>;
 }
 
-/** Everything a briefing reads to tell a job what its ticket's dependencies delivered. */
 export interface DependencyDeliveriesPorts {
   readonly pinned: DependencyPinnedPort;
   readonly landings: TicketLandingsStore;
   readonly briefs: TicketBriefPort;
 }
 
-/**
- * One delivery derived from what the dispatch pinned and what the dependency's
- * rows hold. The history is present exactly where the dispatch asked, so a
- * commit the dispatch pinned as neither is one it could not find out about.
- */
 function dependencyDeliveriesReadOne(
   pinned: DependencyPinned,
   result: DependencyPinnedResult,
@@ -402,11 +336,6 @@ function dependencyDeliveriesReadOne(
   };
 }
 
-/**
- * Derives every delivery from the pins and each dependency's landing and
- * brief, a raise from either reaching the scheduler as one from the ticket's
- * own brief does.
- */
 async function dependencyDeliveriesReadOf(
   ports: DependencyDeliveriesPorts,
   partition: Partition,
@@ -438,7 +367,6 @@ async function dependencyDeliveriesReadOf(
   };
 }
 
-/** Composes what a briefing is told of a ticket's dependencies from the pins and the rows they name. */
 export function dependencyDeliveriesRead(
   ports: DependencyDeliveriesPorts,
 ): DependencyDeliveriesPort {

@@ -1,17 +1,3 @@
-/**
- * A project's access tokens, decided with no renderer: what a mint's form may
- * hold before it is sent, where a token stands at a given instant, the days
- * it has left while it nears its end, and the line a refused mint or deletion
- * is drawn as.
- *
- * THE CLOCK IS HANDED IN. A token's standing is a function of its expiry and
- * the instant asked, so a page draws it on its own clock and a case asks it
- * at any instant it names.
- *
- * THE SECRET IS IN A MINT'S ANSWER AND NOWHERE AFTER IT. Nothing here keeps
- * one, and the list a row is drawn from never carries it.
- */
-
 import {
   accessTokenLimitReachedCode,
   accessTokenMintForbiddenCode,
@@ -30,12 +16,10 @@ import { accessFailureLabel } from "./tenantPeople.ts";
 
 const accessTokenMsPerDay = 24 * 60 * 60 * 1000;
 
-/** The lifetimes a mint offers, in days, the longest a year. */
 export const accessTokenLifetimesDays = [7, 30, 60, 90, 365] as const;
 
 export type AccessTokenLifetimeDays = (typeof accessTokenLifetimesDays)[number];
 
-/** One lifetime as its choice is labelled. */
 export function accessTokenLifetimeLabel(days: AccessTokenLifetimeDays): Copy {
   switch (days) {
     case 7:
@@ -51,7 +35,6 @@ export function accessTokenLifetimeLabel(days: AccessTokenLifetimeDays): Copy {
   }
 }
 
-/** One access as its choice and its cell are labelled. */
 export function accessTokenAccessLabel(access: AccessTokenAccess): Copy {
   switch (access) {
     case "Read":
@@ -61,14 +44,12 @@ export function accessTokenAccessLabel(access: AccessTokenAccess): Copy {
   }
 }
 
-/** What a mint's dialog holds before it is sent. */
 export interface AccessTokenForm {
   readonly name: string;
   readonly access: AccessTokenAccess;
   readonly lifetimeDays: AccessTokenLifetimeDays;
 }
 
-/** What every opening of the dialog starts from: no name, Read, for a month. */
 export const accessTokenFormBlank: AccessTokenForm = {
   name: "",
   access: "Read",
@@ -85,13 +66,11 @@ export function accessTokenMintBody(
   };
 }
 
-/** Whether the contract would take the form as it stands. */
 export function accessTokenMintSendable(form: AccessTokenForm): boolean {
   return accessTokenMintRequestSchema.safeParse(accessTokenMintBody(form))
     .success;
 }
 
-/** What is wrong with a name typed, and nothing before one is typed. */
 export function accessTokenNameFault(name: string): Copy | undefined {
   const trimmed = name.trim();
   if (trimmed === "" || isAccessTokenName(trimmed)) return undefined;
@@ -101,7 +80,6 @@ export function accessTokenNameFault(name: string): Copy | undefined {
   };
 }
 
-/** Where a token stands: in use, nearing its expiry, or past it. */
 export const accessTokenStatuses = ["Active", "Expiring", "Expired"] as const;
 
 export type AccessTokenStatus = (typeof accessTokenStatuses)[number];
@@ -113,8 +91,6 @@ function accessTokenExpiresMs(expiresAt: string): number {
   return expiresMs;
 }
 
-/** Expired from its expiry on, and Expiring from `accessTokenWarningDays`
- * before it. */
 export function accessTokenStatusAt(
   expiresAt: string,
   nowMs: number,
@@ -125,8 +101,6 @@ export function accessTokenStatusAt(
   return "Active";
 }
 
-/** The whole days an Expiring token has left, counting a part day as one,
- * and nothing for a token in any other standing. */
 export function accessTokenDaysLeft(
   expiresAt: string,
   nowMs: number,
@@ -151,8 +125,6 @@ export function accessTokenStatusLabel(status: AccessTokenStatus): Copy {
   }
 }
 
-/** The line a refused mint is drawn as: the mint's own codes by name, and
- * any other answer as the access plane's line for it. */
 export function accessTokenMintRefusal(failure: ApiFailure): Copy {
   if (failure.outcome === "Conflict" || failure.outcome === "Rejected") {
     switch (failure.code) {
@@ -169,8 +141,6 @@ export function accessTokenMintRefusal(failure: ApiFailure): Copy {
   return accessFailureLabel(failure);
 }
 
-/** What a deletion leaves to be said: nothing where it was done or the token
- * was already gone, and the refusal's line otherwise. */
 export function accessTokenDeletionNote(
   result: ApiResult<undefined>,
 ): Copy | undefined {
@@ -178,7 +148,6 @@ export function accessTokenDeletionNote(
   return accessFailureLabel(result);
 }
 
-/** The words of the page and its list. */
 export const accessTokensWords = {
   title: { id: "settings-access-tokens-title" },
   about: { id: "settings-access-tokens-about" },
@@ -194,7 +163,6 @@ export const accessTokensWords = {
   deleteLine: { id: "settings-access-tokens-delete-line" },
 } as const satisfies Readonly<Record<string, Copy>>;
 
-/** The words of the dialog that makes one. */
 export const accessTokenMintWords = {
   own: { id: "settings-access-tokens-own" },
   send: { id: "settings-access-tokens-send" },
@@ -206,7 +174,6 @@ export const accessTokenMintWords = {
   how: { id: "settings-access-tokens-how" },
 } as const satisfies Readonly<Record<string, Copy>>;
 
-/** chuggy-docs' page on using a token. */
 export const accessTokenDocsAddress =
   "https://github.com/kasofsk/chuggy-docs/blob/main/docs/access-tokens.md";
 

@@ -1,9 +1,3 @@
-/**
- * The document `GET /api/v1/contract` answers with: the wire's own description
- * of itself, generated from the checked request schemas rather than written
- * beside them.
- */
-
 import type { z } from "zod";
 import {
   accessTokenLifetimeDaysMax,
@@ -76,12 +70,10 @@ import {
 import { actionApprovalExclusions, changeSummaryEffects } from "./rosters.ts";
 import { contractJsonSchemaInput } from "./jsonSchema.ts";
 
-/** A request body as the JSON Schema of what its parser takes, which is the body a client sends. */
 function nativeHttpContractDocumentInput(schema: z.ZodType): unknown {
   return contractJsonSchemaInput(schema);
 }
 
-/** Every request body the document publishes, as the JSON Schema its own parser induces. */
 function nativeHttpContractDocumentSchemas(): unknown {
   return {
     publicMutation: nativeHttpContractDocumentInput(publicMutationSchema),
@@ -152,7 +144,6 @@ function nativeHttpContractDocumentSchemas(): unknown {
   };
 }
 
-/** The request bodies a person sends of what is theirs alone, in no workspace. */
 function nativeHttpContractDocumentSchemasPerson(): Record<string, unknown> {
   return {
     agentAccountSettings: nativeHttpContractDocumentInput(
@@ -167,7 +158,6 @@ function nativeHttpContractDocumentSchemasPerson(): Record<string, unknown> {
   };
 }
 
-/** The request bodies a runner or a reporter sends rather than a member. */
 function nativeHttpContractDocumentSchemasMachine(): Record<string, unknown> {
   return {
     workerPoolRegistrationToken: nativeHttpContractDocumentInput(
@@ -180,14 +170,12 @@ function nativeHttpContractDocumentSchemasMachine(): Record<string, unknown> {
   };
 }
 
-/** What the document says of what a declared action's own systems send and ask. */
 const actionNotes = {
   actionApprovals: `the system that applies a declared action's commits asks, proving itself as that action's reporter proves a report and sending no body, what was approved for one commit of the repository that declares the action, a full lowercase hexadecimal object name, any other refused 400 InvalidRequest; it answers the commit, approved, excluded and complete: approved holds, of the project's tickets landed in that repository, the newest ${String(actionApprovalsTicketsMax)} by landing, those the commit brought in, being it or in its history, and the action's newest success has not reached, each Delete and Replace a change summary reads where an EvaluationApproval of the work cycle the ticket landed through, its newest at each position, was answered Approve under the destructive rule, at most ${String(actionApprovalsItemsMax)}, each with its ticket; a ticket is excluded whole, with why of ${actionApprovalExclusions.join(", ")}, where whether it is weighed could not be found out, its rule could not be decided, its summary under the destructive rule is absent or unreadable, or an approval under that rule was not answered Approve; complete is false where tickets past the count landed or one was left out for the items it would add; a reporter proving itself by a signature over a body reads nothing, a request that proves nothing, or names an action no live binding declares, is not found, and one the database could not answer 503 ApprovalsUnavailable; it is derived each time it is asked and does not see an approved address deleted again outside chuggy`,
   actionReports:
     "a reporter this deployment names reports what one declared action did at one commit, to the action's own address and proving itself by its own scheme rather than a bearer of this server's; a report repeating the commit and outcome of the action's newest is answered Repeated and records nothing, a verified request its scheme reads no outcome in is answered Ignored and records nothing, and a request that proves nothing is not found",
 };
 
-/** What the document says of the reads a ticket has beside its own, in the order it says them. */
 const ticketSubReadNotes = {
   actionReach:
     "for each action a ticket's repository declares, whether what was reported of the action holds the commit the ticket landed at: Reached where its newest success does, Failed where its newest report is a failure that does, RolledBack where only a success beneath its newest, reported since the ticket landed, does, NotYet where none does, and Unknown where this server could not find out inside the time one read is given, which it answers rather than wait and a later read may answer otherwise; a mark read from a report shows it; a ticket that has landed nowhere, which one whose proposal a person is left to merge is, answers no repository, commit or actions; it is read as the ticket is and derived each time it is asked",
@@ -197,7 +185,6 @@ const ticketSubReadNotes = {
     "each finalization a ticket has had, oldest first and the newest of them where it has had more than one read answers, as what is recorded of it: Running, Held at the last hold recorded, Failed where it sent the ticket back to work, Unavailable where it escalated, Landed with the commit it landed at, Proposed where it concluded at an open pull request, or Invalidated; with its newest attempt, the paths a conflict its manifest records named, and its pull request; one that landed nothing and tried nothing is left out; it is read as the ticket is, written with no event, and polled",
 };
 
-/** What the document says of how a console looks: a person's own themes and a project's. */
 const appearanceNotes = {
   appearance: `a caller reads and writes their own themes and their own global choice alone, keyed by their principal and no workspace, and no route names another principal: a theme is a document, created under a number never given to another theme and answered with it, read, written whole, which is also how it is renamed, and deleted; a caller holds at most ${String(themesOwnedMax)}, and a creation past that is refused ThemeLimitReached; a document is refused InvalidRequest where it fails its schema and ThemeContrastInsufficient where it draws a pair below the contrast the pair needs; the choice is a built-in by its id or a theme of the caller's by its number, written whole, refused ThemeNotFound where it names none of theirs, and cleared; deleting the theme it names clears it, and a caller holding none reads no choice`,
   projectAppearance:
@@ -205,8 +192,6 @@ const appearanceNotes = {
   projectImages: `a project names an image artifact of its own its icon and another its banner, each read by anyone who may read the project and named or cleared by an administrator; naming one is refused ImageNotFound where the project holds no such artifact, ImageTypeNotAdmitted where it is not one of ${projectImageMediaTypes.join(", ")}, and ImageTooLarge past ${String(projectIconBytesMax)} bytes for an icon or ${String(projectBannerBytesMax)} for a banner; the inventory lists each project with the icon it names, and the bytes are read through the artifact route`,
 };
 
-/** The project's writes no session bearer may make: its access tokens, the
- * merge of a ticket's proposal, and its connectors. */
 const sessionRefusedNotes = {
   accessTokens: `a caller holding the project's make_access_tokens permit, which its administrators hold and so does a reader the tenant lets register a personal runner, makes an access token that acts as them in the project until it is deleted or expires: it names a name of at most ${String(accessTokenNameCharsMax)} characters on one line and not blank, Read or Write access, and lifetimeDays from 1 to ${String(accessTokenLifetimeDaysMax)}, and is answered 201 with the token and its secret, which no other answer holds; a reader of the project without the permit is refused 403 AccessTokenMintForbidden, a name the caller already holds in the project 409 AccessTokenNameTaken, and a caller holding ${String(accessTokensHeldMax)} tokens in the project, or a project holding ${String(accessTokensProjectMax)}, 409 AccessTokenLimitReached, expired tokens counting until they are deleted; a reader lists their own tokens and an administrator every one, newest first, each with its maker; a token's maker or an administrator deletes it, which answers 204 and revokes it; a caller who may not read the project, or may not see the token, is answered not found, and every session bearer is refused`,
   ticketProposalMerge:
@@ -214,7 +199,6 @@ const sessionRefusedNotes = {
   connectors: `a project's connectors are the integrations its jobs may be issued, each of kind ${connectorKinds.join(", ")} and holding that kind's settings and no secret, named by at most ${String(connectorNameCharsMax)} lower-case letters, digits and inner hyphens; whoever may read the project's repositories lists them, ordered by name, each with its revision, and reads their history, newest first in pages of ${String(connectorChangesPageMax)}, each change with its author, its instant, the connector's name, whether it Created, Changed or Removed it, and the kind and settings it left, resumed by passing a page's next as before; whoever may write a repository's landing writes one whole by its name, creating it where expectedRevision is absent and replacing it where expectedRevision is the revision standing, answered 201 or 200 with the connector as written, and removes one by naming the revision standing as the expectedRevision query parameter, answered 204; any other revision, or none, is refused 409 ConnectorStale with the revision standing as standing, absent where none stands, but a removal of a name the project does not hold, which is 404 ConnectorNotFound; a create into a project holding ${String(connectorsProjectMax)} is refused 409 ConnectorLimitReached; settings that are not their kind's, or a name that is not a connector's, are refused 400; a refusal changes nothing, a caller who may not is answered not found, and every session bearer is refused`,
 };
 
-/** Where a project's work and sessions run, and the runners that take it. */
 const runnerNotes = {
   executionPlacement:
     "where a project's work and evaluations run is decided per kind by the deployment's override for the project, else the project's own placement, else the deployment's default; an administrator writes both routes whole, and choosing InCluster needs the tenant's hosted grant, as a session on that route does; a catalog workload naming route runs on Pool whatever these routes say",
@@ -227,7 +211,6 @@ const runnerNotes = {
     "a member the tenant permits to register a personal runner mints, under the same permit and bound, a single-use token for their chat host in the tenant; redeeming it at the same route a runner's token is redeemed at registers the member's one chat host there, replacing any other and ending every session the replaced one held, and answers once with a file of kind ChatHost naming the tenant and the member and no project or capabilities; a chat host serves its member's threads in every project of the tenant they may read, and needs no list; its owner reads its newest poll and whether it is live, and takes it off, which ends every session it held",
 };
 
-/** The query parameters that narrow what a listing reads, and what each answers. */
 const listingFilterNotes = {
   ticketPhaseFilter: {
     query: "phase",
@@ -262,7 +245,6 @@ const listingFilterNotes = {
   },
 };
 
-/** What the inbox holds, what an approval that shows a document reads with and how that bounds its answer, the rule its answer is held to, and the change summary it may read beside it. */
 const personNeededNotes = {
   inbox: `one entry for each ticket a person is needed for: one in ${inboxPhases.join(" or ")}, and one with an open native action; each entry is the row the tickets list answers, latestExecution included, with the ticket's open actions; last activity first as the tickets list orders it, resumed by the cursor a page answers, and count is every ticket the inbox holds, on every page`,
   evaluationApprovals:

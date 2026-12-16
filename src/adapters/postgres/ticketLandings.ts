@@ -1,19 +1,3 @@
-/**
- * PostgreSQL reads for a ticket's landings, through the one door that reads
- * the finalizer's rows for the API, and for the ticket service and the
- * scheduler telling a dependent what its dependency delivered.
- *
- * THE TICKET IS FOUND FIRST in the projection, so a ticket the project does
- * not have is told from one that has had no landing.
- *
- * A COLUMN THE DOOR ANSWERS IS NARROWED TO ITS ROSTER HERE, and a value no
- * writer of this tree can have stored fails the read rather than reaching a
- * reader as a code it was never told of.
- *
- * WHAT EACH WORK CYCLE WAS PREPARED OVER IS READ THROUGH A DOOR OF ITS OWN,
- * which only the API may call.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 import { z } from "zod";
@@ -64,7 +48,6 @@ import type { QueueFailedChecks } from "../../interpreter/queueFailedChecks.ts";
 import { finalizerRowPresent, finalizerRowValue } from "./finalizerRows.ts";
 import { projectRowCounter } from "./rows.ts";
 
-/** One request as the door answers it, every column nullable because the door is reached through an outer join. */
 interface TicketLandingRow {
   readonly request: string | null;
   readonly authorizing_seq: string | null;
@@ -113,7 +96,6 @@ interface TicketLandingRow {
   readonly hold_failed_checks_truncated: boolean | null;
 }
 
-/** The newest merge answer as its row keeps it, every time already written as the wire's instant. */
 const ticketLandingMergeAnswerSchema = z.strictObject({
   askedAt: z.string().min(1),
   answeredAt: z.string().min(1).optional(),
@@ -124,7 +106,6 @@ const ticketLandingMergeAnswerSchema = z.strictObject({
   messageCut: z.literal(true).optional(),
 });
 
-/** The newest merge answer a row keeps, absent where no merge was asked for. */
 function ticketLandingMergeAnswer(
   row: TicketLandingRow,
 ): TicketLandingMergeAnswer | undefined {
@@ -152,7 +133,6 @@ function ticketLandingMergeAnswer(
   };
 }
 
-/** The event names a conclusion is journalled under, beside the conclusion each names. */
 const ticketLandingConclusionEvents: Readonly<
   Record<string, TicketLandingConclusion>
 > = {
@@ -171,7 +151,6 @@ function ticketLandingConclusion(
   return concluded;
 }
 
-/** Who removed the pull request from its base's merge queue and why, where a hold escalates that removal. */
 function ticketLandingQueueRemoval(
   row: TicketLandingRow,
   kind: FinalizationUnavailableKind,
@@ -189,7 +168,6 @@ function ticketLandingQueueRemoval(
   };
 }
 
-/** The failed checks one pair of columns names, where it names any. */
 function ticketLandingFailedChecks(
   names: readonly string[] | null,
   truncated: boolean | null,
@@ -234,11 +212,6 @@ function ticketLandingHold(
   };
 }
 
-/**
- * Why the attempt was sent back to re-check, where it recorded why, and the
- * base it was read against: the one it recorded, or for a merged proposal's
- * the base that proposal was opened into.
- */
 function ticketLandingRecheck(
   row: TicketLandingRow,
 ): TicketLandingRecheck | undefined {
@@ -292,7 +265,6 @@ function ticketLandingAttempt(
   };
 }
 
-/** The codes a proposal's row may hold, each present where the row holds it. */
 function ticketLandingProposalCodes(
   row: TicketLandingRow,
 ): Pick<
@@ -474,7 +446,6 @@ export function postgresTicketLandings(pool: pg.Pool): TicketLandingsStore {
   };
 }
 
-/** One prepared work cycle as its door answers it: a stack's columns, or a decision's reason. */
 interface TicketLandingStackRow {
   readonly work_cycle: string | null;
   readonly target_ref: string | null;
@@ -533,7 +504,6 @@ async function ticketLandingStacksRead(
   return found.rows.map(ticketLandingStack);
 }
 
-/** The API's read of what each of a ticket's work cycles was prepared over. */
 export function postgresTicketLandingStacks(
   pool: pg.Pool,
 ): TicketLandingStacksStore {

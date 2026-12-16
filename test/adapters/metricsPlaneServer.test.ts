@@ -1,5 +1,3 @@
-/** The metrics plane's routes: a page in the format the scraper's `Accept` asks for, a refusal, a failed read or a page the format refuses answered 503 with no series, and its probes. */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

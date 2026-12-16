@@ -1,9 +1,3 @@
-/**
- * Deleting what never ran: who may ask, what a refusal leaves standing, and
- * that the authority is erased only after the store has deleted, including
- * again for a deletion whose erasure was lost.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -40,7 +34,6 @@ const tenantAdministrator = asPrincipal("tenant-administrator");
 const projectAdministrator = asPrincipal("project-administrator");
 const siteAdministrator = asPrincipal("site-administrator");
 
-/** The tenant's administrator administers it, a project's administrator only the project, and the site's the site. */
 const access: ProjectAccess = {
   authorize: (principal) =>
     Promise.resolve(
@@ -62,7 +55,6 @@ const access: ProjectAccess = {
     ),
 };
 
-/** Every erasure asked for, in order, and one that fails while `failing` holds. */
 function erasureRecorded(): {
   readonly erasure: AccessErasure;
   readonly erased: string[];
@@ -89,7 +81,6 @@ function erasureRecorded(): {
   return recorded;
 }
 
-/** A project's door that answers what holds it, and deletes it once where nothing does. */
 function projectStored(held: readonly ProjectDeletionHolding[]): {
   readonly store: ProjectDeletionStore;
   readonly deletes: number[];

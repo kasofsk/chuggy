@@ -1,9 +1,3 @@
-/**
- * A workspace's rename as its settings decide it: offered only to a reader
- * who administers the workspace, and sending a trimmed display name the
- * contract takes that is not the one it has.
- */
-
 import { expect, test } from "vitest";
 
 import type { AccessTenantAbilities } from "../../../src/contract/accessPlane.ts";

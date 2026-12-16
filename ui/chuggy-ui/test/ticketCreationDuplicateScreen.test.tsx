@@ -1,10 +1,3 @@
-/**
- * The new-ticket screen started from another ticket, over the project's own
- * reads: the original's draft and its dependencies read as it opens, the form
- * seeded from them, the line naming what was not carried, the title naming
- * where it started, and a fresh form for each ticket it starts from.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -74,8 +67,6 @@ const brief = {
   finalization: { kind: "PullRequest" as const, target: "refs/heads/main" },
 };
 
-/** Ticket 11, revoked, authored under development and depending on a revoked
- * ticket and on one the form's candidates do not list. */
 const eleven: DraftResponse = {
   ...creationDraft,
   ticket: 11,
@@ -107,7 +98,6 @@ interface Project {
   readonly configurations?: typeof listing.configurations;
 }
 
-/** One project's API, which creates ticket 50 and settles its release. */
 function routed(project: Project): (request: SentRequest) => Response {
   return ({ method, url }) => {
     if (method === "POST" && url.endsWith("/drafts"))
@@ -159,8 +149,6 @@ function drawn(from: number | undefined): ReactNode {
   return <TicketCreationFrom from={from} />;
 }
 
-/** The screen over the project's reads, which are what it returns as sent:
- * a `fetch` laid over them answers the abilities read before they see it. */
 async function drawDuplicate(
   from: number | undefined,
   project: Project = { drafts: [eleven, thirteen] },
@@ -329,8 +317,6 @@ test("an original on a retired binding opens with no repository, and says so", a
   ).toContain("Choose");
 });
 
-/** Authored under a name the project no longer declares: the form asks, holds
- * what it carried undrawn, and draws it under the configuration chosen. */
 test("an original whose configuration is gone asks for one and keeps what it carried", async () => {
   const gone: DraftResponse = {
     ...thirteen,

@@ -1,13 +1,3 @@
-/**
- * The epic routes through the real app: the status each outcome reaches the
- * wire as, the media type and the size the write requires, and the body each
- * answers.
- *
- * THE BOUNDARY IS A DOUBLE AND THE APP IS REAL, because what is settled here
- * is the transport. What the boundary decides — who may write, and what the
- * domain refuses — is settled in `test/interpreter/epics.test.ts`.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

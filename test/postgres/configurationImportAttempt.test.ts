@@ -1,13 +1,3 @@
-/**
- * The last configuration import attempted of each binding, against a real
- * server: kept by the importer under its own role and by the route under the
- * API's, and answered on the listing the API reads.
- *
- * WHAT A REPOSITORY HOLDS IS THE FIXTURE AND NOTHING AFTER IT IS. Each binding
- * is answered a head and a snapshot of its own; the binding read, the import,
- * the attempt kept and the listing are the server's.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -87,7 +77,6 @@ import {
   fixtureBoundRepository,
 } from "./repositoryBindingFixture.ts";
 
-/** UTC ISO 8601, the form the listing answers every instant in. */
 const configurationImportInstantForm =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/u;
 
@@ -110,14 +99,12 @@ after(async () => {
 
 const principal = asPrincipal("import-attempt");
 
-/** A member every question of standing is answered for, so a case turns on the repository alone. */
 const fixtureMember: ProjectAccess = {
   authorize: (asked) => Promise.resolve(memberAuthority(asked)),
   authorizeTenant: () => Promise.resolve(undefined),
   authorizeSite: projectAccessSiteRefused,
 };
 
-/** The one declaration file a repository holds, its content as given. */
 function declarationFiles(
   content: string,
 ): RepositoryConfigurationSnapshotRead {
@@ -141,24 +128,20 @@ const declared = declarationFiles(
   }),
 );
 
-/** A head naming its own commit, on the branch every case's repository defaults to. */
 function branchAt(commit: GitObjectId): RepositoryDefaultBranchRead {
   return { read: "Branch", branch: asGitRefName("refs/heads/main"), commit };
 }
 
-/** What one repository answers, and what is kept of an import from it. */
 interface ImportCase {
   readonly label: string;
   readonly head: RepositoryDefaultBranchRead;
   readonly snapshot: RepositoryConfigurationSnapshotRead;
-  /** The files the snapshot's declarations name, where they name any. */
   readonly referenced?: readonly RepositoryConfigurationReferenced[];
   readonly kept: Omit<RepositoryConfigurationImportAttempt, "attemptedAt">;
 }
 
 const commitOf = (digit: string) => asGitObjectId(digit.repeat(40));
 
-/** Every way an import at a commit comes out, each at a commit of its own. */
 const atCommit: readonly ImportCase[] = [
   {
     label: "imported",
@@ -222,7 +205,6 @@ const atCommit: readonly ImportCase[] = [
   },
 ];
 
-/** Every way a head naming no commit comes out. */
 const atNoCommit: readonly ImportCase[] = [
   {
     label: "empty",
@@ -238,17 +220,12 @@ const atNoCommit: readonly ImportCase[] = [
   },
 ];
 
-/** The cases bound into one project, each repository answering its own. */
 interface BoundCases {
   readonly partition: Partition;
   readonly repositories: readonly RepositoryId[];
   readonly answered: ReadonlyMap<RepositoryId, ImportCase>;
 }
 
-/**
- * Binds one repository a case into a project of its own, and holds the
- * conflicted case's name at its commit already, under other content.
- */
 async function bindCases(
   label: string,
   cases: readonly ImportCase[],
@@ -279,7 +256,6 @@ async function bindCases(
   return { partition, repositories: [...answered.keys()], answered };
 }
 
-/** The repository reads every case answers, by the repository asked of. */
 function fixtureRepositories(answered: BoundCases["answered"]) {
   const of = (repository: RepositoryId): ImportCase => {
     const found = answered.get(repository);
@@ -302,7 +278,6 @@ function fixtureRepositories(answered: BoundCases["answered"]) {
   };
 }
 
-/** What the API reads as kept of each case's repository, by label. */
 async function keptOf(
   bound: BoundCases,
 ): Promise<Readonly<Record<string, unknown>>> {
@@ -328,12 +303,10 @@ async function keptOf(
   );
 }
 
-/** What every case expects kept, by label. */
 function expectedOf(cases: readonly ImportCase[]): Record<string, unknown> {
   return Object.fromEntries(cases.map((each) => [each.label, each.kept]));
 }
 
-/** One importer run over the project's bindings alone, under the importer's own role. */
 async function importerRun(
   bound: BoundCases,
   bindings = postgresProjectRepositoryBinding(importerPool),
@@ -379,10 +352,6 @@ test("the importer keeps each way a binding's import came out, at the head it re
   assert.deepEqual(await keptOf(bound), expectedOf(cases));
 });
 
-/**
- * An unchanged head writes no revision, so the attempt is the only record that
- * it was read again: a second run keeps the same outcome at a later time.
- */
 test("an importer run at an unchanged head keeps the attempt again, later", async () => {
   const imported = atCommit.filter((each) => each.label === "imported");
   const bound = await bindCases("import-attempt-unchanged", imported);
@@ -406,11 +375,6 @@ test("an importer run at an unchanged head keeps the attempt again, later", asyn
   assert.ok(Date.parse(second) > Date.parse(first), `${first} ${second}`);
 });
 
-/**
- * A binding no reader of the binding can make stale, since its epoch never
- * moves: the binding read is answered under another epoch, so the import's
- * door finds the binding it was told of gone.
- */
 test("the importer keeps an import refused as a stale binding", async () => {
   const stale: ImportCase = {
     label: "stale",
@@ -434,7 +398,6 @@ test("the importer keeps an import refused as a stale binding", async () => {
   assert.deepEqual(await keptOf(bound), expectedOf([stale]));
 });
 
-/** The route as the API composes it, under the API's own role, over the cases' repositories. */
 function routeOver(bound: BoundCases) {
   return composeNativeWeb(
     apiPool,
@@ -481,7 +444,6 @@ test("the route asked for no commit imports at the head it read, and keeps an at
   );
 });
 
-/** One project's listing as the API composes it, by repository. */
 async function listedOf(
   partition: Partition,
 ): Promise<ReadonlyMap<string, ProjectRepositoryListed>> {
@@ -496,7 +458,6 @@ async function listedOf(
   return new Map(listed.repositories.map((row) => [row.repository, row]));
 }
 
-/** The listing as the API composes it, a binding never attempted carrying no attempt at all. */
 test("the listing answers each binding's last attempt, and nothing of one never attempted", async () => {
   const [imported] = atCommit;
   if (imported === undefined) throw new Error("no imported case");
@@ -530,12 +491,6 @@ test("the listing answers each binding's last attempt, and nothing of one never 
   );
 });
 
-/**
- * A retired repository is released to any project, and an attempt is its
- * binding's: a project that binds it after another retired it has attempted
- * nothing of it, whether it is a sibling in the tenant or a project of the same
- * name in another.
- */
 test("a repository bound again after another project retired it carries none of that project's attempts", async () => {
   const first = postgresHarnessPartition("import-attempt-released");
   const sibling = { ...first, project: asProjectId(`project-${randomUUID()}`) };
@@ -577,7 +532,6 @@ test("a repository bound again after another project retired it carries none of 
   }
 });
 
-/** A snapshot of `count` declaration files, none of them a document. */
 function unreadableFiles(count: number): RepositoryConfigurationSnapshotRead {
   return {
     read: "Snapshot",
@@ -589,10 +543,6 @@ function unreadableFiles(count: number): RepositoryConfigurationSnapshotRead {
   };
 }
 
-/**
- * A listing carries a binding's attempt whole, so what a refused one keeps is
- * bounded: its first refusals, and how many there were.
- */
 test("a refused import keeps its first refusals and how many there were, answers them on the listing, and a later import clears them", async () => {
   const refused: ImportCase = {
     label: "refused",
@@ -682,7 +632,6 @@ test("a refusal of a configuration too long is kept with its length and the limi
   );
 });
 
-/** A catalog whose every workload names its prompt by path, each prompt that long. */
 function longCatalogCase(
   label: string,
   commit: GitObjectId,
@@ -728,11 +677,6 @@ function longCatalogCase(
   };
 }
 
-/**
- * A catalog longer than any one file may be, its prompts by path, is stored
- * whole and read back whole: every prompt's text beside its path, in a
- * revision the server's own column admits.
- */
 test("a catalog longer than one file may be, its prompts by path, imports and is read back whole", async () => {
   const long = longCatalogCase("long-catalog", commitOf("c"), 25_000, 4);
   const bound = await bindCases("import-attempt-long-catalog", [long]);

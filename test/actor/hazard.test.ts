@@ -1,16 +1,3 @@
-/**
- * The effect-then-journal hazard, deterministically: each run drives the one
- * step the disciplined relation forbids and asserts the exact obligation
- * members that fall at each seam — with the whole domain bundle green on the
- * same step, because the domain machine cannot see the hazard, which is the
- * refinement layer's reason to exist.
- *
- * Every `assertStep` here names its expected failures exactly, so the
- * discipline-independent bundle staying green is checked at every seam by the
- * same assertion that pins the world-facing violations — and belt-and-braces,
- * `refinementCore` is asserted whole wherever the model's suite asserts it.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -61,10 +48,8 @@ import {
 
 const config = refinementInstance;
 
-/** The two world-facing members an orphaned spawn keeps red for the rest of a run. */
 const spentWorld = ["journalCoversWorld", "noDoubleSpentWork"];
 
-/** The work set launches, the actor dies before the journal write, and the recovered actor re-decides. */
 function phaseDispatchDoubleSpend(): ActorState {
   let state = actorInit();
   state = stepEmit(
@@ -107,11 +92,6 @@ function phaseDispatchDoubleSpend(): ActorState {
   return state;
 }
 
-/**
- * The finalization result lands in the world, the crash eats the journal write,
- * and the recovered actor completes a second time — the one duplication the
- * point of no return cannot take back.
- */
 function phaseDuplicateCycle(state: ActorState): void {
   state = stepEmit(
     config,

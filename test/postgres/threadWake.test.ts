@@ -1,27 +1,3 @@
-/**
- * The wake pass over a real PostgreSQL, driven by the role its definers
- * are granted to: an escalation of a ticket a member's draft revision
- * authored, one pass, one `Wake` turn in that member's mailbox, and a second
- * pass that wakes nobody again.
- *
- * THE CURSOR AND THE CANDIDATE READ ARE INSTALLATION-WIDE, so every case here
- * moves the cursor to the change log's head before it makes its own rows. A
- * case that started from where an earlier suite of the same worker left the
- * cursor would be reading that suite's projects, and would pass or fail on
- * them.
- *
- * WHAT THIS SUITE ADDS TO `threadWake.test.ts` is the one thing a stub cannot
- * answer: whether the pass's derived turn identity is the identity the door
- * treats as already enqueued, and whether the document it composes is a
- * document the column takes and the reader parses back.
- *
- * WHERE A MAILBOX STARTS IS THIS SUITE'S TOO, because the cursor and the
- * session row are two facts only a real candidate read distinguishes: the
- * cursor says how far the pass has read, and the row's `opened_after_sequence`
- * says what the thread was opened after. The case that separates them reads a
- * change from before the opening while the cursor is still behind it.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -120,7 +96,6 @@ function service(wakesPerPassMax: number): ThreadWakeService {
   };
 }
 
-/** The change log's last row. */
 async function changeLogHead(): Promise<number> {
   const rows = await rig.sessions.harness.query(
     "SELECT coalesce(max(sequence),0)::text AS head FROM project_change",
@@ -128,7 +103,6 @@ async function changeLogHead(): Promise<number> {
   return Number(rows[0]?.["head"]);
 }
 
-/** Moves the installation's cursor to the log's head, so a case reads its own rows alone. */
 async function fromTheHead(): Promise<number> {
   return rig.wakes.advance(await changeLogHead());
 }
@@ -153,7 +127,6 @@ async function configuration(
   return revision;
 }
 
-/** One open draft the member authored from the thread named, which is the session the wake join follows. */
 async function draft(
   partition: Partition,
   revision: ConfigurationRevisionId,
@@ -179,7 +152,6 @@ async function draft(
   return created.draft.ticket;
 }
 
-/** Escalates one of the member's tickets, which is the change a `TicketEscalated` wake is derived from. */
 function escalate(partition: Partition, ticket: TicketId): Promise<void> {
   return threadRigTicketPhase(rig, partition, ticket, "Escalated");
 }
@@ -247,11 +219,6 @@ test("an escalation of a member's own ticket becomes one Wake turn, once", async
   assert.equal(settled?.turns.length, 1, "a second pass wrote a second turn");
 });
 
-/**
- * The turn identity is derived from the sequence, so two changes on one ticket
- * are two turns however they read. What each of them says is what
- * kasofsk/chuggy#542 was about, and both are in one window here.
- */
 test("a ticket that moves twice wakes a thread with what each move was", async () => {
   const partition = await threadRigProject(rig, "wakemoves");
   const member = threadRigMember(rig, partition, "wakemoves");
@@ -356,7 +323,6 @@ test("rows that wake nobody are passed by one pass", async () => {
   assert.deepEqual(report, { read: 0, woken: 0, skipped: 0, cursor: head });
 });
 
-/** A ticket of the member's own thread whose escalation is appended inside a transaction the case holds open. */
 async function escalationHeldOpen(label: string): Promise<{
   readonly partition: Partition;
   readonly session: SessionId;
@@ -490,11 +456,6 @@ test("a gap a rolled-back append left does not hold the cursor", async () => {
   });
 });
 
-/**
- * The door asks nothing about access, because no row here holds any. A member
- * the project has withdrawn is woken by the door and skipped by the pass that
- * asks the authority first, so the fact is stated in one place.
- */
 test("the wake door wakes a thread the project no longer admits its owner to", async () => {
   const partition = await threadRigProject(rig, "wakeorphan");
   const member = threadRigMember(rig, partition, "wakeorphan");
@@ -519,14 +480,6 @@ test("the wake door wakes a thread the project no longer admits its owner to", a
   );
 });
 
-/**
- * The window holds BOTH changes on one ticket and the cursor is below both, so
- * what separates them is the log's position the thread was opened after — a
- * pass that read the earlier one would be the rig's finding (kasofsk/chuggy#541)
- * in miniature, a mailbox filled with what happened before its owner had one.
- * A thread is younger than any draft filed through it, so the case gives the
- * draft the origin 086's backfill gives one that stood before its thread.
- */
 test("a thread is woken by a change after it opened, and by none the log held before", async () => {
   const partition = await threadRigProject(rig, "wakestart");
   const member = threadRigMember(rig, partition, "wakestart");
@@ -575,14 +528,6 @@ test("a thread is woken by a change after it opened, and by none the log held be
   assert.equal(parseThreadWake(turn.input).wake, "TicketCompleted");
 });
 
-/**
- * The negative space that keeps the position a fact about the opening: it is
- * written by the INSERT `open_member_thread` makes and by nothing else, so the
- * roster — read from `pg_roles`, because a list is the roles that existed the
- * day it was written — holds no `UPDATE` on it. The column beside it that one
- * role may move is swept the same way and asserted whole, so a pattern that
- * stopped matching is a red rather than a green over an empty sweep.
- */
 test("no role may move the log position a thread was opened after", async () => {
   const roster = (await rig.sessions.harness.query(
     `SELECT r.rolname,
@@ -609,11 +554,6 @@ test("no role may move the log position a thread was opened after", async () => 
   );
 });
 
-/**
- * The other half of the column's negative space: a position below the log's own
- * start is not a position, and the constraint says so where the grant cannot —
- * the identity that owns the schema is not bound by a grant.
- */
 test("a thread cannot be opened after a sequence the log never held", async () => {
   const partition = await threadRigProject(rig, "wakenegative");
   const member = threadRigMember(rig, partition, "wakenegative");
@@ -629,12 +569,6 @@ test("a thread cannot be opened after a sequence the log never held", async () =
   );
 });
 
-/**
- * Opens a member's thread against another open of theirs that holds the
- * member's lock, and appends one change before that open commits. Waiting for
- * the opening to stall is what puts the append after every read the door makes
- * on its way in.
- */
 async function openingAgainstAnOpen(
   partition: Partition,
   member: ThreadRigMember,
@@ -677,15 +611,6 @@ async function openingAgainstAnOpen(
   }
 }
 
-/**
- * The position is the head at the moment the row is WRITTEN, and the member's
- * lock is what makes that a different fact from the head when the door was
- * called: a change appended before another open holding that lock commits is
- * sequenced above anything the opening read on its way in, and still happened
- * before the thread existed. A door drawing the head before it waits would
- * store the earlier one, and kasofsk/chuggy#541 would arrive again through two
- * threads opened at once.
- */
 test("a change that commits while the door waits is a change the thread was opened after", async () => {
   const partition = await threadRigProject(rig, "wakerace");
   const member = threadRigMember(rig, partition, "wakerace");
@@ -707,11 +632,6 @@ test("a change that commits while the door waits is a change the thread was open
   );
 });
 
-/**
- * A thread and its project's lead may run apart, and the wake is a thread's
- * turn: the grant is asked of the thread's route and the turn keeps it, so a
- * member the tenant grants no hosted runs is woken on their runner.
- */
 test("a wake is admitted on the thread's own route rather than the lead's, and the turn keeps it", async () => {
   const partition = await threadRigProject(rig, "wakeroute");
   const member = threadRigMember(rig, partition, "wakeroute");
@@ -742,7 +662,6 @@ test("a wake is admitted on the thread's own route rather than the lead's, and t
   );
 });
 
-/** The runner a wake needs is the member's own chat host, so another member's, or their own personal runner, wakes nobody here. */
 test("a wake on a thread routed to runners is skipped where its member has registered no chat host", async () => {
   const partition = await threadRigProject(rig, "wakerunnerless");
   const member = threadRigMember(rig, partition, "wakerunnerless");
@@ -770,7 +689,6 @@ test("a wake on a thread routed to runners is skipped where its member has regis
   );
 });
 
-/** The route can move between the candidate read and the wake, and the turn keeps the one the pass admitted. */
 test("the wake door stamps the route it is handed rather than the one the thread resolves to", async () => {
   const partition = await threadRigProject(rig, "wakestamp");
   const member = threadRigMember(rig, partition, "wakestamp");
@@ -793,12 +711,6 @@ test("the wake door stamps the route it is handed rather than the one the thread
   );
 });
 
-/**
- * The standing rules a wake restates are the project's own, and they reach the
- * pass on the candidate. The pass cannot read them for itself — a read there
- * would be an await inside it — so what proves the join is a project holding
- * rules of its own and a document that says them.
- */
 test("a project's own standing rules reach the wake through the candidate", async () => {
   const partition = await threadRigProject(rig, "wakestanding");
   const member = threadRigMember(rig, partition, "wakestanding");
@@ -827,7 +739,6 @@ test("a project's own standing rules reach the wake through the candidate", asyn
   assert.equal(parseThreadWake(turn.input).standing, stated);
 });
 
-/** Registers the member's chat host under a principal the case polls it by. */
 async function chatHost(
   partition: Partition,
   member: ThreadRigMember,
@@ -844,7 +755,6 @@ async function chatHost(
   return host;
 }
 
-/** One poll of the member's chat host naming `ticketWakes`, or none, written as the pool plane writes it. */
 function hostPolled(
   host: ChatHostIdentity,
   ticketWakes: ThreadTicketWakeSetting | undefined,
@@ -861,7 +771,6 @@ function hostPolled(
   );
 }
 
-/** A member's thread with one ticket filed from it, and the cursor at the log's head. */
 async function threadWithTicket(label: string) {
   const partition = await threadRigProject(rig, label);
   const member = threadRigMember(rig, partition, label);
@@ -876,7 +785,6 @@ async function threadWithTicket(label: string) {
   return { partition, member, session: thread.session, ticket };
 }
 
-/** The wake turns a thread's mailbox holds. */
 async function wakesHeld(
   partition: Partition,
   session: SessionId,

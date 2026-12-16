@@ -48,18 +48,6 @@ vi.mock("@tanstack/react-router", async () =>
   (await import("./routerStubbed.tsx")).routerTicketStubbed("21"),
 );
 
-/**
- * The ticket page over what the read of its landings answers: a Landing row
- * under the cycle it belongs to on the Runs tab, the landing's own page with
- * every record the read holds, the Overview's Landing step, and the read
- * asked again on a frame and on a clock.
- */
-
-/**
- * The instant every case is drawn at. The page reads ages against the clock,
- * so a clock left moving lets two draws a case compares straddle a change in
- * an age's text; only `Date` is fixed, so the harness's timers still run.
- */
 const ticketPageLandingsNowMs = Date.parse("2026-10-29T00:30:00Z");
 
 beforeEach(() => {
@@ -77,12 +65,10 @@ afterEach(() => {
 
 type Answering = (url: string) => Response | Promise<Response>;
 
-/** What a case serves beside the landings: the ticket's phase and program and its runs. */
 interface Served {
   readonly phase?: string;
   readonly program?: boolean;
   readonly shapes?: readonly ExecutionShape[];
-  /** How the brief lands the work, its read's default where a case names none. */
   readonly finalization?: {
     readonly kind: string;
     readonly mode?: string;
@@ -107,10 +93,8 @@ function ticketBody(served: Served): Record<string, unknown> {
   };
 }
 
-/** Every address the landings read was asked at by the last drawn page. */
 let landingsAsked: string[] = [];
 
-/** The stream the last drawn page is listening on, for a case to push at. */
 let stream = openedStream();
 
 async function drawn(
@@ -166,7 +150,6 @@ function summaryOf(group: HTMLElement): string | null | undefined {
   return group.querySelector(".ticket-runs-outcome")?.textContent;
 }
 
-/** What a cycle's Landing row on the Runs tab says, where it draws one. */
 function landingSaid(group: HTMLElement): string | undefined {
   return [...group.querySelectorAll(".ticket-runs-rows > li")]
     .find(
@@ -176,7 +159,6 @@ function landingSaid(group: HTMLElement): string | undefined {
     ?.querySelector(".ticket-runs-line")?.textContent;
 }
 
-/** What the Overview's steps block says of the current cycle's landing. */
 function stepsLanding(container: HTMLElement): HTMLElement {
   const box = container.querySelector<HTMLElement>(
     '.ticket-steps-column[aria-label="Finalization"] .ticket-steps-name',
@@ -186,8 +168,6 @@ function stepsLanding(container: HTMLElement): HTMLElement {
   return box;
 }
 
-/** The mark a cycle's Landing row on the Runs tab is drawn with, where it
- * draws one. */
 function landingMarkOf(group: HTMLElement): string | null | undefined {
   return [...group.querySelectorAll(".ticket-runs-rows > li")]
     .find(
@@ -198,12 +178,10 @@ function landingMarkOf(group: HTMLElement): string | null | undefined {
     ?.getAttribute("data-mark");
 }
 
-/** The landing's own page over what the read answers. */
 function landingPage(landings: Answering, served: Served = {}) {
   return drawn(landings, served, <TicketLandingPageAt />);
 }
 
-/** The rows of every Landing block `scope` is or holds. */
 function landingRows(scope: HTMLElement): readonly HTMLElement[] {
   return [
     ...(scope.matches(".ledger-block") ? [scope] : []),
@@ -226,14 +204,12 @@ function rowSaid(row: HTMLElement): readonly (string | null | undefined)[] {
   ];
 }
 
-/** Every cycle's header and every row it draws, as text. */
 function cyclesSaid(container: HTMLElement): readonly string[] {
   return [...container.querySelectorAll(".ticket-runs-cycle")].map(
     (group) => group.textContent,
   );
 }
 
-/** What the landing page's list says against one name. */
 function fieldOf(container: HTMLElement, name: string): HTMLElement {
   const value = within(container).getByText(name, {
     selector: "dt",
@@ -589,7 +565,6 @@ test("the landing's page names the branches it lands from and into, never their 
   expect(fieldOf(page, "Into").textContent).toBe("main");
 });
 
-/** What a cycle on the Runs tab says its evaluation was stacked over, where it says. */
 function stackSaid(group: HTMLElement): string | null | undefined {
   return group.querySelector(".ticket-runs-stack")?.textContent;
 }

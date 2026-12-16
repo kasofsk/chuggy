@@ -1,6 +1,3 @@
-/* Select: the browser's own list in the box an Input is drawn in, with the
-   same refused and disabled states. */
-
 @layer ui {
   .select {
     background: var(--surface-1);

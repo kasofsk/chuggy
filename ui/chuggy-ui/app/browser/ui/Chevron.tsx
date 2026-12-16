@@ -1,6 +1,3 @@
-/** The mark a trigger turns as what it opens opens, pointing right while
- * closed; the stylesheet of whatever draws it says how it turns. */
-
 import type { ReactNode } from "react";
 
 export function Chevron(props: { readonly className: string }): ReactNode {

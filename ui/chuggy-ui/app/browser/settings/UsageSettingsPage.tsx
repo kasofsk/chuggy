@@ -1,16 +1,3 @@
-/**
- * The reader's own agent accounts, which are theirs in every workspace: for
- * each agent, each window's newest reading and the share it pauses at, and
- * whether their threads pause with it, edited behind one Edit; and the pause
- * holding it, named by the credentials holding it, with the press that tries
- * it once past a provider's limit. An agent holding several credentials, or
- * any turned off, reads each current one's reading under its name instead,
- * and the pause of each one on holding the agent's, and its press stays one,
- * with each of those credentials marked Off where it is, turned off once its
- * reader confirms it and on at a press, and retired from the account once its
- * reader confirms it.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -80,8 +67,6 @@ import { WordDetail } from "../ui/WordDetail.tsx";
 import { SettingsSection } from "../ui/SettingsSection.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 
-/** The accounts read again whatever a write answered, since a press or a
- * threshold moves the pause the read answers. */
 async function usageSettingsWritten(
   client: QueryClient,
   sent: Promise<ApiResult<undefined>>,
@@ -135,7 +120,6 @@ function usageSettingsRetireWrite(
   };
 }
 
-/** A credential turned off where the write is sent `true`, and on where `false`. */
 function usageSettingsTurnWrite(
   agent: AccountAgent,
   credential: string,
@@ -157,9 +141,6 @@ function usageSettingsTurnWrite(
   };
 }
 
-/** One pause as its line, named where it is a credential's, saying which
- * credentials hold it where it is the agent's and the read names them, and
- * saying so where a press lets one claim through it. */
 function UsageSettingsPauseLine(props: {
   readonly pause: AgentPauseValue;
   readonly nowMs: number;
@@ -188,11 +169,6 @@ function UsageSettingsPauseLine(props: {
   );
 }
 
-/** The pause holding the agent, or each one holding a credential that is on
- * it is drawn by among those the agent's pause names where it names them, and
- * the press that tries the agent once past a limit where no press is already
- * waiting to. A pause that is `off` alone is the agent's line once, naming no
- * credential, since each one off is marked so on its own row. */
 function UsageSettingsPause(props: {
   readonly agent: AccountAgent;
   readonly pause: NonNullable<AgentAccount["pause"]>;
@@ -257,8 +233,6 @@ function UsageSettingsPause(props: {
   );
 }
 
-/** One window's reading of the agent or of one credential: its share, how
- * long ago it was read, and a mark where its window has reset since. */
 function UsageSettingsReading(props: {
   readonly held: Pick<AgentAccount, "readings">;
   readonly name: AgentAccountPercentName;
@@ -294,8 +268,6 @@ function UsageSettingsReading(props: {
   );
 }
 
-/** One window's reading of each credential the agent is drawn by, under its
- * name, or the agent's own where it is drawn by none. */
 function UsageSettingsReadings(props: {
   readonly account: AgentAccount;
   readonly credentials: readonly AgentAccountCredential[] | undefined;
@@ -331,7 +303,6 @@ function UsageSettingsReadings(props: {
   );
 }
 
-/** What a credential's press asks before it writes: retiring it, or turning it off. */
 type UsageSettingsAsking = "Retire" | "TurnOff";
 
 interface UsageSettingsAskedCopy {
@@ -361,9 +332,6 @@ function usageSettingsAskedCopy(
   }
 }
 
-/** A credential's presses: Turn on where it is off, else Turn off, and Retire
- * where it is on or lists a reading, since a limit alone is hidden behind its
- * `off` pause. */
 function UsageSettingsCredentialPresses(props: {
   readonly credential: AgentAccountCredential;
   readonly turning: boolean;
@@ -410,7 +378,6 @@ function UsageSettingsCredentialPresses(props: {
   );
 }
 
-/** What a credential's press asked, confirmed or cancelled. */
 function UsageSettingsCredentialAsked(props: {
   readonly asking: UsageSettingsAsking;
   readonly credential: string;
@@ -432,8 +399,6 @@ function UsageSettingsCredentialAsked(props: {
   );
 }
 
-/** One credential the agent is drawn by, under its name and marked Off where
- * it is, and its presses, each of which asks first but Turn on. */
 function UsageSettingsCredential(props: {
   readonly agent: AccountAgent;
   readonly credential: AgentAccountCredential;
@@ -501,7 +466,6 @@ function UsageSettingsCredential(props: {
   );
 }
 
-/** Each window's reading and the share it pauses at, and both options, as read. */
 function UsageSettingsRead(props: {
   readonly account: AgentAccount;
   readonly credentials: readonly AgentAccountCredential[] | undefined;
@@ -571,8 +535,6 @@ function usageSettingsPercentLabel(name: AgentAccountPercentName): Copy {
 
 const usageSettingsThreadsLabel: Copy = { id: "usage-threads" };
 
-/** Each window's threshold as typed, marked where the wire would refuse it,
- * and the threads option. */
 function UsageSettingsEditing(props: {
   readonly draft: AgentAccountDraft;
   readonly onDraft: (draft: AgentAccountDraft) => void;

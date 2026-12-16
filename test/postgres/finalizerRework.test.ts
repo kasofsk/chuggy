@@ -1,27 +1,3 @@
-/**
- * What a concluded finalization becomes: nothing at all where the integration
- * was clean, and the input bundle the deciding transaction materializes for the
- * work set it spawns where it was not.
- *
- * WHAT THE DECISION DID IS READ OFF THE TICKET, NOT OFF THE PHASE ALONE. A
- * clean integration completes the ticket and spawns nothing further; a conflict
- * completes nothing and spawns a fresh work set. Both are read from the
- * replayed ticket either side of the decision and from the spawn registrations
- * the transaction wrote, so a decision that reached the right phase by the
- * wrong route is still a failure.
- *
- * THE WHOLE PATH IS REAL. A real bare repository produces the conflict, the
- * real finalizer submits through the real door, and the real project writer
- * decides the result — because the claim under test is that one transaction
- * writes the bundle and pins it, and a fixture that wrote the bundle itself
- * would be asserting itself.
- *
- * THE CLAIM IS WHAT A WORKER CAN DO WITH THE ROW. So the assertions read the
- * bundle alone and ask whether it names the reconciliation objective, and then
- * move the target ref and ask again — a bundle that answered from the ref would
- * change its answer, and this one cannot.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -84,14 +60,12 @@ after(async () => {
   await rig.close();
 });
 
-/** One bundle reference as the deciding transaction wrote it. */
 interface ReworkReference {
   readonly reference_kind: string;
   readonly reference_id: string;
   readonly reference_digest: string | null;
 }
 
-/** The attempt evidence a case compares the bundle against. */
 interface ReworkAttempt {
   readonly attempt: string;
   readonly attempt_digest: string;
@@ -100,14 +74,12 @@ interface ReworkAttempt {
   readonly conflict_manifest_digest: string;
 }
 
-/** The bundle the spawn request this decision authorized pins, with what it holds. */
 interface ReworkBundle {
   readonly bundle: string;
   readonly digest: string;
   readonly references: readonly ReworkReference[];
 }
 
-/** What one project's newest spawn registration of a kind pins, read as a worker would read it. */
 async function reworkBundleOf(
   project: FinalizerProject,
   kind = "SpawnWork",
@@ -132,7 +104,6 @@ async function reworkBundleOf(
   return { ...row, references };
 }
 
-/** The failed attempt this project's finalization concluded on. */
 async function reworkAttemptOf(
   project: FinalizerProject,
 ): Promise<ReworkAttempt> {
@@ -150,7 +121,6 @@ async function reworkAttemptOf(
   return row;
 }
 
-/** The phase the project writer left the ticket in. */
 async function reworkPhaseOf(project: FinalizerProject): Promise<unknown> {
   const rows = await rig.harness.query(
     `SELECT phase FROM ticket_projection WHERE tenant=$1 AND project=$2 AND ticket=$3`,
@@ -159,11 +129,6 @@ async function reworkPhaseOf(project: FinalizerProject): Promise<unknown> {
   return rows[0]?.["phase"];
 }
 
-/**
- * A ticket whose genuine merge conflict was concluded and decided: the remote
- * that produced it, the evidence the attempt holds and the bundle the decision
- * materialized from it.
- */
 async function reworked(label: string): Promise<{
   project: FinalizerProject;
   remote: FinalizerRemote;
@@ -202,13 +167,11 @@ async function reworked(label: string): Promise<{
   };
 }
 
-/** A ticket and its ledger, as a writer's memory holds them. */
 interface ReworkStanding {
   readonly ticket: Ticket;
   readonly ledger: TicketLedger;
 }
 
-/** The project's ticket and its ledger in this memory. */
 function reworkStandingIn(
   memory: ProjectMemory,
   ticket: number,
@@ -219,12 +182,10 @@ function reworkStandingIn(
   };
 }
 
-/** The ticket the project's history released, as it stood before any finalization. */
 function reworkTicketBefore(project: FinalizerProject): ReworkStanding {
   return reworkStandingIn(project.memory, project.ticket);
 }
 
-/** The spawn registrations this project holds, which is what a rework adds one to. */
 async function reworkSpawnsOf(
   project: FinalizerProject,
 ): Promise<readonly string[]> {
@@ -236,7 +197,6 @@ async function reworkSpawnsOf(
   return rows.map((row) => row.request);
 }
 
-/** The one reference of that kind, refusing a bundle that named it twice or not at all. */
 function reworkReference(
   bundle: ReworkBundle,
   kind: string,
@@ -248,11 +208,6 @@ function reworkReference(
   return named[0];
 }
 
-/**
- * What a clean finalization left in the journal: work, its judgement and its
- * finalization as one decision each, the result's evidence folded from the
- * attempt it settled on, and no second decision anywhere to reduce a pass.
- */
 async function reworkJournalSettledOn(
   project: FinalizerProject,
   attemptDigest: string,
@@ -394,11 +349,6 @@ test("a concluded merge conflict returns the ticket to work with a bundle naming
   );
 });
 
-/**
- * The rework bundle of a ticket whose finalization recorded a queue's failed
- * checks, naming `recheckCommit` where given, and submitted as the finalizer
- * does, with the attempt's target and the base its proposal failed on.
- */
 async function reworkQueueChecksFailed(
   label: string,
   recheckCommit?: string,
@@ -446,13 +396,6 @@ async function reworkQueueChecksFailed(
   };
 }
 
-/**
- * A rework sent back for a queue's failed checks, recorded and submitted as the
- * finalizer does, is told to bring in the base its proposal failed on, so its
- * change starts there and every later spawn of the ticket reads that base back.
- * Catches the evidence read dropping the base, and the history reading another
- * attempt's.
- */
 test("a queue's failed checks name the base the rework's change starts at", async () => {
   const { project, bundle, target, proposalBase } =
     await reworkQueueChecksFailed("rework-queue-base");
@@ -471,12 +414,6 @@ test("a queue's failed checks name the base the rework's change starts at", asyn
   );
 });
 
-/**
- * A queue's failed checks sent back to be re-checked pin the removed head as
- * `Recheck` and the base its proposal failed on as `TargetCommit`, which the
- * head does not yet contain. Catches the attempt's target pinned, which the
- * head already contains, so the core would re-check nothing.
- */
 test("a queue's failed checks naming a re-check commit pin it over the base their proposal failed on", async () => {
   const head = finalizerCommit();
   const { bundle, target, proposalBase } = await reworkQueueChecksFailed(
@@ -583,13 +520,6 @@ test("a target ref that moved afterwards changes nothing the bundle names", asyn
   assert.deepEqual(await reworkBundleOf(project), bundle);
 });
 
-/**
- * A rework's spawn reads the ticket's own source row and asks no remote, so
- * what its work runs at is the commit the accepted work pinned rather than
- * whatever the branch holds by the time the finalization failed. The read here
- * is the real one over the rows the decision wrote, because the drained writer
- * above answers its own source.
- */
 test("a rework runs at the accepted source with no observation", async () => {
   const { project, decided } = await reworked("rework-evaluation");
   const sourced = await executionSourceObservation(

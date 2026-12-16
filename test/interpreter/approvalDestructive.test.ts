@@ -1,9 +1,3 @@
-/**
- * An approval's destructive rule: which catalogs may state one, which rule is
- * in force for each change summary, and that an answer and a read are both
- * held to that rule, a store outage leaving it unknown rather than refused.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -49,7 +43,6 @@ const developer = asPrincipal("developer");
 const admin = asPrincipal("admin");
 const changesPath = "plan/changes.json";
 
-/** A catalog whose approval, with `approval`'s fields beside its runner, signs off on what `planner` hands back. */
 function catalogOf(approval: object): unknown {
   const planner = {
     runner: "Commands",
@@ -243,7 +236,6 @@ test("a workload with no destructive rule is answered under its own approvers wh
 
 const encoder = new TextEncoder();
 
-/** A summary of one change of each of `effects`. */
 const summaryOf = (effects: readonly string[]) =>
   encoder.encode(
     JSON.stringify({
@@ -266,12 +258,10 @@ const at = (bytes: number): EvaluationApprovalChangesAt => ({
   },
 });
 
-/** A store answering `answer` to every read. */
 const store = (answer: HandoffRead): HandoffContentPort => ({
   readHandoff: () => Promise.resolve(answer),
 });
 
-/** A store holding `content` wherever it is asked. */
 const holding = (content: Uint8Array): HandoffContentPort => ({
   readHandoff: (request) =>
     Promise.resolve({
@@ -288,7 +278,6 @@ const shown = {
   output: "plan",
 } as const;
 
-/** The approval under test: Developer approves, Admin where the change is destructive, its summary at `changesAt`. */
 const asked = (changesAt: EvaluationApprovalChangesAt) =>
   ({
     kind: "EvaluationApproval",
@@ -298,7 +287,6 @@ const asked = (changesAt: EvaluationApprovalChangesAt) =>
     changesAt,
   }) as const satisfies NativeActionAsked;
 
-/** That approval as a ticket's open action, listed by the store. */
 function listedOf(approval: ReturnType<typeof asked>): TicketNativeActionAsked {
   const { destructive, changesAt } = approval;
   return {
@@ -323,7 +311,6 @@ function listedOf(approval: ReturnType<typeof asked>): TicketNativeActionAsked {
 const [unaskedReads, unaskedInbox, authoring, notifications, backlog] =
   unaskedNativeWebPorts;
 
-/** Developer and admin both granted on the project. */
 function deskAccess() {
   const access = memoryProjectAccess();
   access.grant({
@@ -339,7 +326,6 @@ function deskAccess() {
   return access;
 }
 
-/** The web over one approval, drawing its summary from `handoffs`, with what the mailbox was offered. */
 function deskWeb(
   approval: ReturnType<typeof asked>,
   handoffs: HandoffContentPort,
@@ -380,7 +366,6 @@ function deskWeb(
   return { web, offered };
 }
 
-/** Submitting and reading the one approval as a given caller. */
 function desk(
   approval: ReturnType<typeof asked>,
   handoffs: HandoffContentPort,

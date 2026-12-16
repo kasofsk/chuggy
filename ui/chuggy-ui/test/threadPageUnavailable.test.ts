@@ -1,9 +1,3 @@
-/**
- * Why a chat's own page draws no composer: a thread that takes no more
- * messages says its standing, whoever's it is, another member's open thread
- * says it is not the reader's, and the reader's own open thread says nothing.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";

@@ -1,9 +1,3 @@
-/**
- * The GitHub account lookup against a recording forge answering what GitHub
- * answered: a known name, an unknown one, each refusal and outage, and that
- * nothing GitHub wrote in free text is kept.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -23,7 +17,6 @@ function json(
   });
 }
 
-/** A known account as GitHub answered it, trimmed to the fields around the ones read. */
 function user(type: string): Response {
   return json({
     login: "Octo-Cat",

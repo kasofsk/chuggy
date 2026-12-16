@@ -1,37 +1,3 @@
-/**
- * What every run cost and how long it took, what happened to every ticket, and
- * whose agents are paused now, as the metric families a scrape is answered
- * with, totalled from the rows already stored.
- *
- * NOTHING IS KEPT BETWEEN SCRAPES. Each one reads the rows afresh, so a counter
- * is a total over the rows that exist: it only rises while rows only accrue,
- * and a restart leaves it where it was.
- *
- * EVERY SUM IS OF WHOLE UNITS — milliseconds, millionths of a dollar, counts —
- * scaled only once summed. A sum of fractions depends on the order its rows are
- * added in, so it can fall in its last place from one scrape to the next, and a
- * scraper reads any fall as a reset.
- *
- * A COUNTER'S AND A HISTOGRAM'S SERIES BEGAN AT ITS EARLIEST ROW. A series
- * first appears already holding that row, so each names that row's time as
- * when it began, and a scraper counts the row as a rise from nothing. A gauge
- * names none.
- *
- * A PAGE IS WHOLE OR REFUSED. A read past its bound, and a page past the series
- * a page may carry, are each a refusal naming why, never a page with some of
- * its series left out.
- *
- * A LABEL IS A CLOSED ROSTER OR A BOUNDED NAME. The owner is the bare subject
- * a principal carries under the deployment's issuer, which is the login a
- * person signed in through that issuer holds, and empty where there is no
- * principal or it is another issuer's. The repository is the one a ticket's
- * brief names, one of those its project has bound, and empty where it names
- * none; an execution's is its ticket's. No ticket, execution, attempt or
- * session is ever a label. A member's own session names no project, and its
- * turns carry `metricsPlaneMemberProject` rather than the partition reserved
- * for them, so no digest of a principal is a label.
- */
-
 import {
   metricsFamilySeries,
   type MetricsFamily,
@@ -47,32 +13,26 @@ import type { WorkloadRunner } from "../contract/rosters.ts";
 import type { Phase } from "../domain/phase.ts";
 import { oidcPrincipalSubject } from "./principal.ts";
 
-/** The bounds, in seconds, an attempt's and a session turn's duration is counted under. */
 export const metricsPlaneDurationBoundsSecs: readonly number[] = [
   30, 60, 120, 300, 600, 900, 1200, 1800, 2700, 3600, 5400, 7200,
 ];
 
-/** The bounds, in seconds, a landed ticket's lead and run times are counted under. */
 export const metricsPlaneTicketTimeBoundsSecs: readonly number[] = [
   900, 1800, 3600, 7200, 14400, 28800, 86400, 172800, 345600, 604800, 1209600,
 ];
 
-/** The bounds a landed ticket's reworks are counted under, the first of which counts the tickets landed without one. */
 export const metricsPlaneTicketReworkBounds: readonly number[] = [
   0, 1, 2, 3, 4, 5, 7, 10,
 ];
 
-/** The bounds, in US dollars, an ended ticket's cost is counted under. */
 export const metricsPlaneTicketCostBoundsUsd: readonly number[] = [
   0.5, 1, 2, 5, 10, 20, 50, 100, 200,
 ];
 
-/** The bounds, in seconds, an ended escalation's duration is counted under. */
 export const metricsPlaneEscalationBoundsSecs: readonly number[] = [
   60, 300, 900, 1800, 3600, 7200, 14400, 28800, 86400, 172800, 604800,
 ];
 
-/** The events that leave a ticket escalated, each the arm of `evolve` that parks it on a wall. */
 export const metricsPlaneEscalatingEvents = [
   "TicketWorkProcessFailed",
   "TicketWorkExecutionUnavailable",
@@ -81,7 +41,6 @@ export const metricsPlaneEscalatingEvents = [
   "TicketFinalizationUnavailable",
 ] as const satisfies readonly TicketEvent["type"][];
 
-/** The phase each event leaves its ticket in, as `evolve` leaves it; every event left in Work begins a work cycle. */
 export const metricsPlaneEventPhases = {
   TicketCreated: "Pending",
   TicketUpdated: "Pending",
@@ -105,7 +64,6 @@ export const metricsPlaneEventPhases = {
   TicketRevoked: "Revoked",
 } as const satisfies Record<TicketEvent["type"], Phase>;
 
-/** The phases a landed ticket's time before its landing is spent in. */
 export const metricsPlaneLandedPhases = [
   "Pending",
   "Work",
@@ -114,40 +72,32 @@ export const metricsPlaneLandedPhases = [
   "Escalated",
 ] as const satisfies readonly Phase[];
 
-/** The bounds, in seconds, a work or evaluation cycle's duration is counted under. */
 export const metricsPlaneCycleBoundsSecs: readonly number[] = [
   60, 120, 300, 600, 900, 1200, 1800, 2700, 3600, 5400, 7200, 10800, 14400,
   28800,
 ];
 
-/** The bounds, in seconds, a landed ticket's time in one phase is counted under, the first of which counts the tickets that spent none. */
 export const metricsPlanePhaseTimeBoundsSecs: readonly number[] = [
   0, 60, 300, 900, 1800, 3600, 7200, 14400, 28800, 86400, 172800, 604800,
 ];
 
-/** The bounds a landed ticket's work cycles are counted under. */
 export const metricsPlaneWorkCycleBounds: readonly number[] = [
   1, 2, 3, 4, 5, 7, 10,
 ];
 
-/** The bounds, in seconds, a claimed attempt's wait for its runner is counted under. */
 export const metricsPlaneAttemptWaitBoundsSecs: readonly number[] = [
   10, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400,
 ];
 
-/** The series a page may carry where the deployment names no cap. */
 export const metricsPlaneSeriesMaxDefault = 25_000;
 
-/** What a ticket's stored escalation may be: one of the model's, or none. */
 export const metricsPlaneTicketEscalations = [
   "NoEscalation",
   ...escalationTags,
 ] as const;
 
-/** The project every member's own session is counted under: it begins `@`, which no project may, and is no member's partition. */
 export const metricsPlaneMemberProject = "@member";
 
-/** Where one execution's task ran and whose ticket it was, the owner as its label already. */
 export interface MetricsPlaneTask {
   readonly tenant: string;
   readonly project: string;
@@ -160,7 +110,6 @@ export interface MetricsPlaneTask {
   readonly placement: "Cluster" | "Pool" | "Personal";
 }
 
-/** Claimed attempts of one owner, phase and placement: how many waited in each bucket of the bounds and the one past them, the milliseconds they waited, and when the first was claimed. */
 export interface MetricsPlaneAttemptWaitRow {
   readonly tenant: string;
   readonly project: string;
@@ -173,7 +122,6 @@ export interface MetricsPlaneAttemptWaitRow {
   readonly createdSecs: number;
 }
 
-/** Ended attempts of one task and end state, how many fell in each bucket of the bounds and the one past them, and when the first ended. */
 export interface MetricsPlaneAttemptRow {
   readonly task: MetricsPlaneTask;
   readonly state: string;
@@ -202,7 +150,6 @@ export interface MetricsPlaneModelRow {
   readonly createdSecs: number;
 }
 
-/** Ended session turns of one owner, session kind, state and model, how many measured ones fell in each bucket, and when the first ended. */
 export interface MetricsPlaneTurnRow {
   readonly tenant: string;
   readonly project: string;
@@ -218,7 +165,6 @@ export interface MetricsPlaneTurnRow {
   readonly createdSecs: number;
 }
 
-/** Where a ticket is and whose it is, the owner the member who first wrote its draft, as its label already. */
 export interface MetricsPlaneTicketOwner {
   readonly tenant: string;
   readonly project: string;
@@ -232,7 +178,6 @@ export interface MetricsPlaneTicketRow extends MetricsPlaneTicketOwner {
   readonly tickets: number;
 }
 
-/** Journal entries of one event and stage, and when the first was committed. */
 export interface MetricsPlaneTicketEventRow extends MetricsPlaneTicketOwner {
   readonly event: TicketEvent["type"];
   readonly stage: string;
@@ -240,7 +185,6 @@ export interface MetricsPlaneTicketEventRow extends MetricsPlaneTicketOwner {
   readonly createdSecs: number;
 }
 
-/** Tickets observed under one label set: how many fell in each bucket of the family's bounds and the one past them, their sum in whole units, and when the first was. */
 export interface MetricsPlaneTicketObservedRow extends MetricsPlaneTicketOwner {
   readonly buckets: readonly number[];
   readonly sum: number;
@@ -251,27 +195,22 @@ export interface MetricsPlaneTicketCostRow extends MetricsPlaneTicketObservedRow
   readonly end: "Done" | "Revoked";
 }
 
-/** Ended escalations of one escalating event, by the authority kind of the operation that ended them, or empty where none did. */
 export interface MetricsPlaneEscalationRow extends MetricsPlaneTicketObservedRow {
   readonly event: (typeof metricsPlaneEscalatingEvents)[number];
   readonly by: string;
 }
 
-/** Ended work or evaluation cycles, by the event that began each and the one that ended it. */
 export interface MetricsPlaneCycleRow extends MetricsPlaneTicketObservedRow {
   readonly began: TicketEvent["type"];
   readonly ended: TicketEvent["type"];
 }
 
-/** Landed tickets' time in one phase before their landing. */
 export interface MetricsPlanePhaseTimeRow extends MetricsPlaneTicketObservedRow {
   readonly phase: (typeof metricsPlaneLandedPhases)[number];
 }
 
-/** What paused an account's agent: a reading at its threshold, or a limit a provider stopped it at. */
 export const metricsPlaneAgentPauseTriggers = ["soft", "hard"] as const;
 
-/** Whether one account's agent is paused by one trigger, one where it is and nothing where not, the owner its label already. */
 export interface MetricsPlaneAgentPausedRow {
   readonly owner: string;
   readonly agent: string;
@@ -303,13 +242,11 @@ export type MetricsPlaneRead =
   | { readonly read: "Read"; readonly rows: MetricsPlaneRows }
   | { readonly read: "Refused"; readonly why: string };
 
-/** What one read is bounded by and labels with: the series a family may carry, and the owner a principal is. */
 export interface MetricsPlaneBounds {
   readonly seriesMax: number;
   readonly owner: (principal: string) => string;
 }
 
-/** The stored rows, grouped by their labels, refusing a read any family of which carries more than `seriesMax` series. */
 export interface MetricsPlaneReads {
   read(bounds: MetricsPlaneBounds): Promise<MetricsPlaneRead>;
 }
@@ -323,14 +260,12 @@ export type MetricsPlaneScrape =
   | { readonly scraped: "Page"; readonly families: readonly MetricsFamily[] }
   | { readonly scraped: "Refused"; readonly why: string };
 
-/** Sums of values under one label set, added to as rows sharing it are read, and the earliest of their created times. */
 interface MetricsPlaneSum {
   readonly labels: MetricsLabels;
   readonly values: number[];
   createdSecs: number;
 }
 
-/** Rows summed per label set, so rows a label cannot tell apart are one series. */
 function metricsPlaneSummed<Row extends { readonly createdSecs: number }>(
   rows: readonly Row[],
   labelled: (row: Row) => MetricsLabels,
@@ -357,7 +292,6 @@ function metricsPlaneSummed<Row extends { readonly createdSecs: number }>(
   return [...sums.values()];
 }
 
-/** The `index`th of every sum, as a counter's samples, each naming when its series began. */
 function metricsPlaneValues(
   sums: readonly MetricsPlaneSum[],
   index: number,
@@ -370,7 +304,6 @@ function metricsPlaneValues(
   }));
 }
 
-/** Bucket counts, one per bound of `bounds` and one past them, then the sum last. */
 function metricsPlaneBucketed(
   bounds: readonly number[],
   buckets: readonly number[],
@@ -383,7 +316,6 @@ function metricsPlaneBucketed(
   return [...buckets, sum];
 }
 
-/** Bucketed sums as histogram samples over `bounds`, the sum read in whole units and served divided by `scale`. */
 function metricsPlaneHistogram(
   sums: readonly MetricsPlaneSum[],
   bounds: readonly number[],
@@ -398,12 +330,10 @@ function metricsPlaneHistogram(
   }));
 }
 
-/** The owner label a principal carries: its bare subject under `issuer`, and empty under any other. */
 export function metricsPlaneOwner(issuer: string, principal: string): string {
   return oidcPrincipalSubject(issuer, principal) ?? "";
 }
 
-/** The labels every run and attempt series carries. */
 function metricsPlaneTaskLabels(task: MetricsPlaneTask): MetricsLabels {
   return {
     tenant: task.tenant,
@@ -679,7 +609,6 @@ function metricsPlaneTicketFamily(
   };
 }
 
-/** One ticket histogram over `bounds`, its observations summed per label set and their sum divided by `scale`. */
 function metricsPlaneTicketHistogram<Row extends MetricsPlaneTicketObservedRow>(
   name: string,
   help: string,
@@ -766,7 +695,6 @@ function metricsPlaneTicketHistoryFamilies(
   ];
 }
 
-/** A cycle's labels: its ticket's owner, and the events that began and ended it. */
 function metricsPlaneCycleLabels(row: MetricsPlaneCycleRow): MetricsLabels {
   return {
     ...metricsPlaneTicketOwnerLabels(row),
@@ -814,7 +742,6 @@ function metricsPlaneTicketCycleFamilies(
   ];
 }
 
-/** How many accounts each owner has paused per agent and trigger, rows an owner label cannot tell apart summed. */
 function metricsPlaneAgentPausedFamily(
   rows: readonly MetricsPlaneAgentPausedRow[],
 ): MetricsFamily {
@@ -841,7 +768,6 @@ function metricsPlaneAgentPausedFamily(
   };
 }
 
-/** Every family a page carries, from rows read once. */
 export function metricsPlaneFamilies(
   rows: MetricsPlaneRows,
 ): readonly MetricsFamily[] {
@@ -857,7 +783,6 @@ export function metricsPlaneFamilies(
   ];
 }
 
-/** One scrape: the rows read afresh and the families they total to, or the refusal naming the bound that stopped it. */
 export function metricsPlane(
   reads: MetricsPlaneReads,
   settings: MetricsPlaneSettings,

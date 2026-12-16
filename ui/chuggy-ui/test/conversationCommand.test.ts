@@ -1,13 +1,3 @@
-/**
- * What the composer's `/` list offers and when it opens, and which sent boxes
- * are a command rather than words for the agent.
- *
- * The matcher is the case the library could not answer: its own opens on a `/`
- * anywhere after whitespace, which would offer commands in the middle of a
- * sentence and hold the list open, swallowing Enter, over a path no command is
- * named by.
- */
-
 import { describe, expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";

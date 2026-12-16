@@ -1,10 +1,3 @@
-/**
- * Adding a holder on the workspace's permissions page: `Add` on each
- * permission the reader may change, offering what it admits and has not got,
- * the addition sent for the holder's kind with no body, the dialog closed and
- * every list read again, and a refusal one line beside what was chosen.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -56,7 +49,6 @@ screenCleanedEach(true);
 const [adminGranters, memberGranters, hostedRunsGranters, authorityManagers] =
   tenantAuthoritiesStarting.authorities;
 
-/** A reader managing the workspace's permissions, the People list read. */
 function drawManaging(drawing: PermissionsDrawing = {}): Promise<DrawnStrict> {
   return drawPermissions({
     abilities: () => answer(permissionsAbilitiesTenant),

@@ -1,10 +1,3 @@
-/**
- * The site's invitation of a person into a tenant of their own, over an
- * authority, a directory and GitHub held in memory: when the tenant is free,
- * the person's or taken, who may ask what, what is written, and what is asked
- * of whom before each refusal.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -59,10 +52,6 @@ const everyPower: readonly AccessMemoryKind[] = [
   { on: "Site", kind: "ManageSiteAuthorities" },
 ];
 
-/**
- * A tenant alice administers, sita holding `powers` on the site, a directory
- * holding `accounts`, and GitHub answering `answers`.
- */
 async function owning(
   accounts: readonly DirectoryAccount[] = [],
   powers: readonly AccessMemoryKind[] = everyPower,
@@ -91,7 +80,6 @@ async function owning(
   };
 }
 
-/** `subject` holding personal runners in the tenant made for them. */
 function personalRunnersOf(subject: string) {
   return {
     namespace: "Tenant",
@@ -104,7 +92,6 @@ function personalRunnersOf(subject: string) {
   };
 }
 
-/** The writes an invitation of `subject` is expected to make, in order. */
 function writesOf(subject: string, createAccounts = true) {
   return accessOwnerInvitationGrants(
     accessFixtureIssuer,

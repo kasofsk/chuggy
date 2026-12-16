@@ -1,19 +1,8 @@
-/**
- * Whether a bar that sticks to the top of a scrolling page should be out of the
- * way: it stays while the reader is near the top, and for a while scrolling
- * down, goes once they have scrolled a long way down, and comes back at the
- * first scroll up. And whether what heads a page should be gone: once it has
- * scrolled wholly out of view, until the page is at its top again.
- */
-
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 
-/** How far down, in all, a reader scrolls before the bar goes. */
 const downBeforeHidden = 240;
-/** How far up brings it back. */
 const upBeforeShown = 24;
-/** Within this of the top it is always shown. */
 const nearTop = 120;
 
 function scrollerOf(element: HTMLElement): HTMLElement | undefined {
@@ -28,8 +17,6 @@ function scrollerOf(element: HTMLElement): HTMLElement | undefined {
   return undefined;
 }
 
-/** The scroller `element` scrolls in, how far down it is, and where its
- * view's top edge is drawn: the window's where no element between scrolls. */
 function scrolledOf(element: HTMLElement): {
   readonly target: HTMLElement | Window;
   readonly top: () => number;
@@ -45,12 +32,6 @@ function scrolledOf(element: HTMLElement): {
       };
 }
 
-/**
- * Whether the element is gone: from when the page has scrolled past its end
- * until the page is at its top again. It goes only once it is out of view, so
- * the browser's scroll anchoring keeps what is under it where it was, and the
- * page is never at its top just because it went.
- */
 export function useHeadroomGone(ref: RefObject<HTMLElement | null>): boolean {
   const [gone, setGone] = useState(false);
   useEffect(() => {

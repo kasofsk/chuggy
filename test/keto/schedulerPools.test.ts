@@ -1,15 +1,3 @@
-/**
- * Whether the scheduler counts a runner as able to run a project's work,
- * asked of a real database and a real authority together.
- *
- * WHAT NEITHER HALF CAN ANSWER ALONE. `test/postgres/schedulerPools.test.ts`
- * grants every runner's owner from memory, and `./workerPoolAdmission.test.ts`
- * asks the authority with no row behind it. Whether the owner a personal
- * runner's row names is the one its owner's tuples name, so that taking a
- * tuple away revokes the runner for the scheduler as it does for a poll, is a
- * claim about the join.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -52,7 +40,6 @@ after(async () => {
 const personalRegistry = postgresPersonalRunnerRegistry(apiPool);
 const grants = ketoHarnessGrants();
 
-/** Makes a fresh member the routed execution's owner, answering their subject. */
 async function ownerMade(routed: PoolRouted): Promise<string> {
   const subject = `member-${randomUUID()}`;
   await rig.harness.query(
@@ -63,7 +50,6 @@ async function ownerMade(routed: PoolRouted): Promise<string> {
   return subject;
 }
 
-/** The tuples that let the owner `subject` register a personal runner in the routed execution's tenant and read its project. */
 function ownerGrants(
   routed: PoolRouted,
   subject: string,
@@ -86,11 +72,6 @@ function ownerGrants(
   ];
 }
 
-/**
- * Makes a fresh member the routed execution's owner, registers a personal
- * runner of theirs listing its project and able to run its work, and answers
- * the tuples that admit the runner and let the owner read the project.
- */
 async function runnerOwning(
   routed: PoolRouted,
 ): Promise<readonly [ProjectGrant, ProjectGrant]> {
@@ -117,7 +98,6 @@ async function runnerOwning(
   return ownerGrants(routed, subject);
 }
 
-/** One launch pass over the routed execution, asking `access` of its runners. */
 async function launched(routed: PoolRouted, access: ProjectAccess) {
   await executionSchedulerLaunch(
     poolRoutedService(rig, access),
@@ -126,7 +106,6 @@ async function launched(routed: PoolRouted, access: ProjectAccess) {
   return poolRoutedStanding(rig, routed);
 }
 
-/** The standing of an execution blocked because nothing that takes work could run it. */
 const blocked = {
   execution: {
     status: "Terminal",
@@ -140,7 +119,6 @@ const blocked = {
   ],
 };
 
-/** The standing of an execution waiting on its attempt for a runner to claim it. */
 const waiting = {
   execution: {
     status: "Launching",

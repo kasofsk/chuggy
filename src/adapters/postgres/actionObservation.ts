@@ -1,11 +1,3 @@
-/**
- * PostgreSQL store of what each declared action was reported to have done.
- *
- * ONE STATEMENT IS THE RECORD. The door decides whether the action is declared
- * and whether the report repeats the newest, so nothing is read here first and
- * no answer is assembled from several calls.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 

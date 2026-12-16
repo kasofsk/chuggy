@@ -1,13 +1,3 @@
-/**
- * The pure step a promoted candidate's change proposal takes, and the words the
- * proposal carries.
- *
- * THE NEGATIVE SPACE IS THE POINT HERE. A stored create that may have happened
- * must never authorize a second one, a hold must never become a conclusion, and
- * every reason a publication is held must reach a hold this tree declares — so
- * each is driven over the rosters rather than over one example.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -95,7 +85,6 @@ const request = changeProposalRequest({
   body: finalizationProposalBody(intent, marker),
 });
 
-/** The evidence a forge holding this request's proposal answers with. */
 function evidence(
   overrides: Partial<ChangeProposalEvidence> = {},
 ): ChangeProposalEvidence {
@@ -116,19 +105,16 @@ function evidence(
   };
 }
 
-/** The ceilings every case below continues a proposal under. */
 const bounds = {
   publication: { creationsMax: 2, reconciliationsMax: 2 },
   merging: { mergesMax: 2, readingsMax: 2, updatesMax: 2 },
 };
 
-/** The finalization every case below stands in unless it names another: one that only proposes. */
 const proposing: FinalizationProposalStanding = {
   finalization: { kind: "PullRequest" },
   lifecycle: "Active",
 };
 
-/** The same finalization under the landing that merges what it proposed. */
 const merging: FinalizationProposalStanding = {
   finalization: {
     kind: "GitMerge",
@@ -138,7 +124,6 @@ const merging: FinalizationProposalStanding = {
   lifecycle: "Active",
 };
 
-/** One gathered proposal over the publication a case names, and whatever its merge has come to. */
 function gathered(
   publication: ChangeProposalPublication,
   merged: ChangeProposalMerging = { merging: "Unasked" },
@@ -147,14 +132,12 @@ function gathered(
   return { gathered: "Request", request, publication, merging: merged, merge };
 }
 
-/** The head this request proposed, pinned, with nothing updated yet. */
 const pinned: ChangeProposalMergeGathered = {
   head: request.head.commit,
   updating: changeProposalUpdatingNone,
   queueing: changeProposalQueueingNone,
 };
 
-/** One create in flight, with however many readings a case has already taken. */
 function unanswered(
   creations: number,
   reconciliations: number,
@@ -375,10 +358,8 @@ test("an answer about this deployment is never recorded as one about the proposa
   );
 });
 
-/** The commit a merge that landed left behind. */
 const mergeCommit = asGitObjectId("d".repeat(40));
 
-/** One proposal the create proved, standing at whatever its merge has come to. */
 function proved(
   merged: ChangeProposalMerging = { merging: "Unasked" },
   overrides: Partial<ChangeProposalEvidence> = {},
@@ -394,7 +375,6 @@ function proved(
   );
 }
 
-/** The merge the step names for that proved proposal, addressed by the number its evidence carries. */
 const mergeRequest = changeProposalMergeRequest({
   binding: request.binding,
   partition: request.partition,
@@ -404,7 +384,6 @@ const mergeRequest = changeProposalMergeRequest({
   headCommit: request.head.commit,
 });
 
-/** One merge in flight, with however many readings a case has already taken. */
 function unheard(
   merges: number,
   readings: number,
@@ -413,7 +392,6 @@ function unheard(
   return { merging: "Unanswered", merges, readings, reading };
 }
 
-/** One merge the forge's own rules refused, waiting on a reading of the proposal heard so many seconds ago. */
 function waitingOn(
   heardAgeSecs: number,
   read: Partial<ChangeProposalEvidence>,
@@ -504,7 +482,6 @@ test("a proposal somebody else already merged is the success only a merging land
   );
 });
 
-/** Asserts each merge state proved over the request decides what it is paired with. */
 function mergesDecided(
   cases: readonly (readonly [
     Parameters<typeof proved>[0],
@@ -954,7 +931,6 @@ test("a proposal is titled by the ticket's own title where its brief names one",
   );
 });
 
-/** The longest intent a draft stores, written as one line of `character`. */
 function longestIntent(character: string): ReturnType<typeof asBriefIntent> {
   return asBriefIntent(character.repeat(briefIntentCharsMax));
 }
@@ -984,13 +960,11 @@ test("a bound falling inside a character keeps the words well formed", () => {
   assert.equal(body.endsWith(`\n\n${marker}`), true);
 });
 
-/** The proposal an earlier request of the ticket recorded, as its row addresses it. */
 const recordedProposal = {
   ...evidence().identity,
   number: asProposalNumber(7),
 };
 
-/** A request with no row of its own, beside what reading its ticket's proposal found. */
 function adopting(
   read: ChangeProposalRead,
   publication: ChangeProposalPublication = { publication: "Unopened" },
@@ -1077,7 +1051,6 @@ test("an adopted proposal is merged as one this request opened", () => {
   );
 });
 
-/** A standing read on a base requiring a merge queue, at the pinned head, as a case names it. */
 function queueStanding(
   overrides: Partial<ChangeProposalQueueStanding> = {},
 ): ChangeProposalQueueStanding {
@@ -1090,7 +1063,6 @@ function queueStanding(
   };
 }
 
-/** A proved proposal its merge queue released the merge of, the standing read and the rest as a case names them. */
 function provedInQueue(
   read: ChangeProposalQueueStanding,
   overrides: Partial<ChangeProposalQueueing> = {},
@@ -1112,7 +1084,6 @@ function provedInQueue(
   );
 }
 
-/** A removal of the pinned head by the queue, newer than its last enqueue. */
 function queueRemoval(
   kind: "ChecksFailed" | "ChecksTimedOut" | "Dequeued",
   reason: string,
@@ -1198,7 +1169,6 @@ test("a queued proposal waits off the escalation roster, and the removals only a
   assert.ok(finalizationUnavailableKinds.some((held) => held === hold));
 });
 
-/** A removal the second enqueue of the pinned head answered. */
 function requeuedRemoval(
   read: ChangeProposalQueueStanding,
 ): FinalizationProposalGathered {

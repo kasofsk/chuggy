@@ -1,23 +1,3 @@
-/**
- * The process a registered runner or chat host polls, composed against its
- * own PostgreSQL role.
- *
- * IT STARTS UNDER `chuggy_pool_plane` OR IT IS NOT READY. The whole argument
- * for a plane of its own is the grant set behind it — it claims and leases and
- * cannot write an outcome, where the plane a harness reaches can write an
- * outcome and cannot claim — so the readiness probe asks the server which role
- * it connected as, exactly as the worker plane's does.
- *
- * IT IS COMPOSED WITH NO WAY TO MINT ANYTHING. The issuer reaches this process
- * as a discovery address and a key set, and the authority as a read URL; the
- * admin API that registers a runner's client is named by no variable this
- * file reads, so the least-trusted outward-facing process cannot make itself a
- * second runner. Discovery happens once, at start-up, which is why an issuer that
- * cannot be reached refuses the start rather than serving refusals.
- *
- * ITS RUNNERS' REPORTS ARE SERVED ON A SECOND LISTENER, and only where
- * `CHUG_POOL_PLANE_METRICS_PORT` names its port.
- */
 import { pathToFileURL } from "node:url";
 
 import { poolBearerMint } from "../adapters/crypto/poolBearerMint.ts";
@@ -62,21 +42,10 @@ import {
 } from "../adapters/postgres/workerPool.ts";
 import { postgresWorkerPoolSessions } from "../adapters/postgres/workerPoolSessions.ts";
 
-/**
- * Where a pool's harness fetches what its assignment does not carry, which is
- * the worker plane and never this one. The two addresses are separate because
- * the two planes are: a pool that could reach this one as a harness would be
- * holding a door its credential was deliberately given no key to.
- */
 const callbackUrlVariable = "CHUG_POOL_PLANE_CALLBACK_URL";
 
 const imageHostsVariable = "CHUG_POOL_PLANE_IMAGE_HOSTS";
 
-/**
- * Where a pool-held session's own tools reach the API. A plane that names none
- * hands no session out, since a session that cannot reach its API cannot
- * answer a turn.
- */
 const sessionApiUrlVariable = "CHUG_POOL_PLANE_SESSION_API_URL";
 
 function poolPlaneSessionApiUrl(): { sessionApiUrl?: string } {
@@ -86,7 +55,6 @@ function poolPlaneSessionApiUrl(): { sessionApiUrl?: string } {
     : { sessionApiUrl: named };
 }
 
-/** The public host each internal registry host is published as, where a malformed setting refuses the start rather than publishing nothing. */
 function poolPlaneImageHosts(): WorkerPoolImageHosts {
   const read = workerPoolImageHostsRead(process.env[imageHostsVariable]);
   if (read.read === "Refused")
@@ -96,7 +64,6 @@ function poolPlaneImageHosts(): WorkerPoolImageHosts {
 
 const chatImageVariable = "CHUG_POOL_PLANE_CHAT_IMAGE";
 
-/** The image a chat host is named in place of the published session image, where a malformed setting refuses the start rather than naming the other. */
 function poolPlaneChatImage(): { chatImage?: string } {
   const read = workerPoolChatImageRead(process.env[chatImageVariable]);
   if (read.read === "Refused")
@@ -106,7 +73,6 @@ function poolPlaneChatImage(): { chatImage?: string } {
 
 const metricsPortVariable = "CHUG_POOL_PLANE_METRICS_PORT";
 
-/** Where the runners' reports are served, where a malformed port refuses the start rather than serving nothing. */
 function poolPlaneMetricsAddress() {
   const read = poolPlaneMetricsAddressRead(
     process.env["CHUG_POOL_PLANE_METRICS_HOST"],
@@ -119,12 +85,6 @@ function poolPlaneMetricsAddress() {
 
 const formerAudiencesVariable = "CHUG_POOL_PLANE_OIDC_FORMER_AUDIENCES";
 
-/**
- * The issuer a pool's token is verified against, read the way every other bound
- * is. A runner or chat host keeps the audience its registration answered, so
- * after the audience changes its token names a former one until its owner
- * registers it again; once all have, the former audiences are unset.
- */
 function poolPlaneIssuer() {
   const former = oidcFormerAudiencesRead(process.env[formerAudiencesVariable]);
   if (former.read === "Refused")
@@ -149,13 +109,6 @@ function poolPlaneIssuer() {
 
 const formerImageHostsVariable = "CHUG_POOL_PLANE_FORMER_IMAGE_HOSTS";
 
-/**
- * The public host each internal registry host is published as to a caller
- * whose token names only a former audience, read as the current hosts are. Such
- * a client sends its registry credential only to the host its registration
- * answered, so the former audiences and these hosts are one bridge: either
- * named without the other refuses the start, and both are unset together.
- */
 function poolPlaneFormerImageHosts(formerAudiences: readonly string[]): {
   formerImageHosts?: WorkerPoolImageHosts;
 } {
@@ -177,7 +130,6 @@ function poolPlaneFormerImageHosts(formerAudiences: readonly string[]): {
   return { formerImageHosts: read.hosts };
 }
 
-/** The bounds a poll is answered within, each read the way every other bound is. */
 function poolPlaneSettings(
   imageHosts: WorkerPoolImageHosts,
   chatImage: { chatImage?: string },

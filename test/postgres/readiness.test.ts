@@ -39,7 +39,6 @@ after(async () => {
   await harness.close();
 });
 
-/** One settled task, written the way its boundary writes it rather than offered. */
 async function completion(
   partition: Parameters<typeof postgresHarnessSubmission>[0],
   label: string,
@@ -131,32 +130,16 @@ test("ready resumes strictly after the cursor it is given", async () => {
   );
 });
 
-/**
- * The park a seeded escalation stands on, as a `TicketGraph`. The wall is the
- * seed's own and the resume follows from it, so a park this suite could offer
- * an answer no point re-enters is not a state the machine has — and this
- * suite seeds the work wall alone, so that is the one payload built.
- */
 function parkedGraph(action: SeededAction): TicketGraph {
   assert.equal(action.escalation, "WorkFailureEscalated");
   const released = ticketOn(refinementInstance, { workCyclesStarted: 1 });
   return graphOf([{ ...released, state: workEscalatedState(released) }]);
 }
 
-/**
- * The command one answer names, decided by the answer alone. A settle answer
- * revokes the ticket; every other answer resumes it (`model/domain.qnt`).
- */
 function answerNames(resolution: EscalationResolution): TicketCommand["type"] {
   return resolution === "Revoke" ? "RevokeTicket" : "ResumeTicket";
 }
 
-/**
- * What the mapping may not get wrong. The expectation is read off the answer
- * rather than off the command under test, so a settle answer degraded into a
- * resume is compared against the command it should have named, and `decide`
- * stands behind it refusing a command the park does not offer.
- */
 function assertAnswerNames(
   resolution: EscalationResolution,
   action: SeededAction,
@@ -171,7 +154,6 @@ function assertAnswerNames(
   );
 }
 
-/** The command discovery resolved an accepted answer into, from the one consumable item. */
 async function resolvedAnswer(
   partition: Parameters<typeof postgresHarnessSubmission>[0],
 ): Promise<TicketCommand | undefined> {
@@ -211,12 +193,6 @@ test("every answer a desk task admits becomes the domain command it names", asyn
   }
 });
 
-/**
- * A command this machine no longer has. `ReleaseTicket` became
- * `CreateTicket`, and an undecided operation can outlive the rename still
- * naming it, so discovery is where it is caught — refused at decode, under a
- * message naming the operation.
- */
 test("an operation carrying a command this machine lost is refused by name", async () => {
   const partition = await postgresHarnessProject(harness.store, "lost-event");
   const submission = postgresHarnessSubmission(partition, "lost-event");

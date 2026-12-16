@@ -1,26 +1,3 @@
-/**
- * The reader's own chat at their tenant, outside every project: a thread of
- * it as a column to read under a head that names it and the chat host it runs
- * on, or the composer whose first message opens one, and the history of their
- * threads among the head's controls.
- *
- * IT IS DRAWN ONLY WHERE THE WORKSPACE LETS THE READER CHAT OUTSIDE A PROJECT.
- * Every door of it answers as absent otherwise, so the page says who gives it
- * rather than drawing a chat that can only be refused.
- *
- * THE THREADS PROJECTS KEEP ARE A WAY THERE. The listing names each with its
- * project and nothing more, so the history offers each as a link to that
- * project's own thread page, where it is read.
- *
- * NO STREAM NAMES ANY OF IT. The listing and the thread drawn are polled, and
- * what the reader changes here is read again at once.
- *
- * A thread's head offers its Context, which opens what the thread's model
- * holds beside the conversation, as a project thread's page does. A thread
- * that takes no more messages says so in its composer's place, with the way
- * to a new one.
- */
-
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -63,9 +40,6 @@ import { Tooltip } from "./ui/Tooltip.tsx";
 
 import "./shell/shell.css";
 
-/** The bar's frame with no project in it, the page filling what is left. What
- * is left is the page's container, named `page` as the shell names its own,
- * since no shell draws this one. */
 function MemberChatFrame(props: {
   readonly tenant: string;
   readonly children: ReactNode;
@@ -86,8 +60,6 @@ function MemberChatFrame(props: {
   );
 }
 
-/** What the page offers beside a thread's menu: the way to a new chat where
- * it holds a thread, and the history. */
 function MemberChatOffers(props: {
   readonly tenant: string;
   readonly session: string | undefined;
@@ -125,8 +97,6 @@ function MemberChatOffers(props: {
   );
 }
 
-/** The reader's chat host, which every thread here runs on, linked to the
- * page where it is registered. */
 function MemberChatHostLink(props: { readonly tenant: string }): ReactNode {
   const text = useCopyText();
   return (
@@ -139,8 +109,6 @@ function MemberChatHostLink(props: { readonly tenant: string }): ReactNode {
   );
 }
 
-/** The composer whose first message opens a thread, which the page then
- * moves to. */
 function MemberChatFirst(props: {
   readonly tenant: string;
   readonly onStarted: (session: string) => void;
@@ -266,7 +234,6 @@ function MemberChatOpen(props: {
   );
 }
 
-/** The chat, where the workspace lets the reader have one. */
 function MemberChatGranted(props: {
   readonly tenant: string;
   readonly session: string | undefined;

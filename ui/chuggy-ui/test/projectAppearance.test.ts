@@ -1,11 +1,3 @@
-/**
- * What a project's Appearance settings decide alone: which option the default
- * theme's picker marks for the document the project keeps, and when the
- * reader's own theme is offered to update it from; and whether a file is
- * taken for an icon or a banner, and in which words it is refused, before
- * anything is sent and after the server answered.
- */
-
 import { expect, test } from "vitest";
 
 import { builtInThemes } from "../../../src/contract/appearance.ts";

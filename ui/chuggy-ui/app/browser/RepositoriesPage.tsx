@@ -1,45 +1,3 @@
-/**
- * The project's repositories: what it binds, and what it could bind from the
- * tenant's own connected accounts.
- *
- * The bindings below are the live ones, which are what a ticket may name; a
- * retired one is not listed, and its page is reached only by its address. A
- * binding is added from what those installations grant rather than from a
- * typed address. A binding the project holds no configuration for
- * is drawn as deferred, with its configuration step offered again on its row,
- * and one the worker app cannot be said to reach says why on its row, with the
- * installation's page on GitHub where its selection is what is missing.
- * The rows are drawn from the read that does not ask the forge, and the reach
- * marks are laid on them when the read that asks it answers; one that has not
- * answered, or failed, leaves the rows drawn and unmarked.
- * Each binding offers Disconnect unless the abilities read refuses this reader
- * `administer`, which is the permit the retirement route asks.
- * The line under Add says why it is withheld, or that a connected account
- * lacks the worker app. The accounts are the tenant's, and where the line
- * names a step this reader can take here, it is drawn as one of the numbered
- * steps to a first repository: Connect GitHub where the workspace holds no
- * account, and the worker app's install where one it holds lacks that app,
- * each returning to this page. A return from the forge that did not simply
- * connect says so in one line above them, until the person leaves.
- *
- * THE PICKER HAS AN ADDRESS, this page's own at the anchor
- * `ui/chuggy-ui/app/core/projectRepositories.ts` names, with the repository
- * it is on where `ui/chuggy-ui/app/core/repositoryConnect.ts` finds one, and
- * an install made on the forge from the picker returns to it: the page opens
- * with the picker open, unless the return brought a word and the address
- * carries no repository. The address loses the anchor and the repository, in
- * the entry it is in, when the picker closes and when a bind is accepted, so
- * neither a reload nor Back opens the picker again.
- *
- * ADD IS THE STEP BEING TAKEN UNDER AN EMPTY ROSTER, where adding is the one
- * thing left to do, and opens the dialog the head's Add opens. The step says
- * the two ways a repository comes to be bound: granted on GitHub to both apps
- * and added, or added by the setup program itself.
- * `ui/chuggy-ui/app/core/projectRepositories.ts` decides when.
- * WHILE A STEP IS BEING TAKEN ITS PRESS IS THE PAGE'S ONE PRIMARY, and the
- * head's Add is drawn as a secondary.
- */
-
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -121,11 +79,8 @@ import { useWorkRunner } from "./workRunner.tsx";
 
 import "./repositories/Repositories.css";
 
-/** This page's own address, which its parameters are read from. */
 const repositoriesRoutePath = settingsRoutes.project.repositories;
 
-/** What the worker app reaches of each binding, by its repository, where the
- * read that asks has answered; a binding it reaches maps to nothing. */
 type BindingReaches = ReadonlyMap<
   string,
   ProjectRepositoryWorkerReachResponse | undefined
@@ -134,11 +89,8 @@ type BindingReaches = ReadonlyMap<
 function BindingRow(props: {
   readonly partition: PartitionIdentity;
   readonly binding: ProjectRepositoryListedResponse;
-  /** Why the worker app cannot be said to reach it, nothing where it does or
-   * that has not been read. */
   readonly workerReach: ProjectRepositoryWorkerReachResponse | undefined;
   readonly nowMs: number;
-  /** The listing's unbinding, where its rows offer one. */
   readonly unbinding: RepositoryUnbinding | undefined;
 }): ReactNode {
   const text = useCopyText();
@@ -191,10 +143,6 @@ function BindingRow(props: {
   );
 }
 
-/**
- * The listing's unbinding, where its rows offer one: the abilities read did
- * not refuse this reader the permit it asks, and a binding is listed.
- */
 function useBindingUnbinding(
   partition: PartitionIdentity,
   listed: boolean,
@@ -207,7 +155,6 @@ function useBindingUnbinding(
   return refused ? undefined : unbinding;
 }
 
-/** The bindings, or the line that says there are none. */
 function BindingList(props: {
   readonly partition: PartitionIdentity;
   readonly bindings: readonly ProjectRepositoryListedResponse[];
@@ -240,7 +187,6 @@ function BindingList(props: {
   );
 }
 
-/** The one press the step being taken offers, drawn as the page's primary. */
 function RepositoryStepAction(props: {
   readonly tenant: string;
   readonly step: RepositoryStep;
@@ -274,11 +220,6 @@ function RepositoryStepAction(props: {
   }
 }
 
-/**
- * The steps to a first repository, numbered: those before the one being taken
- * are done, it says what the line under Add says with its one press beside
- * it, and those after it are named only.
- */
 function RepositoryStepsDrawn(props: {
   readonly tenant: string;
   readonly current: RepositoryStep;
@@ -323,8 +264,6 @@ function RepositoryStepsDrawn(props: {
   );
 }
 
-/** What the page says before its list: the numbered steps where one is to be
- * taken, and otherwise the line under Add where there is one. */
 function RepositoryOffers(props: {
   readonly tenant: string;
   readonly line: RepositoryOffersLine | undefined;
@@ -345,12 +284,6 @@ function RepositoryOffers(props: {
   return <Notice tone="parked" inline detail={text(props.line.status)} />;
 }
 
-/**
- * Whether the picker is open, and what the address it was drawn at asked of
- * its first opening alone, which a close drops so a later opening chooses. A
- * close, and a bind told through `bound`, take the picker's anchor and the
- * repository it carried off the address in the entry it is in.
- */
 function usePicker(returned: ForgeReturnWord | undefined): {
   readonly open: boolean;
   readonly asked: RepositoryConnectAsked;
@@ -389,8 +322,6 @@ function usePicker(returned: ForgeReturnWord | undefined): {
   };
 }
 
-/** The page's head, holding Add, then the steps or the line under it, and
- * the bindings. */
 function RepositoriesSection(props: {
   readonly partition: PartitionIdentity;
   readonly installations: readonly ForgeInstallationResponse[];

@@ -1,14 +1,8 @@
-/**
- * The options of a list a character opens over the composer, each its label
- * and what it is, which the `@` and `/` lists draw alike.
- */
-
 import { ComposerPrimitive } from "@assistant-ui/react";
 import type { ReactNode } from "react";
 
 import "./conversation.css";
 
-/** The list's own box, which stands over the thread above the composer. */
 export const conversationTriggerListClass =
   "conversation-trigger-list bg-surface-1 border-edge rounded-2 flex flex-col overflow-y-auto border";
 

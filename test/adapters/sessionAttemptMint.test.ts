@@ -1,12 +1,3 @@
-/**
- * What one draw of a session attempt's identity and bearer produces.
- *
- * THE DIGEST IS RECOMPUTED RATHER THAN COMPARED TO A CONSTANT. A stored digest
- * that does not hash the secret handed to the launcher is a session no pod can
- * ever authenticate as, and the only assertion that catches it is hashing the
- * secret this draw returned and requiring the digest to be that.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";

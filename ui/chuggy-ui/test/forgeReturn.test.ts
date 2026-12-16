@@ -1,8 +1,3 @@
-/**
- * The word a forge return brings back, which the page returned to takes once
- * and only for the tenant it was held for.
- */
-
 import { expect, test } from "vitest";
 
 import {

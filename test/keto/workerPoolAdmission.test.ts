@@ -1,10 +1,3 @@
-/**
- * Whether a registered personal runner or chat host is admitted, asked
- * of the authority an installation actually runs. The registries are stand-ins here
- * because what is under test is the permit: each is recorded in PostgreSQL and
- * authorized in Keto, and the suite beside this one drives the other half.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -37,7 +30,6 @@ import {
 const access = ketoHarnessAccess();
 const grants = ketoHarnessGrants();
 
-/** A registry of personal runners that knows `runner` alone, or none. */
 function personalOf(
   runner?: PersonalRunnerIdentity,
 ): PersonalRunnerPlaneRegistry {
@@ -47,7 +39,6 @@ function personalOf(
   };
 }
 
-/** A registry of chat hosts that knows `host` alone, or none. */
 function chatHostsOf(host?: ChatHostIdentity): ChatHostPlaneRegistry {
   return {
     identify: (asked) =>
@@ -55,7 +46,6 @@ function chatHostsOf(host?: ChatHostIdentity): ChatHostPlaneRegistry {
   };
 }
 
-/** The registries a poll is looked up in, no chat host among them unless named. */
 function registriesOf(
   personal: PersonalRunnerPlaneRegistry,
   chatHosts: ChatHostPlaneRegistry = chatHostsOf(),
@@ -63,7 +53,6 @@ function registriesOf(
   return { personal, chatHosts };
 }
 
-/** A member's personal runner in the tenant of `partition`, its principal named by no relation. */
 function personalRunner(
   partition: Partition,
   label: string,

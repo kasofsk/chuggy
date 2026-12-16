@@ -1,9 +1,3 @@
-/**
- * What a minted registration token is handed over in: the steps that make a
- * machine a runner, install and register, each command copied by its own
- * control, for a member's own runner and their chat host alike.
- */
-
 import { useEffect, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -34,11 +28,6 @@ function RunnerStep(props: {
   );
 }
 
-/**
- * An element that takes the focus as it is drawn only where nothing holds it,
- * which is where a press leaves it once the control is disabled or gone, so a
- * reader who has since moved on keeps their place.
- */
 export function useFocusedUnheld<
   Drawn extends HTMLElement,
 >(): RefObject<Drawn | null> {
@@ -52,7 +41,6 @@ export function useFocusedUnheld<
   return drawn;
 }
 
-/** What the steps' list is called for a machine registered as `kind`. */
 function runnerStepsLabel(kind: RunnerKind): Copy {
   switch (kind) {
     case "Personal":
@@ -62,10 +50,8 @@ function runnerStepsLabel(kind: RunnerKind): Copy {
   }
 }
 
-/** The list takes the focus as it is drawn where nothing holds it. */
 export function RunnerSteps(props: {
   readonly minted: WorkerPoolTokenResponse;
-  /** What the reader asked, which the register command declares. */
   readonly ask: RunnerAsk;
   readonly kind: RunnerKind;
 }): ReactNode {

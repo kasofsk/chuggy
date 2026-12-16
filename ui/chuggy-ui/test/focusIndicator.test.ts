@@ -1,11 +1,3 @@
-/**
- * The console's focus indicator and what forced colours keep, as its sheets
- * state them: an outline drawn from the focus tokens, an outline taken away
- * only where a rule of its sheet draws one on that element's keyboard focus,
- * and the rules that hold under `forced-colors: active`. Whether a browser in forced colours
- * draws what these rules say is for a rendered harness; this reads the rules.
- */
-
 import { expect, test } from "vitest";
 
 import baseSheet from "../app/styles/base.css?raw";
@@ -20,8 +12,6 @@ const focusIndicatorSheets = import.meta.glob<string>("../app/**/*.css", {
 
 const focusIndicatorForced = "(forced-colors: active)";
 
-/** CSS Color 4's system colours, the only ones forced colours leave as
- * written. */
 const focusIndicatorSystemColours = new Set([
   "accentcolor",
   "accentcolortext",
@@ -50,7 +40,6 @@ function focusIndicatorSheet(path: string): string {
   return text;
 }
 
-/** Every style rule of a sheet, under any condition, in source order. */
 function focusIndicatorRules(text: string): readonly CSSStyleRule[] {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(text);
@@ -65,7 +54,6 @@ function focusIndicatorRules(text: string): readonly CSSStyleRule[] {
   return rules;
 }
 
-/** A rule's selectors, split at the commas no parenthesis holds. */
 function focusIndicatorSelectors(rule: CSSStyleRule): readonly string[] {
   const selectors: string[] = [];
   let depth = 0;
@@ -83,7 +71,6 @@ function focusIndicatorSelectors(rule: CSSStyleRule): readonly string[] {
   return selectors;
 }
 
-/** The style rules a sheet holds under forced colours alone. */
 function focusIndicatorForcedRules(text: string): readonly CSSStyleRule[] {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(text);
@@ -110,21 +97,15 @@ function focusIndicatorRemoves(rule: CSSStyleRule): boolean {
   );
 }
 
-/** How an outline taken away is answered: markup in which the element its
- * rule names holds a keyboard's focus, marked `data-under-test`, or the reason
- * that element is a region rather than a control and wears no ring. */
 type FocusIndicatorTaken =
   { readonly markup: string } | { readonly region: string };
 
-/** A selector as `Element.matches` can test it: a keyboard's focus as an
- * attribute, and a trailing pseudo-element read as the element drawing it. */
 function focusIndicatorMatchable(selector: string): string {
   return selector
     .replace(/::[\w-]+$/u, "")
     .replaceAll(":focus-visible", "[data-focus-visible]");
 }
 
-/** Whether a rule draws an outline on a keyboard's focus. */
 function focusIndicatorDraws(rule: CSSStyleRule): boolean {
   return (
     rule.selectorText
@@ -135,8 +116,6 @@ function focusIndicatorDraws(rule: CSSStyleRule): boolean {
   );
 }
 
-/** Whether a rule of the sheet draws an outline on the focused element of the
- * markup, on an element holding it, or on one it holds. */
 function focusIndicatorAnswered(
   rules: readonly CSSStyleRule[],
   removed: string,
@@ -162,9 +141,6 @@ function focusIndicatorAnswered(
     );
 }
 
-/** The selectors of a sheet that take an outline away and are not answered as
- * `taken` says: unnamed there, or with no rule of the same sheet drawing one on
- * the focused element, an element holding it, or one it holds. */
 function focusIndicatorUnreplaced(
   text: string,
   taken: Readonly<Record<string, FocusIndicatorTaken>>,
@@ -182,7 +158,6 @@ function focusIndicatorUnreplaced(
     });
 }
 
-/** Each outline the console's sheets take away, by sheet and selector. */
 const focusIndicatorTakenAway: Readonly<
   Record<string, Readonly<Record<string, FocusIndicatorTaken>>>
 > = {
@@ -249,7 +224,6 @@ const focusIndicatorTakenAway: Readonly<
   },
 };
 
-/** What one forced-colours rule of a sheet declares for one property. */
 function focusIndicatorForcedValue(
   path: string,
   selector: string,
@@ -512,9 +486,6 @@ function focusIndicatorHeavier(
   return a !== x ? a > x : b !== y ? b > y : c > z;
 }
 
-/** A selector's specificity as ids, then classes, attributes and
- * pseudo-classes, then types and pseudo-elements: `:is`, `:not` and `:has`
- * count their weightiest argument and `:where` counts nothing. */
 function focusIndicatorSpecificity(selector: string): FocusIndicatorWeight {
   let weight: FocusIndicatorWeight = [0, 0, 0];
   let rest = selector;
@@ -558,12 +529,6 @@ function focusIndicatorSpecificity(selector: string): FocusIndicatorWeight {
   return weight;
 }
 
-/**
- * What a sheet's own cascade gives one element, or its pseudo-element, for one
- * property and its colour longhand under forced colours and every other
- * condition at once: the heaviest matching declaration, the later on a tie.
- * The sheet is taken as one layer, as each sheet asked of here is.
- */
 function focusIndicatorForcedWinner(
   text: string,
   markup: string,
@@ -628,9 +593,6 @@ test("a forced rule outweighed by a rule outside forced colours is not what the 
   ).toBe("var(--forced-ink)");
 });
 
-/** Each mark drawn as a ground, in each state it is drawn in: its sheet, the
- * markup with the element under test, the pseudo-element, the property, and
- * the forced token that has to win. */
 const focusIndicatorForcedMarks = [
   [
     "browser/ui/TabNav.css",

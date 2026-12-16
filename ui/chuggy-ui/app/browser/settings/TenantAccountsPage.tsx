@@ -1,23 +1,3 @@
-/**
- * The tenant's accounts: the forge accounts it has connected, and the apps
- * each holds.
- *
- * An account is a row per account and not per installation, because what
- * onboarding needs to know is whether both of this deployment's apps are on
- * it. Connect GitHub claims both where they are and goes on to the install of
- * one that is missing, once for each. It is the panel's one action until an
- * account is connected or the person comes back from the forge owning none
- * that holds the portal app; then Add account installs the portal app, and an
- * account without the worker app offers its install on its own row, as an app
- * whose installation has not accepted what the app now asks for offers the
- * installation's own page on the forge. A return
- * from the forge that did not simply connect says so in one line on the
- * panel, until the person leaves.
- * Where Connect or Add is withheld the line under them says why, and a reader
- * the accounts are not shown to is told who connects them and offered nothing
- * to connect with.
- */
-
 import type { ReactNode } from "react";
 
 import type {
@@ -61,7 +41,6 @@ import { Table } from "../ui/Table.tsx";
 import { buttonLookClassName } from "../ui/Button.tsx";
 import { SettingsPage, useSettingsTenant } from "./SettingsPage.tsx";
 
-/** Whether an app is on an account, as its badge says it. */
 function forgeAppStandingLabel(standing: ForgeAppStanding): Copy {
   switch (standing) {
     case "Installed":
@@ -71,7 +50,6 @@ function forgeAppStandingLabel(standing: ForgeAppStanding): Copy {
   }
 }
 
-/** What kind of account the forge says one is. */
 function forgeAccountKindLabel(kind: ForgeAccountKindName): Copy {
   switch (kind) {
     case "User":
@@ -81,8 +59,6 @@ function forgeAccountKindLabel(kind: ForgeAccountKindName): Copy {
   }
 }
 
-/** An installed app as its installation stands, which says more than
- * Installed only once the forge has answered that it is behind. */
 function InstalledApp(props: {
   readonly tenant: string;
   readonly installationId: string;
@@ -207,8 +183,6 @@ function AccountTable(props: {
   );
 }
 
-/** The listing answers only a workspace admin, so its absence is this reader's
- * standing rather than a fault, and a claim they started would be refused. */
 export function TenantAccountsPage(): ReactNode {
   const text = useCopyText();
   const tenant = useSettingsTenant();

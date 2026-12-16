@@ -1,10 +1,3 @@
-/**
- * The tenant's accounts page, mounted: Connect GitHub until an account is
- * connected, Add account and a missing worker's install after, an installation
- * behind its app's permissions offered its own page on the forge, and the one
- * word a return from the forge leaves.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -24,12 +17,6 @@ import { tableCards, tableText } from "../tableText.ts";
 
 const held = vi.hoisted((): { redirects: string[] } => ({ redirects: [] }));
 
-/**
- * The digest is a double that answers at once: the real one is answered from
- * another thread, so a redirect that waits for it can land after the turns a
- * case waits out, or in the case that follows. What a challenge must equal is
- * asserted in `ui/chuggy-ui/test/pkce.test.ts`.
- */
 vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof BrowserPorts>()),
   sleepMs: () => Promise.resolve(),
@@ -50,13 +37,11 @@ const accountsPath = `/tenants/${tenant}/settings/accounts`;
 
 const installations = forgeInstallationsFixture;
 
-/** The client this deployment answers for authorizing the portal app. */
 const client = {
   clientId: "Iv1.portal",
   authorizeUrl: "https://forge.test/login/oauth/authorize",
 };
 
-/** Both apps this deployment holds, each with the address it is installed from. */
 const forgeApps = [
   {
     app: "portal",
@@ -86,14 +71,9 @@ afterEach(() => {
 });
 
 interface Drawing {
-  /** The claims the tenant holds, which decide what the panel offers. */
   readonly claimed?: unknown;
-  /** What the claims listing answers with, where a case is about a listing
-   * that does not answer them. */
   readonly listing?: () => Response;
-  /** What this deployment answers about its apps. */
   readonly described?: unknown;
-  /** What each installation's permissions read answers, by installation. */
   readonly permissions?: (installationId: string) => Response;
 }
 
@@ -117,17 +97,14 @@ function sectionOf(title: string): HTMLElement {
   return screen.getByRole("region", { name: new RegExp(`^${title}`) });
 }
 
-/** The install a followed link stored, which the setup landing matches. */
 function storedInstall(): unknown {
   return JSON.parse(sessionStorage.getItem(forgeInstallTransactionKey) ?? "{}");
 }
 
-/** A forge return held for this tenant, as the callback leaves it. */
 function returnedWith(word: ForgeReturnWord): void {
   forgeReturnHold(transientStore, tenant, word);
 }
 
-/** The panel's own lines, which a return's word is one of. */
 function accountsLines(): readonly (string | null)[] {
   return within(sectionOf("GitHub accounts"))
     .queryAllByRole("paragraph")
@@ -174,8 +151,6 @@ test("a panel with no account offers Connect GitHub alone", async () => {
   expect(accounts.queryAllByRole("link")).toStrictEqual([]);
 });
 
-/** An install comes back through the authorization, so where the deployment
- * answers no client the panel offers no install that could not be finished. */
 test("a panel whose deployment cannot authorize offers no install", async () => {
   await drawAccounts({ described: { apps: forgeApps } });
   expect(
@@ -183,8 +158,6 @@ test("a panel whose deployment cannot authorize offers no install", async () => 
   ).toStrictEqual([]);
 });
 
-/** Connect GitHub goes on to the portal's install only for a person owning no
- * account that holds it, so a second account is that install asked for here. */
 test("a panel with an account offers Add account, which installs the portal", async () => {
   await drawAccounts({ described: { apps: forgeApps, authorization: client } });
   const add = within(sectionOf("GitHub accounts")).getByRole<HTMLAnchorElement>(
@@ -216,8 +189,6 @@ test("a return's word is drawn on the Accounts panel once, and not on the next v
   expect(accountsLines()).toStrictEqual([]);
 });
 
-/** A press goes on to the portal's install once, so a return that still reached
- * no account the person owns leaves that install to be asked for by name. */
 test("a return that reached no account the person owns offers Add account beside Connect GitHub", async () => {
   returnedWith({ standing: "Uninstalled", status: "NotInstalled" });
   await drawAccounts({
@@ -247,8 +218,6 @@ test("a return that stopped short for another reason offers no install with no a
   expect(accounts.queryAllByRole("link")).toStrictEqual([]);
 });
 
-/** Connect GitHub claims the worker app where it is installed, so the worker's
- * install is the one thing a connected account can still be missing. */
 test("an account connected without the worker offers the worker's install on its own row", async () => {
   await drawAccounts({ described: { apps: forgeApps, authorization: client } });
   const rows = within(sectionOf("GitHub accounts")).getAllByRole("row");
@@ -294,8 +263,6 @@ test("a deployment that answers a client says nothing against connecting", async
   expect(screen.queryByText("Not configured")).toBeNull();
 });
 
-/** The press begins sent on to no install, which is what lets its answer send
- * it on to each. */
 test("connecting stores this tab's transaction and sends the person to authorize", async () => {
   await drawAccounts({ described: { apps: [], authorization: client } });
   fireEvent.click(screen.getByRole("button", { name: "Connect GitHub" }));
@@ -314,8 +281,6 @@ test("connecting stores this tab's transaction and sends the person to authorize
   });
 });
 
-/** The listing answers only a workspace admin, so a 404 is this reader's
- * standing, and a connect they started would be refused at the claim. */
 test("a reader the accounts are withheld from is told who connects them and offered no connect", async () => {
   await drawAccounts({ listing: () => answer({}, 404) });
   const accounts = within(sectionOf("GitHub accounts"));
@@ -327,8 +292,6 @@ test("a reader the accounts are withheld from is told who connects them and offe
   expect(accounts.queryAllByRole("link")).toStrictEqual([]);
 });
 
-/** A listing that merely failed still says it failed and why, unlike the
- * forbidden listing above, which this reader's standing rather than a fault. */
 test("a listing that failed keeps its own line", async () => {
   await drawAccounts({ listing: () => answer({}, 500) });
   expect(readFailedLines(sectionOf("GitHub accounts"))).toStrictEqual([
@@ -336,12 +299,10 @@ test("a listing that failed keeps its own line", async () => {
   ]);
 });
 
-/** The forge's own page for one installation, as the permissions read answers it. */
 function settingsUrlOf(installationId: string): string {
   return `https://forge.test/organizations/kasofsk/settings/installations/${installationId}`;
 }
 
-/** The kasofsk worker installation behind its app, every other one current. */
 function workerBehind(installationId: string): Response {
   return answer({
     permissions: installationId === "12" ? "Behind" : "Current",
@@ -366,8 +327,6 @@ test("an installation behind its app says so and opens its own page on the forge
   expect(review.rel).toBe("noopener noreferrer");
 });
 
-/** An outage is no answer at all, so it draws exactly what a current
- * installation draws and never a status that would send someone to the forge. */
 test("an installation current or unknown says Installed and offers nothing", async () => {
   for (const permissions of [
     (installationId: string) =>

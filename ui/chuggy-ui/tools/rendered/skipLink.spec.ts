@@ -1,9 +1,3 @@
-/**
- * The link past the bar, drawn: clipped to nothing until the first Tab gives
- * it focus, then standing in the viewport, and pressed it gives the page's
- * `main` the focus, with the document titled for the page.
- */
-
 import { renderedOpen, test } from "./driver.ts";
 import type { RenderedOpening } from "./driver.ts";
 import { stubApiProject, stubApiTenant } from "./stubApi.ts";

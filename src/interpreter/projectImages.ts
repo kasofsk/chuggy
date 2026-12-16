@@ -1,15 +1,3 @@
-/**
- * A project's icon and banner: the project-owned image artifact it names in
- * each role, read by anyone who may read the project and named or cleared by
- * an administrator, as its default theme is.
- *
- * NAMING IS NOT UPLOADING. An image is uploaded as any project artifact is,
- * under `Mutate`; naming one asks `Administer`, and is refused unless the
- * project holds that artifact, its type is one the roles admit, and its bytes
- * are within its role's bound. The type is read from the artifact's own
- * identity, as its read answers it, and never from its bytes.
- */
-
 import {
   projectImageBytesMax,
   projectImageMediaTypes,
@@ -28,12 +16,10 @@ import { projectArtifactMediaTypeOf } from "./projectArtifact.ts";
 import type { ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/** The artifact a project names in each role, absent where it names none. */
 export type ProjectImages = Readonly<
   Partial<Record<ProjectImageRole, ProjectArtifactId>>
 >;
 
-/** Each project's images, and the door one role is named or cleared through. */
 export interface ProjectImageStore {
   images(partition: Partition): Promise<ProjectImages>;
   writeImage(
@@ -44,13 +30,11 @@ export interface ProjectImageStore {
   ): Promise<PlacementWrite>;
 }
 
-/** A project's images, and whether the reader may change them. */
 export interface ProjectImagesView {
   readonly images: ProjectImages;
   readonly administers: boolean;
 }
 
-/** Why an artifact may not be named in a role, or the store's outage asking it. */
 export type ProjectImageRefused =
   | { readonly result: "ImageNotFound" }
   | { readonly result: "ImageTypeNotAdmitted" }
@@ -78,13 +62,11 @@ export interface ProjectImageService {
   ): Promise<ProjectImageNamed>;
 }
 
-/** Whether `artifact`'s own identity names a type the roles admit. */
 export function projectImageTypeAdmitted(artifact: ProjectArtifactId): boolean {
   const mediaType = projectArtifactMediaTypeOf(artifact);
   return projectImageMediaTypes.some((admitted) => admitted === mediaType);
 }
 
-/** The refusal `read` of an artifact of an admitted type makes of naming it in `role`, or none where it may be named. */
 export function projectImageReadRefused(
   role: ProjectImageRole,
   read: ProjectArtifactRead,
@@ -106,7 +88,6 @@ export function projectImageReadRefused(
   }
 }
 
-/** The refusal naming `artifact` in `role` meets, read from the project's own artifacts, or none. */
 async function projectImageNamingRefused(
   artifacts: Pick<ProjectArtifactPort, "readArtifact">,
   partition: Partition,
@@ -160,14 +141,12 @@ async function projectImagesName(
   };
 }
 
-/** What a project's images are decided over: who may act, where they are kept, and the artifacts they name. */
 export interface ProjectImageDependencies {
   readonly access: ProjectAccess;
   readonly store: ProjectImageStore;
   readonly artifacts: Pick<ProjectArtifactPort, "readArtifact">;
 }
 
-/** One project's icon and banner over `dependencies`. */
 export function projectImageService(
   dependencies: ProjectImageDependencies,
 ): ProjectImageService {
@@ -184,7 +163,6 @@ export function projectImageService(
   };
 }
 
-/** A project's appearance as the API serves it: its themes and its images, each absent where it is not composed. */
 export interface ProjectAppearanceServices {
   readonly themes?: ProjectAppearanceService | undefined;
   readonly images?: ProjectImageService | undefined;

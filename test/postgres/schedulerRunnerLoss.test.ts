@@ -1,14 +1,3 @@
-/**
- * A job lost on the runner that claimed it, against a real PostgreSQL and the
- * real writer: the scheduler resumes the ticket's escalation as a person would,
- * until the job has been lost as many times as the retry budget allows, and a
- * ticket read names the runner it was lost on.
- *
- * A PASS IS INSTALLATION-WIDE and the cases share one database, so each reads
- * back only its own project's rows, and counts only the answers the scheduler
- * submitted there.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -81,7 +70,6 @@ const reads = postgresNativeReads(apiPool);
 
 type Routed = SchedulerResumeRouted;
 
-/** Registers a personal runner of a member of its own, who may read the ticket's project and register runners, listing the project, answering the identity it claims under. */
 async function runnerOf(routed: Routed): Promise<PersonalRunnerIdentity> {
   const { partition } = routed.project;
   const key = {
@@ -111,7 +99,6 @@ async function runnerOf(routed: Routed): Promise<PersonalRunnerIdentity> {
   return { ...key, principal };
 }
 
-/** Makes `owner` the execution's owner, as a member's own ticket is. */
 async function ownedBy(
   routed: Routed,
   execution: ExecutionId,
@@ -125,18 +112,15 @@ async function ownedBy(
   );
 }
 
-/** Registers the ticket's newest spawn on the pool route and admits its one task. */
 async function newestAdmitted(routed: Routed): Promise<ExecutionId> {
   const [execution] = await schedulerResumeAdmitted(resume, routed);
   assert.ok(execution !== undefined);
   return execution;
 }
 
-/** Opens and invokes the execution's attempt, as a pass would for a runner. */
 const invokedAttempt = (routed: Routed, execution: ExecutionId) =>
   schedulerResumeInvoked(resume, routed, execution, schedulerInvocation);
 
-/** Has `claimant` claim the execution's attempt as its owner's, answering the attempt and the bearer it was claimed under. */
 async function claimed(
   routed: Routed,
   execution: ExecutionId,
@@ -161,19 +145,16 @@ async function claimed(
   return { attempt, bearer };
 }
 
-/** A pass concludes whatever ended, and the writer parks the ticket on it. */
 async function concluded(routed: Routed): Promise<void> {
   await executionSchedulerLaunch(service, routed.project.epoch);
   await drained(routed);
 }
 
-/** The credential a run ended `RunCredentialAbsent` names, the longest a credential's name may be. */
 const stepAbsent = {
   credential: "c".repeat(nativeHttpPathSegmentCharsMax),
   reason: "IssuerRefused",
 } as const;
 
-/** The run under `bearer` ends itself as `evidence`, naming `stepAbsent` where that is `RunCredentialAbsent`, its worker having kept an error of `bytes`, and is concluded. */
 async function lostOnRunner(
   routed: Routed,
   bearer: string,
@@ -203,7 +184,6 @@ async function lostOnRunner(
   await concluded(routed);
 }
 
-/** The lease of the attempt its runner holds runs out, and it is concluded. */
 async function leaseLapsedOnRunner(
   routed: Routed,
   execution: ExecutionId,
@@ -218,7 +198,6 @@ async function leaseLapsedOnRunner(
   await concluded(routed);
 }
 
-/** What the scheduler's own door answers for the ticket, past whatever a pass would have chosen. */
 function resumedAtDoor(routed: Routed) {
   const { partition, ticket } = routed.project;
   return rig.store.resumeRunnerLoss({
@@ -228,7 +207,6 @@ function resumedAtDoor(routed: Routed) {
   });
 }
 
-/** What the ticket's own read and its project's page each say it was lost on. */
 async function readLoss(
   routed: Routed,
 ): Promise<RunnerLossResource | undefined> {
@@ -243,7 +221,6 @@ async function readLoss(
   return own?.escalation?.lost;
 }
 
-/** What the ticket's own read and its project's page each say its run stopped at. */
 async function readFailed(
   routed: Routed,
 ): Promise<RunStepFailureResource | undefined> {
@@ -258,7 +235,6 @@ async function readFailed(
   return own?.escalation?.failed;
 }
 
-/** The report of the manifest the execution settled under. */
 async function settledReport(
   routed: Routed,
   execution: ExecutionId,
@@ -274,7 +250,6 @@ async function settledReport(
   return row?.report;
 }
 
-/** The report each failed step settles its execution under. */
 const stepReports = {
   RunCloneFailed: "The clone failed.",
   RunSetupFailed: "A setup line failed.",
@@ -360,11 +335,6 @@ test("work lost on its runner is resumed until the budget is spent, and the last
   );
 });
 
-/**
- * The pass answers at most a batch of desks, so one it would refuse must not
- * take a place in it: the ticket lost to its bound sorts before the one still
- * resumable, and a batch of one still reaches the second.
- */
 test("a ticket lost to its bound takes no place in a pass's batch", async () => {
   const bound = await routedTicket("loss-a-bound");
   const runner = await runnerOf(bound.routed);

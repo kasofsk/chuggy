@@ -1,11 +1,3 @@
-/**
- * The wake a thread's own attempt on its member's chat host offers its thread:
- * admitted on the checks the wake pass makes of a candidate, put through the
- * same door under a turn derived from the session and the attempt's event, and
- * carrying a document that names the reason and the job, watch or timer and
- * nothing else.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -68,14 +60,12 @@ function viewOf(
   };
 }
 
-/** What one door call was offered, so a case can read the turn and its input back. */
 interface JobWakeOffer {
   readonly turn: SessionTurnId;
   readonly input: string;
   readonly route: PlacementRoute;
 }
 
-/** A mailbox behind a bearer, idempotent on the turn as `wake_member_thread` is. */
 function jobWakeStore(
   options: {
     readonly view?: ThreadJobWakeView | ThreadJobWakeUnbound;
@@ -109,7 +99,6 @@ function jobWakeStore(
   };
 }
 
-/** The authority, admitting the member to change the project and to hosted runs unless a case says otherwise. */
 function access(
   options: {
     readonly reader?: boolean;
@@ -290,7 +279,6 @@ test("the project's standing rules ride on the document as on a ticket wake's", 
   );
 });
 
-/** The authority as a member's own partition meets it: no project tuple names it, so only the tenant's grant to open unscoped chat speaks. */
 function memberAccess(options: { readonly unscoped?: boolean } = {}) {
   const asked: string[] = [];
   const authority: ProjectAccess = {

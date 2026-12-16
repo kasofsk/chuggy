@@ -1,12 +1,3 @@
-/**
- * The theme editor's colour fields and what it says of contrast: each role's
- * light or dark value in the browser's own colour input beside a text field,
- * the pairings that role changes with each one's ratio and verdict under it,
- * and, while any pairing fails, which ones do and the nearest value that
- * passes for each role at fault; and, while any field reads as no colour,
- * which ones, since one may be in the scheme not shown or a closed group.
- */
-
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
@@ -37,7 +28,6 @@ import { FormField } from "../ui/FormField.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { StatusBadge } from "../ui/StatusBadge.tsx";
 
-/** A colour of the theme, or one a pairing reads, by its name. */
 export function themeEditorColourName(text: CopyText, colour: string): string {
   return text({ id: "settings-theme-editor-colour", args: { colour } });
 }
@@ -83,7 +73,6 @@ function ThemeEditorContrastLines(props: {
   );
 }
 
-/** One role's value in the scheme being edited, and the pairings it changes. */
 function ThemeEditorColour(props: {
   readonly editing: ThemeEditing;
   readonly scheme: ThemeScheme;
@@ -143,7 +132,6 @@ function ThemeEditorColour(props: {
   );
 }
 
-/** The groups' roles, each group a titled set of fields. */
 export function ThemeEditorColours(props: {
   readonly groups: readonly ThemeEditorRoleGroup[];
   readonly editing: ThemeEditing;
@@ -175,8 +163,6 @@ export function ThemeEditorColours(props: {
   );
 }
 
-/** One role failing in one scheme, its failing pairings, and the nearest
- * value that passes where one does. */
 interface ThemeEditorFault {
   readonly scheme: ThemeScheme;
   readonly role: ThemeRole;
@@ -203,8 +189,6 @@ export const themeEditorSchemeWords = {
   Dark: "settings-preferences-scheme-dark",
 } as const satisfies Record<ThemeScheme, string>;
 
-/** Which pairings keep the draft from being saved, in either scheme, and
- * the value offered for each role at fault. */
 export function ThemeEditorFaults(props: {
   readonly draft: ThemeDraft;
   readonly onTyped: (
@@ -254,7 +238,6 @@ export function ThemeEditorFaults(props: {
   );
 }
 
-/** Which colour fields read as no colour, each by its role and scheme. */
 export function ThemeEditorUnreadFields(props: {
   readonly unread: readonly ThemeEditorUnread[];
 }): ReactNode {

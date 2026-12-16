@@ -1,20 +1,3 @@
-/**
- * Where the forge sends a person back after they install an app.
- *
- * It is outside the partition routes because the forge redirects to one fixed
- * address and knows nothing about a tenant; the transaction this tab stored
- * before sending them away is what says which tenant and where they were.
- * That transaction is taken once, on the first render, and a matching install
- * goes on to the authorization that proves which accounts are theirs, in this
- * address's place: a landing gone back to would take the transaction of
- * whichever install the press had gone on to since. Any other return the tab
- * started puts the person back where they were, with its word.
- *
- * An update this tab cannot match is drawn as a return and asks nothing of
- * the API: one line, and the way on, which is the page this tab left by where
- * it stored one and Home where it did not.
- */
-
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { UseNavigateResult } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -41,15 +24,12 @@ import { replaceLocation, transientStore } from "./ports.ts";
 import { Button, ButtonLink } from "./ui/Button.tsx";
 import { CenteredPage } from "./ui/CenteredPage.tsx";
 
-/** What either landing is for while it reads where to send the person. */
 const forgeLandingConnectingTitle: Copy = {
   id: "repositories-connecting-title",
 };
 
-/** What this page says while it reads where to send the person. */
 export const forgeSetupConnecting: Copy = { id: "repositories-connecting" };
 
-/** What this console says where this deployment cannot redeem an authorization. */
 export const forgeSetupNotConfigured: Copy = {
   id: "repositories-not-configured",
 };
@@ -86,7 +66,6 @@ async function forgeSetupAnswer(
   );
 }
 
-/** A landing waiting on what it asked, or on the navigation it started. */
 export function ForgeLandingConnecting(): ReactNode {
   const text = useCopyText();
   return (
@@ -96,7 +75,6 @@ export function ForgeLandingConnecting(): ReactNode {
   );
 }
 
-/** A landing this tab cannot place, whose way on is Home. */
 export function ForgeLandingUnexpected(): ReactNode {
   const text = useCopyText();
   return (
@@ -115,8 +93,6 @@ export function ForgeLandingUnexpected(): ReactNode {
   );
 }
 
-/** A landing that has sent the person back where they were, drawn until the
- * navigation lands. */
 export function ForgeLandingBack(): ReactNode {
   const text = useCopyText();
   return <CenteredPage landmark title={text(forgeSetupUpdated)} />;

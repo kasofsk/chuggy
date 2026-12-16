@@ -1,18 +1,3 @@
-/**
- * Every settings page that draws a table, at a phone's width: the project's
- * placement and permissions, the workspace's people with its invite links,
- * its accounts and its permissions, and the site's workspaces with their
- * links and the site's permissions, each pressed by a finger. Each table is
- * cards there, so neither the page nor any table scrolls sideways, and every
- * control in the page's column is at least the touch height. The shell around
- * a page is not the page's, so the column is the settings' section.
- *
- * The reader here may do everything each page offers, so every press a row
- * has is drawn: the reads below answer for the stub's member as a workspace
- * and site administrator. A member's own runners page is held to the same in
- * `runners.spec.ts`.
- */
-
 import {
   accessInviteLinksSchema,
   accessProjectAbilitiesSchema,
@@ -52,7 +37,6 @@ const tenantAccess = `/access/v1/tenants/${stubApiTenant}`;
 const projectAccess = `${tenantAccess}/projects/${stubApiProject}`;
 const projects = [stubApiProject, "atlas-web-and-its-documentation"];
 
-/** Who made a link, with an address longer than a phone's column. */
 const minted = {
   subject: "s-ada",
   account: true,
@@ -255,8 +239,6 @@ const workspaceLinks = {
   ],
 };
 
-/** Each connected installation's standing with its app, the worker app of
- * the first account behind it, so its row offers its review. */
 const installationReads: readonly StubApiRead[] = ["11", "12", "13"].map(
   (installation) =>
     stubApiRead(
@@ -269,8 +251,6 @@ const installationReads: readonly StubApiRead[] = ["11", "12", "13"].map(
     ),
 );
 
-/** The access plane's answers to a reader who administers the workspace and
- * the site, and the forge's to the workspace's accounts. */
 const settingsTablesReads: readonly StubApiRead[] = [
   ...installationReads,
   stubApiRead(`${tenantAccess}/people`, accessTenantPeopleSchema, people),
@@ -330,7 +310,6 @@ const settingsTablesReads: readonly StubApiRead[] = [
 
 const settingsRoot = `/${stubApiTenant}/${stubApiProject}/settings`;
 
-/** Each page, by where it is and the name of the row it is drawn once it holds. */
 const settingsTablePages: readonly {
   readonly route: string;
   readonly row: string;

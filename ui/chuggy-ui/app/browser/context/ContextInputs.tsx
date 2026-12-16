@@ -1,10 +1,3 @@
-/**
- * The Inputs section of a Context view: what the runtime was handed before its
- * first call. A run's lists its brief, the files it read and what its init
- * named; a session's, the block its thread was seeded with, the text appended
- * to the runtime's prompt and the window it was given.
- */
-
 import { Fragment, useId, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -23,7 +16,6 @@ import { Button } from "../ui/Button.tsx";
 import { Chevron } from "../ui/Chevron.tsx";
 import { Table } from "../ui/Table.tsx";
 
-/** A long text folded to its first lines, with Show to read the rest. */
 function ContextFolded(props: {
   readonly name: Copy;
   readonly body: string;
@@ -193,8 +185,6 @@ function ContextNamesRow(props: {
   );
 }
 
-/** A run's Inputs; `reading` is whether a reading weighed them, and where
- * none did they are the snapshot's alone, which the section's head says. */
 export function ContextRunInputsSection(props: {
   readonly inputs: ContextInputs | undefined;
   readonly reading: boolean;
@@ -256,7 +246,6 @@ export function ContextRunInputsSection(props: {
   );
 }
 
-/** One row of a session's Inputs: a text by its length, with Show to read it. */
 function ContextSessionFolded(props: {
   readonly name: Copy;
   readonly body: string;

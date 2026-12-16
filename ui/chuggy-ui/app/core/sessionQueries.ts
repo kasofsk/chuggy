@@ -1,8 +1,3 @@
-/**
- * The reads of a project's threads — the listing, one thread, and a thread's
- * usage summed over its mailbox — each a list a `Session` frame stales.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type {
   ThreadResponse,
@@ -18,7 +13,6 @@ import {
   projectListRereadNamed,
 } from "./projectQueryKeys.ts";
 
-/** The listing the chat pane reads, read again on every `Session` frame. */
 export function threadsQuery(partition: PartitionIdentity) {
   return consoleListQuery(
     projectListReread<ThreadsResponse>(partition, "Session", "threads"),
@@ -26,8 +20,6 @@ export function threadsQuery(partition: PartitionIdentity) {
   );
 }
 
-/** One thread, named by the session it draws so two threads open at once are
- * two entries and not one. */
 export function threadQuery(partition: PartitionIdentity, session: string) {
   return consoleListQuery(
     projectListRereadNamed<ThreadResponse>(
@@ -40,9 +32,6 @@ export function threadQuery(partition: PartitionIdentity, session: string) {
   );
 }
 
-/** One thread's turns summed over every page of its mailbox, an entry apart
- * from the thread's own read because it holds every page rather than the
- * newest. */
 export function threadUsageQuery(
   partition: PartitionIdentity,
   session: string,

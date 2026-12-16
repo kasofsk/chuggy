@@ -1,9 +1,3 @@
-/**
- * The agreement plane over a store in memory: the deployment's policies as its
- * setting names them, a standing read against the current versions and
- * digests, and an agreement refused whole where any policy it names has moved.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

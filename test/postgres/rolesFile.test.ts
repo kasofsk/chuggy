@@ -1,23 +1,3 @@
-/**
- * `deploy/rig/postgres/postgres-roles.sql` run by psql against a real server:
- * that the file runs on exactly the variables it reads, drops a retired login
- * an earlier run issued, and leaves a second re-run nothing to change, whether
- * a superuser runs it or an admin does; that an admin's run leaves what a
- * superuser's leaves; that a superuser's run takes back an attribute granted
- * by hand; and that an admin's run over one it cannot take back fails having
- * changed nothing.
- *
- * ITS ROLES ARE RENAMED FOR EACH CASE. A role is cluster-wide and suites beside
- * this one sweep every `chuggy_` role on the server, so the file's own names
- * would put a login holding a group's privileges into their sweeps. Every
- * `chuggy_` name in the file is given a prefix of the case's instead, which
- * leaves its statements, its variables and its order as they are; and an
- * admin alters only the roles it made, so no two cases share one.
- *
- * AN ADMIN IS MADE HERE as the file's header describes one, with a password,
- * since a server may ask for one, and makes its own database.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -40,18 +20,14 @@ const execute = promisify(execFile);
 const rolesFilePath = "deploy/rig/postgres/postgres-roles.sql";
 const rolesFileText = readFileSync(rolesFilePath, "utf8");
 
-/** What every role this run makes starts with, outside every sweep of `chuggy\_%`. */
 const rolesFileRunPrefix = `rolesfile_${randomUUID().replaceAll("-", "").slice(0, 12)}_`;
 
-/** What every admin this run makes starts with, so its roles are dropped before it. */
 const rolesFileAdminPrefix = `${rolesFileRunPrefix}admin_`;
 
-/** The prefix a case's roles carry in place of `chuggy_`. */
 function rolesFilePrefix(label: string): string {
   return `${rolesFileRunPrefix}${label}_`;
 }
 
-/** Every environment name the file reads, each given a password of its own. */
 const rolesFileEnvironment: Readonly<Record<string, string>> =
   Object.fromEntries(
     Array.from(
@@ -60,7 +36,6 @@ const rolesFileEnvironment: Readonly<Record<string, string>> =
     ),
   );
 
-/** Runs the file under `prefix` against the database `url` names, with nothing in its environment but what it reads. */
 async function rolesFileRun(url: string, prefix: string): Promise<void> {
   const environment: Record<string, string | undefined> = {
     ...process.env,
@@ -80,7 +55,6 @@ async function rolesFileRun(url: string, prefix: string): Promise<void> {
   });
 }
 
-/** Every grant on the database and on its public schema, a privilege a row. */
 const rolesFileGrantsQuery = `
   SELECT 'database' AS object, pg_get_userbyid(acl.grantor) AS grantor,
          CASE acl.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(acl.grantee) END AS grantee,
@@ -94,11 +68,6 @@ const rolesFileGrantsQuery = `
     FROM pg_namespace, aclexplode(nspacl) AS acl
    WHERE nspname = 'public'`;
 
-/**
- * Every role a case made, with every attribute, membership and grant the file
- * is authoritative over, its prefix read as `chuggy_` and its runner as
- * `runner`, so two runners' runs compare.
- */
 async function rolesFileState(
   subject: pg.Pool,
   prefix: string,
@@ -163,7 +132,6 @@ async function rolesFileState(
   };
 }
 
-/** Whether a role of that name is on the server. */
 async function rolesFileHolds(
   subject: pg.Pool,
   role: string,
@@ -175,7 +143,6 @@ async function rolesFileHolds(
   return found.rows[0]?.held === 1;
 }
 
-/** Makes the login the file stopped issuing, as `runner`, holding the CONNECT an earlier run gave it. */
 async function rolesFileRetiredSeeded(
   runner: pg.Pool,
   prefix: string,
@@ -190,7 +157,6 @@ async function rolesFileRetiredSeeded(
   return retired;
 }
 
-/** The superuser's own name, which its run is read under as `runner`. */
 async function rolesFileSuperuser(subject: pg.Pool): Promise<string> {
   const found = await subject.query<{ name: string }>(
     "SELECT current_user AS name",
@@ -198,7 +164,6 @@ async function rolesFileSuperuser(subject: pg.Pool): Promise<string> {
   return String(found.rows[0]?.name);
 }
 
-/** The harness's server at `database`, or at the harness's own where it is empty, as `login` where one is given. */
 function rolesFileUrl(
   database: string,
   login?: { readonly name: string; readonly password: string },
@@ -212,11 +177,6 @@ function rolesFileUrl(
   return url.toString();
 }
 
-/**
- * An admin, `LOGIN CREATEROLE CREATEDB` and nothing else, and a database it
- * made: the URL its runs connect with, a pool it holds, a superuser's pool on
- * the same database and the admin's name.
- */
 async function rolesFileAdminDatabase(
   label: string,
   body: (opened: {

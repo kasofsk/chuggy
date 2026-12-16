@@ -1,10 +1,3 @@
-/**
- * The project creation address's own reader and writer: the workspace the
- * form starts on, as the router parsed it, nothing where the address names
- * none or names what no workspace is called, and an address written for a
- * name read back as that name whatever the router makes of its letters.
- */
-
 import { defaultParseSearch } from "@tanstack/react-router";
 import { expect, test } from "vitest";
 

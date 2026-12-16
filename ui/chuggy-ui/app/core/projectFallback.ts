@@ -1,21 +1,9 @@
-/**
- * The refetch loop that stands in for a stream that is not carrying changes.
- *
- * It runs only once the stream has not carried for the grace, and it is
- * bounded twice over: by its interval and by how many refetches it will ever
- * do, because a console polling forever behind a broken stream is a load
- * nobody asked for and a screen nobody trusts. A tick whose reads all failed
- * doubles the interval before the next, up to its ceiling, and one that read
- * anything puts it back.
- */
-
 export const fallbackIntervalMs = 10_000;
 export const fallbackIntervalMsMax = 160_000;
 export const fallbackRefetchesMax = 60;
 
 export type ProjectFallbackEnd = "Stopped" | "Exhausted";
 
-/** What one tick's reads came to. */
 export type ProjectFallbackTick = "Read" | "Failed";
 
 export interface ProjectFallbackPorts {

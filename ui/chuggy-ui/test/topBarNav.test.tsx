@@ -1,8 +1,3 @@
-/**
- * The bar's entries under a real router, which is what decides a link is
- * current: the page the router is at, and exactly one entry saying so.
- */
-
 import {
   createMemoryHistory,
   createRootRoute,

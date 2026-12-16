@@ -1,11 +1,3 @@
-/**
- * The inbox as this console holds it: the page it asks the wire for, what its
- * pages make, which `Ticket` frames read it again, and what the shell counts.
- *
- * The badge is the server's count of the whole inbox, so a page that holds
- * fewer entries than the inbox does is never counted as itself.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -91,7 +83,6 @@ test("a page after the first is appended, a ticket already held kept where it is
   ]);
 });
 
-/** A "more" that fails keeps the rows and says why; one that answers clears it. */
 test("a further page the reader asked for that failed is said beside the rows", () => {
   const held = inboxRowsAppend(inboxRowsEmpty, parked);
   const failed = inboxRowsAfterPage(held, fault);
@@ -102,7 +93,6 @@ test("a further page the reader asked for that failed is said beside the rows", 
   ).toBeUndefined();
 });
 
-/** Every page a read asked for, answering each from `pages` in turn. */
 function pagesServed(pages: readonly (InboxResponse | undefined)[]): {
   readonly read: (
     cursor: string | undefined,
@@ -134,7 +124,6 @@ test("a first read is one page, and a reread is as many as the rows it replaces 
   expect(reread).toStrictEqual({ outcome: "Ok", value: walked });
 });
 
-/** The failure is the read's answer, so the rows it would have replaced stay drawn. */
 test("a reread that fails on any page answers the failure", async () => {
   const walked = inboxRowsAppend(inboxRowsAppend(inboxRowsEmpty, parked), last);
   const failing = pagesServed([parked]);

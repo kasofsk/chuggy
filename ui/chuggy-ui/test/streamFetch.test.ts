@@ -1,8 +1,3 @@
-/**
- * The stream's fetch port: the browser's response narrowed to what the
- * transport reads of it, which includes the wait a server with no room names.
- */
-
 import { afterEach, expect, test, vi } from "vitest";
 
 import { streamFetch } from "../app/browser/ports.ts";

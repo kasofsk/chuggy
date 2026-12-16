@@ -1,9 +1,3 @@
-/**
- * PostgreSQL side of what a ticket's dependencies delivered: the accepted
- * result a dispatch pins for each, read by the ticket service, and the pins
- * read back by the scheduler for every briefing of the ticket.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -35,7 +29,6 @@ interface DependencyResultRow {
   readonly ref: string | null;
 }
 
-/** One row's source, which is whole or absent: a result that changed nothing names none of it. */
 function dependencyResultOf(row: DependencyResultRow): DependencyResult {
   const manifest = asResultManifestId(row.manifest);
   if (row.repository === null && row.commit === null && row.ref === null)
@@ -50,11 +43,6 @@ function dependencyResultOf(row: DependencyResultRow): DependencyResult {
   };
 }
 
-/**
- * Finds a dependency's passing work result by the prefix every digest folding
- * to the journal's reference begins with, and reads one past it, so two rows
- * the one reference could name are refused rather than one of them chosen.
- */
 export function postgresDependencyResults(pool: pg.Pool): DependencyResultPort {
   return {
     accepted: async (
@@ -102,7 +90,6 @@ interface DependencyPinnedRow {
   readonly own_target: boolean;
 }
 
-/** The one reference of `kind` a dispatch bundle pins, or nothing where it pins none. */
 function dependencyPinnedSingle(
   rows: readonly DependencyPinnedRow[],
   kind: string,
@@ -157,14 +144,6 @@ function dependencyPinnedOf(
   };
 }
 
-/**
- * Reads what the dispatch of an execution's ticket pinned in the bundle of the
- * ticket's first work request, the only one that pins dependencies, with each
- * pinned result's ticket, source and report and whether this execution's own
- * bundle starts at the dispatched commit. A failed read is `Unavailable`
- * rather than a throw, so the scheduler holds an attempt it could not brief
- * instead of losing its loop.
- */
 export function postgresDependencyPins(pool: pg.Pool): DependencyPinnedPort {
   return {
     pinned: async (partition, execution): Promise<DependencyPinnedRead> => {

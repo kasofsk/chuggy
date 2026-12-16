@@ -1,10 +1,3 @@
-/**
- * When a session has to be renewed, and when it has run out of chances.
- *
- * Every case is a function of a clock the test supplies, so the scheduling is
- * checked without waiting for any of it.
- */
-
 import { expect, test } from "vitest";
 
 import {

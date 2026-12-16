@@ -1,12 +1,3 @@
-/**
- * Where each action the ticket's repository declares stands for the commit the
- * ticket landed at: the read, asked again on a clock, and the row's body.
- *
- * What a reporter sent is drawn as text and as an address a press opens
- * outside the console, never as markup. A read that did not answer is the one
- * line any read on this page is drawn as, and it is this row's alone.
- */
-
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
@@ -25,7 +16,6 @@ import { useCopyText } from "../../copy/CopyProvider.tsx";
 
 import "./ticket.css";
 
-/** The lines one ticket's read answers, kept across a poll that is out or failed. */
 export function useTicketDelivery(
   partition: PartitionIdentity,
   ticket: number,

@@ -1,8 +1,3 @@
-/**
- * The artifacts one run left beside its own result, each previewed one press
- * further in where its renderer can draw it, as a run's Details lists them.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -30,9 +25,6 @@ type ResultArtifact = NonNullable<
   ExecutionResponse["result"]
 >["artifacts"][number];
 
-/** The preview content drawn the one way its own renderer draws it, each as
- * `core/artifactPreview.ts` argues: markdown through `MarkdownReport`, JSON
- * indented, an image from the base64 the read answered, the rest as text. */
 function ArtifactPreviewContent(props: {
   readonly name: string;
   readonly preview: OutputContentResponse;
@@ -71,7 +63,6 @@ function ArtifactPreviewContent(props: {
   }
 }
 
-/** The artifact's own path under its execution is the resource this names. */
 function ArtifactPreview(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;
@@ -136,8 +127,6 @@ function Artifact(props: {
   );
 }
 
-/** The artifacts a run's result lists beside its own summary, each previewed
- * where its renderer can draw it. */
 export function ExecutionArtifacts(props: {
   readonly partition: PartitionIdentity;
   readonly execution: ExecutionResponse;

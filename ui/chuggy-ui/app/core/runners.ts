@@ -1,10 +1,3 @@
-/**
- * What the runner pages draw, derived: the words for where a project's work
- * and sessions run and what decided it, the draft a placement is chosen in,
- * what a refused write is drawn as, and the package a machine is made a runner with, from
- * the command that installs it to the one that registers the machine.
- */
-
 import type {
   ExecutionPlacementResponse,
   SessionPlacementResponse,
@@ -24,39 +17,21 @@ import type { ApiFailure } from "./apiRequest.ts";
 import type { Copy, CopyOrData } from "./copy.ts";
 import { failureWords } from "./failureWords.ts";
 
-/** A runner package as the console hands it to a reader. */
 export interface RunnerPackage {
-  /** What a reader chooses it as: the machine it runs on. */
   readonly label: Copy;
-  /** The program the package installs, which registers the machine. */
   readonly program: string;
-  /** What a machine needs before the install, in one line. */
   readonly needs: Copy;
-  /** The command that installs the release chuggy pins for the package. */
   readonly installCommand: string;
-  /** Where the package says what is left to do after registering a runner. */
   readonly guideAddress: string;
-  /** How long the package's service manager waits before starting its runner again after an exit it restarts. */
   readonly restartIntervalSecs: number;
-  /** The exit statuses the release pinned gives a meaning, each by what it means. */
   readonly exitsMeant: Readonly<Partial<Record<number, RunnerExitMeant>>>;
 }
 
-/**
- * What a runner's exit status means where its package gives it one: that no
- * restart would be answered differently, so it is not started again, or that
- * it installed a release of itself and is started again on it.
- */
 export type RunnerExitMeant = "Unrestarted" | "Updated";
 
 const runnerReleasePattern =
   /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/u;
 
-/**
- * Whether a runner's version is below the one chuggy pins for its package:
- * plain `major.minor.patch` releases compared part by part as numbers, and
- * anything else never behind.
- */
 export function runnerOutdated(
   version: string,
   pinned: string | undefined,
@@ -72,14 +47,12 @@ export function runnerOutdated(
   return false;
 }
 
-/** The release a package's install command installs, as its archive's name carries it, or nothing where it names none. */
 export function runnerInstalledVersion(
   offered: RunnerPackage,
 ): string | undefined {
   return /-([0-9]+\.[0-9]+\.[0-9]+)\.tgz$/u.exec(offered.installCommand)?.[1];
 }
 
-/** The packages a machine is made a runner with, an entry a package. */
 export const runnerPackages = {
   linux: {
     label: { id: "runners-package-linux" },
@@ -88,12 +61,9 @@ export const runnerPackages = {
     installCommand:
       "npm i -g https://github.com/kasofsk/chuggy-linux/releases/download/v0.63.0/chuggy-linux-0.63.0.tgz",
     guideAddress: "https://github.com/kasofsk/chuggy-linux#configure",
-    /** `RestartSec=` of the unit `serviceUnit` writes, in chuggy-linux's `systemdUnit.mjs`. */
     restartIntervalSecs: 10,
     exitsMeant: {
-      /** `unrestartedExitStatus`, in chuggy-linux's `systemdUnit.mjs`. */
       3: "Unrestarted",
-      /** `updatedExitStatus`, in chuggy-linux's `systemdUnit.mjs`. */
       75: "Updated",
     },
   },
@@ -104,37 +74,28 @@ export const runnerPackages = {
     installCommand:
       "npm i -g https://github.com/kasofsk/chuggy-darwin/releases/download/v0.33.0/chuggy-darwin-0.33.0.tgz",
     guideAddress: "https://github.com/kasofsk/chuggy-darwin#run",
-    /** `restartIntervalSecs`, the agent's `ThrottleInterval`, in chuggy-darwin's `launchAgent.mjs`. */
     restartIntervalSecs: 10,
     exitsMeant: {
-      /** The one exit launchd does not restart, as chuggy-darwin's `launchAgent.mjs` says in its header. */
       0: "Unrestarted",
-      /** `updatedExitStatus`, in chuggy-darwin's `launchAgent.mjs`. */
       75: "Updated",
     },
   },
 } as const satisfies Record<string, RunnerPackage>;
 
-/** A package by the name the reader chooses it under. */
 export type RunnerPackageName = keyof typeof runnerPackages;
 
-/** What a reader asks a runner to declare beside its platforms. */
 export interface RunnerAsk {
   readonly package: RunnerPackageName;
-  /** Whether it runs work that pins no image on the machine itself. */
   readonly host: boolean;
-  /** The capabilities it declares it meets, as the reader typed them. */
   readonly capabilities: readonly string[];
 }
 
-/** The ask a press makes where the reader chose nothing. */
 export const runnerAskDefault: RunnerAsk = {
   package: "linux",
   host: false,
   capabilities: [],
 };
 
-/** What is wrong with a word that is not a capability, in a few words. */
 function runnerCapabilityFault(capability: string): Copy {
   if (capability.length > workerPoolTokenCharsMax)
     return {
@@ -146,11 +107,6 @@ function runnerCapabilityFault(capability: string): Copy {
   return { id: "runners-capability-characters" };
 }
 
-/**
- * The capabilities a reader typed, split on spaces and commas, or why they are
- * not: each must be a capability, none a platform, which the runner finds of
- * its machine, and none twice.
- */
 export function runnerCapabilitiesTyped(
   typed: string,
 ): { readonly capabilities: readonly string[] } | { readonly refused: Copy } {
@@ -173,7 +129,6 @@ export function runnerCapabilitiesTyped(
   return { capabilities };
 }
 
-/** How long a minted token stays redeemable, which is the time a reader has to paste it. */
 export const runnerTokenLifetimeSecs = 3600;
 
 export function runnerRouteLabel(route: PlacementRoute): Copy {
@@ -196,7 +151,6 @@ export function runnerRouteSourceLabel(source: PlacementRouteSource): Copy {
   }
 }
 
-/** Whether the runners a session would run on are there, in one word. */
 export function runnerStandingLabel(standing: SessionRunnerStanding): Copy {
   switch (standing) {
     case "Unregistered":
@@ -208,7 +162,6 @@ export function runnerStandingLabel(standing: SessionRunnerStanding): Copy {
   }
 }
 
-/** A capability as a reader says it: a platform's parts, and anything else as it is spelled. */
 export function runnerCapabilityLabel(capability: string): string {
   const platform = /^Platform:(.+)$/u.exec(capability);
   return platform?.[1] === undefined
@@ -216,10 +169,8 @@ export function runnerCapabilityLabel(capability: string): string {
     : platform[1].replaceAll(":", " ");
 }
 
-/** Whose a registration on a machine is: one of the reader's own runners, or the reader's chat host. */
 export type RunnerKind = "Personal" | "ChatHost";
 
-/** What a reader's choices ask, or why they cannot be asked. */
 export function runnerAskRead(
   chosen: RunnerPackageName,
   host: boolean,
@@ -230,7 +181,6 @@ export function runnerAskRead(
   return { ask: { package: chosen, host, capabilities: read.capabilities } };
 }
 
-/** The command that registers the machine a package was installed on, with this console and a minted token, as the reader's own or as their chat host, declaring what the reader asked. */
 export function runnerRegisterCommand(
   installed: RunnerPackage,
   origin: string,
@@ -247,16 +197,11 @@ export function runnerRegisterCommand(
   return `${installed.program} register${personal} --api ${origin} --token=${token}${chat}${host}${declared}`;
 }
 
-/** The `lead` and `leadOffering` a session placement's write still names, as
- * read: the server answers fixed values for both and ignores what is written. */
 export interface RunnersLeadPlacement {
   readonly route: PlacementRoute;
   readonly offering: LeadOffering;
 }
 
-/** Every kind's route, written as two placements: work and evaluation, and a
- * thread. `lead` is held as read and never moved here; the session placement's
- * write still names it. */
 export interface RunnersPlacementDraft {
   readonly work: PlacementRoute;
   readonly evaluation: PlacementRoute;
@@ -264,7 +209,6 @@ export interface RunnersPlacementDraft {
   readonly lead: RunnersLeadPlacement;
 }
 
-/** Every kind's route as read, which a save is told apart from. */
 export function runnersPlacementDraft(
   execution: ExecutionPlacementResponse,
   session: SessionPlacementResponse,
@@ -277,14 +221,10 @@ export function runnersPlacementDraft(
   };
 }
 
-/** The kinds the reader has chosen a route for since opening the editor, which
- * never include `lead`. */
 export type RunnersPlacementMoves = Partial<
   Omit<RunnersPlacementDraft, "lead">
 >;
 
-/** Each kind the reader moved where they moved it, and every other kind as the
- * newest read says, so a move made since the editor opened is kept. */
 export function runnersPlacementMoved(
   read: RunnersPlacementDraft,
   moves: RunnersPlacementMoves,
@@ -292,15 +232,11 @@ export function runnersPlacementMoved(
   return { ...read, ...moves };
 }
 
-/** One choice a kind draws, and whether the reader may choose it. */
 export interface RunnersPlacementOption {
   readonly choice: PlacementRoute;
   readonly choosable: boolean;
 }
 
-/** The choices the reader may make, after the one the kind was read on where
- * it is not among them, which is drawn as standing and kept until another is
- * chosen. */
 export function runnersPlacementOptions(
   read: PlacementRoute,
   choices: readonly PlacementRoute[],
@@ -311,9 +247,6 @@ export function runnersPlacementOptions(
     : [{ choice: read, choosable: false }, ...offered];
 }
 
-/** What a save writes: each placement only where one of its own kinds differs
- * from the read, since a write names both its kinds, and the session's with
- * `lead` and `leadOffering` as read. */
 export interface RunnersPlacementWrites {
   readonly execution:
     | { readonly work: PlacementRoute; readonly evaluation: PlacementRoute }
@@ -347,15 +280,12 @@ export function runnersPlacementWrites(
   };
 }
 
-/** Whether a placement's write was refused for the hosted grant, which the
- * section draws apart from any other refusal. */
 export function runnersPlacementUnhosted(failure: ApiFailure): boolean {
   return (
     failure.outcome === "Rejected" && failure.code === hostedRunsNotGrantedCode
   );
 }
 
-/** The line a refused placement's write leaves in the section. */
 export function runnersPlacementRefusal(failure: ApiFailure): CopyOrData {
   return runnersPlacementUnhosted(failure)
     ? { id: "runners-placement-unhosted" }

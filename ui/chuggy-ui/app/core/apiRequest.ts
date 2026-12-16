@@ -1,15 +1,3 @@
-/**
- * One public request: bearer, media type, timeout, bounded retry, and the
- * contract's classification of whatever came back.
- *
- * `classify` from `src/contract/outcomes.ts` decides what a status means, and
- * caps `retry-after` before handing it over; what this module adds is a
- * deadline on every request, a bound on how many times that delay is honoured,
- * and the two answers a network gives that no status describes. A 202 is folded
- * into `Ok` because the acceptance body is what a caller of the one route that
- * answers 202 reads.
- */
-
 import { classify } from "../../../../src/contract/outcomes.ts";
 import type { ApiOutcome } from "../../../../src/contract/outcomes.ts";
 import { nativeHttpMediaType } from "../../../../src/contract/http.ts";
@@ -39,28 +27,11 @@ export interface ApiPorts {
     ms: number,
     signal: AbortSignal | undefined,
   ) => Promise<void>;
-  /**
-   * Asked once when the API refuses a bearer this console believed was good,
-   * answering whether a new one was obtained and the request is worth sending
-   * again. Absent where nothing holds a session to renew, and the refusal then
-   * stands as it arrived.
-   */
   readonly renew?: () => Promise<boolean>;
-  /**
-   * Told when the API refused the fresh bearer too, which is an answer about
-   * the session and not about the request.
-   */
   readonly refused?: () => Promise<void>;
-  /**
-   * Told of each answer handed back that refuses the person for want of
-   * agreement to the deployment's policies, and not waited on. Absent where
-   * nothing listens.
-   */
   readonly agreementRequired?: () => void;
 }
 
-/** A body sent as the bytes it is, under its own media type, rather than as
- * JSON: the one shape an upload takes. */
 export interface ApiBytes {
   readonly mediaType: string;
   readonly content: Uint8Array<ArrayBuffer>;
@@ -76,20 +47,11 @@ export interface ApiRequest {
   readonly signal?: AbortSignal;
 }
 
-/**
- * The refusals are the contract's own members, subtracted rather than
- * restated: a member it gains arrives here, and one it renames stops compiling.
- */
 type ApiRefusal = Exclude<
   ApiOutcome,
   { readonly outcome: "Ok" } | { readonly outcome: "Accepted" }
 >;
 
-/**
- * What a network answers with instead of a status, and what a parser answers.
- * `shapeRefused` marks the one `Unreadable` that is a JSON document the wire's
- * parser rejected, which only an API newer than this console answers.
- */
 type ApiNoAnswer =
   | { readonly outcome: "Unreachable"; readonly reason: CopyOrData }
   | {
@@ -106,7 +68,6 @@ export type ApiFailure = Exclude<
   { readonly outcome: "Ok" }
 >;
 
-/** The outcome carried as an error, so a cache holds the value and not a wrapper. */
 export class ApiOutcomeError extends Error {
   readonly result: ApiFailure;
 
@@ -117,7 +78,6 @@ export class ApiOutcomeError extends Error {
   }
 }
 
-/** For a cache that holds resources: the value, or the outcome as an error. */
 export function apiOrThrow<T>(
   result: ApiResult<T>,
   reason: (failure: ApiFailure) => string,
@@ -126,8 +86,6 @@ export function apiOrThrow<T>(
   throw new ApiOutcomeError(result, reason(result));
 }
 
-/** What a request is aborted with where the console ends it, so the line a
- * reader is shown is the catalog's and not the error's. */
 export class ApiStopped extends Error {
   readonly copy: Copy;
 
@@ -179,15 +137,8 @@ function apiHeaders(
   return headers;
 }
 
-/** What a request answers with once it has been sent: a classified response,
- * or one of the answers no status describes. */
 type ApiAnswer = ApiOutcome | ApiNoAnswer;
 
-/**
- * A body that will not parse still arrived, so its status decides it: a refusal
- * reads as it would with no body at all, and a success whose body cannot be read
- * is `Unreadable` rather than a success with nothing in it.
- */
 function apiAnswer(response: Response, text: string): ApiAnswer {
   const header = (name: string) => response.headers.get(name);
   if (text.trim() === "") return classify(response.status, header, undefined);
@@ -234,7 +185,6 @@ function apiReason(failure: unknown): CopyOrData {
     : { id: "api-reason-failed" };
 }
 
-/** The retry is the server's own instruction, honoured a bounded number of times. */
 async function apiAttempts(
   ports: ApiPorts,
   request: ApiRequest,
@@ -255,20 +205,6 @@ async function apiAttempts(
   );
 }
 
-/**
- * One request, and one renewal if the API refuses the bearer it was sent with —
- * a console's own clock is not what makes a token good, the session already
- * renews one it can see has lapsed, so a refusal reaching here is the kind it
- * could not see coming, and leaving it to stand leaves a console believing in a
- * session every read under it is refused for.
- *
- * THE RENEWAL IS ASKED FOR ONCE AND IS NOT THE RETRY BUDGET: that budget is the
- * server's own `Retryable` instruction and is spent inside each attempt, while
- * a second refusal after a fresh token is an answer about the session rather
- * than about the request, so it is said to be one and handed back rather than
- * renewed again — and a body that goes twice goes under the idempotency key it
- * already carried, repeating a send that was refused before it reached the work.
- */
 async function apiSendRenewed(
   ports: ApiPorts,
   request: ApiRequest,
@@ -282,8 +218,6 @@ async function apiSendRenewed(
   return again;
 }
 
-/** Whether an answer is the API refusing the person, 403, for want of
- * agreement to the deployment's policies. */
 export function apiAgreementRequired(answer: ApiAnswer): boolean {
   return (
     answer.outcome === "Rejected" &&
@@ -292,8 +226,6 @@ export function apiAgreementRequired(answer: ApiAnswer): boolean {
   );
 }
 
-/** A request as `apiSendRenewed` answers it, the ports told where that answer
- * asks for agreement. */
 export async function apiSend(
   ports: ApiPorts,
   request: ApiRequest,
@@ -303,7 +235,6 @@ export async function apiSend(
   return answered;
 }
 
-/** The parser is the wire's; a body it rejects is a server fault, drawn as one. */
 export async function apiRead<T>(
   ports: ApiPorts,
   request: ApiRequest,

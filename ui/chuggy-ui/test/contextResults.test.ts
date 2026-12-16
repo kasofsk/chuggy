@@ -1,12 +1,3 @@
-/**
- * The Heaviest section's derivations: the largest growths ranked from the
- * whole series, each in its own series and never across a compaction; the
- * tool call a ranked call first read the result of, named only where the pane
- * holds it; and By tool, from a reading's tokens where one weighed the tools,
- * and otherwise from the results held, counting only those whose tool call is
- * held too.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -37,8 +28,6 @@ import {
   contextWindow,
 } from "./contextFixture.ts";
 
-/** A run whose context at each call is its cache read and 102 tokens more,
- * with two subagents' calls between its own. */
 const series = contextCallsOf([
   contextRow(1, { read: 10_000 }),
   contextRow(2, { read: 14_000 }),

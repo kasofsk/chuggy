@@ -1,9 +1,3 @@
-/**
- * The page section a turn carries, written and read by the one contract file,
- * so a reader gets back every page the writer was handed and the section's
- * text is what a reader that knows nothing of pages leaves in place.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

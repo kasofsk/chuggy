@@ -1,12 +1,3 @@
-/**
- * A case's own store, provided the way `main.tsx` provides the console's: one
- * per mount of the tree, over the ports and the query client the tree reads,
- * or the case's own where it must outlive one.
- *
- * `StrictMode` makes the store twice and mounts one, so the store mounted is
- * the one the client's writes are handed to once it is.
- */
-
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";

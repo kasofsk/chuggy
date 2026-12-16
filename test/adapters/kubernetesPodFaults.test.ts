@@ -1,22 +1,3 @@
-/**
- * What a job's pod status says of its image, of the site's runtime copy and of
- * its deadline, at the lowest tier that can say it: one pure reading of one
- * document.
- *
- * THE DOCUMENTS ARE A KUBELET'S. Each file under `test/fixtures/kubernetesPods/`
- * is a status a k3s kubelet, the version the rig runs, reported for the worker's
- * own pod document run into one fault, with the spec cut to its containers'
- * names and images; the status is kept whole, so a reading that holds here
- * holds against what a cluster actually says.
- *
- * THE NEGATIVE SPACE IS THE OTHER HALF. A crash, a kill, a clean exit, a job
- * still running and a copy that failed must each be no image fault at all, the
- * copy's own failure must never be read as the job's, and a pull that failed
- * for a cause that can pass must be nothing until the pod has pulled for the
- * dwell. A pod that failed for any cause but its deadline must never be read
- * as stopped at it.
- */
-
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -42,7 +23,6 @@ const containers = {
   runtime: kubernetesRuntimeContainerName,
 };
 
-/** One captured pod document, by its fixture's name. */
 function captured(name: string): unknown {
   return JSON.parse(
     readFileSync(
@@ -52,7 +32,6 @@ function captured(name: string): unknown {
   );
 }
 
-/** When one captured pod was created, which is what a pull's dwell is counted from. */
 function createdEpochMs(name: string): number {
   const pod = captured(name) as {
     readonly metadata: { readonly creationTimestamp: string };
@@ -60,7 +39,6 @@ function createdEpochMs(name: string): number {
   return Date.parse(pod.metadata.creationTimestamp);
 }
 
-/** What one captured pod reads as `afterSecs` past its creation. */
 function capturedFault(name: string, afterSecs = 0): KubernetesPodFault {
   return kubernetesPodFault(
     captured(name),
@@ -69,7 +47,6 @@ function capturedFault(name: string, afterSecs = 0): KubernetesPodFault {
   );
 }
 
-/** What one captured pod reads as, with a kubelet's message reduced to whether it was kept. */
 function readCaptured(name: string, afterSecs = 0): unknown {
   const fault = capturedFault(name, afterSecs);
   return "message" in fault
@@ -118,11 +95,6 @@ test("an image whose /bin/sh the runtime's lookup refused, absent, without the e
   }
 });
 
-/**
- * A /bin/sh that is not a program this node runs, from a text file to a build
- * for another architecture, starts and then exits with a status no contract
- * names, which nothing in the status tells apart from a workload's own exit.
- */
 test("a /bin/sh this node cannot execute is an ordinary exit, and no fault", () => {
   for (const name of ["shell-unrunnable", "shell-other-architecture"]) {
     const pod = captured(name) as {
@@ -143,7 +115,6 @@ test("a /bin/sh this node cannot execute is an ordinary exit, and no fault", () 
   }
 });
 
-/** Pulls a registry refused for good, each as a real registry worded it. */
 const pullsRefused = [
   "invalid-image-name",
   "pull-missing-digest",
@@ -154,7 +125,6 @@ const pullsRefused = [
   "pull-private",
 ];
 
-/** Pulls that failed for a cause that can pass. */
 const pullsPassing = [
   "pull-unavailable",
   "pull-rate-limited",
@@ -163,7 +133,6 @@ const pullsPassing = [
   "pull-timeout",
 ];
 
-/** Back-offs after a failed pull, whose message names no cause, of a cause that can pass and of one that cannot. */
 const pullsBackedOff = [
   "pull-unavailable-backoff",
   "pull-missing-digest-backoff",
@@ -196,7 +165,6 @@ test("a pull that can still succeed is nothing until the pod is as old as the dw
   }
 });
 
-/** The kubelet's first wait before it pulls an image again, doubled after each failure. */
 const kubeletPullBackOffFirstSecs = 10;
 
 test("a back-off is nothing however old its pod, so the text a person reads waits for a pull that says why", () => {
@@ -260,7 +228,6 @@ test("a clean exit, a crash, a kill, a running job and a pending pod are no faul
   }
 });
 
-/** Every captured pod the cluster stopped at its deadline, by its fixture's name. */
 const deadlineCaptures = [
   "deadline-exceeded",
   "deadline-exceeded-copying",
@@ -325,7 +292,6 @@ test("a pod that failed for any cause but its deadline is never read as stopped 
     );
 });
 
-/** A pod whose two read containers are in the states a case names, created when it says if it says. */
 function podWith(
   runtime: unknown,
   job: unknown,
@@ -462,7 +428,6 @@ test("a document this cannot read is no fault rather than a guess", () => {
   }
 });
 
-/** What a job container failing its pull with `message` reads as, `afterSecs` past a pod creation that `created` names or the pod does not. */
 function pullRead(
   message: string,
   afterSecs: number,

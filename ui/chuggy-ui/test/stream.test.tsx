@@ -1,18 +1,3 @@
-/**
- * The stream as the tree holds it: what a live frame does to the cache, what
- * makes the connection be replaced, and what a reader is told when it is not
- * live.
- *
- * The two reopens are the point — a project change and a token renewal both
- * leave a connection that is answering for the wrong thing, and neither is
- * visible from a unit test of the client alone.
- *
- * A wait as long as the grace is parked until a case says it has passed. The
- * ladder's floor passes at once, so a reopen takes a turn, and every longer
- * wait never passes, so a stream that fails over and over climbs one rung and
- * stays there. The banner speaks only where a case lets the grace run out.
- */
-
 import {
   QueryClient,
   QueryClientProvider,
@@ -175,7 +160,6 @@ async function settled(): Promise<void> {
     });
 }
 
-/** Every wait as long as the grace let pass, and what that set off flushed. */
 async function graceLapsed(): Promise<void> {
   for (const woken of graces.parked.splice(0)) woken();
   await settled();
@@ -221,8 +205,6 @@ test("a live frame is written into the cache and nothing is refetched", async ()
   );
 });
 
-/** A stream opened with no bearer is refused as a stranger's, and that
- * refusal is read as the API refusing the session. */
 test("a stream under a session with no bearer to send is not opened", async () => {
   const server = streamServer([{ status: 200, hold: true }]);
   renderCopied(
@@ -256,12 +238,6 @@ const configurationChange = frame("Configuration", "6", {
   },
 });
 
-/**
- * One change, offered to one registered list, so that what separates the cases
- * below is the list's own declaration alone. The client is handed back because
- * a reread leaves its entry where it is and marks it, which is a state rather
- * than a value.
- */
 async function refreshedEntry<T>(
   list: ProjectList<T>,
   held: unknown,
@@ -270,7 +246,6 @@ async function refreshedEntry<T>(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  /** Erased, since a case seeds an entry its list would not hold. */
   const erased: ProjectQueryKey = list.key;
   client.setQueryData(erased, held);
   const server = streamServer([{ status: 200, chunks: [change], hold: true }]);
@@ -292,8 +267,6 @@ async function refreshedEntry<T>(
   return client;
 }
 
-/** The resources its kind's frames named, which is the smallest fold that shows
- * which frames a registration was offered. */
 function namingList(
   kind: ProjectChangeKind,
   name: string,
@@ -338,7 +311,6 @@ test("a list is read again on a frame of a kind alongside it that rereads it, an
   expect(client.getQueryData(list.key)).toEqual([]);
 });
 
-/** A named reread is told what the entry holds, so a frame about a row it has is one it can recognise. */
 test("a named reread is asked with the entry the frame would stale", async () => {
   const asked: unknown[] = [];
   const list = projectListRereadNamed<readonly string[]>(
@@ -361,8 +333,6 @@ test("a named reread is asked with the entry the frame would stale", async () =>
   ]);
 });
 
-/** A `Ticket` frame carries no latest execution, so a ticket the rows have not
- * got is the read's to answer, and one they hold is folded with its cell. */
 test("a ticket list reads again for a ticket it has not got, and folds one it holds", async () => {
   const list = ticketFilterList(atlas, ticketListAskDefault);
   const absent = await refreshedEntry(list, projectTicketRowsEmpty);
@@ -374,12 +344,6 @@ test("a ticket list reads again for a ticket it has not got, and folds one it ho
   expect(held.getQueryData(list.key)).toStrictEqual(holding);
 });
 
-/**
- * The creation screen's context is whichever revision is ready, which no one
- * frame's own revision settles — so any `Configuration` frame stales it, and a
- * `Ticket` frame, being another kind, does not. A reread names no resource, so
- * the kind is the whole of what separates these two.
- */
 test("the creation context is staled by a configuration frame", async () => {
   const list = creationContextList(atlas);
   const client = await refreshedEntry(list, "held", configurationChange);
@@ -471,8 +435,6 @@ test("a stream that is not live says so where a reader will see it", async () =>
   expect(screen.getByText("Open/degraded")).toBeDefined();
 });
 
-/** The banner over a transport the case chooses, so what is read is the one
- * thing the shell decides rather than the whole shell. */
 async function banner(
   transport: Parameters<typeof ProjectStreamProvider>[0]["transport"],
 ): Promise<Element | null> {
@@ -492,8 +454,6 @@ async function banner(
   return view.container.querySelector(".notice-parked");
 }
 
-/** What the shell's own element says about the stream, which is not what the
- * banner says: the banner is silent for two opposite reasons. */
 async function shellStream(
   transport: Parameters<typeof ProjectStreamProvider>[0]["transport"],
 ): Promise<string | null | undefined> {
@@ -537,11 +497,6 @@ test("the shell says the stream is not live while it is still opening", async ()
   );
 });
 
-/**
- * A first connection has never had the chance to fail, so there is nothing to
- * tell a reader; a refused one has, and saying nothing then would leave a stale
- * screen silent.
- */
 test("a connection that is still opening for the first time says nothing", async () => {
   expect(await banner(() => new Promise(() => undefined))).toBeNull();
 });
@@ -555,8 +510,6 @@ test("a connection the API refuses says so once the grace has passed, and that i
   expect(notice?.textContent).not.toContain("the API");
 });
 
-/** A live connection, and then nothing: the second open never answers, which is
- * what a renewal onto an API that has stopped responding looks like. */
 function openingThenHanging(
   server: StreamServer,
 ): NonNullable<Parameters<typeof ProjectStreamProvider>[0]["transport"]> {
@@ -569,11 +522,6 @@ function openingThenHanging(
   };
 }
 
-/**
- * A token renewal replaces the run, not the reader's place in the console, so
- * the reopen it starts is not a first open. Reading it as one takes the banner
- * down over screens still showing what they held before the renewal.
- */
 test("a reopen after a token renewal is not read as a first open", async () => {
   const holder = holderDouble();
   const server = streamServer([
@@ -610,12 +558,6 @@ test("a reopen after a token renewal is not read as a first open", async () => {
   ).toBe("Reconnecting");
 });
 
-/**
- * The other side of that: a different project is a first open of its own, and
- * what this console learnt about one partition's stream says nothing about the
- * next one's. Carrying it across would paint the alarm over the new project's
- * first paint, on every use of the switcher.
- */
 test("a project change is a first open again rather than a reopen", async () => {
   const holder = holderDouble();
   const server = streamServer([
@@ -663,8 +605,6 @@ test("a project change is a first open again rather than a reopen", async () => 
 const sourceLive = frame("source", undefined, { version: 1, state: "live" });
 const ready = frame("ready", undefined, { version: 1 });
 
-/** The banner and the shell's own element over one transport, read together
- * because a healthy reopen has to leave both of them quiet. */
 function shellDrawn(
   holder: SessionHolder,
   client: QueryClient,
@@ -747,8 +687,6 @@ test("a token renewal reopens from the cursor, replays the frame sent in the gap
   expect(drawn.stream()).toBe("live");
 });
 
-/** A renewal whose next open answers only when the case says, so the gap
- * between the two carrying connections is one the tree is drawn across. */
 function renewalHeld(server: StreamServer): {
   readonly transport: NonNullable<
     Parameters<typeof ProjectStreamProvider>[0]["transport"]
@@ -946,8 +884,6 @@ test("a console that has seen no change resumes from the head its ready named, a
   );
 });
 
-/** A change whose data carries a field the contract's strict schema does not
- * name, which is what an API newer than this console sends. */
 function changeUnread(id: string): string {
   return frame("Ticket", id, {
     version: 1,
@@ -999,8 +935,6 @@ test("a frame this console cannot read offers a reload once, keeps offering it, 
   expect(platform.reloadLocation).toHaveBeenCalledTimes(1);
 });
 
-/** The banner under a project's stream, or the projects list with no stream
- * at all, over one store, as the routes draw a reader moving between them. */
 function projectsVisited(
   client: QueryClient,
   server: StreamServer,
@@ -1054,8 +988,6 @@ test("the reload offered under one project is still offered under the next", asy
   expect(drawn.getAllByText("New version")).toHaveLength(1);
 });
 
-/** A read whose success carries `text`, made the way every read is made, and
- * whose schema refuses whatever JSON it is handed. */
 function UnreadAnswering(props: { readonly text: string }): ReactNode {
   useQuery({
     queryKey: ["unread", props.text],
@@ -1093,7 +1025,6 @@ test("a read this console's schema refuses offers the same reload", async () => 
   expect(platform.reloadLocation).not.toHaveBeenCalled();
 });
 
-/** A proxy's own page at 200 is no word from the API at all. */
 test("a read answered with a page that is not JSON offers no reload", async () => {
   const server = streamServer([
     { status: 200, chunks: [ready, sourceLive], hold: true },

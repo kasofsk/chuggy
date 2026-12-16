@@ -1,24 +1,3 @@
-/**
- * The whole plain-data configuration one finalizer deployment names, and the
- * parse that turns an environment record into it.
- *
- * NOTHING HERE READS AN ENVIRONMENT. The record is an argument, because the
- * process root is the only place in this tree that reads one; what this module
- * owns is which names a deployment answers and what each of them must be.
- *
- * A CREDENTIAL IS A PATH HERE AND NEVER A VALUE. A deployment names the file
- * each repository's credential stands in, so no secret is in this process's
- * environment, its arguments or its diagnostics, and the source reads one at
- * the moment a single remote act needs it.
- *
- * THE GIT CHILDREN INHERIT AN ALLOWLIST AND NOT THIS PROCESS'S ENVIRONMENT.
- * The finalizer's own environment carries its database URL, so a git child is
- * given the variables named below and nothing else.
- *
- * A BOUND THIS NAMES NO DEFAULT FOR IS ABSENT RATHER THAN GUESSED, so the
- * layer that owns each bound stays the one place its default is written.
- */
-
 import { textCodePointsCount } from "../contract/http.ts";
 import {
   asForgeBindingId,
@@ -40,48 +19,30 @@ import { forgeAppKeyOf, type ForgeAppKey } from "./forgeInstallation.ts";
 import { asRecoveryEpoch, type RecoveryEpoch } from "./projectStore.ts";
 import type { ServiceRuntimeConfig } from "./serviceRuntime.ts";
 
-/** An environment as this layer takes it: names to values, and never a global. */
 export type FinalizerEnvironment = Readonly<Record<string, string | undefined>>;
 
-/** One repository's credential, named as the file it stands in rather than as a value. */
 export interface RepositoryCredentialFile {
   readonly repository: RepositoryId;
   readonly credentialReference?: string;
   readonly path: string;
 }
 
-/** The most repositories one finalizer deployment holds a credential for. */
 export const repositoryCredentialFilesMax = 256;
 
-/**
- * One forge this deployment may open a change proposal on: the repositories it
- * holds, the API it is asked through, and the file its own credential stands
- * in. The credential is a path here for the same reason a repository's is.
- */
 export interface ForgeBindingFile {
   readonly forge: ForgeBindingId;
   readonly repositoryHost: string;
   readonly apiHost: string;
   readonly credentialReference: ForgeCredentialReference;
-  /**
-   * Where this forge's own credential is mounted, and nothing where a
-   * deployment mints it: a binding still names the forge, its two hosts and the
-   * reference a proposal is opened under, because those are the forge and not
-   * the secret.
-   */
   readonly path?: string;
 }
 
-/** The most forges one finalizer deployment opens change proposals on. */
 export const forgeBindingFilesMax = 32;
 
-/** The longest host one forge binding names, which is what a URL's authority may be. */
 export const forgeHostCharsMax = 255;
 
-/** The longest path one forge binding names its credential file at. */
 export const forgePathCharsMax = 4_096;
 
-/** What the git children of one deployment are composed with. */
 export interface FinalizerGitSettings {
   readonly scratchDirectory: string;
   readonly commitName: string;
@@ -93,7 +54,6 @@ export interface FinalizerGitSettings {
   readonly promotionTimeoutSecsMax?: number;
 }
 
-/** Everything one finalizer process is configured with, all of it plain data. */
 export interface FinalizerSettings {
   readonly databaseUrl: string;
   readonly owner: FinalizerOwnerId;
@@ -108,13 +68,11 @@ export interface FinalizerSettings {
   readonly finalizer: FinalizerConfig;
 }
 
-/** The pace and the drain a deployment gets when it names neither. */
 export const finalizerRuntimeDefaults: ServiceRuntimeConfig = {
   idleIntervalMilliseconds: 1_000,
   shutdownDrainMilliseconds: 15_000,
 };
 
-/** The variables a git child inherits, this process's own environment being where its database URL is. */
 export const finalizerGitEnvironmentNames: readonly string[] = [
   "GIT_SSL_CAINFO",
   "HOME",
@@ -174,7 +132,6 @@ const proposalMergeReadingsVariable =
 const proposalQueueReworksVariable =
   "CHUG_FINALIZER_PROPOSAL_QUEUE_REWORKS_MAX";
 
-/** The one shape a deployment may not leave to a default. */
 function finalizerSettingsRequired(
   environment: FinalizerEnvironment,
   name: string,
@@ -185,7 +142,6 @@ function finalizerSettingsRequired(
   return value;
 }
 
-/** A bound a deployment may name, its absence leaving the default to whoever owns it. */
 function finalizerSettingsBound(
   environment: FinalizerEnvironment,
   name: string,
@@ -199,7 +155,6 @@ function finalizerSettingsBound(
   return parsed;
 }
 
-/** The same bound where this layer is the one that owns its default. */
 function finalizerSettingsBoundOr(
   environment: FinalizerEnvironment,
   name: string,
@@ -208,7 +163,6 @@ function finalizerSettingsBoundOr(
   return finalizerSettingsBound(environment, name) ?? fallback;
 }
 
-/** One declared credential file, refusing an entry that names neither a repository nor a path. */
 function finalizerSettingsCredentialFile(
   entry: unknown,
   variable: string = credentialSourcesVariable,
@@ -237,11 +191,6 @@ function finalizerSettingsCredentialFile(
   };
 }
 
-/**
- * Parses one bounded repository-to-credential-file mapping without reading its
- * files. An empty list is a deployment that mounts nothing, which is what a
- * deployment minting every credential it presents writes.
- */
 export function repositoryCredentialFilesOf(
   encoded: string,
   variable: string,
@@ -268,7 +217,6 @@ export function repositoryCredentialFilesOf(
   return files;
 }
 
-/** One declared string field, refusing an entry that leaves it out or empties it. */
 function finalizerSettingsField(
   fields: Readonly<Record<string, unknown>>,
   name: string,
@@ -284,7 +232,6 @@ function finalizerSettingsField(
   return value;
 }
 
-/** The URL one authority composes, and nothing where the parser reads no URL at all. */
 function finalizerSettingsHostUrl(value: string): URL | undefined {
   try {
     return new URL(`https://${value}`);
@@ -293,7 +240,6 @@ function finalizerSettingsHostUrl(value: string): URL | undefined {
   }
 }
 
-/** The host a URL's authority may be, refusing anything a URL would not read as one. */
 function finalizerSettingsHost(
   fields: Readonly<Record<string, unknown>>,
   name: string,
@@ -305,14 +251,6 @@ function finalizerSettingsHost(
   return value;
 }
 
-/**
- * One declared forge binding, refusing an entry that names no forge, host or
- * credential reference, and taking a path where the credential is mounted
- * rather than minted. Both hosts are named or the entry is refused, the
- * repositories a forge holds and the API it is asked through being one forge:
- * an entry naming only the first would have its credential sent to whatever
- * API the adapter composed for it defaults to.
- */
 function finalizerSettingsForgeBinding(entry: unknown): ForgeBindingFile {
   if (typeof entry !== "object" || entry === null)
     throw new Error(`${forgeBindingsVariable} has an invalid entry`);
@@ -341,11 +279,6 @@ function finalizerSettingsForgeBinding(entry: unknown): ForgeBindingFile {
   };
 }
 
-/**
- * Every forge this deployment opens change proposals on, each host bound once.
- * A deployment naming none opens none, which is what a finalizer that lands
- * every ticket by pushing needs to say.
- */
 export function forgeBindingFilesOf(
   encoded: string,
   variable: string,
@@ -367,11 +300,6 @@ export function forgeBindingFilesOf(
   return bindings;
 }
 
-/**
- * Every repository this deployment holds a mounted credential for, each named
- * once, and none at all where it names no files: a deployment whose repositories
- * are all on the host its app key covers mounts nothing.
- */
 function finalizerSettingsCredentials(
   environment: FinalizerEnvironment,
 ): readonly RepositoryCredentialFile[] {
@@ -381,7 +309,6 @@ function finalizerSettingsCredentials(
     : repositoryCredentialFilesOf(encoded, credentialSourcesVariable);
 }
 
-/** The app key this deployment mints repository credentials under, where it names one. */
 function finalizerSettingsForgeApp(
   environment: FinalizerEnvironment,
 ): ForgeAppKey | undefined {
@@ -397,7 +324,6 @@ function finalizerSettingsForgeApp(
   );
 }
 
-/** Every forge this deployment opens proposals on, and none where it names no bindings. */
 function finalizerSettingsForges(
   environment: FinalizerEnvironment,
 ): readonly ForgeBindingFile[] {
@@ -407,7 +333,6 @@ function finalizerSettingsForges(
     : forgeBindingFilesOf(encoded, forgeBindingsVariable);
 }
 
-/** The variables a git child is given, taken from this process's own by name. */
 function finalizerSettingsGitEnvironment(
   environment: FinalizerEnvironment,
 ): FinalizerEnvironment {
@@ -418,7 +343,6 @@ function finalizerSettingsGitEnvironment(
   );
 }
 
-/** What the git adapter is composed with, each bound it owns a default for left absent. */
 function finalizerSettingsGit(
   environment: FinalizerEnvironment,
 ): FinalizerGitSettings {
@@ -444,7 +368,6 @@ function finalizerSettingsGit(
   };
 }
 
-/** Every pass bound the finalizer decides under, defaulted from the layer that declares them. */
 function finalizerSettingsFinalizer(
   environment: FinalizerEnvironment,
 ): FinalizerConfig {
@@ -498,7 +421,6 @@ function finalizerSettingsFinalizer(
   });
 }
 
-/** The bounds a change proposal's own half of a pass works within. */
 function finalizerSettingsProposals(
   environment: FinalizerEnvironment,
 ): Pick<
@@ -550,12 +472,6 @@ function finalizerSettingsProposals(
   };
 }
 
-/**
- * Parses one deployment's whole finalizer configuration out of a plain
- * environment record. A deployment naming neither an app key nor a credential
- * file is refused here: it could resolve a credential for no repository at all,
- * and every promotion it claimed would be denied one request at a time.
- */
 export function finalizerSettingsOf(
   environment: FinalizerEnvironment,
 ): FinalizerSettings {

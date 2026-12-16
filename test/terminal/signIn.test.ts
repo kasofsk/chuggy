@@ -1,14 +1,3 @@
-/**
- * The setup program signing in, as a process, against a stand-in installation
- * on this machine's own address, with the suite as the person's browser.
- *
- * These are the cases only real HTTP and real processes can make: a listener
- * that outlives the command that started it, an issuer that checks the proof
- * key and the redirect it is given, and a renewal token that one process
- * stores and the next one spends. The decisions under them are held by the
- * console's own suites over doubles.
- */
-
 import assert from "node:assert/strict";
 import {
   chmodSync,
@@ -50,11 +39,9 @@ async function installed(): Promise<{
   return { installation: await made.installation(), machine: made.machine() };
 }
 
-/** The plugin's step on a machine with no claude to ask. */
 const pluginNone =
   "step: plugin      todo     Claude Code here has no chuggy plugin";
 
-/** The site the program's own file remembers, and the sign-in the shared store holds for it. */
 function remembered(machine: Home): {
   site: string | undefined;
   refreshToken: string | undefined;
@@ -68,7 +55,6 @@ function remembered(machine: Home): {
   };
 }
 
-/** The file the shared store keeps a site's sign-in in. */
 function storeFile(machine: Home, site: string): string {
   return join(machine.store, encodeURIComponent(site));
 }
@@ -239,7 +225,6 @@ const declinedRule =
 const signOutRule =
   /^rule: To change which GitHub account chuggy setup is signed in as, run node \S+ sign-out and then sign in again\.$/u;
 
-/** How many times the issuer was asked to start a sign-in, which is how many pages were opened and followed. */
 function pages(installation: StandIn): number {
   return installation.asked.filter((line) => line.includes("/oauth2/auth"))
     .length;
@@ -356,7 +341,6 @@ test("a sign-in the issuer will not exchange is said to the person, and a page t
   assert.equal(pages(installation), 1);
 });
 
-/** Answers that anything on this machine could send the page: none carries the state this sign-in sent. */
 const forged: readonly string[] = [
   "error=access_denied",
   "error=access_denied&state=",
@@ -525,7 +509,6 @@ test("a page nobody finishes stops answering at its bound, and the next sign-in 
   assert.deepEqual(installation.grants, []);
 });
 
-/** Whether anything takes a connection to `host` on `port`, asked for a bounded time. */
 function reached(host: string, port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = connect({ host, port, timeout: 2_000 });
@@ -539,7 +522,6 @@ function reached(host: string, port: number): Promise<boolean> {
   });
 }
 
-/** One `sign-in` that returns at once and leaves its page waiting, answering the address the opener was handed. */
 async function waiting(installation: StandIn, machine: Home): Promise<string> {
   const argv = ["sign-in", "--site", installation.site, "--wait-secs", "0"];
   assert.equal((await machine.run(argv)).code, 0);

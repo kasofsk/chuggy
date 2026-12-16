@@ -1,12 +1,3 @@
-/**
- * What the Overview's sidebar and its banner say of a ticket beside its runs:
- * the branch and where it lands, what it waits on, how long its runs have
- * taken, and the draft's edits not yet released.
- *
- * A RUN'S TIME AND ITS WAIT ARE `runTotals.ts`'s, as the Runs tab reads them,
- * and the ticket's are its runs' summed.
- */
-
 import type {
   DraftResponse,
   ExecutionSummary,
@@ -21,17 +12,11 @@ import { runTimeOf } from "./runTotals.ts";
 import { draftReleaseOf } from "./ticketEdit.ts";
 import type { TicketLanding } from "./ticketLandings.ts";
 
-/** The branch the work happens on and the one it lands on, each by its name. */
 export interface TicketOverviewBranch {
   readonly branch: string;
   readonly target: string | undefined;
 }
 
-/**
- * The brief's branch, and the branch it lands on: the brief's own target, or
- * the one its newest landing named where the brief left it to its repository.
- * A ticket that lands nothing lands on no branch.
- */
 export function ticketOverviewBranchOf(
   ticket: Pick<TicketResponse, "brief">,
   landings: readonly TicketLanding[],
@@ -54,16 +39,12 @@ function ticketOverviewLive(row: ExecutionSummary): boolean {
   return row.status !== "Terminal" && row.status !== "Cancelled";
 }
 
-/** Whether any of the ticket's runs is still going, which makes every sum
- * over them one that is still growing. */
 export function ticketOverviewRunning(
   executions: readonly ExecutionSummary[],
 ): boolean {
   return executions.some(ticketOverviewLive);
 }
 
-/** The runs' times and their waits, each summed and counted to now while it
- * lasts; none before the first run, and no time while nothing has been taken. */
 export interface TicketOverviewRunTime {
   readonly ran: Figure;
   readonly waited: Figure;
@@ -84,14 +65,11 @@ export function ticketOverviewRunTime(
   };
 }
 
-/** A dependency and the phase it is at. */
 export interface TicketOverviewDependency {
   readonly ticket: number;
   readonly phase: TicketPhase;
 }
 
-/** Each dependency the ticket's release named, at the phase it is at: a
- * revoked one as revoked, an open one at its own phase, and any other done. */
 export function ticketOverviewDependenciesOf(
   ticket: TicketResponse,
 ): readonly TicketOverviewDependency[] {
@@ -104,8 +82,6 @@ export function ticketOverviewDependenciesOf(
   }));
 }
 
-/** How many edits the draft holds that no update has released, as the
- * banner's line, and none where it holds none. */
 export function ticketOverviewUnreleased(
   draft: DraftResponse,
 ): Copy | undefined {

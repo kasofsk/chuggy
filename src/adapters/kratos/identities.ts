@@ -1,20 +1,3 @@
-/**
- * `AccessDirectory` over Ory Kratos's admin API: an account found by the
- * credential identifier it carries, created already carrying a GitHub sign-in
- * credential, and a page of subjects read back by id.
- *
- * THE ADMIN API HAS NO AUTHENTICATION, so reach is its whole control, and
- * `.dependency-cruiser.cjs` refuses every root but the access plane's.
- *
- * AN ACCOUNT IS CREATED WITH AN EMAIL NOBODY VERIFIED, so it carries the email
- * as a trait and nothing marking it verified, and no password.
- *
- * EVERY ANSWER IS READ UNDER A BYTE BOUND BY A SCHEMA KEEPING ONLY WHAT IS
- * USED, and nothing Kratos wrote in free text leaves this file: a refusal is
- * its status, and an email or a login is kept only in the shape the plane
- * admits for one.
- */
-
 import { z } from "zod";
 
 import {
@@ -37,25 +20,18 @@ import {
   type BoundedJsonAnswer,
 } from "../../interpreter/boundedJsonRequest.ts";
 
-/** The identity collection every question addresses. */
 const kratosIdentitiesPath = "admin/identities";
 
-/** The identity schema the deployment declares. */
 export const kratosSchemaId = "default";
 
-/** The social sign-in provider an invited account carries a credential of. */
 export const kratosGithubProvider = "github";
 
-/** The most one answer may weigh, which a full page of identities fits. */
 export const kratosResponseBytesMax = 1_048_576;
 
-/** The most reads one answer may take, so a trickle of empty chunks cannot hold a question open. */
 export const kratosResponseReadsMax = 1_024;
 
-/** The most identities one credential identifier is answered with that are read. */
 const kratosHoldersMax = 16;
 
-/** The fields of an identity a credential finding reads. */
 const kratosHoldersSchema = z
   .array(
     z.object({
@@ -69,10 +45,8 @@ const kratosHoldersSchema = z
   )
   .max(kratosHoldersMax);
 
-/** The field of a created identity this side reads. */
 const kratosCreatedSchema = z.object({ id: z.string() });
 
-/** The fields of an identity a page of subjects reads, each text judged on its own. */
 const kratosAccountsSchema = z
   .array(
     z.object({
@@ -86,7 +60,6 @@ const kratosAccountsSchema = z
   )
   .max(accessDirectorySubjectsMax);
 
-/** The credential identifier Kratos indexes a GitHub sign-in under. */
 export function kratosGithubIdentifier(github: AccessGithubAccount): string {
   return `${kratosGithubProvider}:${github.id}`;
 }
@@ -114,7 +87,6 @@ async function kratosAsked(
   }
 }
 
-/** The answer's body as `schema` reads it, from the one status that carries it. */
 function kratosRead<T>(
   answer: BoundedJsonAnswer,
   status: number,
@@ -140,7 +112,6 @@ function kratosIdentitiesUrl(
   return url;
 }
 
-/** The identities carrying one credential identifier. */
 async function kratosHolders(
   settings: AccessDirectorySettings,
   fetcher: typeof fetch,
@@ -158,7 +129,6 @@ async function kratosHolders(
   );
 }
 
-/** What a creation is sent: the email, the GitHub credential, and who invited the person to which tenant. */
 function kratosCreation(
   account: Parameters<AccessDirectory["create"]>[0],
 ): unknown {
@@ -202,7 +172,6 @@ async function kratosCreated(
   return { created: "Created", subject: id };
 }
 
-/** One identity as the plane reads it, a text kept only in the shape the plane admits. */
 function kratosAccount(
   identity: z.infer<typeof kratosAccountsSchema>[number],
 ): AccessAccount {

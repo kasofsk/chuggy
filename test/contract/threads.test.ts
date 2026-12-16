@@ -1,18 +1,3 @@
-/**
- * The thread wire: the five routes it adds, the bounds those routes are sized
- * against, and the schemas a browser runs over the bodies.
- *
- * The bounds are asserted as ARITHMETIC rather than as values, the way the
- * refusal pages already are: what matters is that a thread's message still fits
- * the mailbox column it is written to and that a listing still fits one body,
- * not what either number happens to be today.
- *
- * There is no encoder to start from yet — the handlers are a later unit — so
- * the schema cases are bodies written here. What that can prove is the refusal
- * of a body the server must never send, which is the half of a schema a hand
- * written case still settles.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -120,13 +105,6 @@ test("every thread route hangs from the project it is scoped to", () => {
   );
 });
 
-/**
- * A first turn carries the project's North Star and its standing rules and
- * sheds neither, so the seeding ceiling is DERIVED from what the settings route
- * already accepts for each rather than named below it — a ceiling under that
- * would refuse every first turn of a project whose texts are long, on every
- * member.
- */
 test("the seeding ceiling is derived from the two texts it must carry", () => {
   assert.equal(
     threadSeedingCharsMax,
@@ -134,13 +112,6 @@ test("the seeding ceiling is derived from the two texts it must carry", () => {
   );
 });
 
-/**
- * A wake document is written to the mailbox through the other door from a
- * seeded first turn, and it carries the standing rules as JSON escapes them
- * rather than as they read. The recorded ceiling is what both doors are
- * measured against, so a reader bounds the row rather than the door it
- * happened to think of.
- */
 test("the recorded ceiling admits both doors", () => {
   assert.ok(
     threadMessageCharsMax + threadSeedingCharsMax <= threadTurnRecordedCharsMax,
@@ -148,11 +119,6 @@ test("the recorded ceiling admits both doors", () => {
   assert.ok(threadWakeCharsMax <= threadTurnRecordedCharsMax);
 });
 
-/**
- * The mailbox column's check still holds the bound version 11 installed,
- * until the lead's history is gone and the check can narrow. This is what stops
- * a later thread bound growing past a column nobody re-rendered.
- */
 test("the mailbox column admits the recorded ceiling", () => {
   assert.ok(
     threadTurnRecordedCharsMax <= leadObservationTokensPerDecisionAt011,
@@ -164,10 +130,6 @@ test("a thread's backlog and its answered tail are inside the mailbox's own", ()
   assert.ok(threadTurnsAnsweredMax <= sessionTurnSeriesMax);
 });
 
-/**
- * A listing carries three identities, a title, a count and a flag per thread,
- * so a full page is bounded by the identity bound and the title bound.
- */
 test("a full page of threads fits one wire body", () => {
   assert.ok(
     threadsAnsweredMax * nativeHttpPathSegmentCharsMax * 3 +
@@ -189,11 +151,6 @@ test("a thread entry names its owner, whether it is mine, and how much it holds"
   );
 });
 
-/**
- * The rail groups by activity and marks what is off it, so both are facts the
- * listing must carry rather than ones a browser could infer: a body missing
- * either is refused here rather than drawn as a thread that never moved.
- */
 test("a thread entry carries when it moved and whether it is off the rail", () => {
   const parsed = threadEntryResponseSchema.parse(entry);
 
@@ -205,11 +162,6 @@ test("a thread entry carries when it moved and whether it is off the rail", () =
     );
 });
 
-/**
- * A rename is bounded by the column the override is written to, and a blank
- * title is the door's own way of clearing one — so an empty string is admitted
- * where a message's is not.
- */
 test("a rename is bounded by the title column and clears on an empty string", () => {
   assert.equal(threadRenameRequestSchema.parse({ title: "" }).title, "");
   assert.equal(
@@ -233,12 +185,6 @@ test("hiding a thread says which side of the rail it is on and nothing else", ()
   );
 });
 
-/**
- * A thread whose owner's membership is gone stands `Orphaned`, and the wire
- * says so rather than reporting the session state alone: a reader deciding
- * whether a thread still acts cannot get that from `Open` and an absent owner
- * without knowing which of the two facts to fold.
- */
 test("a thread whose owner is gone is named on the wire, not folded away", () => {
   assert.equal(
     threadEntryResponseSchema.parse({
@@ -250,7 +196,6 @@ test("a thread whose owner is gone is named on the wire, not folded away", () =>
   );
 });
 
-/** A revoked membership leaves a thread nobody owns, and it is listed rather than hidden. */
 test("a thread whose owner's membership is gone still parses", () => {
   const parsed = threadEntryResponseSchema.parse({
     ...entry,
@@ -260,13 +205,6 @@ test("a thread whose owner's membership is gone still parses", () => {
   assert.equal(parsed.owner, undefined);
 });
 
-/**
- * The console parses these bodies, so a title the server let past its bound
- * would fail the whole body and blank the rail for every reader. The refusal is
- * measured in code points, which is why the case is written in emoji: a title
- * of that many code points is twice as many UTF-16 units and four times as many
- * bytes, and only the code-point measure admits it.
- */
 test("a title is carried to its bound and refused past it, by code points", () => {
   const title = "\u{1F9F5}".repeat(threadTitleCharsMax);
   const read = {
@@ -331,12 +269,6 @@ test("a turn carries what the member typed and what came back, each inside its c
   );
 });
 
-/**
- * The measurement is one shape both turns spread, so nothing else says which
- * fields a turn's measure carries. Written out here in both directions, because
- * `z.object` strips an unknown key rather than refusing it and a field dropped
- * from the shape would be cut from every body in silence.
- */
 test("a turn's measurement carries exactly the fields a pod reports", () => {
   const measured = [
     "batchFirst",
@@ -386,11 +318,6 @@ test("a thread read carries its mailbox tail and no more of it", () => {
   assert.throws(() => threadResponseSchema.parse({ ...read, mine: undefined }));
 });
 
-/**
- * One turn carries what the member typed and what came back, and either alone
- * may weigh most of a body — so the mailbox is paged where the listing is not,
- * and a page that has older turns behind it says which cursor reaches them.
- */
 test("a mailbox page names the cursor an older page is asked for with", () => {
   const read = {
     session: "thread-geoff",
@@ -413,14 +340,6 @@ test("a mailbox page names the cursor an older page is asked for with", () => {
   assert.throws(() => threadResponseSchema.parse({ ...read, nextBefore: -1 }));
 });
 
-/**
- * WHAT PAGING GUARANTEES IS THE PAGE, NOT A BYTE BOUND: one turn carries what
- * the member typed and what came back, those two columns alone exceed what this
- * server accepts as a REQUEST body, and so no page size makes a mailbox read fit
- * that number. What paging buys is an answer bounded by the page asked for
- * rather than by how long the conversation has become, with
- * `chuggyToolResponseBytesMax` bounding the tool side by truncating.
- */
 test("a mailbox answers the page asked for, however long the conversation is", () => {
   assert.equal(
     threadResponseSchema.parse({
@@ -440,7 +359,6 @@ test("a mailbox answers the page asked for, however long the conversation is", (
   );
 });
 
-/** A thread's walk is a session's walk, so the page is the same page. */
 test("a thread's transcript is the session transcript's schema and not a second copy", () => {
   assert.equal(threadTranscriptResponseSchema, sessionTranscriptResponseSchema);
 });
@@ -466,11 +384,6 @@ test("the message door takes a minted turn and a message inside its bound", () =
   );
 });
 
-/**
- * A message names images by the identity the parent ticket's upload answered,
- * bounded the way every list on this wire is; naming none is still the message
- * alone, which is the one shape an attachment-less thread must keep.
- */
 test("a message may name the images it carries, bounded, and none is still a message alone", () => {
   const message = { turn: "thread-turn-2", message: "look at this" };
   const atBound = Array.from(
@@ -553,10 +466,6 @@ test("a chat message is a project thread's message less the page, and refuses on
   );
 });
 
-/**
- * A stopped turn is an ended turn with nothing of an answer on it, and its
- * ending is the platform's to say: a pod that reported it would be believed.
- */
 test("a stopped turn is a turn a thread read carries, held or waiting, and no pod can name either ending", () => {
   assert.ok(
     sessionTurnFailureSchema.safeParse({

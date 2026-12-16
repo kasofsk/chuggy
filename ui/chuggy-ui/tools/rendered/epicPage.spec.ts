@@ -1,26 +1,3 @@
-/**
- * The epic page at a phone's width and the desk's, the phone's under a coarse
- * pointer as a phone's is, on its Overview and its Tickets tab: the title is
- * the page's one top heading and the tab its address names is current.
- * Neither scrolls the page sideways, and nothing in the header or the tab's
- * content is past its edge, the tab row scrolling inside itself on the screen;
- * on the phone every control in the header and the tab row is at least the
- * touch height; the header's menu opens on the screen; and every read is one
- * the stub answers.
- *
- * Then every tab of an epic of eight tickets, one titled and one changed by a
- * member each named by one unbroken string longer than a phone is wide, whose
- * graph has a layer wider than a phone: at the desk with the chat pane open,
- * at the desk with the pane widened until the page is narrower than the
- * narrow breakpoint, and on a phone. None scrolls the page or its column
- * sideways, and nothing is past the column's edge but inside a box that
- * scrolls itself. The tickets are record rows. Where the page is narrow the
- * overview, the graph and a history row each lay their narrow columns while
- * the screen may still be a desk's, which is the page asking its own width;
- * the graph's drawing pans sideways and never up or down, and it offers the
- * Tickets tab, which at the desk it does not.
- */
-
 import {
   epicGraphResponseSchema,
   epicHistoryResponseSchema,
@@ -102,7 +79,6 @@ const epicPageUnbroken =
 const epicPageMember =
   "a-member-whose-name-runs-past-a-phone-unbroken-by-any-space";
 
-/** A ticket of the epic, Pending on `after` where it names any. */
 function epicPageTicket(
   ticket: number,
   title: string,
@@ -123,8 +99,6 @@ function epicPageTicket(
   };
 }
 
-/** One Done, one working, one ready and titled unbroken, four waiting on
- * the one working, and one escalated. */
 const epicPageTickets = [
   epicPageTicket(1, "Charge the card at checkout", "Done"),
   epicPageTicket(2, "Refund a charge in part or in whole", "Work"),
@@ -162,7 +136,6 @@ const epicPageWide = {
   tickets: epicPageTickets.map((ticket) => ticket.ticket),
 };
 
-/** A revision by the member with the long name. */
 function epicPageRevision(
   revision: number,
   changedAt: string,
@@ -223,8 +196,6 @@ const epicPageWideReads = [
   }),
 ];
 
-/** Each tab, by the heading it opens with, and the grid whose columns it
- * lays narrow where the page is: how many it has wide, and narrow. */
 const epicPageWideTabs = [
   { at: "", heading: "Overview", grid: ".epic-overview", columns: [2, 1] },
   { at: "/tickets", heading: "Tickets" },
@@ -237,7 +208,6 @@ const epicPageWideTabs = [
   },
 ] as const;
 
-/** How many columns the first `grid` lays, once it is drawn. */
 async function epicPageWideColumns(
   page: Page,
   grid: string,
@@ -257,9 +227,6 @@ async function epicPageWideColumns(
     .toBe(columns);
 }
 
-/** The page's column scrolls not at all sideways, and nothing in it is past
- * its edge but what stands inside a box that scrolls sideways itself: the tab
- * row and the graph's drawing. */
 async function epicPageWideFits(page: Page): Promise<void> {
   await renderedNoOverflow(page, page.locator("header.page-header"));
   const column = await page.evaluate(() => {
@@ -295,9 +262,6 @@ async function epicPageWideFits(page: Page): Promise<void> {
   });
 }
 
-/** Where the page is narrow the graph's drawing pans sideways to its last
- * card and never up or down, and the Tickets tab is offered; at the desk it
- * does neither. */
 async function epicPageWideGraph(page: Page, narrow: boolean): Promise<void> {
   const pan = page.locator(".epic-graph-pan");
   const asList = page.getByRole("link", {

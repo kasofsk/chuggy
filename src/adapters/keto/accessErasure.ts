@@ -1,14 +1,3 @@
-/**
- * `AccessErasure` over Ory Keto: a delete through the write API whose query
- * leaves the relation and the subject open, so one request removes every tuple
- * on an object, or every tuple a set holds on one.
- *
- * A TENANT'S PROJECTS ARE ERASED BEFORE THE TENANT, by
- * `accessErasureTenantProjects`, so a project whose row is gone and whose
- * erasure the authority lost is not left granting anyone a name another tenant
- * may take.
- */
-
 import {
   projectAccessNamespace,
   projectAccessObject,

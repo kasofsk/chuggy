@@ -1,10 +1,3 @@
-/**
- * A project's connectors through their routes against a real store: what an
- * administrator writes and the history it leaves, who else may read and who
- * may not, that every refusal changes nothing, and that one project's
- * connectors are never another's.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -74,7 +67,6 @@ const connectors: readonly Connector[] = [
   },
 ];
 
-/** The settings each connector is replaced with, still its kind's. */
 function replaced(connector: Connector): Connector {
   switch (connector.kind) {
     case "Aws":
@@ -109,7 +101,6 @@ async function project(label: string): Promise<Partition> {
   return partition;
 }
 
-/** The routes as `caller` reaches them in `partition`. */
 function routes(caller: Principal, partition: Partition) {
   const app = callerApp(caller, {
     connectors: projectConnectorAdministration({
@@ -159,7 +150,6 @@ function body(connector: Connector, expectedRevision?: number) {
   };
 }
 
-/** What the list and the history answer, which a refusal must leave as it found. */
 async function standing(caller: ReturnType<typeof routes>) {
   const [listed, history] = await Promise.all([
     caller.list(),
@@ -265,7 +255,6 @@ test("a reader lists and reads history and is refused both writes, and a caller 
   ]);
 });
 
-/** Each refusal an administrator meets against `aws` at revision 2, sent in turn, with what it must answer. */
 async function refusals(
   as: ReturnType<typeof routes>,
   aws: Connector,

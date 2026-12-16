@@ -1,20 +1,3 @@
-/**
- * Editing a Pending ticket: the creation form, prefilled from the ticket's
- * draft, offering the creation candidates and the dependencies the draft holds,
- * less the ticket itself. It opens on the configuration the draft names, so a
- * ticket is moved to another only by a reader who chooses one.
- *
- * One submit revises the draft and releases it as the ticket's update, written
- * against the revision the ticket read carries, and the navigation back to the
- * ticket happens on a settled success alone. The form follows the draft as it
- * is revised elsewhere, and its revision is written over the draft revision it
- * stands on, so one that moved past it is refused rather than overwritten.
- * Edits the draft does not hold are saved to it, without a release, before
- * the reader's thread is sent a message. A ticket that has left
- * Pending is not offered the form, because the update it would send is
- * refused.
- */
-
 import { useProjectAbilities } from "./projectAbilities.tsx";
 import type { QueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
@@ -100,25 +83,20 @@ import type { CopyText } from "../core/copy.ts";
 import { useCopyText } from "../copy/CopyProvider.tsx";
 import "./DataPanel.css";
 
-/** What the edit is written against: the ticket as read, and its draft. */
 interface EditSubject {
   readonly ticket: TicketResponse;
   readonly draft: DraftResponse;
 }
 
-/** One press of an edit's submit: what it sends, and where it reports. */
 interface EditPressed {
   readonly request: TicketUpdateRequest;
   readonly progress: ConsoleWriteProgress<OperationStep>;
 }
 
-/** Whether an edit holds the form: while it runs, and once it has updated the
- * ticket for a press of this form's, until the screen goes to it. */
 function editWriting(writing: ConsoleWriting<EditPressed, number>): boolean {
   return writing.isPending || (writing.isSuccess && !writing.takenUp);
 }
 
-/** What an edit's write has come to, as its note draws it. */
 function editAttemptOf(
   writing: ConsoleWriting<EditPressed, number>,
   step: OperationStep | undefined,
@@ -135,13 +113,6 @@ function editAttemptOf(
     : { attempt: "Failed", reason: ended.reason, held: ended.held };
 }
 
-/**
- * An edit through the ports the form was handed. Whatever it ends in, the
- * ticket and its draft are read again before it is over: a revision the
- * update did not land has moved the draft's version, and a refusal for a
- * stale revision is answered by the one the ticket is at now; and one that
- * lands says so, since the form is left for the ticket's page.
- */
 function editWrite(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -199,11 +170,9 @@ function editWrite(
 interface EditSubmit {
   readonly attempt: Attempt;
   readonly busy: boolean;
-  /** Submits a form as a revision of the draft it is drawn from. */
   readonly submit: (form: TicketCreationForm, draft: DraftResponse) => void;
 }
 
-/** One submit, from the revision it assembles to the state it leaves behind. */
 function useEditSubmit(props: {
   readonly ports: ApiPorts;
   readonly partition: PartitionIdentity;
@@ -256,22 +225,15 @@ function useEditSubmit(props: {
 interface EditFormProps {
   readonly ports: ApiPorts;
   readonly partition: PartitionIdentity;
-  /** The ticket, and its draft as the project's cache holds it now. */
   readonly subject: EditSubject;
-  /** What the edit chooses among, the draft's own revision first where the
-   * project no longer offers it. */
   readonly offers: readonly CreationOffer[];
-  /** What the project binds, retired bindings among them. */
   readonly bound: readonly ProjectRepositoryResponse[];
   readonly partial?: boolean;
-  /** What the reader may send; absent, they may override and leave out part of the plan. */
   readonly standing?: AuthoringStanding;
   readonly onUpdated: () => void;
   readonly onDirty?: (dirty: boolean) => void;
 }
 
-/** The edit's form over its draft as the project's cache holds it, its own
- * writes being the revisions a failed attempt left the draft at. */
 function useEditFollow(
   props: EditFormProps,
   repositories: readonly ProjectRepositoryResponse[],
@@ -297,9 +259,6 @@ function useEditFollow(
   });
 }
 
-/** The save the form offers its reader's thread while it holds edits: the
- * revision its submit would write, at the version it stands on, and no
- * update. */
 function useEditSaving(
   props: EditFormProps,
   repositories: readonly ProjectRepositoryResponse[],
@@ -335,8 +294,6 @@ function useEditSaving(
   });
 }
 
-/** The edit's form over its draft, and the save it offers, which moves what
- * the form stands on as its own writes do. */
 function useEditFollowSaving(
   props: EditFormProps,
   repositories: readonly ProjectRepositoryResponse[],
@@ -345,8 +302,6 @@ function useEditFollowSaving(
 ): {
   readonly follow: DraftFollowing<TicketCreationForm>;
   readonly saving: DraftSaving;
-  /** Submits the form over the revision it is drawn from, the last save's
-   * refusal said no more. */
   readonly submit: (form: TicketCreationForm) => void;
 } {
   const [saved, setSaved] = useState<DraftResponse>();
@@ -367,11 +322,6 @@ function useEditFollowSaving(
   };
 }
 
-/**
- * The form over one draft, following it as it is revised: a form nobody has
- * touched is drawn again from each revision, and a touched one is told of a
- * revision that moved past it and asked whose to keep.
- */
 export function EditForm(props: EditFormProps): ReactNode {
   const [faults, setFaults] = useState<readonly CreationFault[]>([]);
   const bound = props.bound;
@@ -449,11 +399,6 @@ interface EditOffersReadProps {
   readonly children: (edit: EditOffers) => ReactNode;
 }
 
-/**
- * A revision the project no longer offers, read for the initialization that
- * lets an edit of a draft holding it keep it. One that cannot be read says so
- * above a form that starts on no configuration.
- */
 function EditOwnOfferRead(
   props: EditOffersReadProps & { readonly revision: string },
 ): ReactNode {
@@ -473,14 +418,6 @@ function EditOwnOfferRead(
   );
 }
 
-/**
- * The offers an edit is drawn over, the draft's own revision read only where
- * the project's offers do not already hold its configuration. Which revision
- * that is, is decided as the screen opens: a submit revises the draft before
- * its update is released and the draft is read again after, so a decision
- * taken from the draft each time would redraw the form under the submit still
- * reporting to it.
- */
 function EditOffersRead(props: EditOffersReadProps): ReactNode {
   const { draft, offers } = props;
   const [unoffered] = useState(() =>
@@ -493,7 +430,6 @@ function EditOffersRead(props: EditOffersReadProps): ReactNode {
   );
 }
 
-/** The form over one read subject, among the offers its draft is edited under. */
 function EditOffered(props: {
   readonly ports: ApiPorts;
   readonly partition: PartitionIdentity;
@@ -527,8 +463,6 @@ function EditOffered(props: {
   );
 }
 
-/** The ticket and its draft, each drawn as its own state until both are read,
- * and a ticket past Pending as the reason there is no form. */
 function EditSubjectRead(props: {
   readonly ticketState: PanelState<TicketResponse>;
   readonly draftState: PanelState<DraftResponse>;
@@ -551,7 +485,6 @@ function EditSubjectRead(props: {
   });
 }
 
-/** The edit screen's reads, and the form they prefill. */
 function TicketEditRead(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;

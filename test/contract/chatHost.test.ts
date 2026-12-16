@@ -1,8 +1,3 @@
-/**
- * The frames between a chat host and its supervisor, read as either side
- * reads them: each one as it is written, and what a line is refused for.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -54,7 +49,6 @@ const start = {
   },
 } as const satisfies ChatHostFrame;
 
-/** The envelope of a session that runs under no deadline. */
 const unboundedEnvelope = {
   callbackUrl: start.envelope.callbackUrl,
   bearer,
@@ -73,7 +67,6 @@ const thread = {
   session: "thread-one",
 } as const satisfies WorkerPoolThreadClosed;
 
-/** Every frame version 2 wrote, each of which version 3 reads unchanged. */
 const versionTwoHostFrames: readonly ChatHostFrame[] = [
   start,
   { ...start, credential },
@@ -82,14 +75,12 @@ const versionTwoHostFrames: readonly ChatHostFrame[] = [
   { frame: "Drain" },
 ];
 
-/** The frames version 3 added to the host's. */
 const versionThreeHostFrames: readonly ChatHostFrame[] = [
   { ...start, thread },
   { ...start, credential, thread },
   { frame: "Forget", thread },
 ];
 
-/** The frames version 4 added to the host's. */
 const versionFourHostFrames: readonly ChatHostFrame[] = [
   {
     frame: "Start",
@@ -127,7 +118,6 @@ const supervisorFrames: readonly ChatSupervisorFrame[] = [
   { frame: "Forgotten", thread },
 ];
 
-/** A line its writer wrote, as its reader takes it off the stream. */
 function read(line: string): string {
   assert.ok(line.endsWith("\n"));
   assert.ok(!line.slice(0, -1).includes("\n"));
@@ -380,7 +370,6 @@ test("a host of version 4 speaks to a supervisor of its window, and not to one o
   assert.equal(chatProtocolSpoken(ready([3])), false);
 });
 
-/** The host's and the supervisor's frame schemas of each release a chat host still polls in that speaks `spoken`. */
 async function chatHostVersionReleases(spoken: number): Promise<
   readonly {
     readonly release: string;

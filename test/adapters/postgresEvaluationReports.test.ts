@@ -155,7 +155,6 @@ test("a failed landing's row is its commits, the change's absent where no source
   );
 });
 
-/** A pool answering one failed-landing row whose attempt recorded the failure columns named. */
 function failedLandingPool(
   why: Readonly<Record<string, string | boolean | readonly string[] | null>>,
 ): pg.Pool {

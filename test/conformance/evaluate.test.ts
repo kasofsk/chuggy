@@ -1,16 +1,3 @@
-/**
- * The guarded evaluation is the same bundle, and it survives the state that
- * takes the unguarded one down.
- *
- * BOTH HALVES ARE NEEDED. Agreeing with `failedInvariants` wherever nothing
- * throws is what says this is the model's bundle and not a second opinion of
- * it; naming the leaf that threw is what it was written for. Every member of
- * today's bundle answers on the malformed state below, so the refusal is
- * demonstrated against a partial leaf handed to the evaluation directly — a
- * guard nobody has seen catch anything is the unverified control this repo
- * refuses.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -38,7 +25,6 @@ const fleet = healthyFleet(config);
 const unchanged = fleetBut(fleet, 0, {});
 const healthy = initialView(unchanged.graph, unchanged.ledgers);
 
-/** A ticket whose dependency is not in the map, which is where a derived walk falls over. */
 const dangling = initialView(
   graphOf([ticketOn(config, { dependencies: depsOf(9) })]),
 );

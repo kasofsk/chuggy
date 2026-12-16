@@ -1,11 +1,3 @@
-/**
- * The account menu: its trigger the reader's initials, from their login or
- * else their email, or a plain mark where the account answers neither, and
- * named the account menu either way; and what it opens, in order, the login
- * and the email as plain text where each is answered, Settings, Preferences
- * and Sign out, with nothing else and no choice of its own.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -33,7 +25,6 @@ const ada: AccessCallerAccount = {
   email: "countess@example.com",
 };
 
-/** The same account with no login on record. */
 const emailOnly: AccessCallerAccount = {
   subject: ada.subject,
   principal: ada.principal,
@@ -45,8 +36,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The menu drawn in a frame, its account read answered `body`, or refused
- * where there is none. */
 async function accountMenuDrawn(
   body: unknown,
   frame: { readonly tenant?: string; readonly project?: string } = atlas,

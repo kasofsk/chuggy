@@ -1,16 +1,3 @@
-/**
- * The console policy check, held to every finding it names and to the shapes
- * it must not miss.
- *
- * The quoting cases are the point: this is a control whose whole argument is
- * that it reads what a bundler wrote, and which quote style a bundler writes is
- * the bundler's business. A check that saw only one of them would report a
- * console loading its bundle from a content delivery network as clean. The
- * cascade cases are the same argument about the stylesheet: the order the
- * layers are emitted in is the order the browser applies them in, and a build
- * that inverts it changes no source file.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

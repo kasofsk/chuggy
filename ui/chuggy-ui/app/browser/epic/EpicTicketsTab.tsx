@@ -1,16 +1,3 @@
-/**
- * The epic page's Tickets tab: its members grouped by where each stands, each
- * group in the order the work will happen, under a box that filters them by
- * number or title. A row is the ticket list's record row: its title, its
- * number and what unfinished it comes after and how many members wait on it,
- * and in its foot its state's badge, which on a ready row is the ticket
- * list's dispatch.
- *
- * On an Active epic a reader who may write epics adds tickets here and takes
- * one out from the menu at the end of its row's line, each one revision sent
- * at the revision the page read; one refused as stale reads the epic again.
- */
-
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -55,7 +42,6 @@ import "../ProjectTable.css";
 import "./epic.css";
 import "./epicTickets.css";
 
-/** The standing a group's head is drawn by: Running is drawn as work is. */
 const epicTicketsGroupStandings: Readonly<
   Record<EpicTicketsGroup, TicketStateStanding>
 > = {
@@ -74,8 +60,6 @@ function epicTicketsGroupWord(group: EpicTicketsGroup): Copy {
     : ticketStateLabelOf(epicTicketsGroupStandings[group]).word;
 }
 
-/** What unfinished the member comes after, each a link, and how many members
- * wait on it. */
 function EpicTicketsMeta(props: {
   readonly partition: PartitionIdentity;
   readonly member: EpicTicketsMember;
@@ -110,9 +94,6 @@ function EpicTicketsMeta(props: {
   );
 }
 
-/** The member's state as the ticket list's badge, which on a ready row is its
- * dispatch where the reader may dispatch it; a member the list holds no row
- * of is drawn as the graph says it stands. */
 function EpicTicketsState(props: {
   readonly partition: PartitionIdentity;
   readonly member: EpicTicketsMember;
@@ -172,7 +153,6 @@ function EpicTicketsMenuMark(): ReactNode {
   );
 }
 
-/** The row's ⋯ menu, whose Remove from epic is sent as soon as it is chosen. */
 function EpicTicketsRowMenu(props: {
   readonly ticket: number;
   readonly onRemove: () => void;
@@ -292,7 +272,6 @@ function EpicTicketsGroupList(props: {
   );
 }
 
-/** The filter, and what may be added beside it. */
 function EpicTicketsBar(props: {
   readonly typed: string;
   readonly onTyped: (typed: string) => void;

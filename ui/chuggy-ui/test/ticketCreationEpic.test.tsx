@@ -1,8 +1,3 @@
-/**
- * The epic a ticket joins as it is made, offered from the project's Active
- * epics in the creation form.
- */
-
 import {
   cleanup,
   fireEvent,
@@ -53,8 +48,6 @@ const billing = {
   waitingOnOutside: [],
 };
 
-/** The form over a project whose Active epics are the ones given, a page
- * holding the ones `paged` names for the `after` it is asked with. */
 function drawnOver(
   epics: readonly unknown[],
   paged: (after: string | null) => unknown = () => ({ epics }),

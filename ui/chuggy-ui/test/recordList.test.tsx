@@ -1,13 +1,3 @@
-/**
- * The record list: a row's title is a link inside a heading at the level it is
- * handed, every row has the same parts whichever it was given, the pages a
- * list reads are rows of the one list with "show more" after it, and a
- * skeleton row has a row's parts and is hidden from a reader. A compact list
- * says so on its frame, which is what its sheet draws from.
- *
- * The router is stubbed, so the links are drawn with no provider around them.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -39,7 +29,6 @@ function recordListRows(count: number): ReactNode[] {
   ));
 }
 
-/** Each row's parts, by class, in the order the row draws them. */
 function recordListParts(item: Element): string[] {
   return [...item.querySelectorAll("[class^='record-row-']")]
     .map((part) =>

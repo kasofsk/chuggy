@@ -7,7 +7,6 @@ export type AuthorizedResult<Value> =
   | { readonly result: "NotFound" }
   | { readonly result: "Authorized"; readonly value: Value };
 
-/** Authorizes each invocation before evaluating its resource read. */
 export function authorizedProjectRead<Arguments extends unknown[], Value>(
   access: ProjectAccess,
   read: (partition: Partition, ...args: Arguments) => Promise<Value>,
@@ -22,7 +21,6 @@ export function authorizedProjectRead<Arguments extends unknown[], Value>(
       : read(partition, ...args);
 }
 
-/** Authorizes before reading a value, including the distinction between denial and an empty page. */
 export function authorizedProjectValue<Arguments extends unknown[], Value>(
   access: ProjectAccess,
   read: (partition: Partition, ...args: Arguments) => Promise<Value>,
@@ -39,7 +37,6 @@ export function authorizedProjectValue<Arguments extends unknown[], Value>(
   };
 }
 
-/** Supplies the granted authority to a mutation, `Mutate` unless the door asks for more, without catching authority outages. */
 export async function authorizedProjectMutation<Value>(
   access: ProjectAccess,
   principal: Principal,

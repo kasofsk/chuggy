@@ -1,17 +1,3 @@
-/**
- * One setting group as a card: its heading at the level under the page's, the
- * line saying what it is for, the Edit that opens it, and the foot its Cancel
- * and its one Save sit in.
- *
- * A section is read until its Edit is pressed and only one is open at a time,
- * so the chrome is here and a page supplies its own body and the left half of
- * its foot. Saving is drawn one way for every section: Save is offered once the
- * draft differs from what was read and can be written, says it is saving while
- * the write is out, and a landing is the write's own toast. A refusal is drawn
- * beside the field at fault, by the page, or above the actions where it is of
- * no one field; focus moves to it as it arrives in an open section.
- */
-
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { ReactNode, Ref, RefObject } from "react";
 
@@ -20,9 +6,6 @@ import { Button } from "./Button.tsx";
 import { Notice } from "./Notice.tsx";
 import { Panel } from "./Panel.tsx";
 
-/** A refusal of the section's write, `refused` itself telling one from the
- * next: drawn beside the field at fault, whose control the page marks
- * invalid, or as `line` where it is of no one field. */
 export type SettingsSectionRefusal =
   | { readonly at: "Field"; readonly refused: Error }
   | {
@@ -31,9 +14,6 @@ export type SettingsSectionRefusal =
       readonly line: ReactNode;
     };
 
-/** Focus on the refusal as it arrives in an open section: the control under
- * `body` marked invalid where it is a field's, and `line` where it is the
- * section's. */
 export function useSettingsSectionRefusalFocus(
   refusal: SettingsSectionRefusal | undefined,
   editing: boolean,
@@ -55,8 +35,6 @@ export function useSettingsSectionRefusalFocus(
   }, [refused, at]);
 }
 
-/** A refusal of no one field, beside the one action a conflict leaves open:
- * taking what now stands. */
 function SettingsSectionRefused({
   refusal,
   onReload,
@@ -80,8 +58,6 @@ function SettingsSectionRefused({
   );
 }
 
-/** A write taken up by a section drawn again while it was out, which has no
- * open Save to say so. */
 function SettingsSectionSavingClosed(props: {
   readonly saving: boolean;
   readonly editing: boolean;
@@ -124,11 +100,8 @@ export function SettingsSection(props: {
   readonly about: string;
   readonly editing: boolean;
   readonly editable: boolean;
-  /** A section its reader may only read, which draws no Edit. */
   readonly readOnly?: boolean;
-  /** The draft differs from what was read. */
   readonly changed: boolean;
-  /** The draft can be written as it stands, absent where it always can. */
   readonly ready?: boolean;
   readonly saving: boolean;
   readonly refusal?: SettingsSectionRefusal | undefined;

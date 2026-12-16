@@ -1,14 +1,3 @@
-/**
- * The creation form as a person drives it: what one click sends, what it does
- * with the answer, and what survives the round trip.
- *
- * The decisions checked here are the component's own and no pure module holds
- * them — whether a settlement becomes a navigation, whether a resubmission
- * re-releases the draft it already made, and whether typing survives a fresh
- * initialization. The API is a double that records every request, so what is
- * asserted is the traffic and the screen rather than a return value.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -72,8 +61,6 @@ import {
   disclosed,
 } from "./creationMore.ts";
 
-/** The runner has no globals, so each case tears down the tree it rendered,
- * and starts in a browser that remembers no choice. */
 beforeEach(() => {
   resizeObserverStubbed();
   window.localStorage.clear();
@@ -110,10 +97,6 @@ const projectBody = {
   ],
 };
 
-/**
- * An API that creates a draft, accepts a release and then answers the poll with
- * whatever state the case names; `draftStatus` is what `POST /drafts` answers.
- */
 function api(options: {
   readonly state: string;
   readonly draftStatus?: number;
@@ -137,7 +120,6 @@ function api(options: {
 
 const queryKey = creationContextList(creationPartition).key;
 
-/** The configuration a project holding this initialization lists. */
 function shaping(
   initialization: typeof creationInitialization,
 ): ConfigurationSummary {
@@ -158,8 +140,6 @@ function shaping(
 
 type ReadyContext = Extract<CreationContext, { context: "Ready" }>;
 
-/** The form over whatever a project offers, which is where a case about the
- * choice itself starts. */
 function drawOffered(
   ports: ApiPorts,
   created: number[],
@@ -195,8 +175,6 @@ function drawOffered(
   };
 }
 
-/** The form of a project offering the one configuration its initialization is
- * of, which is every case but the choice's own. */
 function draw(
   ports: ApiPorts,
   created: number[],
@@ -254,8 +232,6 @@ function drafts(sent: readonly Sent[]): readonly Sent[] {
   );
 }
 
-/** The line names the configuration nobody was asked about, so the revision it
- * names it instead of has nowhere else on this screen to be. */
 test("the configuration line keeps the revision behind the name it draws", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, []);
@@ -267,10 +243,6 @@ test("the configuration line keeps the revision behind the name it draws", async
   );
 });
 
-/**
- * A field is named by its label alone and its line is its description: a hint
- * folded into the name is a paragraph a screen reader speaks as the field.
- */
 test("each field is named by its label, and a line beside one describes it", () => {
   const commanding = { ...creationInitialization, commandedCheckStage: 1 };
   draw(api({ state: "Succeeded" }).ports, [], commanding);
@@ -306,8 +278,6 @@ test("each field is named by its label, and a line beside one describes it", () 
   ).toBeDefined();
 });
 
-/** On the bootstrap a ticket's one job is the repository's own configuration,
- * which is not the feature a newcomer came to file. */
 test("a form on the bootstrap says what its ticket is for", () => {
   const line = "First ticket · writes this repository's configuration";
   draw(api({ state: "Succeeded" }).ports, []);
@@ -334,8 +304,6 @@ test("a release that settles as succeeded navigates, and to that ticket", async 
   });
 });
 
-/** A second press between the ticket made and the screen going to it would
- * draw a new identity and make a second ticket. */
 test("a ticket made holds the submit until the screen goes to it", async () => {
   const held = api({ state: "Succeeded" });
   const created: number[] = [];
@@ -352,12 +320,10 @@ test("a ticket made holds the submit until the screen goes to it", async () => {
   );
 });
 
-/** What the form says a submit ended in, whole. */
 function note(): string | null | undefined {
   return document.querySelector(".panel-failed")?.textContent;
 }
 
-/** A submit, waited on until the form is back from it. */
 async function submitted(): Promise<void> {
   const button = screen.getByRole("button", { name: "Create ticket" });
   fireEvent.click(button);
@@ -429,10 +395,6 @@ test("what was typed survives a re-render and a fresh initialization", async () 
   ).toBe("topic/one");
 });
 
-/**
- * The two branch fields are one screen apart and two references on the wire,
- * so what is asserted is the body that left rather than the state behind it.
- */
 test("both branch fields reach the wire, the target as the finalization", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, []);
@@ -473,7 +435,6 @@ test("both branch fields reach the wire, the target as the finalization", async 
   });
 });
 
-/** The draft door's revisions of the draft a submit left held. */
 function revisions(sent: readonly Sent[]): readonly unknown[] {
   return sent
     .filter(
@@ -484,7 +445,6 @@ function revisions(sent: readonly Sent[]): readonly unknown[] {
     .map((one) => one.body);
 }
 
-/** The identity each release went under, in the order they were sent. */
 function operations(sent: readonly Sent[]): readonly unknown[] {
   return releases(sent).map((one) =>
     one.body !== null && typeof one.body === "object" && "operation" in one.body
@@ -509,8 +469,6 @@ test("a held draft the form still describes is released again, unrevised, under 
   expect(first).toBe(second);
 });
 
-/** One request as a case compares it: a revision by the version it was
- * fenced at, and a release by the version it named. */
 function requestLine(one: Sent): string {
   const said = `${one.method} ${one.path.slice(one.path.indexOf("/atlas-web") + 10)}`;
   const body = one.body as {
@@ -524,7 +482,6 @@ function requestLine(one: Sent): string {
     : `${said} at ${String(body.mutation.authoringVersion)}`;
 }
 
-/** What was sent from one point on, a run of the same request as one line. */
 function requestLines(sent: readonly Sent[], from: number): readonly string[] {
   return sent
     .slice(from)
@@ -541,7 +498,6 @@ const releasedAndConfirmed = (version: number): readonly string[] => [
 
 const refusedNote = `Configuration or overrides cannot run · ${draftUnreleased}`;
 
-/** The form over a door, and what was sent since the case last asked. */
 function drawHeld(
   decide: (nth: number) => string,
   over?: Parameters<typeof ticketDoorAnswers>[2],
@@ -598,8 +554,6 @@ test("an intent retyped after a refused release is read, revised into the held d
   expect(second).not.toBe(first);
 });
 
-/** A release left pending past the console's budget, which the actor carries
- * out once nobody is asking. */
 async function neverLearned(held: ReturnType<typeof drawHeld>): Promise<void> {
   typeIntent("ship it");
   await submitted();
@@ -611,11 +565,6 @@ async function neverLearned(held: ReturnType<typeof drawHeld>): Promise<void> {
 const existsNote =
   "#12 already exists · Changes since are not in it — Ticket 12";
 
-/**
- * The ticket is as the form first said, and what it says now is in none: the
- * form is left on its screen saying so, beside the way to that ticket, and
- * the draft of a ticket that is running is written nothing.
- */
 test("a changed form over a release that had gone through is told of its ticket, and writes nothing however often", async () => {
   const held = drawHeld(() => "Pending");
   await neverLearned(held);
@@ -660,7 +609,6 @@ test("a changed form over a ticket already past Pending is told of it the same, 
   expect(held.created).toStrictEqual([]);
 });
 
-/** The door applies the first revision it is sent and answers it as a fault. */
 function drawAnswerLost(): ReturnType<typeof drawHeld> {
   const lost = { count: 0 };
   return drawHeld(ticketRefusedFirst, (method, _path, answered) => {
@@ -673,11 +621,6 @@ function drawAnswerLost(): ReturnType<typeof drawHeld> {
   });
 }
 
-/**
- * The draft is a version on from the one this form holds of it, and the form
- * cannot know. The next submit reads it before writing, so what the door
- * applied is written over rather than fenced against for good.
- */
 test.each([
   ["the same form again", "ship that"],
   ["a form changed again", "ship the other"],
@@ -773,7 +716,6 @@ test("the advanced disclosure holds the authoring, and offers what is chosen", (
   ]);
 });
 
-/** Submits the form and returns the authoring the one draft it sent carries. */
 async function submittedAuthoring(held: {
   readonly sent: readonly Sent[];
 }): Promise<unknown> {
@@ -787,10 +729,6 @@ async function submittedAuthoring(held: {
     : undefined;
 }
 
-/**
- * The picker mints its own evaluator keys and holds every stage's key to its
- * position, so a two-stage pick sends `{key, evaluators}` rather than a width.
- */
 test("a two-stage pick sends positional stage keys and evaluators keyed 1..n", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, []);
@@ -813,7 +751,6 @@ test("a two-stage pick sends positional stage keys and evaluators keyed 1..n", a
   });
 });
 
-/** A stage added and left alone is keyed to its place like any other. */
 test("adding a stage without touching its count sends it keyed to its position", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, []);
@@ -830,7 +767,6 @@ test("adding a stage without touching its count sends it keyed to its position",
   });
 });
 
-/** Removing a stage moves the ones after it up, and their keys move with them. */
 test("removing the first stage sends the remaining stage keyed to its new position", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, []);
@@ -877,8 +813,6 @@ test("a configuration commanding no check stage offers no checks editor", () => 
   expect(disclosed(() => screen.queryByText("Add check"))).toBeNull();
 });
 
-/** The served policy refuses `style-src` but `'self'`, so nothing this form
- * draws — a primitive included — may append one. */
 test("nothing the form draws is a runtime style element", () => {
   draw(api({ state: "Succeeded" }).ports, []);
   expect(document.querySelectorAll("style").length).toBe(0);
@@ -886,10 +820,6 @@ test("nothing the form draws is a runtime style element", () => {
   expect(document.querySelectorAll("style").length).toBe(0);
 });
 
-/**
- * The add control is what stops a form assembling a body the wire refuses, so
- * the row it disables at is the bound itself and not one either side of it.
- */
 test("each list editor stops adding rows exactly at the bound the wire states", () => {
   const commanding = { ...creationInitialization, commandedCheckStage: 1 };
   draw(api({ state: "Succeeded" }).ports, [], commanding);
@@ -921,8 +851,6 @@ function briefOf(sent: readonly Sent[]): Record<string, unknown> | undefined {
   return body.brief as Record<string, unknown>;
 }
 
-/** A project that binds nothing is every project until an operator connects
- * one, so the field is absent rather than empty and the body says nothing. */
 test("a project binding nothing is neither asked for a repository nor sends one", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, []);
@@ -935,12 +863,6 @@ test("a project binding nothing is neither asked for a repository nor sends one"
   expect(briefOf(held.sent)).not.toHaveProperty("repository");
 });
 
-/**
- * A retired binding is one the authority refuses a brief against, so a project
- * whose only binding is retired is drawn as a project that binds nothing: the
- * field is absent rather than seeded with a repository the release would be
- * refused for, and the body names none.
- */
 test("a project whose only binding is retired is asked for no repository", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, [], creationInitialization, [
@@ -967,8 +889,6 @@ test("a sole binding is the choice already made, and it reaches the wire", async
   expect(briefOf(held.sent)?.["repository"]).toBe(chuggy);
 });
 
-/** The picker draws a binding's short name and may clip even that, so the
- * address it stands for is what focusing it reveals. */
 test("the chosen repository's whole address is what its picker reveals", async () => {
   draw(api({ state: "Succeeded" }).ports, [], creationInitialization, [
     creationBinding(chuggy),
@@ -979,11 +899,6 @@ test("the chosen repository's whole address is what its picker reveals", async (
   expect((await screen.findByRole("tooltip")).textContent).toBe(chuggy);
 });
 
-/**
- * Two bindings is where the rule has teeth: nothing can be chosen for the
- * person, so a submission with none chosen must not reach the wire naming
- * whichever the project happened to bind first.
- */
 test("two bindings ask, and a submission naming none sends nothing", () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, [], creationInitialization, [
@@ -1001,8 +916,6 @@ function finalizationGroup(name = "Finalization"): HTMLElement | null {
   return disclosed(() => screen.queryByRole("radiogroup", { name }));
 }
 
-/** What one group draws as chosen of the options it is named with, read by
- * name because the label sits beside the control rather than inside it. */
 function chosenIn(
   name: string,
   options: readonly string[],
@@ -1017,7 +930,6 @@ function chosenIn(
   );
 }
 
-/** The kind the Finalization group draws as chosen. */
 function finalizationChosen(): string | undefined {
   return chosenIn("Finalization", ["Git merge", "Pull request", "None"]);
 }
@@ -1063,8 +975,6 @@ test("a managed form asks for its finalization, preselected from the repository,
   expect(finalizationGroup("Policy")).toBeNull();
 });
 
-/** A policy orders a git merge, so the form offers one only under that kind,
- * and sends the one chosen inside the finalization it orders. */
 test("a git merge is offered its mode and its policy, and sends the policy chosen", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, [], creationInitialization, [
@@ -1112,12 +1022,6 @@ test("a git merge's Stacked policy is sent as chosen", async () => {
   });
 });
 
-/**
- * A FINALIZATION THE READER CHOSE IS NOT RE-SEEDED. The second repository's
- * default takes an untouched field, because a reader who never looked at it
- * wants the repository's answer; a reader who moved it has already given their
- * own.
- */
 test("changing repositories re-seeds an untouched finalization and leaves a touched one", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, [], creationInitialization, [
@@ -1169,10 +1073,8 @@ function branchBox(): HTMLInputElement {
   );
 }
 
-/** The words an empty branch box draws where the form proposes nothing. */
 const branchAsked = "the branch name";
 
-/** A form whose repository opens a pull request, with an intent typed. */
 function drawProposing(): Api {
   const held = api({ state: "Succeeded" });
   draw(held.ports, [], creationInitialization, [
@@ -1182,8 +1084,6 @@ function drawProposing(): Api {
   return held;
 }
 
-/** The box stays empty, so the proposal is drawn as what an empty box draws:
- * the name a press sends, and the reader's to type over. */
 test("a pull request's empty branch box draws the name its title proposes, and the press sends it", async () => {
   const held = drawProposing();
   expect(branchBox().placeholder).toBe(branchAsked);
@@ -1237,8 +1137,6 @@ test("a title with no name in it proposes nothing, and the refusal stands", () =
   expect(drafts(held.sent).length).toBe(0);
 });
 
-/** A push lands on the branch the work happened on or the default one, so an
- * empty box there is an answer and not a name still owed. */
 test("a finalization that opens no pull request proposes no branch and sends none", async () => {
   const held = drawProposing();
   typeTitle("Fix the login page");
@@ -1274,12 +1172,6 @@ test("a pull request without a target reaches the wire, into the default branch"
   });
 });
 
-/**
- * The target is typed under a finalization that draws it and the finalization
- * then changed to None, which leaves a value in a box the form no longer draws.
- * The submission must still go out — a form stopped by a fault nobody can see
- * is a form nobody can fix.
- */
 test("changing the finalization to None releases a ticket the target box would have refused", async () => {
   const held = api({ state: "Succeeded" });
   draw(held.ports, [], creationInitialization, [
@@ -1300,9 +1192,6 @@ test("changing the finalization to None releases a ticket the target box would h
   expect(briefOf(held.sent)?.["finalization"]).toStrictEqual({ kind: "None" });
 });
 
-/** What one repository's newest commit declares, in name order: the first
- * takes check lines, and the second is fenced at a sequence of its own and
- * defaults a program of its own. */
 const development = creationOffer(
   creationDeclared("n-development", chuggy, "development"),
   { commandedCheckStage: 1 },
@@ -1320,13 +1209,11 @@ const several = {
   repositories: [],
 };
 
-/** The project's own bootstrap, offered by its revision and listed nowhere. */
 const bootstrap: CreationOffer = {
   ...creationOffer(creationSummary(bootstrapConfigurationName, "Ready")),
   listed: undefined,
 };
 
-/** A project one of whose repositories declares and the other does not. */
 const mixed = {
   offers: [bootstrap, development],
   partial: false,
@@ -1346,11 +1233,6 @@ test("the line saying what a bootstrap's ticket is for follows the configuration
   expect(screen.getByText(line)).toBeDefined();
 });
 
-/**
- * Which repository a configuration may be released against is judged at the
- * release, so a refusal is the first a reader hears of a pairing the project
- * will not run, and choosing another configuration is how they answer it.
- */
 test("a configuration chosen after a refused release is what the held draft is revised to, and released under", async () => {
   const held = answeringApi(
     ticketDoorAnswers(ticketDoor(), ticketRefusedFirst),
@@ -1387,11 +1269,6 @@ test("a configuration chosen after a refused release is what the held draft is r
   expect(second).not.toBe(first);
 });
 
-/**
- * Several offers is where the rule has teeth: the first ready row of this
- * project's listing is the name sorting last, and a form that took it pinned
- * every ticket to it without saying it had chosen anything.
- */
 test("several configurations ask, and a submission naming none sends nothing", () => {
   const held = api({ state: "Succeeded" });
   drawOffered(held.ports, [], several);
@@ -1459,11 +1336,6 @@ test("the next new ticket here starts on the configuration chosen last, while it
   expect(configurationPicker().textContent).toContain("Choose");
 });
 
-/**
- * The remembered choice is where a form starts. One made in another tab while
- * this form is open was not made on it, so the next read of the project
- * leaves this form on what its reader saw it open on.
- */
 test("a form stays on the configuration it opened on when another is chosen elsewhere", async () => {
   const ports = api({ state: "Succeeded" }).ports;
   drawOffered(ports, [], several);
@@ -1497,8 +1369,6 @@ test("a browser that keeps nothing is asked every time, and still creates", asyn
   });
 });
 
-/** The key is the project's, so a choice made in one says nothing of a
- * project beside it or of its namesake under another tenant. */
 test("a choice is remembered for its own project and no other", async () => {
   const ports = api({ state: "Succeeded" }).ports;
   drawOffered(ports, [], several);
@@ -1516,10 +1386,6 @@ test("a choice is remembered for its own project and no other", async () => {
   expect(configurationPicker().textContent).toContain("Choose");
 });
 
-/**
- * A read that may have missed an offer cannot say the one it found is the
- * only one, so that one is asked about like any other and never taken.
- */
 test("one configuration under a read that may have missed others is asked, not taken", () => {
   const held = api({ state: "Succeeded" });
   drawOffered(held.ports, [], {

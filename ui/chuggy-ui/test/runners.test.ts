@@ -1,10 +1,3 @@
-/**
- * The runner pages' words and drafts, derived: what a route and its source
- * are called, which route a draft starts on, what a refused write says, the
- * package a machine is handed with its commands and its guide, and where the
- * control that hands it over is drawn.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -39,7 +32,6 @@ import {
 } from "../app/core/runners.ts";
 import type { RunnersLeadPlacement } from "../app/core/runners.ts";
 
-/** What a read of typed capabilities says, its refusal in the catalog's words. */
 function typedSaid<T extends object>(
   read: T | { readonly refused: Copy },
 ): T | { readonly refused: string } {
@@ -61,8 +53,6 @@ const sessions: SessionPlacementResponse = {
   runners: { mine: "Live", project: "Unregistered" },
 };
 
-/** A route the reader may not choose is where the kind runs until they choose
- * another, so the draft starts there rather than on one they may. */
 test("a draft starts on each kind's route as read, whether or not the reader may choose it", () => {
   const read = {
     work: "InCluster",
@@ -79,8 +69,6 @@ test("a draft starts on each kind's route as read, whether or not the reader may
   ).toStrictEqual(read);
 });
 
-/** The read is the newest one, so a kind the reader left alone follows what
- * anyone else did to it. */
 test("a kind the reader moved is where they moved it, and every other is as read", () => {
   const read = {
     work: "InCluster",
@@ -115,8 +103,6 @@ const subsidized: RunnersLeadPlacement = {
   offering: "Subsidized",
 };
 
-/** A write names both its kinds, so a placement is written whole where either
- * moved and not at all where neither did. */
 test("a save writes only the placements the draft moved, each whole", () => {
   const read = {
     work: "InCluster",
@@ -145,9 +131,6 @@ test("a save writes only the placements the draft moved, each whole", () => {
   });
 });
 
-/** A write naming no offering keeps the one the project's row stores, which
- * may be a subsidized lead the deployment withdrew, so the session write names
- * the lead as read, and the editor never moves it. */
 test("a session write names the lead and its offering as read, and moves only the thread", () => {
   const read = {
     work: "InCluster",
@@ -351,8 +334,6 @@ test("a member's own runner is registered by the same command, marked personal",
   );
 });
 
-/** A base64url token may start with a dash, which an argument parser takes for
- * a flag unless the token is joined to its own. */
 test("a token that starts with a dash stays the token's value", () => {
   expect(
     runnerRegisterCommand(

@@ -1,10 +1,3 @@
-/**
- * A runner's version as a table cell: the release it runs, after its package
- * where `named`, with Outdated and the version available where chuggy pins a
- * later one, and the dash
- * where its poll named none.
- */
-
 import type { ReactNode } from "react";
 
 import type { RunnerListedResponse } from "../../../../src/contract/responses.ts";

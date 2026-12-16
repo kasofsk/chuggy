@@ -1,11 +1,3 @@
-/**
- * Minting the commit a stacked evaluation runs over, against real bare
- * repositories on disk: the same inputs are the same commit however many
- * scratches mint it, a fold is that commit published nowhere, a conflict is no
- * stack, a ref the remote will not take is a failure, and a plain clone
- * fetches what was published.
- */
-
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -44,7 +36,6 @@ function run(directory: string, ...args: string[]): string {
   }).trim();
 }
 
-/** Commits one file on a branch cut from `main`, pushes it, and returns its commit. */
 function branchCommit(
   fixture: Fixture,
   branch: string,
@@ -319,7 +310,6 @@ test("a stack ref is taken down only under a lease on the commit it was recorded
   assert.equal(run(remote, "rev-parse", "refs/heads/chuggy/stack/7/1"), moved);
 });
 
-/** The merge of `candidate` over the reference's present tip, as a stacked landing computes it. */
 async function landed(
   fixture: Fixture,
   git: GitPromotionPort,
@@ -367,7 +357,6 @@ test("directLandingInvalidatesAStack: a landing that is not beneath moves the me
   assert.notEqual(integrated.tree, minted.tree);
 });
 
-/** What `removeUnrecordedStack` is asked about a ref of ticket 7's first cycle accepted at `candidate`. */
 function unrecorded(fixture: Fixture, candidate: GitObjectId) {
   return {
     repository: fixture.binding,

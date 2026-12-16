@@ -1,20 +1,3 @@
-/**
- * The form's workspace as each answer of its two reads draws it, on the page
- * a project is made at: the choice and where it stands, which among several is on none until the reader
- * says, the name field the making of a workspace shows, the loading field
- * nothing is sent from, the typed name a failed or cut-short read leaves, and
- * the empty state that stands in for the form.
- *
- * What a press sends is asserted beside what is drawn, so the workspace named
- * on the wire is the one the choice stood on, and so is the identity it went
- * under, which no other pair of names is sent under.
- *
- * A second mount draws what an earlier one read and reads it again, which is
- * how an offer changes under a reader who has already picked or typed. Those
- * cases assert the field then holds what the reader said or nothing, and
- * never the start an untouched form would have.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -81,13 +64,10 @@ const several = [
   administered("northwind"),
 ];
 
-/** The workspace's name box: the workspace itself where it is typed, or the
- * name of the one New workspace makes. */
 function workspaceBox(): HTMLElement | null {
   return screen.queryByRole("textbox", { name: /^Workspace( name)?$/u });
 }
 
-/** The trigger of a choice that stands on no entry. */
 function workspaceUnchosen(): HTMLElement | null {
   return screen.queryByRole("button", { name: "Workspace Choose" });
 }
@@ -146,8 +126,6 @@ test("a choice that stands on no entry sends nothing until the reader chooses on
   expect(submit()).toHaveProperty("disabled", false);
 });
 
-/** The field stands at the page's edge, where a menu under its trigger's
- * middle would be pushed against the viewport. */
 test("the choice's menu lines up with the start of its trigger", async () => {
   served([], created, accessHolding(several));
   await drawn(<ProjectCreationPage />);
@@ -252,11 +230,6 @@ function listing(tenants: readonly AccessCallerTenant[]): Response {
   return answer({ tenants, truncated: false });
 }
 
-/**
- * The page mounted again over what a mount under each of `earlier` read. The
- * last mount draws that and reads again: the read `held` names is answered
- * when the case calls `arrives`, and the other as the last of `earlier` did.
- */
 async function mountedAgain(again: {
   readonly earlier: readonly ProjectCreationAccess[];
   readonly held: keyof ProjectCreationAccess;
@@ -291,8 +264,6 @@ async function mountedAgain(again: {
   };
 }
 
-/** The workspace the form stands on comes from a read, so it can change with
- * no edit between two presses. */
 test("a read arriving again that moves where the form stands takes the unanswered line down, and the next press goes under a new identity", async () => {
   const again = await mountedAgain({
     earlier: [accessHolding([administered("northwind")])],
@@ -427,8 +398,6 @@ test("a read arriving again that takes away the making of a workspace leaves not
   expect(again.posted).toStrictEqual([]);
 });
 
-/** A mount after a read that answered none over an earlier answer draws the
- * typed name at once and reads again. */
 test.each([
   ["a workspace the reader may add to", "that workspace", "northwind"],
   ["what no workspace of theirs is called", "no entry", "elsewhere"],

@@ -1,14 +1,3 @@
-/**
- * The thread routes through the real app: the status map, the bounds the door
- * checks, the media type each write requires, and the body each answers.
- *
- * THE BOUNDARY IS A DOUBLE AND THE APP IS REAL, because what is being settled
- * here is the transport: which status one refusal reaches the wire as, which
- * query a cursor becomes, and that a page a schema refuses is a page this
- * server never sends. What the boundary itself decides is settled beside it, in
- * `test/interpreter/threadRead.test.ts`.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -62,7 +51,6 @@ import type {
 import { threadTurnInputCharsMax } from "../../src/interpreter/thread.ts";
 import { servedNativeHttpApp, unservedNativeWeb } from "./threadFixtures.ts";
 
-/** What the app takes, which is one boundary and not the methods under test. */
 type NativeThreadWeb = Parameters<typeof createNativeHttpApp>[0];
 
 const root = "/api/v1/tenants/acme/projects/atlas/threads";
@@ -70,11 +58,6 @@ const authorized = { authorization: "Bearer valid" };
 const versioned = { ...authorized, "content-type": nativeHttpMediaType };
 const mine = asSessionId("thread-geoff");
 
-/**
- * One page as the walk answers it, carrying the parent links and the compaction
- * metadata the walk needed. A reader is given neither: the wire says what the
- * chain is, not how it was found.
- */
 const transcriptPage = {
   stream: asSessionStoreStream("1a2b"),
   entries: [
@@ -139,8 +122,6 @@ interface ThreadCase {
   readonly jobsStanding?: boolean;
 }
 
-/** The call a send is logged under, the images it named and the page it was
- * sent from appended where it named them. */
 function sendCall(input: {
   readonly session: string;
   readonly turn: string;
@@ -225,8 +206,6 @@ function threadWeb(held: ThreadCase): NativeThreadWeb {
   };
 }
 
-/** The door a reply to an offer goes through, answering what a case set the
- * message door to where a reply's door could answer it too. */
 function threadWebOfferReply(
   held: ThreadCase,
 ): NativeThreadWeb["replyThreadOffer"] {
@@ -245,7 +224,6 @@ function threadWebOfferReply(
   };
 }
 
-/** The doors a member's own view of a thread goes through, and the one that stops a turn. */
 function threadWebMemberView(
   held: ThreadCase,
 ): Pick<NativeThreadWeb, "renameThread" | "hideThread" | "stopThreadTurn"> {
@@ -356,7 +334,6 @@ test("one thread kept running answers so, and one that is not answers nothing of
   }
 });
 
-/** The tail is what a reader wants first, so a page nobody asked for is the newest one. */
 test("a mailbox read with no cursor asks for the newest page", async () => {
   const held: ThreadCase = { calls: [] };
   await using app = appOf(held);
@@ -368,11 +345,6 @@ test("a mailbox read with no cursor asks for the newest page", async () => {
   ]);
 });
 
-/**
- * The double checks the query the boundary checks, so what this settles is the
- * whole path: the door parses, the boundary refuses, and the refusal reaches
- * the wire as a client fault rather than as a five hundred.
- */
 test("a cursor or a page outside its bounds is a status and not a raise", async () => {
   const held: ThreadCase = { calls: [] };
   await using app = appOf(held);
@@ -398,12 +370,6 @@ test("a cursor or a page outside its bounds is a status and not a raise", async 
   assert.deepEqual(held.calls, []);
 });
 
-/**
- * `after` is EXCLUSIVE and batches are 1-based, so the cursor an unparameterised
- * read sends decides whether the first batch is ever answered. A default of one
- * loses batch 1 silently and permanently: no `nextAfter`, nothing saying a batch
- * was dropped, and every later page correct.
- */
 test("an unparameterised transcript read asks from before the first batch", async () => {
   const held: ThreadCase = { calls: [] };
   await using app = appOf(held);
@@ -435,13 +401,6 @@ test("a thread's transcript is a session transcript page over its own session", 
   assert.deepEqual(held.calls, [`transcript:${mine}:1a2b:3:2`]);
 });
 
-/**
- * ONE TRANSCRIPT HAS ONE REPRESENTATION. A thread's page goes out through the
- * session transcript's own wire body, so the parent links and the compaction
- * metadata the walk needed are stripped from a thread's entries exactly as from
- * any session's — a second encoder would be a second answer to what a
- * transcript entry is.
- */
 test("a thread's entries are stripped the way every session's are", async () => {
   const held: ThreadCase = { calls: [] };
   await using app = appOf(held);
@@ -479,7 +438,6 @@ test("a transcript the store cannot draw is an outage a reader may retry", async
   assert.equal(refused.headers["retry-after"], "2");
 });
 
-/** A stream naming a control character is a bad path, not a store's problem. */
 test("a stream the branding refuses never reaches the walk", async () => {
   const held: ThreadCase = { calls: [] };
   await using app = appOf(held);
@@ -563,12 +521,6 @@ test("a member at their limit is refused a thread with the limit they are at", a
   assert.equal(body.threadsMax, 4);
 });
 
-/**
- * The roster a thread is opened with is the definer's own, so a body offering
- * one is refused rather than ignored: a caller that believes it chose the
- * roster and was silently overruled has been told the wrong thing about what
- * this door does.
- */
 test("opening a thread takes a key and refuses any other body", async () => {
   const held: ThreadCase = { calls: [] };
   await using app = appOf(held);
@@ -697,11 +649,6 @@ test("stopping takes an empty body and refuses any other", async () => {
   assert.deepEqual(held.calls, []);
 });
 
-/**
- * The stop door's refusals are the message door's own, by the codes a console
- * already reads: a thread or a turn that is not there, a thread that is not the
- * caller's, and a thread that is closed.
- */
 test("every refusal the stop door can meet reaches the wire as the message door's status for it", async () => {
   for (const [result, status, code] of [
     ["NotFound", 404, "NotFound"],
@@ -741,11 +688,6 @@ test("renaming a thread answers the entry as it now stands", async () => {
   assert.deepEqual(held.calls, [`rename:${mine}:the footer`]);
 });
 
-/**
- * A blank title is how the door clears the override, so it is the one write
- * body here whose text may be empty — a schema that refused it would leave a
- * member no way back to the derived title.
- */
 test("renaming takes a title and nothing else, and an empty one is a title", async () => {
   const held: ThreadCase = { calls: [] };
   await using app = appOf(held);
@@ -1076,16 +1018,6 @@ test("a message body outside the schema is refused at the door", async () => {
   assert.deepEqual(held.calls, []);
 });
 
-/**
- * ONE WIRE VOCABULARY, ONE ROSTER, EVERY ARM IN IT, AND EACH ARM ITS OWN CODE.
- * The map carries the code it expects, because a set comparison against the
- * roster stays green for two arms that swapped codes while each arm is a
- * different thing for a member to do about it — someone else's thread is theirs
- * to write, a closed one is reopened, and a full one waits — and the set
- * comparison stays beside it so no member of the roster goes
- * unreached either, `NotFound` excepted as the general one every read answers
- * with.
- */
 test("every refusal the door can meet reaches the wire as its own status", async () => {
   const map = [
     ["NotYourThread", 403, "NotYourThread", undefined],
@@ -1126,11 +1058,6 @@ test("every refusal the door can meet reaches the wire as its own status", async
   );
 });
 
-/**
- * The member whose project's North Star is too long cannot shorten it, so the
- * body names its own refusal and its ceiling rather than saying the request was
- * invalid — which is the one thing it was not.
- */
 test("a first turn that will not fit says so, and says how much fits", async () => {
   const held: ThreadCase = {
     calls: [],
@@ -1228,11 +1155,6 @@ test("every thread route needs a bearer", async () => {
   assert.deepEqual(held.calls, []);
 });
 
-/**
- * A route the contract declares and the server does not serve is a `404` a
- * client cannot tell from an absent project, so the table is read from the app
- * itself rather than from the source that was meant to register it.
- */
 test("every thread route the contract declares is one this server serves", async () => {
   await using app = appOf({ calls: [] });
   await app.ready();

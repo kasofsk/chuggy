@@ -1,9 +1,3 @@
-/**
- * The worker-pool wire shapes, read as a third party's implementation would
- * read them: what is admitted, what is refused, and what carries no field it
- * was not given.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

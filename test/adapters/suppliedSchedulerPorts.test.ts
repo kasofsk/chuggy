@@ -1,8 +1,3 @@
-/**
- * The scheduler ports a deployment still answers from supplied data: which
- * profile a task kind resolves to and what is observed before a worker exists.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -41,7 +36,6 @@ const grant: PolicyAuthorityGrant = {
   mayCompleteTask: false,
 };
 
-/** A reach outside the vocabulary, which is the one thing a policy answer can be. */
 const unnamedReach = "Everything" as unknown as FilesystemAccess;
 
 const work: SuppliedExecutionProfile = {
@@ -88,14 +82,12 @@ function executionOf(taskKind: ExecutionTaskKind): LogicalExecution {
   };
 }
 
-/** An entry as a deployment that published no capabilities offers it. */
 function offeredUndeclared(image: string): SuppliedOfferedImage {
   return { image, operatingSystem: "Linux", architecture: "Amd64" };
 }
 
 const offered = [offeredUndeclared("registry.invalid/worker:v1")];
 
-/** An agent outside the vocabulary, which is the one agent chuggy's runtime can lack. */
 const unprovidedAgent = "Agent:Unprovided" as unknown as ExecutionCapability;
 
 test("a task kind the deployment states resolves to its profile and grant", async () => {
@@ -159,10 +151,6 @@ test("a pinned image for an agent chuggy's runtime does not provide is a policy 
   );
 });
 
-/**
- * The catalog a deployment grows one release at a time: older entries that
- * never published a capability, and the newest one that does.
- */
 const catalogGrown: readonly SuppliedOfferedImage[] = [
   offeredUndeclared("registry.invalid/worker:v1"),
   {

@@ -1,14 +1,3 @@
-/**
- * The mailbox as a pod drives it: claiming a turn under an attempt's
- * generation, answering or failing it exactly once, and what an attempt that
- * ends does to the turn it was holding.
- *
- * A STALE GENERATION IS THE WHOLE POINT OF THESE CASES. A pod that was fenced
- * still holds a bearer, so every boundary here is offered one under a
- * generation the durable side has moved past, and a boundary that answered it
- * would be a second writer for one turn.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -44,10 +33,8 @@ after(async () => {
   await rig.close();
 });
 
-/** What either read finds of a live attempt on an open session that has failed no turn. */
 const none = { turnFailure: undefined, sessionClosed: false };
 
-/** A session with two queued turns and a live attempt holding its bearer. */
 async function mailbox(label: string) {
   const partition = await sessionRigProject(rig, label);
   const session = await sessionRigSession(rig, partition, label);
@@ -215,11 +202,6 @@ test("the attempt that exhausts a turn's budget fails it, and the mailbox moves 
   );
 });
 
-/**
- * The session twin of kasofsk/chuggy#386. The pair is what makes either half
- * falsifiable: a boundary that charged nothing on both arms would pass the held
- * case alone, and one that charged on both would pass the lost case alone.
- */
 test("a held attempt returns its turn uncharged, where a lost one spends an attempt", async () => {
   const { partition, session, first, held } = await mailbox("held");
   assert.equal(
@@ -304,7 +286,6 @@ test("a pod reads its own session's facts, renews its lease, and loses its attem
   await rig.sessions.close(partition, session);
 });
 
-/** The worker plane over the rig's own plane, so a runner's report reaches the real boundaries. */
 function endedReporter(secret: string) {
   const app = createWorkerPlaneApp({
     ...inertWorkerPlane(1),
@@ -345,11 +326,6 @@ test("a runner's report that its session's container failed loses the attempt as
   await rig.sessions.close(partition, session);
 });
 
-/**
- * The container exited cleanly, and the runner says so; the turn it refused to
- * store is what the attempt is charged with, read by the bearer exactly as the
- * scheduler reads it by the attempt, and by no stale or ended bearer.
- */
 test("a container that exited cleanly after refusing a turn's store is charged StoreRefused", async () => {
   const { partition, session, first, held } = await mailbox("ended-store");
   const { secret } = held;
@@ -381,10 +357,6 @@ test("a container that exited cleanly after refusing a turn's store is charged S
   await rig.sessions.close(partition, session);
 });
 
-/**
- * The bearer's read answers the session's close beside the failure, as the
- * worker plane's own role and through a bearer the close leaves live.
- */
 test("a live bearer's read answers its session closed once it is, and open until then", async () => {
   const { partition, session, first, held } = await mailbox("ended-closed");
   const { secret } = held;

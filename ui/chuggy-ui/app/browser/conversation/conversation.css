@@ -1,16 +1,4 @@
-/* What the conversation surface cannot say as a utility: the chevron's turn,
- * which is a Radix data-attribute; the glyph's pulse, which is a keyframe; the
- * mark at the end of an answer being written, which is a pseudo-element; the
- * ring round the call a reader was sent to, which is an ARIA attribute; and
- * `bg-transparent`, which Tailwind writes as a raw hex the built-layer policy
- * refuses. */
-
 @layer page {
-  /* What a mount may say of the conversation it holds: how wide its column
-   * is, how large its text and how tall a line of it. Each has the console's
-   * own answer until a mount gives another, and a line of the answer is
-   * stated once here because three things are as tall as one: the engine, the
-   * line of a part of the work, and the text that takes the place of either. */
   .conversation {
     --conversation-line: calc(
       var(--conversation-text, var(--text-md)) *
@@ -23,9 +11,6 @@
     max-width: var(--conversation-width, var(--width-column));
   }
 
-  /* The composer under a pane's column keeps the column's inset from the
-   * pane's edges, and less of it in a narrow pane: a pane is as narrow as the
-   * reader leaves it, on any screen. */
   .conversation-foot {
     padding: 0 var(--space-4) var(--space-4);
   }
@@ -36,9 +21,6 @@
     }
   }
 
-  /* A phone zooms into any field typed smaller than this, and what is read on
-   * one is read at the size it is typed in. A phone is a coarse pointer, not a
-   * narrow space: a pane is as narrow on a desk. */
   @media (pointer: coarse) {
     .conversation {
       --conversation-text: var(--text-unzoomed);
@@ -63,8 +45,6 @@
     padding: var(--space-2) var(--space-3);
   }
 
-  /* The ring is the field's, not the textarea's: a box drawn around a box is
-   * two rings, and the outer one is the control the reader sees. */
   .conversation-field:has(:focus-visible) {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: var(--focus-offset);
@@ -83,9 +63,6 @@
     outline: none;
   }
 
-  /* The controls are a row under the box, each as tall as the least a finger
-   * is given on a narrow screen. A mark keeps one size, so on that screen the
-   * room around it is the control's. */
   .conversation-controls {
     --conversation-control: var(--height-icon);
     display: flex;
@@ -133,8 +110,6 @@
     color: var(--ink-inverse);
   }
 
-  /* Stop is the same round mark drawn as a ring, so beside Send it is told
-   * apart by more than its glyph. */
   .conversation-stop-mark {
     border: 1px solid var(--edge-strong);
     background: var(--surface-1);
@@ -154,7 +129,6 @@
     color: var(--ink-3);
   }
 
-  /* The line over the composer is there only while it says something. */
   .conversation-note:empty {
     display: none;
   }
@@ -165,9 +139,6 @@
     }
   }
 
-  /* The list stands over the thread rather than inside the composer, because
-   * the composer it opens from is the last thing on the pane and a list below
-   * it would be off the bottom of the screen. */
   .conversation-trigger-list {
     position: absolute;
     bottom: 100%;
@@ -211,9 +182,6 @@
     gap: var(--space-3);
   }
 
-  /* The call a reader was sent to is ringed, so the step a link named is the
-   * one their eye lands on. The ring is drawn inside the call, because the
-   * column's edge clips anything drawn past it. */
   .conversation-call[aria-current="location"] {
     box-shadow: inset 0 0 0 1px var(--edge-strong);
     border-radius: var(--radius-2);
@@ -227,9 +195,6 @@
     }
   }
 
-  /* Under a finger a row that opens and the copy control answer a press
-   * over the least a finger is given: an area laid over the control that takes
-   * no room and draws nothing, so nothing drawn moves for it. */
   @media (pointer: coarse) {
     .conversation-trigger,
     .conversation-meta .copy-button {
@@ -244,16 +209,11 @@
       inset-inline: min(0px, calc((100% - var(--height-touch)) / 2));
     }
 
-    /* The copy control stands a hang short of the column's gutter, so its
-     * area begins at the screen's edge rather than past it. */
     .conversation-meta .copy-button::after {
       inset-inline: calc(var(--space-1) - var(--space-4))
         calc(100% - var(--height-touch) + var(--space-4) - var(--space-1));
     }
 
-    /* A step that opens is a row that tall itself, reaching half the list's
-     * gap into the space either side of it, so none lies over another, over
-     * the line that opened the list or over what a step opened to. */
     .conversation-steps {
       padding-block: calc(var(--space-3) / 2);
     }
@@ -264,16 +224,10 @@
     }
   }
 
-  /* The line of a part of the work is as tall as a line of the answer's text,
-   * whether or not it opens to anything, so the engine giving way to it and
-   * the record coming to hold what it opens to both move nothing. */
   .conversation-work-line {
     min-height: var(--conversation-line);
   }
 
-  /* The line under an answer, as tall with a glyph in it as with the copy
-   * control, and its lead as wide — so the word beside it never shifts. It
-   * hangs by the control's own inset, which puts the mark on the text's edge. */
   .conversation-meta {
     display: flex;
     align-items: center;
@@ -289,8 +243,6 @@
     width: calc(1em + 2 * var(--space-1));
   }
 
-  /* A word for waiting comes in slowly, and its glyph with it, so a wait that
-   * ends just after the word is due leaves nothing on the line to catch. */
   .conversation-meta-waited > * {
     animation: conversation-word-in var(--duration-word) var(--ease-in) both;
   }
@@ -305,8 +257,6 @@
     }
   }
 
-  /* The way back to the foot of the column: a round control on a band of its
-   * own, which is not there at all while the reader is at the foot. */
   .conversation-bottom-band {
     display: flex;
     justify-content: center;
@@ -349,10 +299,6 @@
     }
   }
 
-  /* The mark sits after the last word of whatever is being written and takes
-   * no room there: its margins give back its own width, so it never wraps a
-   * line, and nothing moves when it goes. The report says where that is, by
-   * the one class it puts on the last thing written. */
   .conversation-writing .run-report-mark::after {
     content: "";
     display: inline-block;
@@ -370,8 +316,6 @@
     }
   }
 
-  /* Where nothing written can carry it the report does, and it stands alone
-   * on the line the next word is about to take. */
   .conversation-writing .run-report.run-report-mark::after {
     display: block;
     margin-inline: 0.25em 0;
@@ -382,11 +326,6 @@
     margin-block-start: calc(var(--space-3) + (1lh - 0.5em) / 2);
   }
 
-  /* The engine's line is as tall as a line of the answer and the engine
-   * stands on its foot, rising into the gap above it: what is first written
-   * takes the line and moves nothing. The three mixes are the sprite's own
-   * shades, each a step of one token toward the panel or toward the frame
-   * rather than a second colour. */
   .conversation-waiting {
     --waiting-boiler-light: color-mix(
       in srgb,
@@ -413,14 +352,10 @@
     overflow-x: clip;
   }
 
-  /* The engine's line kept where no engine runs yet. */
   .conversation-waiting-kept {
     height: var(--conversation-line);
   }
 
-  /* The rail the engine runs on, still while the engine crosses it: the ground
-   * moves under the Loading card's engine because that one holds its place,
-   * and this one does not. */
   .conversation-waiting-track {
     position: absolute;
     inset-inline: 0;
@@ -449,10 +384,6 @@
     height: auto;
   }
 
-  /* `left` is a percentage of the strip, which `transform` cannot read
-   * without measuring it; the flip is stepped between two frames a
-   * fraction apart so it lands while the engine is not moving, facing the
-   * way it is about to go rather than crossing backwards. */
   @keyframes conversation-waiting-travel {
     0%,
     100% {
@@ -476,10 +407,6 @@
     }
   }
 
-  /* Every fill the sprite draws with, stated once here so the drawing itself
-   * states none: the frame takes the ink that contrasts most with the page and
-   * what recedes takes the ink that contrasts least, so the engine inverts
-   * whole rather than going dark on a dark page. */
   .conversation-waiting-ink {
     fill: var(--ink-1);
   }
@@ -524,9 +451,6 @@
     fill: var(--waiting-beam-light);
   }
 
-  /* Each part moves against the frame rather than against its own drawing, so
-   * a share is a share of the `viewBox` the sprite states and stays true when
-   * a path is redrawn. */
   .conversation-waiting-body,
   .conversation-waiting-rod,
   .conversation-waiting-steam {
@@ -549,9 +473,6 @@
       steps(4, end) infinite;
   }
 
-  /* A wheel turns about its axle, which sits two thirds along its own box and
-   * five sixths down it — the same share for every wheel, because every wheel
-   * is one drawing moved along the frame. */
   .conversation-waiting-wheel {
     transform-box: fill-box;
     transform-origin: 66.667% 83.333%;

@@ -1,12 +1,3 @@
-/**
- * Who a report is taken from and what becomes of it, over doubles of the
- * schemes and the store.
- *
- * EACH RULE IS ASKED ONE TERM AT A TIME. A roster is refused for one reason a
- * case, and a request misses its reporter by one part of its address a case,
- * because a rule held for one of its inputs reads as held for all of them.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -54,7 +45,6 @@ function read(roster: unknown) {
   return actionReporterRoster(JSON.stringify(roster));
 }
 
-/** The reporters of a roster this suite expects to be read. */
 function named(roster: unknown): readonly ActionReporter[] {
   const found = read(roster);
   if (found.read !== "Roster")
@@ -62,7 +52,6 @@ function named(roster: unknown): readonly ActionReporter[] {
   return found.reporters;
 }
 
-/** Why a roster this suite expects to be refused was. */
 function refused(roster: unknown): string {
   const found = read(roster);
   assert.equal(found.read, "Refused", JSON.stringify(roster).slice(0, 120));
@@ -230,7 +219,6 @@ test("an action has at most one reporter", () => {
     );
 });
 
-/** Why a roster is refused for naming the secret file of `rig-flux` for a second reporter. */
 function sharedWith(other: string): string {
   return `names the secret file of the FluxSignature reporter rig-flux for the reporter ${other} as well`;
 }
@@ -338,7 +326,6 @@ const commit = asGitObjectId("a".repeat(40));
 const report: ActionReport = { commit, outcome: "Succeeded" };
 const saidReport: ActionReportSaid = { said: "Report", report };
 
-/** A scheme answering as told, recording the file and the request it was asked with. */
 function scheme(
   label: string,
   asked: string[],
@@ -415,7 +402,6 @@ test("a request its reporter's scheme does not verify, or whose scheme has no ad
   assert.deepEqual(asked, [`bearer ${build.secretFile} publish`]);
 });
 
-/** The service over a reporter port answering as told and a store answering as told, recording what was stored. */
 function reportsOver(
   verified: ActionReporterVerified | undefined,
   recorded: ActionObservationRecorded | Error,
@@ -434,7 +420,6 @@ function reportsOver(
   });
 }
 
-/** What the roster's build reporter is verified as, saying what a case chooses. */
 function verifiedAs(
   entry: unknown,
   said: ActionReportSaid = saidReport,

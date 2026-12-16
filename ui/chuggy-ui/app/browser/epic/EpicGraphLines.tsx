@@ -1,15 +1,3 @@
-/**
- * The lines of an epic's graph, in one SVG under its cards. Where the cards
- * and their ports are is read once per layout: when the graph is laid out and
- * when its drawing changes size, never while a ticket is previewed, which
- * only writes.
- *
- * A look is drawn in one of two layers: a new look fades in through its whole
- * layer over the one before, which fades out under it, and nothing animates
- * per line. A redraw of the same look, after the drawing changes size,
- * replaces its paths and leaves its fade as it is.
- */
-
 import { useLayoutEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -28,8 +16,6 @@ import type {
   EpicGraphPlacedCard,
 } from "../../core/epicGraphLines.ts";
 
-/** The cards and ports under a drawing, against its top left corner, and the
- * drawing's size. */
 function epicGraphPlacedOf(drawing: HTMLElement): {
   readonly placed: EpicGraphPlaced;
   readonly size: string;
@@ -63,8 +49,6 @@ function epicGraphPlacedOf(drawing: HTMLElement): {
   };
 }
 
-/** Where the cards were measured: once each time the graph is laid out, and
- * again only when the drawing's size changes. */
 function useEpicGraphPlaced(
   element: HTMLElement | null,
   layered: EpicGraphLayered,
@@ -96,8 +80,6 @@ function useEpicGraphPlaced(
   return placed;
 }
 
-/** The look each layer draws, and which is in front: a new look takes the
- * layer behind and brings it to the front. */
 interface EpicGraphLooks {
   readonly front: 0 | 1;
   readonly looks: readonly [EpicGraphLook, EpicGraphLook | undefined];

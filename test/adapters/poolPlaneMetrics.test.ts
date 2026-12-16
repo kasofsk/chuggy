@@ -1,5 +1,3 @@
-/** The pool plane's second listener: none where no port is named, and the held reports served as a page where one is, in the format the scraper asks for. */
-
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { test } from "node:test";
@@ -29,7 +27,6 @@ function reports() {
   });
 }
 
-/** A port nothing listens on as this case starts. */
 async function portFree(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve) => {

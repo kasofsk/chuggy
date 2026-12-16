@@ -1,38 +1,9 @@
-/**
- * The engine, running where an answer is about to be: on the line the first
- * of it will take, for as long as a turn is out and nothing of it is drawn.
- *
- * IT TAKES ONE LINE AND NO MORE. The sprite is taller than a line of text and
- * stands on the foot of one, rising into the gap above, so whatever is drawn
- * first of the answer takes the line the engine ran on and nothing above or
- * below it is moved.
- *
- * The train is chuggernaut's own sprite, redrawn against the theme: not one
- * fill is stated here, each is a class `conversation.css` fills from a token,
- * so the engine inverts with the page rather than staying dark on a dark one.
- * Contrast carries the shading where lightness cannot — `--ink-1` for what
- * frames the sprite and `--ink-3` for what recedes into it — because a token
- * ramp flips wholesale and an absolute highlight would not flip with it.
- *
- * IT IS SAID ONCE. The line is a status whose one thing is the engine and its
- * name, and nothing in it changes while it runs, so a screen reader hears it
- * as it appears and not again.
- *
- * Nothing here measures anything or holds a frame in state. The crossing, the
- * bounce, the wheels and the steam are each a keyframe, and a wheel turns about
- * its own axle through `transform-box: fill-box`: the served policy refuses a
- * `style` attribute, so the origin the sprite's author wrote inline is a share
- * of the wheel's own box here, and the same share for every wheel because every
- * wheel is the same drawing moved along the frame.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
 
 import "./conversation.css";
 
-/** Where each axle stands along the frame, in the sprite's own units. */
 const waitingAxlesX: readonly number[] = [6, 13, 25, 36, 47];
 
 function ConversationWaitingSteam(): ReactNode {

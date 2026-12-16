@@ -1,9 +1,3 @@
-/**
- * A person's merge of a ticket's pull request as this forge answers it: the
- * merge service composed over the GitHub adapter and a recorded forge, so each
- * status the forge refuses a merge with is followed to the answer it comes to.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -50,7 +44,6 @@ const landing: TicketProposedLanding = {
   url,
 };
 
-/** The pull request as this forge reports it by number, open and clean unless `overrides` says otherwise. */
 function pull(overrides: Readonly<Record<string, unknown>> = {}): Response {
   return new Response(
     JSON.stringify({
@@ -79,7 +72,6 @@ function refusal(status: number): Response {
   return new Response("{}", { status });
 }
 
-/** One press against a forge answering `answers` in turn, and the method and path of each request it was asked. */
 async function pressed(answers: readonly Response[]): Promise<{
   readonly merged: TicketProposalMerged;
   readonly asked: readonly string[];

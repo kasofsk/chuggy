@@ -1,13 +1,3 @@
-/**
- * The ticket form's sheet, as far as a suite with no layout can follow it:
- * read rule by rule and matched against what the form draws. What it holds is
- * that under the narrow width every grid, fieldset, block and hint the form
- * draws can be as narrow as its pane, and that at either width a link or a
- * check is its box and its Remove alone; whether the form then fits is a
- * browser's to say, and one runs in
- * `ui/chuggy-ui/tools/rendered/ticketCreation.spec.ts`.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -36,8 +26,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A track that can give up all of its width: a share of what is left with no
- * floor, or one sized by content that can itself narrow. */
 const tracksShrinkable = ["minmax(0, 1fr)", "auto"];
 
 const rulesWide = sheetRules(sheetText, []);
@@ -47,7 +35,6 @@ function narrowDeclared(element: Element, property: string): string {
   return sheetDeclared(rulesNarrow, element, property);
 }
 
-/** Tracks split at the spaces outside any brackets. */
 function tracks(template: string): readonly string[] {
   const found: string[] = [];
   let depth = 0;
@@ -63,8 +50,6 @@ function tracks(template: string): readonly string[] {
   return [...found, current].filter((track) => track !== "");
 }
 
-/** The form with every row it can draw: a repository, a link and a check, and
- * the disclosure open on two stages. */
 function drawEveryRow(): HTMLElement {
   const binding = creationBinding("https://forge.test/acme/atlas.git");
   const form = creationForm(

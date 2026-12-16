@@ -1,17 +1,3 @@
-/**
- * An access token confined to its own project and its own access, driven
- * through the whole app where a caller's answer is what is under test.
- *
- * THE EXPECTED TABLE IS DERIVED FROM THE SESSION TABLE, so the two cannot
- * drift: a read a session may make of its own project is a token's `Read`,
- * the streams aside, a write a session may make there is its `Write`, and
- * everything else is `Refused`. The writes kept for a person at the keyboard
- * are refused on top of that, and asserted by name.
- *
- * EVERY PORT RECORDS THAT IT WAS REACHED, so a refusal the hook sent is told
- * apart from a `404` some port answered.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -52,7 +38,6 @@ const own: Partition = {
   project: asProjectId("atlas"),
 };
 
-/** Another project of the same tenant, and the same project name under another tenant. */
 const elsewhere: readonly Partition[] = [
   { tenant: own.tenant, project: asProjectId("other") },
   { tenant: asTenantId("other"), project: own.project },
@@ -61,17 +46,14 @@ const elsewhere: readonly Partition[] = [
 const secret = `${accessTokenPrefix}${"k".repeat(43)}`;
 const expiresAt = "2027-02-03T04:05:06.000Z";
 
-/** The writes a token never makes, whatever its access. */
 const keptForAPerson = [
   "POST ticketProposalMerge",
   "PUT selectorSettings",
   "PUT sessionPlacement",
 ] as const;
 
-/** The two streams, which would outlive a deletion of the token. */
 const streams: ReadonlySet<NativeHttpRoute> = new Set(["events", "threadLive"]);
 
-/** What the session table says a token's class of one method is. */
 function derivedClass(
   route: NativeHttpRoute,
   method: string,
@@ -167,7 +149,6 @@ test("a path or method no entry names is refused", () => {
   );
 });
 
-/** The app as a deployment composes it, every optional port present, answering `secret` as a token of `access`. */
 function tokenApp(reached: string[], access: AccessTokenAccess) {
   return createNativeHttpApp(
     recordedPort(reached, "web"),
@@ -197,7 +178,6 @@ function tokenApp(reached: string[], access: AccessTokenAccess) {
   );
 }
 
-/** One request to a served `METHOD /pattern` in `partition` under the token, a write carrying the least a versioned write reads. */
 function routeRequest(route: string, partition: Partition) {
   const [method = "", pattern = ""] = route.split(" ");
   const writes = method === "POST" || method === "PUT";
@@ -224,7 +204,6 @@ interface Answered {
   json(): unknown;
 }
 
-/** Whether an answer is the hook's `insufficient_scope` refusal saying `message`. */
 function scopeRefused(answered: Answered, message: string): boolean {
   return (
     answered.statusCode === 403 &&

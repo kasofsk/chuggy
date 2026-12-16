@@ -1,22 +1,3 @@
-/**
- * What each control-plane process mints for.
- *
- * THE PERMISSION IS THE COMPOSITION'S AND NEVER THE CALLER'S, so what a token
- * may do is decided in one place per act and is asserted there. A source
- * composed for one act cannot be asked for another's permission, which is why
- * each of these is its own function and its own case.
- *
- * THE FAKE IS THE ASSERTION. Each case hands the composition a
- * `ForgeRepositoryTokens` that records what it was asked for, so a case pins the
- * composition's own choice rather than a permission it passed into its own
- * fixture.
- *
- * EVERY MINT THAT WRITES IS HELD TO ITS OWN PROJECT'S BINDING. The cases at
- * the end compose each path that asks for `write` or `propose` over the minted
- * source itself, so what reaches the forge is the binding's allowance as the
- * path's own partition reads it, switched on and off.
- */
-
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -74,17 +55,14 @@ const repository = asRepositoryId(
   `https://${githubRepositoryHost}/kasofsk/chuggy`,
 );
 
-/** A repository on a host no portal key covers, which is what a file is still mounted for. */
 const elsewhere = asRepositoryId("https://forge.invalid/kasofsk/other");
 
-/** The binding a promotion or an observation presents a credential for. */
 const binding = {
   partition,
   repository,
   recoveryEpoch: "epoch",
 } as RepositoryBinding;
 
-/** The proposal's ask against that same repository, which is what selects the minting source. */
 const proposal: ChangeProposalCredentialRequest = {
   binding: {
     forge: asForgeBindingId("forge-alpha"),
@@ -94,7 +72,6 @@ const proposal: ChangeProposalCredentialRequest = {
   repository,
 };
 
-/** What one deployment mints with, recording what each composition asked it for. */
 function recordingMinting(
   asked: ForgePermissionSet[],
 ): RepositoryCredentialMinting {
@@ -183,7 +160,6 @@ test("a deployment holding no app key is answered by its files alone", async () 
   });
 });
 
-/** A file holding one credential, removed when the case that wrote it is done. */
 function mountedCredential(t: TestContext, value: string): string {
   const root = mkdtempSync(join(tmpdir(), "chuggy-compose-"));
   t.after(() => {
@@ -215,18 +191,11 @@ test("a deployment that mints still reaches another host through its files", asy
   assert.deepEqual(asked, [], "the mint answers for its own host and no other");
 });
 
-/** What one path's mints came to: whether each mint carried the allowance, and whose binding was read for it. */
 interface Allowance {
   readonly mints: ForgeTokenRequest[];
   readonly reads: Partition[];
 }
 
-/**
- * The minted source over a binding switched on or off, the installation and
- * the mint recording what they were asked. The binding answers for the
- * fixture's own project alone, so a path that read another's would mint
- * without the allowance.
- */
 function allowanceTokens(pipelinesWritable: boolean, allowance: Allowance) {
   const bindings: Pick<ProjectRepositoryLandingStore, "landing"> = {
     landing: (read, named) => {
@@ -273,7 +242,6 @@ function allowanceTokens(pipelinesWritable: boolean, allowance: Allowance) {
   });
 }
 
-/** Runs one path with its binding on and then off, answering what each mint carried and whose binding it read. */
 async function allowanceOf(
   path: (tokens: ReturnType<typeof allowanceTokens>) => unknown,
 ): Promise<readonly [Allowance, Allowance]> {
@@ -284,7 +252,6 @@ async function allowanceOf(
   return [on, off];
 }
 
-/** Asserts a path asked for one write-shaped set, read its own project's binding, and carried the allowance only where it was on. */
 function allowanceAsserted(
   [on, off]: readonly [Allowance, Allowance],
   permissions: ForgePermissionSet,

@@ -1,12 +1,3 @@
-/**
- * What the report draws again as a text is written: the blocks at its end, and
- * none of the ones above them.
- *
- * A block of code is counted as it is drawn, which is the only place a redraw
- * of a block that did not change can be seen: the document it leaves is the
- * same either way.
- */
-
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -37,8 +28,6 @@ const first =
   "const waitMilliseconds = Math.min(\n  retryBaseMilliseconds * 2 ** attempt,\n  retryCeilingMilliseconds,\n);";
 const last = 'set -euo pipefail\npython3 tally/__init__.py "$@" | tee out.log';
 
-/** How often a block of code has been drawn, each time the text being written
- * reaches a length. */
 function drawsAsWritten(
   text: string,
   stride: number,

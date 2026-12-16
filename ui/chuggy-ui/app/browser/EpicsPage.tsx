@@ -1,11 +1,3 @@
-/**
- * A project's epics: a search, a visibility filter and a sort, each the
- * address's so a link holds the view, and one row an epic: its title, its
- * progress bar with what the bar says beside it and its summary, and its
- * status. Each page of rows is read under its own cursor into the one list,
- * and "Show more" adds the next, so a page already read is not read again.
- */
-
 import { useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -41,7 +33,6 @@ import { StatusBadge } from "./ui/StatusBadge.tsx";
 import "./Epic.css";
 import { Tooltip } from "./ui/Tooltip.tsx";
 
-/** The status an epic stands at, and Archived beside it where it is. */
 function EpicRowStatus(props: {
   readonly epic: EpicSummaryResponse;
 }): ReactNode {
@@ -89,8 +80,6 @@ function EpicRow(props: {
   );
 }
 
-/** One page's rows, read under its own cursor; the list it stands in draws
- * what a page not yet read says. */
 function EpicRowsPage(props: {
   readonly partition: PartitionIdentity;
   readonly query: EpicsQuery;
@@ -108,25 +97,18 @@ function EpicRowsPage(props: {
   ));
 }
 
-/** Whether an empty page under the address is no match rather than no epic:
- * a search, or the archived epics alone. The default view and every epic are
- * empty only where the project has no epic to show. */
 function epicsQueryNarrows(query: EpicsQuery): boolean {
   return query.q !== undefined || query.visibility === "Archived";
 }
 
 const epicsSkeletonRowsCount = 3;
 
-/** Rows standing where a page's rows will be, until it is read. */
 function EpicRowsSkeleton(): ReactNode {
   return Array.from({ length: epicsSkeletonRowsCount }, (_, index) => (
     <RecordRowSkeleton key={index} />
   ));
 }
 
-/** Every page read so far as one list: the newest, while it is read, as
- * skeleton rows at the list's end, a newest that failed under the list, and
- * the way to the next once it is read. */
 function EpicRows(props: {
   readonly partition: PartitionIdentity;
   readonly query: EpicsQuery;
@@ -195,11 +177,6 @@ function epicsTypedSearch(typed: string): string | undefined {
   return typed.trim() === "" ? undefined : typed.trim();
 }
 
-/**
- * What is typed, and the address it is written into once it has stood. A
- * search the address moves to by any other way, a link or going back,
- * replaces what is typed.
- */
 function useEpicsTyped(
   query: EpicsQuery,
   onQuery: (query: EpicsQuery) => void,

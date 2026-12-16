@@ -1,59 +1,4 @@
 #!/bin/sh
-# In TypeScript, `/** */` is the only prose a source file may carry, and a doc
-# comment is at most two sentences.
-#
-# This is house rule 1, and it is about QUANTITY. What a comment may SAY is the
-# `comments-describe-the-code` skill's, and both apply to every line here.
-#
-# THE MODULE HEADER IS EXEMPT, and only it: a file's FIRST `/** */` block,
-# stating what the module accepts, emits and guarantees. Every later block in
-# the same file is a doc comment and is capped.
-#
-# WHAT IS REJECTED OUTRIGHT:
-#
-#   - `//` in any form. `///` and `//!` are Rust syntax and render in no
-#     TypeScript tool.
-#   - `/* */` that is not `/** */`. A block comment that is not a doc comment
-#     is prose the tooling cannot surface.
-#   - `@ts-ignore`, which suppresses without saying what it expected. Its
-#     replacement `@ts-expect-error` fails when the error goes away, so it
-#     cannot outlive the problem it names.
-#
-# MACHINE-READ DIRECTIVES ARE NOT PROSE, and are allowed from a closed list:
-# `jscpd:ignore-start` and `jscpd:ignore-end`, each carrying a reason on the
-# directive line; `prettier-ignore`; `@ts-expect-error` with a description; and
-# `eslint-disable-next-line` naming a rule that is not one of this tree's
-# boundary, purity or exhaustiveness rules — those exist to be unsuppressible.
-# The console's copy rule, `copy/no-literal-text`, is sealed with them: every
-# word a reader is shown is in its catalog, so no file and no line opts out of
-# it, and a mark that tries is a finding whatever form it takes.
-#
-# A DIRECTIVE IS ONE LINE. A wrapped second line is an ordinary comment and is
-# rejected as one: the half the tool ignores is where an explanation grows that
-# nothing checks.
-#
-# WHAT IT READS is the tree's own pinned TypeScript parser's account of each
-# file, a `*.tsx` parsed as markup. A comment is the trivia before a token, so
-# the inside of a string, a template, a regex literal or JSX text is never read
-# as one, and a comment after markup is judged exactly as one before it. That
-# is why the gate needs `npm ci`, and says so with exit 2 when it is absent.
-#
-# WHAT IT CANNOT SEE. Sentence counting is terminator counting, so an
-# abbreviation with a period in it reads as a sentence boundary and a
-# semicolon-joined pair reads as one sentence. Both errors point the same way,
-# toward shorter comments. A file that does not parse is judged as the parser
-# recovers it; rejecting it is the compiler's.
-#
-# SCOPE: tracked `*.ts` and `*.tsx`. Both, because a console that builds writes
-# its components in the second and they are TypeScript in every way this rule
-# is about; a file type left out of the glob is a file type the rule silently
-# stops applying to. The gates are shell and the model is Quint; each has its
-# own comment culture and its own header stating it.
-#
-# Usage:
-#   .chug/tasks/check-comments.sh [<file>...]
-#
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -96,8 +41,6 @@ set -- $files
 unset IFS
 set +f
 
-# The parser is the tree's own pinned one: a verdict that depends on which
-# version happens to be installed is not a verdict.
 if ! command -v node >/dev/null 2>&1; then
 	echo "check-comments: LINTER ERROR — no node, so nothing can parse the corpus"
 	exit 2

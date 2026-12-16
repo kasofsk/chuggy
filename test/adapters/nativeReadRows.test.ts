@@ -1,14 +1,3 @@
-/**
- * The public operation row's closed-set narrowing, driven over the roster the
- * contract publishes rather than over the codes a reader remembers.
- *
- * A REFUSAL CODE IS WRITTEN BY THE WRITER AND READ BACK HERE, so a code the
- * narrowing does not admit is not a compile error anywhere — it is a thrown
- * read the first time a client asks for the operation that carries it, and the
- * refusal the console exists to show is what is lost. The machine's refusals
- * are read back with the refusal beside them, and the boundary's with none.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -21,7 +10,6 @@ import { publicOperation } from "../../src/adapters/postgres/nativeReads.ts";
 import { encodeRefusalText } from "../../src/interpreter/wire.ts";
 import { ticketRefusals } from "../contract/representations.ts";
 
-/** A refused operation row carrying the code and refusal under test and nothing else of interest. */
 function refusedRow(
   code: string,
   refusal: string | null,

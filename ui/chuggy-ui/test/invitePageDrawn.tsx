@@ -1,12 +1,3 @@
-/**
- * The invite page drawn as the console's root mounts it, under `StrictMode`
- * and the console's cache and over the holder's doubles, against a plane a
- * case scripts: what it sent the plane of a token, the buttons it draws, and
- * the page taken down and mounted again in the same document. A summary is
- * answered apart from every other request, a tenant's link from octo-maker
- * unless a case says otherwise.
- */
-
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
@@ -29,7 +20,6 @@ import type { SentRequest } from "./screenHarness.tsx";
 const redemptionPath = "/access/v1/invite-links/redemptions";
 const summaryPath = "/access/v1/invite-links/summaries";
 
-/** What a tenant's open link is summarized as. */
 export const inviteJoinSummary = {
   state: "Open",
   kind: "Tenant",
@@ -38,7 +28,6 @@ export const inviteJoinSummary = {
   mintedBy: "octo-maker",
 };
 
-/** What a tenant's link answers its redemption with. */
 export const inviteGranted = {
   tenant: "acme",
   role: "Member",
@@ -67,11 +56,9 @@ export interface InviteOpened {
   readonly browser: InviteBrowser;
   readonly signIns: readonly (string | undefined)[];
   readonly sent: readonly SentRequest[];
-  /** The page taken down and mounted again in the same document. */
   readonly remount: () => Promise<void>;
 }
 
-/** The page opened under `StrictMode`, as the console's root mounts it. */
 export async function inviteOpened(
   phase: SessionPhase,
   at: Parameters<typeof inviteBrowser>[0],
@@ -106,7 +93,6 @@ export async function inviteOpened(
   };
 }
 
-/** What the page sent the plane of a token, a body a send, in order. */
 export function inviteRedemptionsSent(
   sent: readonly SentRequest[],
 ): readonly unknown[] {
@@ -115,7 +101,6 @@ export function inviteRedemptionsSent(
     .map((request) => request.body);
 }
 
-/** What the page sent the plane of a token to summarize, a body a read, in order. */
 export function inviteSummariesSent(
   sent: readonly SentRequest[],
 ): readonly unknown[] {

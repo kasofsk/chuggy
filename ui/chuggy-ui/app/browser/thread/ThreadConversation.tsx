@@ -1,51 +1,3 @@
-/**
- * One thread's conversation, wherever it is drawn: the transcript with the
- * mailbox over it, and the composer where the thread is the reader's own.
- *
- * The store holds everything that was said and the mailbox holds what the
- * transcript cannot — a turn nobody has claimed, the word a failure ended on,
- * the measures — and the two meet by the input text the worker handed the
- * runtime verbatim. The thread page draws this in the middle of the shell and
- * the chat pane draws it in its own column, so it takes a thread already read
- * and reaches for nothing about where it sits.
- *
- * A queued turn of the reader's own thread reads as waiting where its turns go
- * to runners and none of theirs can take one now; another member's thread
- * runs on their runner, which no read here answers for.
- *
- * WHAT IS HEARD OF A TURN IS LAID OVER BOTH. The newest turn is drawn as it is
- * written, every reader of the thread alike, and each block of it is drawn
- * from the transcript instead from the moment the transcript holds it.
- *
- * AN IMAGE A MESSAGE NAMED IS DRAWN ON ITS TURN, from the project's own read
- * of it, whoever's thread it is. A member's own chat has no project to keep
- * one, and so neither mentions nor images.
- *
- * A MESSAGE THE READER SENT IS DRAWN BEFORE THE MAILBOX LISTS IT, at the foot
- * of the column and under its turn's name, and from the read that lists that
- * turn the mailbox's own exchange stands in the same place.
- *
- * A TURN THE READER STOPPED IS DRAWN STOPPED BEFORE THE MAILBOX SAYS SO, with
- * everything heard of it and nothing heard after the press, and from the read
- * that lists it ended the mailbox's own word stands there.
- *
- * A TURN THE PAGE WATCHED STOP STAYS AS IT STOOD. What the page drew of a turn
- * when it first drew it stopped is all it draws of it from then on, whoever
- * pressed: what stands at the stop is what the member stopped, so nothing the
- * store comes to hold of the turn and nothing heard of it afterwards is added,
- * and a turn stopped before a word of it was drawn stays without one. A call
- * that stood is the one thing that goes on being read: the store's own account
- * of it, what it was asked and what it answered, is what opening its line
- * shows. A page opened afterwards draws what was stored, which may be a few
- * words longer than the stopping page showed, and so does a page that had
- * shown nobody the turn when it stopped: one nobody was looking at, or one
- * still reading the thread for the first time.
- *
- * THE COLUMN IS READ ONCE. A walk begins again when the runner names the
- * thread's store, which is in the middle of its first turn, and saying
- * `Loading…` over a turn being written would take the words away to say it.
- */
-
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -126,8 +78,6 @@ import {
 } from "./threadSend.tsx";
 import type { ThreadSendHeld, ThreadSendInput } from "./threadSend.tsx";
 
-/** The turns named, as one set that is the same set while they are the same
- * turns. */
 function useTurnsNamed(turns: readonly string[]): ReadonlySet<string> {
   const named = JSON.stringify(turns);
   return useMemo(
@@ -136,8 +86,6 @@ function useTurnsNamed(turns: readonly string[]): ReadonlySet<string> {
   );
 }
 
-/** The turn each message heard was heard under, as one map that is the same
- * map while they are the same messages. */
 function useHeardUnder(
   heard: readonly (readonly [message: string, turn: string])[],
 ): ReadonlyMap<string, string> {
@@ -148,10 +96,6 @@ function useHeardUnder(
   );
 }
 
-/** The transcript with what was heard of each stopped turn where its store
- * holds less, the same items while the same was heard of those turns: a frame
- * of another turn changes neither what is set aside nor a message being
- * written that a stop turns frames away from. */
 function useItemsHeard(
   items: readonly ConversationItem[],
   heard: ConversationLiveHeld,
@@ -168,9 +112,6 @@ function useItemsHeard(
   return useMemo(() => conversationItemsHeard(items, longer), [items, longer]);
 }
 
-/** What the page knows of the record that its items do not say: which
- * exchanges it held before each turn was listed, and whether the thread wrote
- * to a stream before the one drawn. */
 function useThreadRecord(
   thread: ThreadResponse,
   items: readonly ConversationItem[],
@@ -187,8 +128,6 @@ function useThreadRecord(
   return useMemo(() => ({ seen: next, replaced }), [next, replaced]);
 }
 
-/** The thread's exchanges, and the turns the page began hearing part way
- * through. */
 interface ThreadExchanges {
   readonly exchanges: readonly ConversationExchange[];
   readonly joined: readonly string[];
@@ -196,12 +135,6 @@ interface ThreadExchanges {
 
 const threadJoinedNone: readonly string[] = [];
 
-/**
- * The thread's exchanges: its transcript, its mailbox over that, and what is
- * heard of its newest turn over both. Everything but the last is kept between
- * renders, so a frame of what is being written redraws the one exchange it is
- * written in.
- */
 function useThreadExchanges(
   home: ThreadHome,
   thread: ThreadResponse,
@@ -249,9 +182,6 @@ function useThreadExchanges(
   };
 }
 
-/** The exchanges with each turn this page watched stop left as it stood when
- * the page first drew it stopped, where it is not still `reading` the thread
- * for the first time. */
 function useThreadStood(
   exchanges: readonly ConversationExchange[],
   reading: boolean,
@@ -268,8 +198,6 @@ function useThreadStood(
   return conversationExchangesStood(exchanges, next);
 }
 
-/** What the reader's own thread ends on: its composer, or the one line where
- * they may send it nothing. */
 function threadFoot(
   abilities: ProjectAbilities,
   composer: ConversationComposerProps,
@@ -279,21 +207,13 @@ function threadFoot(
     : { composer };
 }
 
-/** What drawing one thread is given, wherever it is kept. */
 interface ThreadConversationProps {
   readonly thread: ThreadResponse;
-  /** Whether the reader named this thread rather than arriving at it, which is
-   * what puts the caret in the composer as it mounts. */
   readonly named?: boolean;
-  /** What a page draws beside the conversation from the transcript it walks. */
   readonly beside?: ((held: SessionTranscriptHeld) => ReactNode) | undefined;
-  /** The line a page draws in the composer's place where the reader can send
-   * the thread nothing, which stands aside for a box still holding text a
-   * refusal handed back. */
   readonly unavailable?: ReactNode;
 }
 
-/** What a thread's composer is made from, out of its own read. */
 function threadSendMade(
   props: ThreadConversationProps,
 ): Omit<ThreadSendInput, "partition" | "page"> {
@@ -309,12 +229,8 @@ function threadSendMade(
 export function ThreadConversation(
   props: ThreadConversationProps & {
     readonly partition: PartitionIdentity;
-    /** The console page the reader is on, which a message is sent from. */
     readonly page?: ConsolePage | undefined;
-    /** Closes this thread and opens another, which `/clear` runs. */
     readonly clear?: ((session: string) => Promise<ThreadCleared>) | undefined;
-    /** Whether the console follows a page the thread names, which a surface
-     * drawn beside the pages it would move between asks for. */
     readonly navigates?: boolean | undefined;
   },
 ): ReactNode {
@@ -350,9 +266,6 @@ export function ThreadConversation(
   );
 }
 
-/** One thread of the reader's own chat, which mentions nothing and carries no
- * image, and is theirs to write to. Its box runs no `/` command: `/status`
- * says where a thread runs from a project's placement. */
 export function MemberThreadConversation(
   props: ThreadConversationProps & { readonly tenant: string },
 ): ReactNode {
@@ -372,8 +285,6 @@ export function MemberThreadConversation(
   );
 }
 
-/** What the conversation ends on: the reader's own thread's foot, or the
- * page's line where it draws one. */
 function threadFootDrawn(
   foot: Pick<ConversationProps, "composer" | "unsendable">,
   unavailable: ReactNode,
@@ -383,8 +294,6 @@ function threadFootDrawn(
     : { unsendable: unavailable };
 }
 
-/** The thread's exchanges with what is being sent over them, and whether the
- * walk is still reading toward its first draw. */
 function useThreadSent(
   home: ThreadHome,
   thread: ThreadResponse,

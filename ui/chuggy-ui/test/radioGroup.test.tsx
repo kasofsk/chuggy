@@ -1,12 +1,3 @@
-/**
- * The radio group, mounted alone: every option on screen at once, each named by
- * the label beside it, and no `<style>` element the served policy would refuse.
- *
- * A described option is checked through the reference rather than through the
- * line, because a line drawn on screen that nothing points at is read by nobody
- * using a screen reader.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
@@ -31,7 +22,6 @@ const landings = [
   },
 ];
 
-/** What a reader is told about an option, followed from the option itself. */
 function describedText(name: string): string | undefined {
   const referenced = screen
     .getByRole("radio", { name })
@@ -93,8 +83,6 @@ test("a described option is described, by a reference that resolves", () => {
   styleless();
 });
 
-/** The undescribed roster is what a workspace invite's role choice draws, and
- * it must not gain an empty second line under each label. */
 test("a roster describing nothing draws no description at all", () => {
   render(
     <RadioGroup
@@ -109,8 +97,6 @@ test("a roster describing nothing draws no description at all", () => {
   expect(document.querySelectorAll(".radio-about").length).toBe(0);
 });
 
-/** The landing section reads before it is edited, so the group is drawn
- * disabled rather than withheld: the choice in force is still on screen. */
 test("a disabled group still says which option is chosen, and takes none", () => {
   const chosen: string[] = [];
   render(
@@ -131,8 +117,6 @@ test("a disabled group still says which option is chosen, and takes none", () =>
   ).toBe("true");
 });
 
-/** An option the reader may not choose is still where the value stands, so
- * it is drawn and checked, and a press on it chooses nothing. */
 test("a disabled option is drawn and checked where it is the value, and takes no press", () => {
   const chosen: string[] = [];
   render(

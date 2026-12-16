@@ -1,8 +1,3 @@
-/**
- * What the completion door reports of a released ticket at the installed
- * schema, and the rows a release and a dispatch candidate hold.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type pg from "pg";
@@ -19,7 +14,6 @@ import {
   ticketCreated,
 } from "./migrationHarness.ts";
 
-/** What a candidate hangs from: the project's dispatch view and the revision it was cut against. */
 const fanoutDispatchView = `
   INSERT INTO configuration_revision
     (tenant,project,revision,canonical,digest,authority_kind,authority_subject)
@@ -51,7 +45,6 @@ test("a candidate names a ticket and a version, each from one", async () => {
   });
 });
 
-/** What a request task hangs from: a journalled decision, a revision and the request it authorized. */
 const identityRequest = `${deletionJournalRow(1, journalledRevocation)};
   INSERT INTO configuration_revision
     (tenant,project,revision,canonical,digest,authority_kind,authority_subject)
@@ -72,7 +65,6 @@ function identityTask(task: number, columns: string, values: string): string {
      VALUES('tenant-5','project-5','request-5',${String(task)},${values})`;
 }
 
-/** Every shape an identity can arrive in, and what the relation answers it. */
 const identityShapes: readonly (readonly [
   string,
   string,
@@ -151,7 +143,6 @@ test("a request task carries a whole identity for its kind and no half of one", 
   });
 });
 
-/** Every source the relation admits an execution under, and the one no task names any more. */
 const identitySources: readonly (readonly [string, string, boolean])[] = [
   ["a requirement a task named for itself", "ExplicitTask", false],
   ["a requirement its kind named", "TaskKindDefault", true],
@@ -199,7 +190,6 @@ test("an execution registered under a requirement a task named is refused", asyn
   });
 });
 
-/** Each row the two relations a release fills admit, and each half one they refuse. */
 const releasedRows: readonly (readonly [string, string, boolean])[] = [
   [
     "a definition materialized for the ticket that was released",
@@ -272,7 +262,6 @@ test("the two relations a release fills hold a whole row and refuse a half one",
   });
 });
 
-/** The repository the accepted work result was produced at, and the commit it names. */
 const releasedRepository = "owner/repo";
 
 const releasedRef = "refs/heads/main";
@@ -403,16 +392,13 @@ test("the door reports a failure as the task that failed and the evidence it can
   });
 });
 
-/** The identity the stage the release names spawns its second evaluator under. */
 const releasedEvaluatorTask = {
   type: "EvaluationTask",
   value: { ticket: 1, workCycle: 2, stage: 1, generation: 5, evaluator: 3 },
 };
 
-/** The passed work manifest of the cycle the evaluator above judges. */
 const releasedJudgedDigest = "f".repeat(64);
 
-/** That cycle's work execution, at a digest of its own so its fold is visible. */
 const releasedJudgedWork = identityExecution(
   2,
   "SpawnWork",
@@ -422,10 +408,6 @@ const releasedJudgedWork = identityExecution(
   `repeat('f',64)`,
 );
 
-/**
- * A LATER cycle of the same ticket, passed and written first, so a read that
- * asks the ticket for a work result rather than the cycle takes this one.
- */
 const releasedLaterWork = identityExecution(
   3,
   "SpawnWork",
@@ -435,7 +417,6 @@ const releasedLaterWork = identityExecution(
   `repeat('9',64)`,
 );
 
-/** The same cycle, passed, on ANOTHER ticket: a read not scoped by ticket takes it. */
 const releasedOtherTicketWork = identityExecution(
   4,
   "SpawnWork",
@@ -497,7 +478,6 @@ test("the door reports the definition the evaluator's own key carries, under wha
   });
 });
 
-/** A definition a second stage carries, distinct from every one the first stage lists. */
 const releasedThirdDefinition = {
   workload: 17,
   inputs: 18,
@@ -505,11 +485,6 @@ const releasedThirdDefinition = {
   resultContract: 20,
 };
 
-/**
- * A release of TWO stages listing the same evaluator key under different
- * definitions, so a door that selects by evaluator key alone answers the
- * first stage's definition for the second stage's task.
- */
 const releasedTwoStageEntry = JSON.stringify({
   seq: 1,
   event: ticketCreated({

@@ -1,11 +1,3 @@
-/**
- * A console query's key carries the type of what is held under it, and the
- * cache's own reads and writes take their type from it: a key read or written
- * at another type does not compile. The typecheck over this file is what
- * asserts it: each misuse is a type refused beside a use that is accepted, so
- * a check that refused everything would fail rather than pass.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { expect, expectTypeOf, test } from "vitest";
 

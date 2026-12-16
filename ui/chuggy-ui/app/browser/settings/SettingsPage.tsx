@@ -1,21 +1,9 @@
-/**
- * What every settings page is drawn in: its title, then its sections as one
- * column filling the width the settings' frame gives it.
- *
- * A settings page is drawn inside a project's shell and outside it, so how
- * its title is drawn is decided here and by no page: for a reader who does not
- * see the bar where the shell is around it, since the settings' own nav names
- * the page there, and as a heading over its sections where it is not. A page
- * that is `headed` is the exception, drawn under the shared page head in both.
- */
-
 import { useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { ScreenTitle, useShellSlotsOffered } from "../shell/slots.tsx";
 import { PageHeader } from "../ui/PageHeader.tsx";
 
-/** The workspace a settings page is of, whichever of its addresses was matched. */
 export function useSettingsTenant(): string {
   const tenant = useParams({ strict: false }).tenant;
   if (tenant === undefined)
@@ -25,9 +13,7 @@ export function useSettingsTenant(): string {
 
 export function SettingsPage(props: {
   readonly title: string;
-  /** What stands beside the title. */
   readonly chips?: ReactNode;
-  /** Its title is drawn by PageHeader, in the shell and out of it. */
   readonly headed?: boolean;
   readonly children: ReactNode;
 }): ReactNode {

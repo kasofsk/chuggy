@@ -42,17 +42,6 @@ vi.mock("@tanstack/react-router", () => ({
   useParams: () => ({ ...atlas, ticket: "11" }),
 }));
 
-/**
- * The identities a label replaced, on the page they were replaced on.
- *
- * `labels.ts` is proved to return both halves of every label, and that says
- * nothing about whether a component draws the second one: a `title` deleted at
- * a call site takes the revision and the image reference off the page
- * altogether, with no way back to them, and every pure suite stays green. So
- * each site is mounted and asked for the identity, not for the name — the name
- * is the half a reader can already see.
- */
-
 beforeEach(() => {
   resizeObserverStubbed();
   viewportAtEm(viewportDeskEm);
@@ -101,7 +90,6 @@ interface Named {
   readonly worker?: { readonly name: string; readonly version: string };
 }
 
-/** The one execution, under whatever names the catalog gave it. */
 function executionNamed(named: Named): Record<string, unknown> {
   return {
     ...execution,
@@ -112,7 +100,6 @@ function executionNamed(named: Named): Record<string, unknown> {
   };
 }
 
-/** The whole ticket page, with the catalog's answers as a case chooses them. */
 async function drawTicket(
   named: Named,
   page: ReactNode = <TicketPageEveryTab />,
@@ -172,7 +159,6 @@ async function drawTicket(
   await settled();
 }
 
-/** The one element carrying a drawn phrase, whose `title` is the question. */
 function drawn(text: string): HTMLElement {
   const found = screen.getByText(text);
   expect(found).toBeDefined();
@@ -207,7 +193,6 @@ test("the configuration panel keeps the revision its heading no longer shows", a
   );
 });
 
-/** What a run's Details says against one name. */
 function detail(name: string): HTMLElement {
   const value = screen.getByText(name, { selector: "dt" }).nextElementSibling;
   if (!(value instanceof HTMLElement)) throw new Error(`no ${name} drawn`);

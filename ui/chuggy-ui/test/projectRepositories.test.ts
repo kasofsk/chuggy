@@ -1,12 +1,3 @@
-/**
- * What a project binds, what the picker offers, and what one bind came to.
- *
- * THE MARK IS THE ADDRESS AND NOTHING DERIVED FROM IT. A binding names a
- * repository by the address the forge listing gives it, so a row marked bound
- * by its name would mark the wrong one the day two accounts hold a repository
- * of the same name.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -169,8 +160,6 @@ test("a row is marked bound by the address the binding names", () => {
   expect(choices.map((choice) => choice.bound)).toEqual([true, false]);
 });
 
-/** A retired binding is bound again by the same press that binds any other,
- * so its row is offered unmarked. */
 test("a row whose binding is retired is not marked bound", () => {
   const binding = {
     repository: "https://forge.test/kasofsk/chuggy",
@@ -210,11 +199,6 @@ function grant(over: Partial<InstallationGrant>): InstallationGrant {
   };
 }
 
-/**
- * A job's credential is minted under the worker app on the repository's own
- * account, so the worker listing compared is that account's and no other's,
- * and only a listing that is all of what it grants can say what it lacks.
- */
 test("the worker app lacks what its own account's whole listing does not hold, and a listing unread or partial lacks nothing", () => {
   const portal = [
     grant({}),
@@ -254,7 +238,6 @@ test("a row is marked by the address the worker app was read not to grant", () =
   ).toEqual([false, true]);
 });
 
-/** A repository on its own account, by its name alone. */
 function named(name: string): ForgeRepositoryResponse {
   return reachable({
     name,
@@ -263,8 +246,6 @@ function named(name: string): ForgeRepositoryResponse {
   });
 }
 
-/** The rows as a reader sees them, each by the name it draws and one no
- * longer listed by that too. */
 function rowsSeen(drawn: readonly RepositoryDrawn[]): readonly string[] {
   return drawn.map((row) =>
     row.listed ? row.repository.name : `${row.repository.name} unlisted`,
@@ -273,16 +254,8 @@ function rowsSeen(drawn: readonly RepositoryDrawn[]): readonly string[] {
 
 const [ant, cat, eel] = [named("ant"), named("cat"), named("eel")];
 
-/** The picker drawn on two rows by its first reading, which draws them in the
- * reading's own order whatever that is. */
 const drawnTwo = repositoriesDrawn([], [cat, ant]);
 
-/**
- * A press binds at once, so a row moved by a reading between a reader's aim
- * and her press binds another repository. A row once drawn keeps its place
- * whatever the next reading lists ahead of it, and what that reading brings is
- * drawn after every row.
- */
 test.each<
   readonly [string, readonly ForgeRepositoryResponse[], readonly string[]]
 >([
@@ -317,8 +290,6 @@ test("the same reading twice draws what it drew once", () => {
   }
 });
 
-/** A row is drawn as the reading that lists it lists it, and one no longer
- * listed as it was last listed. */
 test("a row the reading lists is drawn as that reading lists it", () => {
   const renamed = { ...cat, fullName: "gdoteof/kitten" };
   expect(repositoriesDrawn(drawnTwo, [renamed, ant])).toStrictEqual([
@@ -345,9 +316,6 @@ test("the picker's address is the page's own at its anchor", () => {
   );
 });
 
-/** A word the return brought is drawn on the page, which an open picker
- * covers, so the word is read first, unless the address carries the
- * repository the picker is on, which draws the word itself. */
 test("the page opens with the picker open at its anchor, unless the return brought a word and no repository", () => {
   const word = { standing: "Failed", status: "Unavailable" } as const;
   expect([
@@ -360,8 +328,6 @@ test("the page opens with the picker open at its anchor, unless the return broug
   ]).toStrictEqual([true, false, false, false, false, true]);
 });
 
-/** The anchor is what opens the picker when the page is drawn, so it goes
- * with the picker, and an address that never carried it is left as it is. */
 test("the address a closed picker leaves is the page's own, and nothing where it was not the picker's", () => {
   const path = "/vteng/chuggy/repositories";
   expect([
@@ -371,14 +337,8 @@ test("the address a closed picker leaves is the page's own, and nothing where it
   ]).toStrictEqual([path, undefined, undefined]);
 });
 
-/** How long the forge was once seen to take to list a grant just made. */
 const repositoryGrantLagSeenMs = 5 * 60_000;
 
-/**
- * The forge can be slow to list a grant, so the readings one opening makes by
- * itself have to go on for longer than that with room to spare. They stop,
- * because a picker left open is not a reason to go on asking the forge.
- */
 test("an open picker's own readings keep one pace until they are spent, and outlast twice the lag a grant was seen to take", () => {
   expect(repositoryRosterPolledMs).toBeGreaterThan(0);
   expect([
@@ -419,9 +379,6 @@ const alreadyBound: ApiResult<ProjectRepositoryBindAnswer> = {
   value: { repository: "https://forge.test/kasofsk/chuggy" },
 };
 
-/** The route answers `201` carrying the configurations and `200` carrying the
- * repository alone, and the classifier keeps neither status, so the body is
- * what tells the two apart. */
 test("a bind of a repository already bound says so, and offers nothing further", () => {
   expect(
     copiedWords(repositoryBindNote(repositoryBindOutcome(alreadyBound))),
@@ -434,7 +391,6 @@ test("a bind of a repository already bound says so, and offers nothing further",
   );
 });
 
-/** The note in the words the picker draws it in. */
 function boundNote(
   configurations: ProjectRepositoryConfigurationsResponse,
 ): Record<keyof RepositoryNote, unknown> {
@@ -443,9 +399,6 @@ function boundNote(
   ) as Record<keyof RepositoryNote, unknown>;
 }
 
-/** The picker's row marks a new binding Bound, so its one line names the
- * repository and says what its configurations came to, and offers a ticket
- * once there is one. */
 test("a new binding names the repository and what its configurations came to, and offers a ticket where one was", () => {
   expect(boundNote({ result: "Imported", count: 3 })).toStrictEqual({
     status: "kasofsk/chuggy · Configurations imported",
@@ -462,8 +415,6 @@ test("a new binding names the repository and what its configurations came to, an
     });
 });
 
-/** The entries a step read none of are a line of their own, counting them,
- * and a count past what the answer names is a floor. */
 test("a new connection that bootstrapped counts what else its `.chug/` holds on a line of its own", () => {
   const chug = ".chug/";
   expect(
@@ -548,8 +499,6 @@ test("each refusal is the one line the picker draws under itself", () => {
   );
 });
 
-/** A retired binding is the one refusal Retry cannot outlast, so it alone
- * withdraws it, and it is called what its page calls it. */
 test("a configuration step asked for again draws its outcome, or the refusal it met", () => {
   const configured = (
     configurations: ProjectRepositoryConfigurationsResponse,
@@ -630,8 +579,6 @@ test("a configuration step asked for again and refused draws the refusal it met"
   });
 });
 
-/** The question is drawn under a row of its own, so it names the repository
- * the press was on. */
 test("Unbind asks by the repository's name, and says what it ends and what it leaves", () => {
   expect(
     copiedWords(
@@ -668,11 +615,6 @@ test("a refused unbind is its word", () => {
   ).toBe("Refused");
 });
 
-/**
- * The roster is the contract's, which the contract's own tests hold to the
- * interpreter's, so a new reason fails here until it has a phrase and a retry
- * decision. Only a reason the next attempt can find gone is retried.
- */
 test("every deferral has one short phrase, and only one a retry can clear offers Retry", () => {
   expect(Object.keys(repositoryDeferrals).toSorted()).toStrictEqual(
     [...projectRepositoryConfigurationDeferrals].toSorted(),
@@ -731,11 +673,6 @@ const authorizing: PanelState<ForgeAppsResponse> = ready({
 
 const unauthorizing: PanelState<ForgeAppsResponse> = ready({ apps: [] });
 
-/**
- * The listing answers only a workspace admin, and Connect GitHub is offered
- * only where the deployment answers a client to authorize, so a line that
- * carried a step either withholds is a step the reader cannot take.
- */
 test("the line under Add says what is missing, and carries a step only where it is offered", () => {
   const cases: readonly (readonly [
     PanelState<ForgeInstallationsResponse>,
@@ -797,12 +734,6 @@ test("the line under Add says what is missing, and carries a step only where it 
   }
 });
 
-/**
- * A job's git credential is minted under the worker app, so a repository bound
- * from an account without it is a first job that fails. The line stands where
- * another account holds both apps too, because Add offers the lacking
- * account's repositories all the same.
- */
 test("an account holding the portal app without the worker app is named, with the worker's install", () => {
   const workerMissing = (account: string): unknown => ({
     status: `Worker app missing · ${account}`,
@@ -857,8 +788,6 @@ test.each(steps)(
   },
 );
 
-/** The step a bind's line draws, from the bind's own answer and the two reads
- * the page holds when it comes back. */
 function bindStep(
   placement: Parameters<typeof workRunner>[0],
   personal: Parameters<typeof workRunner>[1],
@@ -922,7 +851,6 @@ test("an empty roster carries Add where an account grants repositories and no st
   ).toBe(true);
 });
 
-/** A line with no step names nothing to do first, so Add still leads under it. */
 test("a line that names no step does not take the lead from Add", () => {
   expect(
     repositoryAddLeads({

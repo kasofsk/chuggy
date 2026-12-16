@@ -1,10 +1,3 @@
-/**
- * A workspace's invite links, decided with no renderer: the address a made
- * link is handed out as, what a link's form sends, the line a refused one
- * leaves, the word and the access a row draws, and which links the reader may
- * revoke.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -31,12 +24,10 @@ import {
 import { copyTextEn } from "../app/copy/catalog.ts";
 import type { Copy } from "../app/core/copy.ts";
 
-/** A line in the base language's words, nothing where there is no line. */
 function en(copy: Copy | undefined): string | undefined {
   return copy === undefined ? undefined : copyTextEn(copy);
 }
 
-/** What a link's row draws, in the base language's words. */
 function enAccess(link: AccessInviteLink) {
   const access = inviteLinkAccess(link);
   return {

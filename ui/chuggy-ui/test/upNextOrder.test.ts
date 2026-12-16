@@ -1,7 +1,3 @@
-/**
- * The order "Up next" is drawn in, one key at a time, over rows alone.
- */
-
 import { expect, test } from "vitest";
 
 import { phaseRoster } from "../../../src/contract/rosters.ts";

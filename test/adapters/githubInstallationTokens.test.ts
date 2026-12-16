@@ -1,22 +1,3 @@
-/**
- * The mint against a recording forge: what the app's own JWT claims, what one
- * request carries, what every way of not being answered comes to, what a
- * second mint inside a token's life does not do, and when a token the forge has
- * just made is answered.
- *
- * THE JWT IS VERIFIED RATHER THAN INSPECTED. A suite that read the payload
- * would pass on a signature no forge accepts, so every case that is about the
- * assertion verifies it with the public half of a key pair generated here.
- *
- * BOTH PEM ENCODINGS ARE PROVED. GitHub issues an app's key as PKCS#1 and a key
- * converted by hand is PKCS#8, and a suite proving one would leave the other to
- * be discovered by the forge refusing a signature.
- *
- * THE TOKEN IS A SENTINEL AND SO IS THE KEY. Neither is a value any other
- * fixture string contains, so a case can assert the token reaches the caller
- * and that neither of them stands in anything that was sent.
- */
-
 import assert from "node:assert/strict";
 import { generateKeyPairSync, type KeyObject } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -47,7 +28,6 @@ import {
   type ForgeRecorder,
 } from "./forgeFixtures.ts";
 
-/** The minted token, which must reach the caller and appear in nothing sent. */
 const fixtureToken = "ghs-minted-q4w5e6";
 
 const fixtureAppId = "4708055";
@@ -55,26 +35,16 @@ const fixtureApiUrl = "https://forge.invalid";
 const fixtureInstallationId = "156333284";
 const fixtureExpiry = "2099-09-10T12:00:00Z";
 
-/** The app's key pair, generated once because generating one is the slow part. */
 const fixtureKeyPair = generateKeyPairSync("rsa", { modulusLength: 2048 });
 
-/** A bound no PEM fits in, so a case can tell a refusal from a short read. */
 const fixtureShortKeyBound = 64;
 
-/**
- * How far before its own expiry a held token stops being handed out. The case
- * that observes it names it here rather than reading the adapter's own default,
- * so a default narrowed to nothing is a case that fails rather than a case that
- * narrows with it.
- */
 const fixtureMarginMs = 60_000;
 
-/** The longest an app's JWT may live past its own issuance, which the forge enforces. */
 const fixtureJwtLifetimeSecsMax = 600;
 
 const millisecondsPerSecond = 1_000;
 
-/** A clock this suite moves by hand, so no case waits and none depends on the machine's. */
 function fixtureClock(startMs: number): {
   readonly now: () => number;
   advance: (ms: number) => void;
@@ -96,20 +66,12 @@ function directory(t: TestContext): string {
   return root;
 }
 
-/** The app's key on disk, in whichever PEM encoding the case is about. */
-/**
- * Whether a value stands anywhere in what the forge was sent. The recorded
- * calls are compared as the JSON they serialise to, so the needle is escaped
- * the same way the haystack was: a PEM's own newlines are not what a request
- * carrying it would show.
- */
 function fixtureSent(recorder: ForgeRecorder, value: string): boolean {
   return JSON.stringify(recorder.calls).includes(
     JSON.stringify(value).slice(1, -1),
   );
 }
 
-/** The app's key in one PEM encoding, which is what a request must not carry. */
 function fixturePrivateKeyPem(type: "pkcs1" | "pkcs8"): string {
   return fixtureKeyPair.privateKey.export({ type, format: "pem" }).toString();
 }
@@ -136,7 +98,6 @@ function fixtureRequest(
   };
 }
 
-/** One minted answer as this forge sends it. */
 function fixtureMinted(
   overrides: Readonly<Record<string, unknown>> = {},
 ): Response {
@@ -146,7 +107,6 @@ function fixtureMinted(
   );
 }
 
-/** The adapter over one recorder, reading a key in the encoding the case names and settling a new token as it names. */
 function fixtureAdapter(
   t: TestContext,
   recorder: ForgeRecorder,
@@ -174,18 +134,12 @@ function fixtureAdapter(
   });
 }
 
-/** The bearer one recorded request presented, which is the app's own JWT. */
 function fixtureBearer(recorder: ForgeRecorder, index = 0): string {
   const presented = recorder.calls[index]?.headers["authorization"] ?? "";
   assert.ok(presented.startsWith("Bearer "), "no app JWT was presented");
   return presented.slice("Bearer ".length);
 }
 
-/**
- * The claims a presented JWT carries, proved against the public half of the
- * pair. The instant is the caller's because an assertion is checked against the
- * clock it was issued under rather than this machine's.
- */
 async function fixtureClaims(
   assertion: string,
   atMs: number = Date.now(),
@@ -285,14 +239,12 @@ test("a token of the forge's current shape is minted rather than refused for its
   });
 });
 
-/** What one recorded mint asked the forge for. */
 function fixtureAskedOf(recorder: ForgeRecorder, index: number): unknown {
   return (
     JSON.parse(recorder.calls[index]?.body ?? "") as { permissions: unknown }
   ).permissions;
 }
 
-/** The installation as the forge describes it to the app, granting `workflows` or not. */
 function fixtureInstallationRead(grantsWorkflows: boolean): Response {
   return Response.json({
     id: Number(fixtureInstallationId),
@@ -304,7 +256,6 @@ function fixtureInstallationRead(grantsWorkflows: boolean): Response {
   });
 }
 
-/** The installation as the forge describes it to the app, granting what `granted` names at the level it names. */
 function fixtureInstallationGranting(
   granted: Readonly<Record<string, string>>,
 ): Response {
@@ -873,7 +824,6 @@ test("a token is handed out again until its own expiry less the margin, and mint
   );
 });
 
-/** The token one mint answered, or how it was not answered. */
 function fixtureTokenOf(
   minted: Awaited<ReturnType<ReturnType<typeof fixtureAdapter>["mint"]>>,
 ): string {
@@ -910,14 +860,8 @@ test("an unheld mint is a request of its own, holds nothing and leaves what is h
     );
 });
 
-/**
- * The settling a case composes with. It is named here rather than read from
- * the adapter, so a window narrowed to nothing is a case that fails rather than
- * a case that narrows with it.
- */
 const fixtureSettleMs = 5_000;
 
-/** A settling this suite ends by hand, recording each wait asked of it, so a case can look at a mint while it waits. */
 function fixtureSettling(): {
   readonly asked: number[];
   readonly wait: (ms: number) => Promise<unknown>;
@@ -941,7 +885,6 @@ function fixtureSettling(): {
   };
 }
 
-/** One turn of the event loop, after which a mint no longer waiting on anything has been answered. */
 function fixtureTurn(): Promise<void> {
   return new Promise((resolve) => {
     setImmediate(resolve);
@@ -1144,11 +1087,6 @@ test("a token held for pipeline runs answers a mint for that set alone, and no o
   );
 });
 
-/**
- * A binding that stopped allowing the pipeline definitions must not be handed
- * the token held from when it did, and one that started must not be handed
- * the token held from before: the allowance is a term of the key either way.
- */
 test("a token held with the pipeline definitions never answers a mint its binding does not allow them, nor the other way", async (t) => {
   const withThem = "ghs-workflows-k1l2m3";
   const without = "ghs-contents-n4b5v6";

@@ -1,9 +1,3 @@
-/**
- * The connector decisions with no renderer: each kind's fields and which the
- * contract requires, the write a draft sends, the faults found before it is
- * sent, and where each refusal the API answers is said.
- */
-
 import { expect, test } from "vitest";
 
 import { connectorKinds } from "../../../../src/contract/connectors.ts";

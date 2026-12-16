@@ -1,10 +1,3 @@
-/**
- * The card of a ticket parked by a failed step, where the step's worker kept
- * text: its first line under the step's own line, and the whole of it below,
- * drawn on the page rather than held for a hover; and no more than the step's
- * line where the worker kept none.
- */
-
 import { within, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -27,7 +20,6 @@ vi.mock("@tanstack/react-router", async () =>
 
 runPageEachCase();
 
-/** A refused push as git tells it, whose cause is past its first line. */
 const pushRefused = [
   "git push failed with exit status 1",
   "To github.com:acme/atlas.git",
@@ -35,8 +27,6 @@ const pushRefused = [
   "error: failed to push some refs to 'github.com:acme/atlas.git'",
 ].join("\n");
 
-/** A ticket parked where its run's push failed, its worker's text served
- * where it kept any. */
 function pushFailed(content: string | undefined): RunPageServed {
   const kept = content === undefined ? {} : { error: { bytes: 300 } };
   const summary = runSummary({ outcome: "ProcessFailed" });

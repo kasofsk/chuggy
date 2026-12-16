@@ -1,9 +1,3 @@
-/**
- * What the console's router draws for a screen that threw and for an address
- * it has no screen at: the router's own defaults, under a parent that stands
- * in for the shell, so a case sees whether the shell survives them.
- */
-
 import {
   createMemoryHistory,
   createRootRoute,
@@ -20,8 +14,6 @@ import { consoleRouter } from "../app/browser/routes.tsx";
 import { settled, turned } from "./screenHarness.tsx";
 import { renderCopied } from "./copied.tsx";
 
-/** The router restores a scroll position on every load, and jsdom scrolls
- * nothing; React reports every caught throw, which is the case's own. */
 beforeEach(() => {
   vi.stubGlobal("scrollTo", () => undefined);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -53,7 +45,6 @@ function StandIn(): ReactNode {
 const { defaultErrorComponent, defaultNotFoundComponent } =
   consoleRouter.options;
 
-/** The console's own fallbacks, and the router's where it sets none. */
 const consoleFallbacks = {
   ...(defaultErrorComponent === undefined ? {} : { defaultErrorComponent }),
   ...(defaultNotFoundComponent === undefined
@@ -61,8 +52,6 @@ const consoleFallbacks = {
     : { defaultNotFoundComponent }),
 };
 
-/** A shell and one screen under it, at `address`, falling back as the
- * console's router does. */
 async function drawnAt(address: string): Promise<void> {
   const root = createRootRoute({ component: StandIn });
   const router = createRouter({

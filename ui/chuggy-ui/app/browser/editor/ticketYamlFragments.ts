@@ -1,22 +1,3 @@
-/**
- * The catalog entries a ticket's YAML names, as references an author can look
- * through or take into the text.
- *
- * A NAME IS A REFERENCE, NOT A COPY. The ticket names the workload, plan and
- * finalizer it selects, and the catalog holds what each one is; the editor
- * shows that on request, a level at a time, and the text stays the names. A
- * plan's evaluators and a workload's prompt file are references in turn.
- *
- * MATERIALIZING IS HOW A TICKET OVERRIDES. A workload taken into the text is
- * written under `workloads` as its catalog holds it, and what the author then
- * changes there is what the ticket overrides; a prompt file taken into a
- * workload is written as its text. Plans and finalizers are only looked
- * through, since a ticket selects among them and overrides neither.
- *
- * This lives under `browser/` because the parser is a package the decision
- * layer may not reach; everything here is still pure.
- */
-
 import { Document, isMap, isScalar, isSeq, parseDocument, Scalar } from "yaml";
 import type { Node } from "yaml";
 
@@ -28,27 +9,21 @@ import {
 import type { CopyText } from "../../core/copy.ts";
 import { ticketYamlWorkloadUnset } from "./ticketYamlWorkloads.ts";
 
-/** What a reference names in its catalog. */
 export type TicketYamlFragmentKind =
   "Workload" | "Plan" | "Finalizer" | "Prompt";
 
-/** Where a text a reference sits in is rooted: the ticket, or a fragment shown beneath one. */
 export type TicketYamlFragmentRoot = "Ticket" | TicketYamlFragmentKind;
 
-/** One name in a text that the catalog holds, and where it is written. */
 export interface TicketYamlReference {
   readonly kind: TicketYamlFragmentKind;
   readonly name: string;
   readonly path: readonly (string | number)[];
   readonly from: number;
   readonly to: number;
-  /** Which reference this is among a text's, stable while its path is. */
   readonly key: string;
 }
 
-/** One catalog, as the fragments its names resolve to. */
 export interface TicketYamlCatalog {
-  /** What a name shows when looked through: YAML for an entry, the text for a prompt. */
   fragment(kind: TicketYamlFragmentKind, name: string): string | undefined;
 }
 
@@ -62,7 +37,6 @@ function fragmentEntries(value: unknown): FragmentRecord {
   return fragmentIsRecord(value) ? value : {};
 }
 
-/** The prompt texts a catalog's import stored, by the path each was read from. */
 function fragmentPrompts(
   workloads: FragmentRecord,
 ): ReadonlyMap<string, string> {
@@ -82,7 +56,6 @@ function fragmentYaml(value: unknown): string {
   return new Document(value).toString({ lineWidth: 0, nullStr: "" });
 }
 
-/** The catalog these bytes are, none where they are any other configuration. */
 export function ticketYamlCatalogOf(
   canonical: string,
 ): TicketYamlCatalog | undefined {
@@ -114,7 +87,6 @@ export function ticketYamlCatalogOf(
   };
 }
 
-/** What a scalar at a path below a root names, none where it names nothing. */
 function ticketYamlReferenceKind(
   root: TicketYamlFragmentRoot,
   path: readonly (string | number)[],
@@ -150,7 +122,6 @@ function ticketYamlReferenceKind(
   }
 }
 
-/** Every name in a text that its catalog holds, in the order written. */
 export function ticketYamlReferences(
   source: string,
   root: TicketYamlFragmentRoot,
@@ -194,7 +165,6 @@ export function ticketYamlReferences(
   return found;
 }
 
-/** Whether a reference can be taken into a ticket's text: a workload, or a prompt file inside one taken already. */
 export function ticketYamlMaterializable(
   root: TicketYamlFragmentRoot,
   reference: TicketYamlReference,
@@ -207,13 +177,6 @@ export function ticketYamlMaterializable(
   );
 }
 
-/**
- * A ticket's text with one reference taken into it: a workload written under
- * `workloads` as its catalog holds it, with the fields it does not set as
- * comments, unless the text already holds it; a prompt file written in place
- * as its text. None where the text no longer parses or no longer says what
- * the reference was read from.
- */
 export function ticketYamlMaterialized(
   source: string,
   reference: TicketYamlReference,

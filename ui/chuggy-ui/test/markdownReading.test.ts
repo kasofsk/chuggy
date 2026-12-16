@@ -1,19 +1,3 @@
-/**
- * A text read a block at a time while it is written.
- *
- * The claim that matters is that reading in steps changes nothing: at every
- * moment of a text, the blocks kept from earlier readings and the blocks read
- * anew are together what one reading of that moment comes to. It is walked
- * over answers as a model writes them, over the texts a soup of marks found
- * the first cut of this wrong on, and over a seeded soup of its own.
- *
- * The rest is what the report leans on: a block once kept is the same object
- * from then on and is the block the whole text reads in its place, a whole
- * text is read whole, a text the parser cannot be trusted with is drawn as its
- * characters and stays that way, and a reading that costs more than a frame's
- * share stops short and rests, by a clock the cases hand it.
- */
-
 import { describe, expect, test } from "vitest";
 
 import { markdownPiecesFrom } from "../app/browser/ui/markdownPieces.ts";
@@ -45,7 +29,6 @@ function shapeOf(reading: MarkdownReading): string {
   return shape(markdownReadingBlocks(reading));
 }
 
-/** A text read at every prefix as it is written, each reading handed on. */
 function walked(
   text: string,
   stride: number,
@@ -155,8 +138,6 @@ describe("a text that stops being written", () => {
   });
 });
 
-/** The longest stretch of a text that is read again at any moment of its being
- * written, in characters. */
 function tailCharsMax(text: string, stride: number): number {
   let longest = 0;
   walked(text, stride, (reading, prefix) => {
@@ -191,12 +172,6 @@ describe("a long answer", () => {
   });
 });
 
-/**
- * Texts the cut is not made in, each found by the soup below. The grammar reads
- * a line under indented code, a paragraph or a table differently from the same
- * line standing first, so a reading that began there would come to other
- * blocks than the text read whole.
- */
 const waiting: readonly string[] = [
   "    code\n\n2. two\n\nmore\n\nend",
   "\ttext\n2. [```ts[:[x] <==\n \n\nend",
@@ -219,7 +194,6 @@ const soupTokens: readonly string[] = [
   ...["=", "\t", "<div>", "1) ", "|"],
 ];
 
-/** A generator the suite can run again and get the same soup from. */
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -299,9 +273,6 @@ const endingTokens: readonly string[] = [
   ...["| a | b |", "| - | - |", "```", "~~~", "    ", "**", "`", "word "],
 ];
 
-/** What is wrong with a text read in steps, or nothing: each reading against
- * one made fresh, each block kept against the whole text's, and how far the
- * place it reads from had moved when the block was kept. */
 function unsound(text: string, stride: number): string | undefined {
   const whole = markdownBlocksParsed(text);
   let before = markdownReadingNext(undefined, "", true);
@@ -372,14 +343,12 @@ describe("a text read in steps, where a run is longer than one call may cost", (
 describe("a numbered list longer than one call may cost", () => {
   const text = "1. an item of the list, with `words` in it\n".repeat(900);
 
-  /** Where each list of a reading begins counting, and how many it holds. */
   function counted(blocks: readonly MarkdownBlock[]): readonly number[][] {
     return blocks.map((block) =>
       block.type === "list" ? [block.start ?? 0, block.children.length] : [],
     );
   }
 
-  /** Whether each list counts on from the one above it, and how far. */
   function countedOn(blocks: readonly MarkdownBlock[]): number {
     let next = 1;
     for (const [start, items] of counted(blocks)) {
@@ -403,14 +372,11 @@ describe("a numbered list longer than one call may cost", () => {
   });
 });
 
-/** Six paragraphs, each long enough to be read on its own. */
 const dear = Array.from(
   { length: 6 },
   (_unused, at) => `Paragraph ${String(at)} ${"goes on ".repeat(40)}.`,
 ).join("\n\n");
 
-/** A clock that moves by `step` each time it is read, which is what a
- * reading that costs something is from inside. */
 function ticking(time: { now: number; step: number }): () => number {
   return () => (time.now += time.step);
 }
@@ -502,11 +468,9 @@ describe("a reading under a clock that says every piece is dear", () => {
   });
 });
 
-/** Two paragraphs, each of them dear to read, and a list's line. */
 const twice = `${"*a* ".repeat(2_000).trimEnd()}\n\n`.repeat(2);
 const listed = "- an item of the list, with **words** in it\n";
 
-/** How much of a text has been written when it is first parted in two. */
 function partedAt(text: string): number {
   let low = 0;
   let high = text.length;

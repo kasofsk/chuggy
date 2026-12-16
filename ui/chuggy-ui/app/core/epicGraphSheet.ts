@@ -1,10 +1,3 @@
-/**
- * How far to scroll to bring a card into the room the sheet leaves above it
- * on a phone: nothing where the card is already wholly in that room, and
- * otherwise as far as puts the card's middle at the room's middle.
- */
-
-/** A vertical extent, top above bottom, in the viewport's pixels. */
 export interface EpicGraphSheetExtent {
   readonly top: number;
   readonly bottom: number;

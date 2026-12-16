@@ -1,21 +1,3 @@
-/**
- * What every session case needs of a real PostgreSQL: the three stores over the
- * migrated schema, a project to hold sessions, and identities no other case is
- * using.
- *
- * EACH STORE STANDS ON ITS OWN ROLE'S POOL. The scheduler's boundaries are
- * granted to `chuggy_scheduler` and the plane's to `chuggy_worker_plane`, and a
- * suite that drove both as the migration owner would be green over a query that
- * reads a table neither role may touch — which is a defect only the deployed
- * credential ever meets.
- *
- * BOUNDS ARE THE CASE'S ARGUMENT AND NOT A FIXTURE'S. A ceiling is a parameter
- * of the boundary being driven, so a case that is about one names it and every
- * other case takes the wide default here — the cases of a suite share a
- * database, and a case asserting that a cluster is full would otherwise be
- * asserting about whatever an earlier case left running.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -96,10 +78,8 @@ import {
   type PostgresHarness,
 } from "./harness.ts";
 
-/** A ceiling no case reaches, so only the case that names its own is about one. */
 export const sessionRigBoundless = 1_000_000;
 
-/** What a runner-held session is launched with, its backoff short of any dwell. */
 export const sessionRigLaunch: SessionLaunchFacts = {
   image: "registry.invalid/session:1",
   authority: {
@@ -123,8 +103,6 @@ export const sessionRigLaunch: SessionLaunchFacts = {
   placementBackoffSecs: 60,
 };
 
-/** A lease long enough that no case races its own expiry. */
-/** Asserts the scheduler holds every fact {@link sessionRigLaunch} needs. */
 export async function sessionRigLaunchMet(pool: pg.Pool): Promise<void> {
   assert.deepEqual(
     await postgresSessionLaunchPrecondition(pool, sessionRigLaunch).check(
@@ -134,14 +112,12 @@ export async function sessionRigLaunchMet(pool: pg.Pool): Promise<void> {
   );
 }
 
-/** An authority answering every read, so a case turns on the rows alone. */
 export const sessionRigReadingEverything: ProjectAccess = {
   authorize: (caller) => Promise.resolve(memberAuthority(caller)),
   authorizeTenant: (caller) => Promise.resolve(memberAuthority(caller)),
   authorizeSite: projectAccessSiteRefused,
 };
 
-/** The pool plane's ports over `pool`, under an authority answering every read, as a chat host's poll reaches them. */
 export function sessionRigPoolPorts(pool: pg.Pool): WorkerPoolPorts {
   return {
     assignments: postgresWorkerPoolAssignments(pool),
@@ -156,7 +132,6 @@ export function sessionRigPoolPorts(pool: pg.Pool): WorkerPoolPorts {
   };
 }
 
-/** What a chat host's poll is answered under, with room for a few sessions and one poll's wait. */
 export const sessionRigPollSettings: WorkerPoolPollSettings = {
   leaseSecs: 3600,
   cpuMillis: 500,
@@ -175,7 +150,6 @@ export const sessionRigPollSettings: WorkerPoolPollSettings = {
 
 export const sessionRigLeaseSecs = 60;
 
-/** One opened subject: the harness, the three stores over it and the live epoch. */
 export interface SessionRig {
   readonly harness: PostgresHarness;
   readonly sessions: AgentSessionStore;
@@ -183,11 +157,9 @@ export interface SessionRig {
   readonly plane: SessionPlaneStore;
   readonly epoch: RecoveryEpoch;
 
-  /** Gives back the harness and the two role-scoped pools beneath it. */
   readonly close: () => Promise<void>;
 }
 
-/** One live attempt and the bearer secret only its launcher was given. */
 export interface SessionRigAttempt {
   readonly attempt: FencedSessionAttempt;
   readonly secret: SessionBearerSecret;
@@ -212,7 +184,6 @@ export async function sessionRigOpen(): Promise<SessionRig> {
   };
 }
 
-/** A provisioned project no other case is holding. */
 export function sessionRigProject(
   rig: SessionRig,
   label: string,
@@ -220,19 +191,16 @@ export function sessionRigProject(
   return postgresHarnessProject(rig.harness.store, `session-${label}`);
 }
 
-/** What a case opens a session as when it is not about any of these. */
 export interface SessionRigOpening {
   readonly kind?: SessionKind;
   readonly principal?: string;
   readonly capabilities?: readonly SessionCapability[];
   readonly systemPrompt?: string;
-  /** The model and effort the session runs on, written as a thread's doors write them. */
   readonly model?: string;
   readonly effort?: string;
   readonly credentialSlot?: string;
 }
 
-/** Opens one session, refusing anything but the arm the case expected. */
 export async function sessionRigSession(
   rig: SessionRig,
   partition: Partition,
@@ -262,12 +230,10 @@ export async function sessionRigSession(
   return session;
 }
 
-/** A turn identity no other case is using. */
 export function sessionRigTurnId(label: string): SessionTurnId {
   return asSessionTurnId(`turn-${label}-${randomUUID()}`);
 }
 
-/** Enqueues one turn, refusing anything but an enqueued one. */
 export async function sessionRigTurn(
   rig: SessionRig,
   partition: Partition,
@@ -289,7 +255,6 @@ export async function sessionRigTurn(
   return turn;
 }
 
-/** Routes a project's threads, as an administrator's write would. */
 export async function sessionRigRouted(
   rig: SessionRig,
   partition: Partition,
@@ -301,7 +266,6 @@ export async function sessionRigRouted(
   );
 }
 
-/** Registers the member's chat host in the project's tenant, never having polled. */
 export async function sessionRigRunner(
   rig: SessionRig,
   partition: Partition,
@@ -319,7 +283,6 @@ export async function sessionRigRunner(
     );
 }
 
-/** Registers one of the member's personal runners in the project's tenant, serving the project and polled just now. */
 export async function sessionRigPersonalRunner(
   rig: SessionRig,
   partition: Partition,
@@ -344,7 +307,6 @@ export async function sessionRigPersonalRunner(
   );
 }
 
-/** Moves a turn's enqueue back by `secs`, as though it had waited that long. */
 export async function sessionRigQueuedFor(
   rig: SessionRig,
   turn: SessionTurnId,
@@ -357,7 +319,6 @@ export async function sessionRigQueuedFor(
   );
 }
 
-/** The route each of a session's turns was admitted on, oldest first. */
 export async function sessionRigTurnRoutes(
   rig: SessionRig,
   partition: Partition,
@@ -371,7 +332,6 @@ export async function sessionRigTurnRoutes(
   return rows.map((row) => String(row["route"]));
 }
 
-/** A bearer no other case holds, and the digest the durable side keys it by. */
 export function sessionRigBearer(): {
   readonly secret: SessionBearerSecret;
   readonly digest: string;
@@ -385,7 +345,6 @@ export function sessionRigBearer(): {
   };
 }
 
-/** What a case opens an attempt under when it is not about a ceiling. */
 export interface SessionRigCeilings {
   readonly attemptsPerAccountMax?: number;
   readonly clusterAttemptsMax?: number;
@@ -393,7 +352,6 @@ export interface SessionRigCeilings {
   readonly leaseSecs?: number;
 }
 
-/** What a case opens an attempt with when it is not about the task a pod fetches. */
 export const sessionRigInvocation: SessionTaskInvocation = {
   capabilities: ["RepositoryRead"],
   authority: {
@@ -405,7 +363,6 @@ export const sessionRigInvocation: SessionTaskInvocation = {
   },
 };
 
-/** Opens the next attempt for a session, refusing anything but an opened one. */
 export async function sessionRigAttempt(
   rig: SessionRig,
   partition: Partition,
@@ -439,7 +396,6 @@ export async function sessionRigAttempt(
   };
 }
 
-/** One session's turns as the mailbox holds them, keyed by turn identity. */
 export async function sessionRigTurnState(
   rig: SessionRig,
   partition: Partition,
@@ -460,7 +416,6 @@ export async function sessionRigTurnState(
   return row;
 }
 
-/** One attempt row as the durable side holds it, for the columns no port answers. */
 export async function sessionRigAttemptState(
   rig: SessionRig,
   attempt: FencedSessionAttempt,
@@ -480,11 +435,6 @@ export async function sessionRigAttemptState(
 
 const execute = promisify(execFile);
 
-/**
- * The provisioning command, run against the harness server as the identity that
- * owns the boundary. Two suites drive it, so it stands here rather than in
- * either: a copy in each is a copy that stops answering the same way.
- */
 export async function sessionRigProvision(
   environment: Readonly<Record<string, string>>,
 ): Promise<{ readonly code: number; readonly output: string }> {
@@ -508,12 +458,6 @@ export async function sessionRigProvision(
   }
 }
 
-/**
- * The project access provisioning command, which reaches the authority rather
- * than this server. It is here beside the session one because the two roots
- * must derive ONE principal from ONE issuer variable, and a case saying so has
- * to drive both.
- */
 export async function projectAccessProvision(
   environment: Readonly<Record<string, string>>,
 ): Promise<{ readonly code: number; readonly output: string }> {
@@ -530,10 +474,6 @@ export async function projectAccessProvision(
   }
 }
 
-/**
- * The session plane a pod talks to: every port over the plane role's own
- * store, the batch store a case supplies, and live events published to nobody.
- */
 export function sessionRigPlaneService(
   rig: SessionRig,
   store: SessionPlaneService["store"],

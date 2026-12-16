@@ -1,10 +1,3 @@
-/**
- * A session's panel: its growth per turn from its readings where its turns
- * carried any, with each compaction the transcript recorded after the turn
- * before the one it fell in, and from the usage its transcript's entries were billed otherwise; and
- * the mark its readings are keyed by moving only when a turn does.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -82,8 +75,6 @@ test("with readings, each turn is the window its last reading held, read at the 
   expect(view.growth.unit).toBe("Turn");
 });
 
-/** A session holding turns `first` to `last`, one reading a minute from 11:00,
- * and the cuts its transcript names by their time and their size before. */
 function heldTurns(
   first: number,
   last: number,
@@ -138,9 +129,6 @@ test("a cut in a session's first turn is placed where the panel holds that turn"
   ]);
 });
 
-/** A compacted transcript as the transcript read sends it: user and assistant
- * entries only, the summary the compaction wrote a user entry like a prompt,
- * and the boundary named by its time among the page's cuts. */
 const compacted: {
   readonly entries: readonly SessionTranscriptEntry[];
   readonly cuts: readonly SessionTranscriptCut[];

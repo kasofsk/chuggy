@@ -1,31 +1,3 @@
-/**
- * A member's thread against PostgreSQL: the listing, the door that opens one,
- * the standing read behind a thread page, the door a message goes through, the
- * door that stops a turn, the door that closes one, what a first turn is
- * seeded from, the bounded pass that wakes a thread, and the wake a thread's
- * own attempt offers it.
- *
- * THIS FILE DECIDES NOTHING. `open_member_thread` takes no roster and no
- * limit, and `enqueue_thread_message` decides whether the session named is the
- * caller's, so neither the roster a thread holds, how many a member may hold,
- * nor whose mailbox a message may land in is this adapter's to choose; the
- * identity a thread is opened under arrives through `ThreadSessionMint` for the
- * same reason, because a name is a decision. An adapter that checked any of
- * them itself would be a second opinion racing the definer that decides it.
- *
- * THE API, THE SCHEDULER AND THE WORKER PLANE REACH DIFFERENT DOORS, so they are
- * different factories over different pools. `postgresThreads` is the API's
- * reads and doors; `postgresThreadWakes` is the scheduler's cursor, candidate
- * read and wake door; `postgresThreadJobWakes` is the worker plane's view and
- * wake door under a session bearer. A single factory over one pool would be a shape a deployment
- * cannot supply, because no credential in it holds both roles.
- *
- * THE BOUNDS ARE THE CALLER'S ARGUMENTS. Every page limit arrives from
- * `src/contract/http.ts` through the interpreter that checked it, and the
- * definers cap what they are asked for; restating a ceiling here would be a
- * second bound to keep in step with the first.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 import { sessionEfforts } from "../../contract/http.ts";
@@ -92,14 +64,8 @@ import {
   type SessionTurnStandingRow,
 } from "./sessionRows.ts";
 
-/**
- * What a draft's summary is where the draft has no brief yet. A draft is filed
- * before its brief is written, and a seeding block that dropped one would tell
- * a member they have fewer open drafts than they do.
- */
 const draftWithoutABrief = "no brief yet";
 
-/** What both thread reads say about the thread itself, whatever they call its state. */
 interface ThreadIdentityRow {
   readonly session: string | null;
   readonly principal: string | null;
@@ -112,17 +78,10 @@ interface ThreadIdentityRow {
   readonly hidden_at: string | null;
 }
 
-/** One `read_project_threads` row, which names the session's state `state`. */
 interface ThreadListingRow extends ThreadIdentityRow {
   readonly state: string | null;
 }
 
-/**
- * One `read_thread_standing` row. It repeats the listing's identities without
- * extending its shape, because this read answers `session_state` where the
- * listing answers `state` and a row type the server does not produce is a query
- * the checker refuses.
- */
 interface ThreadStandingRow extends ThreadIdentityRow, SessionTurnStandingRow {
   readonly session_state: string | null;
   readonly next_before: string | null;
@@ -155,11 +114,6 @@ function threadRecordOf(
   };
 }
 
-/**
- * The turn a standing row carries, or nothing where the page is empty. What a
- * thread's turn adds to every session's is the two texts: what the member typed
- * and the answer they are waiting for.
- */
 function threadTurnRecordOf(
   row: ThreadStandingRow,
 ): ThreadTurnRecord | undefined {
@@ -198,7 +152,6 @@ async function threadStandingRows(
   return found.rows;
 }
 
-/** Whether the thread holds jobs its chat host restarts, read beside its standing rather than in it. */
 async function threadJobsStanding(
   pool: pg.Pool,
   partition: Partition,
@@ -211,7 +164,6 @@ async function threadJobsStanding(
   return found.rows[0]?.standing === true;
 }
 
-/** What the thread holds while a chat host holds it, absent while none does, read beside its standing rather than in it. */
 async function threadChatHostCapabilities(
   pool: pg.Pool,
   partition: Partition,
@@ -225,11 +177,6 @@ async function threadChatHostCapabilities(
   return held === null ? undefined : sessionRowCapabilities(held);
 }
 
-/**
- * One thread's standing, or nothing where the session named is not this
- * project's own thread — which the definer decides by admitting `kind='Thread'`
- * alone.
- */
 async function threadStanding(
   pool: pg.Pool,
   partition: Partition,
@@ -269,7 +216,6 @@ async function threadStanding(
   };
 }
 
-/** The row a door just wrote, which the door decided is there. */
 async function threadReadBack(
   pool: pg.Pool,
   streamsMax: number,
@@ -290,7 +236,6 @@ async function threadReadBack(
   return standing.thread;
 }
 
-/** The verdict a mailbox door answered, with the ordinal each arm carries. */
 function threadMessageEnqueued(row: {
   readonly enqueued: string | null;
   readonly ordinal: string | null;
@@ -314,14 +259,6 @@ function threadMessageEnqueued(row: {
   throw new Error(`postgres thread: the mailbox answered ${String(enqueued)}`);
 }
 
-/**
- * The API's own thread authority. Opening reads the row back through the
- * standing read rather than having the door answer it, because the listing's
- * shape is one shape and a door that answered a second one would be a second
- * place a column is added to.
- */
-/** One page of the project's threads, the reader's own open ones first, each
- * named by the principal it acts under. */
 async function threadListing(
   pool: pg.Pool,
   partition: Partition,
@@ -340,13 +277,11 @@ async function threadListing(
   return found.rows.map((row) => threadRecordOf(row, row.state));
 }
 
-/** One `read_member_threads` row: a listing row, and where the thread is kept. */
 interface MemberThreadRow extends ThreadListingRow {
   readonly project: string | null;
   readonly scope: string | null;
 }
 
-/** One page of a member's own threads across the tenant, each named by where it is kept. */
 async function threadMemberListing(
   pool: pg.Pool,
   input: {
@@ -371,7 +306,6 @@ async function threadMemberListing(
   }));
 }
 
-/** The verdict `open_member_thread` answered: the session the key names, or the limit the member is at. */
 function threadOpening(row: {
   readonly opened: string | null;
   readonly session: string | null;
@@ -395,14 +329,12 @@ function threadOpening(row: {
   };
 }
 
-/** The verdict row either open door answers. */
 interface ThreadOpeningRow {
   readonly opened: string | null;
   readonly session: string | null;
   readonly threads_max: string | null;
 }
 
-/** What an open door answered, the thread read back in `partition` where the key names one. */
 async function threadOpenAnswered(
   pool: pg.Pool,
   streamsMax: number,
@@ -442,7 +374,6 @@ async function threadOpen(
   return threadOpenAnswered(pool, streamsMax, input.partition, answered.rows);
 }
 
-/** Opens a member's own thread, the definer choosing its partition, roster and limit. */
 async function threadOpenUnscoped(
   pool: pg.Pool,
   streamsMax: number,
@@ -457,7 +388,6 @@ async function threadOpenUnscoped(
   return threadOpenAnswered(pool, streamsMax, input.partition, answered.rows);
 }
 
-/** What either mailbox door of a member's own thread is handed. */
 interface ThreadEnqueueInput {
   readonly partition: Partition;
   readonly principal: Principal;
@@ -518,7 +448,6 @@ const stoppedArms: readonly ThreadTurnStopped[] = [
   "NoTurn",
 ];
 
-/** The stop door's verdict, which is all it answers: the turn is read again by whoever shows it. */
 async function threadTurnStop(
   pool: pg.Pool,
   input: {
@@ -541,11 +470,6 @@ async function threadTurnStop(
   return stopped;
 }
 
-/**
- * The close door's verdict, and the row read back through the standing read
- * where there is one, for the reason `threadOpen` reads its row back: the
- * listing's shape is one shape.
- */
 async function threadClose(
   pool: pg.Pool,
   streamsMax: number,
@@ -575,11 +499,6 @@ async function threadClose(
   };
 }
 
-/**
- * The two doors a member's own view goes through, each reading its row back
- * through the standing read for the reason `threadClose` does: the listing's
- * shape is one shape.
- */
 async function threadRename(
   pool: pg.Pool,
   streamsMax: number,
@@ -670,7 +589,6 @@ export function postgresThreads(
   };
 }
 
-/** The project's texts, model and effort a thread is opened with, each absent where the project has not set it. */
 async function threadProjectTexts(
   pool: pg.Pool,
   partition: Partition,
@@ -705,13 +623,6 @@ async function threadProjectTexts(
   };
 }
 
-/**
- * What a thread's first turn is seeded from. The project's two texts are read
- * as themselves rather than as the whole resolved settings record, so the
- * composition that uses them cannot hand a thread settings it was not given
- * by accident; the drafts are filtered to the member the block is for,
- * which is why an authority rather than a principal is what they take.
- */
 export function postgresThreadSeeding(pool: pg.Pool): ThreadSeedingRead {
   return {
     projectTexts: (partition) => threadProjectTexts(pool, partition),
@@ -744,8 +655,6 @@ export function postgresThreadSeeding(pool: pg.Pool): ThreadSeedingRead {
   };
 }
 
-/** The wake pass's three doors, answering the ports
- * `src/interpreter/threadWake.ts` declares. */
 function threadWokenRow(row: {
   readonly enqueued: string | null;
   readonly ordinal: string | null;
@@ -763,7 +672,6 @@ function threadWokenRow(row: {
   );
 }
 
-/** One candidate row, narrowed to the values the pass acts on. */
 function threadWakeCandidateOf(row: {
   readonly sequence: string | null;
   readonly tenant: string | null;
@@ -811,14 +719,6 @@ function threadWakeCandidateOf(row: {
   };
 }
 
-/**
- * One page of candidates through the horizon the definer raised first, with
- * the thread route, the member's runners, the thread's ticket wake settings
- * and the standing rules of the project each names hung off it: each is keyed
- * by what the candidate already carries, so none adds one. The page is read by
- * a statement of its own, after the horizon's, and restates the definer's
- * order, which a join over a function's rows does not preserve.
- */
 async function threadWakeCandidates(
   pool: pg.Pool,
   after: number,
@@ -920,7 +820,6 @@ export function postgresThreadWakes(pool: pg.Pool): ThreadWakeStore {
   };
 }
 
-/** A job wake's view row, narrowed as a candidate row is, or the verdict its bearer was refused with. */
 function threadJobWakeViewOf(row: {
   readonly verdict: string | null;
   readonly tenant: string | null;
@@ -962,7 +861,6 @@ function threadJobWakeViewOf(row: {
   };
 }
 
-/** The doors a thread's attempt on a chat host wakes its own thread through, answering the port `src/interpreter/threadWake.ts` declares. */
 export function postgresThreadJobWakes(pool: pg.Pool): ThreadJobWakeStore {
   return {
     wakeView: async (bearer) => {

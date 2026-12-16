@@ -1,12 +1,3 @@
-/**
- * `AccessErasure` over SpiceDB: a `DeleteRelationships` whose filter leaves
- * the relation and the subject open, so one call removes every relationship on
- * an object, or every one a set holds on one.
- *
- * A TENANT'S PROJECTS ARE ERASED BEFORE THE TENANT, by
- * `accessErasureTenantProjects`, for the reason Keto's erasure gives.
- */
-
 import { v1 } from "@authzed/authzed-node";
 
 import { accessGroupHolders } from "../../interpreter/accessAuthorities.ts";

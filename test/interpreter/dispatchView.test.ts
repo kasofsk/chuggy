@@ -163,12 +163,6 @@ test("dispatch JSON codecs accept every stored model variant", () => {
   );
 });
 
-/**
- * Candidates sharing a configuration carry it once and join back whole, and a
- * set that cannot have come from one view — one configuration under two
- * canonicals, a configuration named and not carried, or carried and not
- * named — is refused rather than joined into something else.
- */
 test("candidates carry each configuration once and join back whole", () => {
   const candidate = (
     ticket: number,

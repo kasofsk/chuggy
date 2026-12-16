@@ -1,47 +1,3 @@
-/**
- * Who holds a role in a tenant and its projects, granting or removing one, and
- * giving or taking a tenant's hosted runs, personal runners or unscoped chat,
- * each asked of the authority as the kind it needs.
- *
- * A REQUEST REACHES A RELATION THROUGH ONE RECORD PER ROSTER, OR AS HOSTED
- * RUNS, PERSONAL RUNNERS OR UNSCOPED CHAT. The builders in `./projectGrant.ts`
- * take any relation the model declares, `agents` and the `tenant`
- * link included, so these records, `accessHostedRunsRelation`,
- * `accessPersonalRunnersRelation` and `accessUnscopedChatRevokedRelation` are
- * the whole of what a role change can write, and
- * `./accessAuthorityHolders.ts` holds the records an authority's holders are
- * written through: no string a request carries reaches a builder any other
- * way.
- *
- * UNSCOPED CHAT IS GIVEN BY REMOVING A TUPLE AND TAKEN BY WRITING ONE. Every
- * holder of a tenant role holds it unless `unscoped_chat_revoked` names them,
- * so a person is listed as holding it where no such tuple does.
- *
- * A LIST IS ANSWERED TO WHOEVER HOLDS ONE OF ITS OWN KINDS, and a change asks
- * the kind granting its role, each in one record beside the role's relation,
- * `GrantHostedExecution` for hosted runs, `GrantPersonalRunners` for personal
- * runners, or `GrantUnscopedChat` for unscoped chat. A caller holding none of
- * a list's kinds is answered as absent, exactly as a tenant or project that
- * does not exist, so nothing here tells the two apart; one answered the list
- * who lacks a change's kind is refused it. The caller's own tenants, in
- * `./accessCallerTenants.ts`, are the one list answered to any caller, because
- * it is about them alone, and the caller's own account is answered to them on
- * the same ground.
- *
- * WHO A SUBJECT IS IS THE DIRECTORY'S, asked once per list about at most
- * `accessDirectorySubjectsMax` subjects. A plane with no directory lists
- * subjects alone, and one past the bound is listed as though it had none.
- *
- * A LISTING IS ASKED OF ONE OBJECT, ONE TENANT'S PROJECTS, A NAMESPACE, ONE
- * RELATION ACROSS A NAMESPACE, which is how the site's tenants are read, OR
- * ONE PRINCIPAL ACROSS A NAMESPACE, which is how the caller's own are.
- *
- * EVERY LIST IS BOUNDED BY ONE BUDGET PER ANSWER: how many pages it reads, how
- * many tuples, how many projects, and how many tenants. A bound that cut the
- * answer short says so as `truncated`, and what was read before it is still
- * answered.
- */
-
 import {
   accessProjectRoles,
   accessTenantRoles,
@@ -79,12 +35,10 @@ import {
 } from "./projectGrant.ts";
 import type { Partition, ProjectId, TenantId } from "./projectStore.ts";
 
-/** The relation each tenant role is written as. */
 export const accessTenantRoleRelations: Readonly<
   Record<AccessTenantRole, TenantGrantRelation>
 > = { Admin: "admins", Member: "members" };
 
-/** The relation each project role is written as. */
 export const accessProjectRoleRelations: Readonly<
   Record<AccessProjectRole, ProjectGrantRelation>
 > = {
@@ -94,12 +48,10 @@ export const accessProjectRoleRelations: Readonly<
   Viewer: "viewers",
 };
 
-/** The kind granting or removing each tenant role asks. */
 export const accessTenantRoleGrantKinds: Readonly<
   Record<AccessTenantRole, TenantAccessKind>
 > = { Admin: "GrantTenantAdmin", Member: "GrantMember" };
 
-/** The kind granting or removing each project role asks. */
 export const accessProjectRoleGrantKinds: Readonly<
   Record<AccessProjectRole, ProjectAccessKind>
 > = {
@@ -109,11 +61,6 @@ export const accessProjectRoleGrantKinds: Readonly<
   Viewer: "GrantViewer",
 };
 
-/**
- * The kinds any one of which answers a tenant's list, the one most holders
- * hold first. It is not the roster less a kind, so a kind the roster gains
- * opens nothing here.
- */
 export const accessTenantListKinds: readonly TenantAccessKind[] = [
   "AdministerTenant",
   "GrantTenantAdmin",
@@ -125,7 +72,6 @@ export const accessTenantListKinds: readonly TenantAccessKind[] = [
   "ManageSiteHeldAuthorities",
 ];
 
-/** The kinds any one of which answers a project's list, for `accessTenantListKinds`' reason. */
 export const accessProjectListKinds: readonly ProjectAccessKind[] = [
   "Administer",
   "GrantProjectAdmin",
@@ -135,21 +81,13 @@ export const accessProjectListKinds: readonly ProjectAccessKind[] = [
   "ManageProjectAuthorities",
 ];
 
-/** The tenant relation a list reports as hosted runs granted, and the one giving or taking them writes under `GrantHostedExecution`. */
 const accessHostedRunsRelation: TenantGrantRelation = "hosted_execution";
 
-/** The tenant relation a list reports as personal runners granted, and the one giving or taking them writes under `GrantPersonalRunners`. */
 const accessPersonalRunnersRelation: TenantGrantRelation = "personal_runners";
 
-/** The tenant relation a list reports as unscoped chat taken, and the one giving or taking it removes or writes under `GrantUnscopedChat`. */
 const accessUnscopedChatRevokedRelation: TenantGrantRelation =
   "unscoped_chat_revoked";
 
-/**
- * Who one tuple names: a principal's text, or a subject set, which is no
- * principal. A set's relation is the role whose holders it names, or
- * `accessTupleLinkRelation` where it names an object itself.
- */
 export type AccessTupleSubject =
   | { readonly subject: "Id"; readonly id: string }
   | {
@@ -159,17 +97,14 @@ export type AccessTupleSubject =
       readonly relation: string;
     };
 
-/** The relation a subject set is listed with where it is a link, naming an object rather than the holders of a role. */
 export const accessTupleLinkRelation = "";
 
-/** One tuple a listing answered. */
 export interface AccessTuple {
   readonly object: string;
   readonly relation: string;
   readonly subject: AccessTupleSubject;
 }
 
-/** What one listing asks for: every tuple on one object, every project whose `tenant` link names one tenant, every tuple in one namespace, every tuple of one relation in one namespace, or every tuple in one namespace naming one principal as itself. */
 export type AccessTupleQuery =
   | {
       readonly query: "Object";
@@ -190,13 +125,11 @@ export type AccessTupleQuery =
       readonly principal: Principal;
     };
 
-/** One page of a listing, and the token the next is asked with where there is one. */
 export interface AccessTuplePage {
   readonly tuples: readonly AccessTuple[];
   readonly next?: string | undefined;
 }
 
-/** Reads the authority's tuples a page at a time; an outage is thrown as `ProjectAccessUnavailable`. */
 export interface AccessTupleReader {
   page(
     query: AccessTupleQuery,
@@ -204,7 +137,6 @@ export interface AccessTupleReader {
   ): Promise<AccessTuplePage>;
 }
 
-/** The most one answer reads of the authority. */
 export interface AccessPlaneBounds {
   readonly pagesMax: number;
   readonly tuplesMax: number;
@@ -226,13 +158,11 @@ export interface AccessPlanePorts {
   readonly directory?: AccessDirectory | undefined;
 }
 
-/** The issuer every subject is derived under, which is the one the plane verifies tokens of. */
 export interface AccessPlaneSettings {
   readonly issuer: string;
   readonly bounds: AccessPlaneBounds;
 }
 
-/** What a grant or a removal came to. */
 export type AccessChange =
   "Absent" | "Changed" | "Refused" | "LastTenantAdministrator";
 
@@ -301,7 +231,6 @@ export interface AccessPlane {
   ): Promise<AccessChange>;
 }
 
-/** What one answer has spent of its bounds, and whether a bound cut it. */
 export interface AccessBudget {
   readonly bounds: AccessPlaneBounds;
   pages: number;
@@ -313,7 +242,6 @@ export function accessBudget(bounds: AccessPlaneBounds): AccessBudget {
   return { bounds, pages: 0, tuples: 0, truncated: false };
 }
 
-/** Every tuple one listing holds, or as many as the budget left room for. */
 export async function accessTuplesRead(
   reader: AccessTupleReader,
   budget: AccessBudget,
@@ -340,7 +268,6 @@ export async function accessTuplesRead(
   return read;
 }
 
-/** The roles of `roster` whose relations `relations` holds, in the roster's order. */
 function accessRolesHeld<Role extends string>(
   roster: readonly Role[],
   record: Readonly<Record<Role, string>>,
@@ -349,13 +276,11 @@ function accessRolesHeld<Role extends string>(
   return roster.filter((role) => relations.has(record[role]));
 }
 
-/** What one principal holds across a tenant, before it is named. */
 interface AccessHolding {
   readonly tenant: Set<string>;
   readonly projects: Map<ProjectId, Set<string>>;
 }
 
-/** Every principal a listing names under a relation `kept` admits, by principal. */
 function accessHoldings(
   holdings: Map<string, AccessHolding>,
   tuples: readonly AccessTuple[],
@@ -391,7 +316,6 @@ const accessProjectRelationsListed: ReadonlySet<string> = new Set(
   Object.values(accessProjectRoleRelations),
 );
 
-/** Each holding named by subject under `issuer`, and how many were derived under another. */
 function accessNamed<Person>(
   holdings: ReadonlyMap<string, AccessHolding>,
   issuer: string,
@@ -413,7 +337,6 @@ function accessNamed<Person>(
   return { people, otherIssuers };
 }
 
-/** Each person marked with who the directory says they are, or as listed where there is no directory. */
 export async function accessAccountsNamed<
   Person extends { readonly subject: string },
 >(
@@ -450,7 +373,6 @@ export async function accessAccountsNamed<
   });
 }
 
-/** The tenant's projects as its `tenant` links name them, at most the bound. */
 export function accessTenantProjects(
   tenant: TenantId,
   links: readonly AccessTuple[],
@@ -550,7 +472,6 @@ async function accessTenantPeopleRead(
   };
 }
 
-/** Whether a project's tuples carry the `tenant` link naming its own tenant, which is what a tenant's administrators reach it through. */
 export function accessProjectLinked(
   partition: Partition,
   tuples: readonly AccessTuple[],
@@ -620,12 +541,6 @@ async function accessProjectPeopleRead(
   };
 }
 
-/**
- * Whether removing `principal`'s `admins` leaves the tenant an administrator:
- * it does where the principal holds none, or where another principal holds it.
- * The read and the removal are two calls on an authority with no conditional
- * write, so two administrators removing each other at once can leave none.
- */
 async function accessTenantAdministratorKept(
   ports: AccessPlanePorts,
   settings: AccessPlaneSettings,
@@ -648,7 +563,6 @@ async function accessTenantAdministratorKept(
   );
 }
 
-/** Whether `caller` holds `kind` on `tenant`. */
 export async function accessTenantHeld(
   access: ProjectAccess,
   caller: Principal,
@@ -658,7 +572,6 @@ export async function accessTenantHeld(
   return (await access.authorizeTenant(caller, tenant, kind)) !== undefined;
 }
 
-/** Whether `caller` holds `kind` on the project. */
 export async function accessProjectHeld(
   access: ProjectAccess,
   caller: Principal,
@@ -668,7 +581,6 @@ export async function accessProjectHeld(
   return (await access.authorize(caller, partition, kind)) !== undefined;
 }
 
-/** Whether `caller` holds a kind answering the tenant's list, asked in order until one is held. */
 export async function accessTenantListed(
   access: ProjectAccess,
   caller: Principal,
@@ -679,7 +591,6 @@ export async function accessTenantListed(
   return false;
 }
 
-/** Whether `caller` holds a kind answering the project's list, asked in order until one is held. */
 async function accessProjectListed(
   access: ProjectAccess,
   caller: Principal,
@@ -690,7 +601,6 @@ async function accessProjectListed(
   return false;
 }
 
-/** Why `caller` may not make a change on `tenant` that asks `kind`, or nothing where it may. */
 async function accessTenantChangeRefused(
   access: ProjectAccess,
   caller: Principal,
@@ -752,7 +662,6 @@ function accessTenantChanges(
   };
 }
 
-/** Giving or taking one person's tenant relation, refused to a caller not holding `kind`. */
 function accessTenantGrantChange(
   ports: AccessPlanePorts,
   settings: AccessPlaneSettings,
@@ -784,11 +693,6 @@ function accessTenantGrantChange(
     };
 }
 
-/**
- * Giving and taking a person's hosted runs: taking them stops that person's
- * hosted dispatch in the tenant, and holding `GrantHostedExecution` is what
- * decides that.
- */
 function accessHostedRunsChanges(
   ports: AccessPlanePorts,
   settings: AccessPlaneSettings,
@@ -805,7 +709,6 @@ function accessHostedRunsChanges(
   };
 }
 
-/** Giving and taking a person's personal runners, decided by holding `GrantPersonalRunners`. */
 function accessPersonalRunnersChanges(
   ports: AccessPlanePorts,
   settings: AccessPlaneSettings,
@@ -825,7 +728,6 @@ function accessPersonalRunnersChanges(
   };
 }
 
-/** Giving and taking a person's unscoped chat, decided by holding `GrantUnscopedChat`: giving removes their revocation, and taking writes it. */
 function accessUnscopedChatChanges(
   ports: AccessPlanePorts,
   settings: AccessPlaneSettings,

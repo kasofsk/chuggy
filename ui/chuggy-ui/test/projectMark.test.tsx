@@ -1,13 +1,3 @@
-/**
- * A project's mark alone: its initial and tint, both read from the name; the
- * tints `tokens.css` names and the sheet draws, one for each the core picks
- * from; the icon in a box drawn at its size before its read answers, read once
- * however many marks draw it; the fallback where the read fails or the image
- * cannot be drawn; and what the mark says, nothing beside a drawn name and the
- * project's name alone. The workspace's grid of projects draws each name after
- * its mark, from the inventory.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 

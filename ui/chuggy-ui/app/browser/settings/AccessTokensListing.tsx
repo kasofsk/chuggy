@@ -1,15 +1,3 @@
-/**
- * A project's access tokens as the reader may see them, newest first as the
- * API lists them: one row a token, saying what it may do, when it was made,
- * when it expires and where it stands, who made it to a reader who
- * administers the project, and its deletion.
- *
- * Every row offers Delete, because a reader is listed only the tokens they
- * made unless they administer the project, and either may delete. The API
- * decides a deletion: a token already gone is read again and nothing is said,
- * and any other refusal is one line under its row.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -48,8 +36,6 @@ import { SettingsListingStacked } from "./SettingsListing.tsx";
 
 import "./tenantPeople.css";
 
-/** One token deleted: one done or already gone is over once the list has
- * answered again, and any other refusal lands once it has. */
 function accessTokenDeletionWrite(
   partition: PartitionIdentity,
   text: CopyText,
@@ -73,18 +59,14 @@ function accessTokenDeletionWrite(
 }
 
 interface AccessTokenDeleting {
-  /** The token whose deletion is asked and not yet sent or answered. */
   readonly asking: string | undefined;
   readonly busy: boolean;
-  /** The line the last refused deletion left, and the token it was of. */
   readonly note: { readonly token: string; readonly words: string } | undefined;
   readonly press: (token: string) => void;
   readonly cancel: () => void;
   readonly send: (token: string) => void;
 }
 
-/** One deletion at a time, from its press through its Confirm to its answer,
- * whose refusal is drawn under its row while `tokens` holds it. */
 function useAccessTokenDeleting(
   partition: PartitionIdentity,
   tokens: readonly AccessTokenResponse[],
@@ -150,8 +132,6 @@ function AccessTokenMaker(props: {
   );
 }
 
-/** Under a token's row: the line a refused deletion left, and the Confirm a
- * deletion waits on. */
 function AccessTokenAsked(props: {
   readonly token: AccessTokenResponse;
   readonly deleting: AccessTokenDeleting;
@@ -186,8 +166,6 @@ function AccessTokenAsked(props: {
 type AccessTokenColumnKey =
   "name" | "access" | "created" | "expires" | "status" | "maker" | "delete";
 
-/** The columns a list draws, Made by among them to a reader who administers
- * the project. */
 function accessTokenColumns(
   administer: boolean,
   text: CopyText,
@@ -279,11 +257,9 @@ function accessTokenRow(
   };
 }
 
-/** Drawn only where the list has a token in it. */
 export function AccessTokensListing(props: {
   readonly partition: PartitionIdentity;
   readonly tokens: readonly AccessTokenResponse[];
-  /** Whether the reader administers the project, which is whether Maker is drawn. */
   readonly administer: boolean;
   readonly nowMs: number;
 }): ReactNode {

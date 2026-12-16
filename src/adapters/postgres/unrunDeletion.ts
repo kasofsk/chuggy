@@ -1,5 +1,3 @@
-/** PostgreSQL side of deleting a project that never ran work and a tenant that holds no project: the doors the API role executes, and what each says holds its subject. */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -15,7 +13,6 @@ import {
   type UnrunDeletionStored,
 } from "../../interpreter/unrunDeletion.ts";
 
-/** A door's row, narrowed to the outcomes `absent` admits beside a deletion and a holding. */
 function unrunDeletionStored<Holding extends string, Absent extends string>(
   known: readonly Holding[],
   absent: readonly Absent[],

@@ -1,22 +1,3 @@
-/**
- * The run the ticket is on now: its step, its cycle and how long it has gone,
- * the one thing it is doing — the call it waits on, or else the newest thing
- * its agent said — and a link that watches its transcript on its own page.
- *
- * The execution is read under the key its run's row and page read it by, so a
- * live `Execution` frame lands in each and the card follows the same
- * high-water mark the run page's transcript does.
- *
- * A run of the reader's own that has not begun says what the server answers
- * it waits on of their runners: a live one, one coming back online, or
- * runners none of which can run it, or their own account's agent where a
- * pause holds the live ones, or how much memory the live ones have free and
- * the run needs where every one is short of it. A run that is not the
- * reader's says nothing of runners. Only a run of the reader's that has not
- * begun is read again on the clock a session's standing is, since no frame
- * says a runner polled or a pause ended.
- */
-
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -100,8 +81,6 @@ function TicketNowHead(props: {
   );
 }
 
-/** The one thing a run that records a transcript is doing now. It follows one
- * attempt, so it is keyed by it and a new attempt starts from nothing held. */
 function TicketNowLine(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;
@@ -132,10 +111,6 @@ function TicketNowLine(props: {
   );
 }
 
-/** A run of the reader's held for their own runners, the line itself a link to
- * where they are managed, with the memory the live ones are short of; or,
- * where their own account holds the live ones paused, the pause and where it
- * is set. */
 function TicketNowRunnerWait(props: {
   readonly partition: PartitionIdentity;
   readonly execution: ExecutionSummary;

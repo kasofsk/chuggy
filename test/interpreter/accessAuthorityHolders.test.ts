@@ -1,9 +1,3 @@
-/**
- * Adding and removing an authority's holders, over an authority held in
- * memory: what is written, the order a caller and a holder are asked in, what
- * each authority admits and what a removal reaches.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -60,12 +54,6 @@ const hal = accessFixturePrincipal("hal");
 const mo = accessFixturePrincipal("mo");
 const stranger = accessFixturePrincipal("stranger");
 
-/**
- * The site, a tenant alice administers and its linked `web`, each carrying its
- * defaults. Sam holds every manage kind at each level, hal manages only what
- * the site holds over the tenant, and mo may grant `Member` and manages
- * nothing.
- */
 async function acme() {
   const memory = accessMemory();
   for (const grant of [
@@ -106,7 +94,6 @@ const group = (named: (typeof accessProjectGroups)[number]): AccessHolder => ({
   group: named,
 });
 
-/** Whether `memory` holds `grant`. */
 function holds(
   memory: Awaited<ReturnType<typeof acme>>["memory"],
   grant: ProjectGrant,

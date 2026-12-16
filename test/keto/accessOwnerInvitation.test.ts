@@ -1,18 +1,3 @@
-/**
- * The site's invitation of a person into a tenant of their own, against a real
- * authority: what the tuples it writes permit the person, on the new tenant,
- * on the site and nowhere else, that the tenant is then held, that each
- * relation the site's tenant list reads across the tenants lists that relation
- * alone, the invited tenant and a created one among them, and that a principal
- * read across the tenants lists that principal's own tuples alone.
- *
- * THE SITE AND THE FIRST ACCOUNT ARE SHARED BETWEEN RUNS. The site is one object
- * on a server a run reuses, and the directory double gives every run's first
- * account the same subject, so each case asserts that subject holds no
- * `CreateAccount` before it and removes the account creators' tuple however it
- * ends.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -71,14 +56,12 @@ const grants = ketoHarnessGrants();
 const claims = ketoHarnessClaims();
 const person = oidcPrincipal(ketoHarnessIssuer, directorySubject(0));
 
-/** A tenant the name rule takes, which the harness's partitions are not. */
 function namedTenant(label: string): TenantId {
   return asTenantId(
     `${label}-${randomUUID().replaceAll("-", "").slice(0, 24)}`,
   );
 }
 
-/** The site's account creators held by `tenant`'s administrators. */
 function accountCreatorsOf(tenant: TenantId): ProjectGrant {
   return {
     namespace: projectAccessSiteNamespace,
@@ -105,7 +88,6 @@ async function heldOn(tenant: TenantId): Promise<readonly TenantAccessKind[]> {
   return found;
 }
 
-/** Invites the person into `tenant` as a fresh site administrator, removing the account creators' tuple however it ends. */
 async function invitedInto(
   tenant: TenantId,
   createAccounts: boolean,
@@ -178,10 +160,8 @@ test("a site's invitation not asking for account creation gives the person no `C
   });
 });
 
-/** The most pages one listing is walked through before the case fails rather than reading it as ended. */
 const walkedPagesMax = 100_000;
 
-/** Every tuple one listing answers, walked to its end with the harness's reader. */
 async function walked(
   query: AccessTupleQuery,
 ): Promise<readonly AccessTuple[]> {

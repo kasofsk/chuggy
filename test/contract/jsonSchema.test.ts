@@ -1,8 +1,3 @@
-/**
- * A prefix a string must start with is published as its pattern alone, so a
- * strict validator compiles the schema and still holds a value to the prefix.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

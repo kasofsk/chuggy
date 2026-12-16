@@ -1,10 +1,3 @@
-/**
- * The chat pane's state as the shell holds it: the viewport's default until
- * the reader moves the pane, and where they put it from then on. Below two
- * columns it opens as the strip on every load, and nothing moved there is
- * stored.
- */
-
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -29,7 +22,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A viewport that divides, or one just too narrow to. */
 function viewportAt(twoColumn: boolean): void {
   viewportAtEm(twoColumn ? viewportTwoColumnEm : viewportTwoColumnEm - 1);
 }
@@ -103,8 +95,6 @@ test("below two columns a stored pane opens as the strip whatever it is, and at 
   }
 });
 
-/** The pane's collapse and its strip's expand, and a screen pressed for in
- * the bar. */
 function Moved(): ReactNode {
   const { state, moveTo } = useChatPane();
   const yields = useChatPaneYields();

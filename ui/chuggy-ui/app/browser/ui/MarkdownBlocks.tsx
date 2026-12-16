@@ -1,40 +1,3 @@
-/**
- * The blocks `markdownTree.ts` reads a text into, drawn as what each is.
- *
- * NO MARK EVER BECOMES RAW HTML. Every node is its own React element, so a
- * text is never a place its writer's words could inject a script into the
- * screen reading them, and nothing here sets a `style`: a column's alignment
- * and everything else that varies is a class.
- *
- * A BLOCK DRAWN ONCE IS NOT DRAWN AGAIN. A block is drawn from the node it was
- * read into and from nothing else that changes, so one a reading has settled
- * is skipped for as long as it is the same node — which is what an answer
- * being written needs of everything above its last block.
- *
- * A LIST IS DRAWN THE SAME WHETHER ITS LINES ARE CLOSE OR SPACED. Each line's
- * words are a paragraph either way, because a list becomes spaced the moment
- * its writer leaves a blank line in it, and one that changed its elements or
- * its setting then would move everything already written in it.
- *
- * A TABLE'S COLUMNS ARE AS MANY AS ITS HEADER HAS, EACH A `col` OF ONE STEP.
- * The step is the one `markdownColumns.ts` puts the column at for what is
- * written in it, said in the `col`'s class and nowhere else, and the sheet
- * gives each step a width under a fixed layout: so a cell filling makes its
- * row taller, a column moves only when it steps, and the turn settling or the
- * stored answer read back draws the same table, because all three draw this.
- * Beside the table is a row of empty boxes of the same classes, which is what
- * the sheet holds the table's least width to.
- *
- * EVERY CELL A WRITER WROTE IS DRAWN. A table is as long and as wide as
- * `markdownGuard.ts` let its text be, and a row with more cells than its
- * header has columns keeps them in its last one, each after the pipe it was
- * written behind.
- *
- * THE MARK IS ON THE LAST THING WRITTEN, WHEREVER THAT IS. `mark` follows the
- * last block down to the paragraph, the cell or the line of code the text ends
- * in, so a caller that pulses it pulses the place the next word will land.
- */
-
 import { Fragment, memo } from "react";
 import type { ReactNode } from "react";
 
@@ -56,21 +19,14 @@ type ListItem = MarkdownNodeOf<"listItem">;
 type Table = MarkdownNodeOf<"table">;
 type TableRow = MarkdownNodeOf<"tableRow">;
 
-/** How deep blocks or marks may sit inside each other and still be drawn as
- * what they are; past it they are drawn as their words. */
 export const markdownDepthMax = 16;
 
-/** The class the last thing written carries while more is coming. */
 export const markdownMarkClassName = "run-report-mark";
 
 function marked(mark: boolean): string | undefined {
   return mark ? markdownMarkClassName : undefined;
 }
 
-/**
- * Whether a block ends in something the mark can be put on, which is every
- * block but one ending in a rule: a rule has no words for a next one to follow.
- */
 export function markdownMarkCarried(block: MarkdownBlock): boolean {
   let last: MarkdownBlock | ListItem | undefined = block;
   for (let depth = 0; depth <= markdownDepthMax; depth += 1) {
@@ -84,7 +40,6 @@ export function markdownMarkCarried(block: MarkdownBlock): boolean {
   return true;
 }
 
-/** Everything a node says, without the marks it says it in. */
 function markdownWords(
   node: MarkdownBlock | MarkdownInline | ListItem,
 ): string {
@@ -103,8 +58,6 @@ function markdownWords(
   return words.join("");
 }
 
-/** A run of plain words: a writer's own newline breaks the line, and a ticket
- * named in them is the chip the rest of the console draws one as. */
 function MarkdownWords(props: {
   readonly text: string;
   readonly linked: boolean;
@@ -129,7 +82,6 @@ function MarkdownWords(props: {
 interface MarkdownInlineProps {
   readonly nodes: readonly MarkdownInline[];
   readonly depth: number;
-  /** Whether these runs are a link's own words, which name no ticket. */
   readonly linked: boolean;
 }
 
@@ -161,7 +113,6 @@ function MarkdownInlineView(props: {
   );
 }
 
-/** A block's runs, each drawn as the mark it is. */
 export function MarkdownInlineRun(props: MarkdownInlineProps): ReactNode {
   return props.nodes.map((node, at) => (
     <MarkdownInlineView
@@ -176,7 +127,6 @@ export function MarkdownInlineRun(props: MarkdownInlineProps): ReactNode {
 interface MarkdownBlockProps {
   readonly block: MarkdownBlock;
   readonly depth: number;
-  /** Whether the text ends in this block while more of it is coming. */
   readonly mark: boolean;
 }
 
@@ -202,7 +152,6 @@ function MarkdownHeading(props: {
   }
 }
 
-/** The blocks one block holds, the mark going to the last of them. */
 function MarkdownHeld(props: {
   readonly blocks: readonly MarkdownBlock[];
   readonly depth: number;
@@ -278,8 +227,6 @@ const markdownAlignClassNames = {
   right: "run-report-align-right",
 };
 
-/** What one cell of a row holds: its own runs, and in the row's last column
- * the runs of every cell written past it, each behind its pipe. */
 function MarkdownCellRuns(props: {
   readonly cells: TableRow["children"];
   readonly at: number;
@@ -305,7 +252,6 @@ function MarkdownCellRuns(props: {
   );
 }
 
-/** One row's cells, as many as the header has columns. */
 function MarkdownTableRow(props: {
   readonly table: Table;
   readonly row: TableRow | undefined;
@@ -422,5 +368,4 @@ function MarkdownBlockView(props: MarkdownBlockProps): ReactNode {
   return <p className={marked(mark)}>{markdownWords(block)}</p>;
 }
 
-/** One block of a text, skipped for as long as it is the same node. */
 export const MarkdownBlockDrawn = memo(MarkdownBlockView);

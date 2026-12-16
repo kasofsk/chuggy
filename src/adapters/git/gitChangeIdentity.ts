@@ -1,25 +1,3 @@
-/**
- * The identity of a change, read from the bare scratch kept per repository
- * once the histories of both its commits are held there.
- *
- * THE DIFF IS READ WHOLE AND HANDED TO `patch-id` BYTE FOR BYTE, never decoded
- * on the way back in, so two edits differing only in bytes that are not UTF-8
- * are two identities. It is written by `diff-tree`, which reads none of the
- * configuration `diff` reads for a person, with renames, external diff drivers
- * and text conversion turned off, so prefixes, algorithm and drivers set on the
- * host's git do not change the answer.
- *
- * THE DIFF CARRIES NO CONTEXT AND IS HASHED VERBATIM. Without context, an edit
- * the target gained beside the ticket's lines is not part of the diff. A
- * patch-id that strips whitespace reads a context line ` +x` as the added line
- * `+x`; keeping the newlines a stripped hash never holds means no identity read
- * here equals one taken from a diff with context and stripped.
- *
- * A READ THAT DID NOT END WITH GIT'S ANSWER ANSWERS NOTHING: a commit pair
- * sharing no history, a diff past the output bound, and a git stopped at its
- * bound included. A diff git wrote empty is the empty change.
- */
-
 import {
   emptyChangeIdentity,
   type ChangeIdentity,
@@ -31,12 +9,10 @@ import {
 } from "../../interpreter/finalizer.ts";
 import { scratchRun, type GitScratch } from "./gitScratch.ts";
 
-/** Whether git printed one object identity, which a patch-id is spelled as too. */
 function gitChangeIdentityIsObjectId(value: string): boolean {
   return new RegExp(gitObjectIdPattern(), "u").test(value);
 }
 
-/** Where two commits meet, read with every replace ref set aside, and nothing where they share no history or git could not say. */
 async function gitChangeIdentityMergeBase(
   scratch: GitScratch,
   repository: RepositoryId,
@@ -53,7 +29,6 @@ async function gitChangeIdentityMergeBase(
   return gitChangeIdentityIsObjectId(base) ? base : undefined;
 }
 
-/** The diff from `base` to `work`, its bytes kept one to a character, and nothing where git could not write it whole. */
 async function gitChangeIdentityDiff(
   scratch: GitScratch,
   repository: RepositoryId,
@@ -81,7 +56,6 @@ async function gitChangeIdentityDiff(
   return ran.stdout;
 }
 
-/** The verbatim patch-id of one diff, and nothing where git did not print one. */
 async function gitChangeIdentityPatchId(
   scratch: GitScratch,
   repository: RepositoryId,
@@ -100,10 +74,6 @@ async function gitChangeIdentityPatchId(
     : undefined;
 }
 
-/**
- * The identity of the change `work` makes over where it meets `target`, both
- * already held by the scratch, or nothing where git could not answer.
- */
 export async function gitChangeIdentityRead(
   scratch: GitScratch,
   repository: RepositoryId,

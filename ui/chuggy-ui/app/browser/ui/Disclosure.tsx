@@ -1,9 +1,3 @@
-/**
- * A trigger and the body it shows, wired to each other and drawing no box of
- * their own, so the layout that held them as siblings still does. `chevron`
- * draws one before the label, turned while the body is open.
- */
-
 import { Collapsible } from "radix-ui";
 import type { ReactElement, ReactNode } from "react";
 

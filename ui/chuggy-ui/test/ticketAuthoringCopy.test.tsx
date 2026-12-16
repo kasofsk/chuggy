@@ -1,10 +1,3 @@
-/**
- * The authoring section's words: a catalog form names its pickers by the
- * terms, a workload's skeleton is code with only its placeholders copy, and
- * under the pseudo wording neither the form nor its editor keeps English of
- * its own.
- */
-
 import { EditorState } from "@codemirror/state";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";

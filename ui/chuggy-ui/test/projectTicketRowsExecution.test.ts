@@ -1,10 +1,3 @@
-/**
- * What frames do to the latest execution a ticket's row carries: an
- * `Execution` frame moves it where it is the latest, in the order
- * `latest=true` answers, and a `Ticket` frame, which carries none, keeps it or,
- * for a ticket the rows have not got, has the list read again.
- */
-
 import { expect, test } from "vitest";
 
 import { ticketLatestExecutionSchema } from "../../../src/contract/responses.ts";
@@ -92,8 +85,6 @@ test("an execution's frame moves its ticket's cell, the same execution's include
   );
 });
 
-/** An earlier task registered at a later instant is still not the latest, as
- * `latest=true` answers the highest task whatever the instants say. */
 test("an older execution's frame leaves the cell where it is", () => {
   const older = {
     ...running,

@@ -1,23 +1,3 @@
-/**
- * The agreement plane: the deployment's current policies, a person's standing
- * against them, and a signed-in caller agreeing.
- *
- * THE POLICIES ARE THE DEPLOYMENT'S, read whole at start and never fetched:
- * the plane carries each version's url and digest and checks neither. A
- * deployment naming none asks nobody for anything, and its store is never
- * asked who agreed to what.
- *
- * A CALLER IS NAMED BY THE PRINCIPAL THEIR BEARER CARRIES, and one under
- * another issuer than the plane's is answered absent, as the access plane's
- * account read answers one. A person asked about by another process is named
- * by principal alone: the plane keeps no list of people and does not judge who
- * is one, so a principal it has never seen has agreed to nothing.
- *
- * AN AGREEMENT IS CHECKED WHOLE BEFORE ANYTHING IS WRITTEN. Every policy it
- * names must be current at exactly that version and digest, or it is refused
- * with the current policies and no row is written.
- */
-
 import {
   agreementPlanePoliciesSchema,
   type AgreementPolicies,
@@ -27,13 +7,11 @@ import {
 } from "../contract/agreementPlane.ts";
 import { oidcPrincipalSubject, type Principal } from "./principal.ts";
 
-/** What a request carried as evidence of who agreed, each absent where it carried none the plane takes. */
 export interface AgreementEvidence {
   readonly clientAddress?: string | undefined;
   readonly userAgent?: string | undefined;
 }
 
-/** One policy at one version as a person agreed to it, and the instant they did. */
 export interface AgreementRecorded {
   readonly policy: string;
   readonly version: string;
@@ -41,14 +19,11 @@ export interface AgreementRecorded {
   readonly agreedAt: string;
 }
 
-/** Where agreements are kept. */
 export interface AgreementStore {
-  /** The rows of `principal` agreeing to any of `policies` at its version and digest. */
   agreed(
     principal: string,
     policies: readonly AgreementPolicyEntry[],
   ): Promise<readonly AgreementRecorded[]>;
-  /** Records `principal` agreeing to each of `policies`, all in one statement, a row they already hold left as it stands. */
   record(
     principal: string,
     policies: readonly AgreementPolicyEntry[],
@@ -61,7 +36,6 @@ export interface AgreementPlaneSettings {
   readonly policies: readonly AgreementPolicyEntry[];
 }
 
-/** What an agreement came to. */
 export type AgreementOutcome =
   | { readonly outcome: "Absent" }
   | { readonly outcome: "PoliciesChanged"; readonly current: AgreementPolicies }
@@ -78,7 +52,6 @@ export interface AgreementPlane {
   personStanding(principal: string): Promise<AgreementStanding>;
 }
 
-/** The deployment's policies as its setting names them, unset or empty naming none. */
 export function agreementPlanePoliciesRead(
   value: string | undefined,
 ): readonly AgreementPolicyEntry[] {
@@ -97,7 +70,6 @@ export function agreementPlanePoliciesRead(
   return read.data;
 }
 
-/** The key one policy at one version and digest is matched by. */
 function agreementPlaneKey(entry: {
   readonly policy: string;
   readonly version: string;
@@ -124,7 +96,6 @@ async function agreementPlaneStanding(
   };
 }
 
-/** The current entries `request` names, or nothing where any it names is not current at its version and digest. */
 function agreementPlaneCurrent(
   settings: AgreementPlaneSettings,
   request: AgreementRequest,

@@ -1,41 +1,4 @@
 #!/bin/sh
-# The resume proof, credentialed: a real agent, a real store, a real database,
-# and a pod that is killed between two turns.
-#
-# WHAT IT PROVES, and it is the one thing slice 1 exists for: a session is the
-# truth and its pod is a cache. The first attempt is told a word and is then
-# SIGKILLed; the second attempt is a different pod with a different bearer, and
-# it answers the word from the store alone. `test/postgres/sessionResume.test.ts`
-# pins the durable half of the same loop and cannot pin this half, because a
-# gate may assume neither a model credential nor the public internet — which is
-# exactly why this is a named script and never a gate.
-#
-# WHAT IS REAL HERE. PostgreSQL in a container of this script's own, migrated by
-# the tree's own migration; `src/roots/workerPlane.ts` serving the session
-# routes over the plane role; `src/roots/provisionAgentSession.ts` opening the
-# session and giving it its turns; the worker core in Session mode, fetched by
-# `images/worker/core.sh` at the commit the image pins and installed from its
-# own lock, which is the pod's whole code path. Nothing is stubbed.
-#
-# THE AGENT CREDENTIAL IS THE OPERATOR'S OWN LOGIN, reached the way a developer
-# reaches it: `CLAUDE_CONFIG_DIR` names the config directory already logged in.
-# The pod's credential mount is exercised and is empty, so what this drill does
-# not cover is a mounted token's value. Nothing here reads or writes the
-# credential file.
-#
-# THE AGENT SDK IS NOT A DEPENDENCY OF THE CORE — the image installs it — so
-# this fetches the version the image pins into the scratch directory and links
-# that one name in beside the core. The tree is left as it was found.
-#
-# Env:
-#   CHUG_DRILL_PG_PORT     host port for this drill's own server
-#   CHUG_DRILL_PLANE_PORT  host port for the worker plane it starts
-#   CHUG_PG_IMAGE          the PostgreSQL image that server is started from
-#   CHUG_SESSION_MODEL     the model each turn runs against
-#   CHUG_DRILL_KEEP        keep the container and the scratch tree afterwards
-#
-# Usage: scripts/session-resume-drill.sh
-# Exits 0 only when every assertion below holds, and prints each one.
 set -eu
 export LC_ALL=C
 
@@ -54,7 +17,6 @@ password="chuggy-drill"
 database="chuggy_drill"
 model="${CHUG_SESSION_MODEL:-claude-haiku-4-5-20251001}"
 nonce="kestrel"
-# How long the drill waits on a server, a route or a turn before giving up.
 ready_secs=60
 turn_secs=240
 
@@ -81,14 +43,11 @@ fail() {
 	exit 1
 }
 
-# One statement as the role a deployment would run it as, answered unadorned.
-psql_as() { # <role> <statement>
+psql_as() {
 	docker exec -e PGPASSWORD="$password" "$container" \
 		psql -qtAX -U postgres -d "$database" \
 		-c "SET ROLE $1" -c "$2"
 }
-
-# --- the server -------------------------------------------------------------
 
 command -v docker >/dev/null 2>&1 || fail "no docker, so no server can be had"
 docker rm -f -v "$container" >/dev/null 2>&1 || true
@@ -116,10 +75,6 @@ scratch="$(mktemp -d "${TMPDIR:-/tmp}/chuggy-drill-XXXXXX")"
 mkdir -p "$scratch/artifacts" "$scratch/workspace"
 : >"$scratch/credential"
 
-# --- the core the image runs, and the agent runtime beside it ----------------
-
-# By its real path: the entry starts only when node was handed the file itself,
-# and a temporary directory behind a symlink, as macOS's is, reads as an import.
 core="$(cd "$scratch" && pwd -P)/core"
 images/worker/core.sh fetch "$core" || fail "the pinned worker core could not be fetched"
 npm ci --silent --no-audit --no-fund --omit=dev --ignore-scripts --prefix "$core" >/dev/null 2>&1 ||
@@ -132,8 +87,6 @@ npm install --silent --no-audit --no-fund --prefix "$scratch/sdk" \
 	"$sdk@$sdk_version" >/dev/null 2>&1 ||
 	fail "could not fetch $sdk@$sdk_version"
 ln -s "$scratch/sdk/node_modules/@anthropic-ai" "$core/node_modules/@anthropic-ai"
-
-# --- the worker plane -------------------------------------------------------
 
 plane_url="postgres://postgres:$password@127.0.0.1:$pg_port/$database?options=-c%20role%3Dchuggy_worker_plane"
 CHUG_WORKER_PLANE_DATABASE_URL="$plane_url" \
@@ -154,10 +107,8 @@ until [ "$(curl -s -o /dev/null -w '%{http_code}' "$plane/health/ready")" = "200
 done
 say "the worker plane is ready on $plane, as the role it deploys under"
 
-# --- the session and its first turn -----------------------------------------
-
 session="session-drill-$(date +%s)"
-provision() { # <action> [extra assignments as VAR=value ...]
+provision() {
 	action="$1"
 	shift
 	env CHUG_PROVISION_SESSION_DATABASE_URL="postgres://postgres:$password@127.0.0.1:$pg_port/$database" \
@@ -181,7 +132,7 @@ psql_as postgres "INSERT INTO project (tenant,project,lifecycle)
   VALUES ('drill','drill','Active') ON CONFLICT DO NOTHING" >/dev/null
 provision open || fail "the session could not be opened"
 
-turn() { # <ordinal label> <text>
+turn() {
 	provision enqueue \
 		CHUG_PROVISION_SESSION_TURN="turn-$1-$session" \
 		CHUG_PROVISION_SESSION_INPUT_KIND=UserMessage \
@@ -190,16 +141,13 @@ turn() { # <ordinal label> <text>
 turn one "Remember the word $nonce. Reply with just: ok." ||
 	fail "the first turn was not enqueued"
 
-# --- one attempt, opened, placed and run as its pod --------------------------
-
 bearer=""
 attempt=""
 
-# What each pod is invoked with, recorded at opening and carried by its task.
 capabilities='["RepositoryRead"]'
 authority='{"tools":[],"credentials":["claude-code"],"network":true,"filesystem":"WriteWorkspace","mayCompleteTask":false}'
 
-open_attempt() { # <label>
+open_attempt() {
 	attempt="attempt-$1-$session"
 	bearer="chgs_$(cat /proc/sys/kernel/random/uuid)$(cat /proc/sys/kernel/random/uuid)"
 	digest="$(printf '%s' "$bearer" | sha256sum | cut -d' ' -f1)"
@@ -215,7 +163,7 @@ open_attempt() { # <label>
 	printf '%s' "$bearer" >"$scratch/bearer"
 }
 
-pod_task() { # <label>
+pod_task() {
 	cat <<JSON
 {"tenant":"drill","project":"drill","session":"$session","kind":"Thread",
  "attempt":"$attempt","generation":1,"capabilities":$capabilities,
@@ -226,7 +174,7 @@ pod_task() { # <label>
 JSON
 }
 
-run_pod() { # <label>
+run_pod() {
 	env -u CHUG_WORKER_TASK \
 		CHUG_SESSION_TASK="$(pod_task "$1")" \
 		CHUG_WORKER_CREDENTIAL_FILES="{\"claude-code\":\"$scratch/credential\"}" \
@@ -237,7 +185,7 @@ run_pod() { # <label>
 	pod_pid=$!
 }
 
-await_turn() { # <ordinal>
+await_turn() {
 	waited=0
 	until [ "$(psql_as postgres "SELECT state FROM session_turn
 	  WHERE session='$session' AND ordinal=$1")" = "Answered" ]; do
@@ -272,8 +220,6 @@ ended="$(psql_as chuggy_scheduler "SELECT end_session_attempt('$first_attempt',1
 [ "$ended" = "t" ] || fail "ending the first attempt answered $ended"
 say "the first pod was killed and its attempt ended Vanished"
 
-# --- the second attempt, which knows only what the store holds ---------------
-
 turn two "What word did I ask you to remember? Reply with just that word." ||
 	fail "the second turn was not enqueued"
 open_attempt two
@@ -289,10 +235,8 @@ answer="$(psql_as postgres \
 kill -9 "$pod_pid" 2>/dev/null || true
 pod_pid=""
 
-# --- the assertions of PLAN.md section 1.9, each printed --------------------
-
 held=0
-check() { # <verdict> <what>
+check() {
 	if [ "$1" = "yes" ]; then
 		echo "  HELD  $2"
 	else
@@ -321,9 +265,6 @@ printf '%s\n' "$store_one" | while IFS= read -r batch; do
 done || kept=no
 contiguous="$(printf '%s\n' "$store_two" | awk '{print $1}' | uniq -c |
 	awk '{print $1}' | tr '\n' ' ')"
-# Sorted by stream and then by batch AS A NUMBER: the default collation orders
-# a batch as text, so a tenth batch sorts between the first and the second and a
-# contiguous store reads as a gapped one.
 numbering="$(printf '%s\n' "$store_two" | awk '{print $1" "$2}' | sort -u -k1,1 -k2,2n |
 	awk '{if ($2 != ++seen[$1]) bad = 1} END {print bad ? "gapped" : "contiguous"}')"
 [ "$grew" -gt "$was" ] && [ "$kept" = yes ] && [ "$numbering" = contiguous ] &&

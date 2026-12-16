@@ -1,13 +1,3 @@
-/**
- * The session's JSON request, over a fetch that is no browser's.
- *
- * What is checked is what each kind of request is sent as and what each way of
- * failing rejects with: no answer, a refused status, a body lost on the way
- * and a body that is not JSON. The last cases are the browser's own port,
- * which hands its `fetch` what the core built and adds only the signal it
- * gives a request nothing answers up by.
- */
-
 import { afterEach, expect, test, vi } from "vitest";
 
 import { fetchJson, fetchJsonWaitMs } from "../app/browser/ports.ts";
@@ -40,12 +30,9 @@ const tokenInit = {
 interface Fetching {
   readonly fetch: FetchJsonPort;
   readonly asked: { readonly url: string; readonly init: FetchJsonInit }[];
-  /** How many times an answer's body was read. */
   readonly read: () => number;
 }
 
-/** A fetch answering `status` with `body`, where `body` as an error is one
- * lost on the way and `status` as an error is no answer at all. */
 function fetching(status: number | Error, body: string | Error = ""): Fetching {
   const asked: Fetching["asked"] = [];
   let read = 0;
@@ -68,7 +55,6 @@ function fetching(status: number | Error, body: string | Error = ""): Fetching {
   };
 }
 
-/** What a request rejected with, failing the case where it was answered. */
 async function rejection(request: Promise<unknown>): Promise<unknown> {
   try {
     await request;
@@ -112,8 +98,6 @@ test("a request that got no answer rejects as unanswered, with what the network 
   });
 });
 
-/** A value shaped like an error and not one of this realm's, as one thrown
- * across a frame is. */
 const foreign: Error = { name: "TypeError", message: "Failed to fetch" };
 
 test("a failure that is no Error rejects as unanswered, with wording of its own", async () => {
@@ -182,9 +166,6 @@ test("the browser's port hands its fetch what the core built, and of its own onl
   expect(asked[0]?.signal).toBeInstanceOf(AbortSignal);
 });
 
-/** The signal is the request's whole life, so it ends a body that stops
- * arriving as it ends an answer that never begins. Nothing here waits on the
- * request itself, which a port with no bound would never settle. */
 test.each([
   ["answers nothing", (silent: Promise<never>) => silent],
   [

@@ -1,17 +1,3 @@
-/**
- * One forge response's whole text, refused rather than truncated once it
- * passes the bound it is read under.
- *
- * IT IS SHARED BECAUSE EVERY REQUEST TO THIS FORGE IS READ THE SAME WAY. A
- * second copy of a byte bound is a second chance to get one wrong, and the way
- * it would go wrong — a body counted by decoded characters rather than by the
- * bytes that arrive — is invisible until the answer that exploits it.
- *
- * A BODY REFUSED BEFORE IT IS READ IS CANCELLED FIRST, because a refusal that
- * leaves the stream open holds the connection it refused.
- */
-
-/** The whole body as text, raising rather than answering where it cannot be read within the bound. */
 export async function githubResponseTextOf(
   response: Response,
   bytesMax: number,

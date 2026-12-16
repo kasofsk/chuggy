@@ -1,17 +1,3 @@
-/**
- * `runner` where it stops, run as `test/terminal/runner.test.ts` runs it: on a
- * machine or for a user it sets nothing up for, and at a step that fails
- * part-way.
- *
- * The token a failing registration says back is in nothing the program
- * writes, whole or in pieces; a secret the runner's own check says is struck
- * out; and no password is taken. Every run takes itself for the user the
- * runner package takes docker from unless its case says another, whoever the
- * suite runs as. The last case is the control: everything every run here wrote
- * is searched for everything the stand-ins handed out and for the runner's
- * Claude login.
- */
-
 import assert from "node:assert/strict";
 import {
   existsSync,
@@ -52,7 +38,6 @@ import {
   words,
 } from "./runnerStood.ts";
 
-/** A user the runner package bars from docker, by number, for the cases that say so. */
 const other = "1001";
 
 test("with no Claude login the run changes nothing and says what the runner needs: the login claude setup-token makes, saved alone and readable only by the person, or another kind its guide names, and the run its rule names once it is there finishes the job", async () => {
@@ -74,14 +59,12 @@ test("with no Claude login the run changes nothing and says what the runner need
 
 const changing = new Set(first.filter((act) => !probes.includes(act)));
 
-/** What the runner's settings hold, or nothing where there are none. */
 function settings(on: Stood): string | undefined {
   return existsSync(on.machine.settings)
     ? readFileSync(on.machine.settings, "utf8")
     : undefined;
 }
 
-/** One run that stopped short of changing anything: it says what it found, names `runner` to be run again, and has installed nothing, written nothing and sent nothing but reads. */
 async function unchanged(on: Stood, found: string, as = user): Promise<void> {
   const before = settings(on);
   const done = await ran(on, runner, { [userSaid]: as });
@@ -234,10 +217,8 @@ test("a user the runner package bars from docker is asked podman alone, and wher
   assert.deepEqual(acts(on), ["services", "podman", ...rerun.slice(2)]);
 });
 
-/** As long a stretch of a registration token as is in no other word a run prints. */
 const stretch = 16;
 
-/** Whether any stretch of a secret is in a text, which is the secret said whole or in pieces. */
 function pieced(text: string, secret: string): boolean {
   return Array.from({ length: secret.length - stretch + 1 }, (_, at) =>
     secret.slice(at, at + stretch),

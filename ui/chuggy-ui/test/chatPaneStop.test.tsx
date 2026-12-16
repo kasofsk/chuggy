@@ -1,12 +1,3 @@
-/**
- * The first message of a thread, stopped: the pane's composer opens the
- * thread with that press, so its Stop is there from the press and not from
- * the read of the thread it opened, and a turn stopped there is never drawn
- * as out by the thread that takes the composer's place. Until that read, a
- * press in the composer after its message was taken reaches the same thread,
- * and the composer stays until each of its presses is taken.
- */
-
 import {
   act,
   cleanup,
@@ -60,17 +51,11 @@ const asked = "where does 41 stand";
 interface Pane extends StageDoors {
   readonly container: HTMLElement;
   readonly server: StreamServer;
-  /** The thread each open answered, in order. */
   readonly opens: string[];
-  /** Each image upload, held until the case answers it. */
   readonly uploads: ((response: Response) => void)[];
-  /** What the read of the thread a press opened answers, once a case says;
-   * a read asked before then waits for it. */
   readonly read: (thread: ThreadResponse) => Promise<void>;
 }
 
-/** The pane of a reader with no thread, whose first press opens one, and
- * each open after it a thread of its own. */
 async function paneOpened(): Promise<Pane> {
   const doors: StageDoors = { batches: [[]], sends: [], stops: [] };
   const opens: string[] = [];
@@ -126,7 +111,6 @@ async function paneOpened(): Promise<Pane> {
 
 type Ended = Parameters<typeof stageTurn>[3];
 
-/** The thread the press opened, its one turn as a read lists it. */
 function threadAt(turn: string, ended: Ended): ThreadResponse {
   return threadBody({
     session,
@@ -137,8 +121,6 @@ function threadAt(turn: string, ended: Ended): ThreadResponse {
 
 const stopped = [`> ${asked}`, "(Stopped)"];
 
-/** Whether the thread the press opened has taken the first composer's place,
- * which is the one of the two that fills its page. */
 function threadDrawn(container: HTMLElement): boolean {
   return container.querySelector("[role=region][data-fills-page]") !== null;
 }
@@ -220,7 +202,6 @@ test("a first message nobody stopped offers Stop until its thread is read, and a
   expect(pane.stops).toStrictEqual([]);
 });
 
-/** The message `at` sent, answered as taken. */
 async function taken(pane: Pane, at: number): Promise<void> {
   const sent = pane.sends[at];
   await stageAnswered(sent, { turn: sent?.turn, ordinal: at + 1 }, 202);
@@ -274,7 +255,6 @@ test("a correction pressed while the stop of a taken first message lands goes to
   ]);
 });
 
-/** An image pasted into the first box, drawn there before the case goes on. */
 async function imagePasted(): Promise<void> {
   fireEvent.paste(stageBox(), {
     clipboardData: {

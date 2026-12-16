@@ -25,7 +25,6 @@ const whole = {
   link: "https://grafana.example.test/d/release?var-run=x7k2p",
 };
 
-/** One declared action at a mark, showing what it is given. */
 function standing(reach: string, observation: unknown): unknown {
   return { action: "build", name: "Build it", reach, observation };
 }
@@ -34,7 +33,6 @@ function admitted(value: unknown): boolean {
   return ticketActionReachResponseSchema.safeParse(value).success;
 }
 
-/** Whether a landed ticket whose one action is `action` is a response. */
 function admittedAction(action: unknown): boolean {
   return admitted({ repository, commit, actions: [action] });
 }

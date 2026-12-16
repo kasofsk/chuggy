@@ -1,14 +1,3 @@
-/**
- * One person in a workspace as one table row: who they are, what they hold in
- * the workspace as chips, the projects they hold a role on as a line each, and
- * the Edit that opens their editor where the reader may change anything.
- * Nothing a person does not hold is drawn, so a row is read without knowing
- * what the reader may grant.
- *
- * The chips and the project lines are drawn here for an invite link's row
- * too, which carries what a person would hold.
- */
-
 import type { ReactNode } from "react";
 
 import type {
@@ -36,8 +25,6 @@ import { TenantPersonEditor } from "./TenantPersonEditor.tsx";
 import "./tenantPeople.css";
 import { Tooltip } from "../ui/Tooltip.tsx";
 
-/** Who one person is on one line: their address or their subject, then
- * quietly their login, that they are no account, and that they are the reader. */
 export function TenantPersonWho(props: {
   readonly person: AccessAuthorityPerson;
 }): ReactNode {
@@ -67,8 +54,6 @@ export function TenantPersonWho(props: {
   );
 }
 
-/** A row's own heading: the name strong with the reader marked beside it, and
- * the GitHub login under it. */
 function TenantPersonNamed(props: {
   readonly person: AccessTenantPerson;
 }): ReactNode {
@@ -103,7 +88,6 @@ function TenantPersonNamed(props: {
   );
 }
 
-/** What is held in the workspace as a chip a word, or the listing's none-mark. */
 export function TenantHeldWords(props: {
   readonly held: readonly Copy[];
 }): ReactNode {
@@ -120,8 +104,6 @@ export function TenantHeldWords(props: {
   );
 }
 
-/** The projects a role is held on as a line each, under the one line that
- * says every project is, or the listing's none-mark. */
 export function TenantHeldProjects(props: {
   readonly tenant: string;
   readonly every: boolean;
@@ -150,11 +132,8 @@ export function TenantHeldProjects(props: {
   );
 }
 
-/** The columns of a table of people, the editor's last where the reader has one. */
 export type TenantPersonColumn = "person" | "held" | "projects" | "edit";
 
-/** One person's row, its editor drawn only where the table has a column of
- * them, which is the reader's to have and not this person's. */
 export function tenantPersonRow(props: {
   readonly tenant: string;
   readonly person: AccessTenantPerson;

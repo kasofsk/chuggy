@@ -1,13 +1,3 @@
-/**
- * How a job's pod is started from a runtime: the copy that precedes every
- * sidecar, the read-only tree the job's container mounts, and the command the
- * contract names in place of its image's entrypoint.
- *
- * THE JOB IS WRITTEN AS EITHER LAUNCHER HANDS IT OVER, so what is asserted is
- * what injecting a runtime adds and what it leaves alone: the job's image, its
- * environment, its mounts and its volumes, each still there and still first.
- */
-
 import assert from "node:assert/strict";
 import { basename } from "node:path";
 import { test } from "node:test";
@@ -59,7 +49,6 @@ const resources = {
   limits: { cpu: "1", memory: "1Gi" },
 };
 
-/** A sidecar as `sidecars.ts` renders one, which is all a launcher hands over. */
 const sidecar: KubernetesContainer = {
   name: "postgres",
   image: "registry.invalid/postgres:18",
@@ -188,7 +177,6 @@ test("a job container naming a command, arguments, a working directory or the wo
     );
 });
 
-/** A site whose one credential is mounted at `mountPath`, which is mounted as its directory. */
 function siteCredentialAt(mountPath: string): Partial<KubernetesPodSite> {
   return {
     credentialMounts: {

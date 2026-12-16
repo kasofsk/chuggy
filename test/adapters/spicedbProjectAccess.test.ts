@@ -60,7 +60,6 @@ const fullyConsistent = {
 
 const bytes = (text: string): number => Buffer.byteLength(text, "utf8");
 
-/** A grant naming the holders of a tenant's `admins` on the site, which carries a tenant object as a subject. */
 const siteHeldByTenant = (tenant: string): ProjectGrant => ({
   namespace: "Site",
   object: projectAccessSiteObject,

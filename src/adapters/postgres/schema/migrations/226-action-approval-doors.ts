@@ -1,20 +1,3 @@
-/**
- * The API reads which tickets landed in the repository that declares an
- * action, and through which work cycle, without reading a finalizer row.
- *
- * `read_action_declaring_binding` ANSWERS THE LIVE BINDING DECLARING AN ACTION,
- * as `record_action_observation` decides whether one does, and nothing where
- * none does.
- *
- * `read_repository_landed_tickets` LISTS A LIVE BINDING'S LANDED TICKETS,
- * newest landing first and to a count: each ticket's commit and landing time
- * as `read_ticket_landed_commit` derives them, and the work cycle of the
- * request whose promotion that function took them from. A ticket whose
- * landing names another repository, or none, is not listed. The answer is
- * bounded by the count; the work behind it is each ticket that repository
- * ever prepared, found by the index added here.
- */
-
 import { apiRole, boundaryOwnerRole, type Migration } from "../shared.ts";
 
 const declaringSignature =

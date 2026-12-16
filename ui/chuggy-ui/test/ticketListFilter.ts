@@ -1,18 +1,9 @@
-/**
- * The tickets list's one Filter control as a reader drives it: opened, a
- * labelled field in its panel set to an option by the words it says, and the
- * marks under the bar read and pressed. Each suite settles its own screen its
- * own way, so it hands that in.
- */
-
 import { fireEvent, screen, within } from "@testing-library/react";
 
-/** The Filter control in the bar, named for the filter and how many are set. */
 export function ticketListFilterControl(): HTMLElement {
   return screen.getByRole("button", { name: /^Filter/u });
 }
 
-/** The open panel, opened first where it is not. */
 export async function ticketListFilterOpened(
   settle: () => Promise<void>,
 ): Promise<HTMLElement> {
@@ -23,7 +14,6 @@ export async function ticketListFilterOpened(
   return screen.getByRole("dialog", { name: "Filter" });
 }
 
-/** What a field of the panel holds, by the words its option says. */
 export async function ticketListFilterHeld(
   field: string,
   settle: () => Promise<void>,
@@ -37,8 +27,6 @@ export async function ticketListFilterHeld(
   return held;
 }
 
-/** The panel closed as a keyboard closes it, which hands the page back to
- * assistive technology. */
 export async function ticketListFilterClosed(
   settle: () => Promise<void>,
 ): Promise<void> {
@@ -49,8 +37,6 @@ export async function ticketListFilterClosed(
   await settle();
 }
 
-/** A field of the panel set to the option that says `option`, and the panel
- * closed again. */
 export async function ticketListFilterChosen(
   field: string,
   option: string,
@@ -68,7 +54,6 @@ export async function ticketListFilterChosen(
   await ticketListFilterClosed(settle);
 }
 
-/** What each mark under the bar says, in order; none where none is drawn. */
 export function ticketListFilterMarks(): readonly string[] {
   const marks = screen.queryByRole("list", { name: "Filters set" });
   if (marks === null) return [];

@@ -1,16 +1,3 @@
-/**
- * What the editor says about a catalog workload written out in a ticket: the
- * fields it does not set, shown as commented skeletons beneath it, and what
- * each field means and takes.
- *
- * A FIELD NOT SET IS STILL SHOWN, as a comment, because the editor is where an
- * author learns what a workload may say: uncommenting a skeleton and filling
- * it in is how a field is overridden that the catalog left out.
- *
- * AN APPROVAL STAYS AN APPROVAL. A release refuses an override changing a
- * runner to or from Approval, so nothing here offers either.
- */
-
 import {
   allArchitectures,
   allOperatingSystems,
@@ -29,7 +16,6 @@ import {
 import type { Copy, CopyText } from "../../core/copy.ts";
 import type { TicketYamlKey } from "./ticketYamlKey.ts";
 
-/** What fills each slot a skeleton's lines leave, which is the skeleton's only copy. */
 const ticketYamlWorkloadSlots = {
   purpose: {
     id: "ticket-authoring-skeleton-default",
@@ -60,7 +46,6 @@ const commands: readonly WorkloadRunner[] = ["Commands"];
 const worker: readonly WorkloadRunner[] = ["Agent", "Commands"];
 const approval: readonly WorkloadRunner[] = ["Approval"];
 
-/** Each field a workload may set, the runners that take it, and the commented skeleton shown where it does not, in the order the schema declares them. A skeleton's lines are code; `{slot}` is where its copy goes. */
 const ticketYamlWorkloadSkeletons: readonly (readonly [
   field: string,
   runners: readonly WorkloadRunner[],
@@ -131,7 +116,6 @@ const ticketYamlWorkloadSkeletons: readonly (readonly [
   ["instructions", approval, ["instructions: <{instructions}>"]],
 ];
 
-/** A skeleton's line with each slot filled in the reader's words. */
 function ticketYamlWorkloadFilled(line: string, text: CopyText): string {
   return line.replace(/\{(\w+)\}/gu, (slot, name: string) =>
     name in ticketYamlWorkloadSlots
@@ -148,12 +132,6 @@ function ticketYamlWorkloadField(workload: unknown, field: string): unknown {
     : undefined;
 }
 
-/**
- * The comment written beneath one workload: a skeleton of each field its
- * runner takes that it does not set, none where it sets them all. An image and
- * a run requirement are one placement, so the one not set is shown as
- * the other's replacement.
- */
 export function ticketYamlWorkloadUnset(
   workload: unknown,
   text: CopyText,
@@ -187,7 +165,6 @@ export function ticketYamlWorkloadUnset(
     : lines.map((line) => ` ${line}`).join("\n");
 }
 
-/** Each field a written workload may hold, what it means, and the values it takes where they are a closed set. */
 const ticketYamlWorkloadFields: readonly (readonly [
   key: string,
   hint: Copy,
@@ -284,7 +261,6 @@ const ticketYamlWorkloadFields: readonly (readonly [
   ["instructions", { id: "ticket-authoring-workload-instructions" }],
 ];
 
-/** What each field of a written workload means and takes; the prompt files the catalog stores are what a prompt path may name. */
 export function ticketYamlWorkloadKeys(
   promptPaths: readonly string[],
   text: CopyText,

@@ -105,7 +105,6 @@ import {
   stoppedReport,
 } from "../domain/fixtures.ts";
 
-/** One decision journalled, under the policy the suite is not steering unless it names one. */
 function stepped(
   config: Config,
   state: ActorState,
@@ -120,7 +119,6 @@ const partition = {
   project: asProjectId("project"),
 };
 
-/** The rework cap these writers hold, which no case here turns on. */
 const testReworkCap = { cyclesMax: 2 };
 const contracts = new Map([
   [
@@ -133,7 +131,6 @@ const contracts = new Map([
   ],
 ]);
 
-/** The graph and ledgers an actor state holds, which is what a writer's memory carries. */
 function memoryOf(state: ActorState): Pick<ProjectMemory, "graph" | "ledgers"> {
   return { graph: memoryGraph(state), ledgers: memoryLedgers(state) };
 }
@@ -172,10 +169,8 @@ function operationInput(command: ProjectCommand): DecisionInput {
   };
 }
 
-/** The commit every source here is read at, and the reference it folds to. */
 const observedCommit = asGitObjectId("a".repeat(40));
 
-/** The source a test that is not about observation is answered with. */
 const readableSources: ExecutionSourceObservationPort = {
   observe: () =>
     Promise.resolve({
@@ -189,22 +184,18 @@ const readableSources: ExecutionSourceObservationPort = {
   spawnSource: () => Promise.resolve(undefined),
 };
 
-/** The brief a test that is not about briefing is answered with. */
 const unbriefedTickets: TicketBriefPort = {
   brief: () => Promise.resolve(undefined),
 };
 
-/** The project artifact store a test naming no image never reaches. */
 const noProjectArtifacts: ProjectTicketWriter["projectArtifacts"] = {
   readArtifact: () => Promise.resolve({ read: "NotFound" }),
 };
 
-/** What a dispatch of a ticket with no dependency is never asked to pin, answered as nothing pinned. */
 const noDependencyPins: DependencyPinningPort = {
   pins: () => Promise.resolve({ results: [], ancestors: [], nonAncestors: [] }),
 };
 
-/** What one decision left behind: what it offered the authority, and the memory it kept. */
 async function decidedWith(
   memory: ProjectMemory,
   input: DecisionInput,
@@ -266,10 +257,6 @@ async function planned(
   return offered;
 }
 
-/**
- * A port that records what it was asked to observe and answers at the
- * repository and ref it was given, so a bundle says which of them reached it.
- */
 function recordingSources(
   into: Parameters<ExecutionSourceObservationPort["observe"]>[0][],
 ): ExecutionSourceObservationPort {
@@ -504,7 +491,6 @@ test("a proposal whose observed digest no longer describes the view still dispat
   assert.equal(decision.outcome.outcome, "Journaled");
 });
 
-/** A candidate whose release landed at a later sequence, so a lower claim is a stale one. */
 function releasedAtVersion(version: number): ProjectMemory {
   return {
     ...releasedMemory(version),
@@ -512,7 +498,6 @@ function releasedAtVersion(version: number): ProjectMemory {
   };
 }
 
-/** The digest of the page a memory's own candidates make, so no case is about the digest by accident. */
 function currentDigestOf(memory: ProjectMemory): string {
   return dispatchViewDigest(
     deriveDispatchCandidates(
@@ -523,12 +508,6 @@ function currentDigestOf(memory: ProjectMemory): string {
   );
 }
 
-/**
- * The version fence is an equality, so it is refused from both sides: a claim
- * the candidate has not reached, and one it has already left. Only the second
- * distinguishes equality from `>=`, and only the second is the stale read the
- * fence exists to catch — a page the author read behind the authority.
- */
 for (const claim of [
   { name: "has not reached", memory: releasedMemory(), expected: 2 },
   { name: "has already left", memory: releasedAtVersion(5), expected: 1 },
@@ -555,7 +534,6 @@ for (const claim of [
   });
 }
 
-/** The contract pins two independently dispatchable tickets were released under. */
 const twoContracts = new Map(
   [id(1), id(2)].map((ticket) => [
     ticket,
@@ -567,11 +545,6 @@ const twoContracts = new Map(
   ]),
 );
 
-/**
- * Two Ready tickets with no dependency between them: what one decision may
- * dispatch both of. The versions are folded out of the steps the way
- * `projectWriterLoad` folds them, so the fixture cannot drift from the writer.
- */
 function twoReleasedMemory(): ProjectMemory {
   const tickets = [id(1), id(2)];
   const ticketVersions = new Map<number, number>();
@@ -604,7 +577,6 @@ function twoReleasedMemory(): ProjectMemory {
   };
 }
 
-/** The one token a decision carries on every proposal it makes: the page it was shown. */
 function observedTokenOf(memory: ProjectMemory) {
   return {
     ...partition,
@@ -647,7 +619,6 @@ function proposalInput(
   };
 }
 
-/** A durable authority that commits what it is offered, so a second proposal meets the first's state. */
 const committingWriter: ProjectTicketWriter = {
   config: refinementInstance,
   rework: testReworkCap,
@@ -818,17 +789,10 @@ test("a brief landing elsewhere still has its work observed at the branch it hap
   );
 });
 
-/** The commit the ticket's own source row carries, which every later spawn runs at. */
 const workCommit = asGitObjectId("c".repeat(40));
 
-/** The commit the work that produced `workCommit` started from, which no work of the ticket produced. */
 const startedCommit = asGitObjectId("d".repeat(40));
 
-/**
- * The real observation over a history that answers one source row, with both
- * remote ports fatal — so a spawn that asked a remote anything would throw
- * rather than assert.
- */
 function pinnedSources(sourced: number[]): ExecutionSourceObservationPort {
   return executionSourceObservation(
     {
@@ -863,17 +827,14 @@ function pinnedSources(sourced: number[]): ExecutionSourceObservationPort {
   );
 }
 
-/** The state of a ticket whose single work task was accepted, which opened its judgement. */
 function workPassedState(): ReturnType<typeof journalStep> {
   return stepped(refinementInstance, dispatchedState(), workCompletion);
 }
 
-/** The work task's result, which is the completion that spawns the evaluation under test. */
 const workCompletion = reportTaskTerminalCommand(
   producedReport(workTaskIdentity(1, 1)),
 );
 
-/** A completion as the inbox assembles one: the settled fact, with the wall read off its execution where it had one. */
 function completionInput(
   event: TicketCommand,
   blockedBy?: BlockedReason,
@@ -895,7 +856,6 @@ function completionInput(
   };
 }
 
-/** The one request a decision authorized, materialized at the sources it read. */
 async function spawnedAt(
   memory: ProjectMemory,
   input: DecisionInput,
@@ -924,7 +884,6 @@ test("an evaluation spawns at the source its ticket carries and judges the work'
   });
 });
 
-/** Catches the identity of the change dropped between the observation and the bundle the evaluation pins. */
 test("an evaluation's bundle carries the change identity its source observed", async () => {
   const pinned = pinnedSources([]);
   const identity = "8".repeat(40);
@@ -948,7 +907,6 @@ test("an evaluation's bundle carries the change identity its source observed", a
   assert.equal(spawn?.bundle?.source?.changeIdentity, identity);
 });
 
-/** Catches the ref an evaluation's commit is on dropped between the observation and the bundle. */
 test("an evaluation's bundle names the ref its source observed its commit on", async () => {
   const pinned = pinnedSources([]);
   const ref = asGitRefName("refs/heads/chuggy/tickets/1/attempts/abc");
@@ -973,10 +931,6 @@ test("an evaluation's bundle names the ref its source observed its commit on", a
   assert.equal(spawn?.bundle?.source?.targetCommitRef, ref);
 });
 
-/**
- * A work spawn's ref is where its work is observed, which may have moved past
- * its commit or not exist yet. Catches it named as the ref the commit is on.
- */
 test("a work spawn's bundle names no ref its commit is on, though its source names a ref", async () => {
   const decision = await planned(
     releasedMemory(),
@@ -1002,7 +956,6 @@ test("a work spawn's bundle names no ref its commit is on, though its source nam
   assert.equal(spawn?.bundle?.source?.targetCommitRef, undefined);
 });
 
-/** A ticket dispatched into work, which is the phase a settled block interrupts. */
 function dispatchedState(): ActorState {
   const config = refinementInstance;
   return stepped(
@@ -1016,7 +969,6 @@ function dispatchedMemory(): ProjectMemory {
   return { ...releasedMemory(), ...memoryOf(dispatchedState()) };
 }
 
-/** The completion of a task that stopped at a wall, with the wall read off its execution. */
 function blockedCompletionInput(
   blockedBy: BlockedReason,
   task: TaskIdentity = workTaskIdentity(1, 1),
@@ -1029,10 +981,6 @@ function blockedCompletionInput(
   );
 }
 
-/**
- * The event names the ticket alone, so the wall the boundary recorded reaches
- * the desk only by being read off the execution and written beside the park.
- */
 test("a settled block parks its ticket carrying the wall its execution recorded", async () => {
   for (const wall of allBlockedReasons) {
     const { offered } = await decidedWith(
@@ -1052,16 +1000,11 @@ test("a settled block parks its ticket carrying the wall its execution recorded"
   }
 });
 
-/** A stage of two evaluators, so one can fail while the other hits a wall. */
 const pairedConfig = { ...refinementInstance, nTasks: 2 };
 const pairedDefinition = releasedTicketOf(1, new Set<number>(), [
   { key: 1, evaluators: [evaluatorOf(1), evaluatorOf(2)] },
 ]);
 
-/**
- * A judgement one evaluator has already failed and the other has yet to
- * answer, which is the stage a walled sibling concludes.
- */
 function failedStageState(): ReturnType<typeof journalStep> {
   const work = workTaskIdentity(1, 1);
   const failing = evaluationTaskOf(1, 1, 1, 1, 1);
@@ -1075,11 +1018,6 @@ function failedStageState(): ReturnType<typeof journalStep> {
   );
 }
 
-/**
- * The judgement is what parked this ticket, and a judgement is reached by
- * counting answers rather than by meeting a wall — so the wall its last
- * evaluator carried explains nothing the desk is being shown.
- */
 test("a stage that failed beside a walled evaluator parks carrying no wall", async () => {
   const { offered } = await decidedWith(
     { ...releasedMemory(), ...memoryOf(failedStageState()) },
@@ -1102,7 +1040,6 @@ test("a stage that failed beside a walled evaluator parks carrying no wall", asy
   );
 });
 
-/** A port that reads no source and says why, which is the whole of what it answers. */
 function unreadableSources(
   evidence: GitEvidence,
 ): ExecutionSourceObservationPort {
@@ -1112,11 +1049,6 @@ function unreadableSources(
   };
 }
 
-/**
- * Every durable evidence, beside the refusal it earns its client. An input no
- * client is waiting on earns no refusal, so what it lands as is the subject of
- * the cases below.
- */
 const durableEvidences = [
   ["RefUnreadable", "ExecutionSourceUnreadable"],
   ["ObjectMissing", "ExecutionSourceUnreadable"],
@@ -1124,10 +1056,8 @@ const durableEvidences = [
   ["RemoteDenied", "ExecutionSourceDenied"],
 ] as const;
 
-/** The one wall a source no dispatch can read parks its ticket on. */
 const unreadableWall = "WorkExecutionUnavailableEscalated";
 
-/** Every evidence a later observation may find readable. */
 const transientEvidences = ["RemoteUnreachable", "PromotionTimedOut"] as const;
 
 test("a source no dispatch can read is refused under the evidence that named it", async () => {
@@ -1161,10 +1091,6 @@ test("a source that may read later defers the input rather than deciding it", as
   }
 });
 
-/**
- * The bound is on the passes an input has already been deferred, so the pass
- * that finds them spent answers the client instead of deferring it again.
- */
 test("a source still unreadable once its deferrals are spent is refused under its last evidence", async () => {
   for (const evidence of transientEvidences) {
     const spent = {
@@ -1190,15 +1116,10 @@ test("a source still unreadable once its deferrals are spent is refused under it
   }
 });
 
-/**
- * The memory of a ticket whose one evaluator is about to fail, which is the
- * completion that spawns: a rework re-enters work off the same decision.
- */
 function judgementMemory(): ProjectMemory {
   return { ...releasedMemory(), ...memoryOf(workPassedState()) };
 }
 
-/** The failing judgement as the inbox assembles it, which reworks and so spawns. */
 function reworkCompletionInput(): DecisionInput {
   const judge = evaluationTaskOf(1, 1, 1, 1, 1);
   return completionInput(
@@ -1206,11 +1127,6 @@ function reworkCompletionInput(): DecisionInput {
   );
 }
 
-/**
- * A rework re-enters work off the judgement that failed, and what it runs at is
- * the source the ticket already carries — so the decision reads its own row and
- * asks no remote, and the commit that was judged is the commit that is reworked.
- */
 test("a rework spawns at the accepted source, asking no remote", async () => {
   const sourced: number[] = [];
   const spawn = await spawnedAt(
@@ -1228,11 +1144,6 @@ test("a rework spawns at the accepted source, asking no remote", async () => {
   });
 });
 
-/**
- * Every task is briefed with its ticket's images and its worker reads only
- * what its own bundle names, so the evaluation a work result opens and the
- * rework a failed judgement opens each pin them as the dispatch did.
- */
 test("an evaluation and a rework pin the brief's images, as the dispatch did", async () => {
   const content = new TextEncoder().encode("a png, more or less");
   const expectedDigest = createHash("sha256").update(content).digest("hex");
@@ -1276,7 +1187,6 @@ test("an evaluation and a rework pin the brief's images, as the dispatch did", a
   }
 });
 
-/** A stage whose second evaluator stopped rather than answering, which is what a resume returns to. */
 function stoppedStageMemory(): ProjectMemory {
   const stopping = evaluationTaskOf(1, 1, 1, 1, 2);
   const state = [
@@ -1293,7 +1203,6 @@ function stoppedStageMemory(): ProjectMemory {
   return { ...releasedMemory(), ...memoryOf(state) };
 }
 
-/** A resume as a principal offers one, which re-asks the evaluator that stopped. */
 const resumeInput: DecisionInput = {
   partition,
   ordinal: 1,
@@ -1311,7 +1220,6 @@ const resumeInput: DecisionInput = {
   },
 };
 
-/** A resume is no dispatch either, so the re-ask runs where the stopped pass ran. */
 test("a resume re-asks at the accepted source, asking no remote", async () => {
   const sourced: number[] = [];
   const { offered } = await decidedWith(
@@ -1334,7 +1242,6 @@ test("a resume re-asks at the accepted source, asking no remote", async () => {
   });
 });
 
-/** What a decision journalled and materialized, refusing one that journalled nothing. */
 function journaledOf(offered: Decision | undefined) {
   assert.equal(offered?.outcome.outcome, "Journaled");
   if (offered?.outcome.outcome !== "Journaled")
@@ -1342,11 +1249,6 @@ function journaledOf(offered: Decision | undefined) {
   return offered.outcome;
 }
 
-/**
- * The cap is the writer's policy and the event is what it picked: one failing
- * stage, decided under a cap with reworks left and under one with none, takes
- * each edge and names it, and replay never has to ask the cap again.
- */
 test("a failing stage takes the edge the cap picks, and the event names it", async () => {
   const reworked = journaledOf(
     (
@@ -1391,7 +1293,6 @@ test("a failing stage takes the edge the cap picks, and the event names it", asy
   );
 });
 
-/** A completion for a task the ticket no longer owes is refused naming that task, and nothing is journalled for it. */
 test("a stale completion is refused TaskNotCurrent with its task and no journal row", async () => {
   const { offered } = await decidedWith(
     judgementMemory(),
@@ -1406,7 +1307,6 @@ test("a stale completion is refused TaskNotCurrent with its task and no journal 
   });
 });
 
-/** A release as the writer is offered it, the definition already resolved from its draft. */
 function releaseInput(ticket: number): DecisionInput {
   const input = operationInput({
     version: 1,
@@ -1424,7 +1324,6 @@ function releaseInput(ticket: number): DecisionInput {
   };
 }
 
-/** A memory that also holds the contract a release of this ticket dispatches under. */
 function contractedFor(memory: ProjectMemory, ticket: number): ProjectMemory {
   return {
     ...memory,
@@ -1442,12 +1341,6 @@ function contractedFor(memory: ProjectMemory, ticket: number): ProjectMemory {
   };
 }
 
-/**
- * The deployment's release room is the writer's to refuse, since `decide`
- * does not know it: a release past the tickets a project holds unfinished is
- * refused before `decide` and journals nothing, while a held id is still
- * `decide`'s.
- */
 test("a release past the project's unfinished tickets is refused TicketCapacityReached and journals nothing", async () => {
   const full = { config: { ...refinementInstance, nTickets: 1 } };
   const memories = new Map([
@@ -1492,7 +1385,6 @@ test("a release past the project's unfinished tickets is refused TicketCapacityR
   });
 });
 
-/** A ticket parked at its work wall, which a resume returns to work. */
 function workWalledMemory(): ProjectMemory {
   const work = workTaskIdentity(1, 1);
   const state = stepped(
@@ -1505,7 +1397,6 @@ function workWalledMemory(): ProjectMemory {
   return { ...releasedMemory(), ...memoryOf(state) };
 }
 
-/** A ticket parked because its finalization reached no result, which a resume finalizes again. */
 function finalizationWalledMemory(): ProjectMemory {
   const judge = evaluationTaskOf(1, 1, 1, 1, 1);
   const state = [
@@ -1521,7 +1412,6 @@ function finalizationWalledMemory(): ProjectMemory {
   return { ...releasedMemory(), ...memoryOf(state) };
 }
 
-/** A ticket awaiting finalization (1,1), and the same ticket once a resume moved it to (1,2). */
 function finalizingGraphs() {
   const judge = evaluationTaskOf(1, 1, 1, 1, 1);
   const awaiting = stepped(
@@ -1542,7 +1432,6 @@ function finalizingGraphs() {
   return { awaiting: memoryOf(awaiting), resumed: memoryOf(resumed) };
 }
 
-/** The finalizer's success for attempt (1,1), arriving under a request that is `open` or not. */
 function finalizationResultInput(open: boolean): DecisionInput {
   return {
     partition,
@@ -1574,13 +1463,11 @@ function finalizationResultInput(open: boolean): DecisionInput {
   };
 }
 
-/** The refusal `decide` names for a result for the attempt a resume replaced. */
 const staleFinalization = {
   type: "FinalizationNotCurrent",
   value: { ticket: 1, workCycle: 1, generation: 1 },
 } as const;
 
-/** A result for the attempt a resume replaced is refused naming that attempt, and nothing is journalled for it. */
 test("an old-generation finalization result is refused FinalizationNotCurrent with its cycle and generation", async () => {
   const { resumed } = finalizingGraphs();
   const operation = finalizationOf(ticketAt(resumed.graph, id(1)));
@@ -1598,11 +1485,6 @@ test("an old-generation finalization result is refused FinalizationNotCurrent wi
   });
 });
 
-/**
- * A result whose request closed is refused `FinalizationRequestClosed` where
- * the ticket still awaits its attempt, and with `decide`'s own refusal where
- * it does not, so `FinalizationNotCurrent` is stored only when `decide` said it.
- */
 test("a result under a closed request is FinalizationRequestClosed unless decide refused it", async () => {
   const { awaiting, resumed } = finalizingGraphs();
   for (const [held, refusal] of [
@@ -1617,7 +1499,6 @@ test("a result under a closed request is FinalizationRequestClosed unless decide
   }
 });
 
-/** An approval's answer arriving under an action that is `open` or not. */
 function approvalAnswerInput(open: boolean): DecisionInput {
   const answer = {
     version: 1,
@@ -1654,11 +1535,6 @@ test("an answer whose action closed between acceptance and decision is refused T
   assert.equal(open.offered?.outcome.outcome, "Answered");
 });
 
-/**
- * One command resumes every wall, and the event says which of three things it
- * did: work again, the stopped evaluators asked again, or the finalization
- * attempted again — each owing what it names.
- */
 test("a resume decides the event its wall implies and owes what that event names", async () => {
   const work = journaledOf(
     (await decidedWith(workWalledMemory(), resumeInput)).offered,
@@ -1760,7 +1636,6 @@ test("a deferred input ends the run it arrived in without clearing readiness", a
   assert.equal(memory.lease.head, 1);
 });
 
-/** A repository of the project's that is not the one an unbriefed ticket takes. */
 const siblingRepository = "https://forge.example/sibling.git";
 
 test("the repository a ticket was briefed with is the one its work is pinned to", async () => {
@@ -1794,7 +1669,6 @@ test("the repository a ticket was briefed with is the one its work is pinned to"
   );
 });
 
-/** An overrides change for ticket 1, whose fence the deciding transaction holds it to. */
 const overridesChange: ProjectCommand = {
   version: 1,
   command: "ChangeTicketOverrides",
@@ -1804,7 +1678,6 @@ const overridesChange: ProjectCommand = {
   overrides: { worker: { setup: ["npm ci"] } },
 };
 
-/** Ticket 1 at every phase but parked, each reached as the machine reaches it. */
 function unparkedMemories(): ReadonlyMap<string, ProjectMemory> {
   const { awaiting } = finalizingGraphs();
   const judge = evaluationTaskOf(1, 1, 1, 1, 1);
@@ -1863,11 +1736,6 @@ test("an overrides change is offered to the transaction for a parked ticket alon
   }
 });
 
-/**
- * Ticket 1 done, by a passed evaluation and a landing that succeeded, and
- * ticket 2 released waiting on it: the one shape a dispatch pins dependencies
- * for. The versions are folded the way `twoReleasedMemory` folds them.
- */
 function dependentMemory(): ProjectMemory {
   const ticketVersions = new Map<number, number>();
   let state = actorInit();
@@ -1902,7 +1770,6 @@ function dependentMemory(): ProjectMemory {
   };
 }
 
-/** A pinning port that records what it was asked and answers fixed pins. */
 function recordingPins(
   asked: Parameters<DependencyPinningPort["pins"]>[0][],
 ): DependencyPinningPort {

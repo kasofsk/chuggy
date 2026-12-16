@@ -1,10 +1,3 @@
-/**
- * A ticket's pull request merge route as the API answers it: a merge with its
- * commit and link, each refusal by name beside the link, a reader who may not
- * merge told so by the permit, and a caller who cannot see the ticket answered
- * as any absence is.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -41,7 +34,6 @@ const path = nativeHttpRoutes.ticketProposalMerge
   .replace(":project", "atlas")
   .replace(":ticket", "7");
 
-/** Merges answering `merged` to every press, recording which ticket each was. */
 function mergesAnswering(
   merged: TicketProposalMerged,
   asked: string[],

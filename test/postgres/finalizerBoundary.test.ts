@@ -1,13 +1,3 @@
-/**
- * The door the finalizer submits a conclusion to ticket-service-owned rows
- * through, driven as the role that will actually call it.
- *
- * A REFUSAL IS ASSERTED BY WHAT IT DID NOT WRITE. A call that returned a
- * refusal tag and left a journal entry, an operation or a decision input behind
- * has forged a conclusion just as surely as one that returned success, so every
- * refusal here reads the mailbox afterwards rather than trusting the tag.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -34,7 +24,6 @@ after(async () => {
   await rig.close();
 });
 
-/** What one project's mailbox currently holds, which a refusal must leave alone. */
 async function mailbox(
   project: FinalizerProject,
 ): Promise<Record<string, unknown>> {
@@ -50,7 +39,6 @@ async function mailbox(
   return held;
 }
 
-/** Calls the submission door as the finalizer and answers the tag it returned. */
 async function submit(
   project: FinalizerProject,
   attempt: string | null,
@@ -77,7 +65,6 @@ async function submit(
   return rows[0]?.result ?? "no row";
 }
 
-/** A project whose claimed request has one promoted, concluded attempt behind it. */
 async function promoted(
   label: string,
 ): Promise<{ project: FinalizerProject; attempt: string }> {
@@ -128,13 +115,6 @@ test("a succeeded result the durable rows support is submitted exactly once", as
   assert.deepEqual(await mailbox(project), after);
 });
 
-/**
- * A landing that lands nothing prepares nothing, so the evidence every other
- * success is read off — a prepared attempt, a spent permit, a promoted ref —
- * does not exist for one. The door admits the conclusion on the brief's own
- * mode and on nothing else: not before the brief says so, not for the failure
- * a landing reaches, and not with an attempt named.
- */
 test("a request whose brief lands nothing concludes on no attempt at all", async () => {
   const project = await finalizerProject(rig, "submit-landless");
   await finalizerClaim(rig, project, finalizerIdentity("owner-landless"));

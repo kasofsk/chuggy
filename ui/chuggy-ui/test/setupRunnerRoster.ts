@@ -1,9 +1,3 @@
-/**
- * One of every thing a run of `runner` can find, do and stop on, each kind in
- * each of the ways it is said. Neither roster compiles with a kind missing, so
- * the suites that print them check every one.
- */
-
 import { runnerPackages } from "../app/core/runners.ts";
 import { setupRestartAll } from "../app/core/setupRunnerMachine.ts";
 import { setupRegisterRefusals } from "../app/core/setupRunnerSaid.ts";
@@ -37,7 +31,6 @@ export const rosterCommand = `${boxPrefix}/bin/chuggy-linux`;
 export const rosterPersonal = boxPersonalFile("acme", setupSiteMember);
 export const rosterUnit = boxPersonalUnitName("acme", setupSiteMember);
 
-/** An `Inactive` stop of the roster's unit, on Linux and straight after its start unless `given` says otherwise. */
 function rosterInactive(
   given: Partial<Extract<SetupRunnerStop, { readonly stop: "Inactive" }>>,
 ): Extract<SetupRunnerStop, { readonly stop: "Inactive" }> {
@@ -55,7 +48,6 @@ function rosterInactive(
 export const rosterChat = boxChatFile("acme", setupSiteMember);
 export const rosterChatUnit = boxChatUnitName("acme", setupSiteMember);
 
-/** A Claude credential of each kind, and of Bedrock its API key and an AWS credentials file's profile, each where a stand-in machine keeps its login. */
 export const rosterCredentials: readonly SetupClaudeCredential[] = [
   { kind: "Subscription", path: boxLogin },
   { kind: "ApiKey", path: boxLogin },
@@ -65,15 +57,12 @@ export const rosterCredentials: readonly SetupClaudeCredential[] = [
   { kind: "Foundry", path: boxLogin },
 ];
 
-/** The workspace's People page, where an admin lets a person register a chat host. */
 export const rosterPeople =
   "https://chuggy.example/tenants/acme/settings/people";
 
-/** The page a person's runners and chat host are listed and removed on. */
 export const rosterMyRunners =
   "https://chuggy.example/tenants/acme/settings/runner";
 
-/** What restarts every runner service of a Linux machine's. */
 export const rosterRestart = setupRestartAll(
   {
     settings: boxSettings,
@@ -86,10 +75,8 @@ export const rosterRestart = setupRestartAll(
   { platform: "linux" },
 );
 
-/** What starts Colima whenever the person logs in. */
 export const rosterColimaAtLogin = "brew services start colima";
 
-/** What `loginctl` says where turning lingering on wants a password. */
 export const rosterLingerRefusal =
   "Could not enable linger: Interactive authentication required.";
 
@@ -403,13 +390,11 @@ export const runnerStops: {
   ],
 };
 
-/** The stops only `chat-host` makes, whose rule may name `--replace`, which `runner` does not read. */
 export const rosterChatHostStops: readonly SetupRunnerStop["stop"][] = [
   "ChatHostHeld",
   "ReplaceMismatched",
 ];
 
-/** The stops only `runner` makes, which `chat-host` does not since it installs the package itself. */
 export const rosterRunnerStops: readonly SetupRunnerStop["stop"][] = [
   "Unpackaged",
   "Rosettaless",
@@ -526,7 +511,6 @@ export const runnerNotes: {
   ],
 };
 
-/** Where a machine keeps the things a run names in its lines, and the engine it runs its work in where that is not docker. */
 export interface RosterPlaces {
   readonly command: string;
   readonly settings: string;
@@ -536,11 +520,9 @@ export interface RosterPlaces {
   readonly chat: string;
   readonly chatUnit: string;
   readonly engine?: SetupEngine;
-  /** The runner package's program, where it is not chuggy-linux. */
   readonly program?: string;
 }
 
-/** What a run prints of each thing it found as it should be, and of each thing it did, for acme/widgets on a machine whose things are at `places`. */
 export function rosterLines(places: RosterPlaces) {
   const { command, settings, login, personal, unit, chat, chatUnit } = places;
   const engine = places.engine ?? "docker";

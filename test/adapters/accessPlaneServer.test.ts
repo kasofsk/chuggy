@@ -1,16 +1,3 @@
-/**
- * The access plane's server over an authority held in memory: a body read as
- * the API's media type, a removal served, every refusal of a caller in the
- * API's envelope, what a caller may do and who holds each authority read as their
- * schemas, each change of a holder's outcome, and no request reaching a
- * relation but the ones the role rosters and the authority rosters name,
- * hosted runs, personal runners, unscoped chat, and the `site` link a site's invitation
- * writes on a new tenant, which the site's tenant list then reads back, the
- * caller's own tenants and account, and a tenant's invite links made, listed, revoked and
- * redeemed, each route's refusals among them, and the directory's registration
- * gate, which holds no bearer and is answered in the directory's own shape.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -141,7 +128,6 @@ import { accessTenantNames } from "../../src/interpreter/accessTenantNames.ts";
 const web = accessFixturePartition("acme/co", "web");
 const tenant = web.tenant;
 
-/** The tokens the fake issuer knows, each the subject it names. */
 const tokens: Readonly<Record<string, string>> = {
   "alice-token": "alice",
   "priya-token": "priya",
@@ -156,19 +142,16 @@ const tokens: Readonly<Record<string, string>> = {
 const as = (token: string) => ({ authorization: `Bearer ${token}` });
 const typed = { "content-type": nativeHttpMediaType };
 
-/** What the invitations are composed with, over the authority a case serves. */
 interface Invitations {
   readonly tenant: (memory: AccessMemory) => AccessInvitations;
   readonly owner: (memory: AccessMemory) => AccessOwnerInvitations;
 }
 
-/** The directory and GitHub a case invites against where it composes none of its own. */
 const invitedDirectory = directoryMemory();
 const invitedGithub = githubMemory({
   "octo-cat": githubUser("990000001", "Octo-Cat"),
 });
 
-/** Every kind `served` gives its people beside what the tuples give. */
 function servedKinds(memory: AccessMemory): void {
   const alice = accessFixturePrincipal("alice");
   accessGivenTenantAdministrator(memory, alice, tenant, [web]);
@@ -193,7 +176,6 @@ function servedKinds(memory: AccessMemory): void {
   ]);
 }
 
-/** The fake issuer, which knows each of `tokens` as the subject it names. */
 const servedAuthentication = {
   authenticateBearer: (token: string): Promise<BearerAuthentication> => {
     const subject = tokens[token];
@@ -208,15 +190,6 @@ const servedAuthentication = {
   },
 };
 
-/**
- * A tenant alice administers with one linked project priya administers, each
- * holding what the defaults give them and alice `CreateAccount`. Mo may only
- * manage who grants the tenant's roles, dee may grant `Member` and
- * `Developer` on the project and make no account, hal may give hosted runs
- * and manage the site's authorities and the ones the site holds over the
- * tenant, and sita may make a tenant and an account and manage the site's
- * authorities.
- */
 async function served(
   ready = true,
   invitations: Invitations = {
@@ -284,7 +257,6 @@ async function served(
   return { memory, app, links, names };
 }
 
-/** The path one route is asked at for `web`, its subject, role, authority, group and link where it names them. */
 function pathOf(
   name: AccessPlaneRouteName,
   subject = "zed",
@@ -303,7 +275,6 @@ function pathOf(
   });
 }
 
-/** A mint of a link granting `grants` in `web`'s tenant, sent with `token`. */
 function linkMinted(
   app: Awaited<ReturnType<typeof served>>["app"],
   token: string,
@@ -317,7 +288,6 @@ function linkMinted(
   });
 }
 
-/** A site's invitation of octo-cat into a tenant of their own that may make accounts. */
 const ownerInvitation = {
   tenant: "octo-works",
   github: "octo-cat",
@@ -325,7 +295,6 @@ const ownerInvitation = {
   createAccounts: true,
 };
 
-/** Asserts a refusal reads as the API's envelope under `classify`, naming `code` where given. */
 function enveloped(
   answered: {
     statusCode: number;
@@ -647,7 +616,6 @@ test("hosted runs are given and taken by a holder of `GrantHostedExecution`, for
   assert.deepEqual(memory.changes, []);
 });
 
-/** One change of a holder sent to `app` by the bearer of `token`, naming `authority` and `group` where its path does. */
 function holderChange(
   app: Awaited<ReturnType<typeof served>>["app"],
   name: AccessPlaneRouteName,
@@ -706,14 +674,12 @@ test("a holder is added and removed at each level by a caller managing the autho
     ],
   );
 });
-/** The routes that give or take one of a tenant person's flags. */
 type TenantFlagRoute =
   | "tenantPersonalRunnersGrant"
   | "tenantPersonalRunnersRemoval"
   | "tenantUnscopedChatGrant"
   | "tenantUnscopedChatRemoval";
 
-/** A flag's change on zed by `token`'s caller, and zed as alice reads the tenant's people. */
 function tenantFlagDoors(app: Awaited<ReturnType<typeof served>>["app"]) {
   const changed = (name: TenantFlagRoute, token: string) =>
     app.inject({
@@ -736,7 +702,6 @@ function tenantFlagDoors(app: Awaited<ReturnType<typeof served>>["app"]) {
   return { changed, zed };
 }
 
-/** Asserts each of `names` is forbidden to mo, answered the list, and absent to priya, who is not. */
 async function tenantFlagRefused(
   changed: ReturnType<typeof tenantFlagDoors>["changed"],
   names: readonly TenantFlagRoute[],
@@ -970,10 +935,6 @@ test("a subject in the path is carried whole, granted at the principal's bound a
   enveloped(await grant(`${widest}w`), "Rejected", "InvalidRequest");
 });
 
-/**
- * Every relation the model declares, spelled as a request could spell it: by
- * its own name, and by every role name, on every grant and removal route.
- */
 function accessSpellings(): readonly string[] {
   return [
     ...new Set([
@@ -1026,7 +987,6 @@ async function accessReached(
   );
 }
 
-/** Every holder route asked by a caller managing everything, its authority spelled every way a role is and as every authority and relation. */
 async function accessHoldersReached(
   memory: AccessMemory,
   app: Awaited<ReturnType<typeof served>>["app"],
@@ -1100,7 +1060,6 @@ test("no request reaches a relation but the ones the role rosters and the author
   assert.deepEqual(reached, expected);
 });
 
-/** A server inviting against fresh doubles, and the doubles, so a case reads what each was asked. */
 async function inviting(
   accounts: Parameters<typeof directoryMemory>[0] = [],
   answers: Parameters<typeof githubMemory>[0] = {
@@ -1332,7 +1291,6 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-/** A server whose invitation and lists run through the real directory and GitHub adapters, over doubles answering `kratos` and `forge` in order. */
 async function remote(
   kratos: readonly (Response | Error)[],
   forge: readonly (Response | Error)[],
@@ -1374,11 +1332,9 @@ async function remote(
 
 const remoteEmail = `${marker}@example.com`;
 
-/** A person as GitHub answers one, with a marker in a field the plane does not read. */
 const remotePerson = () =>
   json({ id: 990000001, login: "Octo-Cat", type: "User", bio: marker });
 
-/** An invitation of the person sent to `app` under an email carrying the marker. */
 function remoteSent(app: Awaited<ReturnType<typeof served>>["app"]) {
   return app.inject({
     method: "POST",
@@ -1537,7 +1493,6 @@ test("the caller's own tenants read as their strict schema to any caller signed 
   enveloped(unauthenticated, "Unauthenticated");
 });
 
-/** A change of `web`'s tenant's display name to `displayName`, sent with `token`. */
 function renamed(
   app: Awaited<ReturnType<typeof served>>["app"],
   token: string,
@@ -2053,7 +2008,6 @@ test("a plane with no store answers every link route not configured, while an in
   assert.ok([200, 201].includes(invited.statusCode), invited.body);
 });
 
-/** A summary of the link `body` names, sent with no bearer unless `token` names one. */
 function summaryAsked(
   app: Awaited<ReturnType<typeof served>>["app"],
   body: unknown,
@@ -2067,7 +2021,6 @@ function summaryAsked(
   });
 }
 
-/** A mint of a workspace link sent `body` with `token`. */
 function workspaceLinkMinted(
   app: Awaited<ReturnType<typeof served>>["app"],
   token: string,
@@ -2081,7 +2034,6 @@ function workspaceLinkMinted(
   });
 }
 
-/** A redemption sent `body` with `token`, or with no bearer where `token` is undefined. */
 function redemption(
   app: Awaited<ReturnType<typeof served>>["app"],
   token: string | undefined,
@@ -2424,7 +2376,6 @@ test("a tenant's link is redeemed with its token alone, and a body naming a work
   });
 });
 
-/** The directory's question about a registration presenting `body`, sent as JSON as the directory sends it, with `headers` beside. */
 function registrationAsked(
   app: Awaited<ReturnType<typeof served>>["app"],
   body: unknown,
@@ -2438,7 +2389,6 @@ function registrationAsked(
   });
 }
 
-/** Asserts the gate refused, its body exactly the directory's message. */
 function registrationRefused(answered: {
   statusCode: number;
   body: string;

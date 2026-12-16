@@ -1,27 +1,3 @@
-/**
- * The project the bar is showing, every other project this reader may read,
- * each by its workspace and the name it was given, and the way to make
- * another. That names the workspace of the one shown to
- * the form that makes it, whose choice starts there only where the reader
- * administers that workspace. A reader with no project is offered the
- * welcome page instead, where their agent is set to make the first.
- *
- * A pick is a navigation, and the picked project is remembered so the next tab
- * opens where this one left off. An inventory that has not answered says so
- * rather than offering an empty list.
- *
- * A WORKSPACE IS NAMED BY ITS DISPLAY NAME, and every value and address the
- * picker makes by its id.
- *
- * NO PROJECT IS A CHOICE IN THE WORKSPACE SHOWN, where it lets the reader chat
- * outside a project, and picking it opens their own chat there.
- *
- * Each project is drawn with its mark, from the icon the inventory lists for
- * it, so the list asks nothing more of the API than its marks' own images. The
- * shown project's mark is the trigger's glyph, and on a phone, where the
- * trigger draws no text, it is what names the project.
- */
-
 import { useNavigate } from "@tanstack/react-router";
 import type { UseNavigateResult } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -49,7 +25,6 @@ import { Picker } from "../ui/Picker.tsx";
 import type { PickerOption } from "../ui/Picker.tsx";
 import { useViewportAtMostEm, viewportNarrowEm } from "./viewport.ts";
 
-/** A folder, which is what a project is on a bar too narrow for its name. */
 const projectGlyph = (
   <svg
     aria-hidden="true"
@@ -65,8 +40,6 @@ const projectGlyph = (
   </svg>
 );
 
-/** The trigger's glyph: the shown project's mark, and the folder outside
- * every project. */
 function ProjectSwitcherGlyph(props: {
   readonly partition: PartitionIdentity | undefined;
   readonly inventory: readonly InventoryProject[];
@@ -81,7 +54,6 @@ function ProjectSwitcherGlyph(props: {
   );
 }
 
-/** The shown project's mark, standing for its name on a phone. */
 function ProjectSwitcherMark(props: {
   readonly partition: PartitionIdentity;
   readonly inventory: readonly InventoryProject[];
@@ -99,15 +71,12 @@ function ProjectSwitcherMark(props: {
   );
 }
 
-/** The value the picker names a workspace's own chat by, which no project's
- * value is, since a project's name is never empty. */
 function projectSwitcherNone(tenant: string): string {
   return `${tenant}/`;
 }
 
 export function ProjectSwitcher(props: {
   readonly partition: PartitionIdentity | undefined;
-  /** The tenant whose own chat the page is, where it is one. */
   readonly chat?: string;
 }): ReactNode {
   const tenant = props.partition?.tenant ?? props.chat;
@@ -118,7 +87,6 @@ export function ProjectSwitcher(props: {
   );
 }
 
-/** The switcher in a workspace, offering its own chat where it may be had. */
 function ProjectSwitcherAt(props: {
   readonly partition: PartitionIdentity | undefined;
   readonly chat?: string;
@@ -135,7 +103,6 @@ function ProjectSwitcherAt(props: {
   );
 }
 
-/** The project's whole name, which is what the trigger says where it is a folder. */
 function projectSwitcherHint(
   partition: PartitionIdentity | undefined,
   inventory: readonly NamedProject[],
@@ -146,8 +113,6 @@ function projectSwitcherHint(
     : `${named(partition.tenant)} / ${projectNamed(inventory, partition)}`;
 }
 
-/** Each project the reader may read, as the picker offers it: by its
- * workspace and its name, after its mark. */
 function projectSwitcherProjects(
   inventory: readonly InventoryProject[],
   named: WorkspaceNamed,
@@ -166,7 +131,6 @@ function projectSwitcherProjects(
   }));
 }
 
-/** The workspace's own chat, as the picker offers it where it may be had. */
 function projectSwitcherChat(
   tenant: string | undefined,
   chats: boolean,
@@ -183,8 +147,6 @@ function projectSwitcherChat(
       ];
 }
 
-/** The action under the list: the welcome page for a reader with no project,
- * and otherwise the form that makes another, in the workspace shown. */
 function projectSwitcherAction(
   inventory: readonly NamedProject[],
   tenant: string | undefined,
@@ -213,7 +175,6 @@ function ProjectSwitcherPicker(props: {
   readonly partition: PartitionIdentity | undefined;
   readonly chat?: string;
   readonly tenant?: string;
-  /** Whether the workspace shown lets the reader chat outside a project. */
   readonly chats: boolean;
 }): ReactNode {
   const navigate = useNavigate();

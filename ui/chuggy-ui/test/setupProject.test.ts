@@ -1,12 +1,3 @@
-/**
- * A run of `project` over a machine and an installation that are both
- * doubles: the person with a workspace and no project is asked a name, the
- * program makes the project by the console form's own request, and the
- * checklist moves on to the next step. Refusals are said in the form's words,
- * and a run tried again after an answer that never arrived makes no second
- * project.
- */
-
 import { expect, test } from "vitest";
 
 import { setupReportLines } from "../app/core/setupReport.ts";
@@ -21,7 +12,6 @@ const make = ["project", "--workspace", "acme", "--name", "Atlas Web"];
 
 const creation = `POST ${machineSite}/api/v1/projects`;
 
-/** The writes a run sent the site. */
 function writes(machine: SetupMachine): readonly string[] {
   return machine.sent.filter((sent) => !sent.startsWith("GET "));
 }

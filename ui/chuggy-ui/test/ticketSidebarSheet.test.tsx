@@ -1,9 +1,3 @@
-/**
- * The ticket page's sheet where a value meets its cell, as far as a suite with
- * no layout can follow it: a sidebar value, an identity and a branch among
- * them, wraps within its cell at either width.
- */
-
 import { cleanup } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, expect, test } from "vitest";

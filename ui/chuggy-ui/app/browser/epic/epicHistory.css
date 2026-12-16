@@ -1,9 +1,3 @@
-/* The epic page's History tab: a row a revision or a folded run, its label
-   muted at the left, what changed and who over each other, and when at the
-   right. Every part wraps, a name or a title with no space in it too, so no
-   row is wider than the page; where the page is narrow, the label sits above
-   the row. */
-
 @layer page {
   .epic-history-tab {
     display: grid;

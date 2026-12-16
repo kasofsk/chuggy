@@ -1,12 +1,3 @@
-/**
- * What became of each of a workspace's invite links, newest first as the
- * plane lists them, in the frame every list of links is drawn in: what a link
- * carries, where it stands, who used it and who made it.
- *
- * A link has no name and its token is not in the list, so a row is headed by
- * what the link grants, drawn as a person's row draws what they hold.
- */
-
 import type { ReactNode } from "react";
 
 import type {
@@ -47,7 +38,6 @@ function TenantInviteLinkAccess(props: {
   );
 }
 
-/** Drawn only where the workspace has a link to list. */
 export function TenantInviteLinks(props: {
   readonly tenant: string;
   readonly links: readonly AccessInviteLink[];

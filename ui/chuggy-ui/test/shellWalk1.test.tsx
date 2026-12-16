@@ -1,5 +1,3 @@
-/** One seeded walk of the frame; the walk is in `shellWalk.tsx`. */
-
 import { vi } from "vitest";
 
 import { walkSeeded } from "./shellWalk.tsx";

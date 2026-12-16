@@ -1,7 +1,3 @@
-/* The epic page's Tickets tab: the filter and Add tickets over the groups,
-   each a head over its rows, which are the shared record list's. A row's line
-   names what it comes after, each by its number. */
-
 @layer page {
   .epic-tickets {
     display: grid;

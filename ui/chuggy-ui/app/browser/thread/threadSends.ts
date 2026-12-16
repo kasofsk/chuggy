@@ -1,64 +1,3 @@
-/**
- * What each press of Send and Stop on a thread writes, one record per
- * composer, so what a press ends as outlives the box it was pressed in. A
- * thread's record is named by its home and session, and a first box's, which
- * has no session, by its home alone. What each move does is
- * `core/threads.ts`'s.
- *
- * THE TURN IDENTITY BELONGS TO THE TEXT AND ITS IMAGES. A press the door did
- * not take keeps its turn, so the same text and images pressed again reach the
- * same row; an edit, or another set of images, is a turn of its own.
- *
- * EACH IMAGE IS UPLOADED BEFORE THE MESSAGE IS SENT, and an upload that fails
- * sends nothing. An image the project took is not given it again by a retry;
- * a message the door refused forgets them, since what it refused may have been
- * one of them.
- *
- * A PRESS NAMES THE PAGE THE READER MADE IT ON. Pressing again names the page
- * of that press, and a turn the mailbox already took keeps the page it was
- * first sent from, because the door answers a turn it holds by its identity
- * alone.
- *
- * A SENT MESSAGE ARRIVES THE WAY EVERY OTHER TURN DOES: a project's frame
- * stales the thread read, so nothing here reads it again, and the record draws
- * the message until that read lists its turn. No frame names a member's own
- * chat, so it is read again here.
- *
- * A FIRST BOX OPENS ITS THREAD UNDER ONE KEY, held from its first open until
- * its message is taken, so a press after a failed open reaches the thread that
- * one may have opened, and one after a failed send the thread it opened. A
- * project's press after the message was taken reaches the thread its pane
- * awaits the read of.
- *
- * WHAT ENDS A FIRST RECORD IS SOMETHING THAT HAPPENED, AND A BOX GOING IS NOT
- * THAT. A project's ends as its pane's start does: the thread a first message
- * opened read, a thread picked or opened with New, or New refused. A member's
- * has no pane, so it ends once its message is taken. Either leaves a press
- * still out or a message kept, and a stop answered after its record ended
- * writes nothing. So a refused first message keeps its key and the thread its
- * open answered however often its box is drawn again.
- *
- * THE GRANT IS ASKED ONLY WHERE THE THREAD RUNS IN CLUSTER. A member's own
- * chat asks none, and carries no images, which only a project keeps.
- *
- * A REFUSAL NO BOX THAT PRESSED IS DRAWN FOR IS KEPT, and the next box of the
- * thread takes it as its own last press. A refusal is said until the reader
- * edits or presses again, and a stop's until its turn is read ended.
- *
- * THE PRESS IS THE STOP, AND THE MAILBOX HAS THE LAST WORD. A turn reads
- * stopped from the press, and a press that stopped nothing is taken back and
- * counted. A stop pressed before its message was taken waits on the send and
- * goes to the thread it reached; a send handed back leaves nothing to stop.
- *
- * IMAGES AND SENDS ON THEIR WAY ARE `extra`'s, by turn, since bytes and
- * promises never enter the store. A kept message's images are always held. A
- * press the door took back in a drawn box holds its own only where its turn
- * holds them already or fewer turns hold any than the mailbox takes, and past
- * that a retry is a turn of its own. An image goes at the pruning after a
- * press ends or a kept message is let go, once no record names its turn, so
- * a record a reducer emptied gives its images up at the next one.
- */
-
 import { createSlice } from "@reduxjs/toolkit";
 import type {
   PayloadAction,
@@ -145,15 +84,12 @@ import type {
   ThreadSendsCarried,
 } from "../storeExtra.ts";
 
-/** Which record an action writes. */
 interface ThreadSendAt {
   readonly name: string;
 }
 
 const threadSendRecordsEmpty: ThreadSendRecords = {};
 
-/** The records once a project's pane ends its start, with that project's
- * first record left as `threadSendFirstLeft` says. */
 function threadSendStartEnded(
   records: ThreadSendRecords,
   partition: PartitionIdentity,
@@ -162,7 +98,6 @@ function threadSendStartEnded(
   return threadSendRecordWith(records, name, threadSendFirstLeft);
 }
 
-/** The reducer that writes one record as `move` says. */
 function threadSendMove<P extends ThreadSendAt>(
   move: (record: ThreadSendRecord, payload: P) => ThreadSendRecord,
 ) {
@@ -264,9 +199,6 @@ type ThreadSendsThunk<T> = ThunkAction<
   UnknownAction
 >;
 
-/** Whether the project's tenant grants the reader hosted runs, as a door
- * answered it: written over the grant's read as the newer word on the
- * question, since no frame names the grant. */
 export function threadDoorGranted(
   client: QueryClient,
   partition: PartitionIdentity,
@@ -275,8 +207,6 @@ export function threadDoorGranted(
   client.setQueryData(hostedRunsQuery(partition).queryKey, { granted });
 }
 
-/** An open that answered with its thread: the grant had to allow it only
- * where the route was read as hosted. */
 export function threadDoorOpened(
   client: QueryClient,
   partition: PartitionIdentity,
@@ -286,12 +216,6 @@ export function threadDoorOpened(
     threadDoorGranted(client, partition, true);
 }
 
-/**
- * A refusal over the hosted grant, told to the door's reads first: the grant
- * written as not given, and the placement read again now rather than at the
- * next poll, the refusal counting the reads before it. A member's own chat
- * asks no grant, so is never refused one.
- */
 async function threadDoorUnhosted(
   client: QueryClient,
   home: ThreadHome,
@@ -305,12 +229,8 @@ async function threadDoorUnhosted(
   return { send: "Unhosted", readsAt };
 }
 
-/** What a press carrying images is refused as where no project would keep
- * them, which a composer offering none never meets. */
 const threadImagesUnhomed: Copy = { id: "chat-images-unhomed" };
 
-/** The identity each image of a press is named by, uploading those the
- * project has not taken, in order, and the refusal of the first that fails. */
 async function threadSendUploaded(
   ports: ApiPorts,
   home: ThreadHome,
@@ -339,7 +259,6 @@ async function threadSendUploaded(
   return images;
 }
 
-/** The thread a first press opens, or what the door refused opening one as. */
 async function threadSendOpenedAs(
   extra: ConsoleExtra,
   home: ThreadHome,
@@ -353,7 +272,6 @@ async function threadSendOpenedAs(
   return { session: open.value.session };
 }
 
-/** One message sent to a thread, as the door answered it. */
 async function threadSendAnswered(
   extra: ConsoleExtra,
   home: ThreadHome,
@@ -373,8 +291,6 @@ async function threadSendAnswered(
   return threadDoorUnhosted(extra.client, home);
 }
 
-/** One send held under its turn until the door answers it, where fewer are
- * held than the mailbox takes turns. */
 async function threadStopFlown(
   flights: Map<string, ThreadSendFlight>,
   turn: string,
@@ -389,7 +305,6 @@ async function threadStopFlown(
   }
 }
 
-/** Each image no record names a turn of any longer let go. */
 function threadSendImagesPruned(
   records: ThreadSendRecords,
   carried: ThreadSendsCarried,
@@ -399,10 +314,6 @@ function threadSendImagesPruned(
     if (!named.has(turn)) carried.images.delete(turn);
 }
 
-/** Whether a press the door did not take holds its images for a retry: a
- * kept message's always, since they are the reader's message, and otherwise
- * where its turn holds them already or fewer turns hold any than the mailbox
- * takes. */
 function threadSendImagesHeld(
   carried: ThreadSendsCarried,
   turn: string,
@@ -413,31 +324,20 @@ function threadSendImagesHeld(
   );
 }
 
-/** One press, as the box that pressed hands it over. */
 export interface ThreadSendPress {
   readonly home: ThreadHome;
-  /** Absent for a first box, whose first press opens the thread. */
   readonly session: string | undefined;
   readonly text: string;
   readonly attached: readonly ConversationAttachment[];
-  /** The console page the press was made on, absent where it names none. */
   readonly page?: ConsolePage | undefined;
-  /** Whether the box that pressed is still drawn, absent where none did. */
   readonly drawn?: () => boolean;
 }
 
-/** What a press came to for the box that pressed it. */
 export interface ThreadSendPressEnded {
-  /** Whether that box takes the message back, which it does only where it is
-   * still drawn: otherwise the record keeps it. */
   readonly back: boolean;
-  /** The thread a first press opened, once its message was taken. */
   readonly started: string | undefined;
 }
 
-/** The thread a box's press or stop reaches without opening one: the box's
- * own, the one a first box's open answered, or the one its message opened
- * while the pane awaits its read. */
 function threadSendStandingTo(
   state: {
     readonly threadSends: ThreadSendRecords;
@@ -452,8 +352,6 @@ function threadSendStandingTo(
   return chatPaneRecordAt(state, home.partition).opening;
 }
 
-/** The thread a press sends to: the one standing, or one opened now under
- * the key its record holds. */
 function threadSendSession(
   press: ThreadSendPress,
   name: string,
@@ -476,9 +374,6 @@ function threadSendSession(
   };
 }
 
-/** What a message taken changes beyond its record: a member's own chat read
- * again, and its first record ended, since no pane starts it; and a project's
- * first message handed over to the pane, with the grant its open proved. */
 function threadSendLanded(
   press: ThreadSendPress,
   session: string,
@@ -501,12 +396,6 @@ function threadSendLanded(
   };
 }
 
-/**
- * One press, from its images to the door's answer: the images are uploaded
- * first, so an upload that fails opens no thread and sends nothing, and every
- * ending is said through `said`, which keeps the message where the box that
- * pressed is no longer drawn.
- */
 function threadSendRun(
   press: ThreadSendPress,
   name: string,
@@ -542,7 +431,6 @@ function threadSendRun(
   };
 }
 
-/** One press of Send, held under its turn so a stop of it follows it. */
 export function threadSendPressed(
   press: ThreadSendPress,
 ): ThreadSendsThunk<Promise<ThreadSendPressEnded>> {
@@ -584,9 +472,6 @@ export function threadSendPressed(
   };
 }
 
-/** One press of Stop: on the thread its send reaches where that is on its
- * way, and otherwise on the record's own thread. It answers once the door has,
- * or once there is nothing to ask it. */
 export function threadStopPressed(stop: {
   readonly home: ThreadHome;
   readonly session: string | undefined;
@@ -611,8 +496,6 @@ export function threadStopPressed(stop: {
   };
 }
 
-/** A record written as `written` says, and the images it no longer names let
- * go. */
 function threadSendLetGo(written: UnknownAction): ThreadSendsThunk<void> {
   return (dispatch, getState, extra) => {
     dispatch(written);
@@ -620,18 +503,14 @@ function threadSendLetGo(written: UnknownAction): ThreadSendsThunk<void> {
   };
 }
 
-/** A box holds what was kept for it. */
 export function threadSendKeptTaken(name: string): ThreadSendsThunk<void> {
   return threadSendLetGo(threadSendTakenAt({ name }));
 }
 
-/** What was kept for a thread that takes nothing more goes. */
 export function threadSendKeptClosed(name: string): ThreadSendsThunk<void> {
   return threadSendLetGo(threadSendClosedAt({ name }));
 }
 
-/** What was kept for each thread a listing says takes nothing more goes,
- * whether or not the thread is drawn. */
 export function threadSendKeptListed(
   home: ThreadHome,
   threads: readonly Pick<ThreadEntryResponse, "session" | "state">[],
@@ -646,7 +525,6 @@ export function threadSendKeptListed(
   };
 }
 
-/** The images a kept message's turns carried, in order. */
 export function threadSendKeptAttached(
   turns: readonly string[],
 ): ThreadSendsThunk<readonly ConversationAttachment[]> {

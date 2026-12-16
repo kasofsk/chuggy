@@ -1,11 +1,3 @@
-/**
- * The navigation model against the router: every page the console registers
- * is a primary place, a settings section, or a page reached from one of them,
- * and every address a page left redirects to its section, with what it
- * carried. A page added to the router and to neither navigation fails here,
- * as does a section whose route the router never registered.
- */
-
 import { createMemoryHistory } from "@tanstack/react-router";
 import { expect, test } from "vitest";
 
@@ -19,13 +11,10 @@ const routeIds = Object.keys(
   consoleRouterOver(createMemoryHistory()).routesById,
 );
 
-/** A route at or beneath an address, segment by segment. */
 function beneath(routeId: string, address: string): boolean {
   return routeId === address || routeId.startsWith(`${address}/`);
 }
 
-/** The pages under a project that no navigation names, by what reaches each:
- * a ticket's from Tickets, a thread's from the chat pane. */
 const reachedFromPlaces = [`${project}/tickets`, `${project}/threads`] as const;
 
 test("every page under a project is a primary place, a settings section, a page reached from one, or an address that moved", () => {
@@ -77,7 +66,6 @@ test("every section is a page the router registers, in a project and, where it h
   ).toStrictEqual([]);
 });
 
-/** Where the router stands once it has followed an address. */
 async function followed(address: string): Promise<{
   readonly pathname: string;
   readonly search: unknown;

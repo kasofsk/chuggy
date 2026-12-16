@@ -1,8 +1,3 @@
-/* The repositories pages: the numbered steps to a first repository, the marks
-   a row draws in its foot, and in a narrow column every press, radio, link
-   and value a finger opens given a finger's height. Each page is its own container, so
-   it follows the column it is given, the chat pane open or not. */
-
 @layer page {
   .repositories-page {
     container-type: inline-size;
@@ -38,8 +33,6 @@
     font-size: var(--text-sm);
   }
 
-  /* No bar heads the list here, so its first row draws the block's top edge,
-     rounded where the block is not edge to edge. */
   .repositories-page .record-list-item:first-child .record-row {
     border-top: var(--hairline) solid var(--edge);
   }
@@ -67,8 +60,6 @@
       min-height: var(--height-touch);
     }
 
-    /* A radio is a finger's height itself, its ring still 1em and drawn in
-       the middle of it, where the focus ring is drawn too. */
     .repositories-page .radio-item {
       position: relative;
       width: var(--height-touch);

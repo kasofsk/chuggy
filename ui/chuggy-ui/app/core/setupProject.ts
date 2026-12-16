@@ -1,18 +1,3 @@
-/**
- * `project`: one project made in a workspace, under the sign-in the program
- * holds, by the request the console's New project form sends.
- *
- * The address is the one given, or else the one the name makes by the form's
- * own derivation, and the name and the address are held to the form's own
- * rules before anything is sent, so what the form would not send is refused in
- * the form's words with nothing asked of the site. A refusal from the site is
- * said in the form's words for it too. The site answers the person who made a
- * project asking for it again with that project, under any operation, so a run
- * tried again after an answer that never arrived makes no second one. The one
- * write its ports let through is that request. Where the site asks the
- * person's agreement of it, that is the report, and not the form's refusal.
- */
-
 import { nativeHttpRoutes } from "../../../../src/contract/http.ts";
 
 import type { ApiFailure } from "./apiRequest.ts";
@@ -37,12 +22,10 @@ export type SetupProjectAsked = Extract<
   { readonly asked: "Project" }
 >;
 
-/** The one write `project` makes. */
 export const setupProjectWrites: readonly string[] = [
   `POST ${nativeHttpRoutes.projects}`,
 ];
 
-/** Why the form would not send this name and address, or nothing where it would. */
 export function setupProjectFault(
   name: string,
   address: string,
@@ -53,7 +36,6 @@ export function setupProjectFault(
   return projectCreationNameFault(address);
 }
 
-/** Whether the same request could be answered otherwise if sent again: where the site did not answer it, and not where it answered and this copy could not read what. */
 function setupProjectAgain(failure: ApiFailure): boolean {
   switch (failure.outcome) {
     case "Absent":
@@ -98,7 +80,6 @@ async function setupProjectSent(
   };
 }
 
-/** Makes the project where the sign-in was entered, and otherwise answers the report that says why it was not. */
 export async function setupProject(
   ports: SetupPorts,
   asked: SetupProjectAsked,

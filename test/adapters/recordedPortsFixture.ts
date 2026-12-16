@@ -1,13 +1,5 @@
-/**
- * Every port of the native app as a deployment composes it, each recording that
- * it was reached and failing the call, for a suite whose answer under test is
- * the authentication hook's: a refusal it sent is told apart from a `404` some
- * port answered.
- */
-
 import type { createNativeHttpApp } from "../../src/adapters/http/server.ts";
 
-/** What the app takes after its web and its authentication. */
 type NativeHttpPorts =
   Parameters<typeof createNativeHttpApp> extends [
     unknown,
@@ -17,7 +9,6 @@ type NativeHttpPorts =
     ? Rest
     : never;
 
-/** A port no case writes, recording each call as `port.method` and failing it. */
 export function recordedPort(reached: string[], port: string): never {
   return new Proxy(
     {},
@@ -30,7 +21,6 @@ export function recordedPort(reached: string[], port: string): never {
   ) as never;
 }
 
-/** Every port after the authentication, recorded into `reached`, the member chat being `chat` and the agreement standings `agreements`, none by default. */
 export function recordedPorts(
   reached: string[],
   chat: unknown = recordedPort(reached, "chat"),

@@ -1,16 +1,3 @@
-/**
- * Every legal move migration thirteen's grants admit, made as the role that is
- * supposed to make it, and every recovery query the decision record names,
- * asked of a database holding the state it is supposed to find and the state it
- * must not.
- *
- * THE MOVES ARE MADE AND NOT INSPECTED. A grant nobody exercised reads exactly
- * like a grant that works, and the defect that hides there is a column-level
- * grant omitting a column a legal move must write — which refuses the move
- * entirely and is invisible to any test that reads `information_schema` instead
- * of running the statement.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -58,10 +45,8 @@ after(async () => {
   await rig.close();
 });
 
-/** How many rows a recovery query takes, which is what bounds the work a fresh process picks up. */
 const recoveryRowsMax = 64;
 
-/** Records what one permit's promotion proved, which is the finalizer's own move. */
 async function reconcile(
   project: FinalizerProject,
   permit: string,
@@ -83,7 +68,6 @@ async function reconcile(
   );
 }
 
-/** What one recovery query answered for one project, as a plain list of identities. */
 async function found(
   project: FinalizerProject,
   sql: string,
@@ -526,7 +510,6 @@ test("the bindings and bundles hold no column any unfinished work could be found
   );
 });
 
-/** Two forges, each holding one of the project's repositories, keyed by its host. */
 const finalizerForges: readonly ForgeRepositoryBinding[] = [
   {
     binding: {
@@ -544,11 +527,6 @@ const finalizerForges: readonly ForgeRepositoryBinding[] = [
   },
 ];
 
-/**
- * A second ticket of the same project working in a repository of its own. The
- * fixture history authors one ticket, so the draft, the brief that names the
- * repository and the request a finalizer would claim are written here.
- */
 async function finalizerSibling(
   project: FinalizerProject,
   repository: string,
@@ -616,13 +594,6 @@ test("two tickets of one project each finalize in the repository their brief nam
   );
 });
 
-/**
- * A project no operation has ever bound a repository to, with a ticket released
- * in it, written by hand because the release door refuses that shape today. The
- * journal entry is fabricated rather than replayed, as `nativeActionFixture.ts`
- * already does for a desk task's own fence, and `brief: false` stores no
- * released brief at all, which `ticket_definition.brief` admits.
- */
 async function finalizerUnboundTicket(
   label: string,
   options: { readonly brief?: boolean } = {},
@@ -691,7 +662,6 @@ async function finalizerUnboundTicket(
   return { partition, request, ticket };
 }
 
-/** The durable view a fresh claim on `finalizerUnboundTicket`'s request gathers. */
 async function finalizerUnboundView(
   label: string,
   partition: Partition,

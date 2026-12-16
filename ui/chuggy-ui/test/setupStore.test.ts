@@ -1,9 +1,3 @@
-/**
- * What the setup program keeps between runs, as values: what is remembered
- * and nothing more, the lock and how it changes hands, and the note a sign-in
- * page leaves.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -50,10 +44,8 @@ import type { SetupSignInNote } from "../app/core/setupStore.ts";
 
 const site = "https://chuggy.example";
 
-/** The site's file in the shared store. */
 const siteFile = signInStoreFileName(site);
 
-/** What the swept log says for a sweep of the shared store, which is of every file in it. */
 const storeSwept = "store";
 
 interface Held {
@@ -61,13 +53,9 @@ interface Held {
   readonly store: SetupStorePort;
   readonly texts: Map<SetupFile, string>;
   readonly stored: Map<string, string>;
-  /** Each file of either that was written whole. */
   readonly writes: string[];
-  /** Each file whose unfinished writes were asked to be removed, the store's as `storeSwept`. */
   readonly swept: string[];
-  /** Each file room was asked for, with how much. */
   readonly reserved: (readonly [string, number])[];
-  /** What the machine refuses from here on: room, a write, a sweep, the removal of one file in the store, or nothing. */
   refuses:
     "Room" | "Write" | "Sweep" | { readonly removing: string } | undefined;
 }
@@ -258,7 +246,6 @@ test("room is kept for one write of the remembered sign-in at a time: once befor
   }).not.toThrow();
 });
 
-/** What a call threw, as the machine's own word for it. */
 function fault(call: () => void): unknown {
   try {
     call();
@@ -350,7 +337,6 @@ test("something the files threw that is no path of the machine's is thrown again
 
 const other = "https://other.example";
 
-/** The records the shared store keeps beside a site's token, for `site` and for `other`. */
 const records = [
   signInStoreAccessName(site),
   signInStoreEndedName(site),
@@ -358,14 +344,12 @@ const records = [
   signInStoreEndedName(other),
 ] as const;
 
-/** A machine whose store holds both records for `site` and for `other`, beside whatever `held` is given. */
 function recorded(session?: string, token?: string): Held {
   const kept = held(session, token);
   for (const name of records) kept.stored.set(name, "record\n");
   return kept;
 }
 
-/** Which of `records` the store still holds. */
 function recordsLeft(kept: Held): readonly string[] {
   return records.filter((name) => kept.stored.has(name));
 }
@@ -481,7 +465,6 @@ test("a word is nobody's when it is not a holder's, its holder is gone, or it is
 
 interface Cell {
   said: string | undefined;
-  /** Runs as a lock is read, before the reader is answered, which is where another run can come between a read and the swap after it. */
   between: () => void;
   readonly port: SetupLockPort;
 }

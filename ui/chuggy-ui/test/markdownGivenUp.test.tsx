@@ -1,12 +1,3 @@
-/**
- * What is drawn where the parser, or a grammar, gives up on a text.
- *
- * Neither is known to on a text that reaches it: the guard and the
- * highlighter's own safe mode are there so that none does. The case is the
- * text nobody has found yet, so each is made to throw here, on a word no other
- * suite writes, the way an engine out of stack does.
- */
-
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type * as Lowlight from "lowlight";

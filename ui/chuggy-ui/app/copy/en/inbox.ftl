@@ -1,5 +1,3 @@
-## The inbox.
-
 inbox-title = { -inbox(case: "upper") }
 inbox-clear = { -inbox(case: "upper") } is clear
 inbox-no-action = no action can be sent from here yet

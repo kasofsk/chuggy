@@ -1,9 +1,3 @@
-/**
- * What a run was handed, as its snapshot kept it: the brief as the run page
- * reads the prompt, the window `--settings` named in either
- * spelling, and the files grouped and named under the working directory.
- */
-
 import { expect, test } from "vitest";
 
 import {

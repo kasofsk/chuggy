@@ -104,7 +104,6 @@ test("a repository declaration becomes a ready immutable revision", () => {
   );
 });
 
-/** Every file this tree holds under `.chug/`, as an import reads the files a declaration references. */
 function treeReferenced(): ReadonlyMap<
   string,
   RepositoryConfigurationReferenced
@@ -125,14 +124,12 @@ function treeReferenced(): ReadonlyMap<
   );
 }
 
-/** The name of every declaration this tree makes. */
 function treeDeclarationNames(): readonly string[] {
   return readdirSync(repositoryConfigurationRoot).filter((name) =>
     name.endsWith(".json"),
   );
 }
 
-/** An import of the named declarations of this tree, as a commit of it would be read. */
 function treeImported(
   names: readonly string[],
 ): ReturnType<typeof repositoryConfigurationImportReadiness> {
@@ -212,7 +209,6 @@ test("a ticket of every catalog this tree declares, naming no finalization, land
   }
 });
 
-/** This tree's development catalog as an import of it reads it: its catalog and its canonical form. */
 function developmentCatalogImported(): {
   readonly configuration: WorkloadConfiguration;
   readonly canonical: string;
@@ -279,7 +275,6 @@ test("every file the development catalog's rehearsal hands back is an output its
     );
 });
 
-/** A catalog of either version, its one finalizer landing by a pull request and carrying `extra`. */
 function landingCatalog(version: 2 | 3, extra: object = {}): object {
   const worker = {
     mode: { type: "SingleAgent", agent: "Claude", arguments: [] },
@@ -306,7 +301,6 @@ function landingCatalog(version: 2 | 3, extra: object = {}): object {
   };
 }
 
-/** What importing one declaration of `declared` comes to: ready, or the faults it was refused for. */
 function importedOne(declared: object): string | readonly string[] {
   const found = repositoryConfigurationImportReadiness({
     repository,
@@ -503,10 +497,6 @@ test("partition imports continue after one partition is refused", async () => {
   ]);
 });
 
-/**
- * A binding read over a fixed set of bound repositories, recording every
- * repository it was asked for so a caller's election is visible.
- */
 function boundRepositories(
   bound: ReadonlyMap<string, string>,
   asked: string[],
@@ -705,7 +695,6 @@ test("what an import reads none of is bounded, and says where it names less than
   );
 });
 
-/** One import of `repository` at `commit` against a snapshot that answers `read`. */
 function importAgainst(
   read: RepositoryConfigurationSnapshotRead,
 ): Promise<RepositoryConfigurationImportOutcome> {

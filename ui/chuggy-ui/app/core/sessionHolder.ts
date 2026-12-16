@@ -1,30 +1,3 @@
-/**
- * The signed-in session, held for the life of the tab and renewed before it
- * lapses.
- *
- * Everything the flow needs from a browser arrives as a port, so the whole of
- * it — the exchange, the renewal, the budget and the sign-out — is exercised
- * without one. The access token stays in this closure; only the refresh token
- * is handed to the store, which is what lets a reload keep the session without
- * ever writing an access token down.
- *
- * THE STORE IS SHARED AND THE CLOSURE IS NOT. Every document of an origin
- * reads the one stored refresh token, and an issuer that rotates them revokes
- * the whole session when a spent one is shown to it again. So the token a
- * renewal presents is the one the store holds at that moment, read while no
- * other document is renewing, and never the one this document remembers.
- *
- * A DOCUMENT IS ONE SIGN-IN'S FOR ITS WHOLE LIFE. What it has drawn and the
- * access token it sends are that sign-in's, so it follows the store only
- * through a renewal of that sign-in and ends where the store comes to hold
- * another. The two are told apart by a mark kept beside the token: drawn at
- * random by each completed code exchange and by nothing else, so a renewal
- * leaves it as it found it. It is stored before its token and removed after
- * it, and read after it, so a reader that finds a new sign-in's token finds
- * that sign-in's mark with it and never the mark of the one before. It is no
- * secret, being compared and never sent.
- */
-
 import {
   authorizeUrl,
   discoveryUrl,
@@ -67,21 +40,15 @@ import type { SessionHeld, SessionState } from "./session.ts";
 import type { Copy, CopyOrData } from "./copy.ts";
 
 export const sessionRefreshTokenKey = "chuggy.refreshToken";
-/** Where the store keeps the mark of the sign-in its refresh token is of. */
 export const sessionSignInKey = "chuggy.signIn";
 export const sessionTransactionKey = "chuggy.authorization";
 export const sessionLoadRetryDelayMs = 1_000;
 
-/** The name every document of an origin takes its turn to renew under. */
 export const sessionRenewalLockName = "chuggy.session.renewal";
-/** How long a renewal waits its turn behind another document's. */
 export const sessionRenewalWaitMs = 30_000;
 
-/** What a reader is told of a session the issuer would not renew. */
 export const sessionEndedReason: Copy = { id: "session-ended" };
-/** What a reader is told of one the issuer kept answering unusably for. */
 export const sessionUnrenewedReason: Copy = { id: "session-unrenewed" };
-/** What a reader is told where another document signed in over this one's. */
 export const sessionChangedReason: Copy = { id: "session-changed" };
 
 export interface KeyValuePort {
@@ -90,14 +57,10 @@ export interface KeyValuePort {
   remove: (key: string) => void;
 }
 
-/** How a request failed before there was a body to read. */
 export type FetchJsonFault =
   | { readonly fault: "Unanswered" }
   | { readonly fault: "Status"; readonly status: number };
 
-/** What `fetchJson` rejects with when it has no body to parse, so a request
- * that got no answer is told from one that answered with something unusable,
- * and `said` is the line a reader is shown of it. */
 export class FetchJsonError extends Error {
   readonly fault: FetchJsonFault;
   readonly said: CopyOrData;
@@ -110,14 +73,12 @@ export class FetchJsonError extends Error {
   }
 }
 
-/** What a JSON request is sent with, a GET where it names no method. */
 export interface FetchJsonInit {
   readonly method?: "POST";
   readonly headers: Record<string, string>;
   readonly body?: string;
 }
 
-/** An answer narrowed to what is read of it, so a suite can fake it. */
 export interface FetchJsonResponse {
   readonly ok: boolean;
   readonly status: number;
@@ -151,11 +112,6 @@ function fetchJsonUnanswered(failure: unknown): FetchJsonError {
   );
 }
 
-/**
- * The token endpoints speak form encoding; `/config.json` and discovery, GET.
- * A request that got no answer, or lost its body on the way, rejects as
- * unanswered, and a body that is not JSON as the parser's own error.
- */
 export async function fetchJsonThrough(
   fetch: FetchJsonPort,
   request: FormRequest | string,
@@ -190,18 +146,11 @@ export interface SessionHolderPorts {
   readonly digest: PkceDigestPort;
   readonly drawBytes: (count: number) => Uint8Array;
   readonly redirect: (url: string) => void;
-  /**
-   * Runs `body` while no other holder over the same store is running one
-   * under `name`, rejecting where the turn did not come within `waitMs`.
-   * Absent where nothing else shares the store.
-   */
   readonly exclusive?: <T>(
     name: string,
     waitMs: number,
     body: () => Promise<T>,
   ) => Promise<T>;
-  /** Tells `heard` whenever the stored refresh token may have changed under
-   * this holder. Absent where nothing else shares the store. */
   readonly storedHeard?: (heard: () => void) => void;
 }
 
@@ -217,20 +166,15 @@ export interface SessionSnapshot {
 export type SessionCallback =
   | {
       readonly result: "SignedIn";
-      /** Where the sign-in was started from, where it was started from a page
-       * that asked to be returned to. */
       readonly returnPath: string | undefined;
     }
   | { readonly result: "Denied"; readonly reason: CopyOrData }
   | { readonly result: "None" };
 
-/** Where a completed callback leaves the tab: the page the sign-in was started
- * from, and the root where it named none or was refused. */
 export function sessionCallbackPath(callback: SessionCallback): string {
   return callback.result === "SignedIn" ? (callback.returnPath ?? "/") : "/";
 }
 
-/** The address a callback is read from: the path it arrived at and its query. */
 export interface SessionLocation {
   readonly pathname: string;
   readonly search: string;
@@ -239,16 +183,11 @@ export interface SessionLocation {
 export type SessionSignOutScope = "Console" | "Issuer";
 
 export interface SessionHolder {
-  /** Loads the configuration and the stored session. Given the address the
-   * document was loaded at, it leaves the stored session untaken where that
-   * address answers a sign-in of this tab's own, for the callback to settle. */
   readonly load: (location?: SessionLocation) => Promise<void>;
   readonly completeCallback: (
     location: SessionLocation,
   ) => Promise<SessionCallback>;
   readonly signIn: (returnPath?: string) => Promise<void>;
-  /** A sign-out the person asked for ends the issuer's session too, where the
-   * issuer offers to; one the console decided on ends only its own. */
   readonly signOut: (scope?: SessionSignOutScope) => Promise<void>;
   readonly bearer: () => Promise<string | undefined>;
   readonly refresh: () => Promise<boolean>;
@@ -267,16 +206,9 @@ interface SessionInner {
   configuration: ConsoleConfiguration | undefined;
   endpoints: AuthorizationEndpoints | undefined;
   session: SessionState;
-  /** The mark of the sign-in this session is of, none where the sign-in is
-   * older than the mark or the store keeps none. */
   mark: string | undefined;
-  /** Whether the store was seen holding this session's refresh token, which
-   * one a browser refuses never is. */
   storeKeeps: boolean;
-  /** Counts the sign-ins and the endings, so an answer is known for one that
-   * was asked for under a session no longer held. */
   era: number;
-  /** Whether a load left the stored session untaken for a callback to settle. */
   awaited: boolean;
   generation: number;
   snapshot: SessionSnapshot;
@@ -290,10 +222,6 @@ function sessionReason(failure: unknown): CopyOrData {
     : { id: "session-request-failed" };
 }
 
-/**
- * The snapshot is rebuilt here and nowhere else, so a subscriber comparing it
- * by identity sees a new one exactly when something it draws has changed.
- */
 function sessionAnnounce(inner: SessionInner): void {
   inner.snapshot = {
     phase: inner.phase,
@@ -303,7 +231,6 @@ function sessionAnnounce(inner: SessionInner): void {
   for (const listener of inner.listeners) listener();
 }
 
-/** Phase follows the two facts that decide it, and nothing else changes it. */
 function sessionSettle(inner: SessionInner): void {
   if (inner.configuration === undefined || inner.endpoints === undefined)
     return;
@@ -322,14 +249,10 @@ type SessionLoaded =
       readonly reason: Copy;
     };
 
-/** What a gateway answers for a server it could not reach or that is briefly
- * down, Cloudflare's own among them: a blip like a request with no answer. */
 const sessionTransientStatuses: ReadonlySet<number> = new Set([
   502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530,
 ]);
 
-/** The reason names where it was asked, because the configuration and the
- * issuer are different hosts. */
 function sessionLoadFailure(source: string, failure: unknown): SessionLoaded {
   if (!(failure instanceof FetchJsonError))
     return {
@@ -377,8 +300,6 @@ async function sessionLoadOnce(
   }
 }
 
-/** What the store holds: a refresh token, read first, and the mark of the
- * sign-in it is of. */
 function sessionStored(inner: SessionInner): {
   readonly mark: string | undefined;
   readonly token: string | null;
@@ -390,8 +311,6 @@ function sessionStored(inner: SessionInner): {
   };
 }
 
-/** Takes the stored session as this document's. A token under no mark is one
- * a console older than the mark stored, and is a session like any other. */
 function sessionTakeStored(inner: SessionInner): void {
   const stored = sessionStored(inner);
   if (stored.token === null) return;
@@ -400,8 +319,6 @@ function sessionTakeStored(inner: SessionInner): void {
   inner.storeKeeps = true;
 }
 
-/** The answer to a sign-in that `location` carries, none where it is not the
- * address this client is registered with. */
 function sessionCallbackAt(
   configuration: ConsoleConfiguration,
   location: SessionLocation,
@@ -412,12 +329,6 @@ function sessionCallbackAt(
     : { result: "None" };
 }
 
-/**
- * A load that got no answer is asked once more after a pause before it is
- * drawn, and again only when the reader asks. One at an address that answers a
- * sign-in this tab began takes no stored session, so the document is nobody's
- * until its own sign-in has answered.
- */
 async function sessionLoad(
   inner: SessionInner,
   location: SessionLocation | undefined,
@@ -453,8 +364,6 @@ function sessionHeldNow(inner: SessionInner): SessionHeld | undefined {
   return inner.session.state === "Held" ? inner.session.held : undefined;
 }
 
-/** Holds what was issued and hands its refresh token to the store, answering
- * the token, or none where the issuer sent none and none was held. */
 function sessionKeep(
   inner: SessionInner,
   tokens: IssuedTokens,
@@ -475,11 +384,6 @@ function sessionKeep(
   return kept;
 }
 
-/**
- * A completed sign-in becomes the session, whatever was held or stored
- * before, under a mark of its own that is stored ahead of its token. Its mark
- * is then what the store says it is, which is none where the store keeps none.
- */
 function sessionSignedIn(inner: SessionInner, issued: unknown): void {
   const tokens = parseIssuedTokens(issued);
   inner.era += 1;
@@ -494,20 +398,17 @@ function sessionSignedIn(inner: SessionInner, issued: unknown): void {
   sessionSettle(inner);
 }
 
-/** A renewal's answer becomes the session it renewed, whose mark it leaves. */
 function sessionRenewed(inner: SessionInner, issued: unknown): void {
   const tokens = parseIssuedTokens(issued);
   sessionKeep(inner, tokens, sessionHeldNow(inner)?.refreshToken);
   sessionSettle(inner);
 }
 
-/** Empties the store of a session, its token before its mark. */
 function sessionStoreClear(inner: SessionInner): void {
   inner.ports.persistent.remove(sessionRefreshTokenKey);
   inner.ports.persistent.remove(sessionSignInKey);
 }
 
-/** Ends the session in this document and leaves the store as it is. */
 function sessionDrop(
   inner: SessionInner,
   reason: CopyOrData | undefined,
@@ -527,13 +428,6 @@ function sessionForget(
   sessionDrop(inner, reason);
 }
 
-/**
- * Brings this document in line with the store every document of the origin
- * shares: an emptied store is a session another document ended and one under
- * another mark is another sign-in, and either ends this document's session
- * and touches nothing. A different token under this session's own mark is the
- * one another document renewed to.
- */
 function sessionFollow(inner: SessionInner): void {
   const held = sessionHeldNow(inner);
   if (held === undefined || !inner.storeKeeps) return;
@@ -544,11 +438,6 @@ function sessionFollow(inner: SessionInner): void {
     inner.session = sessionWithRefreshToken(held, stored.token);
 }
 
-/**
- * One renewal at a time, shared by everyone in this document who asked while
- * it was in flight, and cleared when it settles so the next caller past the
- * renewal point starts a new one.
- */
 function sessionRefresh(inner: SessionInner): Promise<boolean> {
   const inflight = inner.renewal;
   if (inflight !== undefined) return inflight;
@@ -559,31 +448,19 @@ function sessionRefresh(inner: SessionInner): Promise<boolean> {
   return started;
 }
 
-/** What a turn at renewing left. */
 interface SessionTurn {
   readonly renewed: boolean;
-  /** A refresh token the answer brought for a session no longer held. */
   readonly stray: string | undefined;
 }
 
 const sessionTurnUnrenewed: SessionTurn = { renewed: false, stray: undefined };
 
-/**
- * A token an answer brought for a session that ended while it was asked for
- * is live at the issuer and held by nothing, so it is revoked. That is done
- * once the turn is given back, so nobody waits on it.
- */
 async function sessionRenew(inner: SessionInner): Promise<boolean> {
   const turn = await sessionTurn(inner);
   if (turn.stray !== undefined) await sessionRevoke(inner, turn.stray);
   return turn.renewed;
 }
 
-/**
- * A renewal takes its turn among the holders sharing the store. A turn that
- * did not come leaves the session as it was, to be renewed when it is next
- * needed.
- */
 async function sessionTurn(inner: SessionInner): Promise<SessionTurn> {
   const exclusive = inner.ports.exclusive;
   if (exclusive === undefined) return sessionRenewStored(inner);
@@ -596,12 +473,6 @@ async function sessionTurn(inner: SessionInner): Promise<SessionTurn> {
   }
 }
 
-/**
- * Presents the token the store holds now, and reads the store again when the
- * answer arrives. An answer for a session that ended or was replaced while it
- * was asked for changes nothing, so neither a sign-out nor a sign-in is undone
- * by the renewal it overtook.
- */
 async function sessionRenewStored(inner: SessionInner): Promise<SessionTurn> {
   const { configuration, endpoints } = inner;
   if (configuration === undefined || endpoints === undefined)
@@ -637,7 +508,6 @@ async function sessionRenewStored(inner: SessionInner): Promise<SessionTurn> {
   }
 }
 
-/** The refresh token an answer brought, none where it brought none. */
 function sessionRefreshTokenIn(issued: unknown): string | undefined {
   try {
     return parseIssuedTokens(issued).refreshToken;
@@ -646,8 +516,6 @@ function sessionRefreshTokenIn(issued: unknown): string | undefined {
   }
 }
 
-/** Revocation only where the issuer publishes an endpoint for it, and a
- * session is ended whether or not it answers. */
 async function sessionRevoke(
   inner: SessionInner,
   refreshToken: string,
@@ -663,10 +531,8 @@ async function sessionRevoke(
     await inner.ports.fetchJson(revocation).catch(() => undefined);
 }
 
-/** How a renewal that brought no tokens ended. */
 type SessionRenewalFault = "Refused" | "Unanswered" | "Unusable";
 
-/** What a token endpoint answers a grant it will not honour. */
 const sessionRefusalStatuses: ReadonlySet<number> = new Set([400, 401]);
 
 function sessionRenewalFault(failure: unknown): SessionRenewalFault {
@@ -682,13 +548,6 @@ function sessionRenewalFault(failure: unknown): SessionRenewalFault {
   }
 }
 
-/**
- * What a renewal that brought no tokens leaves: a refusal ends the session,
- * being the issuer's answer about it that asking again cannot change, and no
- * answer keeps it, saying nothing about it. Anything else is counted against
- * the budget, so an issuer that keeps answering unusably ends the session
- * once.
- */
 function sessionRenewFailed(
   inner: SessionInner,
   presented: string,
@@ -712,8 +571,6 @@ function sessionRenewFailed(
   }
 }
 
-/** Ends a session the issuer would not renew, clearing the store only of the
- * token it refused: one another holder has put there since is that holder's. */
 function sessionRefused(inner: SessionInner, presented: string): void {
   if (inner.ports.persistent.read(sessionRefreshTokenKey) === presented)
     sessionStoreClear(inner);
@@ -729,13 +586,6 @@ async function sessionBearer(inner: SessionInner): Promise<string | undefined> {
     : undefined;
 }
 
-/**
- * A sign-in, remembering where it was started from when the caller names a
- * path. The issuer redirects to the one address this client is registered
- * with, so a page reached from elsewhere — the forge's own setup return, which
- * carries a query the page needs — is come back to from the transaction rather
- * than from the redirect.
- */
 async function sessionSignIn(
   inner: SessionInner,
   returnPath: string | undefined,
@@ -766,7 +616,6 @@ interface SessionTransaction {
   readonly returnPath: string | undefined;
 }
 
-/** Read once and removed, so a replayed callback finds nothing to match. */
 function sessionTakeTransaction(
   inner: SessionInner,
 ): SessionTransaction | undefined {
@@ -794,12 +643,6 @@ function sessionTakeTransaction(
   }
 }
 
-/**
- * A callback is read only at the address this client is registered with, so a
- * forge's own authorization, which returns a code and a state to a page of its
- * own, is that page's to redeem and spends nothing of a sign-in. One arriving
- * before the console has loaded is left untouched for the load that succeeds.
- */
 async function sessionCallbackAnswered(
   inner: SessionInner,
   location: SessionLocation,
@@ -832,8 +675,6 @@ async function sessionCallbackAnswered(
   }
 }
 
-/** A load that left the stored session for this callback to settle takes it
- * now, where the callback brought no sign-in of its own. */
 async function sessionCompleteCallback(
   inner: SessionInner,
   location: SessionLocation,
@@ -848,12 +689,6 @@ async function sessionCompleteCallback(
   return answered;
 }
 
-/**
- * The token revoked is the store's, which another document may have renewed
- * to since this one last looked. A document whose session the store no longer
- * holds has nothing to sign out of, and what the store holds is not its to
- * clear or to revoke.
- */
 async function sessionSignOut(
   inner: SessionInner,
   scope: SessionSignOutScope,
@@ -869,7 +704,6 @@ async function sessionSignOut(
     inner.ports.redirect(endSession);
 }
 
-/** What the sign-in was refused for, kept where the tree that draws it reads. */
 function sessionRefuse(inner: SessionInner, reason: CopyOrData): void {
   inner.reason = reason;
   sessionAnnounce(inner);

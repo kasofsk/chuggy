@@ -1,9 +1,3 @@
-/**
- * The catalog and the release the approval suites evaluate under: a work
- * workload, a command evaluator and an approval, planned as an approval alone,
- * a command beside it, or a command alone.
- */
-
 import type { Config } from "../../src/domain/config.ts";
 import {
   canonicalConfigurationOf,
@@ -11,7 +5,6 @@ import {
 } from "../../src/interpreter/authoring.ts";
 import { refinementInstance } from "../actor/harness.ts";
 
-/** A catalog evaluating by `plan`, its approval asking `approvers` with `instructions`. */
 export function approvalCatalogOf(
   plan: "signOff" | "mixed" | "ungated",
   approvers: "Developer" | "Admin",
@@ -42,7 +35,6 @@ export function approvalCatalogOf(
   });
 }
 
-/** A stage of two evaluators, and the bounds a writer must hold to take a release of one. */
 export const approvalMixedRelease = {
   authoring: {
     deps: new Set<number>(),

@@ -1,14 +1,3 @@
-/**
- * The bare setup program, signed in, over a machine and an installation that
- * are both doubles: what it prints for a site, and that printing it changes
- * nothing.
- *
- * Nothing but reads goes to the site, the lock is held for the one read that
- * confirms the sign-in and for no other, a read the site refuses forgets
- * nothing, and the folder's remote is asked of git once and never printed
- * with what it carried.
- */
-
 import { expect, test } from "vitest";
 
 import { projectInventoryPagesMax } from "../app/core/apiRoutes.ts";
@@ -53,7 +42,6 @@ interface Printed {
   readonly exit: number;
 }
 
-/** One command as the entry prints it: the report's lines, and what the process exits with. */
 async function printed(
   machine: SetupMachine,
   argv: readonly string[] = [],
@@ -96,7 +84,6 @@ test("a newcomer with nothing is shown every step to do, and told how a workspac
   });
 });
 
-/** The rule a trip to GitHub names `bind` under, to run at once while the person makes it. */
 const bindNow =
   "rule: Run the command on the next: line now, without asking the person, and tell them what the tell: line says. It waits until GitHub lets both apps into the repository the tell: line names, and then adds it where it is not added yet. Nothing has failed, so do not tell the person that it did or give them a deadline.";
 

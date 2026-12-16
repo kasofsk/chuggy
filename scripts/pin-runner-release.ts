@@ -1,17 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Pins the release chuggy answers a runner package's polls with: fetches the
- * package's tarball from its own repository's release downloads, computes the
- * integrity npm writes for those bytes, and keeps the pin in
- * `src/roots/runnerReleases.json` beside every other package's.
- *
- * IT WRITES NOTHING IT HAS NOT READ WHOLE. A package or version outside the
- * header's grammar, pins already kept that do not parse, a fetch answered other
- * than 200, a body past the bound or a fetch past its time is refused, and the
- * pins stay as they were.
- */
-
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -26,16 +14,12 @@ import {
 import { boundedResponseBytes } from "../src/adapters/http/boundedResponse.ts";
 import { workerRunnerReleasesRead } from "../src/interpreter/workerRunnerRelease.ts";
 
-/** The largest body read as a release; past it the fetch is refused rather than read on. */
 export const pinRunnerReleaseBytesMax = 64 * 1024 * 1024;
 
-/** The most chunks a body is read in, which is what ends a body yielding empty ones. */
 export const pinRunnerReleaseReadsMax = 65_536;
 
-/** How long one fetch may take, its redirects included. */
 export const pinRunnerReleaseFetchMs = 120_000;
 
-/** Everything a pin reads or changes outside this module, so a test can stand in for GitHub and the file. */
 export interface PinRunnerReleasePorts {
   readonly fetch: (
     url: string,
@@ -53,12 +37,10 @@ export type RunnerReleasePinned =
       readonly replaced?: string;
     };
 
-/** Where a package's release tarball is published: its own repository's release downloads, under the tag npm's version names. */
 export function runnerReleaseUrl(named: string, version: string): string {
   return `https://github.com/kasofsk/${named}/releases/download/v${version}/${named}-${version}.tgz`;
 }
 
-/** The pins as the file keeps them: each package's release less its package, in package order. */
 function pinRunnerReleasesText(
   pins: ReadonlyMap<string, WorkerRunnerRelease>,
 ): string {
@@ -73,7 +55,6 @@ function pinRunnerReleasesText(
   return `${JSON.stringify(kept, null, 2)}\n`;
 }
 
-/** Pins `version` of `named` over whatever release it had, unless a refusal holds. */
 export async function pinRunnerRelease(
   ports: PinRunnerReleasePorts,
   named: string,

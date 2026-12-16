@@ -1,14 +1,3 @@
-/**
- * Where the growth chart's marks fall: its axes and their ticks, the main
- * series as a line over an area broken at each compaction, the subagent series
- * apart, the threshold and each compaction's rule — all in the chart's own
- * units for a plot of the width the page measured.
- *
- * THE VERTICAL SCALE IS THE WINDOW where something named it, so a context
- * nearing its threshold is drawn nearing the top; with no window it is the
- * highest point, rounded up to a step a reader can count in.
- */
-
 import type { Copy } from "./copy.ts";
 import type {
   ContextCompactionMark,
@@ -18,37 +7,28 @@ import type {
 import { contextAtLabel, contextCompactionSaid } from "./contextView.ts";
 import { groupedDigits, tokenCountText } from "./figures.ts";
 
-/** The chart's height, and the room each edge keeps for its labels. */
 export const contextChartHeight = 210;
 const contextChartInsetLeft = 36;
 const contextChartInsetRight = 8;
 const contextChartInsetTop = 18;
 const contextChartInsetBottom = 18;
 
-/** The width a chart is laid out for before the page has measured one. */
 export const contextChartWidthDefault = 640;
 
-/** About how many steps each axis is divided into. */
 const contextChartStepsY = 4;
 const contextChartStepsX = 6;
 
-/** The room the first horizontal tick's label takes, which a tick inside it
- * would be drawn over. */
 const contextChartTickFirstRoom = 48;
 
-/** The steps a scale may be divided in, within each power of ten. */
 const contextChartStepsNice = [1, 2, 2.5, 5] as const;
 const contextChartStepsWhole = [1, 2, 5] as const;
 const contextChartDecade = 10;
 
-/** One tick of an axis: where it falls and what it says. */
 export interface ContextTick {
   readonly at: number;
   readonly label: string | Copy;
 }
 
-/** One unbroken run of a series, as the path its line takes and, for the main
- * series, the area under it. */
 export interface ContextChartPiece {
   readonly line: string;
   readonly area: string | undefined;
@@ -72,15 +52,12 @@ export interface ContextChart {
     | {
         readonly y: number;
         readonly label: Copy;
-        /** The label's baseline, beside the line where no grid line crosses
-         * its letters. */
         readonly labelY: number;
       }
     | undefined;
   readonly compactions: readonly { readonly x: number; readonly label: Copy }[];
 }
 
-/** The largest step from `steps` in some power of ten that is at most `about`. */
 function contextChartStep(about: number, steps: readonly number[]): number {
   if (about <= 1) return 1;
   const decade = contextChartDecade ** Math.floor(Math.log10(about));
@@ -90,9 +67,6 @@ function contextChartStep(about: number, steps: readonly number[]): number {
   return Math.max(...fitting, decade);
 }
 
-/** The top of the vertical scale: the window where every mark fits in it, and
- * otherwise the highest mark, or the window above them, rounded up to a whole
- * step. */
 export function contextChartTop(view: ContextGrowthView): number {
   const highest = Math.max(
     1,
@@ -109,7 +83,6 @@ export function contextChartTop(view: ContextGrowthView): number {
   return Math.ceil(highest / step) * step;
 }
 
-/** The vertical ticks: whole steps below the top, and the top itself. */
 export function contextChartTicksY(top: number): readonly number[] {
   const step = contextChartStep(
     top / contextChartStepsY,
@@ -125,7 +98,6 @@ export function contextChartTicksY(top: number): readonly number[] {
   return [...ticks, top];
 }
 
-/** The horizontal ticks: the first call or turn, then whole steps after it. */
 export function contextChartTicksX(count: number): readonly number[] {
   const step = contextChartStep(
     count / contextChartStepsX,
@@ -141,7 +113,6 @@ export function contextChartTicksX(count: number): readonly number[] {
   return ticks;
 }
 
-/** The main series' points split at every compaction between two of them. */
 export function contextChartBroken(
   points: readonly ContextPoint[],
   compactions: readonly ContextCompactionMark[],
@@ -166,8 +137,6 @@ export function contextChartBroken(
   return pieces;
 }
 
-/** A subagent series split wherever its calls are not consecutive, or the
- * next is another subagent's. */
 export function contextChartRuns(
   points: readonly ContextPoint[],
 ): readonly (readonly ContextPoint[])[] {
@@ -187,7 +156,6 @@ export function contextChartRuns(
   return runs;
 }
 
-/** The chart's coordinate for a call or turn, and for a count of tokens. */
 export interface ContextChartScale {
   readonly x: (ordinal: number) => number;
   readonly y: (tokens: number) => number;
@@ -235,17 +203,12 @@ function contextChartPiece(
   return { line, area, ends };
 }
 
-/** Where the threshold's label's baseline sits against its line: this far
- * beneath it, or this far above it. */
 const contextChartThresholdBelow = 12;
 const contextChartThresholdAbove = 4;
 
-/** The rows a label's letters take above its baseline and below it. */
 const contextChartLabelAscent = 9;
 const contextChartLabelDescent = 3;
 
-/** The threshold label's baseline: beneath its line, unless a grid line would
- * cross its letters there and would not above it. */
 function contextChartThresholdLabelY(
   y: number,
   grid: readonly number[],
@@ -261,7 +224,6 @@ function contextChartThresholdLabelY(
   return crossed(below) && !crossed(above) ? above : below;
 }
 
-/** Every mark of the chart for a plot `width` wide. */
 export function contextChartOf(
   view: ContextGrowthView,
   width: number,
@@ -324,8 +286,6 @@ export function contextChartOf(
   };
 }
 
-/** A compaction's rule stands halfway between the call or turn it followed
- * and the next, and within the axis at either end. */
 function contextChartCompactionX(
   mark: ContextCompactionMark,
   scale: ContextChartScale,
@@ -343,7 +303,6 @@ function contextChartTickX(
     : groupedDigits(ordinal);
 }
 
-/** The point a pointer at `x` is nearest, of every series. */
 export function contextChartNearest(
   view: ContextGrowthView,
   chart: ContextChart,
@@ -366,21 +325,13 @@ export function contextChartNearest(
   return nearest;
 }
 
-/** The room between a point and the note that names it. */
 const contextChartTipGap = 8;
 
-/** Where a box the size of the hover's note stands. */
 export interface ContextChartTipAt {
   readonly x: number;
   readonly y: number;
 }
 
-/**
- * Where the hover's note of `size` stands for the point drawn `at`: beside it,
- * right or else left, level with it within the plot, and where neither side has
- * the room, above it or else below it. The note never covers the point it
- * names.
- */
 export function contextChartTipAt(
   chart: ContextChart,
   at: { readonly x: number; readonly y: number },
@@ -404,7 +355,6 @@ export function contextChartTipAt(
   return { x, y: above >= 0 ? above : at.y + gap };
 }
 
-/** Where one point is drawn, for the mark a hover puts on it. */
 export function contextChartAt(
   view: ContextGrowthView,
   chart: ContextChart,

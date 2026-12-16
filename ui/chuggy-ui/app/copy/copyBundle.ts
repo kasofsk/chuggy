@@ -1,15 +1,3 @@
-/**
- * The catalog made into what formats a descriptor, for a browser and for Node
- * alike.
- *
- * A VERNACULAR IS A LAYER OVER A LANGUAGE, NOT A LANGUAGE OF ITS OWN. One
- * bundle holds the base resources and then the vernacular's, each allowed to
- * override what is already there, so a term it renames is renamed inside every
- * base message that references it. A chain of bundles would not do this: a
- * message found in the base resolves its terms against the base. A vernacular
- * is named `en-x-<name>`, a private use of the language it layers.
- */
-
 import { FluentBundle, FluentResource } from "@fluent/bundle";
 
 import type { Copy, CopyArgument, CopyText } from "../core/copy.ts";
@@ -26,7 +14,6 @@ export function copyBundleOf(
   );
 }
 
-/** A bundle made some other way, holding the catalog as `copyBundleOf`'s does. */
 export function copyCatalogAdded(
   bundle: FluentBundle,
   base: readonly string[],
@@ -51,8 +38,6 @@ function copyResourceAdded(
     );
 }
 
-/** A descriptor's variables as a bundle takes them, each descriptor among
- * them formatted first. */
 export function copyArgumentsOf(
   copy: Copy,
   text: CopyText,
@@ -66,7 +51,6 @@ export function copyArgumentsOf(
   return args;
 }
 
-/** The words of a descriptor, as a bundle formats them. */
 export function copyTextOf(bundle: FluentBundle): CopyText {
   const text = (copy: Copy): string => {
     const pattern = bundle.getMessage(copy.id)?.value;

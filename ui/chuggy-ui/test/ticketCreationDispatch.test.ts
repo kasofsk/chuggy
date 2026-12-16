@@ -1,12 +1,3 @@
-/**
- * The dispatch a creation's submit goes on to, over an API that answers what
- * each case says of the release, the dispatch view and the dispatch.
- *
- * What is checked is when the dispatch is sent and what it names, that a
- * reader who may not dispatch asks for none of it, and that a submit whose
- * release made a ticket ends at that ticket whatever its dispatch met.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpBasePath } from "../../../src/contract/http.ts";
@@ -37,7 +28,6 @@ import { copyTextEn } from "../app/copy/catalog.ts";
 
 const partitionBase = `${nativeHttpBasePath}/tenants/acme-co/projects/atlas-web`;
 
-/** A submit by a reader who may not dispatch, and the same by one who may. */
 const releasing: TicketCreationRequest = {
   body: creationBody,
   operation: "op-1",
@@ -47,8 +37,6 @@ const dispatching: TicketCreationRequest = {
   dispatchOperation: "op-2",
 };
 
-/** One request as a case compares it: its route, and for a submission the
- * identity it went under and the mutation it asked for. */
 function line(one: Sent): string {
   const said = `${one.method} ${one.path.slice(partitionBase.length)}`;
   const mutation = dispatchingMutation(one);
@@ -60,8 +48,6 @@ function line(one: Sent): string {
 interface Submitted {
   readonly ended: TicketCreationEnded;
   readonly sent: readonly Sent[];
-  /** The traffic, a run of the same request being one line: a poll repeats
-   * until it is answered. */
   readonly lines: readonly string[];
 }
 
@@ -89,8 +75,6 @@ const created: TicketCreationEnded = {
   ticket: creationDraft.ticket,
 };
 
-/** What a release alone sends, which is all a submit that dispatches nothing
- * and reads no dispatch view does. */
 const releaseLines = [
   "POST /drafts",
   "POST /operations op-1 ReleaseDraft",
@@ -144,9 +128,6 @@ test.each([
   },
 );
 
-/** The page read starts just before the ticket and holds one candidate, so
- * where the ticket is none it lists the next one, which is not dispatched in
- * its place. */
 test.each([
   ["lists no candidate", dispatchingView([])],
   [
@@ -198,12 +179,6 @@ test.each([
   expect(dispatches(sent).length).toBe(1);
 });
 
-/**
- * A deferral is the API saying not now. The one request that met it, sent as
- * often as the request layer honours a retry, is the last the run makes: the
- * follow does not submit it again after the wait the API asked for, the
- * ticket's page being where a deferred dispatch is pressed again.
- */
 test("a dispatch the API defers is not waited on, and ends at the ticket", async () => {
   const { ended, sent, lines } = await submitted({
     declined: dispatchingRefusal(429, "DispatchBacklog"),
@@ -213,10 +188,6 @@ test("a dispatch the API defers is not waited on, and ends at the ticket", async
   expect(lines.at(-1)).toBe("POST /operations op-2 ManualDispatch");
 });
 
-/**
- * The release and the dispatch are followed out of one attempts budget: an
- * attempt the release spent is not there for the dispatch to spend again.
- */
 test.each([0, 1, operationAttemptsMax - 1])(
   "after a release that waited %i times, a dispatch is waited on for the rest of the one budget",
   async (waited) => {

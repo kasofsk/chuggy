@@ -1,12 +1,3 @@
-/**
- * A status word, one detail line and at most one more: where the ticket is, a
- * stream that is not live, a read that failed.
- *
- * Total over `noticeTones` × block or inline. The block form carries a rail
- * and a wash and is what a reader is meant to stop on; the inline form is one
- * line inside a panel, for a read that is loading, absent or failed.
- */
-
 import type { ReactNode } from "react";
 
 import "./Notice.css";

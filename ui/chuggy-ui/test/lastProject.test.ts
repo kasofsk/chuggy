@@ -1,10 +1,3 @@
-/**
- * The remembered project, and why it is never an authority.
- *
- * A partition the inventory no longer carries has to fall back to a real one,
- * because a route built from it is a route the API refuses.
- */
-
 import { expect, test } from "vitest";
 
 import {

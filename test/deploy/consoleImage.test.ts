@@ -1,15 +1,3 @@
-/**
- * The console image against this tree: the setup program and the manifest are
- * each answered as a file or not at all, and the policy admits the manifest.
- *
- * The image's fallback answers every path with no file behind it with the
- * console's document and a 200, and a terminal that fetched the program from
- * a build without one would save that document and hand it to Node. So
- * `images/chuggy-ui/nginx.conf` names the program's path exactly, and the path
- * is held equal here to the constant the build writes the file under, because
- * the configuration cannot import it.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -21,7 +9,6 @@ const configurationPath = new URL(
   import.meta.url,
 );
 
-/** Each location's directives by what it matches, with comment lines dropped as nginx drops them. */
 function locations(text: string): Map<string, string> {
   const read = text
     .split("\n")

@@ -1,15 +1,3 @@
-/**
- * The releases replayed against this server, held to what this tree
- * installs: each is an alias of the asset its tag was published with, one the
- * history records holding the files its entry names, and nothing else is
- * installed. What each
- * is replayed against is the server's own suites: the planes' answers and
- * requests in `test/adapters/workerPlaneContract.test.ts`, a pool's polls and
- * settlements in `test/adapters/poolPlaneServer.test.ts`, the pod documents in
- * `test/contract/workerTask.test.ts`, and the documents a harness writes in
- * `test/contract/workerDocuments.test.ts`.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -75,7 +63,6 @@ import {
   type WorkerContractPlane,
 } from "./workerContractReleases.ts";
 
-/** Every release replayed on some plane. */
 const replayed = [
   ...new Set(
     Object.keys(workerContractPlanes).flatMap((plane) =>
@@ -337,7 +324,6 @@ test("a run sends its account's usage and its limit from the version a runner ho
       );
 });
 
-/** Whether the limit a release's run end takes may name the credential it stopped, read through the end because early releases export no limit schema of its own. */
 function workerRunLimitNamesCredential(schema: z.ZodType): boolean {
   if (!(schema instanceof z.ZodObject)) return false;
   const limit: unknown = schema.shape["limit"];
@@ -390,7 +376,6 @@ test("a run names the credential of its usage and its limit from the version a r
   }
 });
 
-/** Whether a turn page's schema lets a turn name the subagent call it was made under. */
 function workerRunTurnNamesParent(schema: z.ZodType): boolean {
   if (!(schema instanceof z.ZodObject)) return false;
   const turns: unknown = schema.shape["turns"];

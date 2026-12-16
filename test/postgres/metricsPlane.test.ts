@@ -1,18 +1,3 @@
-/**
- * The metrics plane's page against a real server, read as the plane's own
- * role: what each family totals to across two projects and their owners, the
- * owner as the bare subject, when each counter's and histogram's series began,
- * runs no label tells apart read as one series however many revisions they
- * pinned, members' own sessions counted under one project, a scrape past its
- * bounds refused whole, and readiness only under that role.
- *
- * THE ROWS ARE WRITTEN DIRECTLY, AS THE OWNER, WITH REFERENTIAL CHECKS SET
- * ASIDE FOR THE SEEDING TRANSACTION. They are the rows a scheduler, a worker
- * plane and a session plane leave behind, and what is under test is what the
- * plane reads from them, not how they came to be written; every row still
- * meets its relation's own checks.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -47,7 +32,6 @@ const bob = oidcPrincipal(issuer, "bob-id");
 const dave = oidcPrincipal(issuer, "dave-id");
 const foreign = oidcPrincipal("https://another.issuer.test", "carol-id");
 
-/** A catalog whose work runs an agent and whose plan runs commands, then a review. */
 const catalog = {
   version: 2,
   image: "worker:v2",
@@ -86,13 +70,10 @@ const one = { tenant: "metrics-one", project: "web" };
 const two = { tenant: "metrics-two", project: "api" };
 const three = { tenant: "metrics-three", project: "ops" };
 
-/** How many revisions, each pinned by one run of the same task, project three holds. */
 const pinnedRevisions = 30;
 
-/** How long each of project three's runs took, in milliseconds: whole seconds and a fraction, which a float sum of many of them states inexactly. */
 const pinnedMs = 10_300;
 
-/** How many members another issuer signed in chat on their own, one turn each. */
 const foreignMembers = 4;
 
 let harness: PostgresHarness;
@@ -117,7 +98,6 @@ interface MetricsExecution {
   readonly placement: "InCluster" | "Pool";
 }
 
-/** One execution and the request task it ran. */
 async function metricsExecution(
   query: (sql: string, values?: readonly unknown[]) => Promise<unknown>,
   seeded: MetricsExecution,
@@ -153,7 +133,6 @@ async function metricsExecution(
   );
 }
 
-/** One attempt of an execution, ended `secs` after it opened where it has ended, held by a pool where its execution is, and claimed `claimedSecs` after it opened where that is named. */
 async function metricsAttempt(
   query: (sql: string, values?: readonly unknown[]) => Promise<unknown>,
   seeded: MetricsExecution,
@@ -237,7 +216,6 @@ async function metricsModel(
   );
 }
 
-/** The partition reserved for `principal`'s own sessions in `tenant`. */
 function metricsMemberPartition(
   tenant: string,
   principal: string,
@@ -246,7 +224,6 @@ function metricsMemberPartition(
   return { tenant, project: `@member-${digest}` };
 }
 
-/** One session and its turns, each `[state, model, tokens, cost, duration]` with the model absent on an unmeasured one, the turn at each ordinal ending that many minutes into the second of January. */
 async function metricsSession(
   query: (sql: string, values?: readonly unknown[]) => Promise<unknown>,
   partition: { readonly tenant: string; readonly project: string },
@@ -388,7 +365,6 @@ async function metricsSeededIn(
   await metricsRevisionsSeeded(query);
 }
 
-/** Project three: one work task run once under each of many revisions of the same catalog, by one owner. */
 async function metricsRevisionsSeeded(
   query: (sql: string, values?: readonly unknown[]) => Promise<unknown>,
 ): Promise<void> {
@@ -418,7 +394,6 @@ async function metricsRevisionsSeeded(
   }
 }
 
-/** Each execution's attempts, and the runs and model usage of those that recorded one. */
 async function metricsRunsSeeded(
   query: (sql: string, values?: readonly unknown[]) => Promise<unknown>,
 ): Promise<void> {
@@ -487,7 +462,6 @@ async function metricsRunsSeeded(
   );
 }
 
-/** A run and its model usage recorded by an attempt still running. */
 async function metricsRunningSeeded(
   query: (sql: string, values?: readonly unknown[]) => Promise<unknown>,
 ): Promise<void> {
@@ -502,7 +476,6 @@ async function metricsRunningSeeded(
   );
 }
 
-/** The sessions' turns and the tickets, beside the runs. */
 async function metricsSessionsSeeded(
   query: (sql: string, values?: readonly unknown[]) => Promise<unknown>,
 ): Promise<void> {
@@ -538,7 +511,6 @@ async function metricsSessionsSeeded(
   );
 }
 
-/** The page the plane serves over `pool`, with its status. */
 async function metricsPage(
   pool: pg.Pool,
   seriesMax = 10_000,
@@ -564,7 +536,6 @@ async function metricsPage(
   }
 }
 
-/** Every sample line of a page, comments left out. */
 function metricsSamples(body: string): readonly string[] {
   return body
     .split("\n")
@@ -649,7 +620,6 @@ test("runs total their turns, durations, tokens and cost per model", async () =>
     assert.ok(samples.includes(expected), expected);
 });
 
-/** The page in OpenMetrics, as a Prometheus asks for it. */
 async function metricsOpenMetricsPage(): Promise<readonly string[]> {
   const page = await metricsPage(
     plane,
@@ -662,7 +632,6 @@ async function metricsOpenMetricsPage(): Promise<readonly string[]> {
   return metricsSamples(page.body);
 }
 
-/** Seconds since the epoch at `secs` past the first of January, when every seeded attempt opened. */
 const attemptEndedSecs = (secs: number) => 1_767_225_600 + secs;
 
 test("each attempt series began when its first attempt ended, its duration's across every end state", async () => {
@@ -802,7 +771,6 @@ test("each project's tickets are a gauge per phase and escalation, under no owne
     assert.ok(samples.includes(expected), expected);
 });
 
-/** The bounds a read is made under, owners named under the test's issuer. */
 function metricsBounds(seriesMax: number) {
   return {
     seriesMax,

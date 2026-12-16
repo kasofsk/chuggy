@@ -1,5 +1,3 @@
-/** Versioned native authoring state, outside the journaled ticket core. */
-
 import { createHash } from "node:crypto";
 
 import {
@@ -87,11 +85,6 @@ export type { CanonicalConfiguration } from "./canonicalConfiguration.ts";
 
 export type { DeclaredConfiguration, ReleaseConfiguration };
 
-/**
- * What one ticket runs on: a version 1 configuration as it stands, or a catalog
- * with the entries the ticket selected from it. Every reader of a released
- * ticket's tasks switches on this, so each version's behaviour has one home.
- */
 export type TicketConfiguration =
   | { readonly version: 1; readonly configuration: ReleaseConfiguration }
   | {
@@ -106,15 +99,9 @@ export {
   type ReleasePairingFault,
 };
 
-/** Why one configuration is not releasable: a fault of the document, or of its pairing with a brief. */
 export type ReleaseConfigurationFault =
   DeclaredConfigurationFault | ReleasePairingFault;
 
-/**
- * What a release refused for one fault is answered with: a pairing fault under
- * its own code, and a fault of the configuration document, which no revision of
- * the brief mends, as `ConfigurationInvalid`.
- */
 export function draftReleaseRefusalCode(
   fault: ReleaseConfigurationFault,
 ): DraftReleaseRefusalCode {
@@ -134,7 +121,6 @@ export type ReleaseConfigurationReadiness =
       readonly fault: ReleaseConfigurationFault;
     };
 
-/** Whether one draft releases, and what its ticket runs on where it does. */
 export type TicketConfigurationReadiness =
   | { readonly readiness: "Ready"; readonly ticket: TicketConfiguration }
   | {
@@ -163,11 +149,6 @@ export function asConfigurationRevisionId(
   ) as ConfigurationRevisionId;
 }
 
-/**
- * The one revision a repository's bootstrap is authored at. A digest rather
- * than the repository itself, because a repository may be as long as a
- * revision is.
- */
 export function bootstrapConfigurationRevision(
   repository: RepositoryId,
 ): ConfigurationRevisionId {
@@ -178,16 +159,10 @@ export function bootstrapConfigurationRevision(
   );
 }
 
-/**
- * The repository one configuration revision releases from alone, where there
- * is one: the repository it was imported from, or the one a bootstrap's
- * revision is named for.
- */
 export type ConfigurationRepository =
   | { readonly from: "Imported"; readonly repository: RepositoryId }
   | { readonly from: "Bootstrap"; readonly revision: ConfigurationRevisionId };
 
-/** The repository a revision releases from alone, from what was imported of it and the revision itself. */
 export function configurationRepositoryOf(
   revision: ConfigurationRevisionId,
   imported: RepositoryId | undefined,
@@ -198,12 +173,6 @@ export function configurationRepositoryOf(
     : undefined;
 }
 
-/**
- * The repository a new release under a revision releases from alone. The
- * project's one bootstrap from before each repository had its own is named for
- * none, so nothing new releases under it, while a ticket already released
- * under it is still judged as under any authored revision.
- */
 export function releaseConfigurationRepositoryOf(
   revision: ConfigurationRevisionId,
   imported: RepositoryId | undefined,
@@ -213,7 +182,6 @@ export function releaseConfigurationRepositoryOf(
     : configurationRepositoryOf(revision, imported);
 }
 
-/** Whether a ticket in one repository releases under a revision scoped to one repository. */
 function configurationRepositoryReleases(
   scoped: ConfigurationRepository,
   repository: RepositoryId,
@@ -228,7 +196,6 @@ function configurationRepositoryReleases(
   }
 }
 
-/** Accepts already-canonical configuration bytes after the transport's schema validation. */
 export function asCanonicalConfiguration(
   value: string,
 ): CanonicalConfiguration {
@@ -246,19 +213,12 @@ export function asCanonicalConfiguration(
   return bounded as CanonicalConfiguration;
 }
 
-/** Canonically encodes one parsed configuration document. */
 export function canonicalConfigurationOf(
   value: unknown,
 ): CanonicalConfiguration {
   return asCanonicalConfiguration(canonicalJson(value));
 }
 
-/**
- * Whether one configuration is ready to release anything, asked of a
- * configuration nobody is releasing: at import, at creation and at draft
- * initialization. A brief is read where the caller has one, against a
- * catalog's defaults.
- */
 export function releaseConfigurationReadiness(
   configuration: CanonicalConfiguration,
   brief?: ReleaseBrief,
@@ -297,10 +257,6 @@ function releaseDocumentReadiness(
   return readiness;
 }
 
-/**
- * A version 1 ticket: its configuration with the overrides applied, and no
- * selection, there being nothing in one document to select.
- */
 function releaseDocumentTicketReadiness(
   value: unknown,
   brief: ReleaseBrief | undefined,
@@ -323,12 +279,6 @@ function releaseDocumentTicketReadiness(
       };
 }
 
-/**
- * Whether a catalog ticket's overrides name what neither the catalog nor they
- * hold: a prompt file the catalog's import did not read, a workload one of
- * their plans names, or a workload they add that no plan names, which is what
- * a misspelt override of a held one reads as.
- */
 function workloadTicketOverridesUnknown(
   catalog: WorkloadConfiguration,
   workloads: NonNullable<ConfigurationOverrides["workloads"]>,
@@ -366,12 +316,6 @@ function workloadTicketOverridesUnknown(
   );
 }
 
-/**
- * Whether a catalog ticket's overrides make a workload the catalog holds an
- * approval or one no longer: an approval is answered by a person and every
- * other runner by a machine, so no field of either carries over to the other.
- * A workload they add is written whole, and carries nothing over.
- */
 function workloadTicketOverridesChangeApproval(
   catalog: WorkloadConfiguration,
   workloads: NonNullable<ConfigurationOverrides["workloads"]>,
@@ -387,7 +331,6 @@ function workloadTicketOverridesChangeApproval(
   });
 }
 
-/** Whether a selected workload lists a connector's credential in its authority. */
 function workloadListsConnector(selected: SelectedWorkload): boolean {
   return (
     selected.workload.runner !== "Approval" &&
@@ -397,7 +340,6 @@ function workloadListsConnector(selected: SelectedWorkload): boolean {
   );
 }
 
-/** Whether a ticket's work or any evaluator of its plan lists a connector's credential. */
 function workloadTicketReachesConnector(selection: CatalogSelection): boolean {
   return [
     selection.work,
@@ -405,7 +347,6 @@ function workloadTicketReachesConnector(selection: CatalogSelection): boolean {
   ].some(workloadListsConnector);
 }
 
-/** Whether the evaluator a brief's check lines join lists a connector's credential. */
 function workloadTicketChecksReachConnector(
   selection: CatalogSelection,
 ): boolean {
@@ -421,15 +362,6 @@ function workloadTicketChecksReachConnector(
   return workloadListsConnector(joined);
 }
 
-/**
- * A version 2 ticket: the catalog with the ticket's workload and plan
- * overrides applied, and the entries the ticket selected from it, its work
- * from the catalog's own workloads, so a workload the ticket adds is only ever
- * an evaluator. A catalog ticket overrides workloads and plans alone, since
- * every other field it could name is one a catalog does not have, and neither
- * its overrides nor its brief's checks may reach a workload listing a
- * connector's credential.
- */
 function workloadTicketReadiness(
   value: unknown,
   brief: ReleaseBrief | undefined,
@@ -499,11 +431,6 @@ function workloadTicketReadiness(
   };
 }
 
-/**
- * What one ticket would run on: the configuration with what the draft asks of
- * it applied, judged by the configuration's own version, with no repository
- * held to it.
- */
 export function ticketConfigurationReadiness(
   configuration: CanonicalConfiguration,
   brief: ReleaseBrief | undefined,
@@ -516,12 +443,6 @@ export function ticketConfigurationReadiness(
     : releaseDocumentTicketReadiness(value, brief, overrides, selection);
 }
 
-/**
- * Whether a program names only tasks its ticket's configuration defines. A
- * document's stages each run one block whatever evaluator keys a stage lists;
- * a catalog's evaluator key is a position in its plan's stage, so a key past
- * that stage's evaluators names nothing.
- */
 function ticketProgramFits(
   ticket: TicketConfiguration,
   program: ReleaseAuthoringProgram,
@@ -538,17 +459,10 @@ function ticketProgramFits(
   );
 }
 
-/**
- * Whether each stage of a program is keyed by its place in it, counted from
- * one, which is the key the stage is released under and so the only one a
- * released plan admits. A program keeping a later stage of its plan and
- * leaving out an earlier one is not, whatever it runs.
- */
 function ticketProgramPositional(program: ReleaseAuthoringProgram): boolean {
   return program.every((stage, index) => stage.key === index + 1);
 }
 
-/** Whether a program runs one task: the stage keyed `stage`, and in it the evaluator keyed `evaluator` where one is named. */
 function ticketProgramRuns(
   program: ReleaseAuthoringProgram,
   stage: number,
@@ -561,13 +475,6 @@ function ticketProgramRuns(
     : evaluators.some((entry) => entry.key === evaluator);
 }
 
-/**
- * Whether a program runs less than its ticket's configuration plans: a stage of
- * a catalog's selected plan it does not run, or an evaluator of one it does;
- * for a document, a block of its `evaluations` it runs no stage under. A
- * document's stage runs one block whatever evaluator keys it lists, so only its
- * stages count, and a document listing no `evaluations` plans none.
- */
 export function ticketProgramShort(
   ticket: TicketConfiguration,
   program: ReleaseAuthoringProgram,
@@ -584,14 +491,6 @@ export function ticketProgramShort(
   );
 }
 
-/**
- * Whether a ticket runs less than its configuration plans: a program short of
- * the plan its ticket selected, by `ticketProgramShort`, or one running less
- * than the plan it would select without its overrides, by
- * `overridesPlanShort`, which is the catalog's plan its selection names or the
- * catalog's default where the catalog names none. Only plans an override
- * replaces or adds can make the two plans differ.
- */
 export function ticketRunsLessThanPlanned(
   configuration: CanonicalConfiguration,
   overrides: ConfigurationOverrides | undefined,
@@ -623,11 +522,6 @@ export function ticketRunsLessThanPlanned(
   );
 }
 
-/**
- * Whether a program runs the task a brief's own check lines join: the stage
- * `ticketCommandedCheckStage` names, and for a catalog the evaluator in it that
- * runs commands. A configuration commanding none has nothing to leave out.
- */
 function ticketProgramRunsBriefChecks(
   ticket: TicketConfiguration,
   program: ReleaseAuthoringProgram,
@@ -643,13 +537,6 @@ function ticketProgramRunsBriefChecks(
   );
 }
 
-/**
- * The release-time minimum for one draft: the configuration's own readiness
- * with what the draft asks of it applied, plus the repository the brief and the
- * configuration have to agree on. An imported revision was read out of a
- * repository and a bootstrap was authored for one, so each releases from that
- * binding alone, and any other configuration releases under any binding.
- */
 export function draftReleaseReadiness(
   configuration: CanonicalConfiguration,
   brief: ReleaseBrief | undefined,
@@ -690,23 +577,11 @@ export function draftReleaseReadiness(
   return readiness;
 }
 
-/**
- * WHAT AN AUTHOR CHOSE, WHICH IS NOT WHAT A RELEASE FREEZES. The dependencies
- * and the stages are the draft's; the definition the ticket runs at is
- * resolved against the configuration revision the release names, so a draft
- * cannot hold one and this is all a draft holds.
- */
 export interface ReleaseAuthoring {
   readonly deps: ReadonlySet<number>;
   readonly prog: ReleaseAuthoringProgram;
 }
 
-/**
- * Canonicalizes draft semantics through the wire's own authoring schema, which
- * is the only shape a draft has ever carried: it was stored as an encoded
- * release event while a release carried nothing else, and a release now carries
- * a definition no draft can resolve.
- */
 export function encodeDraftAuthoring(authoring: ReleaseAuthoring): string {
   return JSON.stringify(
     authoringSchema.parse({
@@ -719,7 +594,6 @@ export function encodeDraftAuthoring(authoring: ReleaseAuthoring): string {
   );
 }
 
-/** Reads stored draft semantics through the same schema that wrote them. */
 export function parseDraftAuthoring(value: string): ReleaseAuthoring {
   const parsed = authoringSchema.safeParse(JSON.parse(value));
   if (!parsed.success)
@@ -731,18 +605,11 @@ export function parseDraftAuthoring(value: string): ReleaseAuthoring {
 
 export type DraftState = "Draft" | "Released" | "Deleted";
 
-/** The brief is absent exactly for a draft authored before a draft carried one. */
 export interface DraftResource {
   readonly partition: Partition;
   readonly ticket: TicketId;
   readonly authoringVersion: number;
   readonly state: DraftState;
-  /**
-   * The authoring version the ticket's live revision was released from,
-   * carried exactly when the draft is released. A released draft whose ticket
-   * is still Pending takes revisions again, so this and `authoringVersion`
-   * differ exactly when the draft holds changes nobody has released.
-   */
   readonly releasedAuthoringVersion?: number;
   readonly configurationRevision: ConfigurationRevisionId;
   readonly configurationVersion?: ConfigurationVersion;
@@ -759,7 +626,6 @@ export interface ConfigurationRevisionResource {
   readonly canonical: CanonicalConfiguration;
   readonly digest: string;
   readonly version?: ConfigurationVersion;
-  /** The file each catalog workload named by path was read from, where an import kept any. */
   readonly workloadPaths?: Readonly<Record<string, string>>;
 }
 
@@ -797,10 +663,6 @@ export type ConfigurationRevisionSummary =
       readonly evaluationStagesCount: number;
     } & ConfigurationDocumentSummary);
 
-/**
- * What a summary says of one version's own shape: a document's instruction
- * counts, or a catalog's entry names and defaults.
- */
 export type ConfigurationDocumentSummary =
   | {
       readonly workInstructionsCount: number;
@@ -813,7 +675,6 @@ export type ConfigurationDocumentSummary =
       readonly catalog: ConfigurationCatalogSummary;
     };
 
-/** The names a catalog holds, and the ones a ticket selecting nothing runs on. */
 export interface ConfigurationCatalogSummary {
   readonly workloads: readonly string[];
   readonly plans: readonly string[];
@@ -821,10 +682,6 @@ export interface ConfigurationCatalogSummary {
   readonly defaults: WorkloadConfiguration["defaults"];
 }
 
-/**
- * The same summary carrying the label its image is catalogued under. An
- * incomplete revision pins nothing, and an image no catalog names keeps none.
- */
 export function configurationRevisionSummaryLabelled(
   summary: ConfigurationRevisionSummary,
   workers: ReadonlyMap<string, Worker>,
@@ -843,7 +700,6 @@ export interface ConfigurationPage {
 export interface ConfigurationPageQuery {
   readonly after?: ConfigurationPageCursor;
   readonly limit: number;
-  /** Only the newest revision of each repository configuration; a revision imported from none is its own. */
   readonly latest?: boolean;
 }
 
@@ -913,14 +769,8 @@ export function checkedConfigurationPageQuery(
   return query;
 }
 
-/**
- * Where a page of drafts resumes, which is the last ticket the page before it
- * answered. A draft's ticket is allocated ascending and never reused, so it
- * orders the collection and positions a cursor in it at once.
- */
 export type DraftPageCursor = TicketId;
 
-/** One page of a project's drafts, ascending by ticket, `more` saying whether the page ends them. */
 export interface DraftPage {
   readonly partition: Partition;
   readonly drafts: readonly DraftResource[];
@@ -928,16 +778,13 @@ export interface DraftPage {
   readonly more: boolean;
 }
 
-/** What one page of drafts is asked for: where to resume, and how many to answer. */
 export interface DraftPageQuery {
   readonly cursor?: DraftPageCursor;
   readonly limit: number;
 }
 
-/** What a page of drafts answers where the caller named no limit. */
 export const draftPageLimitDefault = nativeHttpPageItemsDefault;
 
-/** Refuses a page limit outside what one wire body carries. */
 export function checkedDraftPageQuery(query: DraftPageQuery): DraftPageQuery {
   if (
     !Number.isSafeInteger(query.limit) ||
@@ -962,17 +809,6 @@ export type ConfigurationCreated =
   | { readonly created: "IdentityConflict" }
   | { readonly created: "ParentNotFound" };
 
-/**
- * `RepositoryNotBound` is the brief's repository refused and `ArtifactNotBound`
- * is the same claim about an image it names, the door reading the store itself
- * where the referent is a filesystem fact rather than a row a foreign key could
- * raise on, both refusals like `ConfigurationNotFound` and not a fault; that
- * same read answers `Unavailable` instead when the store itself cannot be
- * asked, a fault a caller told to retry must never be told is a missing image.
- * `LandingUnbranched` is the same for a brief whose resolved landing proposes
- * and which names no branch to propose from: the landing it is refused for is
- * the repository's, which the caller never named and cannot see.
- */
 export type DraftCreated =
   | { readonly created: "Created"; readonly draft: DraftResource }
   | { readonly created: "ConfigurationNotFound" }
@@ -980,36 +816,25 @@ export type DraftCreated =
   | { readonly created: "ArtifactNotBound" }
   | { readonly created: "Unavailable"; readonly retryAfterSeconds: number }
   | { readonly created: "LandingUnbranched" }
-  /** The epic the draft was to join cannot take it, and no draft was written. */
   | {
       readonly created: "EpicUnavailable";
       readonly reason:
         "MissingEpic" | "ArchivedEpic" | "ManyTickets" | "LargeContent";
     }
-  /** The project head moved past the one the initialization answered, and is at this one now. */
   | { readonly created: "Stale"; readonly currentProjectSequence: number }
-  /** The project's lifecycle mints no ticket at any head, so no head to retry with is answered. */
   | { readonly created: "NotActive"; readonly lifecycle: Lifecycle };
 
 export interface DraftInitialization {
   readonly configuration: ConfigurationRevisionResource;
   readonly projectSequence: number;
   readonly defaults: ReleaseAuthoring;
-  /** The two bounds an author draws a program within: how many stages, and how far an evaluator key reaches. */
   readonly choices: {
     readonly programStagesMax: number;
     readonly evaluatorsMax: number;
   };
   readonly dependencyCandidates: readonly TicketId[];
   readonly dependencyCandidatesTruncated: boolean;
-  /**
-   * The stage this configuration runs as commands and a ticket's own check
-   * lines would join, by its program stage key, absent where it commands none
-   * — which is what makes a brief carrying them unreleasable against this
-   * configuration.
-   */
   readonly commandedCheckStage?: number;
-  /** The same fact in words, stated whether or not a stage takes them. */
   readonly commandedCheckStageNote: string;
 }
 
@@ -1028,7 +853,6 @@ export interface DraftInitializationSnapshot extends Omit<
   readonly domain: Config;
 }
 
-/** The deployment policy exposed to authors; release validation consumes the same universes. */
 export function draftInitializationPolicy(
   config: Config,
   ticket?: TicketConfiguration,
@@ -1046,11 +870,6 @@ export function draftInitializationPolicy(
   };
 }
 
-/**
- * The most stages a program may have: as many as a catalog's selected plan or
- * a document's `evaluations` list, and the domain's bound where neither
- * names any.
- */
 function draftInitializationStagesMax(
   config: Config,
   ticket: TicketConfiguration | undefined,
@@ -1059,17 +878,10 @@ function draftInitializationStagesMax(
   return ticket?.configuration.evaluations?.length ?? config.maxStages;
 }
 
-/**
- * The program a draft starts from: one stage per block a document lists, each
- * with one evaluator; one stage per stage of a catalog's selected plan, each
- * with its plan's evaluators; or the domain's default plan where the document
- * lists none.
- */
 export function draftInitializationProgram(
   config: Config,
   ticket: TicketConfiguration | undefined,
 ): ReleaseAuthoringProgram;
-/** A catalog's program is its selected plan's alone, so no deployment's constants are read for one. */
 export function draftInitializationProgram(
   config: undefined,
   ticket: Extract<TicketConfiguration, { readonly version: 2 }>,
@@ -1101,11 +913,6 @@ export function draftInitializationProgram(
   }));
 }
 
-/**
- * The stage a ticket's own check lines join, by the key its program stage
- * takes, counted from one: the first block a document runs as commands, or the
- * stage holding the first evaluator a catalog's selected plan runs as commands.
- */
 export function ticketCommandedCheckStage(
   ticket: TicketConfiguration,
 ): number | undefined {
@@ -1119,12 +926,6 @@ export function ticketCommandedCheckStage(
 const ticketCommandedCheckStageNoteNone =
   "This configuration commands no check stage, so a brief carrying checks is refused at release as BriefChecksUncommanded.";
 
-/**
- * Where a ticket's own check lines join, said in words: the stage counted from
- * one, and for a catalog the selected plan and that stage by name, or where no
- * stage takes them or the one that would lists a connector's credential, that a
- * brief carrying them is refused and which plans would take them.
- */
 export function ticketCommandedCheckStageNote(
   ticket: TicketConfiguration,
 ): string {
@@ -1155,7 +956,6 @@ export function ticketCommandedCheckStageNote(
     : `Under plan "${plan.name}", a brief's checks run in evaluation stage ${String(stage)}, counted from one, named ${JSON.stringify(named)}, after the commands the plan runs there.`;
 }
 
-/** Whether a brief's checks may join the plan `name` of a ready catalog, its first commanded evaluator listing no connector's credential. */
 function ticketCommandedCheckStageNoteJoinable(
   configuration: WorkloadConfiguration,
   name: string,
@@ -1166,11 +966,6 @@ function ticketCommandedCheckStageNoteJoinable(
   return !workloadTicketChecksReachConnector(selected.value);
 }
 
-/**
- * `RepositoryNotBound`, `ArtifactNotBound`, `Unavailable` and `LandingUnbranched`
- * are the refusals `DraftCreated` documents. A released draft is revisable
- * while its ticket is Pending, and past it `NotDraft`.
- */
 export type DraftRevised =
   | { readonly revised: "Revised"; readonly draft: DraftResource }
   | { readonly revised: "NotFound" }
@@ -1185,16 +980,9 @@ export type DraftRevised =
   | { readonly revised: "Unavailable"; readonly retryAfterSeconds: number }
   | { readonly revised: "LandingUnbranched" };
 
-/**
- * Who named the landing a write stored a draft's brief with, in the order the
- * write asks: the brief, the finalizer its catalog selection lands with, the
- * repository it names, and `briefFinalizationDefault` where none of them does,
- * which is a brief naming no repository.
- */
 export type DraftLandingSource =
   "Brief" | "Finalizer" | "Repository" | "Default";
 
-/** The landing one write stored a draft's brief with, and who named it. */
 export type DraftLanding = BriefFinalization & {
   readonly source: DraftLandingSource;
 };
@@ -1208,12 +996,6 @@ export type DraftDeleted =
       readonly state: Exclude<DraftState, "Draft">;
     };
 
-/**
- * One retained draft revision as a release of it is judged: the program it
- * runs and what its configuration plans, from the configuration revision it
- * pins with its overrides and selection. A revision is written once and never
- * changed, so this is what the release's decision resolves.
- */
 export interface DraftRevisionPlan {
   readonly canonical: CanonicalConfiguration;
   readonly overrides?: ConfigurationOverrides;
@@ -1239,9 +1021,7 @@ export interface AuthoringStore {
     partition: Partition,
     ticket: TicketId,
   ): Promise<DraftResource | undefined>;
-  /** One page of the drafts a project still holds open, ascending by ticket. */
   drafts(partition: Partition, query: DraftPageQuery): Promise<DraftPage>;
-  /** The revision a release or an update names, undefined where the project retains none at those keys. */
   draftRevision(
     partition: Partition,
     revision: {
@@ -1267,9 +1047,7 @@ export interface AuthoringStore {
     readonly brief: DraftBrief;
     readonly overrides?: ConfigurationOverrides;
     readonly selection?: ConfigurationSelection;
-    /** The epic the draft joins in the transaction that creates it. */
     readonly epic?: number;
-    /** The session the draft was created through, absent where no session's bearer carried it; no revision moves it. */
     readonly originSession?: SessionId;
   }): Promise<DraftCreated>;
   reviseDraft(input: {

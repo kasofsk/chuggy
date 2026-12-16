@@ -1,9 +1,3 @@
-/**
- * A ticket form written as YAML and read back: that the two are one value,
- * that the text is refused where the form could not hold it, and that a fault
- * the form earns is drawn at the key it names.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -49,8 +43,6 @@ function readForm(text: string, over: Partial<TicketYamlContext> = {}) {
   return ticketYamlReadWorded(text, { ...context, ...over });
 }
 
-/** Switching to the YAML and back must not move a single field, or the
- * screen would call itself dirty the moment it was opened. */
 test("a form read as YAML reads back as the same form", () => {
   const repositories = [creationBinding("acme/one", "PullRequest")];
   const commanding = [creationOffer(undefined, { commandedCheckStage: 1 })];
@@ -107,8 +99,6 @@ test("text the parser cannot read is a problem where it stopped", () => {
   expect(read.problems[0]?.from).toBeGreaterThan(0);
 });
 
-/** The text writes a finalization as the brief does, by its kind, in block
- * style, and reads back the form it was written from under every kind. */
 test("a finalization is written by its kind, its policy inside a GitMerge alone, and reads back", () => {
   const direct = ticketYamlOf(creationForm(), context, copyTextEn);
   expect(direct).toContain(
@@ -190,8 +180,6 @@ test("a finalization's kind, mode and policy name the roster each is one of", ()
   ]);
 });
 
-/** A policy orders a git merge and nothing else, and landing nothing names no
- * reference, so the text cannot write a finalization the server refuses. */
 test("a field a finalization's kind does not name is refused at its own key", () => {
   const refused = (finalization: string, field: string) => {
     const text = `intent: y\nfinalization:\n${finalization}`;
@@ -229,8 +217,6 @@ test("a stage is written by its evaluator count and keyed by position", () => {
   );
 });
 
-/** An emptied line is an emptied field, but the three a form never leaves
- * empty keep what the screen began with. */
 test("a key left out is empty, except finalization, program and dependencies", () => {
   const base = creationForm({
     title: "held",
@@ -252,7 +238,6 @@ test("dependencies changed in the text read back as written, whatever the form h
   expect(read.form?.dependencies).toStrictEqual([8, 3]);
 });
 
-/** The parser refuses a repeated key itself, so no reading of one is kept. */
 test("a key written twice is refused", () => {
   const text = "title: a\ntitle: b\n";
   expect(readForm(text).problems[0]?.message).toMatch(
@@ -313,8 +298,6 @@ test("the vocabulary offers what this project's form draws", () => {
   ]);
 });
 
-/** The form's own control stops at the project's bound, so the text does too
- * rather than passing a program the server refuses. */
 test("a program longer than the project offers is refused", () => {
   const read = readForm(
     "intent: y\nprogram:\n  - evaluators: 1\n  - evaluators: 1\n  - evaluators: 1\n",
@@ -336,8 +319,6 @@ test("a dependency named twice is refused at the dependencies", () => {
 
 const chuggy = "https://forge.test/kasofsk/chuggy";
 
-/** Two offers that differ in everything a configuration decides for a form:
- * whether it takes check lines, the program it defaults, and how long one may be. */
 const development = creationOffer(
   creationDeclared("n-development", chuggy, "development"),
   { commandedCheckStage: 1 },
@@ -350,7 +331,6 @@ const sonnet = creationOffer(
   },
 );
 
-/** A project offering several, on a form that has chosen none of them. */
 const several: TicketYamlContext = {
   base: creationFormFrom([development, sonnet], []),
   offers: [development, sonnet],
@@ -388,8 +368,6 @@ test("a project offering several writes the choice first, by name, and reads it 
   expect(read.form).toStrictEqual(form);
 });
 
-/** A form that has chosen nothing still switches to the YAML and back: the
- * text names none, and what is wrong with that is the form's fault to state. */
 test("a form naming no configuration reads as YAML and back, without the keys one decides", () => {
   const text = ticketYamlOf(several.base, several, copyTextEn);
   expect(text.startsWith("configuration:\n")).toBe(true);
@@ -423,11 +401,6 @@ test("a configuration nothing offers is refused, naming the ones offered", () =>
 
 const unnamed = copyTextEn(creationFaultSentence("configuration"));
 
-/**
- * The keys a configuration decides wait on the name: a text that writes them
- * under none is told one thing, the form's own, and not that it has no
- * program. It reads as no form, since that form could not hold what they say.
- */
 test("a text writing a key a configuration decides under none is held, and told only to name one", () => {
   const rest =
     "intent: y\nchecks:\n  - npm test\nprogram:\n  - evaluators: 9\n";
@@ -467,8 +440,6 @@ test("a text kept under one configuration reads as no form among several until i
   });
 });
 
-/** One offer the form does not already name is still a question, as it is on
- * an edit whose own revision went unread and under a read that missed some. */
 test("a project offering one configuration the form does not name still asks in the YAML", () => {
   const asked: TicketYamlContext = {
     ...context,
@@ -541,11 +512,6 @@ test("the vocabulary offers the configurations by name, and a program only under
   expect(chosen).toContain("evaluators");
 });
 
-/**
- * An image is the author's and no configuration's. A text naming none may
- * still write the key, where a check line written there reads as no form,
- * and the images stand under whichever configuration the text goes on to name.
- */
 test("images are read under no configuration, and kept under the one a text names", () => {
   const over = { ...several, images: ["artifact-1"] };
   const rest = "intent: y\nimages:\n  - artifact-1\n";
@@ -567,8 +533,6 @@ test("images are read under no configuration, and kept under the one a text name
     ).toMatchObject({ configuration: name, images: ["artifact-1"] });
 });
 
-/** The YAML carries what the form attached, by identity, and nothing else:
- * an identity the screen never held is refused at its key. */
 test("images are written by identity and read back as the same form", () => {
   const over = { ...context, images: ["artifact-1", "artifact-2"] };
   const form = creationForm({ images: ["artifact-2", "artifact-1"] });
@@ -621,9 +585,6 @@ test("a form's overrides are one map under the configuration's own names, and re
   expect(read.form).toStrictEqual(form);
 });
 
-/** An empty list has no block spelling, so a mode's arguments are left out
- * where it has none, and a field overridden with nothing is written with no
- * value, which is still an override rather than the configuration's. */
 test("overrides holding empty lists are written with no flow, and read back as the same form", () => {
   const form = creationForm({
     overrides: {

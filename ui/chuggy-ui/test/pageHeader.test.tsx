@@ -1,13 +1,3 @@
-/**
- * The page header in each shape it draws: a level-one title, the controls it
- * is handed by their names, one primary action at most, and the bar that
- * stands in for it once it has scrolled away, or the list controls drawn
- * after it in that bar's place.
- *
- * The router is stubbed, as `ButtonLink`'s own suite stubs it, so the links
- * are drawn with no provider around them.
- */
-
 import { act, cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, expectTypeOf, test, vi } from "vitest";
 import type { ComponentProps } from "react";

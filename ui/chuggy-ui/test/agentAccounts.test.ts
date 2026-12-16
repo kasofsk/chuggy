@@ -1,9 +1,3 @@
-/**
- * The reader's own agent accounts, derived: a pause in words and whether a
- * press is offered, whether a reading still counts, a reading's share, and a
- * draft of one agent's settings held to the bounds the wire takes.
- */
-
 import { expect, test } from "vitest";
 import { copyTextEn } from "../app/copy/catalog.ts";
 
@@ -83,7 +77,6 @@ test("a press is offered only where a provider's limit holds the agent and no pr
   expect(agentPausePressable(undefined)).toBe(false);
 });
 
-/** The pause rule counts a reading only while its reset is ahead. */
 test("a reading is stale once its window has reset, and a window never read has no reading", () => {
   const reading = agentAccountReading(claude, "five_hour");
   if (reading === undefined) throw new Error("the fixture reads five_hour");

@@ -1,9 +1,3 @@
-/**
- * The authorization this console starts at the forge, what the callback
- * decides from what came back, and the install or the word a redemption comes
- * to: a return whose state is not this tab's unspent one redeems nothing.
- */
-
 import { expect, test } from "vitest";
 
 import type { ForgeAuthorizationResponse } from "../../../src/contract/responses.ts";
@@ -38,7 +32,6 @@ const target: ForgePress = {
   installs: ["portal"],
 };
 
-/** A digest that is not SHA-256, so a challenge equal to the verifier fails. */
 async function digest(message: Uint8Array): Promise<Uint8Array> {
   return Promise.resolve(message.slice().reverse());
 }
@@ -161,8 +154,6 @@ test("a person who declined at the forge is told so, and a state with no code re
   ).toBe("Unexpected");
 });
 
-/** The operator registers this address on the portal app; moving it breaks
- * every authorization a deployment already set up against it. */
 test("the callback's address is the one the README tells an operator to set", () => {
   expect(forgeCallbackRoutePath).toBe("/forge/github/callback");
   expect(forgeCallbackRedirectUri("https://console.test")).toBe(
@@ -170,7 +161,6 @@ test("the callback's address is the one the README tells an operator to set", ()
   );
 });
 
-/** One account an authorization reaches, as the api answers it. */
 function reached(
   account: string,
   proof: "Proven" | "NotOwner" | "Unavailable",
@@ -200,8 +190,6 @@ test("reaching no account the person owns says so, and only that returns to the 
   expect(wordOf([reached("globex", "NotOwner")])).toStrictEqual(uninstalled);
 });
 
-/** An account the forge could not answer for may be proven by asking again, so
- * it is not a reason to send the person to install anything. */
 test("an account the forge could not answer for is a word, and no install", () => {
   const unavailable = { standing: "Unfinished", status: "Unavailable" };
   expect(wordOf([reached("initech", "Unavailable")])).toStrictEqual(
@@ -263,7 +251,6 @@ test("a refusal is one failed word, a dead code's being Start again", () => {
   ).toBe("Unavailable");
 });
 
-/** One account the person owns, with what claiming the worker app on it came to. */
 function owned(
   account: string,
   worker: ForgeAppClaimName,
@@ -295,8 +282,6 @@ test("an answer reaching no account the person owns goes on to the portal's inst
   expect(installOf([reached("globex", "NotOwner")])).toBe("portal");
 });
 
-/** The account holding the portal app may be one the answer did not read, or
- * one the forge may yet prove. */
 test("an answer that is partial, or could not prove an account, installs nothing", () => {
   expect(installOf([], [], true)).toBeUndefined();
   expect(installOf([reached("initech", "Unavailable")])).toBeUndefined();
@@ -309,8 +294,6 @@ test("an account claimed without the worker app goes on to the worker's install"
   ).toBe("worker");
 });
 
-/** A lacking account is one the answer read, so an answer that read only some
- * still names it. */
 test("a partial answer that claimed an account without the worker app still goes on to its install", () => {
   expect(installOf([owned("kasofsk", "Missing")], [], true)).toBe("worker");
 });

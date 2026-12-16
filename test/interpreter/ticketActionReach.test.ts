@@ -1,10 +1,3 @@
-/**
- * The read of one ticket's action reach over doubles that record what was
- * asked of them: the access, the store, the port ancestry is asked of, and the
- * pacing its bound waits on. A bound is proved by counting what reached a
- * double, and time passes only when a case lets the pacing go.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -70,7 +63,6 @@ const binding = {
 };
 const since = asTicketLandedStamp("2026-01-01 00:00:00+00");
 
-/** A commit named by a run of hex, so a fixture reads as the tips it weighs. */
 function commitOf(named: string): GitObjectId {
   return asGitObjectId(named.padEnd(40, "0"));
 }
@@ -97,7 +89,6 @@ function reported(
   };
 }
 
-/** One declared action whose newest report is a success at the commit named, or of which nothing was reported. */
 function declared(action: string, tip?: string): ActionReachDeclared {
   const success = tip === undefined ? undefined : reported(2, "Succeeded", tip);
   const newest: ActionReachNewest =
@@ -111,23 +102,16 @@ function declared(action: string, tip?: string): ActionReachDeclared {
 
 interface Fixture {
   readonly reaches: ReturnType<typeof ticketActionReaches>;
-  /** What the access was asked, in order. */
   readonly authorized: unknown[];
-  /** Each store read by its name, in order. */
   readonly stored: string[];
   readonly earlierAsked: ActionReachEarlierQuery[];
-  /** Every question put to the port beneath what the process keeps. */
   readonly asked: CommitAncestryQuestion[];
-  /** Each wait the read began: how long, whether it was let go, and the means to let its time pass. */
   readonly waits: { ms: number; signal: AbortSignal; pass: () => void }[];
-  /** Answers the oldest question the port is still holding. */
   readonly release: (answer: CommitAncestry) => void;
   readonly deny: () => void;
-  /** Moves on the clock the kept answers read their waits on, which no read moves. */
   readonly pass: (ms: number) => void;
 }
 
-/** A store answering as a case told it, each read recorded by its name and each read of earlier successes whole. */
 function fixtureStore(
   own: Pick<Fixture, "stored" | "earlierAsked">,
   landed: TicketLanded | undefined,
@@ -153,7 +137,6 @@ function fixtureStore(
   };
 }
 
-/** A pacing whose wait passes when a case says so, or when the read that began it lets it go. */
 function fixturePacing(waits: Fixture["waits"]): RuntimePacing {
   return {
     wait: (ms, signal) =>
@@ -166,11 +149,6 @@ function fixturePacing(waits: Fixture["waits"]): RuntimePacing {
   };
 }
 
-/**
- * The read over doubles. `answers` names each tip's answer by the run of hex
- * that names it, a tip it does not name being held by the port until the case
- * lets it go.
- */
 function fixture(
   landed: TicketLanded | undefined,
   declares: readonly ActionReachDeclared[] = [],
@@ -237,7 +215,6 @@ function read(own: Fixture): Promise<TicketActionReach | undefined> {
   return own.reaches.read(principal, partition, ticket);
 }
 
-/** Each action's mark by its identity, which is all most cases weigh. */
 function marks(
   reach: TicketActionReach | undefined,
 ): Readonly<Record<string, string>> {
@@ -353,7 +330,6 @@ test("a tip two actions share is put to the port once", async () => {
   assert.equal(own.asked.length, 1);
 });
 
-/** More actions than one read may ask about, each with a newest success at a tip of its own that holds the ticket's commit. */
 function pastTheAsks(): {
   readonly declares: readonly ActionReachDeclared[];
   readonly answers: Record<string, CommitAncestry>;
@@ -392,7 +368,6 @@ test("an answer already kept costs a read none of its questions, so the reads af
   assert.equal(own.asked.length, declares.length);
 });
 
-/** As many actions as one read may ask about, each with a newest success at a tip of its own that cannot be decided, ahead by identity of one whose tip holds the ticket's commit. */
 function undecidedAhead(): {
   readonly declares: readonly ActionReachDeclared[];
   readonly answers: Record<string, CommitAncestry>;
@@ -492,7 +467,6 @@ test("the longest reading an action can ask for is taken to its end across reads
   assert.deepEqual(marks(await read(walked)), { build: "NotYet" });
 });
 
-/** Lets what is already due run, turn by turn, until a condition holds; a case that never comes to it fails rather than waits. */
 async function until(holds: () => boolean, what: string): Promise<void> {
   for (let turn = 0; turn < 1000 && !holds(); turn += 1)
     await Promise.resolve();

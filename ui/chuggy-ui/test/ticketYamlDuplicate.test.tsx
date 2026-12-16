@@ -1,10 +1,3 @@
-/**
- * The copy a browser keeps of a duplicate's YAML: under a key of its own, per
- * the ticket it started from, so a new ticket's kept copy and the images kept
- * beside it survive a duplicate opened, typed into and sent, and the plain new
- * ticket still opens on them.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import {
   cleanup,

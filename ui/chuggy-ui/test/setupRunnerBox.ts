@@ -1,19 +1,3 @@
-/**
- * A Linux machine, or a Mac, as `runner` meets one, with nothing real in it: its paths
- * are a map, and each program the command runs is answered here as the real
- * one was found to answer, doing to the map and to the site what the real one
- * does.
- *
- * The runner package's own rules are written here a second time on purpose,
- * from the package and not from the program: how a pool file, the file of the
- * person's chat host and their units or agents are named, what `register`,
- * `doctor`, `install-service` and `install-agent` print, how launchd answers, and that a registration is a redemption at the
- * site. A case that moved one of them in
- * the program alone finds this box disagreeing with it. What a case wants to
- * go otherwise it names in `answers`, and the box then does nothing for that
- * act and answers as told.
- */
-
 import { setupPluginId } from "../app/core/setupProgram.ts";
 import { SetupMachineError } from "../app/core/setupPorts.ts";
 import type { SetupChildEnded, SetupDiskPort } from "../app/core/setupPorts.ts";
@@ -32,31 +16,22 @@ export const boxLogin = `${boxConfig}/chuggy-linux/claude/token`;
 export const boxApiKey = `${boxConfig}/chuggy-linux/claude/api-key`;
 export const boxPools = `${boxConfig}/chuggy/pools`;
 export const boxUnits = `${boxConfig}/systemd/user`;
-/** Where chuggy-darwin keeps a Mac's settings and login, and where its agents are. */
 export const boxMacSupport = `${boxHome}/Library/Application Support/chuggy-darwin`;
 export const boxMacSettings = `${boxMacSupport}/runner.json`;
 export const boxMacLogin = `${boxMacSupport}/claude/token`;
 export const boxAgents = `${boxHome}/Library/LaunchAgents`;
-/** Where npm installs machine-wide on this machine, and the person's own prefix. */
 export const boxPrefix = "/usr/local";
 export const boxOwn = `${boxHome}/.local`;
-/** The name `register` gives this machine's pool, which is its hostname's. */
 export const boxPoolName = "shame";
-/** What the Claude login file holds, which nothing may read or print. */
 export const boxLoginSecret = "sk-ant-oat01-box-claude-login-never-read";
-/** The folder the program and every command it runs are run in, and where Claude Code keeps the person's configuration. */
 export const boxFolder = `${boxHome}/work`;
 export const boxClaudeConfig = `${boxHome}/.claude.json`;
-/** The memory the engine reports unless a case says another, in bytes: what a VM of twelve GiB reported in Colima, below its nominal size as engines report. */
 export const boxEngineBytes = 12_562_779_340;
 
-/** The version an install puts here unless a case has the release be another. */
 export const boxVersion = "0.35.0";
 
-/** The process every running service of the box's runs as. */
 export const boxPid = 69807;
 
-/** Everything the command runs on the machine, by what it is for. */
 export type BoxAct =
   | "services"
   | "docker"
@@ -83,19 +58,15 @@ export type BoxAct =
   | "colimaStop"
   | "colimaStart";
 
-/** A Mac's Colima VM, as `status`, `list`, `ssh` and its profile's settings show it. */
 export interface BoxColimaVm {
   running: boolean;
   vmType: "vz" | "qemu";
   vzRosetta: boolean;
-  /** The memory `status` and `list` say it has, in bytes, or nothing where they say none. */
   memoryBytes: number | undefined;
   arch: "aarch64" | "x86_64";
-  /** Whether it runs amd64 programs through Rosetta, as its binfmt_misc shows. */
   rosettaOn: boolean;
 }
 
-/** A Mac: whether it is Apple silicon, whether Rosetta is installed, its memory in bytes, and Colima's profile with its VM where there is one. */
 export interface BoxMac {
   silicon: boolean;
   rosetta: boolean;
@@ -104,7 +75,6 @@ export interface BoxMac {
   vm: BoxColimaVm | undefined;
 }
 
-/** The acts that change the machine or the site, in the order a first run does them for the project's runner. */
 export const boxActs = [
   "install",
   "register",
@@ -124,59 +94,36 @@ interface BoxUnit {
 }
 
 export interface RunnerBox {
-  /** Every path outside the program's own directory: a file's text, or nothing for a directory. */
   readonly paths: Map<string, string | undefined>;
-  /** The paths that are themselves symbolic links, each to the file `paths` holds for it. */
   readonly links: Set<string>;
-  /** The directories this user may not write in, and the paths that will not be made. */
   readonly sealed: Set<string>;
-  /** Every path whose text the program read. */
   readonly read: string[];
-  /** Every command run to its end, in order, and which act each was. */
   readonly ran: (readonly string[])[];
   readonly acts: BoxAct[];
-  /** What an act answers where a case says other than what the machine does, from the command where the case wants it; the machine then does nothing for it. */
   readonly answers: Map<BoxAct, BoxAnswer>;
-  /** How long an act takes where a case has it take time; one waited on for less never ends. */
   readonly lasts: Map<BoxAct, number>;
-  /** What happens once an act is done, where a case ends the run there. */
   after: (act: BoxAct) => void;
-  /** What `npm prefix -g` prints, or nothing where npm does not answer. */
   prefix: string | undefined;
-  /** What `claude plugin list --json` prints, which has chuggy's plugin installed and on unless a case says otherwise, or nothing where claude does not answer. */
   plugins: string | undefined;
-  /** The version of the package's current release, which an install puts here. */
   release: string;
   engines: Record<SetupEngine, "Yes" | "No" | "Absent">;
-  /** The memory every engine here reports in its `info`, in bytes, or nothing where it reports none. */
   memoryBytes: number | undefined;
-  /** The containers running on every engine here, which none are unless a case says so. */
   containers: BoxContainer[];
-  /** What `stats` prints: null for a line of each container's own use, and nothing where it fails. */
   stats: string | undefined | null;
-  /** Whether the user's service manager answers. */
   services: boolean;
-  /** What the login manager says of lingering, or nothing where it does not say; and whether turning it on wants a password. */
   linger: "yes" | "no" | undefined;
   lingerAsks: boolean;
   readonly units: Map<string, BoxUnit>;
-  /** Whether a service that is started stays up, and whether one that is up polls, which is what the site sees as live. */
   stays: boolean;
   polls: boolean;
-  /** How many looks at a service just started find it mid-spawn before it is running, and how many each started service has left. */
   spawns: number;
   readonly spawnsLeft: Map<string, number>;
-  /** The status a service that does not stay up last exited with, or nothing where it has not exited. */
   exit: number | undefined;
-  /** Whether launchd answers for the person's desktop session, which it does where they are logged in at the Mac's screen. */
   desktop: boolean;
-  /** What `doctor` prints aside and exits with, where a case has it find something. */
   doctor: { readonly aside: string; readonly exit: number } | undefined;
-  /** The Mac this is, where docker runs in Colima, or nothing where it is no such Mac. */
   mac: BoxMac | undefined;
 }
 
-/** A container running on the box's engine: its id and name, its labels, its memory cap in bytes, 0 for none, its use as `stats` prints it, and whether it has a restart policy, which is what starts it again with Colima's VM. */
 export interface BoxContainer {
   readonly id: string;
   readonly name: string;
@@ -274,7 +221,6 @@ export function boxDisk(box: RunnerBox): SetupDiskPort {
   };
 }
 
-/** One part of a pool file's name, as the package writes it. */
 export function boxNamePart(text: string): string {
   return [...new TextEncoder().encode(text)]
     .map((octet) =>
@@ -285,7 +231,6 @@ export function boxNamePart(text: string): string {
     .join("");
 }
 
-/** The pool file the package writes for a project on this machine, and the unit it writes for that file. */
 export function boxPoolFile(tenant: string, project: string): string {
   return `${boxPools}/${boxNamePart(tenant)}.${boxNamePart(project)}.${boxPoolName}.json`;
 }
@@ -294,7 +239,6 @@ export function boxUnitName(tenant: string, project: string): string {
   return `chuggy-linux-${boxNamePart(tenant)}.${boxNamePart(project)}.${boxPoolName}.service`;
 }
 
-/** The file the package writes for the person's own runner in a workspace, named for it and the member, and the unit it writes for that file. */
 export function boxPersonalFile(tenant: string, member: string): string {
   return `${boxPools}/${boxNamePart(tenant)}.${boxNamePart(member)}.json`;
 }
@@ -303,7 +247,6 @@ export function boxPersonalUnitName(tenant: string, member: string): string {
   return `chuggy-linux-${boxNamePart(tenant)}.${boxNamePart(member)}.service`;
 }
 
-/** The file the package writes for the person's chat host in a workspace, named for it and the member, and the unit it writes for that file. */
 export function boxChatFile(tenant: string, member: string): string {
   return `${boxPools}/${boxNamePart(tenant)}.${boxNamePart(member)}.chat.host.json`;
 }
@@ -312,13 +255,11 @@ export function boxChatUnitName(tenant: string, member: string): string {
   return `chuggy-linux-${boxNamePart(tenant)}.${boxNamePart(member)}.chat.host.service`;
 }
 
-/** The label chuggy-darwin gives the agent of a file: its name less `.json`, after the package's. */
 export function boxAgentLabel(file: string): string {
   const base = file.slice(file.lastIndexOf("/") + 1).replace(/\.json$/u, "");
   return `chuggy-darwin.${base}`;
 }
 
-/** The package a machine runs, where it keeps its settings and services, and the service it names for a file. */
 interface BoxPackage {
   readonly program: "chuggy-linux" | "chuggy-darwin";
   readonly settings: string;
@@ -352,7 +293,6 @@ function boxPackageOf(platform: string): BoxPackage {
   };
 }
 
-/** What each act is run as, by the words that tell them apart after the program's own name. */
 const told: readonly (readonly [BoxAct, string, readonly string[]])[] = [
   ["services", "systemctl", ["show"]],
   ["reload", "systemctl", ["daemon-reload"]],
@@ -395,7 +335,6 @@ export function boxActOf(command: readonly string[]): BoxAct | undefined {
     : act;
 }
 
-/** The person's Claude Code configuration as the box holds it, or an empty one. */
 function boxClaude(box: RunnerBox): {
   projects?: Record<string, { mcpServers?: Record<string, unknown> }>;
 } {
@@ -405,7 +344,6 @@ function boxClaude(box: RunnerBox): {
     : (JSON.parse(held) as ReturnType<typeof boxClaude>);
 }
 
-/** A server in the folder's local configuration, as Claude Code writes one, or none removed; a name already there is refused, as Claude Code refuses it. */
 function boxServed(
   box: RunnerBox,
   command: readonly string[],
@@ -435,7 +373,6 @@ function boxServed(
   return exited(0, `${added ? "Added" : "Removed"} MCP server ${name}\n`);
 }
 
-/** What an engine's `info` prints, as docker or podman lays it out, where it answers this user: the memory it has, which is all of it a run reads. */
 export function boxEngineInfo(
   box: RunnerBox,
   command: readonly string[],
@@ -454,7 +391,6 @@ export function boxEngineInfo(
   );
 }
 
-/** What an engine here prints of its running containers where it answers this user: their ids, an inspection of them as docker lays it out, or what each uses. */
 export function boxEngineContainers(
   box: RunnerBox,
   command: readonly string[],
@@ -481,28 +417,23 @@ export function boxEngineContainers(
     : box.stats;
 }
 
-/** The name docker's info gives Colima's VM, and its context's. */
 function boxColimaName(mac: BoxMac): string {
   return mac.profile === "default" ? "colima" : `colima-${mac.profile}`;
 }
 
-/** The profile a Colima command names, which is the default where it names none. */
 function boxColimaProfile(command: readonly string[]): string {
   const at = command.indexOf("--profile");
   return at < 0 ? "default" : (command[at + 1] ?? "");
 }
 
-/** Where the box keeps a Colima profile's settings. */
 export function boxColimaYaml(profile: string): string {
   return `${boxHome}/.colima/${profile}/colima.yaml`;
 }
 
-/** The settings Colima writes for a VM, of which a run reads only its type and Rosetta. */
 function boxColimaSettings(vm: BoxColimaVm): string {
   return `cpu: 2\nmemory: 2\nvmType: ${vm.vmType}\nvzRosetta: ${String(vm.vzRosetta)}\n`;
 }
 
-/** What a Mac answers of a read of itself or its Colima, or nothing where the read is not one; a box that is no such Mac answers none of them. */
 export function boxMacRead(
   box: RunnerBox,
   command: readonly string[],
@@ -556,7 +487,6 @@ export function boxMacRead(
   }
 }
 
-/** Colima's VM stopped, which stops docker with it. */
 function boxColimaStopped(box: RunnerBox): SetupChildEnded {
   const vm = box.mac?.vm;
   if (vm === undefined) return exited(1, "", "colima is not running\n");
@@ -566,7 +496,6 @@ function boxColimaStopped(box: RunnerBox): SetupChildEnded {
   return exited(0);
 }
 
-/** Colima's VM started, made where there is none, with what the command's flags change of it, as Colima keeps what it has unless a flag says otherwise. */
 function boxColimaStarted(
   box: RunnerBox,
   command: readonly string[],
@@ -596,7 +525,6 @@ function boxColimaStarted(
   return exited(0);
 }
 
-/** The box made a Mac whose docker runs in Colima's VM `vm` of the profile `profile`, with what the box's engine reports being the VM's. */
 export function boxMacMade(
   box: RunnerBox,
   mac: Omit<BoxMac, "vm" | "profile"> & {
@@ -613,7 +541,6 @@ export function boxMacMade(
   box.memoryBytes = vm?.memoryBytes;
 }
 
-/** Installs the package the command's last word names, chuggy-darwin's or chuggy-linux's, at the box's release. */
 function installed(box: RunnerBox, command: readonly string[]): void {
   const at = command.indexOf("--prefix");
   const prefix = at < 0 ? (box.prefix ?? "") : (command[at + 1] ?? "");
@@ -627,7 +554,6 @@ function installed(box: RunnerBox, command: readonly string[]): void {
   );
 }
 
-/** The box as `mcp` leaves it for `at`: the runner package `program` installed machine-wide, and its server named in the folder's local configuration in place of any of the same name. */
 export function boxServing(
   box: RunnerBox,
   at: {
@@ -666,7 +592,6 @@ export function boxServing(
   );
 }
 
-/** Whether the package a command is run from is new enough to know `--personal`, or `--chat` where `chat`, as its manifest says. */
 function boxTakes(box: RunnerBox, program: string, chat: boolean): boolean {
   const name = program.slice(program.lastIndexOf("/") + 1);
   const prefix = program.slice(0, -`/bin/${name}`.length);
@@ -681,11 +606,9 @@ function boxTakes(box: RunnerBox, program: string, chat: boolean): boolean {
 interface BoxWorld {
   readonly site: () => SetupSite;
   readonly origin: string;
-  /** The platform the machine is, which names the package that runs on it. */
   readonly platform: string;
 }
 
-/** A registration, with `--personal` as the person's own runner or with `--chat` as their chat host: the token redeemed at the site, and the file the package names for what it answered. A bare `register` sends nothing and is refused as an unknown token is. */
 function registered(
   box: RunnerBox,
   world: BoxWorld,
@@ -737,7 +660,6 @@ function registered(
   );
 }
 
-/** What `doctor` prints of a pool's file, or of a chat host's, which it checks for what the chat host runs too. */
 function checks(at: BoxPackage, file: string): readonly string[] {
   const pool = file.slice(file.lastIndexOf("/") + 1).replace(/\.json$/u, "");
   const ok = [
@@ -780,13 +702,11 @@ function checked(
     : exited(box.doctor.exit, `${ok[0] ?? ""}\n`, box.doctor.aside);
 }
 
-/** The unit `install-service` writes for a file: run by the copy of the package the command is, so a unit two copies write differs. */
 export function boxUnitText(program: string, file: string): string {
   const copy = program.slice(0, -"/bin/chuggy-linux".length);
   return `[Service]\nExecStart=/usr/bin/node ${copy}/lib/node_modules/chuggy-linux/cli.mjs run --pool ${file}\n`;
 }
 
-/** The service of a file written over any unit of its name that serves the same file, and a unit that serves another, or whose `ExecStart` cannot be read back, refused. */
 function served(
   box: RunnerBox,
   program: string,
@@ -814,13 +734,11 @@ function served(
   );
 }
 
-/** The agent `install-agent` writes for a file, which runs the copy of the package the command is. */
 export function boxAgentText(program: string, file: string): string {
   const copy = program.slice(0, -"/bin/chuggy-darwin".length);
   return `<plist><dict><key>ProgramArguments</key><array><string>/opt/homebrew/bin/node</string><string>${copy}/lib/node_modules/chuggy-darwin/cli.mjs</string><string>run</string><string>--pool</string><string>${file}</string></array></dict></plist>\n`;
 }
 
-/** The agent of a file written over any of its label that serves the same file, and one that serves another refused, as chuggy-darwin refuses it. */
 function agentServed(
   box: RunnerBox,
   program: string,
@@ -845,7 +763,6 @@ function agentServed(
   );
 }
 
-/** What the site sees once the unit `name` is up and polls: for the unit of the person's own runner or chat host, that runner or host where its file names it. */
 function polled(box: RunnerBox, world: BoxWorld, name: string): void {
   const site = world.site();
   for (const [tenant, host] of site.chat) {
@@ -909,18 +826,12 @@ function unitSaid(
   return exited(is ? 0 : 3, is ? "active\n" : "inactive\n");
 }
 
-/** Whether a look at a running service finds it mid-spawn, which spends one of the looks it has left. */
 function spawning(box: RunnerBox, name: string): boolean {
   const left = box.spawnsLeft.get(name) ?? 0;
   if (left > 0) box.spawnsLeft.set(name, left - 1);
   return left > 0;
 }
 
-/**
- * How systemd shows a unit's state, its main process and the status that
- * last exited with: a unit running, mid-spawn, waiting to be started again
- * after an exit, or dead after one it does not restart or before any.
- */
 function unitShown(box: RunnerBox, name: string): SetupChildEnded {
   const unit = box.units.get(name);
   const shown = (active: string, sub: string, pid: number, exit: number) =>
@@ -937,7 +848,6 @@ function unitShown(box: RunnerBox, name: string): SetupChildEnded {
   return shown("activating", "auto-restart", 0, box.exit);
 }
 
-/** What `launchctl print` says of a loaded agent's own state, pid and last exit, beside a nested section's state, which is not the agent's. */
 function agentPrinted(
   box: RunnerBox,
   target: string,
@@ -964,12 +874,10 @@ function agentPrinted(
   return exited(0, `${lines.join("\n")}\n`);
 }
 
-/** The domain launchd answers for this user: the desktop session's where they are logged in at the screen, and the background one always. */
 function boxDomain(box: RunnerBox): string {
   return box.desktop ? "gui/1000" : "user/1000";
 }
 
-/** How launchd answers a `print`, a `bootout`, a `bootstrap` or a `kickstart`: an agent known by its label in the one domain this user's agents load into, `units` holding it as loaded where it is enabled. */
 function launchd(
   box: RunnerBox,
   world: BoxWorld,
@@ -1107,7 +1015,6 @@ function done(
   }
 }
 
-/** Runs one command on the box: one it does not know, or one of the package's that is not installed where it was run from, did not start. */
 export function boxRan(
   box: RunnerBox,
   world: BoxWorld,

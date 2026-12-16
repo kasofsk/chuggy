@@ -1,24 +1,3 @@
-/**
- * PostgreSQL reads over run evidence: what one attempt's run holds, what an
- * execution's runs sum to, what a ticket's runs sum to, and the pages the
- * public run routes answer with.
- *
- * EVERY PAGED SORT NAMES ITS RELATION. A counter is carried to the wire as text
- * under its own name, and an unqualified `ORDER BY` resolves to that output
- * column rather than to the column beneath it — which sorts a page of counters
- * as words while its cursor compares them as numbers, so the walk repeats rows
- * and never reaches the ones between.
- *
- * EVERY ROLLUP IS A SUM IN THE READ AND NOT A STORED COLUMN. A ticket's total
- * must be whole over every attempt of every execution, including the ones past
- * a page bound, so only the server can promise it and only in SQL.
- *
- * A PER-MODEL BREAKDOWN IS RANKED BEFORE IT IS RETURNED. One execution may hold
- * more distinct models than one wire page carries, so the rank is taken in SQL
- * rather than by a slice that would silently drop the tail of one execution
- * into another's.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -57,10 +36,8 @@ import type {
 } from "../../interpreter/schedulerIdentity.ts";
 import { projectRowCounter, projectRowInstant } from "./rows.ts";
 
-/** The most attempts one execution read carries, which is the page bound it shares. */
 const runAttemptsPageMax = nativeHttpPageItemsMax;
 
-/** Token columns a sum may leave absent, which is what a rollup over no run is. */
 interface RunTokenSumRow {
   readonly tokens_input: string | null;
   readonly tokens_output: string | null;
@@ -68,7 +45,6 @@ interface RunTokenSumRow {
   readonly tokens_cache_read: string | null;
 }
 
-/** The same columns read straight from a stored row, where none can be absent. */
 interface RunTokenRow {
   readonly tokens_input: string;
   readonly tokens_output: string;
@@ -90,7 +66,6 @@ interface RunModelRow extends RunTokenSumRow {
   readonly cost_usd_micros: string | null;
 }
 
-/** One stored per-model row, which a read of one attempt's own usage returns. */
 interface RunStoredModelRow extends RunTokenRow {
   readonly model: string;
   readonly cost_usd_micros: string;
@@ -127,7 +102,6 @@ function runModelUsage(row: RunModelRow): RunModelUsage {
   };
 }
 
-/** One totals row and its per-model breakdown, as the wire carries them together. */
 function runTotals(
   row: RunTotalRow,
   models: readonly RunModelUsage[],
@@ -193,7 +167,6 @@ async function runExecutionModels(
   return models;
 }
 
-/** What each named execution's attempts sum to, which is the run row's own figure. */
 export async function postgresExecutionRunTotals(
   pool: pg.Pool,
   partition: Partition,
@@ -225,7 +198,6 @@ export async function postgresExecutionRunTotals(
   );
 }
 
-/** What every run of every execution of one ticket sums to, past any page bound. */
 export async function postgresTicketRunTotals(
   pool: pg.Pool,
   partition: Partition,
@@ -284,7 +256,6 @@ interface RunAttemptRow extends RunTotalRow {
   readonly credential: string | null;
 }
 
-/** The optional labels and credential a single run's totals carry and a rollup, over runs that may have used different credentials, does not. */
 function runLabels(row: RunAttemptRow) {
   return {
     ...(row.result_subtype === null
@@ -361,7 +332,6 @@ async function runAttemptModels(
   return models;
 }
 
-/** What each attempt of one execution recorded about its own run. */
 export async function postgresAttemptRuns(
   pool: pg.Pool,
   partition: Partition,
@@ -425,7 +395,6 @@ interface RunAttemptStandingRow {
   readonly observed_at: string | null;
 }
 
-/** The attempt an evidence read is about: whether it may still write, and its "as of". */
 async function runAttemptStanding(
   pool: pg.Pool,
   partition: Partition,
@@ -516,7 +485,6 @@ interface RunContextRow {
   readonly recorded_at: string | null;
 }
 
-/** One stored reading as the wire carries it, refused whole where a row is not one a pod could have offered. */
 function runContextReading(row: RunContextRow) {
   const compacted =
     row.compaction_trigger === null || row.compaction_tokens_before === null
@@ -708,7 +676,6 @@ async function runErrorStored(
   };
 }
 
-/** Reads only API-safe run-evidence columns through a pool carrying the API credential. */
 export function postgresRunEvidenceReads(pool: pg.Pool): RunEvidenceReadStore {
   return {
     turns: (partition, execution, attempt, query) =>

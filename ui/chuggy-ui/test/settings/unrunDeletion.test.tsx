@@ -1,9 +1,3 @@
-/**
- * The Delete sections, mounted: drawn only where the deletion would be done,
- * asked in a dialog with the thing deleted named, a deletion landed as a line
- * with a way back to the start, and one refused naming what holds it.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -35,7 +29,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A deletion route answering `standing` to its read and `deleted` to a DELETE. */
 function deletionRoute(
   standing: () => Response,
   deleted: () => Response = () => new Response(null, { status: 204 }),
@@ -52,8 +45,6 @@ function deletesSent(drawn: DrawnStrict): readonly string[] {
     .map((request) => request.url);
 }
 
-/** The button of the dialog asking, which shares its word with the one that
- * opened it. */
 async function pressAsked(name: string): Promise<void> {
   await turned(() => {
     fireEvent.click(

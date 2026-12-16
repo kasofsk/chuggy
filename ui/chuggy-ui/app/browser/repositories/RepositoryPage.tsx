@@ -1,17 +1,3 @@
-/**
- * One bound repository: how a finished ticket in it lands, whether its jobs
- * may change its workflow files, what runs after evaluation, what it declares
- * under `.chug/configurations`, and when that was last imported. Its head
- * names it by its label and says its whole address under that. A retired
- * binding, which the listing does not draw, says Unbound under its name and
- * offers no import.
- *
- * Only what a reader can act on is drawn. A revision's digest, its parent, the
- * practices it names and the instructions it counts are the configuration's own
- * and are read where it is; what belongs here is what a ticket in this
- * repository will be run and finished under.
- */
-
 import { useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -51,11 +37,9 @@ import { RepositoryWorkflowRunsSection } from "./RepositoryWorkflowRunsSection.t
 
 import "./Repositories.css";
 
-/** This page's own address, which its reads take their partition from. */
 export const repositoryRoutePath =
   "/$tenant/$project/settings/repositories/$repository";
 
-/** What this repository declares under `.chug/configurations`, and when it was last imported. */
 function RepositoryDeclared(props: {
   readonly partition: PartitionIdentity;
   readonly binding: ProjectRepositoryListedResponse;

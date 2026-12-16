@@ -1,9 +1,3 @@
-/**
- * The copy catalog as the console formats it: the base language's words, a
- * vernacular layered over them, and the descriptors the decision layer hands
- * the layer that draws them.
- */
-
 import { renderHook } from "@testing-library/react";
 import { expect, expectTypeOf, test } from "vitest";
 
@@ -14,7 +8,6 @@ import { CopyProvider, useCopyText } from "../app/copy/CopyProvider.tsx";
 import { phaseLabel } from "../app/core/codeLabels.ts";
 import type { Copy } from "../app/core/copy.ts";
 
-/** A vernacular that calls a ticket a job and the inbox a tray, and nothing else. */
 const jobs = `
 -ticket = { $case ->
     [upper] { $form ->

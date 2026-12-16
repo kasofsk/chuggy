@@ -1,28 +1,3 @@
-/**
- * Inviting a person to a tenant by their GitHub account: the account they
- * sign in as found or created in the directory, then their roles granted.
- *
- * THE GITHUB ACCOUNT IS THE PERSON AND THE EMAIL NEVER IS. An account carrying
- * the GitHub credential is the person whatever email was given; otherwise an
- * email some account holds is a conflict, since nobody verified it and an
- * inviter could name a stranger's address beside an account of their own.
- *
- * IT IS SAFE TO SEND TWICE. The directory and the authority share no
- * transaction: the account is made first and every grant is idempotent, so the
- * same invitation again finds the account and writes the same grants. A
- * creation that conflicts lost a race, and the finding is run once more.
- *
- * NOTHING IS ASKED OF GITHUB OR THE DIRECTORY until every project named is the
- * tenant's and the caller holds the kind granting every role named, so neither
- * learns of a request the authority would refuse. A caller who may not be
- * answered the tenant's list is answered as absent, as the plane answers them.
- *
- * MAKING AN ACCOUNT ASKS `CreateAccount`, as soon as no account carries the
- * credential and before the email is asked about, so a caller refused it learns
- * nothing of who holds an address. They do learn whether the GitHub user has an
- * account here, as `created` tells whoever may invite.
- */
-
 import type {
   AccessInvitation,
   AccessInvitationGrants,
@@ -59,10 +34,8 @@ import {
 } from "./projectGrant.ts";
 import { asProjectId, type Partition, type TenantId } from "./projectStore.ts";
 
-/** The only kind of GitHub account an invitation admits. */
 export const accessGithubPersonKind = "User";
 
-/** What GitHub answered for a username: the account and its kind as GitHub names it, no such account, or no answer. */
 export type AccessGithubLookup =
   | {
       readonly looked: "Found";
@@ -72,7 +45,6 @@ export type AccessGithubLookup =
   | { readonly looked: "Unknown" }
   | { readonly looked: "Unavailable" };
 
-/** GitHub's public account lookup, asked afresh every time. */
 export interface AccessGithubAccounts {
   lookup(login: string): Promise<AccessGithubLookup>;
 }
@@ -89,14 +61,12 @@ export interface AccessInvitationSettings {
   readonly issuer: string;
 }
 
-/** The person an invitation found or made, and whether this request made their account. */
 export interface AccessPersonInvited {
   readonly invited: "Invited";
   readonly subject: string;
   readonly created: boolean;
 }
 
-/** Why GitHub or the directory gave an invitation no person. */
 export interface AccessPersonRefusal {
   readonly invited:
     | "AccountNotPermitted"
@@ -108,12 +78,10 @@ export interface AccessPersonRefusal {
     | "DirectoryRaced";
 }
 
-/** The refusals every invitation shares: who may, a plane with no directory, and the person refused. */
 export type AccessInvitationRefusal =
   | AccessPersonRefusal
   | { readonly invited: "Absent" | "NotConfigured" | "Refused" };
 
-/** What an invitation came to. Every outcome but `Invited` changed nothing. */
 export type AccessInvitationResult =
   | AccessPersonInvited
   | { readonly invited: "ProjectUnknown" }
@@ -127,7 +95,6 @@ export interface AccessInvitations {
   ): Promise<AccessInvitationResult>;
 }
 
-/** Whether the authority holds `partition`'s `tenant` link naming its own tenant, and not the holders of a role there. */
 async function accessInvitationProjectHeld(
   tuples: AccessTupleReader,
   partition: Partition,
@@ -151,7 +118,6 @@ async function accessInvitationProjectHeld(
   );
 }
 
-/** Every grant an invitation writes for `subject`: the tenant role, then each project's. */
 export function accessInvitationGrants(
   issuer: string,
   tenant: TenantId,
@@ -179,7 +145,6 @@ export function accessInvitationGrants(
   ];
 }
 
-/** What finding the person came to: their account, a refusal of where they stand, no account the caller may make, an email held by another, or neither. */
 type AccessFound<Refusal> =
   | { readonly found: "Account"; readonly subject: string }
   | { readonly found: "Standing"; readonly refusal: Refusal }
@@ -187,11 +152,6 @@ type AccessFound<Refusal> =
   | { readonly found: "EmailHeld" }
   | { readonly found: "Neither" };
 
-/**
- * Who an invitation names and for which tenant, and what it asks of the account
- * carrying the credential, or of there being none, before anything is made.
- * `standing` answers a refusal where the invitation stops there.
- */
 export interface AccessInvitationPerson<Refusal extends object> {
   readonly github: string;
   readonly email: string;
@@ -201,7 +161,6 @@ export interface AccessInvitationPerson<Refusal extends object> {
   ) => Promise<Refusal | undefined>;
 }
 
-/** What an invitation makes an account under: the person named, who invited, and whether the caller may make one. */
 interface AccessCreation<Refusal extends object> {
   readonly person: AccessInvitationPerson<Refusal>;
   readonly invitedBy: string;
@@ -223,7 +182,6 @@ async function accessInvitationFound<Refusal extends object>(
     : { found: "Neither" };
 }
 
-/** The outcome a finding ends the invitation with, or nothing where neither the credential nor the email is held. */
 function accessInvitationFoundEnded<Refusal extends object>(
   found: AccessFound<Refusal>,
 ): AccessPersonInvited | AccessPersonRefusal | Refusal | undefined {
@@ -241,7 +199,6 @@ function accessInvitationFoundEnded<Refusal extends object>(
   }
 }
 
-/** The account the person signs in as, found or created, or why there is none. */
 async function accessInvitationAccount<Refusal extends object>(
   directory: AccessDirectory,
   github: AccessGithubAccount,
@@ -271,7 +228,6 @@ async function accessInvitationAccount<Refusal extends object>(
   }
 }
 
-/** The person's GitHub account, or the outcome refusing it. */
 async function accessInvitationGithub(
   github: AccessGithubAccounts,
   login: string,
@@ -289,18 +245,12 @@ async function accessInvitationGithub(
   }
 }
 
-/** What finding or making the person reaches. */
 export interface AccessInvitationPersonPorts {
   readonly access: ProjectAccess;
   readonly directory: AccessDirectory;
   readonly github: AccessGithubAccounts;
 }
 
-/**
- * The person an admitted invitation names: their GitHub account resolved, then
- * the account carrying it found, or made where `caller` may `CreateAccount`.
- * Nothing is made where `standing` refuses.
- */
 export async function accessInvitationPerson<Refusal extends object>(
   ports: AccessInvitationPersonPorts,
   settings: AccessInvitationSettings,
@@ -322,7 +272,6 @@ export async function accessInvitationPerson<Refusal extends object>(
   });
 }
 
-/** Whether the caller holds the kind granting every role an invitation names, each on the tenant or the project it is named on. */
 export async function accessInvitationGrantable(
   access: ProjectAccess,
   caller: Principal,
@@ -352,12 +301,10 @@ export async function accessInvitationGrantable(
   return true;
 }
 
-/** Why an invitation's grants are not the caller's to give: the tenant's list is not answered them, a project named is not the tenant's, or a role named is not theirs to grant. */
 export interface AccessInvitationNotAdmitted {
   readonly invited: "Absent" | "ProjectUnknown" | "Refused";
 }
 
-/** Whether the caller may be answered the tenant's list, every project named is the tenant's, and the caller may grant every role named, as an outcome refusing it where not. */
 export async function accessInvitationAdmitted(
   ports: Pick<AccessInvitationPorts, "access" | "tuples">,
   caller: Principal,

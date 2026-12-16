@@ -1,11 +1,3 @@
-/**
- * One selector setting group as a card: whether it stands on the default,
- * and what its own last write answered.
- *
- * The chrome is `SettingsSection`'s and only what is the selector's is here:
- * the Default badge, and the line this route's refusals are drawn as.
- */
-
 import type { ReactNode } from "react";
 
 import { instantFigure } from "../../../core/figures.ts";
@@ -25,8 +17,6 @@ import type { SettingsSectionRefusal } from "../../ui/SettingsSection.tsx";
 
 import "./selector.css";
 
-/** Who moved the revision this write lost the fence on, and when: the fact a
- * reader needs before deciding whether Reload is theirs to press. */
 function SelectorSettingsMovedBy(props: {
   readonly movedBy: NonNullable<SelectorSettingsConflictResponse["movedBy"]>;
 }): ReactNode {
@@ -43,15 +33,12 @@ function SelectorSettingsMovedBy(props: {
   );
 }
 
-/** Whether the shown write lost its fence, which is what offers Reload. */
 export function selectorSettingsConflicted(
   saved: SelectorSettingsShown | undefined,
 ): boolean {
   return selectorSettingsConflictOf(saved?.error?.failure) !== undefined;
 }
 
-/** A refusal of the shown write in the one line a section says it in: who
- * moved the revision where the fence was lost to a write the route names. */
 export function SelectorSettingsRefusedLine(props: {
   readonly refused: ConsoleWriteRefused;
 }): ReactNode {
@@ -73,7 +60,6 @@ export function SelectorSettingsRefusedLine(props: {
   );
 }
 
-/** The shown write's refusal as its section draws it, of no one field. */
 function selectorSettingsRefusalOf(
   saved: SelectorSettingsShown | undefined,
 ): SettingsSectionRefusal | undefined {

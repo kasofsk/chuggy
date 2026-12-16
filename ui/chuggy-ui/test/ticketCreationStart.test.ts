@@ -1,9 +1,3 @@
-/**
- * What a creation's press goes on to, over every answer of the two things it
- * turns on: whether the reader may dispatch, and whether the project's work
- * has a runner to go to. It starts work only where both are read to say so.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";

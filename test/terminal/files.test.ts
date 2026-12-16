@@ -1,15 +1,3 @@
-/**
- * The setup program's files, the shared sign-in store and the store's lock on
- * a real disk, and the lock between real processes.
- *
- * What the decisions assume of the two ports is held here against the
- * adapters that fill them: a file only its owner can read, a write no reader
- * finds half of, and a lock that changes only from the word a caller names,
- * so that of several processes naming the same word one is answered yes. The
- * lock is then held over whole runs of the program, where what it protects is
- * a renewal token no two runs may both spend.
- */
-
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -50,12 +38,10 @@ function permissions(path: string): string {
   return (statSync(path).mode & 0o777).toString(8);
 }
 
-/** The number of a process that has run and gone, so nothing answers to it. */
 function departed(): number {
   return spawnSync(process.execPath, ["--eval", ""]).pid;
 }
 
-/** Leaves the lock saying `word`, as a run that held it and was killed would. */
 function left(directory: string, word: string): void {
   const lock = join(directory, "lock");
   rmSync(lock, { recursive: true, force: true });
@@ -63,7 +49,6 @@ function left(directory: string, word: string): void {
   writeFileSync(join(lock, word), "");
 }
 
-/** What `step` throws where the machine would not do it: which path, and whether it was being written or read. */
 function refused(step: () => unknown): SetupMachineFault | undefined {
   try {
     step();
@@ -108,7 +93,6 @@ test("a write replaces the file whole, and leaves nothing beside it", () => {
   assert.deepEqual(readdirSync(machine.directory), ["session.json"]);
 });
 
-/** The one copy kept beside `file` in a directory, as its path. */
 function copyOf(directory: string, file: string): string {
   const [copy = "", ...more] = readdirSync(directory).filter(
     (name) => name.startsWith(`${file}.`) && name.endsWith(".draft"),
@@ -392,7 +376,6 @@ test("a word nobody could have written is read as it is, so whoever judges it no
 const sources = (name: string): string =>
   pathToFileURL(join(process.cwd(), "ui/chuggy-ui", name)).href;
 
-/** Runs `script` as a process of its own, bounded as every process a suite starts is. */
 function raced(script: string, argv: readonly string[]): Promise<string> {
   const child = spawn(
     process.execPath,
@@ -412,7 +395,6 @@ const maker = `
   process.stdout.write(lock.swap(undefined, process.pid + '.1') ? 'made' : 'refused');
 `;
 
-/** Several processes that each try to make the lock in `directory` at one instant, as what each answered. */
 async function makers(directory: string): Promise<readonly string[]> {
   const startsAtMs = Date.now() + 1_500;
   const answers = await Promise.all(
@@ -444,13 +426,6 @@ test("of several processes that meet a lock with nothing in it at one instant, o
   assert.deepEqual(readdirSync(directory), ["lock"]);
 });
 
-/**
- * One of several processes that meet a dead run's lock at the same instant,
- * round after round, each round a directory of its own. Whoever takes a lock
- * makes that round's marker, which a second taker finds already made; nobody
- * gives a lock up, and nobody leaves until all have finished, so the one
- * holder of each round is there for as long as anyone could judge its word.
- */
 const taker = `
   import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
   import { setTimeout as slept } from 'node:timers/promises';

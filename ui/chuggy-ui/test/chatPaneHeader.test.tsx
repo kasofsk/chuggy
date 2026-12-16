@@ -1,10 +1,3 @@
-/**
- * The open chat pane's header: the thread's title, at most New and the
- * control that puts the pane away, and one menu holding everything else by
- * its word — History, Open, Copy link, Rename, Full screen and Close. Where the
- * viewport does not divide, putting the pane away is Back, at the row's start.
- */
-
 import shellSheet from "../app/browser/shell/shell.css?raw";
 import {
   act,
@@ -65,8 +58,6 @@ const threads = [
   }),
 ];
 
-/** Where the pane stands as the store holds it, said beside the header, and
- * the strip's own press, which opens it under two columns. */
 function PaneSaid(): ReactNode {
   const held = useChatPane();
   return (
@@ -88,7 +79,6 @@ function paneSaid(): string {
   return screen.getByRole("status", { name: "pane" }).textContent;
 }
 
-/** The header as the open pane draws it, over `thread` or over none. */
 async function headerDrawn(
   drawn: {
     readonly thread?: ThreadEntryResponse | undefined;
@@ -142,7 +132,6 @@ const own = threadEntry({
   title: "mine",
 });
 
-/** The names of the header's buttons, in its order. */
 function buttonsNamed(header: HTMLElement): readonly string[] {
   return within(header)
     .getAllByRole("button")
@@ -182,8 +171,6 @@ test("a stranger's thread offers no Rename", async () => {
   ]);
 });
 
-/** Reading a thread is not changing it, so a reader who may change nothing
- * still reaches the history, its page and its address. */
 test("a reader who may change nothing is offered neither New, Rename nor Close", async () => {
   const header = await headerDrawn({ thread: own, viewOnly: true });
   expect(buttonsNamed(header)).toStrictEqual(["Collapse", "Chat menu"]);
@@ -203,8 +190,6 @@ test("a pane holding no thread is titled New chat, and its menu offers what is t
   expect(await chatPaneMenuOffers()).toStrictEqual(["History", "Full screen"]);
 });
 
-/** Each glyph's hidden name is also what a pointer or a keyboard focus
- * reveals. */
 test.each(["Collapse", "Chat menu"])(
   "%s names itself again as a tooltip on focus",
   async (name) => {
@@ -272,7 +257,6 @@ test("History opens a dialog titled at the level under the page's, whose choice 
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-/** A real anchor is what lets a reader open the page in a tab of its own. */
 test("Open is a link to the thread's own page", async () => {
   await headerDrawn({ thread: own });
   const open = within(await chatPaneMenuOpened()).getByRole("menuitem", {
@@ -300,8 +284,6 @@ test("Copy link writes the whole address of the page Open goes to, and says it d
   expect(within(menu).getByRole("menuitem", { name: "Copied" })).toBeDefined();
 });
 
-/** Rename opens the editor in the title's place, and the menu stands aside so
- * the focus it hands back on closing does not take the editor's. */
 test("Rename puts the editor in the title's place, with the menu aside, and leaving it abandons the rename", async () => {
   const header = await headerDrawn({ thread: own });
   await chatPaneMenuChosen("Rename");
@@ -314,7 +296,6 @@ test("Rename puts the editor in the title's place, with the menu aside, and leav
   expect(screen.getByRole("button", { name: "Chat menu" })).toBeDefined();
 });
 
-/** Closing cannot be undone, so Close asks first and Cancel sends nothing. */
 test("Close asks what closing does before it closes", async () => {
   const header = await headerDrawn({ thread: own });
   await chatPaneMenuChosen("Close");
@@ -325,8 +306,6 @@ test("Close asks what closing does before it closes", async () => {
   expect(screen.queryByRole("group", { name: "Close this chat?" })).toBeNull();
 });
 
-/** A glyph of the header is the touch height under a coarse pointer at any
- * width, and Back, with its word on its face, is at every pointer. */
 test("under a coarse pointer every glyph of the header is the touch height, and Back is at any pointer", async () => {
   const header = await headerDrawn({ thread: own, narrow: true });
   const glyph = within(header).getByRole("button", { name: "New" });

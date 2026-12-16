@@ -1,9 +1,3 @@
-/**
- * The workspace's permissions page, mounted: the workspace's section alone, a
- * row a permission naming its holders, its absent list as one line, and a
- * holder removed where the reader may change its permission.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -194,7 +188,6 @@ const ada = {
   email: "ada@example.com",
 };
 
-/** The reads a removal reads again that the page itself holds. */
 const permissionsReads = [
   tenantAuthoritiesPath,
   permissionsAbilitiesPath,

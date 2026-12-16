@@ -1,19 +1,3 @@
-/**
- * The bare setup program printing its checklist, as a process, against a
- * stand-in installation whose site a case sets.
- *
- * These are the cases only real HTTP and real processes can make: the reads
- * sent to a site at each state of setup and answered over the wire, the
- * commands the program prints split by a real shell and run again, and every
- * request the site was sent kept with its method, so a bare run is seen to
- * have sent nothing but reads. The folder's remote, asked of a real git, is
- * `test/terminal/checklistRemote.test.ts`'s. The words a step is said in are
- * the table the console's own suites check. A home here is a machine with no
- * service manager, so at the runner's step the program says a runner cannot
- * be put on it and names the page; what it says and does where one can is the
- * runner suites'.
- */
-
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
@@ -59,7 +43,6 @@ import { read, ruled, said, signed } from "./checklistSigned.ts";
 
 const stepLine = /^step: (\w+) +(\w+)(?: +(\S.*))?$/u;
 
-/** The steps a run printed, every one of them and in their order, each as how it stands and the words beside it. */
 function stepsAll(done: Ran): readonly (readonly [string, string])[] {
   const printed = done.lines.flatMap((text) => {
     const [, step = "", state = "", detail = ""] = stepLine.exec(text) ?? [];
@@ -73,19 +56,16 @@ function stepsAll(done: Ran): readonly (readonly [string, string])[] {
   return printed.map(([, state, detail]) => [state, detail]);
 }
 
-/** The steps a run printed past the plugin's, which is on. */
 function steps(done: Ran): readonly (readonly [string, string])[] {
   const [plugin, ...past] = stepsAll(done);
   assert.deepEqual(plugin, saidPluginOn, done.stdout);
   return past;
 }
 
-/** The command a run's `next:` names, split by a shell. */
 function nextRun(done: Ran): Promise<readonly string[]> {
   return shellWords((done.lines.at(-1) ?? "").slice("next: ".length));
 }
 
-/** A command the checklist names to run at once for the project. */
 function runAtOnce(command: string): readonly string[] {
   return [
     "node",
@@ -239,14 +219,12 @@ test("where the repository holds only the bootstrap, a run set up to a done tick
   assert.ok(!installation.asked.includes(landings));
 });
 
-/** Every request either server was sent that is not a read, as its method and address. */
 function writes(installation: StandIn): readonly string[] {
   return installation.asked.filter(
     (asked) => /^[A-Z]+ http/u.test(asked) && !asked.startsWith("GET "),
   );
 }
 
-/** A site with two workspaces, the second holding two projects, each named as awkwardly as a shell allows. */
 function awkward(): SetupSite {
   const world = setupSiteAt("Landed");
   world.tenants.push({

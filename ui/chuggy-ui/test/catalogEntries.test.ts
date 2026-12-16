@@ -1,8 +1,3 @@
-/**
- * A catalog as the Catalog page lists it: its entries grouped, a prompt file
- * an entry of its own, and every reference drawn from both ends.
- */
-
 import { expect, test } from "vitest";
 
 import { catalogEntrySource } from "../app/browser/catalog/catalogSource.ts";
@@ -196,8 +191,6 @@ test("a workload naming a prompt file is written with the path alone, an empty l
   ).toBe("Build it.\nTest it.");
 });
 
-/** A finalizer says its finalization by its kind, and a git merge's policy as
- * a field of its own, which no other kind has. */
 test("a finalizer's entry says how it lands, and a git merge's policy beside it", () => {
   const written = JSON.parse(creationCatalogCanonical) as Record<
     string,

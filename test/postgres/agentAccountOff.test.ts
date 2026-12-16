@@ -1,12 +1,3 @@
-/**
- * A person turns a credential of their own agent account off and on by name,
- * against a real server and under the API's role: each door's answers, a name
- * with no reading or limit listed among the credentials in order, the bound on
- * off names, a reading at the bound on kept credentials evicting no off name,
- * the read marking a pause off alone, and another person's credential of the
- * same name untouched.
- */
-
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
@@ -36,7 +27,6 @@ after(async () => {
 
 const accounts = postgresAgentAccounts(apiPool);
 
-/** Each credential of Claude by its name, with whether its own pause is off alone. */
 async function credentialsOf(
   principal: Principal,
 ): Promise<readonly (readonly [string, boolean])[]> {

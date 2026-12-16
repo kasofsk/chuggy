@@ -1,14 +1,3 @@
-/**
- * The head of every tab of the ticket page, drawn through `PageHeader`: the
- * title with its number, the state label with the one fragment beside it and
- * its place in a landing queue where it holds one, the actions, and the epics
- * it belongs to. Once the header has scrolled out of view, the primitive's bar
- * holds the small label and the title in its place.
- *
- * A STATE THAT CHANGES UNDER THE READER IS SAID, once, through a status nobody
- * sees, in the word the label shows; the state the page opens on is not.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -67,7 +56,6 @@ function TicketHeaderFragmentDrawn(props: {
   }
 }
 
-/** The status a change of state is said in, empty until the state changes. */
 function TicketStateAnnouncement(props: {
   readonly standing: TicketStateStanding;
 }): ReactNode {

@@ -1,11 +1,3 @@
-/**
- * A project's icon and banner as the API keeps them, against a real server
- * and under the API's role: each role named, repeated as Unchanged, cleared
- * alone and kept with who named it; the inventory listing each project with
- * the icon it names; and the API reaching the relation but through its door
- * only to read it.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";

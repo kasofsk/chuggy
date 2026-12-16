@@ -1,12 +1,3 @@
-/**
- * A project's appearance as the API keeps it, against a real server and under
- * the API's role: the project's default document written, repeated, cleared
- * and kept with who set it; each person's override set to a built-in or a
- * theme of their own, never another's, and none once its theme is deleted, so
- * the resolved read falls to the layer below; and the API writing neither
- * relation but through its doors, and reading the default's row directly.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -52,7 +43,6 @@ after(async () => {
 const themes = postgresProjectAppearance(apiPool);
 const appearance = postgresAppearance(apiPool);
 
-/** Every caller may read and administer every project: the permits are the service's, and its own suite holds them. */
 const service = projectAppearanceService(
   {
     authorize: (principal) => Promise.resolve(memberAuthority(principal)),
@@ -82,7 +72,6 @@ function project(): Promise<Partition> {
   return postgresHarnessProject(harness.store, `themed-${randomUUID()}`);
 }
 
-/** A theme `principal` owns, by the number the store gave it. */
 async function owned(principal: Principal): Promise<number> {
   const theme = await appearance.create(principal, mine, 8);
   assert.ok(theme !== undefined, "the theme was created");

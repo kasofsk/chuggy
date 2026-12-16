@@ -1,9 +1,3 @@
-/**
- * What an administrator provisions, asked of the authority the API authorizes
- * with. A grant resolved through anything else would prove only that this
- * suite and the adapter agree on an encoding.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -41,7 +35,6 @@ import {
 const access = ketoHarnessAccess();
 const grants = ketoHarnessGrants();
 
-/** Every kind the roster names that the principal holds on the partition. */
 async function held(
   principal: ReturnType<typeof oidcPrincipal>,
   partition: Partition,
@@ -53,7 +46,6 @@ async function held(
   return found;
 }
 
-/** One person's relation on one project, written and then asked about. */
 async function granted(
   partition: Partition,
   subject: string,
@@ -199,12 +191,6 @@ test("a tenant administrator reaches every project the tenant relation names", a
   assert.deepEqual(await held(principal, partition), ketoHarnessRoleKinds);
 });
 
-/**
- * The tenant question the onboarding routes ask, proved against the same store
- * rather than against the adapter's idea of it: a tenant's administrator claims
- * an installation, and a project's administrator under that tenant does not
- * become one by reaching the project.
- */
 test("administering a tenant is the tenant's own relation and not a project's", async () => {
   const partition = ketoHarnessPartition("tenant-administer");
   const administrator = oidcPrincipal(ketoHarnessIssuer, "tenant-onboarder");
@@ -430,11 +416,6 @@ test("a project's chat metadata is its readers', and nobody's beside them", asyn
     );
 });
 
-/**
- * The object encoding is what keeps two partitions apart, and both halves are
- * arbitrary text that may carry any separator. A joined encoding would let one
- * tenant's project answer for another's.
- */
 test("two partitions whose halves join to one string are two objects", async () => {
   const grantee = "ambiguous";
   const shared = randomUUID();
@@ -466,11 +447,6 @@ test("two partitions whose halves join to one string are two objects", async () 
   assert.deepEqual(await held(principal, right), ["Read", "ChatMetadata"]);
 });
 
-/**
- * A permit the model does not declare answers 400 rather than `allowed:false`,
- * which is what makes a typo in the permit table a fault every caller sees
- * instead of a project nobody can reach.
- */
 test("a relation the model does not declare is a fault, never a refusal", async () => {
   const partition = ketoHarnessPartition("unknown");
   const url = new URL("relation-tuples/check/openapi", ketoHarnessReadUrl());
@@ -496,11 +472,6 @@ test("an authority that is not there leaves the question undecided", async () =>
   );
 });
 
-/**
- * The permits are asked of the server rather than read off the model file,
- * which is what makes readiness a control over a deployed model rather than a
- * restatement of what this tree already believes.
- */
 test("readiness holds only against a server carrying this model", async () => {
   assert.equal(
     await ketoHarnessReadinessAt(ketoHarnessReadUrl()).ready(),

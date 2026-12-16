@@ -1,29 +1,3 @@
-/**
- * The state after an event: arm for arm the package's `evolve`
- * (`model/domain.qnt`, between its markers).
- *
- * THIS IS THE ONLY THING THAT MOVES A TICKET. A decider returns the event and
- * what it owes; the machine's step, a replay and the actor all fold this over
- * the events, so a journal row is re-applied rather than re-decided.
- *
- * EACH ARM CHECKS THAT THE TICKET STILL OWES ITS EVENT — the state the event
- * leaves, the evaluator the run still awaits, the finalization attempt the
- * ticket is on — and leaves the graph exactly as it is otherwise. That
- * identity is what a journal's legality check reads: an event that does not
- * move the state it lands on is one nothing decided there.
- *
- * EACH ARM READS AND MOVES ONE TICKET, the one `eventTicket` names, so an event
- * takes its `eventSlice` to exactly what it leaves of that ticket in the whole
- * graph. The journal's fold (`src/actor/journal.ts`) and the ledger's
- * `ticketAfter` both read a ticket that way.
- *
- * The two work-failure arms ask only that the ticket is in Work, not which
- * task failed; the journal's legality check holds a failure row to the
- * current work task instead (`src/actor/journal.ts`). Every arm but a
- * release reads the ticket its event names, and a graph without it is a
- * caller's error, as it is the model's.
- */
-
 import type {
   EvaluationInstance,
   EvaluationFailureInvalidatedFact,
@@ -55,7 +29,6 @@ import {
 import { ticketAt, withTicket } from "./ticketGraph.ts";
 import { isPending, revocationAllowed } from "./phase.ts";
 
-/** The ticket an event is about, whichever arm it is. */
 export function eventTicket(event: TicketEvent): TicketId {
   switch (event.type) {
     case "TicketCreated":
@@ -84,7 +57,6 @@ export function eventTicket(event: TicketEvent): TicketId {
   }
 }
 
-/** The part of a graph an event reads and moves: the ticket it names, alone. */
 export function eventSlice(
   graph: TicketGraph,
   event: TicketEvent,
@@ -94,7 +66,6 @@ export function eventSlice(
   return { tickets: new Map(ticket === undefined ? [] : [[id, ticket]]) };
 }
 
-/** The package's `enterWorkCycle`: the next cycle, in Work, over this input at this source. */
 function enterWorkCycle(
   graph: TicketGraph,
   ticket: Ticket,
@@ -108,7 +79,6 @@ function enterWorkCycle(
   });
 }
 
-/** The graph with one ticket's record replaced. */
 function updateTicket(
   graph: TicketGraph,
   id: number,
@@ -117,13 +87,11 @@ function updateTicket(
   return withTicket(graph, asTicketId(id), ticket);
 }
 
-/** Events of the named arms. */
 type EventOf<Type extends TicketEvent["type"]> = Extract<
   TicketEvent,
   { readonly type: Type }
 >;
 
-/** The state after an event, arm for arm the package's. */
 export function evolve(graph: TicketGraph, event: TicketEvent): TicketGraph {
   switch (event.type) {
     case "TicketCreated":
@@ -157,7 +125,6 @@ export function evolve(graph: TicketGraph, event: TicketEvent): TicketGraph {
   }
 }
 
-/** The release, the update, the dispatch and the revoke. */
 function evolveAuthoring(
   graph: TicketGraph,
   event: EventOf<
@@ -209,7 +176,6 @@ function evolveAuthoring(
   }
 }
 
-/** A work wall's resume: a new cycle at the input and source the wall kept. */
 function resumeWork(graph: TicketGraph, id: number): TicketGraph {
   const ticket = ticketAt(graph, asTicketId(id));
   const state = ticket.state;
@@ -237,7 +203,6 @@ function resumeWork(graph: TicketGraph, id: number): TicketGraph {
   }
 }
 
-/** The evaluation and finalization resumes, each leaving the wall it answers. */
 function evolveResume(
   graph: TicketGraph,
   event: EventOf<"TicketEvaluationResumed" | "TicketFinalizationResumed">,
@@ -277,7 +242,6 @@ function evolveResume(
   }
 }
 
-/** A work cycle's result or failure, either only while the ticket is in Work. */
 function evolveWork(
   graph: TicketGraph,
   event: EventOf<
@@ -338,7 +302,6 @@ function evolveWork(
   }
 }
 
-/** The first finalization attempt of a judgement that passed. */
 function firstFinalization(evaluation: EvaluationInstance): TicketState {
   return {
     type: "Finalization",
@@ -351,7 +314,6 @@ function firstFinalization(evaluation: EvaluationInstance): TicketState {
   };
 }
 
-/** The wall a failed judgement escalates to, holding its evidence and source. */
 function evaluationFailureWall(
   evidence: readonly EvaluationReworkEntry[],
   source: number,
@@ -362,7 +324,6 @@ function evaluationFailureWall(
   };
 }
 
-/** The five evaluation arms: the report goes to the running instance, and the event moves only the state it concluded. */
 function evolveJudgement(
   graph: TicketGraph,
   event: Extract<
@@ -431,7 +392,6 @@ function evolveJudgement(
   }
 }
 
-/** A failed evaluation taken back into work: the report concludes the running instance, and the next cycle starts over the source it judged. */
 function evolveFailureInvalidation(
   graph: TicketGraph,
   fact: EvaluationFailureInvalidatedFact,
@@ -452,7 +412,6 @@ function evolveFailureInvalidation(
     : graph;
 }
 
-/** An abandoned evaluation: the next cycle, over the source it was judging, once the ticket still holds that cycle's evaluation. */
 function evolveInvalidation(
   graph: TicketGraph,
   fact: EvaluationInvalidatedFact,
@@ -469,7 +428,6 @@ function evolveInvalidation(
     : graph;
 }
 
-/** The three finalization arms, each moving only the attempt the ticket is on. */
 function evolveFinalization(
   graph: TicketGraph,
   event: Extract<

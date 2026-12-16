@@ -1,12 +1,3 @@
-/**
- * The epics a ticket belongs to, each a link to its page, drawn where a ticket
- * is named: the number, which is never cut, then the title cut short. The link
- * is named by the whole title and number, so a hover and a screen reader read
- * what the chip cut, and its parts are spaced as that name is, so the name
- * holds the words drawn. An archived epic is drawn as one, so a reader who follows
- * the link is not surprised that it takes no new ticket.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 

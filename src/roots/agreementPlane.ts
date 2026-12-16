@@ -1,22 +1,3 @@
-/**
- * The process that records who agreed to which version of the deployment's
- * policies, composed against its own PostgreSQL role.
- *
- * IT REACHES POSTGRESQL AND ITS ISSUER'S DISCOVERY AND NOTHING ELSE. Its
- * database holds the agreements and nothing else, so `.dependency-cruiser.cjs`
- * holds it to its own store and what opening a pool reaches. It is ready only
- * when it connected as `agreementPlaneRole`, which can append to the record
- * and never alter or remove it.
- *
- * ONE PERSON'S STANDING IS SERVED ON A SECOND LISTENER, to a caller holding
- * no bearer, and only where `CHUG_AGREEMENT_PLANE_SERVICE_PORT` names its
- * port, on the first listener's host.
- *
- * EVERY VARIABLE IS READ BEFORE THE ISSUER IS DISCOVERED, so a start missing
- * one is refused naming it rather than after a network round trip that could
- * have failed for its own reasons. The composition is exported taking the
- * authentication, which is what lets a suite start it without an issuer.
- */
 import { pathToFileURL } from "node:url";
 
 import type { FastifyInstance } from "fastify";
@@ -47,7 +28,6 @@ import {
 } from "./planeEnvironment.ts";
 import { planeStopping } from "./planeStopping.ts";
 
-/** Everything the plane is composed from, read before anything is reached. */
 export interface AgreementPlaneEnvironment {
   readonly oidc: OidcAuthenticationConfig;
   readonly databaseUrl: string;
@@ -58,7 +38,6 @@ export interface AgreementPlaneEnvironment {
   readonly clientAddressHeader: string | undefined;
 }
 
-/** The plane's two listeners as composed, the second absent where no port names it. */
 export interface AgreementPlaneComposition {
   readonly callers: FastifyInstance;
   readonly service: FastifyInstance | undefined;
@@ -69,7 +48,6 @@ const servicePortVariable = "CHUG_AGREEMENT_PLANE_SERVICE_PORT";
 const clientAddressHeaderVariable =
   "CHUG_AGREEMENT_PLANE_CLIENT_ADDRESS_HEADER";
 
-/** The deployment's policies, a malformed value refusing the start by the variable's name. */
 function agreementPlanePolicies(): readonly AgreementPolicyEntry[] {
   try {
     return agreementPlanePoliciesRead(process.env[policiesVariable]);
@@ -81,10 +59,8 @@ function agreementPlanePolicies(): readonly AgreementPolicyEntry[] {
   }
 }
 
-/** The highest port a listener may be named. */
 const agreementPlanePortMax = 65_535;
 
-/** The service listener's port, or none where the deployment names none, a malformed one refusing the start. */
 function agreementPlaneServicePort(): number | undefined {
   const port = process.env[servicePortVariable];
   if (port === undefined || port.length === 0) return undefined;
@@ -94,7 +70,6 @@ function agreementPlaneServicePort(): number | undefined {
   return parsed;
 }
 
-/** The one header the client address is taken from, lower-cased, or none where the deployment names none. */
 function agreementPlaneClientAddressHeader(): string | undefined {
   const header = process.env[clientAddressHeaderVariable];
   if (header === undefined || header.length === 0) return undefined;
@@ -131,7 +106,6 @@ export function agreementPlaneEnvironment(): AgreementPlaneEnvironment {
   };
 }
 
-/** The plane over the database `environment` names, verifying bearers with `authentication`. */
 export function agreementPlaneComposed(
   environment: AgreementPlaneEnvironment,
   authentication: PrincipalAuthentication,

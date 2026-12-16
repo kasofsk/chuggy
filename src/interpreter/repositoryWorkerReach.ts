@@ -1,23 +1,3 @@
-/**
- * Whether the worker App can reach a bound repository: the installation of it
- * this tenant claimed on the repository's owner, and whether that installation
- * selects the repository.
- *
- * IT ASKS WHAT THE PLANE'S MINT WOULD. The claim is looked up by the owner and
- * the tenant, as the mint looks it up, and the selection is the installation's
- * own listing, read under the same unheld token the onboarding routes read it
- * under. A listed repository is the bound one where the forge addresses both
- * by the same owner and name, as the mint addresses it by them, and not by the
- * text either was written in. Nothing is held between questions: a selection
- * changes on the forge while a deployment runs, and a held answer would go on
- * saying a repository is reachable after its owner deselected it.
- *
- * A READ THAT SETTLED NOTHING IS `Unknown`, NEVER `Covered`. An outage, a
- * refusal of the app's own read, a port that raised, and a listing truncated
- * before it named the repository each leave the question open, and a
- * repository whose owner this forge does not address is not asked at all.
- */
-
 import type { RepositoryId } from "./finalizer.ts";
 import type {
   ForgeInstallationDirectory,
@@ -33,18 +13,11 @@ import type {
 } from "./forgeInstallation.ts";
 import type { TenantId } from "./projectStore.ts";
 
-/** One repository as a forge addresses it: the account owning it and its name there. */
 export interface ForgeRepositoryAddress {
   readonly account: ForgeAccount;
   readonly name: string;
 }
 
-/**
- * What the worker App reaches of one repository. `Unselected` is an
- * installation on the owner that does not select it, beside the forge's page
- * where an owner changes the selection; `Unclaimed` is no installation of the
- * app this tenant claims on the owner.
- */
 export type RepositoryWorkerReach =
   | { readonly reach: "Covered" }
   | {
@@ -55,11 +28,9 @@ export type RepositoryWorkerReach =
   | { readonly reach: "Unclaimed"; readonly account: ForgeAccount }
   | { readonly reach: "Unknown" };
 
-/** What the reach of one repository is read through: one app on one forge. */
 export interface RepositoryWorkerReachPorts {
   readonly forge: ForgeId;
   readonly app: ForgeApp;
-  /** A repository as this forge addresses it, nothing where the forge addresses no such repository. */
   readonly addressOf: (
     repository: string,
   ) => ForgeRepositoryAddress | undefined;
@@ -71,13 +42,11 @@ export interface RepositoryWorkerReachPorts {
   >;
 }
 
-/** The reads one question shares across the repositories it names, so one installation is listed once. */
 type RepositoryWorkerReachReads = Map<
   ForgeInstallationId,
   Promise<ForgeRepositoriesRead>
 >;
 
-/** Whether two addresses name one repository, which a forge does without regard to case. */
 function sameForgeRepository(
   one: ForgeRepositoryAddress,
   other: ForgeRepositoryAddress,
@@ -88,7 +57,6 @@ function sameForgeRepository(
   );
 }
 
-/** Where an owner changes what the installation selects, `Unknown` where the forge did not say. */
 async function repositoryWorkerReachUnselected(
   ports: RepositoryWorkerReachPorts,
   installationId: ForgeInstallationId,
@@ -99,7 +67,6 @@ async function repositoryWorkerReachUnselected(
     : { reach: "Unknown" };
 }
 
-/** One repository's reach, a port that raised being as open as one that could not answer. */
 async function repositoryWorkerReachOf(
   ports: RepositoryWorkerReachPorts,
   tenant: TenantId,
@@ -135,16 +102,8 @@ async function repositoryWorkerReachOf(
   return repositoryWorkerReachUnselected(ports, installation.installationId);
 }
 
-/** How many repositories one question asks the reach of at once. */
 export const repositoryWorkerReachesInFlightMax = 4;
 
-/**
- * The reach of each repository named that this forge addresses, read under the
- * tenant asking; a repository it does not address is absent. Repositories are
- * asked at most `repositoryWorkerReachesInFlightMax` at a time, so those under
- * different owners do not wait on each other, and the answer keeps the order
- * they were named in.
- */
 export async function repositoryWorkerReaches(
   ports: RepositoryWorkerReachPorts,
   tenant: TenantId,

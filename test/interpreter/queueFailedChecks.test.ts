@@ -1,9 +1,3 @@
-/**
- * What one read's failed checks are kept as: deduplicated in the order found,
- * bounded in count and length, only briefing lines, and absent where none can
- * be kept.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

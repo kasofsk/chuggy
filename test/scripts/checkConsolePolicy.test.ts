@@ -1,15 +1,3 @@
-/**
- * The console policy check as it runs: the script, over a built document.
- *
- * `consolePolicy.test.ts` holds the decisions this reaches for;
- * what is held here is the wiring between them — that a finding reaches the
- * exit code, that a build the check could not read exits 2 rather than
- * printing a success line over it, and that the stylesheets are read as one
- * text in the order the document loads them. A decision nothing carries to an
- * exit code is a control that reports success and is believed, so the fixtures
- * are whole miniature `dist` directories rather than strings.
- */
-
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -26,18 +14,10 @@ after(() => {
   for (const root of built) rmSync(root, { recursive: true, force: true });
 });
 
-/** One layer with one rule in it, its class named for the layer so the
- * fixtures do not collide; it draws from a token because the utilities
- * layer may state no value. */
 function layer(name: string): string {
   return `@layer ${name}{.${name}-a{color:var(--ink-1)}}`;
 }
 
-/**
- * The sheets are named against the order they are linked in, so a fold that
- * sorted them — or read a directory — would draw a different cascade from the
- * one the document asks for.
- */
 function sheetName(at: number, count: number): string {
   return `${String.fromCharCode("z".charCodeAt(0) - at)}-sheet-${String(count - at)}.css`;
 }

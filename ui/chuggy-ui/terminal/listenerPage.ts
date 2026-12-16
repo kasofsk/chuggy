@@ -1,15 +1,3 @@
-/**
- * The page the listener answers with: the program's name, what happened as its
- * heading, and what to do next under it, drawn in the console's own tokens.
- *
- * It is one document with nothing to fetch: its sheet is inline and it runs no
- * script, and its policy refuses every request it could make. The program is
- * one bundled file with nothing beside it, so it cannot read
- * `app/styles/tokens.css`; the tokens it draws with are copied here, each
- * written as that file writes it, and `test/terminal/listener.test.ts` holds
- * every copy equal to its original.
- */
-
 import { copyLocale } from "../app/copy/catalog.ts";
 
 export const listenerPageTokens: Readonly<Record<string, string>> = {
@@ -39,7 +27,6 @@ export const listenerPageTokens: Readonly<Record<string, string>> = {
   "--hairline": "1px",
 };
 
-/** What the page may load, which is nothing but its own inline sheet. */
 export const listenerPagePolicy =
   "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
@@ -88,7 +75,6 @@ p {
 }
 `;
 
-/** Text as HTML reads it back unchanged, whatever the catalog writes. */
 function listenerPageEscaped(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -97,7 +83,6 @@ function listenerPageEscaped(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
-/** The page saying `heading` under `brand`, and `next` under that. */
 export function listenerPage(
   brand: string,
   heading: string,

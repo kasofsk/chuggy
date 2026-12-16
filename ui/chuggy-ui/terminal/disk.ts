@@ -1,19 +1,3 @@
-/**
- * Paths outside the setup program's own directory: what is at one, whether
- * one is itself a link, the names in one, a file's text, a file made where
- * there was nothing or put in place of the one there, and whether a
- * directory is this user's to write.
- *
- * Every path is the caller's, whole, and nothing here knows whose it is. A
- * probe the system would not answer is answered as nothing there, since a
- * path this user cannot see is one it cannot use, and what the system said of
- * it is dropped. Only writing a file throws, as which path it was. A file is
- * written beside its place, put on the disk and only then linked onto it, so
- * it is there whole or not at all, also on a machine that loses power: a made
- * one is linked, which is refused where something already holds the name,
- * and a replacing one is renamed over the file there.
- */
-
 import {
   accessSync,
   closeSync,
@@ -35,7 +19,6 @@ import { dirname } from "node:path";
 import type { SetupDiskKind, SetupDiskPort } from "../app/core/setupPorts.ts";
 import { attempted, directoryMode, fileMode } from "./files.ts";
 
-/** What a path leads to, following a link to where it points. */
 function kind(path: string): SetupDiskKind {
   try {
     const found = statSync(path);
@@ -62,11 +45,6 @@ function names(directory: string): readonly string[] {
   }
 }
 
-/**
- * Only a file is read, so nothing that would never end or never answer is
- * opened, and no more of it than one byte past the bound, so one longer than
- * the bound is refused however long it has grown since it was looked at.
- */
 function text(path: string, bytesMax: number): string | undefined {
   try {
     if (!statSync(path).isFile()) return undefined;
@@ -88,7 +66,6 @@ function text(path: string, bytesMax: number): string | undefined {
   }
 }
 
-/** Writes a file that was not there and has the system put it on the disk before answering. */
 function flushed(path: string, held: string): void {
   const file = openSync(path, "wx", fileMode);
   try {

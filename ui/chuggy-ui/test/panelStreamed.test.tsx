@@ -1,15 +1,3 @@
-/**
- * A resource read its caller marks `Streamed`, kept rather than read again on a
- * visit while the partition's stream holds its position, because the frames
- * that name its key have kept it — and read as every other is the moment the
- * stream holds none.
- *
- * The table is `projectStreamedResources`, and the cases on it are what stop a
- * key no frame names from being kept: each kind it admits is one whose frame
- * lands on exactly the key a read of that resource is held at, and a part, a
- * view and a list are refused under every kind.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -61,7 +49,6 @@ const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 const ticketKey = projectResourceKey(atlas, "Ticket", "3");
 const ticketRead = { ticket: 3, phase: "Work", sequence: 9, ...ticketInstants };
 
-/** One sample resource of each kind, as that kind's frame names it. */
 const sampleResources: Readonly<Record<ProjectChangeKind, string>> = {
   Operation: "op-one",
   Ticket: "3",

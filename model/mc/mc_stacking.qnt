@@ -1,5 +1,3 @@
-/// The finalization queue over the tickets of `ticketIds`, each of any policy, driven by
-/// every step the machine takes. The invariants are `stacking.invariants`.
 module mc_stacking {
   import stacking.* from "../stacking"
 
@@ -27,7 +25,6 @@ module mc_stacking {
     all { canFail(queue, i), queue' = failEvaluation(queue, i) }
   action reworkFailed = nondet i = ticketIds.oneOf()
     all { canRework(queue, i), queue' = rework(queue, i) }
-  /// At most one ticket is ejected, so runs reach deep stacks and many landings.
   action ejectTicket = nondet i = ticketIds.oneOf()
     all { canEject(queue, i), queue.tickets.keys().forall(j => queue.tickets.get(j).phase != Ejected), queue' = eject(queue, i) }
   action landTicket = nondet i = ticketIds.oneOf()

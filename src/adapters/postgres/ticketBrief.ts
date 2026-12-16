@@ -1,15 +1,3 @@
-/**
- * PostgreSQL reads of the brief a draft carries, and of the one its ticket was
- * released with, and of the configuration overrides and selection stored
- * beside each.
- *
- * THEY ARE TWO BRIEFS ONCE A DRAFT REOPENS. The draft's brief is one row its
- * author revises in place, and a Pending ticket's draft takes revisions nobody
- * has released; so what a ticket runs is the brief its last release or update
- * stored beside its definition, and the port every dispatch, briefing and
- * finalization reads through answers that one and never the draft's.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -39,7 +27,6 @@ import {
 } from "../../interpreter/ticketBrief.ts";
 import { releasedTicketBrief } from "../../interpreter/ticketDefinition.ts";
 
-/** The columns a brief's finalization is read from, wherever a query selected them. */
 export interface DraftBriefFinalizationRow {
   readonly finalization_kind: string | null;
   readonly finalization_mode: string | null;
@@ -47,10 +34,6 @@ export interface DraftBriefFinalizationRow {
   readonly finalization_policy: string | null;
 }
 
-/**
- * The columns any brief-bearing read selects, joined from the brief's own
- * relation and from the two ordinal ones beside it.
- */
 export interface DraftBriefRow extends DraftBriefFinalizationRow {
   readonly title: string | null;
   readonly intent: string | null;
@@ -61,10 +44,6 @@ export interface DraftBriefRow extends DraftBriefFinalizationRow {
   readonly checks: string[] | null;
 }
 
-/**
- * The finalization a row states. A row that joined no brief names no kind, so
- * it is read as no finalization; every brief row names one.
- */
 export function draftBriefFinalizationOf(
   row: DraftBriefFinalizationRow,
 ): BriefFinalization | undefined {
@@ -77,7 +56,6 @@ export function draftBriefFinalizationOf(
   });
 }
 
-/** The columns a brief's finalization is written to, each null where it names none. */
 export interface DraftBriefFinalizationColumns {
   readonly kind: string | null;
   readonly mode: string | null;
@@ -116,11 +94,6 @@ export function draftBriefFinalizationColumns(
   }
 }
 
-/**
- * What release reads of one row's brief, or none where the row joined no brief
- * at all. The miss is read off `intent`, which every brief row carries, rather
- * than off the mode, which says how a brief lands and not whether there is one.
- */
 export function draftReleaseBriefOf(
   row: DraftBriefFinalizationRow & {
     readonly intent: string | null;
@@ -141,7 +114,6 @@ export function draftReleaseBriefOf(
   };
 }
 
-/** Rebuilds one brief from a row that may have joined nothing. */
 export function draftBriefOf(row: DraftBriefRow): DraftBrief | undefined {
   if (row.intent === null) return undefined;
   const finalization = draftBriefFinalizationOf(row);
@@ -161,12 +133,6 @@ export function draftBriefOf(row: DraftBriefRow): DraftBrief | undefined {
   };
 }
 
-/**
- * The brief a ticket's last release or update stored, as a read shows it, or
- * none where nothing was stored. The API credential reads the brief column and
- * not the definition beside it, so this holds the brief to the brief's own
- * rules and leaves the digest to the port below, which every run reads through.
- */
 export function releasedBriefOf(stored: string | null): DraftBrief | undefined {
   return stored === null
     ? undefined
@@ -175,7 +141,6 @@ export function releasedBriefOf(stored: string | null): DraftBrief | undefined {
       ).brief;
 }
 
-/** The overrides one column stored, or none where it stored none. */
 export function storedOverridesOf(
   stored: string | null,
 ): ConfigurationOverrides | undefined {
@@ -184,14 +149,12 @@ export function storedOverridesOf(
     : configurationOverridesSchema.parse(JSON.parse(stored));
 }
 
-/** The overrides as a column stores them, null where there are none. */
 export function storedOverridesText(
   overrides: ConfigurationOverrides | undefined,
 ): string | null {
   return overrides === undefined ? null : JSON.stringify(overrides);
 }
 
-/** The selection one column stored, or none where it stored none. */
 export function storedSelectionOf(
   stored: string | null,
 ): ConfigurationSelection | undefined {
@@ -200,7 +163,6 @@ export function storedSelectionOf(
     : configurationSelectionSchema.parse(JSON.parse(stored));
 }
 
-/** The selection as a column stores it, null where it selects nothing. */
 export function storedSelectionText(
   selection: ConfigurationSelection | undefined,
 ): string | null {
@@ -209,11 +171,6 @@ export function storedSelectionText(
     : JSON.stringify(selection);
 }
 
-/**
- * Answers the brief port through the reader's own credential, from what the
- * ticket's last release or update stored. A ticket that was never released has
- * no brief to run with, which the port answers as none.
- */
 export function postgresTicketBrief(pool: pg.Pool): TicketBriefPort {
   return {
     brief: async (partition: Partition, ticket: number) => {

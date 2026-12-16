@@ -1,12 +1,3 @@
-/**
- * The button over its two rosters, and the three states it carries as
- * attributes rather than as classes.
- *
- * The attributes are what the assertions read, because they are what a reader's
- * assistive technology is told; the router is stubbed so the link variant is
- * drawn with no provider around it.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -136,7 +127,6 @@ test("a link is drawn with the button's own look, and no style attribute", () =>
 
 const buttonCoarse = ["(pointer: coarse)"];
 
-/** What the button sheet declares for the one button on screen. */
 function buttonDeclared(
   property: string,
   conditions: readonly string[] = [],
@@ -148,8 +138,6 @@ function buttonDeclared(
   );
 }
 
-/** The weight utilities on an element's class string. The utilities layer
- * follows `ui`, so one of these would win over any weight the sheet declares. */
 function weightUtilities(element: Element): readonly string[] {
   return Array.from(element.classList).filter((name) =>
     /^font-(regular|medium|strong)$/.test(name),

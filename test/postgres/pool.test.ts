@@ -1,13 +1,3 @@
-/**
- * The pool's bounds, its idle-failure path, and what it plans with.
- *
- * A POOLED CONNECTION STAYS ATTACHED TO A LIVE BACKEND, so terminating that
- * backend raises an error on a client nobody is using. With no listener on the
- * pool `pg` turns that into an uncaught exception; the assertion here is that
- * the failure arrives at a handler instead, and that the suite is still
- * running afterwards to make it.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 

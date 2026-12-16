@@ -1,10 +1,3 @@
-/**
- * A ticket's place in its project's landing queues: the holder first, a waiter
- * at its position, a ticket in no queue at none, and each queue of a project
- * counted on its own, a read cut by rank giving each total as a least, and the
- * words naming the reference each queue is on.
- */
-
 import { expect, test } from "vitest";
 
 import type { LandingQueuesResponse } from "../../../src/contract/responses.ts";

@@ -1,17 +1,3 @@
-/**
- * A workspace's projects as a grid of boxes, a row a project and a column a
- * role: where a person's project roles are changed, and where an invitation's
- * are chosen. Each box is named by its project and its role, a cell the caller
- * answers with no box is left empty, and no project draws no grid.
- *
- * Total over a grid wide enough for a name beside its roles and one that is
- * not, where a project is the table's card: its name over a row of its boxes,
- * each under its role's word, and a cell with no box keeping its place so a
- * role stands at the same place down the grid. The box is named without the
- * role's word, which the card draws for the eye alone. A project's name is
- * drawn after its mark.
- */
-
 import type { ReactNode } from "react";
 
 import { accessProjectRoles } from "../../../../../src/contract/accessPlane.ts";
@@ -29,9 +15,7 @@ import "./tenantPeople.css";
 
 export interface TenantProjectsBox {
   readonly checked: boolean;
-  /** Drawn as it stands and not pressable. */
   readonly disabled: boolean;
-  /** Not pressable for now, while its caller settles a change. */
   readonly held?: boolean;
 }
 

@@ -1,10 +1,3 @@
-/**
- * The report bodies the manifest suites hand the reader, and the binding they
- * hand it under. They are one fixture because both the reader's own suite and
- * the contract's agreement suite read them, and a body built twice is a case
- * one of them stops seeing.
- */
-
 import { createHash } from "node:crypto";
 
 import {
@@ -40,27 +33,22 @@ export const binding: ManifestAttemptBinding = {
 
 export const manifestId = asResultManifestId("manifest-one");
 
-/** The digest the suites hand the boundary, which is the one a deployment hands it too. */
 export function digestOf(canonical: CanonicalManifest): string {
   return createHash("sha256").update(canonical).digest("hex");
 }
 
-/** Accepts the body under the shared binding, which every case starts from. */
 export function accept(text: string): ManifestAccepted {
   return acceptResultManifest(binding, manifestId, text, digestOf);
 }
 
-/** One artifact digest that differs per label, so two rows are never accidentally equal. */
 export function digestFor(label: string): string {
   return createHash("sha256").update(label).digest("hex");
 }
 
-/** One row of the wire form, which is what a worker actually sends. */
 export function row(path: string, bytes = 1): Record<string, unknown> {
   return { path, digest: digestFor(path), bytes };
 }
 
-/** One report body with the named lists, so a case varies one thing. */
 export function report(
   verdict: string,
   handoffs: readonly Record<string, unknown>[],
@@ -69,7 +57,6 @@ export function report(
   return JSON.stringify({ version: 1, verdict, handoffs, diagnostics });
 }
 
-/** One version-two report carrying the candidate branch instead of changed files. */
 export function sourceReport(
   verdict: string,
   source: unknown,
@@ -84,7 +71,6 @@ export function sourceReport(
   });
 }
 
-/** One current report carrying the summary later evaluations receive. */
 export function currentReport(verdict: string, report: unknown): string {
   return JSON.stringify({
     version: 3,
@@ -96,12 +82,6 @@ export function currentReport(verdict: string, report: unknown): string {
   });
 }
 
-/**
- * The document the worker core's `entrypoint.mjs` builds, whose `source` key is
- * absent rather than null whenever there is no source handoff. The shape is
- * restated rather than imported: that module is in kasofsk/chuggy-common and
- * carries no types this suite could be checked against.
- */
 export function workerReport(verdict: string, source?: unknown): string {
   return JSON.stringify({
     version: 3,
@@ -120,7 +100,6 @@ export const source = {
   base: "b".repeat(40),
 };
 
-/** One path per path rejection, which is what makes both roster claims decidable. */
 export const pathCases: readonly (readonly [string, ManifestRejection])[] = [
   ["out/\ud800", "PathNotWellFormed"],
   ["", "PathEmpty"],
@@ -139,12 +118,10 @@ export const pathCases: readonly (readonly [string, ManifestRejection])[] = [
   ["out/ a", "PathHasEdgeWhitespace"],
 ];
 
-/** The body one path reaches the boundary in. */
 export function pathReport(path: string): string {
   return report("Pass", [{ path, digest: digestFor(path), bytes: 1 }]);
 }
 
-/** Bodies with a value of the wrong type where a source or a list belongs, each with the refusal it earns rather than being read as absent. */
 export const manifestBodiesMistyped: readonly (readonly [
   string,
   ManifestRejection,
@@ -163,7 +140,6 @@ export const manifestBodiesMistyped: readonly (readonly [
   ],
 ];
 
-/** The bodies the envelope alone refuses, which is where a version and a key set are read. */
 function manifestBodiesRefusedInEnvelope(): readonly string[] {
   return [
     "x".repeat(resultManifestTextCharsMax + 1),
@@ -192,7 +168,6 @@ function manifestBodiesRefusedInEnvelope(): readonly string[] {
   ];
 }
 
-/** A body for every rejection the roster names, each refused for its own reason. */
 export function manifestBodiesRefused(): readonly string[] {
   const handoffs = Array.from({ length: manifestHandoffsMax }, (_unused, at) =>
     row(`out/${String(at)}`),

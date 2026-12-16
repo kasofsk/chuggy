@@ -150,20 +150,16 @@ const heartbeatService = {
   heartbeatLeaseSecs: 300,
 } as const;
 
-/** The task port a case about something else never reaches. */
 const taskService = { tasks: inertTasks } as const;
 
-/** The evidence ports a case about something else never reaches. */
 const runEvidenceService = { runEvidence: inertRunEvidence } as const;
 
-/** The project-artifact port a case about something else never reaches. */
 const projectArtifactsService = {
   projectArtifacts: {
     readArtifact: () => Promise.resolve({ read: "NotFound" as const }),
   },
 } as const;
 
-/** A live attempt's task read, its recorded grant naming `credentials` and its project `partition`. */
 function heldTask(
   credentials: readonly string[] = [],
   partition: WorkTaskIdentity["partition"] = authority.partition,
@@ -344,7 +340,6 @@ test("an unknown or oversized bearer reaches no attempt act", async () => {
   await app.close();
 });
 
-/** The attempt authority and the task port's attempt reads, each recording every secret it is offered. */
 function attemptPortsRecording(offered: string[]) {
   const recorded = (secret: string) => {
     offered.push(secret);
@@ -404,7 +399,6 @@ test("a bearer written in the session language is never offered to the attempt a
   await app.close();
 });
 
-/** The work attempt an attempt bearer's task read answers for. */
 const workTaskIdentity: WorkTaskIdentity = {
   partition: authority.partition,
   execution: authority.execution,
@@ -434,7 +428,6 @@ const workTaskInvoked: WorkTaskInvocation = {
   },
 };
 
-/** What `GET /v1/task` answers each bearer `found` names, the request naming `release` where it is given. */
 function workTaskAnswered(
   found: Readonly<Record<string, WorkerTaskRead>>,
 ): (
@@ -532,7 +525,6 @@ test("a task names the ref its finalization lands on only to a release that read
   assert.ok(!contractVersionAccepted(workerContractTargetRefs, "1.33.0"));
 });
 
-/** The session attempt a session bearer's task read answers for. */
 const sessionTaskIdentity: SessionTaskIdentity = {
   partition: authority.partition,
   session: asSessionId("session"),
@@ -715,7 +707,6 @@ test("an exhausted attempt artifact quota is a terminal payload refusal", async 
   await app.close();
 });
 
-/** Injects one report against a plane whose ingest always answers this, and reads the reply. */
 async function refusedReport(
   ingested: ReportIngested,
 ): Promise<{ readonly statusCode: number; readonly body: unknown }> {
@@ -832,7 +823,6 @@ test("identical terminal report redelivery reaches its absorbed operation", asyn
   await app.close();
 });
 
-/** One plane whose evidence ports are the ones a case is about, everything else inert. */
 function runEvidencePlane(
   evidence: Partial<WorkerRunEvidencePorts>,
   stored: unknown[] = [],
@@ -1167,7 +1157,6 @@ test("a body past the bound its own route holds is refused before it is stored",
 
 const json = { "content-type": "application/json" };
 
-/** The four token figures of a turn or a model, each the largest a count may be. */
 const workerRunTokensHeaviest = {
   tokensInput: Number.MAX_SAFE_INTEGER,
   tokensOutput: Number.MAX_SAFE_INTEGER,
@@ -1175,48 +1164,39 @@ const workerRunTokensHeaviest = {
   tokensCacheRead: Number.MAX_SAFE_INTEGER,
 };
 
-/** The window whose name is longest, which is the heaviest a limit names. */
 const workerRunWindowLongest = runUsageWindows.reduce((longest, window) =>
   window.length > longest.length ? window : longest,
 );
 
-/** A reading whose figures each print as long as any may. */
 const workerRunReadingHeaviest = {
   utilization: 0.0000012345678901234567,
   resetsAt: runUsageInstantSecsMax,
   observedAt: runUsageInstantSecsMax,
 };
 
-/** A credential's name as long as `workerRunCredentialSchema` takes one. */
 const workerRunCredentialHeaviest = "c".repeat(64);
 
-/** A page of turns or of model usages, as full as a page may be. */
 function workerRunPageHeaviest(item: object): readonly object[] {
   return Array.from({ length: nativeHttpPageItemsMax }, () => item);
 }
 
-/** The member of `roster` whose name is longest, which is the heaviest a body names of it. */
 function workerRunLongest(roster: readonly string[]): string {
   return roster.reduce((longest, member) =>
     member.length > longest.length ? member : longest,
   );
 }
 
-/** A list of a context reading, as full as one may be. */
 function workerRunContextListHeaviest(item: object): readonly object[] {
   return Array.from({ length: runContextItemsMax }, () => item);
 }
 
-/** A name a context reading gives anything, as heavy as one may be. */
 const workerRunContextNameHeaviest = planeTextHeaviest(runContextNameCharsMax);
 
-/** One named figure of a context window, as heavy as one may be. */
 const workerRunContextNamedHeaviest = {
   name: workerRunContextNameHeaviest,
   tokens: Number.MAX_SAFE_INTEGER,
 };
 
-/** A compaction's reading whose every list is full and every text and figure as long as any may be. */
 const workerRunContextReadingHeaviest = {
   ordinal: runContextReadingsMax,
   afterTurn: runTurnSeriesMax,
@@ -1272,7 +1252,6 @@ const workerRunContextReadingHeaviest = {
   },
 };
 
-/** The heaviest body each job route is sent, or nothing where the route reads none. */
 const workerPlaneHeaviest: Readonly<
   Record<WorkerPlaneRouteName, PlaneHeaviest | undefined>
 > = {
@@ -1540,7 +1519,6 @@ test("a page of context readings reaches the boundary whole, and its verdict is 
   await app.close();
 });
 
-/** Pages that each break one bound of a context reading, or of the page it is offered in. */
 function workerRunContextPastBounds(): readonly object[] {
   const reading = runContextReadingBody;
   const window = reading.window;
@@ -1611,7 +1589,6 @@ test("a context reading past any bound is refused whole and reaches no boundary"
   await app.close();
 });
 
-/** A plane whose totals and ending boundaries record what they were offered. */
 function runFigurePlane(offered: unknown[]) {
   return runEvidencePlane({
     totals: {
@@ -1763,7 +1740,6 @@ test("a run's credential reaches the boundary inside its totals with or without 
   await app.close();
 });
 
-/** The credential a run ended `RunCredentialAbsent` names as not delivered, and why. */
 const runEndedAbsent = { credential: "chuggy.github", reason: "NotEnabled" };
 
 test("a run's ending is taken under every label a run may end itself under", async () => {
@@ -1883,11 +1859,6 @@ test("an ending the boundary refuses is a conflict and not a silent success", as
   await app.close();
 });
 
-/**
- * The credential route, whose refusals a pod reads as three different things: a
- * not-found sends it back to what its launcher mounted, an outage tells it to
- * ask again, and a dead bearer stops it.
- */
 const credential = {
   username: "x-access-token",
   password: asForgeInstallationToken(fixtureForgeShapedToken),
@@ -1954,7 +1925,6 @@ test("an attempt is answered the credential minted for its own authority", async
   await app.close();
 });
 
-/** A release in which an attempt may name a repository, and one before any could. */
 const credentialNaming = { [workerContractHeader]: workerContractRelease };
 const credentialUnnaming = { [workerContractHeader]: "1.7.0" };
 const credentialSibling = "https://github.com/kasofsk/chuggy-common.git";
@@ -2262,7 +2232,6 @@ test("every answer names the plane's release, the probes' and the framework's ow
   await app.close();
 });
 
-/** A held credential's secret, which must reach the pod it is served to and nowhere else. */
 const heldSecret = "held-secret-value";
 
 const heldRoot = mkdtempSync(join(tmpdir(), "chuggy-held-credentials-"));
@@ -2270,7 +2239,6 @@ test.after(() => {
   rmSync(heldRoot, { recursive: true, force: true });
 });
 
-/** A roster holding `track-record` for the attempt's own project in `file`, read as the plane's root reads it. */
 function heldPlane(
   found: WorkerTaskRead | undefined,
   file?: string,
@@ -2624,7 +2592,6 @@ test("a bearer that is no live attempt is refused, and one whose grant is not re
   await app.close();
 });
 
-/** A plane whose task port reads `workload` beside a live attempt granted `track-record`, every requester its one issuer is handed recorded. */
 function heldRequesterPlane(
   workload: WorkerTaskWorkload | undefined,
   requesters: CredentialRequester[],
@@ -2774,7 +2741,6 @@ test("a held file that cannot be read is an outage to wait out, naming no secret
   await app.close();
 });
 
-/** The workflow runs credential's binding of the attempt's own repository, live with its runs on unless a case says otherwise. */
 function workflowRunsBound(
   standing: Partial<ProjectRepositoryBound> = {},
 ): ProjectRepositoryBound {
@@ -2788,7 +2754,6 @@ function workflowRunsBound(
   };
 }
 
-/** A plane serving the workflow runs credential to an attempt granted it whose task read finds `inputs`, its forge answering `minted`, every mint recorded. */
 function workflowRunsPlane(options: {
   readonly inputs?: WorkerTaskRead["inputs"];
   readonly bound?: ProjectRepositoryBound | undefined;
@@ -2827,7 +2792,6 @@ function workflowRunsPlane(options: {
   });
 }
 
-/** What a release that reads bundles is answered when it asks for the workflow runs credential. */
 async function workflowRunsAsked(app: ReturnType<typeof createWorkerPlaneApp>) {
   const answered = await heldAsked(
     app,
@@ -2995,7 +2959,6 @@ const connectorSigner = await (async () => {
   return built.signer;
 })();
 
-/** A plane whose attempt lists `deploy` and `absent`, its project holding `deploy` alone, with the connector issuers `identity` composes. */
 function connectorPlane(
   identity: JobIdentityIssuing | undefined,
 ): ReturnType<typeof createWorkerPlaneApp> {

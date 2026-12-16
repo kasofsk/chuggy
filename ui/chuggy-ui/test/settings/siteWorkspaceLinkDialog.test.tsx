@@ -1,11 +1,3 @@
-/**
- * Making a workspace link from the site's workspaces page: the New workspace
- * dialog gains the choice only where the site keeps links, a link's form
- * names no workspace and no person, a refusal is the dialog's one line, and a
- * link made is the whole body until it is put away, after which nothing holds
- * its token.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -91,7 +83,6 @@ function createLink(): HTMLButtonElement {
   });
 }
 
-/** What a link's form holds as a case reads it: its note, and whether its box is checked. */
 function linkDrawn(): readonly (string | boolean)[] {
   return [note().value, box().getAttribute("aria-checked") === "true"];
 }
@@ -101,7 +92,6 @@ async function noted(value: string): Promise<void> {
   await turned();
 }
 
-/** The dialog opened on a site that keeps links, and `Link` chosen. */
 async function linking(drawing: WorkspacesDrawing = {}): Promise<DrawnStrict> {
   const drawn = await drawWorkspaces({
     ...kept,

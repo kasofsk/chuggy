@@ -1,13 +1,3 @@
-/**
- * The cap as the writer applies it: how many failing evaluations a ticket is
- * reworked through before one of them parks it.
- *
- * THE TICKETS ARE DRIVEN, NOT DESCRIBED. The count is read off the task
- * history, so a fixture that set a task set by hand would be asserting its own
- * arithmetic; these are the states the deciders leave after each reported
- * verdict, with the disposition this module picked fed back into the next one.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -39,13 +29,6 @@ import {
   producedReport,
 } from "../domain/fixtures.ts";
 
-/**
- * The dispositions the cap picks, one per failing evaluation, until it parks
- * the ticket — after `finalizationFailures` rounds its finalization failed
- * instead. Every step is the decider's, the pick is made over the ticket as it
- * stands before the completion that concludes the stage, and the failure it
- * feeds the cap is the one the cap's own previous answer produced.
- */
 function dispositionsUnder(
   cyclesMax: number,
   finalizationFailures = 0,

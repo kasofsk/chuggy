@@ -1,10 +1,3 @@
-/**
- * A person's own appearance as the service decides it: a document the
- * contrast rule refuses never reaches the store, a creation is held to the
- * bound the contract names, and each answer is the store's for the caller's
- * own principal.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -22,7 +15,6 @@ import { asPrincipal } from "../../src/interpreter/principal.ts";
 
 const caller = asPrincipal("issuer-subject");
 
-/** Harbour's palette, which carries both schemes. */
 const harbourPalette = (() => {
   const palette = builtInThemes.harbour.palette;
   assert.equal(palette.schemes, "Both");
@@ -31,7 +23,6 @@ const harbourPalette = (() => {
 
 const passing: ThemeDocument = { ...builtInThemes.harbour, name: "Mine" };
 
-/** Harbour with its faintest ink drawn in its panel's own colour, which the contrast rule refuses. */
 const faint: ThemeDocument = {
   ...passing,
   palette: {
@@ -43,7 +34,6 @@ const faint: ThemeDocument = {
   },
 };
 
-/** A store answering `created` to every creation and true to every write, recording each call. */
 function recordingStore(
   calls: string[],
   created: number | undefined,

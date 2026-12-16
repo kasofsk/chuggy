@@ -1,9 +1,3 @@
-/**
- * A ticket composed under a catalog: the selection draws its program, is sent
- * in place of overrides, survives the YAML editor, an edit and a duplicate,
- * and names only what the catalog holds.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -269,7 +263,6 @@ test("an edit keeps the draft's selection, and a duplicate the released ticket's
   expect(seeded.form.selection).toStrictEqual({ evaluation: "gated" });
 });
 
-/** The catalog offer with its defaults naming the revision its tickets follow. */
 function followingOffers(defaulted: ConfigurationFollowing) {
   const offer = creationCatalogOffer();
   const { configuration } = offer.initialization;
@@ -365,7 +358,6 @@ test("an edit keeps the revision the draft follows", () => {
   });
 });
 
-/** A one-stage plan of the form's own, holding an approval the form adds. */
 const approvalGate = {
   workloads: { approval: { runner: "Approval" as const } },
   plans: { gate: [{ name: "approval", evaluators: ["approval"] }] },

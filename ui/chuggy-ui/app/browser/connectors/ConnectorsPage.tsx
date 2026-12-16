@@ -1,9 +1,3 @@
-/**
- * A project's connectors, with Add to a reader the abilities read does not
- * refuse `administer`, and under them every change made to one, newest first,
- * a page at a time as the reader asks for the next.
- */
-
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -62,7 +56,6 @@ function ConnectorsRead(props: {
   );
 }
 
-/** One page of changes, and under it the next once the reader has asked for it. */
 function ConnectorHistoryPage(props: {
   readonly partition: PartitionIdentity;
   readonly before: number | undefined;

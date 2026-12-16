@@ -1,13 +1,3 @@
-/**
- * The CPUs and memory one task runs with, resolved at release from its
- * configuration's `resources` and pinned with the rest of its material.
- *
- * EACH FIELD IS RESOLVED ON ITS OWN: the task kind's size, then
- * `ticketDefault`'s, and a field neither names is absent here, which every
- * placement reads as its deployment's own. A task that names neither field has
- * no size at all, and runs with its deployment's CPUs and memory.
- */
-
 import { z } from "zod";
 
 import { configurationResourcesSchema } from "../contract/configurationDocument.ts";
@@ -16,16 +6,13 @@ import {
   type ExecutionTaskKind,
 } from "../contract/executionRequirement.ts";
 
-/** The size one task asks for, in the units a placement asks in. */
 export interface TaskResources {
   readonly cpuMillis?: number;
   readonly memoryMib?: number;
 }
 
-/** The millis one whole CPU is asked as. */
 const taskResourcesMillisPerCpu = 1_000;
 
-/** A size as a release stores it: at least one field, each a positive whole number. */
 const taskResourcesStoredSchema = z
   .strictObject({
     cpuMillis: z.number().int().positive().optional(),
@@ -36,7 +23,6 @@ const taskResourcesStoredSchema = z
       stored.cpuMillis !== undefined || stored.memoryMib !== undefined,
   );
 
-/** The size built from the fields named, or none where neither is. */
 function taskResourcesNamed(
   cpuMillis: number | undefined,
   memoryMib: number | undefined,
@@ -48,11 +34,6 @@ function taskResourcesNamed(
   };
 }
 
-/**
- * The size one task of a configuration runs with, or none where it names none.
- * The configuration is one a release already found ready, so a size it cannot
- * read is a fault of the caller and throws.
- */
 export function materializeTaskResources(
   configuration: unknown,
   kind: ExecutionTaskKind,
@@ -72,7 +53,6 @@ export function materializeTaskResources(
   );
 }
 
-/** The size one catalog workload runs with: its own, or none where it names none. */
 export function materializeWorkloadTaskResources(
   size:
     | {
@@ -89,7 +69,6 @@ export function materializeWorkloadTaskResources(
   );
 }
 
-/** A stored size read back, refusing one no release writes. */
 export function asTaskResources(value: unknown): TaskResources {
   const parsed = taskResourcesStoredSchema.safeParse(value);
   const named = parsed.success

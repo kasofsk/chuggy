@@ -1,13 +1,3 @@
-/**
- * One interpreter-typed value per public resource, so a suite that needs a
- * response body renders it through `src/adapters/http/outcomes.ts` rather than
- * writing the wire by hand.
- *
- * Two suites need the same values — the response schemas and the stream, which
- * carries those responses — and a fixture written twice would be a body
- * agreeing with itself.
- */
-
 import {
   asCanonicalConfiguration,
   asConfigurationRevisionId,
@@ -61,11 +51,6 @@ export const revision = asConfigurationRevisionId("revision-one");
 export const digest = "a".repeat(64);
 export const instant = asPublicInstant("2026-08-26T00:00:00Z");
 
-/**
- * What every ticket resource carries whatever phase it is in: its two journal
- * instants, distinct from each other so a body that swapped them would not
- * still pass, and the revoked dependencies only a blocked ticket has any of.
- */
 export const ticketCarried = {
   revision: 1,
   releasedAt: instant,
@@ -79,17 +64,11 @@ export const authoring = {
   prog: [{ key: 1, evaluators: [{ key: 1 }] }],
 } as const;
 
-/** The same authoring as a request body writes it. */
 export const authoringWireBody = {
   dependencies: [1],
   program: [{ key: 1, evaluators: [{ key: 1 }] }],
 };
 
-/**
- * The brief a ticket carries, as everything but the wire holds it. It names
- * where its work lands as well as where the work happens, because a
- * finalization no fixture carries is a boundary nothing crosses.
- */
 export const brief = asDraftBrief({
   intent: "Serve the brief on the ticket resource.",
   links: ["https://example.test/issues/340"],
@@ -98,7 +77,6 @@ export const brief = asDraftBrief({
   finalization: { mode: "PullRequest", target: "refs/heads/main" },
 });
 
-/** The same brief as a request body writes it. */
 export const briefWireBody = {
   intent: "Serve the brief on the ticket resource.",
   links: ["https://example.test/issues/340"],
@@ -107,7 +85,6 @@ export const briefWireBody = {
   finalization: { mode: "PullRequest", target: "refs/heads/main" },
 };
 
-/** A draft authored before a draft carried a brief, which is what an absent one looks like. */
 export const draft: DraftResource = {
   partition,
   ticket: asTicketId(3),
@@ -119,7 +96,6 @@ export const draft: DraftResource = {
 
 export const briefedDraft: DraftResource = { ...draft, brief };
 
-/** A released draft revised past the version its ticket was last released at. */
 export const reopenedDraft: DraftResource = {
   ...draft,
   state: "Released",
@@ -133,7 +109,6 @@ export const operation: OperationResource = {
   state: "Pending",
 };
 
-/** One refusal of every kind the machine decides, each with a payload of its own shape. */
 export const ticketRefusals: Readonly<
   Record<TicketRefusal["type"], TicketRefusal>
 > = {
@@ -181,7 +156,6 @@ export const ticketRefusals: Readonly<
   },
 };
 
-/** The operation a refusal settled, at the head and lifecycle it was refused at. */
 export function refusedOperation(refusal: Refusal): OperationResource {
   return {
     ...operation,
@@ -199,7 +173,6 @@ export const configuration: ConfigurationRevisionResource = {
   digest,
 };
 
-/** The label a repository-imported revision carries, which an authored one has none of. */
 export const configurationVersion = asConfigurationVersion({
   name: "work",
   number: 3,
@@ -249,7 +222,6 @@ export const versionedExecutionSummary: ExecutionSummary = {
   configurationVersion,
 };
 
-/** One dispatch page, whose candidate carries the label beside the digested pin. */
 export const versionedDispatchViewPage: DispatchViewPage = {
   result: "Page",
   token: {
@@ -306,7 +278,6 @@ export const execution: ExecutionResource = {
   },
 };
 
-/** What one run spent, as every rollup and every run row carries it. */
 export const runTotals: RunTotals = {
   turns: 4,
   durationMs: 12_000,
@@ -332,7 +303,6 @@ export const runTotals: RunTotals = {
   stopReason: "end_turn",
 };
 
-/** One run's evidence, which the attempt that produced it carries. */
 export const executionRun: ExecutionRunResource = {
   startedAt: instant,
   configuration: {
@@ -350,7 +320,6 @@ export const executionRun: ExecutionRunResource = {
   totals: runTotals,
 };
 
-/** The same execution once its run wrote evidence, which is what a console draws. */
 export const evidencedExecution: ExecutionResource = {
   ...execution,
   runTotals,
@@ -371,8 +340,6 @@ export const evidencedExecution: ExecutionResource = {
     : { result: { ...execution.result, report: "The fixture ran." } }),
 };
 
-/** One project that has set a North Star and its threads' standing rules, and
- * left its threads' model and effort at their defaults. */
 const selectorProjectOverrides = {
   northStar: "Ship the console.",
   threadStandingRules: "- You draft, and nothing else.",

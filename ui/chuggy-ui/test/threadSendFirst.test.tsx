@@ -1,10 +1,3 @@
-/**
- * The composer of a reader with no thread: the first press opens one and sends
- * into it, and a press after that one was refused sends into the thread it
- * opened rather than opening another. And what the tenant's hosted grant does
- * to a composer, read before a press or met by one.
- */
-
 import { act, cleanup, renderHook, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -25,9 +18,6 @@ interface Posted {
   readonly body: unknown;
 }
 
-/** The door both scripted doors share: runs granted, the thread placed in the
- * cluster, every post recorded, and the thread and message answers the case
- * supplies. */
 function doorStubbed(
   onThread: () => Response,
   onMessage: () => Response,
@@ -49,8 +39,6 @@ function doorStubbed(
   return posted;
 }
 
-/** The door as the case scripts it: every open answers the same thread, and
- * each message is answered by the next status the case names. */
 function doorAnswering(messageStatuses: readonly number[]): Posted[] {
   const statuses = [...messageStatuses];
   return doorStubbed(
@@ -98,8 +86,6 @@ test("a refused first message is sent again into the thread it opened", async ()
   expect(messages[0]?.body).toStrictEqual(messages[1]?.body);
 });
 
-/** The door as the case scripts it: each open is answered the next answer the
- * case names, then the thread, and every message is taken. */
 function doorOpening(openAnswers: readonly (() => Response)[]): Posted[] {
   const answers = [...openAnswers];
   const opened = () =>
@@ -110,7 +96,6 @@ function doorOpening(openAnswers: readonly (() => Response)[]): Posted[] {
   );
 }
 
-/** The composer of a reader with no thread. */
 function firstComposer(): ReturnType<
   typeof renderHook<ReturnType<typeof useThreadSend>, unknown>
 > {
@@ -125,8 +110,6 @@ function firstComposer(): ReturnType<
   );
 }
 
-/** The open may have opened a thread its answer never reached, so the press
- * after it asks under the same key and is answered that thread. */
 test("a first press whose open failed opens again under the same key", async () => {
   const posted = doorOpening([
     () => answer({ error: { code: "InternalError" } }, 500),
@@ -157,8 +140,6 @@ test("a first press refused at the reader's thread limit says so and keeps the t
   expect(screen.getByText("Not sent · Chat limit reached")).toBeTruthy();
 });
 
-/** A press's message is held under the turn it is posted as, which is what
- * lets the page draw it before the mailbox lists that turn. */
 test("a press is held from the press, under the turn it posts, until the mailbox lists that turn", async () => {
   const posted = doorAnswering([202]);
   const { result, rerender } = renderHook(
@@ -235,7 +216,6 @@ test("a send the hosted grant refuses keeps the text and stops the composer taki
   expect(result.current.composer.holds).toBe(true);
 });
 
-/** A grant whose read says it is not given, the door posted to by nobody. */
 function grantWithheld(): string[] {
   const posted: string[] = [];
   vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
@@ -270,8 +250,6 @@ test("a grant read as not given holds the composer before anything is typed", as
   expect(posted).toStrictEqual([]);
 });
 
-/** A closed thread is closed whatever the grant: the box says `Closed`, not
- * that a grant would open it. */
 test("a thread that takes no messages is not held for the grant", async () => {
   grantWithheld();
   const { result } = renderHook(

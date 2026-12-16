@@ -1,9 +1,3 @@
-/**
- * `take_ticket` against a real PostgreSQL, under the API role a deployment
- * runs it as: what a take and a return of a released ticket answer, what each
- * refuses, and the history every one of them leaves, which no role changes.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -39,7 +33,6 @@ function principal(label: string): Principal {
   return asPrincipal(`https://issuer.invalid#${label}-${randomUUID()}`);
 }
 
-/** A project whose one released ticket `creator` filed. */
 async function filedBy(
   label: string,
   creator: Principal,
@@ -74,7 +67,6 @@ function written(
   );
 }
 
-/** Every take and return of the project's ticket, oldest first. */
 async function history(
   project: SchedulerProject,
 ): Promise<readonly [number, string, string][]> {

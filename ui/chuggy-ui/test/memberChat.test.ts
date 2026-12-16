@@ -1,9 +1,3 @@
-/**
- * A member's own chat, derived: who may open one, the door its turns go
- * through, and its listing parted into the member's own threads and the ones
- * projects keep.
- */
-
 import { expect, test } from "vitest";
 
 import {

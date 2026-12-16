@@ -1,8 +1,3 @@
-/* ThemeEditor: the fields in one column, a role's colour input square beside
-   its text box, the pairings it changes wrapping under it; the preview framed
-   and drawn in its own scheme and font; and the faults stacked. Every
-   control is a control's height, so a finger presses each. */
-
 @layer page {
   .theme-editor-groups {
     display: grid;

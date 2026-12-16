@@ -1,9 +1,3 @@
-/**
- * How a job's container is started from a runtime, and the statuses its check
- * names an image's faults by, read as the runner and the site that act on them
- * would read them.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -21,10 +15,8 @@ import {
   workerWorkspaceDirectory,
 } from "../../src/contract/workerEnvironment.ts";
 
-/** The highest status a shell ends a script with that failed or that it could not read. */
 const workerShellFailureStatusMax = 2;
 
-/** The lowest status a shell gives a command it could not start, the ones a signal killed being above it. */
 const workerShellReservedFrom = 126;
 
 test("a job's container runs the runtime's check under the image's own shell, from inside the runtime's directory", () => {

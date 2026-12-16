@@ -1,24 +1,3 @@
-/**
- * The model's action roster and its draw sets, one entry per action of
- * `model/domain.qnt`'s `step`, in its order.
- *
- * EACH ENTRY MIRRORS ONE ACTION'S NONDET SITES AND NOTHING ELSE. `enabledIn` is
- * the action's draw set being non-empty and `drawIn` makes the action's own draws in the model's
- * textual order, every one a uniform pick from the set the model's `oneOf`
- * ranges over — the powerset draw is a fair coin per member, which is the same
- * distribution. `permitsIn` is membership in those same sets, which is what
- * lets a shrunk candidate be checked as a machine trace rather than replayed on
- * faith. Every set is referenced from `src/domain/enablement.ts`, never copied:
- * a copied set drifts, and then a walk's claim to have taken a machine step
- * outlives the machine's willingness to draw it.
- *
- * THE DRAWS TRAVEL AS THE CORPUS WIRES THEM. `drawnPicks` routes every pick
- * through the same ITF encoding a written counterexample carries and decodes it
- * back at the dispatch table, so the walk consumes byte-for-byte what a
- * replayed fixture will consume, and the encode and decode directions check
- * each other on every step taken.
- */
-
 import { isDeepStrictEqual } from "node:util";
 
 import {
@@ -74,7 +53,6 @@ import {
 } from "../itf/vocabulary.ts";
 import { pickFrom, subsetFrom, type Random } from "./random.ts";
 
-/** One step's draws, in the domain's own vocabulary; absent means the action does not make that draw. */
 export interface Drawn {
   readonly ticket?: TicketId;
   readonly dependencies?: readonly TicketId[];
@@ -87,7 +65,6 @@ export interface Drawn {
   readonly command?: TicketCommand;
 }
 
-/** One action of the machine, as the walk takes it. */
 export interface WalkAction {
   readonly action: string;
   readonly enabledIn: (
@@ -109,10 +86,6 @@ export interface WalkAction {
   ) => boolean;
 }
 
-/**
- * Every well-formed authorable plan, grown one stage at a time exactly as the
- * model folds `validPlans`, so a pick here is a pick from that set.
- */
 export function validPlansIn(
   config: Config,
 ): readonly (readonly StageDefinition[])[] {
@@ -131,7 +104,6 @@ export function validPlansIn(
   return plans;
 }
 
-/** The shape most actions share: one ticket, drawn from one set. */
 function overTicketSet(
   action: string,
   setIn: (config: Config, graph: TicketGraph) => readonly TicketId[],
@@ -147,11 +119,6 @@ function overTicketSet(
   };
 }
 
-/**
- * Release draws every value it freezes onto the ticket, which is what makes a
- * walk reach tickets released differently from one another rather than a fleet
- * of identical ones.
- */
 const releaseTicket: WalkAction = {
   action: "releaseTicket",
   enabledIn: (config, graph) => releasableIdsIn(config, graph).length > 0,
@@ -178,7 +145,6 @@ const releaseTicket: WalkAction = {
   },
 };
 
-/** The update draws a Pending ticket, and then the dependencies and the plan it replaces the old ones with. */
 const updateDefinition: WalkAction = {
   action: "updateDefinition",
   enabledIn: (_config, graph) => revisablesIn(graph).length > 0,
@@ -208,11 +174,6 @@ const updateDefinition: WalkAction = {
   },
 };
 
-/**
- * The dispatch draws the ticket and the source the work is to be done at:
- * the source is the selector's own choice, so the walk chooses it as freely as
- * the machine does rather than deriving it from the ticket it picked.
- */
 const dispatch: WalkAction = {
   action: "dispatch",
   enabledIn: (_config, graph) => readiesIn(graph).length > 0,
@@ -227,12 +188,6 @@ const dispatch: WalkAction = {
     dispatchSources.includes(drawn.source),
 };
 
-/**
- * The completion draws what the task came back with, from the set that task's
- * own kind admits, and the disposition a failing stage would be taken on —
- * which it draws unconditionally, exactly as the model does, because whether
- * this completion concludes a failing stage is not something the draw knows.
- */
 const taskDone: WalkAction = {
   action: "taskDone",
   enabledIn: (_config, graph) => completableIn(graph).length > 0,
@@ -264,7 +219,6 @@ const taskDone: WalkAction = {
   },
 };
 
-/** The finalizer's report draws the ticket and then its result, in the model's order. */
 const finalizationResult: WalkAction = {
   action: "finalizationResult",
   enabledIn: (_config, graph) => finalizingIn(graph).length > 0,
@@ -285,7 +239,6 @@ const finalizationResult: WalkAction = {
   },
 };
 
-/** The environment out of turn: a command `decide` refuses, drawn from the probes. */
 const refuse: WalkAction = {
   action: "refuse",
   enabledIn: (config, graph, ledgers) =>
@@ -311,7 +264,6 @@ const settle: WalkAction = {
   permitsIn: () => true,
 };
 
-/** The roster, in `step`'s order; the suite holds it against the model's own. */
 export const walkActions: readonly WalkAction[] = [
   releaseTicket,
   updateDefinition,
@@ -327,7 +279,6 @@ export const walkActions: readonly WalkAction[] = [
   settle,
 ];
 
-/** The roster entry for an action name, refusing a name the machine has not got. */
 export function walkActionOf(action: string): WalkAction {
   const found = walkActions.find((entry) => entry.action === action);
   if (found === undefined) {
@@ -336,10 +287,6 @@ export function walkActionOf(action: string): WalkAction {
   return found;
 }
 
-/**
- * The draws under the names and encodings `mbt::nondetPicks` wires them with,
- * absent draws as `undefined`. This is what a written counterexample carries.
- */
 export function drawnWire(drawn: Drawn): Readonly<Record<string, unknown>> {
   const opt = <T>(
     value: T | undefined,
@@ -362,7 +309,6 @@ export function drawnWire(drawn: Drawn): Readonly<Record<string, unknown>> {
   };
 }
 
-/** The same draws as the dispatch table takes them, decoded off their own wire encoding. */
 export function drawnPicks(drawn: Drawn): Picks {
   const wire = drawnWire(drawn);
   const itf = (value: unknown): ItfValue | undefined =>

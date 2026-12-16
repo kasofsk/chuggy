@@ -1,13 +1,3 @@
-/**
- * The hosted-runs read: whether the project's tenant grants the caller the
- * hosted runs a thread spends, answered by the predicate every
- * hosted refusal asks.
- *
- * THE REFUSED CASE IS THE ONE WITH TEETH. A read whose project gate was dropped
- * answers a stranger the same `false` a member without the grant is told, so
- * only a case where the tenant does grant the stranger can tell the two apart.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -63,8 +53,6 @@ test("a caller who may not read the project is not found, whatever the tenant gr
   });
 });
 
-/** The project question answers and the tenant question does not, so the
- * outage a case sees is the grant's own and not the gate's in front of it. */
 test("a tenant question the authority cannot answer is an outage, not a refusal", async () => {
   const { access } = boundary({ reads: true, hosted: true });
   const web = nativeWeb(

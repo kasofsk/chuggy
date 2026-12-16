@@ -1,9 +1,3 @@
-/**
- * What the creation screen draws for a project with nothing to shape a ticket
- * with: a status for each way of having none, and a way to the Repositories
- * page only where the cause is that nothing is bound.
- */
-
 import {
   createMemoryHistory,
   createRootRoute,

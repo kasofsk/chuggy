@@ -1,12 +1,3 @@
-/**
- * The decisions creating a ticket makes, checked where a browser cannot see
- * them going wrong: which configuration is used, and what one form becomes.
- *
- * The body assertions round-trip through `draftCreationSchema` itself, so what
- * is checked is that the API would accept the body rather than that this suite
- * and the assembler agree on its shape.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -64,30 +55,24 @@ import { copyTextEn } from "../app/copy/catalog.ts";
 import type { Copy } from "../app/core/copy.ts";
 import type { CreationLine } from "../app/core/ticketCreation.ts";
 
-/** A line in the words the screen draws it, or none. */
 function said(copy: Copy | undefined): string | undefined {
   return copy === undefined ? undefined : copyTextEn(copy);
 }
 
-/** A configuration's line with its text in the words the screen draws. */
 function labelSaid(line: CreationLine): { text: string; title: string } {
   return { text: copyTextEn(line.text), title: line.title };
 }
 
-/** An intent of the given character count, written as one line. */
 function intentOfChars(chars: number): string {
   return "a".repeat(chars);
 }
 
-/** An intent of the given character count, its newlines included, written a line to every character. */
 function intentOfLines(chars: number): string {
   return Array.from({ length: Math.ceil(chars / 2) }, () => "a")
     .join("\n")
     .padEnd(chars, "a");
 }
 
-/** A project binding nothing, which is what every case but the repository
- * rule's own is about. */
 const noBindings: readonly ProjectRepositoryResponse[] = [];
 
 function faultFields(form: TicketCreationForm): readonly string[] {
@@ -113,8 +98,6 @@ test("a form names its epic to the API only where it joins one", () => {
   expect(sent(creationForm())).not.toHaveProperty("epic");
 });
 
-/** A policy is a field of the git merge it orders, so a serialized form sends
- * it inside the finalization and no landing beside it. */
 test("a serialized form sends its policy inside its git merge", () => {
   const sent = (form: TicketCreationForm): unknown => {
     const assembled = creationBodyFrom(creationOffers, form, noBindings);
@@ -191,8 +174,6 @@ test("a configuration with no version and no commit is named by its revision alo
   });
 });
 
-/** A revision only a draft still holds has no row to say where it came from,
- * so its line is the version its initialization carries and no commit. */
 test("an offer the listing no longer holds is drawn without a commit", () => {
   const held = creationOffer({
     ...creationSummary("repository:0b5c1d0:dropped", "Ready"),
@@ -212,14 +193,6 @@ test("an offer the listing no longer holds is drawn without a commit", () => {
   });
 });
 
-/**
- * The bootstrap arrives authored at a revision named for its repository or, a
- * project's from before each repository had its own, at the revision its name
- * is, or imported from a repository holding it under that name. Each way the
- * form says what its ticket is for, and under any other name it says nothing —
- * an offer with no row in the listing being known by its revision.
- */
-/** One repository's bootstrap as the form is offered it, beside another's. */
 const repositoryBootstrap: CreationOffer = {
   ...creationOffer(
     creationSummary(
@@ -361,11 +334,6 @@ test("a branch is a name here and a full reference on the wire", () => {
   expect("branch" in assembled.body.brief).toBe(false);
 });
 
-/**
- * A reader who has seen the wire pastes the reference. Prefixing that a second
- * time names a branch nobody has, and every layer below accepts it: the doubled
- * value is a well-formed reference name.
- */
 test("a reference pasted where a name was asked for is refused, not prefixed twice", () => {
   expect(creationBranchOf("refs/heads/main")).toStrictEqual({
     named: "Prefixed",
@@ -381,11 +349,6 @@ test("a reference pasted where a name was asked for is refused, not prefixed twi
   ]);
 });
 
-/**
- * The finalization is sent on every brief, whichever kind is chosen; the
- * target is what a brief naming none leaves off, and the work then lands on
- * the branch it was done on.
- */
 test("a finalization is on the wire, with a target only where one is named", () => {
   const landing = creationBodyFrom(
     creationOffers,
@@ -452,11 +415,6 @@ test("a branch name the wire's reference bound refuses is a fault, not a body", 
   ).toStrictEqual(["branch"]);
 });
 
-/**
- * The form states no bound of its own: the wire's parser is what it runs, so
- * its verdict turns exactly where the contract's constants say it does. A bound
- * that moves in `src/contract/brief.ts` moves this case with it.
- */
 test("each bound the contract states is where the form's verdict turns", () => {
   const linkAt = `${briefLinkScheme}${"a".repeat(briefLineCharsMax - briefLinkScheme.length)}`;
   const branchAt = "b".repeat(briefBranchCharsMax - briefBranchPrefix.length);
@@ -506,7 +464,6 @@ test("the links a brief carries are bounded and read over one scheme", () => {
   ).toStrictEqual(["https://a.test"]);
 });
 
-/** The one offer of a project whose configuration commands a check stage. */
 const commanding = [creationOffer(undefined, { commandedCheckStage: 1 })];
 
 function checkFaultFields(checks: readonly string[]): readonly string[] {
@@ -542,11 +499,6 @@ test("the check lines a brief appends are bounded, trimmed and omitted when empt
   expect(none.assembled === "Body" && none.body.brief.checks).toBe(undefined);
 });
 
-/**
- * Check lines are typed under a configuration that commands a stage for them,
- * and the form may then name one that commands none and draws no box. The
- * release would be refused for lines its reader can no longer see.
- */
 test("check lines are not sent under a configuration that commands no stage for them", () => {
   const many = Array.from({ length: briefChecksMax + 1 }, () => "npm test");
   expect(faultFields(creationForm({ checks: many }))).toStrictEqual([]);
@@ -621,22 +573,12 @@ const twoBindings = [
   creationBinding("https://forge.test/kasofsk/chuggy-fabric", "PullRequest"),
 ];
 
-/**
- * The server refuses a release naming no repository once the project binds one,
- * so the form says so before the submit rather than after it.
- */
 test("a repository is required exactly where the project binds one", () => {
   expect(creationRepositoryRequired([])).toBe(false);
   expect(creationRepositoryRequired(oneBinding)).toBe(true);
   expect(creationRepositoryRequired(twoBindings)).toBe(true);
 });
 
-/**
- * The authority refuses a brief naming a retired binding exactly as it refuses
- * one naming a repository the project never bound, so the form drops those rows
- * before anything reads them: a project whose only live binding is one has one
- * to seed with, and a project whose bindings are all retired names none.
- */
 test("a retired binding is not one a new ticket may name", () => {
   const retired = creationBinding(
     "https://forge.test/kasofsk/chuggy-mirror",
@@ -696,12 +638,6 @@ test("a chosen repository is on the brief, and a project binding none sends no f
   expect("repository" in none.body.brief).toBe(false);
 });
 
-/**
- * The finalization a form starts on is the repository's, so a person who
- * changes nothing releases the ticket the binding says it should be. A project
- * binding nothing, and a repository its listing no longer holds, land by the
- * push this console defaults to rather than on nothing at all.
- */
 test("a form's finalization is the chosen repository's, and a direct push where none says", () => {
   expect(
     creationFinalizationDefault(twoBindings, soleRepository),
@@ -732,12 +668,6 @@ test("a form's finalization is the chosen repository's, and a direct push where 
   ).toStrictEqual(serialized);
 });
 
-/**
- * A FINALIZATION THE READER CHOSE IS NOT RE-SEEDED. Changing repositories re-seeds
- * only where the choice on screen is still the one the old repository seeded;
- * a reader who moved it has said what they want and the second repository does
- * not overrule them.
- */
 test("changing repositories re-seeds an untouched finalization and leaves a touched one", () => {
   const fabric = "https://forge.test/kasofsk/chuggy-fabric";
   const docs = "https://forge.test/kasofsk/chuggy-docs";
@@ -756,8 +686,6 @@ test("changing repositories re-seeds an untouched finalization and leaves a touc
   });
 });
 
-/** A finalization of None still names its kind on the wire; what it omits is
- * the target, which a finalization that lands nothing has no reference for. */
 test("a form finalized by None sends its kind and no target", () => {
   const assembled = creationBodyFrom(
     creationOffers,
@@ -797,11 +725,6 @@ test("a chosen finalization is on the wire whatever the repository's default is"
   );
 });
 
-/**
- * A pull request is opened from the branch the work happened on, so that box is
- * the reader's to fill whatever the target box holds: the empty branch and the
- * target repeating it are refused before the wire sees either.
- */
 test("a pull request names a branch, and a target that is not it", () => {
   for (const finalization of [creationPullRequest, creationPullRequestMerge]) {
     expect(
@@ -844,7 +767,6 @@ test("a pull request names a branch, and a target that is not it", () => {
   }
 });
 
-/** The empty target box means two different references, so it says which. */
 test("the target hint names what leaving it empty lands on under each finalization", () => {
   for (const finalization of [creationPullRequest, creationPullRequestMerge])
     expect(copyTextEn(creationTargetBranchHint(finalization))).toContain(
@@ -855,7 +777,6 @@ test("the target hint names what leaving it empty lands on under each finalizati
   );
 });
 
-/** The form's own line under the target box says the same in its own words. */
 test("the target box's line names what leaving it empty lands on under each finalization", () => {
   for (const finalization of [creationPullRequest, creationPullRequestMerge])
     expect(copyTextEn(creationTargetBranchFieldHint(finalization))).toBe(
@@ -866,11 +787,6 @@ test("the target box's line names what leaving it empty lands on under each fina
   );
 });
 
-/**
- * The base a proposal opens into is the repository's default branch where the
- * brief names none, so the empty target box is a form to submit and not a fault
- * to state.
- */
 test("a pull request naming no target is sent with the branch alone", () => {
   expect(
     faultFields(
@@ -896,8 +812,6 @@ test("a pull request naming no target is sent with the branch alone", () => {
   );
 });
 
-/** A push lands on the branch the work was done on, so it names no target and
- * is not refused for naming none. */
 test("a push with no target is accepted, and so is a pull request with one", () => {
   expect(faultFields(creationForm({ branchName: "topic/one" }))).toStrictEqual(
     [],
@@ -913,12 +827,6 @@ test("a push with no target is accepted, and so is a pull request with one", () 
   ).toStrictEqual([]);
 });
 
-/**
- * The target box is neither drawn nor sent under a finalization of None, so a value
- * left in it from before that choice must not refuse the form: the reason
- * would name a field the reader cannot see, and the submission would stop with
- * nothing on screen saying why.
- */
 test("a form finalized by None is not refused for a target it neither draws nor sends", () => {
   const parked = creationForm({
     finalization: creationNone,
@@ -935,8 +843,6 @@ test("a form finalized by None is not refused for a target it neither draws nor 
   );
 });
 
-/** An image is carried by the identity its upload answered, and a form
- * attaching none sends no list. */
 test("the images a form holds are the brief's, by identity, and bounded", () => {
   const assembled = creationBodyFrom(
     creationOffers,

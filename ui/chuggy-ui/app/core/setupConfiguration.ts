@@ -1,25 +1,3 @@
-/**
- * The repository's own configuration, from the checkout the setup program is
- * run in: `configuration` writes a starting one, `check` judges what is there
- * as an import of it would, and `import` has the site import it.
- *
- * The starting configuration is a small catalog: work an agent does, the
- * repository's own test command as a check, an agent's review, one plan
- * running both, and defaults naming them. What the program cannot know is
- * left as a field the schema refuses empty, so `check` names each by its
- * field until the person and their agent have filled it in. It is written
- * only where `.chug/configurations/` declares nothing, and never over a file.
- *
- * `check` reads the files the import reads, in the working tree instead of at
- * a commit, and hands them to the judgment the import itself makes, which is
- * the contract's. A tree it passes is one the import takes; what it cannot see
- * is what is not committed and pushed.
- *
- * `import` asks the site to import the repository the checklist means, at the
- * head of its default branch, and then reads the checklist again, so what the
- * import came to is the server's answer and not this program's.
- */
-
 import { repositoryConfigurationRoot } from "../../../../src/contract/configurationDocument.ts";
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import { nativeHttpRoutes } from "../../../../src/contract/http.ts";
@@ -53,24 +31,20 @@ import type { SetupDiskPort, SetupPorts } from "./setupPorts.ts";
 import { setupChildBytesMax, setupProbeWaitMs } from "./setupRunnerMachine.ts";
 import { setupFlat } from "./setupText.ts";
 
-/** The name the starting configuration is declared under, and the file it is written to. */
 export const setupConfigurationName = "development";
 export const setupConfigurationPath = `${repositoryConfigurationRoot}${setupConfigurationName}.json`;
 
-/** Each blank by the field `check` names it as. */
 export const setupBlankFields: Readonly<Record<SetupBlank, string>> = {
   Image: "configuration.image",
   Test: "configuration.workloads.checks.commands",
 };
 
-/** The agent a workload runs as, with no arguments: a job runs its agent with permissions bypassed, where a list of allowed tools restricts nothing. */
 const setupWorkerMode = {
   type: "SingleAgent",
   agent: "Claude",
   arguments: [],
 } as const;
 
-/** The credential an agent workload runs on, since a workload listing none is granted none. */
 const setupAgentAuthority = { credentials: ["claude-code"] } as const;
 
 const setupBuildPrompt =
@@ -93,7 +67,6 @@ function setupAgentWorkload(
   };
 }
 
-/** The starting configuration, with `test` as its check's one command where the agent said it, and the fields it leaves blank. */
 export function setupConfigurationStarting(test: string | undefined): {
   readonly text: string;
   readonly blanks: readonly SetupBlank[];
@@ -128,7 +101,6 @@ export function setupConfigurationStarting(test: string | undefined): {
   };
 }
 
-/** The top of the checkout the folder is in, or nothing where it is in none. */
 export async function setupCheckoutTop(
   ports: SetupPorts,
 ): Promise<string | undefined> {
@@ -144,22 +116,17 @@ export async function setupCheckoutTop(
     : undefined;
 }
 
-/** The most bytes a declaration's text takes in UTF-8, which is four for each code point its bound allows. */
 const setupDeclarationBytesMax = repositoryDeclarationFileCharsMax * 4;
 
-/** How deep below `.chug/configurations/` the listing looks; the import's listing has no such bound, and refuses any path below the directory itself. */
 export const setupDeclarationDepthMax = 8;
 
-/** How many directories below `.chug/configurations/` the listing looks in; one past it is found as `Unlisted`, as one past the depth bound is. */
 export const setupDeclarationDirectoriesMax = 64;
 
-/** One path found under the directory an import reads, as the import's listing would hold it, or a directory past the listing's bound, which is refused unread. */
 type SetupDeclarationFound =
   | { readonly found: "File"; readonly file: RepositoryDeclarationFile }
   | { readonly found: "TooLarge"; readonly path: string }
   | { readonly found: "Unlisted"; readonly path: string };
 
-/** Whether some directory between the top and `path` is a link, which a commit holds as a file and never as a directory to look in. */
 function setupThroughLink(
   disk: SetupDiskPort,
   top: string,
@@ -173,7 +140,6 @@ function setupThroughLink(
     );
 }
 
-/** One `.json` path under the directory, as the import reads it: a link as a link, and a file by its text where it is not too long to be one. */
 function setupDeclarationRead(
   disk: SetupDiskPort,
   top: string,
@@ -189,13 +155,6 @@ function setupDeclarationRead(
     : { found: "File", file: { path, kind: "File", content } };
 }
 
-/**
- * Every `.json` path under `.chug/configurations/`, nested ones included, as
- * a commit's recursive listing of it holds them; no more than one past what
- * an import takes, since that one is enough to refuse the directory. A
- * directory that is a link is not looked in, and one past the depth bound or
- * the directory bound is found as `Unlisted` rather than looked in.
- */
 function setupDeclarationsListed(
   disk: SetupDiskPort,
   top: string,
@@ -236,7 +195,6 @@ function setupDeclarationsListed(
   return found;
 }
 
-/** One file a catalog names, read in the working tree as an import reads it at a commit. */
 function setupReferencedRead(
   disk: SetupDiskPort,
   top: string,
@@ -252,7 +210,6 @@ function setupReferencedRead(
     : { path, found: "File", content };
 }
 
-/** Writes the starting configuration into the checkout, where the directory an import reads declares nothing. */
 export async function setupConfigurationWritten(
   ports: SetupPorts,
   test: string | undefined,
@@ -279,7 +236,6 @@ export async function setupConfigurationWritten(
   };
 }
 
-/** How many faults a check prints, and how many fields of each. */
 export const setupCheckFaultsMax = 20;
 export const setupCheckFieldsMax = 8;
 
@@ -305,7 +261,6 @@ function setupCheckRefused(
   };
 }
 
-/** Judges the checkout's configuration directory, and every file its catalogs name, as an import of it would. */
 export async function setupConfigurationChecked(
   ports: SetupPorts,
 ): Promise<SetupCheckEnded> {
@@ -348,7 +303,6 @@ export async function setupConfigurationChecked(
   };
 }
 
-/** The one write `import` makes for a project: the import of one of its repositories at its head. */
 export function setupImportWrites(
   partition: PartitionIdentity,
 ): readonly string[] {
@@ -358,7 +312,6 @@ export function setupImportWrites(
   return [`POST ${route}`];
 }
 
-/** Each file a refused import names in its answer, as `check` says one; the site names no field. */
 function setupImportFaults(failure: ApiFailure): readonly SetupCheckFault[] {
   if (failure.outcome !== "Rejected") return [];
   const read = repositoryConfigurationRefusalsSchema.safeParse(failure.body);
@@ -371,7 +324,6 @@ function setupImportFaults(failure: ApiFailure): readonly SetupCheckFault[] {
   }));
 }
 
-/** Asks the site to import `repository` at the head of its default branch, through ports that let only that write out. */
 export async function setupImportAsked(
   ports: ApiPorts,
   partition: PartitionIdentity,

@@ -1,13 +1,3 @@
-/**
- * The command giving what exists its defaults, run as a process against a real
- * authority over a tenant written as the tree wrote one before creations wrote
- * defaults: what a run without the variable leaves, what a run with it makes
- * each person able to do, and what a second run and a removed holder come to.
- *
- * Every case names a tenant, because the gate's authority is shared and keeps
- * its tuples; what a run with none named considers is the in-memory suite's.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -51,14 +41,12 @@ import {
 
 const grants = ketoHarnessGrants();
 
-/** The command for one tenant, applying where `apply` says to. */
 const provisioned = (partition: Partition, apply: boolean) =>
   ketoHarnessCommand("src/roots/provisionAccessDefaults.ts", {
     CHUG_PROVISION_TENANT: partition.tenant,
     CHUG_PROVISION_APPLY: apply ? "1" : "",
   });
 
-/** A tenant as the tree wrote one before: an administrator, a member, and two linked projects with a role each. */
 interface Existing {
   readonly web: Partition;
   readonly api: Partition;
@@ -91,7 +79,6 @@ async function existing(label: string): Promise<Existing> {
   return { web, api, people };
 }
 
-/** What each person holds of the authority kinds on each project, the site's kinds aside. */
 async function heldBy(
   tenant: Existing,
 ): Promise<Readonly<Record<string, readonly KetoHarnessAuthority[]>>> {
@@ -123,7 +110,6 @@ const projectAdministration: KetoHarnessAuthority = {
   project: ketoHarnessProjectAuthorities,
 };
 
-/** The lines a run reports for the tenant and its projects, the site's aside. */
 function linesOf(output: string, tenant: Existing): readonly string[] {
   const named = [
     `Tenant:${projectAccessTenantObject(tenant.web.tenant)}`,
@@ -213,7 +199,6 @@ test("a default holder removed after a run is left removed by the next", async (
   );
 });
 
-/** Whether the tenant holds a tuple of any relation a run would write to it. */
 async function tenantWritten(partition: Partition): Promise<boolean> {
   for (const relation of [tenantSiteRelation, ...allTenantAuthorityRelations]) {
     const url = new URL("relation-tuples", ketoHarnessReadUrl());

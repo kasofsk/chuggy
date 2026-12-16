@@ -1,12 +1,3 @@
-/**
- * An execution a member's personal runner claims, against a real PostgreSQL
- * and under the roles a deployment runs: the owner the scheduler records when
- * it registers an execution, and what a runner holds once it has claimed —
- * renewed, settled and fenced through its own registration, across every
- * project it serves. The guard of the claim itself is held to the model's
- * cases in `./workerPoolClaim.test.ts`.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -95,7 +86,6 @@ const assignments = postgresWorkerPoolAssignments(planePool);
 const personalRegistry = postgresPersonalRunnerRegistry(apiPool);
 
 const leaseSecs = 300;
-/** The size a claim reads an execution naming no memory as. */
 const memoryMibDefault = 4_096;
 const platform = personalRunnerHarnessPlatform;
 
@@ -105,7 +95,6 @@ function principal(label: string): Principal {
   return asPrincipal(`https://issuer.invalid#${label}-${randomUUID()}`);
 }
 
-/** Has `member`'s authority be the one the project's ticket was first drafted under. */
 async function draftedBy(
   project: SchedulerProject,
   member: Principal,
@@ -124,7 +113,6 @@ async function draftedBy(
   assert.equal(drafted.length, 1, "the ticket has a first draft revision");
 }
 
-/** Registers the project's executions as the scheduler does. */
 async function registered(
   project: SchedulerProject,
   label: string,
@@ -141,7 +129,6 @@ async function registered(
   );
 }
 
-/** The owner every execution of the project was registered with. */
 async function owned(
   project: SchedulerProject,
 ): Promise<readonly { owner: string | null }[]> {
@@ -152,7 +139,6 @@ async function owned(
   )) as readonly { owner: string | null }[];
 }
 
-/** Has every task of the project's ticket run a container of `image`, written into the release before registration copies it out. */
 async function imagePinned(
   project: SchedulerProject,
   image: string,
@@ -179,7 +165,6 @@ async function imagePinned(
   );
 }
 
-/** A project of `member`'s, its executions registered as the scheduler registers them. */
 async function ownedProject(
   label: string,
   member: Principal,
@@ -200,7 +185,6 @@ async function ownedProject(
   return project;
 }
 
-/** The next execution admitted and opened as an attempt invoked as `invocation`, routed to runners. */
 async function opened(
   project: SchedulerProject,
   invocation: WorkTaskInvocation = schedulerInvocation,
@@ -228,7 +212,6 @@ async function opened(
   return attempt.attempt.attempt;
 }
 
-/** One more of `member`'s runners in the tenant of `partition`, by the client it registered, adding `serves` to what their runners serve. */
 async function runnerOf(
   partition: Partition,
   member: Principal,
@@ -251,7 +234,6 @@ async function runnerOf(
   return { kind: "Personal", ...key, principal: registeredAs, clientId };
 }
 
-/** One claim by `runner` in `projects`, answering the assignment it bound or nothing. */
 async function claimed(
   runner: Runner,
   projects: readonly Partition[],
@@ -355,7 +337,6 @@ test("the API reads whether the reader owns an execution, routed in cluster or t
   assert.equal(stranger?.mine, false, "another reader does not own it");
 });
 
-/** An invocation whose worker spends Claude, which is what an account's limit pauses and a runner is offered or not. */
 const spendingClaude: WorkTaskInvocation = {
   ...schedulerInvocation,
   worker: {
@@ -365,7 +346,6 @@ const spendingClaude: WorkTaskInvocation = {
   },
 };
 
-/** One more of `member`'s runners in `project`'s tenant, serving it, as `polled` left it. */
 async function runnerPolledOf(
   project: SchedulerProject,
   member: Principal,
@@ -376,7 +356,6 @@ async function runnerPolledOf(
   return runner;
 }
 
-/** A project of `member`'s, its one execution opened as an attempt spending Claude and waiting unclaimed. */
 async function waitingProject(
   label: string,
   member: Principal,
@@ -388,7 +367,6 @@ async function waitingProject(
 
 const operationalReads = postgresOperationalReads(apiPool, memoryMibDefault);
 
-/** The project's one execution as `reader` reads it in the list. */
 async function listedAs(
   project: SchedulerProject,
   reader: Principal,
@@ -398,7 +376,6 @@ async function listedAs(
   ).executions[0];
 }
 
-/** Minutes from now until `pause` ends, to the nearest. */
 function pauseMinutes(pause: { readonly until?: string } | undefined): number {
   assert.ok(pause?.until !== undefined, "a pause with an end is answered");
   return Math.round((Date.parse(pause.until) - Date.now()) / 60_000);
@@ -1018,7 +995,6 @@ test("a project taken off a runner's allowlist stops what it holds there alone, 
   assert.equal(await assignments.refuse(runner, inKept, "no node"), true);
 });
 
-/** The pool plane's settings for a runner holding up to two jobs, one claimed per poll. */
 const benchSettings: WorkerPoolPollSettings = {
   leaseSecs,
   cpuMillis: 500,
@@ -1034,7 +1010,6 @@ const benchSettings: WorkerPoolPollSettings = {
   imageHosts: new Map(),
 };
 
-/** The pool plane's ports over this suite's roles, every project readable by its owner and each name drawn fresh, the bearers among them kept by the assignment drawn before each. */
 function benchPorts(): {
   readonly ports: WorkerPoolPorts;
   readonly bearers: Map<string, string>;
@@ -1069,7 +1044,6 @@ function benchPorts(): {
   };
 }
 
-/** One reconciliation of `runner` holding `held` and wanting one job, as a poll naming `contract` makes it. */
 function benchPolled(
   bench: ReturnType<typeof benchPorts>,
   runner: Runner,
@@ -1089,7 +1063,6 @@ function benchPolled(
   );
 }
 
-/** Ends the run of `assignment` under `evidence`, as its harness does on the job plane. */
 async function benchEnded(
   bench: ReturnType<typeof benchPorts>,
   assignment: string,
@@ -1109,7 +1082,6 @@ async function benchEnded(
   );
 }
 
-/** Whether `member`'s Claude account is paused now, and whether it keeps a limit at all. */
 async function benchAccount(member: Principal) {
   return rig.harness.query(
     `SELECT (SELECT paused_until IS NOT NULL FROM agent_account_pause($1,'Claude')) AS paused,
@@ -1119,7 +1091,6 @@ async function benchAccount(member: Principal) {
   );
 }
 
-/** A member's project of two Claude jobs both waiting, and one of their runners. */
 async function benchProject(label: string) {
   const member = principal("member");
   const project = await ownedProject(label, member, 2);
@@ -1273,7 +1244,6 @@ test("each outcome a benching runner's job ended under is named for it alone: a 
 
 const takes = postgresTicketTakes(apiPool);
 
-/** Opens the project's request again with one more task, so its next registration registers that task alone, as a later cycle's would. */
 async function furtherTask(project: SchedulerProject): Promise<number> {
   const found = (await rig.harness.query(
     `SELECT max(task)::int AS task FROM execution_request_task
@@ -1299,7 +1269,6 @@ async function furtherTask(project: SchedulerProject): Promise<number> {
   return task;
 }
 
-/** The owner each task of the project's ticket was registered with, by task. */
 async function ownersByTask(
   project: SchedulerProject,
 ): Promise<readonly [number, string | null][]> {
@@ -1311,7 +1280,6 @@ async function ownersByTask(
   return found.map((row) => [row.task, row.owner]);
 }
 
-/** The owner of the execution whose attempt `assignment` bound. */
 async function claimedOwner(assignment: string | undefined): Promise<string> {
   assert.ok(assignment !== undefined, "a runner claimed an attempt");
   const found = (await rig.harness.query(

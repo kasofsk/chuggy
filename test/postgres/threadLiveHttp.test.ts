@@ -1,14 +1,3 @@
-/**
- * A live event the whole way, over a real database: a session posts it to the
- * worker plane under its own bearer, and a member reading that session's thread
- * is sent it as a frame.
- *
- * Every piece is the deployed one. The plane authenticates the bearer against
- * the session's own row and publishes as its role, the API listens as its own
- * role, and the route asks the thread read the member's other routes ask. The
- * turn posted for is one the session's attempt claimed, as a runner's is.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -113,11 +102,6 @@ function livePath(partition: Partition, session: SessionId): string {
     .replace(":session", session);
 }
 
-/**
- * The API as `principal`, listening, and a way to hold one of its thread live
- * streams open. Disposing it closes every stream it held before the app, which
- * otherwise waits on them.
- */
 async function serving(principal: ThreadRigMember["principal"]) {
   const open: Held[] = [];
   const app = threadRigApp({
@@ -148,7 +132,6 @@ async function serving(principal: ThreadRigMember["principal"]) {
   };
 }
 
-/** The worker plane over the rig's own sessions, publishing as the plane's role and reading a turn's stop from its row. */
 function plane() {
   return createWorkerPlaneApp({
     ...inertWorkerPlane(1),
@@ -177,7 +160,6 @@ function threadPath(
     .replace(":session", session);
 }
 
-/** One message sent through the member's door, which is one queued turn. */
 async function said(
   api: Awaited<ReturnType<typeof serving>>,
   partition: Partition,
@@ -195,7 +177,6 @@ async function said(
   return turn;
 }
 
-/** The turn the attempt's mailbox hands it, which is the turn a runner writes. */
 async function claimed(
   attempt: SessionRigAttempt,
 ): Promise<string | undefined> {
@@ -206,7 +187,6 @@ async function claimed(
   return turn?.turn;
 }
 
-/** What the plane answers one post of live events, under the attempt's own bearer and naming `release` where there is one. */
 async function answered(
   workers: ReturnType<typeof plane>,
   secret: string,
@@ -228,7 +208,6 @@ async function answered(
 
 const taken = { status: 204, body: "" };
 
-/** One post of live events the plane takes, from a runner naming no release. */
 async function posted(
   workers: ReturnType<typeof plane>,
   secret: string,
@@ -238,7 +217,6 @@ async function posted(
   assert.deepEqual(await answered(workers, secret, turn, events), taken);
 }
 
-/** The member's stop of one turn of their thread, through their own door. */
 async function stoppedBy(
   api: Awaited<ReturnType<typeof serving>>,
   partition: Partition,
@@ -314,12 +292,6 @@ test("what a session posts to the plane under its own bearer reaches a member re
   ]);
 });
 
-/**
- * A stop the whole way: the member's door ends the turn, every reader of the
- * thread is sent the end of its stream, a reader arriving after is shown
- * nothing of it, and what the runner goes on posting of it reaches neither.
- * The turn sent after is what shows nothing was still on its way.
- */
 test("a member's stop ends the turn's stream for every reader, and what its runner posts of it afterwards reaches none", async () => {
   const partition = await threadRigProject(rig, "live-stop");
   const member = threadRigMember(rig, partition, "live-stop");
@@ -373,13 +345,6 @@ test("a member's stop ends the turn's stream for every reader, and what its runn
   assert.deepEqual(payloads(reader).slice(4), payloads(late).slice(1));
 });
 
-/**
- * A runner that is writing posts as it writes, so the answer to its next post
- * is the soonest it can hear of a stop, and that answer is read from the
- * turn's own row. A runner built before the answer existed is answered as it
- * always was, as is a post of a turn that ended any other way, and of one
- * stopped while it waited, which no runner held.
- */
 test("a live post of a turn its member stopped is answered with the turn, to a runner naming a release that reads the answer", async () => {
   const partition = await threadRigProject(rig, "live-told");
   const member = threadRigMember(rig, partition, "live-told");

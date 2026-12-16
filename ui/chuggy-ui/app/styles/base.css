@@ -1,9 +1,3 @@
-/* Element defaults and the three utilities, in `@layer base`.
- *
- * A control gets `font` and `colour` and nothing else, so a button with no
- * primitive class is visibly unstyled: that is how a builder learns it needs
- * one. The cascade order is declared in tokens.css. */
-
 @layer base {
   *,
   *::before,

@@ -1,5 +1,3 @@
-/** A task of a catalog is briefed from the one workload it runs, its prompt verbatim and its framing opt-in. */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -44,7 +42,6 @@ const grant: PolicyAuthorityGrant = {
 const claude = { type: "SingleAgent", agent: "Claude", arguments: [] };
 const workPrompt = "Build what the ticket asks.\n\nKeep the change small.";
 
-/** A catalog whose work is unframed, whose reviewer is framed, and whose plan runs commands first. */
 const catalog = {
   version: 2,
   image: "worker:v2",
@@ -85,7 +82,6 @@ const ticketBrief = asDraftBrief({
   repository: asRepositoryId("repository-one"),
 });
 
-/** The view one task of the catalog composes from, failing the case where the catalog names no workload for it. */
 function viewOf(
   purpose: TaskPurpose,
   position: WorkloadTaskPosition,

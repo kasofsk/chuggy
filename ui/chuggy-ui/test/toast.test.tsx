@@ -1,13 +1,3 @@
-/**
- * A toast in each of its tones. A failure is a refusal its reader already
- * missed once: announced assertively, it stays until its Dismiss and is not
- * closed by any timer. A success is announced politely and closes itself
- * after the token's time, which is held while the pointer is over the toasts
- * or focus is in them. Each tone says its word beside its line, and on a phone
- * the toasts keep to the head of the screen, clear of its unsafe edge, where
- * the chat's strip and its composer at the foot are not under them.
- */
-
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -22,7 +12,6 @@ import tokenSheet from "../app/styles/tokens.css?raw";
 import { renderCopied } from "./copied.tsx";
 import { sheetDeclared, sheetNarrowCondition, sheetRules } from "./sheet.ts";
 
-/** The time `tokens.css` gives a success, set on the page as the sheet would. */
 const toastReadDeclared = sheetDeclared(
   sheetRules(tokenSheet, []),
   document.documentElement,
@@ -65,14 +54,12 @@ function viewport(): HTMLElement {
   return held;
 }
 
-/** The landmark Radix pauses and resumes the toasts' time from. */
 function region(): HTMLElement {
   const held = viewport().closest<HTMLElement>('[role="region"]');
   if (held === null) throw new Error("the viewport is in no region");
   return held;
 }
 
-/** How the one toast drawn is announced. */
 function announced(): readonly (string | null)[] {
   return [...document.querySelectorAll('[role="status"][aria-live]')].map(
     (status) => status.getAttribute("aria-live"),

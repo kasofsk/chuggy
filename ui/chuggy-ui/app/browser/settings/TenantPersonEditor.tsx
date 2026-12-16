@@ -1,18 +1,3 @@
-/**
- * One person's roles, hosted runs, personal runners and unscoped chat, changed
- * in the dialog their row's Edit opens: a box for each workspace role, for
- * hosted runs, for personal runners and for unscoped chat, and the workspace's
- * projects as a grid; and, for a reader who gives personal runners, taking the
- * person's own runners off. A box is drawn where the reader may change it or
- * the person holds it, unscoped chat only where the reader may, and is
- * pressable only where the reader may. A
- * press sends one grant or one removal and reads the list and the abilities
- * again. A change the plane took draws its box as changed until they are
- * read; a refusal leaves the box as it was and one line in the dialog. Removing the reader's own
- * workspace admin, and hosted runs from a subject that is no account, is asked
- * first, and no box is pressable while it is.
- */
-
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -92,27 +77,21 @@ function tenantPersonChangeSent(
 }
 
 interface TenantPersonChanging {
-  /** The change the list has not yet caught up with. */
   readonly sending: TenantPersonChange | undefined;
-  /** Its request is unanswered. */
   readonly unanswered: boolean;
   readonly note: string | undefined;
   readonly asking: TenantPersonChange | undefined;
-  /** The editor opening: nothing asked and nothing said yet. */
   readonly begin: () => void;
   readonly press: (change: TenantPersonChange) => void;
   readonly send: (change: TenantPersonChange) => void;
   readonly cancel: () => void;
 }
 
-/** One press of a box: its change, and where the write says it was answered. */
 interface TenantPersonChangePressed {
   readonly change: TenantPersonChange;
   readonly progress: ConsoleWriteProgress<"Answered">;
 }
 
-/** One grant or removal for one person, over once the list and the abilities
- * have answered again; a refusal leaves them to be read again behind it. */
 function tenantPersonChangeWrite(
   tenant: string,
   subject: string,
@@ -136,9 +115,6 @@ function tenantPersonChangeWrite(
   };
 }
 
-/** One change at a time for one person, from the press to the line it leaves:
- * the editor is freed once the change is answered, and its boxes once the list
- * has been read again. */
 function useTenantPersonChange(
   tenant: string,
   person: AccessTenantPerson,
@@ -184,7 +160,6 @@ function useTenantPersonChange(
   };
 }
 
-/** No box takes a press while a change is asked about or being sent. */
 function tenantPersonChangeHeld(changing: TenantPersonChanging): boolean {
   return changing.asking !== undefined || changing.sending !== undefined;
 }
@@ -292,8 +267,6 @@ function TenantPersonEditorBody(props: {
   );
 }
 
-/** The Edit in a person's row and the dialog it opens, named for the person
- * so one Edit is told from the next by more than where it stands. */
 export function TenantPersonEditor(props: {
   readonly tenant: string;
   readonly person: AccessTenantPerson;

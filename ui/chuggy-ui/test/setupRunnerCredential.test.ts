@@ -1,12 +1,3 @@
-/**
- * The runner step on a machine whose runner has no Claude credential: the one
- * opening that asks for the path of one, of either kind, and offers another
- * machine; `runner` copying the file named and changing nothing where it is
- * not taken; and a machine already holding one never asked for it. No case
- * where the machine fits says a memory, Colima or a file mode, and no line
- * holds what the file named holds.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -29,10 +20,8 @@ const token = "sk-ant-oat01-named-by-path-never-said";
 const apiKey = "sk-ant-api03-named-by-path-never-said";
 const tokenFile = `${boxFolder}/claude-token`;
 const apiKeyFile = `${boxFolder}/api-key`;
-/** What no line said where the machine fits may hold. */
 const unsaid = /GiB|MiB|Colima|mode 600/u;
 
-/** A machine signed in to a site that lacks only a runner, chats on a chat host where `chats`, its runner holding no credential, and the person's files of each kind in the folder. */
 async function bare(chats = false): Promise<SetupMachine> {
   const site = setupSiteAt("Configured");
   for (const project of site.projects)
@@ -44,7 +33,6 @@ async function bare(chats = false): Promise<SetupMachine> {
   return machine;
 }
 
-/** One command's lines, none holding a secret the doubles or the person's files hold. */
 async function said(
   machine: SetupMachine,
   argv: readonly string[] = [],

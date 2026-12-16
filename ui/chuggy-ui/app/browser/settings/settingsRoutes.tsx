@@ -1,20 +1,3 @@
-/**
- * The settings' routes, described once and hung twice: under a project, where
- * they stay inside its shell, and under a workspace alone, in the frame a
- * screen outside every project is drawn in.
- *
- * A workspace's pages, the site's and the reader's preferences are the same
- * routes in both places, so a page reads its workspace from whichever address
- * was matched. Each place's bare address is the frame's to draw, which
- * `SettingsLayout.tsx` says; the workspace's bare address in a project
- * replaces itself with its first page.
- *
- * EVERY ROUTE IS MADE BEFORE IT IS HUNG. One made inside the list
- * `addChildren` is given loses its path's type and takes every address the
- * router checks with it: the console still compiles, with no link or redirect
- * in it checked against a route.
- */
-
 import {
   createRoute,
   redirect,
@@ -82,8 +65,6 @@ function projectPageRoutes<TParent extends AnyRoute>(parent: TParent) {
       path: "/repositories",
       component: RepositoriesPage,
     }),
-    /** One binding's own page. The repository is an address, which the
-     * router encodes into the segment and decodes back out of it. */
     createRoute({
       getParentRoute,
       path: "/repositories/$repository",
@@ -193,7 +174,6 @@ function WorkspaceSettings(): ReactNode {
   );
 }
 
-/** A project's settings, hung under the route that carries the project. */
 export function projectSettingsRoutes<TParent extends AnyRoute>(
   parent: TParent,
 ) {
@@ -230,12 +210,6 @@ export function projectSettingsRoutes<TParent extends AnyRoute>(
   ]);
 }
 
-/**
- * A workspace's settings outside every project. The first segment is the
- * literal `tenants`, as the API's own `/tenants/:tenant/…` is, because a page
- * at `/$tenant/settings` would stand where `/$tenant/$project` matches and
- * make a project named `settings` unreachable.
- */
 export function workspaceSettingsRoutes<TParent extends AnyRoute>(
   parent: TParent,
 ) {

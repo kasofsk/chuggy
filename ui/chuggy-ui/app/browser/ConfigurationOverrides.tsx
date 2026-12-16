@@ -1,13 +1,3 @@
-/**
- * The fields a ticket may override of a configuration, each drawn as the
- * configuration says it until it is overridden and editable from then on.
- *
- * It holds nothing and knows no form: given a configuration document, the
- * overrides held and the fields it may draw, it says what changed. An
- * override replaces the configuration's field whole, so an editor starts from
- * the whole of it, and giving one back removes it.
- */
-
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -38,7 +28,6 @@ interface OverridesEdit {
   readonly document: unknown;
   readonly overrides: CreationOverrides;
   readonly onChange: (overrides: CreationOverrides) => void;
-  /** What the contract refuses of a field, stated beside it. */
   readonly faults?: ReadonlyMap<OverrideField, Copy>;
 }
 
@@ -51,7 +40,6 @@ function OverrideFault(props: {
   );
 }
 
-/** Lines edited one per line, the box holding the whole list. */
 function LinesEditor(props: {
   readonly label: string;
   readonly lines: readonly string[];
@@ -129,7 +117,6 @@ function FilesEditor(props: {
   );
 }
 
-/** A value as the configuration says it, read-only. */
 function ConfiguredValue(props: {
   readonly field: OverrideField;
   readonly value: unknown;
@@ -185,8 +172,6 @@ function OverriddenEditor(props: {
   }
 }
 
-/** One field: the configuration's, with the way to override it, or
- * overridden, with the way to give it back. */
 function OverrideRow(
   props: OverridesEdit & { readonly field: OverrideField },
 ): ReactNode {
@@ -239,12 +224,6 @@ function OverrideRow(
   );
 }
 
-/**
- * The model, which is written into the mode: free text, the configuration's
- * own model shown where nothing is typed. The box keeps what was typed while
- * it says what the overrides hold, so typing the configuration's own model
- * does not empty it.
- */
 function ModelRow(props: OverridesEdit): ReactNode {
   const { document, overrides, onChange } = props;
   const text = useCopyText();

@@ -1,8 +1,3 @@
-/**
- * The section titles the inbox draws its list under, and what a parked row's
- * badge says.
- */
-
 import type { TicketPhase } from "../../../../src/contract/rosters.ts";
 import type { TicketEscalation } from "../../../../src/contract/responses.ts";
 import { escalationKindLabel, phaseLabel, runStepLabel } from "./codeLabels.ts";
@@ -25,10 +20,6 @@ export const ticketSectionTitles: Readonly<Record<TicketSection, Copy>> = {
   Stopped: { id: "ticket-sections-stopped" },
 };
 
-/** An escalated ticket with no read of its escalation is still an open human
- * task, so the phase is what its badge says; one whose job was lost on its
- * runner says that rather than what failed, one whose run stopped at a failed
- * step names the step, and any other names its escalation's kind. */
 export function ticketBadgeLabel(
   phase: TicketPhase,
   escalation: TicketEscalation | undefined,

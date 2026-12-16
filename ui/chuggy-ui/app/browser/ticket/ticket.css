@@ -1,7 +1,3 @@
-/* The ticket page: the overview with its card, its steps and its sidebar,
-   the configuration one row per step, and the rows that open onto the
-   detail. */
-
 @layer page {
   .ticket-instructions {
     display: grid;
@@ -88,9 +84,6 @@
     color: var(--ink-2);
   }
 
-  /* Delivery: one line a declared action — its name, its mark and the report
-     the mark was read from — with a failure's own words beneath. */
-
   .ticket-delivery {
     display: grid;
     grid-template-columns: fit-content(50%) max-content minmax(0, 1fr);
@@ -152,9 +145,6 @@
       grid-column: 1 / -1;
     }
   }
-
-  /* A landing: its fragment on a row, and the conflicting paths its detail
-     lists. */
 
   .ticket-finalization-fragment {
     display: inline-flex;
@@ -218,10 +208,6 @@
     white-space: pre-wrap;
     word-break: break-word;
   }
-
-  /* The Configuration tab: its heading, one row per step under a row per
-     phase, and the digest under them. Every row is a grid of the same
-     tracks, so the cells line up with the column names. */
 
   .ticket-config {
     display: grid;
@@ -438,9 +424,6 @@
     color: var(--ink-3);
   }
 
-  /* Narrow, the heading's links take a line of their own, and a row stacks:
-     its step and model on one line, what runs it on the next, and its
-     overrides under that. */
   @container page (max-width: 40em) {
     .config-heading-title {
       flex-basis: 100%;
@@ -488,8 +471,6 @@
     }
   }
 
-  /* The header is `PageHeader`'s; what is the ticket's own in it is the
-     fragment beside the state, the actions' lines, and the notes. */
   .ticket-header-fragment,
   .ticket-header-fragment .fig {
     color: var(--ink-2);
@@ -500,15 +481,12 @@
     vertical-align: -0.125em;
   }
 
-  /* A place in a landing queue: its badge, as wide as its figure whatever
-     row or header it stands in. */
   .finalization-queue-chip {
     display: inline-flex;
     flex: none;
     font-variant-numeric: tabular-nums;
   }
 
-  /* The actions stand in the primitive's row as its own children. */
   .ticket-header-actions {
     display: contents;
   }
@@ -519,8 +497,6 @@
     max-width: none;
   }
 
-  /* The lines under a button stay as the button's description and are not
-   * drawn. */
   .ticket-header-actions .act-effect,
   .ticket-header-actions .act-more {
     position: absolute;
@@ -548,8 +524,6 @@
     }
   }
 
-  /* The Runs tab, a run's page and the landing's: cycles of rows that are
-     links, a rail of the same runs beside one of them, and the run itself. */
   .ticket-run-mark {
     flex: none;
     width: 1em;
@@ -789,8 +763,6 @@
     white-space: nowrap;
   }
 
-  /* A run's time with its wait: inline after a separator, or stacked under
-     it in a list's narrow time cell. */
   .ticket-run-time {
     display: inline-flex;
     flex-wrap: wrap;
@@ -913,8 +885,6 @@
     }
   }
 
-  /* The Overview: the content and, beside it, the ticket's properties, which
-     follow the content once the page is narrow. */
   .ticket-overview {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--width-ticket-sidebar);
@@ -950,8 +920,6 @@
     font-size: var(--text-sm);
   }
 
-  /* A value wraps inside its cell, an unbroken one anywhere, so it never
-     draws over the cell beside it. */
   .ticket-sidebar dd {
     min-width: 0;
     color: var(--ink-1);
@@ -1006,8 +974,6 @@
     }
   }
 
-  /* The one card: what is running now, or what the ticket waits on a person
-     for, washed in that state's tone. */
   .ticket-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1070,7 +1036,6 @@
     white-space: nowrap;
   }
 
-  /* What a lost job's worker said, as the worker wrote it. */
   .ticket-card-reason {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -1079,7 +1044,6 @@
     color: var(--ink-2);
   }
 
-  /* The draft's edits no update has released. */
   .ticket-unreleased {
     display: flex;
     flex-wrap: wrap;
@@ -1102,9 +1066,6 @@
     font-size: var(--text-sm);
   }
 
-  /* The steps block: a column a phase, every box one track of the same grid,
-     so a column is as wide as the boxes it holds. A column's top edge takes
-     its phase's tone once it has run. */
   .ticket-steps {
     display: grid;
     gap: var(--space-2);
@@ -1139,8 +1100,6 @@
     text-decoration: none;
   }
 
-  /* A cell's two rows, its phase's heading and its body, are the grid's, so
-     a heading that wraps lowers every box in the row with it. */
   .ticket-steps-grid {
     display: grid;
     grid-auto-flow: column;
@@ -1354,9 +1313,6 @@
     }
   }
 
-  /* Usage: the tiles over the by-step and by-model tables, each table boxed
-     and stacking into cards in its box where it is narrow, rather than
-     scrolling. */
   .ticket-usage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1426,7 +1382,6 @@
     font-weight: var(--weight-regular);
   }
 
-  /* The by-step table's last row is its total. */
   .ticket-usage-steps tbody tr:last-child > *,
   .ticket-usage-steps tbody tr:last-child .tabular-value {
     color: var(--ink-1);
@@ -1439,7 +1394,6 @@
     }
   }
 
-  /* A model's name wraps rather than widening its table. */
   .ticket-usage-section .tabular code {
     font-family: var(--font-mono);
     font-size: var(--mono-optical);

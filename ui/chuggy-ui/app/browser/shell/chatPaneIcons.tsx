@@ -1,12 +1,3 @@
-/**
- * The chat pane's controls are drawn as glyphs, each beside its name for a
- * reader who does not see it and, for the icon buttons among them, beside the
- * same name again as hover-and-focus text for a reader who does.
- *
- * THE HEADER IS ONE ROW: the thread's title and the few controls beside it,
- * and anything it has to say in words goes on a row of its own under that one.
- */
-
 import type { ReactNode } from "react";
 
 import { Button } from "../ui/Button.tsx";
@@ -29,8 +20,6 @@ function ChatPaneGlyph(props: { readonly children: ReactNode }): ReactNode {
   );
 }
 
-/** A glyph drawn on lucide's 24-unit grid, as chuggernaut draws its pane's
- * controls, scaled to this one at the same stroke as the rest. */
 function ChatPaneLucide(props: { readonly children: ReactNode }): ReactNode {
   return (
     <g transform="scale(0.6667)" strokeWidth="2.25">
@@ -117,7 +106,6 @@ const chatPaneGlyphPaths = {
 
 export type ChatPaneGlyphName = keyof typeof chatPaneGlyphPaths;
 
-/** A glyph alone, beside a name that is already its words. */
 export function ChatPaneMark(props: {
   readonly glyph: ChatPaneGlyphName;
 }): ReactNode {
@@ -136,14 +124,6 @@ export function ChatPaneIcon(props: {
   );
 }
 
-/**
- * An icon button of the pane's own quiet look, its name spoken once and
- * read twice: as the hidden label that stays its accessible name, and as the
- * tooltip a pointer or a keyboard focus reveals. The tooltip wraps the button
- * rather than sitting on it, so it still opens on hover where the button is
- * disabled, and the wrapper takes the focus a disabled button cannot — New,
- * while the open it asked is out.
- */
 export function ChatPaneIconButton(props: {
   readonly glyph: ChatPaneGlyphName;
   readonly label: string;
@@ -173,8 +153,6 @@ export function ChatPaneIconButton(props: {
   );
 }
 
-/** What the pane's header says under its one row, on a row of its own: a
- * refusal, what a door asks, a question asked before closing. */
 export function ChatPaneHeaderRow(props: {
   readonly children: ReactNode;
 }): ReactNode {

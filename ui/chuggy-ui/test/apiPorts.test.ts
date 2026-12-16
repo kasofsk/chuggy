@@ -1,14 +1,3 @@
-/**
- * The API's ports over a session holder, with the holder, the network and the
- * timer all doubles.
- *
- * Each case sends a real request through them, so what is checked is what the
- * holder is asked and in what order: the bearer for every send, one renewal for
- * a refused one, and the session ended where no fresh bearer could be had or
- * the API refuses the fresh one too. The double's sign-out takes a turn of
- * the clock, so a refusal said before the session is forgotten shows.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -24,9 +13,7 @@ const refused = "refuse: session-refused";
 
 interface Held {
   readonly ports: ApiPorts;
-  /** What the holder was asked, in the order it was asked. */
   readonly asked: string[];
-  /** The `authorization` header each request was sent with. */
   readonly sent: (string | undefined)[];
   readonly waits: { ms: number; signal: AbortSignal | undefined }[];
 }
@@ -35,18 +22,12 @@ function answer(status: number, headers: Record<string, string> = {}) {
   return new Response("{}", { status, headers });
 }
 
-/** What the holder under the ports is, where a case needs it otherwise than
- * signed in, holding a bearer, and still signed in after a failed renewal. */
 interface Session {
   readonly phase?: SessionPhase;
   readonly bearer?: string | undefined;
-  /** The phase the holder is left in by a renewal that brought nothing,
-   * whether it was asked to renew or asked for a bearer it did not have. */
   readonly phaseUnrenewed?: SessionPhase;
 }
 
-/** Ports over a holder whose issuer renews or does not, and an API that gives
- * `answers` in turn. */
 function held(
   renews: boolean,
   answers: readonly Response[],
@@ -132,8 +113,6 @@ test("a session the issuer will not renew is forgotten, then said to be, and is 
   ]);
 });
 
-/** The holder says why it ended a session it could not renew, and a sign-out
- * said over that would name the API for what the issuer did. */
 test("a session its holder ended while renewing is not signed out or spoken for again", async () => {
   const over = held(false, [answer(401), answer(200)], {
     phaseUnrenewed: "SignedOut",
@@ -159,8 +138,6 @@ test("a request under a session with no bearer to send is not sent", async () =>
   expect(over.asked).toEqual(["bearer"]);
 });
 
-/** The session is the one the request was made under, whatever asking for
- * its bearer then did to it. */
 test("a request whose session ended while its bearer was asked for is not sent", async () => {
   const over = held(true, [answer(200)], {
     bearer: undefined,
@@ -174,7 +151,6 @@ test("a request whose session ended while its bearer was asked for is not sent",
   expect(over.asked).toEqual(["bearer"]);
 });
 
-/** A page a person without an account is sent to reads the API as nobody. */
 test("a request with no session goes out with no bearer", async () => {
   const over = held(true, [answer(200)], {
     phase: "SignedOut",

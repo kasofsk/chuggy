@@ -1,22 +1,3 @@
-/**
- * The shrinker and the counterexample writer, proved against a deliberately
- * broken decider rather than against a defect nobody has.
- *
- * THE MUTANT IS THE ONE THE ACCUMULATOR EXISTS FOR: a revoke that decides its
- * ticket's completion instead. The event moves nothing, so the ticket's ledger
- * never changes — `revokedNeverCompletes` and `completionExclusive`
- * stay green — and what sees it is the completion counted off the event
- * stream, beside `eventsNeverIdentity`, which refuses a decided event that
- * moves nothing. The injection is the walk's `decide` seam, so the broken
- * decider exists for the length of a test and the tree is never touched.
- *
- * WHAT THE FIXTURE PROVES CUTS BOTH WAYS. Under the broken decider the written
- * states are exactly what replaying its own trace reproduces, which is what
- * makes the file a corpus the replayer consumes; under the true dispatch table
- * the recorded decision diverges at the phantom completion, which is what makes
- * it pin the defect once fixed.
- */
-
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -49,7 +30,6 @@ import {
 const config = modelInstance;
 const instance = "mc_chuggy";
 
-/** The phantom completion: a revoke deciding its ticket's completion, which moves nothing. */
 const phantomCompletion: Decide = (walkConfig, graph, action, picks) => {
   const decision = decideViaTable(walkConfig, graph, action, picks);
   if (action !== "revoke" || decision?.type !== "TicketDecided")
@@ -82,11 +62,6 @@ interface Found {
 
 let cached: Found | undefined;
 
-/**
- * A seed whose run draws a revoke: the pinned one, then a bounded fallback
- * sweep. A miss on both means the draw stream changed shape under the pin,
- * and the fix is a wider offline sweep and a fresh pin.
- */
 function found(): Found {
   if (cached !== undefined) return cached;
   const candidates = [
@@ -148,7 +123,6 @@ test("a clean trace refuses to shrink rather than inventing a counterexample", (
   );
 });
 
-/** A directory the test writes into, removed once it ends. */
 function scratchDirectory(t: TestContext): string {
   const made = mkdtempSync(join(tmpdir(), "chuggy-shrink-"));
   t.after(() => {

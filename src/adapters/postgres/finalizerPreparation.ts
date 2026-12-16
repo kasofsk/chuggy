@@ -1,57 +1,3 @@
-/**
- * The two durable moves preparation owns: gathering what the ticket's passed
- * work declared, and writing the immutable attempt and the bundle it pinned.
- *
- * THE PASSED SET IS SPELLED IN EACH STATEMENT THAT DRAWS ON IT. A tagged
- * query's interpolations are values, so a fragment shared between the two
- * draws would arrive as one parameter rather than as the predicate it reads
- * like, and a query `check-queries` cannot see whole is a query no server has
- * agreed to.
- *
- * THE GATHER READS ROWS AND DECIDES NOTHING. Whether the artifacts it found are
- * a candidate's worth is `../../interpreter/finalizerPreparation.ts`'s to say,
- * so this file has no notion of a refusal — it hands back the passed work, its
- * artifacts in path order, and the configuration revision those executions ran
- * under. Every draw stops one row past the
- * ceiling the decision is made against, which is what keeps the refusal for
- * exceeding it reachable while bounding what a decision is ever handed.
- *
- * A REWORKED TICKET'S PASSED WORK IS SEVERAL SPAWNS DEEP, and which of them
- * supersedes the rest is the interpreter's to say, so each draw is ordered by
- * descending task number: the latest spawn's rows are the ones a ceiling can
- * never truncate, and the rows a truncation drops are the superseded ones the
- * decision was going to discard anyway. The task number is the wire's name
- * for a task rather than what the machine calls it, and each spawn's numbers
- * continue the ticket's, so descending task order is descending spawn order.
- *
- * EVERY ONE OF THOSE SORTS NAMES THE BIGINT AND NOT AN OUTPUT COLUMN. A bare
- * name in `ORDER BY` binds to the select list first, and the work draw renders
- * its task as text for the row type, so an unqualified sort there would order
- * the ticket's spawns as text and put its tenth spawn behind its ninth.
- *
- * THE FINALIZER READS EXECUTION ROWS AND WRITES NONE. Migration thirteen revokes
- * every scheduler relation from the role and then grants back `SELECT` on the
- * four a handoff is spelled across, which is the same revoke-then-narrow shape
- * the role's other reads take. A handoff is metadata the scheduler wrote and
- * the finalizer is the first thing that needs it as content.
- *
- * AN ATTEMPT AND ITS BUNDLE COMMIT TOGETHER. The bundle is what the candidate's
- * commit message names, so an attempt whose bundle was not written would point
- * at a reference nobody can resolve; both rows are written in one transaction
- * and the attempt names the bundle it pinned, so a rework materialized from
- * that attempt carries its references forward rather than re-deriving them.
- *
- * NOTHING HERE UPDATES ANYTHING. `finalization_attempt`, `input_bundle` and
- * `input_bundle_reference` each carry a trigger refusing every UPDATE and
- * DELETE, so a second preparation is another identity rather than a revision,
- * and a re-run of a preparation that already committed is refused by the
- * primary key rather than by a read.
- *
- * THE GLOBAL LOCK ORDER IS REQUEST, THEN REPOSITORY, THEN PROJECT, THEN PERMIT,
- * THEN ATTEMPT. The record takes the request row and then writes the bundle and
- * the attempt; the gather takes nothing.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -85,7 +31,6 @@ import { postgresInputBundleWrite } from "./inputBundle.ts";
 import { postgresOwnershipEpoch } from "./ownership.ts";
 import { projectRowCounter } from "./rows.ts";
 
-/** One passed work execution of the ticket, with the revision it ran under. */
 interface WorkRow {
   readonly execution: string;
   readonly attempt: string | null;
@@ -96,7 +41,6 @@ interface WorkRow {
   readonly configuration_digest: string;
 }
 
-/** One handoff artifact one of those executions declared. */
 interface ArtifactRow {
   readonly execution: string;
   readonly attempt: string | null;
@@ -105,7 +49,6 @@ interface ArtifactRow {
   readonly bytes: string;
 }
 
-/** One source handoff declared by passed work. */
 interface SourceRow {
   readonly execution: string;
   readonly attempt: string | null;
@@ -116,11 +59,6 @@ interface SourceRow {
   readonly expected_base: string;
 }
 
-/**
- * The executions whose passed work one finalization promotes. Only a `Work`
- * task's result is authoritative passed-task output, so an evaluation's
- * artifacts are not among them.
- */
 async function preparationPassedWork(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -152,7 +90,6 @@ async function preparationPassedWork(
   return found.rows;
 }
 
-/** The handoff artifacts that passed work declared, latest spawn first and then in path order. */
 async function preparationPassedArtifacts(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -186,7 +123,6 @@ async function preparationPassedArtifacts(
   return found.rows;
 }
 
-/** The immutable source candidates that passed work declared, latest spawn first. */
 async function preparationPassedSources(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -213,17 +149,12 @@ async function preparationPassedSources(
   return found.rows;
 }
 
-/**
- * The attempt whose worker reported a passed work result. Only an answer to an
- * evaluation approval writes a result naming none, and that is never work.
- */
 function preparationWorkAttempt(attempt: string | null): AttemptId {
   if (attempt === null)
     throw new Error("finalizer preparation: a work result names no attempt");
   return asAttemptId(attempt);
 }
 
-/** Everything the ticket's passed work declared, gathered before any decision runs. */
 export async function finalizerPreparationGathering(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -262,13 +193,6 @@ export async function finalizerPreparationGathering(
   };
 }
 
-/**
- * Writes the immutable attempt and the bundle it pinned in one transaction. The
- * current epoch is read first and the claim is then rechecked under the request
- * row's lock, so an attempt cannot be written by a holder a takeover has
- * already retired — a restore leaves the request row's own fences untouched, so
- * the row alone cannot say the epoch moved.
- */
 export async function finalizerPreparationRecord(
   client: pg.PoolClient,
   record: AttemptRecord,

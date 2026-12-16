@@ -1,9 +1,3 @@
-/**
- * A send the door refuses after the reader has chosen another thread: the
- * pane keeps the words for the thread they were sent in, and that thread's box
- * holds them, said as not sent, when it is next drawn.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -45,11 +39,9 @@ const words = "where does 41 stand";
 const refusal = { error: { code: "Invalid" } };
 
 interface Pane extends StageDoors {
-  /** The first thread closed, as the listing and its own read then say. */
   readonly closed: () => Promise<void>;
 }
 
-/** The pane of a reader with two threads of their own, drawing the first. */
 async function paneOpened(): Promise<Pane> {
   const doors: StageDoors = { batches: [[]], sends: [], stops: [] };
   const entries = [
@@ -92,7 +84,6 @@ async function paneOpened(): Promise<Pane> {
   };
 }
 
-/** The thread titled `title` chosen out of the history, and drawn. */
 async function chose(title: "first" | "second"): Promise<void> {
   await chatPaneHistoryChosen(new RegExp(`^${title},`, "u"));
 }

@@ -1,55 +1,3 @@
-/**
- * The session half of a pool plane's poll: which sessions a chat host may
- * claim, what claiming one opens, and what it is handed for it.
- *
- * A CLAIM OPENS THE ATTEMPT. The scheduler opens no attempt for a session whose
- * oldest queued turn was admitted for runners, so the claim is where its bearer
- * is minted and its invocation recorded, exactly as `sessionPlaceOne` records
- * one, and the durable side opens it already running under the host's lease:
- * no pod is placed and nothing observes one, so the poll's renewal is what
- * keeps it, and it ends by the runner's report, its idleness or its lease.
- *
- * WHAT A SITE LAUNCHES A SESSION WITH IS THE SCHEDULER'S. It publishes its
- * image, grant, mirrors, bounds, model and deadline at boot, and a claim reads
- * them rather than a second copy in this plane's settings, so a session runs
- * the same image under the same grant whichever route it took. A plane with
- * nothing published, or with no API its runners can reach, claims no session.
- *
- * A CANDIDATE IS READ AND THEN OPENED. The durable side re-checks everything
- * the read found under the session's row lock — that a runner may take it,
- * that this host may, and that the roster and runtime session the invocation
- * was built from are still the session's — so a session another host claimed
- * in between is skipped and one this host has no room for ends the claims.
- *
- * ONLY A CHAT HOST CLAIMS, HOLDS AND SETTLES A SESSION, and only its owner's
- * threads; A PERSONAL RUNNER CLAIMS AND HOLDS NONE, so nothing here is asked
- * of one. A session whose account has paused its agent is not read as
- * waiting, where that account's options say its kind pauses, and the durable
- * side reads the pause again under the lock that opens it.
- *
- * A CHAT HOST'S OWNER MUST STILL READ THE PROJECT. Its candidates span every
- * project of its tenant, and the authority answers whether its owner may still
- * read each one, so every project is asked before anything is opened and a
- * project the owner cannot read is skipped.
- *
- * A MEMBER'S OWN SESSION IS ITS OWNER'S CHAT HOST'S ALONE, and only while the
- * owner may still open unscoped chat and the host implements `UnscopedChat`:
- * its partition is no project, so the tenant's permit is asked in place of a
- * project's read, and it is handed no repository, there being no binding to
- * read.
- *
- * A CHAT HOST'S SESSION SITS IDLE AS LONG AS ITS HOST NAMED, AND WITHOUT
- * LIMIT WHERE IT NAMED NONE: the claim records the host's bound on the attempt,
- * or that it has none, and the reaper ends it by what it records, and the
- * session is launched with that bound as its own idle limit or with none, so
- * the host and the reaper read one figure.
- *
- * A CHAT HOST'S THREAD HOLDS ITS ROSTER INTERSECTED WITH WHAT ITS HOST NAMED,
- * and the whole of its roster where the host named nothing: the claim records
- * the host's set on the attempt and builds the invocation from the
- * intersection, and the API confines the attempt's bearer to the same
- * intersection, taken from the session's roster as it reads it then.
- */
 import type { SessionBounds } from "../contract/workerTask.ts";
 import {
   workerContractImplements,
@@ -95,7 +43,6 @@ import {
   type SessionTaskLaunch,
 } from "./workerTask.ts";
 
-/** Whether the peer a poll offered implements `feature`, a poll carrying none read as one whose request named nothing. */
 export function workerPoolPeerImplements(
   feature: WorkerContractFeature,
   contract: WorkerContractPeer | undefined,
@@ -106,25 +53,16 @@ export function workerPoolPeerImplements(
   );
 }
 
-/** What a site launches every session with, as its scheduler publishes it. */
 export interface SessionLaunchFacts {
   readonly image: string;
   readonly authority: PolicyAuthorityGrant;
   readonly mirrors: RepositoryMirrors;
   readonly bounds: SessionSiteBounds;
   readonly model: string;
-  /** How long a runner lets one session's container run, which is the in-cluster pod's deadline. */
   readonly deadlineSecs: number;
-  /**
-   * How long after an attempt ends before its session is opened again, which
-   * is the scheduler's own. A turn none of them claims is withdrawn once its
-   * dwell runs, so the attempts opened for it number about its dwell over this
-   * backoff.
-   */
   readonly placementBackoffSecs: number;
 }
 
-/** One session a pool may claim, the project it is in, and what its invocation is built from. */
 export interface WorkerPoolSessionCandidate {
   readonly project: ProjectId;
   readonly session: SessionId;
@@ -133,7 +71,6 @@ export interface WorkerPoolSessionCandidate {
   readonly agentReference?: string;
 }
 
-/** What one claim asks the durable side to open. */
 export interface WorkerPoolSessionOpening {
   readonly candidate: WorkerPoolSessionCandidate;
   readonly attempt: SessionAttemptId;
@@ -142,45 +79,32 @@ export interface WorkerPoolSessionOpening {
   readonly bearerSecretDigest: string;
   readonly leaseSecs: number;
   readonly placementBackoffSecs: number;
-  /** The live session attempts the pool may hold with this one. */
   readonly heldMax: number;
   readonly invocation: SessionTaskInvocation;
   readonly image: string;
   readonly launch: SessionTaskLaunch;
-  /** How long a chat host's attempt may sit idle, absent where its host named no bound. */
   readonly idleSecs?: number;
-  /** The capabilities a chat host named for the thread this opens, absent where it named none or this opens no chat host's thread. */
   readonly hostCapabilities?: readonly SessionCapability[];
 }
 
-/** `NotClaimable` skips one session; `PoolFull` ends the claims. */
 export type WorkerPoolSessionOpened = "Opened" | "NotClaimable" | "PoolFull";
 
-/** Whoever the pool plane admitted that claims and holds sessions: a member's chat host. */
 export type WorkerPoolSessionClaimant = Extract<
   PoolPlaneIdentity,
   { readonly kind: "ChatHost" }
 >;
 
-/** `identity` as a session claimant, and nothing for a personal runner, which claims and holds no session. */
 export function workerPoolSessionClaimant(
   identity: PoolPlaneIdentity,
 ): WorkerPoolSessionClaimant | undefined {
   return identity.kind === "Personal" ? undefined : identity;
 }
 
-/**
- * The rows one kind of claimant reads, opens and holds session attempts
- * through, every call scoped to its current registration and to what that
- * registration claimed, as an execution's assignment is.
- */
 export interface WorkerPoolSessionRows<Identity> {
-  /** Which of `assignments` are session attempts this registration claimed, in any state. */
   among(
     identity: Identity,
     assignments: readonly string[],
   ): Promise<ReadonlySet<string>>;
-  /** `memberScope` is whether a member's own sessions are among them, which only a chat host's may be. */
   awaiting(
     identity: Identity,
     placementBackoffSecs: number,
@@ -204,19 +128,15 @@ export interface WorkerPoolSessionRows<Identity> {
   ): Promise<boolean>;
   release(identity: Identity, assignment: string): Promise<boolean>;
   heldImages(identity: Identity, max: number): Promise<readonly string[]>;
-  /** Records that a caller able to take sessions polled, which is what a member reads a runner as live by. */
   polled(identity: Identity): Promise<void>;
 }
 
-/** The durable side of a runner-held session attempt, for whichever claimant the pool plane admitted. */
 export interface WorkerPoolSessions extends WorkerPoolSessionRows<WorkerPoolSessionClaimant> {
   launch(): Promise<SessionLaunchFacts | undefined>;
-  /** The threads whose last attempt `identity` ran that have since closed, the most recently closed first, at most `max` of them. */
   threadsClosed(
     identity: ChatHostIdentity,
     max: number,
   ): Promise<readonly WorkerPoolThreadClosed[]>;
-  /** Ends `Lost`, as `Vanished`, at most `max` of the attempts `identity` holds that `listed` does not name, releasing their turns, and answers how many it ended. */
   unlistedEnded(
     identity: ChatHostIdentity,
     listed: readonly string[],
@@ -224,14 +144,12 @@ export interface WorkerPoolSessions extends WorkerPoolSessionRows<WorkerPoolSess
   ): Promise<number>;
 }
 
-/** Everything a session claim reaches beyond its rows and the authority: each project's binding, and where a bearer is drawn. */
 export interface WorkerPoolSessionPorts {
   readonly store: WorkerPoolSessions;
   readonly bindings: ProjectRepositoryBindingRead;
   readonly bearers: SessionAttemptMint;
 }
 
-/** What a claim is held to and handed out with, which is the plane's own. */
 export interface WorkerPoolSessionTerms {
   readonly leaseSecs: number;
   readonly heldMax: number;
@@ -242,7 +160,6 @@ export interface WorkerPoolSessionTerms {
   readonly imageHosts: WorkerPoolImageHosts;
 }
 
-/** The invocation a claimed session's runner fetches, built as `sessionPlaceOne` builds a pod's, under the capabilities its claim holds. */
 function workerPoolSessionInvocation(
   candidate: WorkerPoolSessionCandidate,
   capabilities: readonly SessionCapability[],
@@ -259,10 +176,6 @@ function workerPoolSessionInvocation(
   });
 }
 
-/**
- * Whether a chat host's owner may still read `project`, or open their own
- * sessions where `project` is their reserved partition.
- */
 async function workerPoolSessionProjectRead(
   access: ProjectAccess,
   identity: WorkerPoolSessionClaimant,
@@ -285,11 +198,6 @@ async function workerPoolSessionProjectRead(
   );
 }
 
-/**
- * The binding of each project among `waiting` that this caller may serve, read
- * once per project and every one before any session is opened, so an
- * authority that cannot answer fails the poll with nothing opened.
- */
 async function workerPoolSessionProjectsServed(
   ports: WorkerPoolSessionPorts,
   access: ProjectAccess,
@@ -309,7 +217,6 @@ async function workerPoolSessionProjectsServed(
   return served;
 }
 
-/** Whether `project` is the reserved partition of a chat host's own owner. */
 function workerPoolSessionMemberScoped(
   identity: PoolPlaneIdentity,
   project: ProjectId,
@@ -320,7 +227,6 @@ function workerPoolSessionMemberScoped(
   );
 }
 
-/** The idle bound a claim records: a chat host's own as it named it, none where it named none, and none for any other caller. */
 export function workerPoolSessionIdleSecs(
   identity: PoolPlaneIdentity,
   idleSecs: number | undefined,
@@ -337,7 +243,6 @@ export function workerPoolSessionIdleSecs(
   return idleSecs;
 }
 
-/** The set a claim records of what a chat host named: its own for a thread, and none for any other session or caller. */
 export function workerPoolSessionHostCapabilities(
   identity: PoolPlaneIdentity,
   kind: SessionKind,
@@ -348,7 +253,6 @@ export function workerPoolSessionHostCapabilities(
     : undefined;
 }
 
-/** The capabilities a claimed session holds: its roster, less whatever its host's set leaves out. */
 export function workerPoolSessionCapabilitiesHeld(
   roster: readonly SessionCapability[],
   hostCapabilities: readonly SessionCapability[] | undefined,
@@ -360,7 +264,6 @@ export function workerPoolSessionCapabilitiesHeld(
 
 const millisecondsPerSecond = 1_000;
 
-/** The bounds a claimed session is launched under: the site's, and for a chat host's its idle limit the host's own bound or none. */
 export function workerPoolSessionBounds(
   identity: PoolPlaneIdentity,
   launch: SessionLaunchFacts,
@@ -374,7 +277,6 @@ export function workerPoolSessionBounds(
   return { mailboxPollMs, resultDrainMs, loadTimeoutMs, turnsMax, budgetUsd };
 }
 
-/** Whether a poll may be handed its owner's own sessions: a chat host's alone, whose peer implements `UnscopedChat`. */
 function workerPoolSessionClaimsMemberScope(
   identity: PoolPlaneIdentity,
   contract: WorkerContractPeer | undefined,
@@ -385,7 +287,6 @@ function workerPoolSessionClaimsMemberScope(
   );
 }
 
-/** What claiming `candidate` asks the durable side to open, under the capabilities its claim holds. */
 function workerPoolSessionOpeningOf(
   identity: WorkerPoolSessionClaimant,
   candidate: WorkerPoolSessionCandidate,
@@ -435,10 +336,6 @@ function workerPoolSessionOpeningOf(
   };
 }
 
-/**
- * The sessions one poll claims, at most `wanted` of them. Each project's
- * binding is read once, and only once a session in it is waiting.
- */
 export async function workerPoolSessionClaims(
   ports: WorkerPoolSessionPorts,
   access: ProjectAccess,
@@ -505,7 +402,6 @@ export async function workerPoolSessionClaims(
   return claimed;
 }
 
-/** The thread a claimed session is an attempt of, named only to a chat host whose poll's peer implements `ChatSessionThreads`. */
 function workerPoolSessionThreadNamed(
   identity: WorkerPoolSessionClaimant,
   contract: WorkerContractPeer | undefined,
@@ -519,7 +415,6 @@ function workerPoolSessionThreadNamed(
   return { thread: { project: candidate.project, session: candidate.session } };
 }
 
-/** A session a claim opened, as the pool is handed it on the plane's terms. */
 function workerPoolSessionHanded(
   terms: WorkerPoolSessionTerms,
   launch: SessionLaunchFacts,

@@ -1,12 +1,3 @@
-/**
- * What an open native action offers, kind by kind over the whole roster.
- *
- * The rosters are walked rather than listed, so a kind or a resolution the wire
- * gains arrives here as a case with no expectation rather than as one nobody
- * looked at. The mapping is the pairing `src/contract/rosters.ts` publishes, so
- * an offer belonging to another kind is what these cases exist to catch.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -117,8 +108,6 @@ test("every answer resolves the action it was built from, at its own fence", () 
       });
 });
 
-/** An escalation the machine has no resumption for admits only the revoke, and
- * the offers are what this action admits rather than what its kind may ask. */
 test("an action admitting one answer offers exactly that one", () => {
   for (const kind of nativeActionKinds)
     for (const admitted of nativeActionKindResolutions[kind])

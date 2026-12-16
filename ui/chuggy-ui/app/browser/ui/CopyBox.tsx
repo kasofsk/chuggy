@@ -1,24 +1,3 @@
-/**
- * A text a reader carries somewhere else whole, in a box of its own: the bar
- * over it says one thing of it and holds the control that copies it.
- *
- * ALL OF IT IS DRAWN, AT ANY WIDTH. A reader checks what they are about to
- * run, so the text is wrapped inside the box and none of it is cut off or
- * behind a scroll.
- *
- * `folded` starts the box as its bar alone: the bar's chevron and what it
- * says are a Radix `Collapsible` trigger that opens the text under it and
- * closes it again, and the control beside them copies the whole text whether
- * the box is open or folded. A text a reader may copy without reading, such as
- * a prompt for their agent, is folded so it does not crowd its page.
- *
- * `labelled` draws the control's name on it as a word beside its mark.
- *
- * Total over `copyBoxBreaks`: a command breaks wherever its line ends, and a
- * text with words in it breaks between them, and inside one only where that
- * word is wider than the box.
- */
-
 import { Collapsible } from "radix-ui";
 import type { ReactNode } from "react";
 
@@ -42,15 +21,11 @@ const copyBoxBarClassName =
   "flex items-center justify-between gap-2 py-1 pr-1 pl-3 text-sm text-ink-3";
 
 interface CopyBoxProps {
-  /** The one thing said of the text, beside its control. */
   readonly about: ReactNode;
   readonly text: string;
-  /** What the control is called before it is pressed. */
   readonly copyLabel: string;
   readonly breaks?: CopyBoxBreak;
-  /** Whether the box starts as its bar alone, the text behind it. */
   readonly folded?: boolean;
-  /** Whether the control is drawn with its name as a word beside its mark. */
   readonly labelled?: boolean;
 }
 

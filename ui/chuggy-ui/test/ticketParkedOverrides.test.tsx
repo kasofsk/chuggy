@@ -1,15 +1,3 @@
-/**
- * An escalated ticket's overrides changed from the card that asks about it:
- * closed until asked for, limited to what the contract says a parked ticket may
- * change, saved and followed on their own, and Resume withheld while what was
- * typed is not yet what the ticket holds.
- *
- * The server here is a double that keeps the ticket: a change it answers
- * becomes the overrides the ticket's read carries, and a resume moves the
- * ticket back to work at the next sequence, so what the page draws after each
- * press is what it read back rather than what it was told.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -64,7 +52,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The version 1 fixtures, read at build time by Vite. */
 const declarations = import.meta.glob<string>(
   "../../../test/fixtures/configurations/*.json",
   { query: "?raw", import: "default", eager: true, exhaustive: true },
@@ -88,7 +75,6 @@ const escalation = {
   answerable: true,
 };
 
-/** What a change is answered with: taken, or refused under a boundary code. */
 type ChangeAnswer = "Answered" | "OverridesMoveDefinition";
 
 interface Served {
@@ -96,7 +82,6 @@ interface Served {
   readonly changes: () => number;
 }
 
-/** What the double holds of the one ticket, which the presses move. */
 interface Kept {
   readonly kind: string;
   readonly changed: ChangeAnswer;
@@ -128,7 +113,6 @@ function keptTicket(kept: Kept): unknown {
   };
 }
 
-/** How the last submission settled: a resume journals, and a change is answered or refused. */
 function keptOperation(kept: Kept): unknown {
   const identity = {
     operation: `op-${String(kept.posted.length)}`,
@@ -148,7 +132,6 @@ function keptOperation(kept: Kept): unknown {
       };
 }
 
-/** One submission taken: a change the double answers becomes what the ticket holds, and a resume moves it to work. */
 function keptPosted(kept: Kept, body: string | undefined): Response {
   const mutation = (
     JSON.parse(body ?? "null") as { mutation: Record<string, unknown> }
@@ -192,8 +175,6 @@ function keptRoute(
   });
 }
 
-/** A server keeping one ticket parked at `kind`, its run stopped at the step
- * `failed` names where it names one, until a resume moves it. */
 function serving(
   kind: string,
   changed: ChangeAnswer = "Answered",
@@ -417,7 +398,6 @@ test("a save whose follow is abandoned says why after its word, in the document 
   expect(screen.queryByRole("tooltip")).toBeNull();
 });
 
-/** The served double with the save's settlement held until `release`. */
 function settlementHeld(): {
   readonly asked: () => boolean;
   readonly release: () => Promise<void>;
@@ -577,8 +557,6 @@ test("a ticket whose setup failed with no resume open is told nothing of overrid
   expect(within(card).queryByText(setupLine)).toBeNull();
 });
 
-/** The card with its overrides open and a model typed over the one held, for
- * a reader the abilities read answers as `abilities` says. */
 async function typedBy(abilities: AbilitiesAnswer): Promise<HTMLElement> {
   serving("WorkFailureEscalated");
   vi.stubGlobal("fetch", abilitiesFetch(abilities, fetch));

@@ -1,10 +1,3 @@
-/**
- * The bar's entries, derived: the project's primary places, each with the
- * route the router registered for it, and the account menu's places, the
- * settings and the reader's preferences, each at its address in the frame the
- * menu is drawn in.
- */
-
 import { expect, test } from "vitest";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";

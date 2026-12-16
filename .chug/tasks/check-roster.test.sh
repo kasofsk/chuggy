@@ -1,14 +1,4 @@
 #!/bin/sh
-# Shell test for check-roster.sh.
-#
-# The installed set is stubbed by a `claude` earlier on PATH than the real one,
-# which also proves the gate asks the CLI rather than the cache behind it.
-#
-# Its shape is taken from the real command: a row per scope, so one name arrives
-# twice, and rows whose `projectPath` is another checkout. A stub emitting one
-# row per name leaves the dimension the gate has to get right untested.
-#
-# Run:  .chug/tasks/check-roster.test.sh
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +10,7 @@ trap 'rm -rf "$WORK" "$BARE"' EXIT
 R="$WORK/repo"
 BIN="$WORK/bin"
 
-fixture() { # <settings json>
+fixture() {
 	rm -rf "$R"
 	mkdir -p "$R/.claude"
 	printf '%s\n' "$1" > "$R/.claude/settings.json"
@@ -29,7 +19,7 @@ fixture() { # <settings json>
 	git -C "$R" config user.name t
 }
 
-stub_claude() { # <exit code> <json>
+stub_claude() {
 	rm -rf "$BIN"
 	mkdir -p "$BIN"
 	{
@@ -42,7 +32,7 @@ stub_claude() { # <exit code> <json>
 	chmod +x "$BIN/claude"
 }
 
-run_in() { # <dir>
+run_in() {
 	OUT="$WORK/.out"
 	set +e
 	(cd "$1" && PATH="$BIN:$PATH" "$SUT") >"$OUT" 2>&1
@@ -105,8 +95,6 @@ stub_claude 1 '[]'
 run_in "$R"
 check "a CLI that fails exits 2" 2 "$RC" "could not list installed plugins"
 
-# PATH is replaced, not prefixed: emptying the stub dir leaves the real `claude`
-# further along it. `git` and `node` are stubbed so the gate reaches this check.
 fixture "$ONE"
 rm -rf "$BIN"
 mkdir -p "$BIN"

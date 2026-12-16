@@ -1,12 +1,3 @@
-/**
- * The pool plane asked by feature. Each gate is driven by a poll whose
- * features header lists its feature, lists every other, or is not sent, and
- * one sending none is answered by its release exactly as
- * `contractVersionAccepted` answers for that feature's range. A chat host
- * listing features lists `ChatHost` beside them, since one that does not is
- * refused before any other gate is asked.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -77,11 +68,8 @@ import { workerRunnerReleasesRead } from "../../src/interpreter/workerRunnerRele
 import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
 import { workerPoolAssignmentsIdle } from "../interpreter/workerPoolFixture.ts";
 
-/** The headers a probe sends beside its bearer, one of them sent more than once where its value is a list. */
 type PoolPlaneFeatureHeaders = Readonly<Record<string, string | string[]>>;
 
-/** One gate: the feature it asks for, the range whose floor is that feature's version, and whether a poll sending `headers` was given what the feature carries. */
-/** A feature that first shipped in a version, which a peer listing none is read by. */
 type PoolPlaneFeatureVersioned = {
   [
     Feature in WorkerContractFeature
@@ -156,14 +144,12 @@ const threadWaiting: WorkerPoolSessionCandidate = {
   capabilities: [],
 };
 
-/** Every authority question permitted. */
 const allowing: ProjectAccess = {
   authorize: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeTenant: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeSite: projectAccessSiteRefused,
 };
 
-/** Offers no session and has closed no thread. */
 const sessionsInert: WorkerPoolSessions = {
   launch: () => Promise.resolve(launch),
   threadsClosed: () => Promise.resolve([]),
@@ -181,7 +167,6 @@ const sessionsInert: WorkerPoolSessions = {
 
 const runnersInert: WorkerPoolRunners = { named: () => Promise.resolve() };
 
-/** An issuer that knows the two callers' tokens and refuses any other. */
 const poolPlaneFeatureIssuer: PoolPlaneService["authentication"] = {
   authenticateBearer: (token: string) => {
     const principal = callers.get(token);
@@ -193,7 +178,6 @@ const poolPlaneFeatureIssuer: PoolPlaneService["authentication"] = {
   },
 };
 
-/** The one runner package this site pins. */
 const poolPlaneFeatureReleases = workerRunnerReleasesRead({
   "chuggy-linux": {
     version: "0.14.1",
@@ -218,7 +202,6 @@ const poolPlaneFeatureSettings: PoolPlaneService["settings"] = {
   imageHosts: new Map([["registry.invalid", "registry.public.invalid"]]),
 };
 
-/** The plane over the two callers, every port but those `over` names answering the least it can. */
 function poolPlaneFeatureApp(
   over: {
     readonly assignments?: Partial<WorkerPoolAssignments>;
@@ -270,7 +253,6 @@ function poolPlaneFeatureApp(
   return createPoolPlaneApp(service);
 }
 
-/** The poll's address, holding `held` and with room for `wanted` executions and `wantedSessions` sessions. */
 function poolPlaneFeaturePolling(
   held: readonly string[],
   wanted: number,
@@ -284,7 +266,6 @@ function poolPlaneFeaturePolling(
   return `${workerPoolPollRoute}?${query}`;
 }
 
-/** The answer `app` gives one poll, which must be served, the app closed after it. */
 async function poolPlaneFeaturePolled(
   app: ReturnType<typeof createPoolPlaneApp>,
   url: string,
@@ -296,7 +277,6 @@ async function poolPlaneFeaturePolled(
   return answered.json<Record<string, unknown>>();
 }
 
-/** `headers` as a chat host sends them: a list it sends names `ChatHost` too. */
 function poolPlaneFeatureHosted(
   headers: PoolPlaneFeatureHeaders,
 ): PoolPlaneFeatureHeaders {
@@ -507,7 +487,6 @@ const poolPlaneFeaturesAll = Object.keys(
   workerContractFeatures,
 ) as WorkerContractFeature[];
 
-/** The release a version names, patch zero. */
 function poolPlaneFeatureRelease(version: {
   readonly major: number;
   readonly minor: number;
@@ -515,7 +494,6 @@ function poolPlaneFeatureRelease(version: {
   return `${workerContractVersionText(version)}.0`;
 }
 
-/** The first release the pool plane serves. */
 const poolPlaneFeatureFloor = poolPlaneFeatureRelease(
   workerPoolContractAccepted.min,
 );

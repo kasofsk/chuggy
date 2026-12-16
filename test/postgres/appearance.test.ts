@@ -1,10 +1,3 @@
-/**
- * A person's own themes and global choice as the API keeps them, against a
- * real server and under the API's role: created, listed, read, written whole
- * and deleted, held to the bound under a race, never reached by another
- * person, and a choice set, cleared and left as none by deleting its theme.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -43,7 +36,6 @@ function member(): Principal {
 const first: ThemeDocument = { ...builtInThemes.harbour, name: "First" };
 const second: ThemeDocument = { ...builtInThemes.ember, name: "Second" };
 
-/** A theme `principal` owns, by the number the store gave it. */
 async function created(
   principal: Principal,
   document: ThemeDocument,

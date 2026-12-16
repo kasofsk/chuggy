@@ -65,7 +65,6 @@ import type {
 import type { Partition } from "../../src/interpreter/projectStore.ts";
 import { asPrincipal } from "../../src/interpreter/principal.ts";
 
-/** Who reads the executions; no ticket here is theirs. */
 const reader = asPrincipal("operational-reader");
 let rig: SchedulerRig;
 let ingress: ReturnType<typeof schedulerIngressPool>;
@@ -138,11 +137,6 @@ test("operational reads page scheduler-owned execution state", async () => {
   assert.equal(status.schedulerFreshness, "Unknown");
 });
 
-/**
- * The identity that says which executions were spawned together. Without it the
- * only thing joining a fan-out on the wire is the shape of an adapter's
- * generated execution ids.
- */
 test("every execution of one fan-out names the request that spawned it", async () => {
   const project = await schedulerProject(rig, "operational-request", {
     tasks: 2,
@@ -180,11 +174,6 @@ test("an evaluation's identity is read back from its columns, counter by counter
   const project = await schedulerProject(rig, "operational-identity", {
     tasks: 1,
   });
-  /**
-   * The stage and the evaluator are the only ones this deployment's plan
-   * names, and a release resolves a definition per stage, so a spawn at any
-   * other pair is one no ticket here was released for.
-   */
   const identity = { cycle: 2, stage: 1, generation: 4, evaluator: 1 };
   const request = await schedulerEvaluationRequest(
     rig,
@@ -289,8 +278,6 @@ test("an execution reads back empty until its run writes evidence", async () => 
   assert.equal(run?.turnsRecorded, 0);
 });
 
-/** Settles the next execution the project's cluster admits under the report a
- * case makes for its attempt, and answers the execution. */
 async function operationalSettled(
   project: SchedulerProject,
   label: string,
@@ -304,9 +291,6 @@ async function operationalSettled(
   return placed.execution;
 }
 
-/** Reports one artifact at the command stage's path under a role, and answers
- * the result's artifacts as the read gives them back. A handoff is an
- * evaluation's, judging a cycle whose work passed. */
 async function operationalCheckOutput(
   label: string,
   role: "Handoff" | "Diagnostic",
@@ -339,10 +323,6 @@ async function operationalCheckOutput(
     ?.artifacts;
 }
 
-/**
- * An output is matched by its path when the result is read, so the artifact a
- * command stage uploads is served whichever role its manifest listed it under.
- */
 test("an artifact at the command stage's path is answered as its output, whatever its role", async () => {
   for (const role of ["Diagnostic", "Handoff"] as const) {
     const answered = await operationalCheckOutput(
@@ -355,7 +335,6 @@ test("an artifact at the command stage's path is answered as its output, whateve
   }
 });
 
-/** Registers every task one spawn request declares, refusing anything less. */
 async function operationalRegistered(
   project: { readonly partition: Partition },
   request: string,
@@ -379,7 +358,6 @@ async function operationalRegistered(
   );
 }
 
-/** One ticket's executions as the two orders in question see them. */
 async function operationalOrders(
   partition: Partition,
   ticket: number,
@@ -398,12 +376,6 @@ async function operationalOrders(
   return { byIdentity: await of("execution"), byTask: await of("task") };
 }
 
-/**
- * Every page a walk of one read answers with, as the `(ticket, task)` positions
- * each page carried. A walk that has not ended within its budget is a failure
- * rather than a shorter answer, because a cursor that never retires reads
- * exactly like a list that ran out.
- */
 async function operationalWalked(
   reads: OperationalReadStore,
   partition: Partition,
@@ -430,16 +402,6 @@ async function operationalWalked(
   );
 }
 
-/**
- * A registration names each execution `execution-<uuid>-<task>`, so a ticket's
- * identities sort as text and its history does not: the fixture below is a
- * ticket whose two orders differ, which is what makes a read ordered by either
- * one distinguishable from a read ordered by the other. A second ticket is
- * registered beside it, and both walks use a page smaller than what they walk —
- * the project-wide one so that a page straddles the boundary between the two
- * tickets, which is the one thing the cursor does that a ticket-scoped walk
- * never asks of it.
- */
 test("a ticket's executions are read and paged in task order", async () => {
   const tasks = 11;
   const project = await schedulerProject(rig, "operational-history", { tasks });
@@ -512,7 +474,6 @@ test("a ticket's executions are read and paged in task order", async () => {
   );
 });
 
-/** Every page a walk of the latest read answers with, as `(ticket, task)` positions. */
 async function operationalLatestWalked(
   reads: OperationalReadStore,
   partition: Partition,
@@ -548,11 +509,6 @@ async function operationalCancelled(
   );
 }
 
-/**
- * Two tickets of several tasks each, walked a ticket a page: each answers once,
- * with its highest task whatever that task's status, and a status on an
- * earlier task does not move the answer.
- */
 test("the latest read answers each ticket's highest task, highest ticket first", async () => {
   const label = "operational-latest";
   const project = await schedulerProject(rig, label, { tasks: 3 });
@@ -589,7 +545,6 @@ test("the latest read answers each ticket's highest task, highest ticket first",
   assert.equal(page.nextAfter, undefined);
 });
 
-/** Opens `opened` attempts of one execution, losing all but the last. */
 async function operationalAttemptsOpened(
   label: string,
   opened: number,
@@ -649,11 +604,6 @@ test("an execution's attempts are read in the order they were opened", async () 
   );
 });
 
-/**
- * A pool execution nobody claims reopens an attempt every lease, so one left
- * waiting overnight has more attempts than a page holds; the page keeps the
- * newest, which are the ones a run's reason and state are read from.
- */
 test("an execution with more attempts than a page reads its newest, in the order they were opened", async () => {
   const opened = nativeHttpPageItemsMax + 2;
   const { project, execution } = await operationalAttemptsOpened(
@@ -675,7 +625,6 @@ test("an execution with more attempts than a page reads its newest, in the order
   assert.equal(detail?.attempts.at(-1)?.state, "Placing");
 });
 
-/** Opens an execution's next attempt now, past the backoff its last loss set. */
 async function operationalReopened(
   project: SchedulerProject,
   execution: ExecutionId,
@@ -697,10 +646,6 @@ async function operationalReopened(
   assert.equal(retried.opened, "Opened");
 }
 
-/**
- * In cluster nothing claims, so the summary is taken where it starts: at the
- * first attempt's opening and not the latest one's, so a retry moves neither.
- */
 test("an in-cluster execution's summary starts, and is taken, at its first attempt's opening and stays there", async () => {
   const project = await schedulerProject(rig, "operational-started");
   await rig.store.registerSpawn(
@@ -759,10 +704,6 @@ test("an in-cluster execution's summary starts, and is taken, at its first attem
   assert.equal(reopened?.takenAt, opened.startedAt);
 });
 
-/**
- * A loss spends a retry whether or not anything follows it, so a relaunch is
- * counted from the attempt that followed and never from the retry spent.
- */
 test("an execution counts a relaunch where another attempt followed a lost one, and not before", async () => {
   const project = await schedulerProject(rig, "operational-relaunch");
   await rig.store.registerSpawn(
@@ -820,7 +761,6 @@ test("an execution counts a relaunch where another attempt followed a lost one, 
   });
 });
 
-/** One execution as its ticket's listing and its own read each answer it. */
 async function operationalReadsBoth(
   project: SchedulerProject,
   execution: ExecutionId,
@@ -837,7 +777,6 @@ async function operationalReadsBoth(
   return { listed, detail };
 }
 
-/** What both reads say of one execution's start, held to agree with each other. */
 async function operationalRunStart(
   project: SchedulerProject,
   execution: ExecutionId,
@@ -851,7 +790,6 @@ async function operationalRunStart(
   };
 }
 
-/** Records the attempt's run as its worker does once its agent starts. */
 async function operationalRunRecorded(attempt: PhysicalAttempt): Promise<void> {
   const workerPool = postgresHarnessRolePool(workerPlaneRole);
   try {
@@ -869,12 +807,6 @@ async function operationalRunRecorded(attempt: PhysicalAttempt): Promise<void> {
   }
 }
 
-/**
- * An attempt opens, and a cluster places it, before its worker's image is
- * pulled, so neither says the worker started; its run does, and only while the
- * attempt that recorded it is the one open. A relaunch opens under an
- * execution already Running, so the status cannot say it either.
- */
 test("a summary says when the open attempt's run started, and not before or after", async () => {
   const label = "operational-run-started";
   const project = await schedulerProject(rig, label);
@@ -912,7 +844,6 @@ test("a summary says when the open attempt's run started, and not before or afte
   assert.deepEqual(await read(), { status: "Running", ...unstarted });
 });
 
-/** What one execution and its open attempt read as, and which status selections list it. */
 async function operationalRunningRead(
   project: SchedulerProject,
   execution: ExecutionId,
@@ -939,10 +870,6 @@ async function operationalRunningRead(
   };
 }
 
-/**
- * A runner's placement leaves the stored execution `Launching` and its attempt
- * `Placing` until the run ends, so only the run says it started.
- */
 test("an execution whose open attempt's run started reads, and is selected, as running", async () => {
   const label = "operational-runner-running";
   const project = await schedulerProject(rig, label);
@@ -978,7 +905,6 @@ test("an execution whose open attempt's run started reads, and is selected, as r
   });
 });
 
-/** Two executions of one project with attempts opened by no fabric, the first's run started. */
 async function operationalOneStarted(label: string) {
   const project = await schedulerProject(rig, label, { tasks: 2 });
   await operationalRegistered(project, project.request, label);
@@ -987,7 +913,6 @@ async function operationalOneStarted(label: string) {
   return { project, started, unstarted };
 }
 
-/** The project's status and its executions' statuses by execution, as the API reads them. */
 async function operationalStatusAndList(project: SchedulerProject) {
   const reads = postgresOperationalReads(ingress);
   const listed = await reads.executions(
@@ -1051,11 +976,9 @@ test("a run starting moves no execution in or out of the cluster's and account's
   assert.deepEqual(await totals(), unstartedTotals);
 });
 
-/** UTC ISO 8601, the form every instant a read answers takes. */
 const operationalInstantForm =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/u;
 
-/** Every instant one execution's listing row and read answer, by field. */
 async function operationalInstants(
   project: SchedulerProject,
   execution: ExecutionId,
@@ -1103,11 +1026,6 @@ test("every instant an execution read answers is UTC ISO 8601", async () => {
   }
 });
 
-/**
- * The carrier is the pinned stage's own, so a work task and an evaluation
- * under one revision can differ, and the evaluation's stage key is one past
- * the index of the block it runs.
- */
 test("a summary names what carries out its stage, read from the revision it pinned", async () => {
   const label = "operational-carrier";
   const project = await schedulerProject(
@@ -1148,7 +1066,6 @@ test("a summary names what carries out its stage, read from the revision it pinn
   assert.equal(detail?.carrier, "Commands");
 });
 
-/** Records what the attempt's run spent, as its worker does once the run ends. */
 async function operationalRunTotalled(attempt: PhysicalAttempt): Promise<void> {
   const workerPool = postgresHarnessRolePool(workerPlaneRole);
   try {
@@ -1178,7 +1095,6 @@ async function operationalRunTotalled(attempt: PhysicalAttempt): Promise<void> {
   }
 }
 
-/** The reads over a pool, each query's text heard before the pool runs it. */
 function operationalQueriesHeard(pool: pg.Pool): {
   reads: OperationalReadStore;
   heard: string[];
@@ -1198,11 +1114,6 @@ function operationalQueriesHeard(pool: pg.Pool): {
   return { reads: postgresOperationalReads(listened), heard, bound };
 }
 
-/**
- * An execution change's representation is the summary alone: a stream frame
- * for every live run reaches every open console, and only a page on that
- * execution needs its attempts and result.
- */
 test("an execution's summary is the list's row, read without its attempts or result", async () => {
   const label = "operational-summary";
   const project = await schedulerProject(rig, label, { tasks: 1 });
@@ -1264,7 +1175,6 @@ test("an execution's summary is the list's row, read without its attempts or res
   );
 });
 
-/** Each named ticket's latest execution as `(ticket, task)`, ticket ascending. */
 async function operationalTicketLatest(
   reads: OperationalReadStore,
   partition: Partition,
@@ -1277,13 +1187,6 @@ async function operationalTicketLatest(
     .sort(([a = 0], [b = 0]) => a - b);
 }
 
-/**
- * Two tickets of several tasks and a number nothing ran: each ticket answers
- * the summary the latest read answers for it, untotalled, and the number
- * answers nothing. Every task of the first is registered at one instant, and
- * its identities sort as text away from its history, so the answer is the
- * highest task and not the greatest identity.
- */
 test("each ticket's latest execution is the one the latest read answers, a tie included", async () => {
   const label = "operational-ticket-latest";
   const tasks = 11;
@@ -1352,7 +1255,6 @@ test("each ticket's latest execution is the one the latest read answers, a tie i
   );
 });
 
-/** A cycle that ended, and a later one registered after it: the later is the latest. */
 test("a ticket that ran again reads its later execution as its latest", async () => {
   const label = "operational-ticket-again";
   const project = await schedulerProject(rig, label, { tasks: 1 });
@@ -1381,11 +1283,6 @@ test("a ticket that ran again reads its later execution as its latest", async ()
   );
 });
 
-/**
- * A page's worth of tickets is two statements on the executions, not one per
- * ticket: the positions are read by ticket, and the rows by the positions alone,
- * neither correlating a subquery on an outer row's partition.
- */
 test("the latest executions of a whole page are read in two execution statements", async () => {
   const label = "operational-ticket-page";
   const project = await schedulerProject(rig, label, { tasks: 2 });

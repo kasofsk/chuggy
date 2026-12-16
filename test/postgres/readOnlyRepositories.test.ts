@@ -1,10 +1,3 @@
-/**
- * Whether the scheduler's own role reads the repositories an execution's
- * project binds beside the one its bundle pins, asked of the server by running
- * it: the repositories a job is told it may read and never deliver to, and
- * whether its own binding lets it write pipelines.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -32,11 +25,6 @@ after(async () => {
   await rig.close();
 });
 
-/**
- * One repository bound to `project`, retired where `retired` says so and
- * letting pipelines be written where `pipelinesWritable` does; a repository is
- * bound live by one project at a time.
- */
 async function readOnlyBound(
   project: SchedulerProject,
   repository: string,
@@ -57,7 +45,6 @@ async function readOnlyBound(
     );
 }
 
-/** A project whose first work spawn pins `own` where one is given, registered and its execution admitted. */
 async function readOnlyExecution(
   label: string,
   own?: string,

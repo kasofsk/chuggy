@@ -79,7 +79,6 @@ export function postgresExecutionSourceHistory(
   };
 }
 
-/** The proposal base the attempt the ticket's latest rework pins recorded, as the port names it. */
 async function failedLandingBase(
   pool: pg.Pool,
   partition: Partition,
@@ -104,7 +103,6 @@ async function failedLandingBase(
   return base === undefined || base === null ? undefined : asGitObjectId(base);
 }
 
-/** The distinct bases of the ticket's work results that produced `commit`, as the port names them. */
 async function workResultBases(
   pool: pg.Pool,
   partition: Partition,

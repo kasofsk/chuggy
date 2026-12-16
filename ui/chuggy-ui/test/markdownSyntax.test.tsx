@@ -1,18 +1,3 @@
-/**
- * Code coloured by what each run of it is: which fences are coloured, that a
- * coloured block is the same characters it was, and that colour arriving
- * changes nothing a reader copies or a mark sits on.
- *
- * The reading itself is a pure function and is asserted as one. What draws a
- * block is handed a worker by `MarkdownProvider`, and here that is
- * `markdownSyntaxDouble.ts`'s: one that reads as the real worker does, or one
- * that says only what a case has it say. The desk between the two has its own
- * suite, `markdownSyntaxDesk.test.ts`.
- *
- * Every run of a grammar is counted, because the double runs them in the
- * thread the page is drawn in and the page itself must run none.
- */
-
 import { act, cleanup, waitFor } from "@testing-library/react";
 import type { RenderResult } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -43,8 +28,6 @@ import type { SyntaxDouble } from "./markdownSyntaxDouble.ts";
 import { styleless } from "./styleless.ts";
 import { renderCopied } from "./copied.tsx";
 
-/** How many times a grammar has been run in this thread, which for the page
- * is the thread a reader is waiting on. */
 const grammars = vi.hoisted(() => ({ run: 0 }));
 
 vi.mock("lowlight", async (original) => {
@@ -72,7 +55,6 @@ function characters(nodes: readonly MarkdownSyntaxNode[]): string {
     .join("");
 }
 
-/** Each scope a reading names, with the characters it holds. */
 function scopes(
   nodes: readonly MarkdownSyntaxNode[],
 ): readonly (readonly [string, string])[] {
@@ -221,12 +203,6 @@ describe("what a worker answers", () => {
   });
 });
 
-/**
- * A report drawn under a provider whose workers are a double's, on a clock
- * that stands still: a block rests after a reading for a multiple of the time
- * the reading took, and a case that has one block read twice must not have to
- * wait a rest out.
- */
 function mounted(
   double: SyntaxDouble,
   text: string,
@@ -255,8 +231,6 @@ async function coloured(text: string, writing = false): Promise<HTMLElement> {
   return view.container;
 }
 
-/** The newest worker of a double answers the last thing it was asked, as the
- * real one would. */
 function answered(double: SyntaxDouble): void {
   const worker = double.workers.at(-1);
   act(() => {
@@ -265,8 +239,6 @@ function answered(double: SyntaxDouble): void {
   });
 }
 
-/** How long a block with nothing to have it read is watched, the window in
- * which it must not be coloured. */
 const uncolouredHeldMs = 20;
 
 describe("a block of code drawn", () => {

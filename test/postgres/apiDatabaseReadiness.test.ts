@@ -1,16 +1,3 @@
-/**
- * The check the API asks of its pool before it starts, against a real server.
- * A database that answered is answered yes or no, including one that was never
- * migrated; a raise is left for a database that could not be reached or
- * queried, which is the split the start-up refusal reports.
- *
- * THE DEPLOYED SHAPE IS A LOGIN ROLE HOLDING THE GROUP ROLE BY GRANT, the pool
- * switching to it with the role option its URL carries, as
- * `deploy/rig/images/README.md` states it. A case connects that way as well as
- * as the server's owner, and the start-up refusal itself is driven in a child
- * process, because `.dependency-cruiser.cjs` forbids importing a root.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -28,7 +15,6 @@ import { migrationDatabase } from "./migrationHarness.ts";
 
 const execute = promisify(execFile);
 
-/** The URL of a pool holding one deployment role over the database `url` names. */
 function roleUrlAt(url: string, role: string): string {
   const at = new URL(url);
   at.searchParams.set("options", `-c role=${role}`);
@@ -39,7 +25,6 @@ function rolePoolAt(url: string, role: string) {
   return postgresPool(roleUrlAt(url, role));
 }
 
-/** The root's start-up check over the URL its environment names, printing what it refused with or null. */
 const databasesReadyProgram = `
   const root = await import('./src/roots/nativeHttp.ts');
   const { postgresPool } = await import('./src/adapters/postgres/pool.ts');
@@ -84,7 +69,6 @@ test("the check answers yes over the migrated schema as the API role, and no as 
 
 test("as a login role holding the group role by grant, the check answers yes and a start refuses nothing", async () => {
   const admin = postgresPool(postgresHarnessUrl());
-  /** Named outside `chuggy`, so the suites that sweep the server's chuggy roles never meet it. */
   const login = `readiness_login_${randomUUID().replaceAll("-", "")}`;
   const password = randomUUID();
   await admin.query(

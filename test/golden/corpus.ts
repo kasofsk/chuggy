@@ -1,12 +1,3 @@
-/**
- * Reads the committed corpus and its manifest, and says which decisions each
- * trace carries: the events it accepted and the refusals it answered.
- *
- * The rosters are the generated `ticketEventTags` and `ticketRefusalTags`,
- * read off `model/api.qnt`, rather than listed here, so an event or a refusal
- * added to the model turns up as a coverage failure instead of as silence.
- */
-
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -33,17 +24,14 @@ export interface ManifestRow {
   readonly trace: unknown;
 }
 
-/** A decision a state records: an accepted command's or a refusal. */
 export type Decision = Exclude<LastDecision, "NoDecision">;
 
-/** The event an accepted decision took, or the refusal's own name. */
 export function decisionTag(decision: Decision): string {
   return decision.type === "Decided"
     ? decision.value.event.type
     : decision.value.type;
 }
 
-/** Every decision a trace records, in order; the initial state records none. */
 function decisionsIn(row: ManifestRow): readonly Decision[] {
   const trace = decodeTrace(row.trace);
   const lastStepVar = trace.vars.find((v) => v.endsWith("::lastStep"));
@@ -56,10 +44,6 @@ function decisionsIn(row: ManifestRow): readonly Decision[] {
   });
 }
 
-/**
- * The journal a trace's run wrote: each accepted decision's event, at the next
- * seq. A stutter carries the decision before it and journals nothing.
- */
 export function journalOf(row: ManifestRow): readonly Entry[] {
   const trace = decodeTrace(row.trace);
   const lastStepVar = trace.vars.find((v) => v.endsWith("::lastStep"));
@@ -85,7 +69,6 @@ export interface Corpus {
   firedAcross(): ReadonlySet<string>;
 }
 
-/** Loads every manifest row with the trace it names, and the files beside it. */
 export function loadCorpus(): Corpus {
   const manifest: unknown = JSON.parse(readFileSync(MANIFEST, "utf8"));
   const raw = (manifest as { goldens?: unknown }).goldens;

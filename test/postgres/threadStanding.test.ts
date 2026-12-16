@@ -1,11 +1,3 @@
-/**
- * A standing thread against a real PostgreSQL and under the roles a deployment
- * runs: a chat host's thread attempt reports it through the worker plane's
- * role, the pool plane keeps an attempt placed for it on the host that ran its
- * last one, the scheduler's idle reaper passes over it, and its close clears it
- * and names it to that host. Each case holds a project of its own.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -76,7 +68,6 @@ function principal(label: string): Principal {
   return asPrincipal(`https://issuer.invalid#${label}-${randomUUID()}`);
 }
 
-/** A project whose sessions run on runners, its member, and that member's chat host. */
 async function hosted(label: string): Promise<{
   readonly partition: Partition;
   readonly member: Principal;
@@ -88,7 +79,6 @@ async function hosted(label: string): Promise<{
   return { partition, member, host: await chatHost(partition, member) };
 }
 
-/** `member`'s chat host in the tenant of `partition`, in place of any they held. */
 async function chatHost(
   partition: Partition,
   member: Principal,
@@ -109,7 +99,6 @@ async function chatHost(
   };
 }
 
-/** One poll of `host` with room for `wantedSessions`, on this release unless it names another. */
 async function polled(
   host: PoolPlaneIdentity,
   wantedSessions = 1,
@@ -151,10 +140,6 @@ async function standingOf(session: SessionId): Promise<unknown> {
   return row?.["standing"];
 }
 
-/**
- * A thread of `member`'s that `host` claimed and answered the one turn of, so
- * its mailbox is empty while its attempt runs.
- */
 async function threadAnswered(
   partition: Partition,
   member: Principal,
@@ -187,7 +172,6 @@ async function threadAnswered(
   return { session, held };
 }
 
-/** Reports `standing` for the attempt `held` names, under its bearer. */
 function reported(
   held: WorkerPoolSessionAssignment,
   standing: boolean,
@@ -199,7 +183,6 @@ function reported(
   });
 }
 
-/** Moves an ended attempt's end back past the backoff, its fence lifted for the one statement. */
 async function endedLongAgo(assignment: string): Promise<void> {
   const backdating = await rig.harness.begin();
   const fence = "TRIGGER session_attempt_is_fenced";
@@ -218,7 +201,6 @@ async function endedLongAgo(assignment: string): Promise<void> {
   await backdating.commit();
 }
 
-/** Ends `held` as its host's runner going away does, and lets its backoff run. */
 async function released(
   host: ChatHostPlaneIdentity,
   held: WorkerPoolSessionAssignment,

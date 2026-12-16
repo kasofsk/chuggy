@@ -1,26 +1,3 @@
-/**
- * The other processes the setup program deals with: itself started again to
- * outlive this run, a command of the machine's that opens a browser, one
- * whose answer is read, and one run to its end for what it does.
- *
- * None is given this run's output to write to, and none holds it open. The
- * one that is read and the one run to its end are each started in a session
- * of its own, with nothing to read and no terminal, so nothing either starts
- * can ask a person for a password. Each is waited on for a bounded time, and
- * at the end of the wait it is ended with everything it started in that
- * session. What started a session of its own in turn is not reached by that,
- * and nothing here ends it. A command the system would not start at all is
- * one that did not start, whether it says so at once or afterwards.
- *
- * The one that is read is read up to a bounded length and what it says of a
- * failure is dropped unread; past the length it is ended as at the end of
- * the wait, its output is let go of and the answer is that there is none.
- * The one run to its end has both its streams read to a bound and drained
- * past it, so it is never held up by a reader that stopped; and once it has
- * ended, what it left running is given a moment to let go of its output and
- * no longer.
- */
-
 import { spawn } from "node:child_process";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 
@@ -30,7 +7,6 @@ import type {
   SetupProcessPort,
 } from "../app/core/setupPorts.ts";
 
-/** Asks the system about the process without signalling it; one that is another person's is still running. */
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -43,7 +19,6 @@ function alive(pid: number): boolean {
   }
 }
 
-/** Starts a command, or nothing where there is none to start or the system refused before there was a process to hear from. */
 function started(
   command: readonly string[],
   options: SpawnOptions,
@@ -82,7 +57,6 @@ function launch(
   });
 }
 
-/** Ends a child started in a session of its own with everything it started there. */
 function ended(child: ChildProcess): void {
   try {
     if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
@@ -134,7 +108,6 @@ function read(
 
 type Said = NonNullable<ChildProcess["stdout"]>;
 
-/** What a stream says, kept up to the bound and read on past it. */
 function kept(said: Said, bytesMax: number): () => string {
   const printed: Buffer[] = [];
   let bytes = 0;
@@ -147,7 +120,6 @@ function kept(said: Said, bytesMax: number): () => string {
   return () => Buffer.concat(printed).toString("utf8");
 }
 
-/** How long what a child left running may hold its output open once the child itself has ended. */
 const drainMsDefault = 2_000;
 
 function run(
@@ -194,7 +166,6 @@ function run(
   });
 }
 
-/** `script` is this program's own file, run again under the Node and the flags this run was started with, and `drainMs` how long what a command left running may hold its output once the command has ended. */
 export function processesOf(
   script: string,
   drainMs = drainMsDefault,

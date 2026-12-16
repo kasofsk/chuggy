@@ -73,7 +73,6 @@ test("draft initialization exposes deployment choices with server defaults", () 
   });
 });
 
-/** The two bounds coincide at the reference instance, so each is pinned where they differ. */
 test("the evaluator bound is the task bound, not the stage bound", () => {
   const policy = draftInitializationPolicy({
     ...refinementInstance,
@@ -195,7 +194,6 @@ test("a present invalid worker mode is not interpreted as a legacy worker", () =
   );
 });
 
-/** The ready fixture with no worker, `stages` laid over it. */
 function workerlessConfiguration(
   stages: Readonly<Record<string, unknown>>,
 ): CanonicalConfiguration {
@@ -469,7 +467,6 @@ test("the configuration's own refusals are answered before the repository's", ()
   );
 });
 
-/** A document reviewing in its first stage and running commands in its second. */
 const reviewedThenChecked = canonicalConfigurationOf({
   ...(JSON.parse(readyConfiguration) as Record<string, unknown>),
   evaluations: [
@@ -478,7 +475,6 @@ const reviewedThenChecked = canonicalConfigurationOf({
   ],
 });
 
-/** A program whose Nth stage draws the evaluator keys at N. */
 function programOf(stages: readonly (readonly number[])[]) {
   return stages.map((evaluators, index) => ({
     key: index + 1,
@@ -640,7 +636,6 @@ test("configuration summaries expose registry fields without canonical content",
   );
 });
 
-/** The ready document with whichever of its fields a case varies. */
 function summaryOf(fields: Record<string, unknown>) {
   const summary = configurationRevisionSummary({
     revision: asConfigurationRevisionId("revision"),
@@ -764,7 +759,6 @@ test("a release judges the configuration its overrides make, and refuses one the
   );
 });
 
-/** A catalog whose one plan runs `stages`, each an evaluator's workload name, beside a work that lists no credential. */
 function connectorCatalog(stages: readonly string[]): string {
   return canonicalConfigurationOf({
     version: 2,

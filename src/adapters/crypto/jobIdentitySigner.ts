@@ -1,12 +1,3 @@
-/**
- * The job identity token's signer: an ordered list of RSA keys, the first of
- * which signs and all of which are published.
- *
- * A KEY IS ROTATED BY PUBLISHING IT BEFORE IT SIGNS: add the next key last,
- * later move it first, later drop the old one. Each `kid` is the key's RFC
- * 7638 thumbprint, so every replica and every restart names a key alike.
- */
-
 import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
 
 import { calculateJwkThumbprint, SignJWT } from "jose";
@@ -17,10 +8,8 @@ import type {
   JobIdentitySigner,
 } from "../../interpreter/jobIdentityToken.ts";
 
-/** The shortest RSA modulus a key may have. */
 export const jobIdentityKeyBitsMin = 2048;
 
-/** Why no signer could be built; `key` is the refused key's place in the list. */
 export type JobIdentitySignerRefusal =
   | { readonly reason: "KeysEmpty" }
   | { readonly reason: "KeyUnreadable"; readonly key: number }
@@ -66,7 +55,6 @@ async function jobIdentitySignerPublicKey(
   return Object.freeze({ kty: "RSA", n, e, kid, alg: "RS256", use: "sig" });
 }
 
-/** Builds the signer from PEM private keys, the signing key first. */
 export async function jobIdentitySigner(
   privateKeysPem: readonly string[],
 ): Promise<JobIdentitySignerBuilt> {

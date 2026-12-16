@@ -1,8 +1,3 @@
-/**
- * One prose setting: the whole of what the project runs under while the section
- * is read, and a box that grows to the text while it is edited.
- */
-
 import type { ReactNode } from "react";
 
 import {
@@ -34,7 +29,6 @@ export function SelectorTextSection(props: {
   readonly effective: string;
   readonly editing: boolean;
   readonly editable: boolean;
-  /** The draft can be written as it stands. */
   readonly ready: boolean;
   readonly saved: SelectorSettingsShown | undefined;
   readonly onChange: (draft: SelectorSettingsDraft) => void;

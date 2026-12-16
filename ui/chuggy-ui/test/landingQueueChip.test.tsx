@@ -1,13 +1,3 @@
-/**
- * A ticket's place in its landing queue as its chip draws it: the merge mark
- * and `position/total`, named in words that say a holder lands next and a
- * waiter waits at its place, each naming the reference, its target or its
- * repository's default branch, and the ticket that holds it;
- * a total read from a cut read drawn and named as a least; a title rather
- * than a focusable tooltip inside a link; and nothing at all for a ticket in
- * no queue.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

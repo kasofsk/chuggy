@@ -1,14 +1,3 @@
-/**
- * The containers a site runs beside a worker: what each is rendered as, and
- * which lists are refused before a pod is placed.
- *
- * THE RIG'S OWN SIDECAR IS PINNED WHOLE. The site document the rig writes is
- * rendered into a worker pod and compared with the server container and scratch
- * volume the database adapter it replaces rendered for the same site, written
- * out in full. The volume's name is the one thing the comparison leaves out,
- * since nothing reads it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -34,7 +23,6 @@ import {
   rigSidecars,
 } from "./workerPodDocumentFixture.ts";
 
-/** A sidecar that names nothing optional. */
 const bare: KubernetesSidecar = {
   name: "cache",
   image: "registry.invalid/cache:7",
@@ -49,7 +37,6 @@ const bare: KubernetesSidecar = {
   },
 };
 
-/** A container with each mount naming its volume by what the volume is rather than by its name. */
 function mountedVolumes(
   container: KubernetesContainer,
   volumes: KubernetesPod["spec"]["volumes"],
@@ -148,10 +135,8 @@ test("a site that names no sidecar renders no container and no volume", () => {
   assert.deepEqual(kubernetesSidecarVolumes([]), []);
 });
 
-/** The longest name a container may take, which leaves no room for its scratch volume's prefix. */
 const longest = "c".repeat(kubernetesDnsLabelCharsMax);
 
-/** Each list the cluster would refuse or time by its own defaults, and the refusal that names why. */
 const sidecarRefusals: readonly (readonly [
   readonly KubernetesSidecar[],
   RegExp,

@@ -1,5 +1,3 @@
-/// Small executable runner machine. Every mutating operation is guarded here;
-/// the pure transition functions are decision values, not public actions.
 module mc_registered_runner {
   import registered_runner.* from "../runner"
   import execution_capacity.* from "../capacity"
@@ -17,11 +15,9 @@ module mc_registered_runner {
   pure val changedInventory: CapabilityInventory = {
     ...inventory, executionCapabilities: Set("Simulator:iOS"), revision: 2
   }
-  /// Every capability of `inventory` under a ceiling below each execution's size.
   pure val smallInventory: CapabilityInventory = {
     ...inventory, memoryCeiling: CeilingMib(2048), revision: 3
   }
-  /// Every capability of `inventory` but Claude, advertised as the agents it takes.
   pure val benchedInventory: CapabilityInventory = {
     ...inventory, executionCapabilities: Set("Agent:Codex", "Tool:Xcode", "Simulator:iOS"),
     agentsAdvertised: true, revision: 4
@@ -53,10 +49,6 @@ module mc_registered_runner {
     sessions: Map(1 -> session(1), 2 -> session(2)),
     assignments: Map()
   }
-  /// The executions are one owner's and owner-less. Against them runner 1 is
-  /// that owner's, another owner's, that owner's without the account
-  /// allowlisted, or an owner-less runner, and runner 2 is that owner's or
-  /// another owner's.
   pure val initialRunners: Set[Runner] = Set(
     owners,
     { ...owners, owner: 8 },

@@ -1,20 +1,3 @@
-/**
- * Creating a ticket: one screen, one submit, and a configuration asked about
- * unless the project is known to offer one alone.
- *
- * What is visible is what a ticket cannot be filed without: which configuration
- * does the work, where there is a choice, its intent, and the repository the
- * work happens in, where the project binds one. Everything else is under one
- * disclosure, closed until it is opened or a refused submit's first field at
- * fault is in it, and marked while it holds a value a fresh form would not. A
- * refused submit moves the focus to the first field at fault. Submit
- * creates the draft, releases it and, for a reader who may dispatch, starts
- * the ticket in one motion, and the navigation happens on a settled release
- * alone, so a screen never hands a reader a ticket the projection has not got
- * to yet. Every other ending of the release is drawn here with its reason and
- * the form still holding what was typed.
- */
-
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
@@ -171,7 +154,6 @@ export type Attempt<Held extends DraftHeld = DraftHeld> =
       readonly attempt: "Failed";
       readonly reason: string;
       readonly held: Held | undefined;
-      /** The held draft's read, where its failing is why nothing was written. */
       readonly unread?: ApiFailure | undefined;
     }
   | { readonly attempt: "Stale"; readonly reason: string };
@@ -181,7 +163,6 @@ interface FormEdit {
   readonly onChange: (form: TicketCreationForm) => void;
 }
 
-/** A fault the form states of no one box, said where the part it is about is. */
 function Fault(props: {
   readonly field: CreationField;
   readonly faults: readonly CreationFault[];
@@ -196,8 +177,6 @@ function Fault(props: {
   );
 }
 
-/** The error a field is drawn with, as the parts a `FormField` takes: none
- * where no fault names it. */
 function faultParts(
   field: CreationField,
   faults: readonly CreationFault[],
@@ -207,8 +186,6 @@ function faultParts(
   return found === undefined ? {} : { error: text(found.reason) };
 }
 
-/** Where a field is drawn, so a refused submit can find the control to
- * move to. */
 function FieldAt(props: {
   readonly field: CreationField;
   readonly children: ReactNode;
@@ -220,7 +197,6 @@ function FieldAt(props: {
   );
 }
 
-/** The line for the one configuration a project offers, its revision on hover. */
 function ConfigurationLine(props: {
   readonly offer: CreationOffer;
 }): ReactNode {
@@ -233,17 +209,11 @@ function ConfigurationLine(props: {
   );
 }
 
-/** An edit of a part whose choice reseeds what the form draws from the offers and the repositories. */
 type FormDrawn = FormEdit & {
   readonly offers: readonly CreationOffer[];
   readonly repositories: readonly ProjectRepositoryResponse[];
 };
 
-/**
- * Which configuration the ticket runs under: a line where the project offers
- * one, and a choice among them by name where it offers several, starting on
- * none the reader did not choose.
- */
 function Configuration(
   props: FormDrawn & { readonly faults: readonly CreationFault[] },
 ): ReactNode {
@@ -295,8 +265,6 @@ function Configuration(
   );
 }
 
-/** What each field of a selection is called where it is chosen: the third
- * is the landing. */
 const selectionLabels: Readonly<
   Record<Exclude<keyof CatalogSelected, "configuration">, Copy>
 > = {
@@ -305,13 +273,6 @@ const selectionLabels: Readonly<
   finalization: { id: "ticket-authoring-selection-finalization" },
 };
 
-/**
- * What the ticket selects from the catalog it is drawn under, each field
- * starting on the catalog's default and a finalizer asked only of a catalog
- * that holds one, and the fault of overrides a reader may not set, which no
- * panel of a catalog's form draws. A configuration that is no catalog has
- * nothing to select.
- */
 function Selection(
   props: FormDrawn & { readonly faults: readonly CreationFault[] },
 ): ReactNode {
@@ -358,7 +319,6 @@ function Selection(
   );
 }
 
-/** A part of the form that only one box edits. */
 type FormFaulted = FormEdit & { readonly faults: readonly CreationFault[] };
 
 function Title(props: FormFaulted): ReactNode {
@@ -400,8 +360,6 @@ function Intent(props: FormFaulted): ReactNode {
   );
 }
 
-/** A list of one-line boxes under one legend, each with its Remove, and the
- * fault the list earns as a whole described on every box in it. */
 function CreationLines(props: {
   readonly field: CreationField;
   readonly legend: string;
@@ -480,7 +438,6 @@ function Links(props: FormFaulted): ReactNode {
   );
 }
 
-/** The command lines this ticket adds to the stage its configuration runs. */
 function Checks(props: FormFaulted): ReactNode {
   const { form, onChange } = props;
   const text = useCopyText();
@@ -503,8 +460,6 @@ function Checks(props: FormFaulted): ReactNode {
   );
 }
 
-/** The branch box, which an empty one draws the screen's proposal in where it
- * has one, as the name a submit sends. */
 function Branch(
   props: FormFaulted & { readonly proposed: string | undefined },
 ): ReactNode {
@@ -549,8 +504,6 @@ function TargetBranch(props: FormFaulted): ReactNode {
   );
 }
 
-/** The repository the work happens in, drawn only where the project holds a live
- * binding: holding none names none, and the form neither asks nor sends. */
 function Repository(
   props: FormDrawn & { readonly faults: readonly CreationFault[] },
 ): ReactNode {
@@ -594,8 +547,6 @@ function Repository(
 
 const epicNone = "none";
 
-/** The pages of the epic roster the picker offers, and the actions that move
- * between them. */
 function epicChoiceActions(
   text: CopyText,
   after: number | undefined,
@@ -626,10 +577,6 @@ function epicChoiceActions(
   ];
 }
 
-/** The epic this ticket joins as it is made, chosen from the Active ones a
- * page at a time, by title. The roster is read only once the field is drawn,
- * and a first page that is not ready leaves the ticket in none rather than
- * holding the form. */
 function EpicChoice(
   props: FormEdit & { readonly partition: PartitionIdentity },
 ) {
@@ -679,9 +626,6 @@ function EpicChoice(
   );
 }
 
-/** How this ticket is finalized, seeded from the repository's default, each
- * group under its visible name and the fault the choice earns describing the
- * first. */
 function Finalization(props: FormFaulted): ReactNode {
   const { form, onChange } = props;
   const errorId = useId();
@@ -706,9 +650,6 @@ function Finalization(props: FormFaulted): ReactNode {
   );
 }
 
-/** What a failed update left in the draft, which only one that got as far as
- * the draft has anything to say about. A creation's reason says where its own
- * draft stands, that being more than one thing. */
 export function attemptHeldDraft(
   draft: DraftResponse | undefined,
   motion: CreationMotion,
@@ -720,7 +661,6 @@ export function attemptHeldDraft(
   };
 }
 
-/** A failed attempt's reason, with what it left in the draft after it. */
 export function attemptReasonHeld(
   reason: string,
   held: Copy | undefined,
@@ -773,14 +713,8 @@ export function AttemptNote(props: {
   }
 }
 
-/**
- * What the ticket replaces of the configuration it names, under a heading of
- * its own: an override is free text, which the advanced settings, offering
- * only what the initialization offered, never are.
- */
 function Overrides(
   props: FormEdit & {
-    /** The chosen configuration, absent until one is chosen. */
     readonly offer: CreationOffer | undefined;
     readonly faults: readonly CreationFault[];
   },
@@ -823,24 +757,14 @@ function Overrides(
 interface CreationFieldsProps extends FormEdit {
   readonly faults: readonly CreationFault[];
   readonly offers: readonly CreationOffer[];
-  /** Whether some offer may be missing from the ones given. */
   readonly partial?: boolean;
   readonly repositories: readonly ProjectRepositoryResponse[];
-  /** The branch a screen that proposes one sends for a box left empty. */
   readonly branchProposed?: string | undefined;
   readonly api: CreationImagesApi;
-  /** Whether the form offers an epic to join, which only a creation does:
-   * a draft is put into an epic as it is made and moves with the epic's own
-   * write after. */
   readonly epicChoice?: boolean;
-  /** What the reader may draw: the overrides panel is drawn for one who may
-   * not override only while the form holds some, which they can remove, and
-   * a program for one who may not skip planned evaluations runs the whole
-   * plan. Absent, they may do both. */
   readonly standing?: AuthoringStanding;
 }
 
-/** One group of the disclosed fields, under its short heading. */
 function CreationGroup(props: {
   readonly heading: string;
   readonly children: ReactNode;
@@ -853,7 +777,6 @@ function CreationGroup(props: {
   );
 }
 
-/** What the first screen draws: what a ticket cannot be filed without. */
 function CreationEssentials(props: CreationFieldsProps): ReactNode {
   const text = useCopyText();
   const { faults, form, onChange, offers, repositories } = props;
@@ -870,7 +793,6 @@ function CreationEssentials(props: CreationFieldsProps): ReactNode {
   );
 }
 
-/** What the ticket says beyond its intent. */
 function CreationDetails(props: CreationFieldsProps): ReactNode {
   const text = useCopyText();
   const { faults, form, onChange } = props;
@@ -897,7 +819,6 @@ function CreationDetails(props: CreationFieldsProps): ReactNode {
   );
 }
 
-/** Where the work happens and where it lands. */
 function CreationLanding(props: CreationFieldsProps): ReactNode {
   const text = useCopyText();
   const { faults, form, onChange } = props;
@@ -917,7 +838,6 @@ function CreationLanding(props: CreationFieldsProps): ReactNode {
   );
 }
 
-/** What the configuration runs of the ticket, and after what. */
 function CreationStages(props: CreationFieldsProps): ReactNode {
   const text = useCopyText();
   const { faults, form, onChange, offers, repositories } = props;
@@ -951,11 +871,6 @@ function CreationStages(props: CreationFieldsProps): ReactNode {
   );
 }
 
-/**
- * Whether the disclosure is open: as the reader leaves it, and open over a
- * refusal whose first field at fault is inside it until the reader closes it
- * over that same refusal.
- */
 function useCreationMoreOpen(
   faults: readonly CreationFault[],
   catalog: boolean,
@@ -990,9 +905,6 @@ const creationFocusable = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-/** On each refusal, and only once for it, the focus on the first control of
- * the first field at fault, the disclosure having been opened over it where it
- * is inside. */
 function useCreationFaultFocus(
   root: RefObject<HTMLElement | null>,
   faults: readonly CreationFault[],
@@ -1012,8 +924,6 @@ function useCreationFaultFocus(
   }, [root, faults, catalog]);
 }
 
-/** Everything a ticket can be filed without, under the one disclosure, which
- * is marked while any of it holds a value a fresh form would not. */
 function CreationMore(
   props: CreationFieldsProps & {
     readonly open: boolean;
@@ -1069,8 +979,6 @@ export function CreationFields(props: CreationFieldsProps): ReactNode {
   );
 }
 
-/** A creation's attempt, which alone may end at a ticket it did not make,
- * and alone may find a draft held by a submit this screen did not see end. */
 type CreationAttempt =
   | Attempt<CreationDraftHeld>
   | {
@@ -1080,8 +988,6 @@ type CreationAttempt =
     }
   | { readonly attempt: "Held"; readonly held: CreationDraftHeld };
 
-/** What a submit that made no ticket leaves on the screen, and holds for the
- * next one. */
 function creationAttemptEnded(ended: TicketCreationUnmade): CreationAttempt {
   switch (ended.created) {
     case "Stale":
@@ -1098,8 +1004,6 @@ function creationAttemptEnded(ended: TicketCreationUnmade): CreationAttempt {
   }
 }
 
-/** The draft the next submit goes back to, which every ending that wrote or
- * found one hands on. */
 function creationAttemptHeld(
   attempt: CreationAttempt,
 ): CreationDraftHeld | undefined {
@@ -1108,15 +1012,12 @@ function creationAttemptHeld(
     : undefined;
 }
 
-/** Whether the next submit creates its draft, which alone puts it into an
- * epic: one that goes back to a held draft revises it. */
 function creationAttemptCreates(attempt: CreationAttempt): boolean {
   return (
     attempt.attempt !== "Held" && creationAttemptHeld(attempt) === undefined
   );
 }
 
-/** What a refused creation hands on, read as its note reads it. */
 function creationRefusedHeld(
   refused: ConsoleWriteRefused,
 ): CreationDraftHeld | undefined {
@@ -1125,11 +1026,6 @@ function creationRefusedHeld(
     : undefined;
 }
 
-/**
- * What a creation's submit ended in. A ticket found already made is said with
- * the way to it, the form being left as it is: what it has changed since is
- * in no ticket, and a navigation nobody asked for would hide that.
- */
 function CreationAttemptNote(props: {
   readonly attempt: CreationAttempt;
   readonly motion: CreationMotion;
@@ -1153,8 +1049,6 @@ function CreationAttemptNote(props: {
   );
 }
 
-/** Where a submit's follow has got to, the step a write reports before its
- * release is submitted being the submission's first. */
 export function attemptRunning(step: OperationStep | undefined): {
   readonly attempt: "Running";
   readonly step: OperationStep;
@@ -1162,17 +1056,12 @@ export function attemptRunning(step: OperationStep | undefined): {
   return { attempt: "Running", step: step ?? operationSubmitting() };
 }
 
-/** Whether a creation holds the form: while it runs, and once it has made a
- * ticket this form pressed for, until the screen goes to it. */
 function creationWriting(
   writing: ConsoleWriting<CreationPressed, number>,
 ): boolean {
   return writing.isPending || (writing.isSuccess && !writing.takenUp);
 }
 
-/** What a creation's write has come to, as its note draws it. A ticket made
- * stays drawn as the follow that made it until the screen goes to it, and a
- * screen that saw no submit end says what one left held. */
 function creationAttemptOf(
   writing: ConsoleWriting<CreationPressed, number>,
   step: OperationStep | undefined,
@@ -1188,8 +1077,6 @@ function creationAttemptOf(
   return { attempt: "Failed", reason: error.message, held: undefined };
 }
 
-/** The sentence a submit that made no ticket is refused in, which is the
- * one its note leads with. */
 function creationUnmadeSentence(
   ended: TicketCreationUnmade,
   text: CopyText,
@@ -1207,19 +1094,11 @@ function creationUnmadeSentence(
     : ended.reason;
 }
 
-/** One press of a creation's submit: what it sends, and where it reports. */
 interface CreationPressed {
   readonly request: TicketCreationRequest;
   readonly progress: ConsoleWriteProgress<OperationStep>;
 }
 
-/**
- * A creation through the ports the form was handed, refused wherever it made
- * no ticket, a stale fence once the context has been read again and as the
- * read that failed where it could not be. Every ending keeps what it hands
- * the next submit under the form's key, whether or not the form is still
- * drawn, and a ticket made hands on nothing.
- */
 function creationWrite(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -1270,8 +1149,6 @@ function creationWrite(
   };
 }
 
-/** The draft a creation following it writes over: the revision its form is
- * drawn from, and the version what is typed stands on. */
 export interface CreationOnto {
   readonly base: DraftResponse;
   readonly version: number;
@@ -1280,27 +1157,18 @@ export interface CreationOnto {
 export interface CreationSubmit {
   readonly attempt: CreationAttempt;
   readonly busy: boolean;
-  /** The draft the last submit wrote and did not release, which the next one
-   * goes back to. */
   readonly held: CreationDraftHeld | undefined;
   readonly submit: (form: TicketCreationForm, onto?: CreationOnto) => void;
 }
 
-/** An operation identity nothing has been sent under. */
 function operationDrawn(): string {
   return base64urlFromBytes(drawBytes(operationIdBytesCount));
 }
 
-/**
- * One submit, from the body it assembles to the state it leaves behind. The
- * form's faults are set by the caller's own setter, so nothing but this hook
- * knows how far the attempt got.
- */
 export function useCreationSubmit(props: {
   readonly ports: ApiPorts;
   readonly partition: PartitionIdentity;
   readonly queryKey: ProjectQueryKey;
-  /** The form's own, so a creation is taken up by the form that pressed it. */
   readonly storeKey: string;
   readonly standing: AuthoringStanding;
   readonly offers: readonly CreationOffer[];
@@ -1356,11 +1224,6 @@ export function useCreationSubmit(props: {
   return { attempt, busy: creationWriting(writing), held, submit };
 }
 
-/**
- * What the form holds: what it started on — a duplicate's seed, or a new
- * ticket's — what was typed over that, and the configuration the reader chose,
- * remembered as they choose it so the next new ticket here starts on it.
- */
 function useCreationHeld(
   props: {
     readonly partition: PartitionIdentity;
@@ -1391,15 +1254,12 @@ function useCreationHeld(
   };
 }
 
-/** What a creation form holds, and how what is typed reaches it. */
 export interface CreationHeld {
   readonly initial: TicketCreationForm;
   readonly form: TicketCreationForm;
   readonly changed: (form: TicketCreationForm) => void;
 }
 
-/** A change of the form that also keeps the configuration the reader chose,
- * so the next new ticket here starts on it. */
 export function creationChoiceKept(
   partition: PartitionIdentity,
   form: TicketCreationForm,
@@ -1412,14 +1272,11 @@ export function creationChoiceKept(
   };
 }
 
-/** A new ticket started from another: which, and what its draft seeded. */
 export interface CreationDuplicate {
   readonly from: number;
   readonly seed: TicketDuplicateSeed;
 }
 
-/** Where a form keeps its YAML: a new ticket's, or the duplicate's own, which
- * neither replaces a new ticket's kept copy nor is replaced by it. */
 function creationStoreKey(
   partition: PartitionIdentity,
   duplicate: CreationDuplicate | undefined,
@@ -1429,7 +1286,6 @@ function creationStoreKey(
     : ticketYamlDuplicateStoreKey(partition, duplicate.from);
 }
 
-/** The line at the head of a duplicate naming what it did not carry. */
 function CreationDuplicateDropped(props: {
   readonly duplicate: CreationDuplicate | undefined;
 }): ReactNode {
@@ -1443,8 +1299,6 @@ function CreationDuplicateDropped(props: {
   );
 }
 
-/** The assembly a creation form is judged by, for a reader who may or may not
- * override, and may or may not skip planned evaluations. */
 function creationAssembler(
   offers: readonly CreationOffer[],
   repositories: readonly ProjectRepositoryResponse[],
@@ -1458,21 +1312,15 @@ export interface CreationFormProps {
   readonly partition: PartitionIdentity;
   readonly queryKey: ProjectQueryKey;
   readonly context: Extract<CreationContext, { context: "Ready" }>;
-  /** What a submit goes on to once the ticket it makes is released. */
   readonly start: CreationStart;
-  /** What the reader may send; absent, whatever a form draws. */
   readonly standing?: AuthoringStanding;
   readonly onCreated: (ticket: number) => void;
-  /** The way to a ticket a submit found already made. */
   readonly existing: (ticket: number) => ReactNode;
   readonly onDirty?: (dirty: boolean) => void;
   readonly duplicate?: CreationDuplicate;
-  /** The epic the form's picker starts on. */
   readonly epic?: number | undefined;
 }
 
-/** What one creation form needs beyond its screen's props, from whichever
- * hook holds it. */
 export interface CreationFormDrawnProps extends CreationFormProps {
   readonly repositories: readonly ProjectRepositoryResponse[];
   readonly storeKey: string;
@@ -1481,14 +1329,11 @@ export interface CreationFormDrawnProps extends CreationFormProps {
   readonly attempt: CreationAttempt;
   readonly busy: boolean;
   readonly onSubmit: (form: TicketCreationForm) => void;
-  /** What is drawn above the form: what its seed did not carry, or where the
-   * draft it follows stands. */
   readonly lead: ReactNode;
   readonly following?: AuthoringFollow;
   readonly epicChoice?: boolean;
 }
 
-/** The form as drawn, fields or YAML, over what its caller holds. */
 export function CreationFormDrawn(props: CreationFormDrawnProps): ReactNode {
   const text = useCopyText();
   const { held, repositories } = props;
@@ -1548,8 +1393,6 @@ export function CreationFormDrawn(props: CreationFormDrawnProps): ReactNode {
   );
 }
 
-/** The submit a creation form makes, which forgets the YAML it kept once it
- * has made a ticket. */
 export function useCreationFormSubmit(
   props: CreationFormProps,
   repositories: readonly ProjectRepositoryResponse[],
@@ -1574,11 +1417,6 @@ export function useCreationFormSubmit(
   });
 }
 
-/**
- * The form itself, which reaches the network and the address bar through its
- * caller: the route component below owns the session and the router, and this
- * owns what one screenful of typing becomes, as fields or as YAML.
- */
 export function CreationForm(props: CreationFormProps): ReactNode {
   const [faults, setFaults] = useState<readonly CreationFault[]>([]);
   const bound = props.context.repositories;
@@ -1607,11 +1445,6 @@ export function CreationForm(props: CreationFormProps): ReactNode {
   );
 }
 
-/**
- * The way to a ticket from a form that did not make it. It passes the guard
- * unasked, the note it is drawn in having said what is left behind, and
- * leaves the guard standing for every other way out.
- */
 export function CreationTicketLink(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
@@ -1631,8 +1464,6 @@ export function CreationTicketLink(props: {
   );
 }
 
-/** What a project with nothing to shape a ticket with draws: the status, and
- * where the way out of it is where one exists to name. */
 export function CreationContextAbsent(props: {
   readonly partition: PartitionIdentity;
   readonly context: Exclude<CreationContext, { context: "Ready" }>;
@@ -1658,24 +1489,18 @@ export function CreationContextAbsent(props: {
   );
 }
 
-/** What a creation screen hands the form it draws once its project is read. */
 export interface CreationScreenReady {
   readonly ports: ApiPorts;
   readonly partition: PartitionIdentity;
   readonly queryKey: ProjectQueryKey;
   readonly context: Extract<CreationContext, { context: "Ready" }>;
-  /** What a submit goes on to, which is a start once the abilities read has
-   * come back without a no and the project's work is read to have a runner. */
   readonly start: CreationStart;
-  /** What the abilities read has not said the reader may not send. */
   readonly standing: AuthoringStanding;
   readonly onDirty: (dirty: boolean) => void;
   readonly onCreated: (ticket: number) => void;
   readonly existing: (ticket: number) => ReactNode;
 }
 
-/** The project's read, and the guard and the navigation a settled submit
- * releases, around whatever form a new-ticket screen draws. */
 function CreationScreenRead(props: {
   readonly partition: PartitionIdentity;
   readonly children: (ready: CreationScreenReady) => ReactNode;
@@ -1725,11 +1550,8 @@ function CreationScreenRead(props: {
   );
 }
 
-/** A new-ticket screen: its title, and the form it draws for a reader who may
- * open a ticket. */
 export function CreationScreen(props: {
   readonly heading: ReactNode;
-  /** Whether the bar's current entry already says the heading. */
   readonly named?: boolean;
   readonly children: (ready: CreationScreenReady) => ReactNode;
 }): ReactNode {
@@ -1751,7 +1573,6 @@ export function CreationScreen(props: {
   );
 }
 
-/** A new ticket, its epic picker starting on the epic named, where one is. */
 export function TicketCreation(props: {
   readonly epic?: number | undefined;
 }): ReactNode {

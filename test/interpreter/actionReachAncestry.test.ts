@@ -1,10 +1,3 @@
-/**
- * What one process keeps of commit ancestry, held to its bounds by counting
- * what reaches the port beneath. The port is a double that records every
- * question put to it, and the clock stands still until a case moves it on, so
- * no case waits on a timer or reads the time.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -30,7 +23,6 @@ import {
 } from "../../src/interpreter/projectStore.ts";
 import { ticketActionReachAsksMax } from "../../src/interpreter/ticketActionReach.ts";
 
-/** One question, its commits named by a hex digit apiece. */
 function question(
   tip: string,
   candidate = "c",
@@ -52,7 +44,6 @@ function question(
 
 const otherRepository = "https://forge.example/acme/other.git";
 
-/** A question of its own for each number: the tip named, in the repository named, about a candidate no other number names. */
 function numbered(
   at: number,
   tip: string,
@@ -64,12 +55,9 @@ function numbered(
   };
 }
 
-/** A port that answers each tip as its table says, a tip the table does not name left waiting until the case lets it go. */
 interface Fixture {
   readonly kept: ActionReachAncestry;
-  /** Every tip put to the port, in order, by its digit. */
   readonly asked: string[];
-  /** Answers the oldest question the port is still holding. */
   readonly release: (answer: CommitAncestry | Error) => void;
   readonly pass: (ms: number) => void;
 }
@@ -374,13 +362,6 @@ test("a bound or a wait that is not a positive integer refuses the composition",
     );
 });
 
-/**
- * The adapter beneath forgets the wait of the tip that began one first once it
- * keeps as many as it may, and a tip whose wait it forgot is fetched again at
- * once. Each undecided place here is taken by one tip for a whole wait of this
- * module's, so the tips this module can put to the adapter inside one of the
- * adapter's waits are its places times the turns one place has in that time.
- */
 test("the tips put to the adapter inside one of its waits are fewer than the waits it keeps", () => {
   const { undecidedMax, undecidedWaitSecs } = actionReachAncestryDefaults;
   const { refetchWaitSecs, refetchWaitsMax } = gitCommitAncestryDefaults;
@@ -388,13 +369,6 @@ test("the tips put to the adapter inside one of its waits are fewer than the wai
   assert.ok(undecidedMax * turns <= refetchWaitsMax);
 });
 
-/**
- * A read's questions are all of one repository, so a count of that
- * repository's own above what one read may put leaves a place for the
- * questions past a read's worth that could not be decided. What it leaves of
- * the count over all is no fewer than one read may put, so one repository at
- * its count is never what refuses a read of another.
- */
 test("one repository's undecided questions may be more than one read puts, and leave the rest no fewer places than one read puts", () => {
   const { undecidedMax, undecidedRepositoryMax } = actionReachAncestryDefaults;
   assert.ok(undecidedRepositoryMax > ticketActionReachAsksMax);

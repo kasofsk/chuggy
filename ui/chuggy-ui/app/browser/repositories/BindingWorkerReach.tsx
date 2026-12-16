@@ -1,9 +1,3 @@
-/**
- * Why the worker app cannot be said to reach a bound repository, on that
- * binding's row: the word, why after it, and the installation's own page on
- * the forge where an owner changes what it selects.
- */
-
 import type { ReactNode } from "react";
 
 import type { ProjectRepositoryWorkerReachResponse } from "../../../../../src/contract/responses.ts";

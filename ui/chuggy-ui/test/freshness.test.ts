@@ -1,11 +1,3 @@
-/**
- * What a panel says about its data, including when there is none.
- *
- * The case that matters is the last one: absence and failure must not collapse
- * into an empty ready panel, which is what a reader would take for a healthy
- * table with nothing in it.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -120,7 +112,6 @@ const fault = {
 const unreachable = { outcome: "Unreachable", reason: "offline" } as const;
 const absent = { outcome: "Absent" } as const;
 
-/** Any run of reads after an answer: the answer, then failures of either kind. */
 const failedRereads = [
   [fault],
   [unreachable],

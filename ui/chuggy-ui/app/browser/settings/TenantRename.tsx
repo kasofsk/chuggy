@@ -1,14 +1,3 @@
-/**
- * A workspace's display name, changed in place by a reader who administers
- * it. The box starts on the name the reader's own list answers, and the name
- * saved is read again from that list and the site's, so every place that
- * names the workspace names it anew. Its address is not changed.
- *
- * It is saved as a settings section is, its one field always open: Save is
- * offered once the name moved, a landing is the write's toast, and a refusal
- * is drawn under the field and takes focus.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";

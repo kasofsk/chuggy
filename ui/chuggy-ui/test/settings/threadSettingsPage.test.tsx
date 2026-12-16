@@ -1,16 +1,3 @@
-/**
- * The thread settings page: what the project's threads run under, the section
- * a reader opens one at a time, and what a write the revision moved under does.
- *
- * THE CONFLICT CASE IS THE ONE WITH TEETH. The settings are written whole, so a
- * write carrying no `expectedRevision` — or one that retried past a refusal —
- * would silently drop somebody else's North Star; the route answers `409` with
- * the settings that moved, and the section names that revision and stops.
- *
- * EVERY WRITE HERE IS THE WHOLE OVERRIDE SET, so a case that presses one button
- * asserts the whole body.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "../copied.tsx";
@@ -70,12 +57,10 @@ function revisionBody(revision: number, overrides: unknown): unknown {
 }
 
 interface SettingsServer {
-  /** Every address the page asked, in order. */
   readonly asked: () => readonly string[];
   readonly written: () => unknown;
   readonly writes: () => readonly unknown[];
   readonly reads: () => number;
-  /** Every read on the page asked again, as a refresh in the background asks. */
   readonly reread: () => Promise<void>;
 }
 
@@ -91,12 +76,9 @@ interface SettingsScript {
   };
   readonly read?: unknown;
   readonly history?: unknown;
-  /** Whether the settings read fails, asked at each read. */
   readonly failing?: () => boolean;
 }
 
-/** The page over a server whose answer to the write and whose read the case
- * decides, and whose history the case may fill. */
 async function drawSettings(
   script: SettingsScript = {},
 ): Promise<SettingsServer> {
@@ -165,13 +147,10 @@ function save(): void {
   press("Save changes");
 }
 
-/** A box is reached by its role: the section around it answers to the same
- * name, because the card is labelled by the heading the box is named after. */
 function box(name: string): HTMLInputElement | HTMLTextAreaElement {
   return screen.getByRole<HTMLInputElement>("textbox", { name });
 }
 
-/** The North Star typed as `value`, which is what offers its Save. */
 function starTyped(value: string): void {
   fireEvent.change(box("North Star"), { target: { value } });
 }
@@ -214,7 +193,6 @@ test("the top bar names the revision the settings were read at", async () => {
   expect(revision?.textContent).toBe("Revision 12");
 });
 
-/** The page is what threads run under, and nothing of the lead is read. */
 test("the page draws the North Star, the standing rules, the models and the revisions, and reads nothing of the lead", async () => {
   const server = await drawSettings();
   const titles = ["North Star", "Standing rules", "Models", "Revisions"];
@@ -235,8 +213,6 @@ test("the page draws the North Star, the standing rules, the models and the revi
   ).toStrictEqual([]);
 });
 
-/** A section is read until its Edit is pressed: the text stands whole and there
- * is no box, which is what makes the page a settings page and not a form. */
 test("a section is read until its Edit is pressed", async () => {
   await drawSettings();
   expect(screen.queryByRole("textbox", { name: "North Star" })).toBeNull();
@@ -248,8 +224,6 @@ test("a section is read until its Edit is pressed", async () => {
   styleless();
 });
 
-/** One section edits at a time, so the rest stay readable and there is never a
- * second Save on the page for a reader to press by mistake. */
 test("opening one section closes Edit on every other", async () => {
   await drawSettings();
   await turned(() => {
@@ -262,8 +236,6 @@ test("opening one section closes Edit on every other", async () => {
     expect(other.hasAttribute("disabled")).toBe(true);
 });
 
-/** The pill is the only thing on the page that says a setting is nobody's
- * choice, and it sits on the section whose whole value is inherited. */
 test("a section on the default carries the Default pill", async () => {
   await drawSettings();
   expect(within(sectionOf("North Star")).queryByText("Default")).toBeNull();
@@ -272,8 +244,6 @@ test("a section on the default carries the Default pill", async () => {
   ).toBeDefined();
 });
 
-/** Reset empties the box rather than writing, so the reader still sees what
- * they are about to give up and still has Cancel. */
 test("Reset to default clears the box and marks the section as inherited", async () => {
   await drawSettings();
   await turned(() => {
@@ -288,8 +258,6 @@ test("Reset to default clears the box and marks the section as inherited", async
   await settled();
 });
 
-/** Cancel is not a save that writes the old value back: it takes the box back
- * to what the read gave and leaves the wire alone. */
 test("Cancel takes the box back to the read and writes nothing", async () => {
   const server = await drawSettings();
   await turned(() => {
@@ -310,9 +278,6 @@ test("Cancel takes the box back to the read and writes nothing", async () => {
   expect(box("North Star").value).toBe("ship the console");
 });
 
-/** Edits North Star to "ship the settings page" and saves the section — the
- * change every save-revision scenario below makes before it asserts on the
- * write. */
 async function selectorSettingsPageNorthStarSaved(): Promise<void> {
   await turned(() => {
     edit("North Star");
@@ -488,8 +453,6 @@ test("a revision that moved under the write is named and not retried", async () 
   ).toBe(12);
 });
 
-/** The 409 names who moved the revision, so the section says so instead of
- * the bare revision number a reader cannot act on. */
 test("a conflict that names its mover reads who and when, not the bare revision", async () => {
   await drawSettings({
     answering: () => ({
@@ -519,12 +482,6 @@ test("a conflict that names its mover reads who and when, not the bare revision"
   expect(within(section).getByRole("button", { name: "Reload" })).toBeDefined();
 });
 
-/**
- * A write that landed is the newest read, and nothing else will tell the page
- * so: the route raises no frame and nothing refetches. A second save that
- * resent the revision the first one moved would be told by this same tab that
- * somebody else wrote — a dead end reachable by saving twice.
- */
 test("a second save is made against the revision the first one produced", async () => {
   let revision = 12;
   const server = await drawSettings({
@@ -550,13 +507,6 @@ test("a second save is made against the revision the first one produced", async 
   ).toStrictEqual([12, 13]);
 });
 
-/**
- * THE CASE `expectedRevision` EXISTS FOR. This reader edits one model while
- * another administrator changes the North Star under them, so carrying every
- * drawn box forward would put this reader's stale North Star back on the wire
- * under a revision that by then matches — and the route would accept it, the
- * other write gone with nobody having typed a word of it.
- */
 test("a conflict does not carry a box this reader never touched", async () => {
   let conflicting = true;
   const server = await drawSettings({
@@ -598,12 +548,6 @@ test("a conflict does not carry a box this reader never touched", async () => {
   });
 });
 
-/**
- * THE REBASE IS PER ROW AND NOT PER SECTION: a model typed in *and* the effort
- * beside it moved under it. A rebase taking the reader's whole section wherever
- * one row in it was touched reads as harmless and is the lost update the
- * per-row rule exists to refuse.
- */
 test("a conflict rebases an effort beside the model this reader typed", async () => {
   let conflicting = true;
   const server = await drawSettings({
@@ -644,8 +588,6 @@ test("a conflict rebases an effort beside the model this reader typed", async ()
   });
 });
 
-/** A conflict rebased the draft but the page still holds the read it was seeded
- * from, so the one action it offers is asking the server again. */
 test("Reload after a conflict reads the settings again", async () => {
   const server = await drawSettings({
     answering: () => ({
@@ -675,11 +617,6 @@ test("Reload after a conflict reads the settings again", async () => {
   expect(box("North Star").value).toBe("ship the settings page");
 });
 
-/**
- * A read can move under an open section at any moment, including between a Save
- * click and its answer. A reseed there takes back text the reader typed while
- * they were waiting, which is the one window in which they cannot see it go.
- */
 test("text typed while a save is in flight survives the answer", async () => {
   await drawSettings({
     answering: () => ({
@@ -709,8 +646,6 @@ test("text typed while a save is in flight survives the answer", async () => {
   ).toBe("typed while the save was in flight");
 });
 
-/** A read in the background that fails leaves an open section as the reader
- * left it, rather than taking the page and what they typed away. */
 test("an open edit survives a read of the settings that fails behind it", async () => {
   const failing = { on: false };
   const server = await drawSettings({ failing: () => failing.on });
@@ -743,8 +678,6 @@ const history = {
   ],
 };
 
-/** What each revision moved is derived from the override sets the history read
- * already carries, so the page says it without a server change. */
 test("a revision row names the fields it moved and expands to the diff", async () => {
   await drawSettings({ history });
   const revisions = sectionOf("Revisions");
@@ -765,8 +698,6 @@ test("a revision row names the fields it moved and expands to the diff", async (
   styleless();
 });
 
-/** Restore is a write of that revision's overrides under the revision the page
- * holds, which is the whole override set like every other write here. */
 test("Restore writes that revision's overrides under the current revision", async () => {
   const server = await drawSettings({
     answering: () => ({ body: settingsBody(16, {}), status: 200 }),
@@ -791,8 +722,6 @@ test("Restore writes that revision's overrides under the current revision", asyn
   ]);
 });
 
-/** Restore is the Revisions card's own write, so a refusal is said on the
- * card that asked for it rather than nowhere at all. */
 test("a Restore that fails says so on the Revisions card", async () => {
   const server = await drawSettings({
     answering: () => ({ body: {}, status: 500 }),
@@ -811,8 +740,6 @@ test("a Restore that fails says so on the Revisions card", async () => {
   expect(server.writes()).toHaveLength(1);
 });
 
-/** The newest revision is what stands, so restoring it is an offer to write
- * what is already written. */
 test("the newest revision is the one row with no Restore", async () => {
   await drawSettings({ history });
   expect(
@@ -820,8 +747,6 @@ test("the newest revision is the one row with no Restore", async () => {
   ).toHaveLength(2);
 });
 
-/** The read is newest first, so the top row is the one standing and the bottom
- * row is the one whose predecessor the page did not read. */
 test("the top row stands, the bottom row has no predecessor, and a diff reads older then newer", async () => {
   await drawSettings({ history });
   const rows = [
@@ -874,8 +799,6 @@ test("only the latest revisions stand until Show all is pressed", async () => {
   expect(rows()).toHaveLength(7);
 });
 
-/** A setting a reader cannot see the end of is a setting they cannot check, so
- * a long passage stands whole at rest with nothing hiding any of it. */
 test("a long passage is drawn whole, with no clip and no Show all", async () => {
   const long = "a".repeat(2000);
   await drawSettings({
@@ -888,9 +811,6 @@ test("a long passage is drawn whole, with no clip and no Show all", async () => 
   styleless();
 });
 
-/** The served policy refuses `style-src` but `'self'`, so nothing this page
- * draws — an edit, a save and a revision expanded included — may append a
- * runtime style element. */
 test("nothing this page draws is a runtime style element", async () => {
   const server = await drawSettings({
     answering: () => ({ body: settingsBody(13, {}), status: 200 }),

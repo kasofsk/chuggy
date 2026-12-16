@@ -1,10 +1,3 @@
-/**
- * What the suites that open a database of their own open it with and seed one
- * from: an empty database, or one cloned from a template the whole declared
- * chain is migrated into once per process and dropped as the process ends, and
- * the rows and fixtures more than one of those suites is written against.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after } from "node:test";
@@ -51,7 +44,6 @@ export async function migrationDatabase(
   }
 }
 
-/** The template the whole chain is migrated into, once, when a suite first opens a migrated database. */
 let migratedTemplate: Promise<string> | undefined;
 
 function migratedTemplateBuilt(): Promise<string> {
@@ -83,7 +75,6 @@ after(async () => {
   }
 });
 
-/** A database opened on the installed schema, cloned from the template rather than migrated again. */
 export async function migratedDatabase(
   label: string,
   body: (subject: pg.Pool, url: string) => Promise<void>,
@@ -104,7 +95,6 @@ export async function seedLandinglessBinding(subject: pg.Pool): Promise<void> {
   );
 }
 
-/** A project whose one repository lands by pull request, and a configuration revision to draft against. */
 export async function seedProposingBinding(subject: pg.Pool): Promise<void> {
   await subject.query(`INSERT INTO recovery_epoch(epoch) VALUES('epoch-91')`);
   await subject.query(`INSERT INTO tenant(tenant) VALUES('tenant-91')`);
@@ -123,7 +113,6 @@ export async function seedProposingBinding(subject: pg.Pool): Promise<void> {
   );
 }
 
-/** A draft created through the door against `seedProposingBinding`'s repository, on `branch`. */
 export async function createdProposingDraft(
   subject: pg.Pool,
   branch: string | null,
@@ -167,7 +156,6 @@ export async function assertDoorsStandOwned(
   }
 }
 
-/** What every seeded row hangs from: a project and an epoch. */
 export const deletionPartition = `
   INSERT INTO tenant(tenant) VALUES('tenant-5');
   INSERT INTO project(tenant,project,lifecycle) VALUES('tenant-5','project-5','Active');
@@ -187,16 +175,11 @@ export function deletionJournalRow(seq: number, entry: string): string {
             'digest-${ordinal}','genesis','owner',1,'epoch-5','Operation','operation-${ordinal}')`;
 }
 
-/**
- * A row every journal admits, 014's included, where a case needs an entry to
- * hang a row from and not what the entry says.
- */
 export const journalledRevocation = JSON.stringify({
   seq: 1,
   event: { type: "TicketRevoked", value: 1 },
 });
 
-/** A claimed finalization request, and the attempt a case gives an outcome to. */
 export function renamedFinalization(attempt: string): string {
   return `${deletionJournalRow(1, journalledRevocation)};
   UPDATE project SET ingress_next=2 WHERE tenant='tenant-5' AND project='project-5';
@@ -222,14 +205,8 @@ export function renamedFinalization(attempt: string): string {
          repeat('d',64),${attempt})`;
 }
 
-/** The attempt a finalization door binds to, one that failed to prepare. */
 export const renamedAttemptFailed = "'Failed',NULL,'PreparationFailed'";
 
-/**
- * A running execution at an identity its request authorized, ready for the
- * scheduler's door, carrying the verdict a worker attested — or, at `null`, no
- * result at all, which is every execution the door is asked to block.
- */
 export function identityExecution(
   ordinal: number,
   requestKind: string,
@@ -274,7 +251,6 @@ export function identityExecution(
          }`;
 }
 
-/** The four references a task definition is, as a release carries one. */
 export const releasedWorkDefinition = {
   workload: 1,
   inputs: 2,
@@ -282,7 +258,6 @@ export const releasedWorkDefinition = {
   resultContract: 4,
 };
 
-/** The definition the stage's evaluators carry, one each, so a read of one can miss. */
 export const releasedEvaluatorDefinition = {
   workload: 5,
   inputs: 6,
@@ -297,7 +272,6 @@ export const releasedSecondDefinition = {
   resultContract: 12,
 };
 
-/** The released ticket a case varies one field of. */
 export const releasedWhole = {
   id: 1,
   content: 13,
@@ -317,19 +291,16 @@ export const releasedWhole = {
   finalizationConfiguration: 14,
 };
 
-/** The task a produced report is the obligation of. */
 export const releasedTask = {
   type: "WorkTask",
   value: { ticket: 1, cycle: 3 },
 };
 
-/** The release the door reads back the definition it reports, as the writer journals one. */
 const releasedEntry = JSON.stringify({
   seq: 1,
   event: ticketCreated(releasedWhole),
 });
 
-/** What a case hangs the door off: the release, the revision and the bundle a request pins. */
 export async function releasedSeeded(subject: pg.Pool): Promise<void> {
   await subject.query(
     `${deletionPartition}\n${deletionJournalRow(1, releasedEntry)};
@@ -342,17 +313,14 @@ export async function releasedSeeded(subject: pg.Pool): Promise<void> {
   );
 }
 
-/** A release as the journal records one, which is the released ticket under the event's tag. */
 export function ticketCreated(value: unknown): unknown {
   return { type: "TicketCreated", value };
 }
 
-/** A refusal the machine decided, in the codec's spelling. */
 export function commandsRefusal(type: string, value: unknown): string {
   return JSON.stringify({ type, value });
 }
 
-/** One payload each machine refusal is admitted with. */
 export const commandsRefusals: readonly (readonly [string, unknown])[] = [
   ["TicketAlreadyExists", 1],
   ["DependenciesNotFound", { ticket: 1, dependencies: [2, 3] }],
@@ -371,7 +339,6 @@ export const commandsRefusals: readonly (readonly [string, unknown])[] = [
   ["EvaluationNotCurrent", { ticket: 1, workCycle: 2 }],
 ];
 
-/** The boundary's own refusals, which carry none. */
 export const commandsBoundaryRefusals = [
   "AuthoringChanged",
   "ConfigurationInvalid",
@@ -384,7 +351,6 @@ export const commandsBoundaryRefusals = [
   "FinalizationRequestClosed",
 ];
 
-/** Writes one refused input, answering the error it was refused with, if any. */
 export async function commandsRefuse(
   subject: pg.Pool,
   ordinal: number,

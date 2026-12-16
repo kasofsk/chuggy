@@ -1,13 +1,3 @@
-/**
- * That the ledger carries what a ticket's work cost and says how much of that
- * it could see, and that a run's time and wait are each a sum over runs.
- *
- * The failure this catches is a sum a reader trusts: a page short of the
- * ticket's executions produces a total that looks like the ticket's own and is
- * not. Every rollup here is checked against its own rows and against whether
- * the page could have held them all.
- */
-
 import { expect, test } from "vitest";
 
 import type { Cycle, Ledger } from "../app/core/ticketLedger.ts";
@@ -35,7 +25,6 @@ function cycleAt(ledger: Ledger, at: number): Cycle {
   return cycle;
 }
 
-/** The figures a meter is drawn from, in the units the wire sends them in. */
 function spent(cycle: Cycle | Ledger): readonly unknown[] {
   return [
     cycle.spend.executions,
@@ -47,7 +36,6 @@ function spent(cycle: Cycle | Ledger): readonly unknown[] {
   ];
 }
 
-/** What a placed run is placed on, which an approval's names none of. */
 const requirement: RunTimed["requirement"] = {
   mode: "Container",
   operatingSystem: "Linux",
@@ -55,7 +43,6 @@ const requirement: RunTimed["requirement"] = {
   image: "worker:v2",
 };
 
-/** A run registered at an instant a case names, taken and ended where it says. */
 function timed(
   registeredAt: string,
   takenAt?: string,

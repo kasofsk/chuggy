@@ -1,10 +1,3 @@
-/**
- * Where a member registers a machine of theirs, a runner or their chat host:
- * the line to paste into their coding agent first, which has the setup
- * program mint the token and register the machine itself, and registering it
- * by hand folded under it. Where there is no line, the fold stands open.
- */
-
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -18,7 +11,6 @@ import { Button } from "./ui/Button.tsx";
 import { CopyBox } from "./ui/CopyBox.tsx";
 import { Disclosure } from "./ui/Disclosure.tsx";
 
-/** The line a register panel leads with. */
 function RunnerRegisterLine(props: { readonly line: string }): ReactNode {
   const text = useCopyText();
   return (
@@ -33,10 +25,8 @@ function RunnerRegisterLine(props: { readonly line: string }): ReactNode {
   );
 }
 
-/** The panel, named `label`, which takes the focus as it is drawn where nothing holds it. */
 export function RunnerRegister(props: {
   readonly label: string;
-  /** What the panel says before the line: a choice the line is made from, or what registering replaces. */
   readonly lead?: ReactNode;
   readonly line: string | undefined;
   readonly byHand: ReactElement;

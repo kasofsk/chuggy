@@ -1,28 +1,3 @@
-/**
- * Every route the console's tree declares, visited over the site: each draws
- * without throwing and without `Page failed`, every read it makes is one
- * the site has a fixture for, and no state is set during another component's
- * render. The list is the router's own, so a route added
- * to the tree is visited here without a case of its own.
- *
- * EVERY SCREEN IN A PROJECT READS THE INBOX ONCE, mounted once as a production
- * build mounts it, and none of the reads it was once joined from: the tickets
- * an inbox phase holds, the project's open actions, or a ticket the inbox
- * holds read on its own.
- *
- * UNDER THE PSEUDO WORDING EVERY ROUTE SAYS NOTHING BUT DATA beside the
- * catalog's altered words, in its text and in what a reader hears of it, which
- * holds the copy no lint can see. The site's fixtures are written to read as
- * data, so the check needs no list of allowed words. A word is data when it
- * holds no plain letter or holds a digit, as a pseudo word or a figure does;
- * or when it is shaped as an id is, its letters joined by a mark such as a
- * hyphen, slash or dot, or capitals alone, and every run of letters in it,
- * matched by case, is held by some shaped word the site served or a contract
- * value a message takes holds. A code a read's schema fixes is not served.
- * The trades: a word holding a digit passes, and so does a shaped word made
- * only of letters some served shaped words hold.
- */
-
 import { screen } from "@testing-library/react";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { expect, test, vi } from "vitest";
@@ -60,10 +35,8 @@ consoleSiteEachCase((made) => {
   site = made;
 });
 
-/** How long a screen is given to read what it reads and draw it. */
 const consoleRouteWalkSettleMs = 1_000;
 
-/** A declared path with each parameter filled from the site's fixtures. */
 function consoleRouteAddress(path: string): string {
   return path.replace(/\$([A-Za-z]+)/gu, (_whole, name: string) => {
     const value = consoleRouteParameters[name];
@@ -73,8 +46,6 @@ function consoleRouteAddress(path: string): string {
   });
 }
 
-/** Every route but the root, by its own path: an index route is a route of
- * its own, though it answers its parent's address. */
 const consoleRoutePaths = Object.values(
   consoleRouterOver(createMemoryHistory()).routesById,
 )
@@ -85,8 +56,6 @@ test("the router declares routes for the walk to visit", () => {
   expect(consoleRoutePaths.length).toBeGreaterThan(1);
 });
 
-/** The address the project's runners were once at replaces itself with the
- * reader's own runners in the project's frame, so going back leaves it. */
 test("the old runners address is replaced by Personal runners", async () => {
   const router = consoleRouterOver(
     createMemoryHistory({
@@ -103,22 +72,16 @@ test("the old runners address is replaced by Personal runners", async () => {
   expect(router.history.length).toBe(2);
 });
 
-/** The elements whose text is data whatever it spells: code, and what is
- * marked as no words to translate, as an address is. */
 const consoleRouteCode = 'code, pre, kbd, samp, [translate="no"]';
 
-/** The attributes a reader is shown or hears beside an element's text. */
 const consoleRouteAttributes = ["aria-label", "title", "placeholder"] as const;
 
-/** What the contract fixes that a message takes as its variable, which the
- * pseudo wording leaves as it is because it is data. */
 const consoleRouteContractNamed = [
   repositoryConfigurationsDirectory,
   creationImageTypesLabel,
   connectorCredentialPrefix,
 ];
 
-/** Whether a word, bare of the marks around it, is shaped as an id is. */
 function consoleRouteWordShaped(bare: string): boolean {
   return (
     /[\p{L}\p{N}][-_/.@:#=+~][\p{L}\p{N}]/u.test(bare) ||
@@ -126,13 +89,10 @@ function consoleRouteWordShaped(bare: string): boolean {
   );
 }
 
-/** A word bare of the marks before and after it. */
 function consoleRouteWordBare(word: string): string {
   return word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 }
 
-/** Every run of letters in a shaped word that a served value or a contract
- * value a message takes holds. */
 function consoleRouteDataLetters(values: readonly string[]): Set<string> {
   return new Set(
     values
@@ -142,7 +102,6 @@ function consoleRouteDataLetters(values: readonly string[]): Set<string> {
   );
 }
 
-/** Whether a word is data rather than copy, as the header says. */
 function consoleRouteWordData(word: string, letters: Set<string>): boolean {
   const bare = consoleRouteWordBare(word);
   if (!/[A-Za-z]/u.test(bare) || /\p{N}/u.test(bare)) return true;
@@ -152,8 +111,6 @@ function consoleRouteWordData(word: string, letters: Set<string>): boolean {
   );
 }
 
-/** Every word a reader is shown under the pseudo wording that is neither the
- * catalog's, altered, nor data, with the text or attribute it was in. */
 function consoleRoutePlain(
   root: HTMLElement,
   data: readonly string[],
@@ -275,10 +232,8 @@ test.each(consoleRoutePaths)("%s draws over the site", async (path) => {
   consoleSiteClean(site);
 });
 
-/** What the inbox's one row draws in place of an answer, since it offers none. */
 const consoleInboxNoAction = "no action can be sent from here yet";
 
-/** What one mount reads that the inbox is, or was once joined from. */
 function consoleInboxReads(reads: readonly string[]) {
   const phased = new RegExp(`[?&]phase=(${inboxPhases.join("|")})(&|$)`, "u");
   return {
@@ -294,7 +249,6 @@ function consoleInboxReads(reads: readonly string[]) {
   };
 }
 
-/** The root opens the project the site lists, so it is in one too. */
 test.each(consoleRoutePaths)(
   "%s reads the inbox once, and none of what it was joined from",
   async (path) => {
@@ -307,9 +261,6 @@ test.each(consoleRoutePaths)(
   },
 );
 
-/** A frame of each kind that can move a ticket into or out of the inbox, and
- * one that cannot, each pushed to the inbox screen with the top bar's badge
- * drawing the same key beside the panel. */
 const consoleInboxFrames: readonly (readonly [
   string,
   string,

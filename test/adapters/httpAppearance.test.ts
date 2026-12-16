@@ -1,11 +1,3 @@
-/**
- * A person's own themes and global choice as their routes answer them: each
- * body as its response schema has it, every route handed the caller's own
- * principal, and each refusal by its code: a document failing its schema, one
- * failing the contrast rule, a creation past the bound, a number none of the
- * caller's, and a choice naming a theme none of theirs.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -34,7 +26,6 @@ import { callerApp } from "./callerAppFixture.ts";
 
 const caller = asPrincipal("issuer-subject");
 
-/** Ember's palette, which carries both schemes. */
 const emberPalette = (() => {
   const palette = builtInThemes.ember.palette;
   assert.equal(palette.schemes, "Both");
@@ -56,7 +47,6 @@ const faint: ThemeDocument = {
   },
 };
 
-/** A store keeping each principal's themes and choice apart in memory, recording which principal each call named. */
 function memoryStore(principals: string[]): AppearanceStore {
   const themes = new Map<number, OwnedTheme & { readonly owner: string }>();
   const choices = new Map<string, ThemeChoice>();

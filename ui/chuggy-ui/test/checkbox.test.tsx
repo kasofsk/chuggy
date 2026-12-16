@@ -1,10 +1,3 @@
-/**
- * The checkbox mounted: a box named by the label drawn beside it or by one
- * that only names it, drawn as it is held, answering a press with what the
- * press asks for and never changing itself, and taking no press where it is
- * only shown.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

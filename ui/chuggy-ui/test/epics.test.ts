@@ -1,8 +1,3 @@
-/**
- * The epic console logic: the address's view, how progress is drawn, the
- * form's request and the sentences a refusal is drawn as.
- */
-
 import { expect, test } from "vitest";
 
 import {

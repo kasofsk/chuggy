@@ -227,52 +227,18 @@ const oidcIssuerVariable = "CHUG_API_OIDC_ISSUER";
 const oidcAudienceVariable = "CHUG_API_OIDC_AUDIENCE";
 const oidcAlgorithmsVariable = "CHUG_API_OIDC_ALGORITHMS";
 const artifactRootVariable = "CHUG_API_ARTIFACT_ROOT";
-/**
- * The issuer's admin port, which a runner's registration needs, and the bound
- * its calls run under, which the authority's Keto timeout has always been.
- */
 const hydraAdminUrlVariable = "CHUG_API_HYDRA_ADMIN_URL";
 const ketoTimeoutVariable = "CHUG_API_KETO_TIMEOUT_MS";
-/**
- * Where a member's registered runner or chat host reaches this deployment,
- * which a redemption answers so a runner's file is written whole: required
- * wherever runners are registered, the registry host only where the
- * deployment names one of its own.
- */
 const poolTokenUrlVariable = "CHUG_API_POOL_TOKEN_URL";
 const poolPlaneUrlVariable = "CHUG_API_POOL_PLANE_URL";
 const poolRegistryHostVariable = "CHUG_API_POOL_REGISTRY_HOST";
-/**
- * The agreement plane's second listener, which every request under the
- * issuer's bearer is asked about where it is named, and nothing is where it
- * is not.
- */
 const agreementPlaneUrlVariable = "CHUG_API_AGREEMENT_PLANE_URL";
 const agreementPlaneTimeoutVariable = "CHUG_API_AGREEMENT_PLANE_TIMEOUT_MS";
-/**
- * The pool plane's size for an execution naming none, read under the plane's
- * own name as the scheduler reads it, so the count of what waits for a
- * member's runners, and what a run of theirs waits on of them, size an
- * execution as their claim does.
- */
 const poolPlaneMemoryVariable = "CHUG_POOL_PLANE_MEMORY_MIB";
-/**
- * The named credential mount a member's thread speaks through. It is REQUIRED
- * rather than defaulted: the slot is what a per-user Anthropic credential
- * arrives as, and a default would open every member's thread on whatever slot
- * the default named while reading as though somebody had chosen it.
- */
 const threadCredentialSlotVariable = "CHUG_API_THREAD_CREDENTIAL_SLOT";
 const gitScratchRootVariable = "CHUG_API_GIT_SCRATCH_ROOT";
 const repositoryCredentialSourcesVariable =
   "CHUG_API_REPOSITORY_CREDENTIAL_SOURCES";
-/**
- * The portal app this process acts under and the key it signs with, and the
- * worker app it finds on a proven account and enumerates an installation of.
- * Each pair is named together or not at all: one alone is a deployment that
- * meant to hold an app and cannot, which is a refusal to start rather than an
- * outage per request.
- */
 const forgeAppIdVariable = "CHUG_API_FORGE_APP_ID";
 const forgeAppKeyFileVariable = "CHUG_API_FORGE_APP_KEY_FILE";
 const forgeWorkerAppIdVariable = "CHUG_API_FORGE_WORKER_APP_ID";
@@ -280,50 +246,15 @@ const forgeWorkerAppKeyFileVariable = "CHUG_API_FORGE_WORKER_APP_KEY_FILE";
 const forgeApiUrlVariable = "CHUG_API_FORGE_API_URL";
 const forgeTimeoutVariable = "CHUG_API_FORGE_TIMEOUT_MS";
 const forgeRepositoriesMaxVariable = "CHUG_API_FORGE_REPOSITORIES_MAX";
-/**
- * The portal app's client secret, which redeems a person's authorization of the
- * app. It is optional and withholds only that: a deployment naming none, or
- * naming a file that is absent or empty as it starts, answers an authorization
- * `NotConfigured`, and one naming a secret without a portal key, or a file it
- * cannot read, refuses to start.
- */
 const forgeClientSecretFileVariable = "CHUG_API_FORGE_APP_CLIENT_SECRET_FILE";
-/**
- * The worker image a bootstrap configuration commands. It is optional and a
- * deployment naming none authors no bootstrap, and it is held only to the
- * reference grammar here, so an image chuggy's runtime cannot run in fails
- * where every other such image does, when its job starts.
- */
 const bootstrapWorkerImageVariable = "CHUG_API_BOOTSTRAP_WORKER_IMAGE";
-/**
- * The origin this API is publicly reached at, which a bootstrap configuration
- * names the configuration schema under because a job is told no origin of its
- * own. Optional: a deployment naming none tells its bootstrap ticket the
- * route alone.
- */
 const publicOriginVariable = "CHUG_API_PUBLIC_ORIGIN";
-/**
- * Who may report what a declared action did: a JSON roster of reporters, each
- * a scheme, the file its secret is in, a project and the actions it may report
- * there. A deployment naming none answers every report as not found.
- */
 const actionReportersVariable = "CHUG_API_ACTION_REPORTERS";
-/**
- * The largest body a project-owned artifact upload carries, the same
- * deployment-overridable precedent as the worker plane's own upload bound.
- * The artifact store's own write ceiling is set to this same value, so what
- * the wire admits and what the store would refuse never diverge.
- */
 const projectArtifactUploadBytesMaxVariable =
   "CHUG_API_PROJECT_ARTIFACT_UPLOAD_BYTES_MAX";
 
-/**
- * The scheduler's own pass bounds, read here under the scheduler's name for
- * the bounds it resumes an escalation under.
- */
 const schedulerPassBoundsVariable = "CHUG_SCHEDULER_PASS_BOUNDS";
 
-/** One pool address, refused at start where a runner would refuse it in the pool file. */
 function poolEndpointSetting(variable: string): string {
   const text = requiredEnvironment(variable);
   if (!workerPoolEndpointSchema.safeParse(text).success)
@@ -333,11 +264,6 @@ function poolEndpointSetting(variable: string): string {
   return new URL(text).toString();
 }
 
-/**
- * Where a registered runner or chat host reaches this deployment, refused at
- * start where a runner would refuse its file: a redemption spends its token
- * and registers the runner before the runner reads the file.
- */
 export function workerPoolSite(): WorkerPoolSite {
   const registryHost = process.env[poolRegistryHostVariable];
   const named = registryHost !== undefined && registryHost.length > 0;
@@ -354,14 +280,12 @@ export function workerPoolSite(): WorkerPoolSite {
   };
 }
 
-/** How a runner's registration token is drawn and digested, and the clock it expires by. */
 const nativeRegistrationTokenDrawing = {
   draw: () => randomBytes(32).toString("base64url"),
   digest: (token: string) => createHash("sha256").update(token).digest("hex"),
   nowMs: () => Date.now(),
 };
 
-/** Where the issuer's client registration is, and how long one of its calls may take. */
 export function nativeRunnerClientSettings() {
   return {
     adminUrl: requiredEnvironment(hydraAdminUrlVariable),
@@ -373,15 +297,10 @@ export function nativeRunnerClientSettings() {
   };
 }
 
-/** The issuer's client registration every runner's and chat host's client is made through. */
 function nativeRunnerClients(): WorkerPoolClients {
   return hydraWorkerPoolClients(nativeRunnerClientSettings());
 }
 
-/**
- * A member's own runner, composed where the issuer's admin port is named. It
- * writes no relation, so it needs no write address at the authority.
- */
 function nativePersonalRunners(
   pool: pg.Pool,
   access: ProjectAccess,
@@ -407,11 +326,6 @@ function nativePersonalRunners(
   });
 }
 
-/**
- * The reporters this deployment names, none where it names no roster, and a
- * refusal to start where the roster cannot be read. No secret's file is read
- * here: one that is absent or empty is a reporter no request verifies as.
- */
 export function nativeActionReporters(): readonly ActionReporter[] {
   const encoded = process.env[actionReportersVariable];
   if (encoded === undefined || encoded.length === 0) return [];
@@ -421,13 +335,6 @@ export function nativeActionReporters(): readonly ActionReporter[] {
   return roster.reporters;
 }
 
-/**
- * The report route's service over the reporters named, recording over the API
- * pool and verifying by each scheme a roster may name, a signed event's
- * timestamp weighed against this process's clock. It is composed whoever is
- * named, because a path nothing serves is answered by the authentication hook
- * and not as a resource that is not there.
- */
 export function nativeActionReports(
   pools: Pick<NativePools, "pool">,
   reporters: readonly ActionReporter[],
@@ -441,7 +348,6 @@ export function nativeActionReports(
   });
 }
 
-/** The project inbox over the API pool. */
 function nativeProjectInbox(
   pools: NativePools,
   access: ProjectAccess,
@@ -451,7 +357,6 @@ function nativeProjectInbox(
   return composeProjectInbox(pools.pool, access, usageResume, handoffs);
 }
 
-/** The server's default limits, but for the largest project artifact upload, which `nativeArtifacts` reads. */
 function nativeHttpLimitsUploading(uploadBytesMax: number): NativeHttpLimits {
   return {
     ...nativeHttpLimitsDefault,
@@ -459,13 +364,8 @@ function nativeHttpLimitsUploading(uploadBytesMax: number): NativeHttpLimits {
   };
 }
 
-/** The project authority as this process composes it. */
 type NativeAccessAuthority = AccessAuthority<"Required", "Optional">;
 
-/**
- * The project authority this process reads, and writes where it is SpiceDB or
- * this deployment names Keto's write port.
- */
 export function nativeAccessAuthority(): NativeAccessAuthority {
   return accessAuthority("CHUG_API_", process.env, {
     read: "Required",
@@ -475,7 +375,6 @@ export function nativeAccessAuthority(): NativeAccessAuthority {
   });
 }
 
-/** Creating a project, its tuples granted and erased where the authority is written. */
 function nativeProjectCreation(
   pool: pg.Pool,
   authority: NativeAccessAuthority,
@@ -491,7 +390,6 @@ function nativeProjectCreation(
   );
 }
 
-/** Deleting what never ran, or nothing where this deployment names no write port to erase its tuples through. */
 function nativeUnrunDeletions(
   pool: pg.Pool,
   access: ProjectAccess,
@@ -519,7 +417,6 @@ function positiveOptionalEnvironment(name: string): number | undefined {
   return parsed;
 }
 
-/** The pool plane's size for an execution naming none, as this process reads it. */
 function nativePoolPlaneMemoryMibDefault(): number {
   return positiveEnvironment(
     poolPlaneMemoryVariable,
@@ -556,11 +453,6 @@ function idempotencyKeying(): IdempotencyKeying {
   return { current: value["current"], versions };
 }
 
-/**
- * Where a person's agreement to the deployment's policies is read, or nowhere
- * where the deployment names no plane. Every refusal of the address names the
- * variable and never the value, which may carry a credential.
- */
 export function nativeAgreementStandings(): AgreementStandings | undefined {
   const named = process.env[agreementPlaneUrlVariable];
   if (named === undefined || named.length === 0) return undefined;
@@ -596,11 +488,6 @@ function oidcConfig(): OidcAuthenticationConfig {
   };
 }
 
-/**
- * What one pool's check answered: refused under `refused` where its database
- * answered no, and undecided under the failure's own message where it could
- * not be reached or queried.
- */
 function nativeDatabaseVerdict(
   answered: Promise<boolean>,
   refused: string,
@@ -620,11 +507,6 @@ function apiDatabaseReady(
   );
 }
 
-/**
- * What this server must reach to answer at all. The project authority is one of
- * them, and it is a readiness rather than a start-up precondition: an authority
- * that goes down answers every request 503 and does not stop this process.
- */
 function nativeReadiness(
   pool: ReturnType<typeof postgresPool>,
   access: { ready(): Promise<boolean> },
@@ -635,10 +517,6 @@ function nativeReadiness(
   };
 }
 
-/**
- * The project-owned artifact store, and the upload bound its own route is
- * served at, both set from the same value so the two never diverge.
- */
 function nativeArtifacts(): {
   readonly artifacts: ReturnType<typeof artifactStore>;
   readonly uploadBytesMax: number;
@@ -656,7 +534,6 @@ function nativeArtifacts(): {
   };
 }
 
-/** The one pool this process owns, proved to connect as the API role. */
 export interface NativePools {
   readonly pool: ReturnType<typeof postgresPool>;
 }
@@ -665,12 +542,6 @@ function nativePools(): NativePools {
   return { pool: postgresPool(requiredEnvironment(databaseUrlVariable)) };
 }
 
-/**
- * Where a repository's credential comes from in this process: the minting
- * source for a host that has one, and the mounted files for every other. The
- * onboarding routes prove a binding against it and the configuration importer
- * clones with it, so a repository one of them can reach is one the other can.
- */
 function nativeRepositoryCredentials(
   minting: RepositoryCredentialMinting | undefined,
 ): RepositoryCredentialPort {
@@ -685,12 +556,6 @@ function nativeRepositoryCredentials(
   return composeApiRepositoryCredentials({ sources }, minting);
 }
 
-/**
- * The scratch this process's git adapters open, or nothing where the
- * deployment names no root. A git child is given the variables the finalizer's
- * settings name and never this process's own, which is where its database URL
- * is and where a shallow file or a graft, once named, would be believed.
- */
 function nativeGitScratch() {
   const scratchDirectory = process.env[gitScratchRootVariable];
   if (scratchDirectory === undefined || scratchDirectory.length === 0)
@@ -718,12 +583,6 @@ function repositoryConfigurationSnapshots(
     : gitRepositoryConfiguration({ ...scratch, credentials });
 }
 
-/**
- * The ancestry this process keeps, asked of one adapter over the scratch root
- * the configuration reader is given and behind what the reads keep of its
- * answers. A deployment naming no scratch root can ask nothing, so every
- * commit is `Unknown` there.
- */
 export function nativeKeptAncestry(
   credentials: RepositoryCredentialPort,
 ): ActionReachAncestry {
@@ -738,13 +597,6 @@ export function nativeKeptAncestry(
   });
 }
 
-/**
- * The reach route's service: where a ticket landed and what was reported are
- * read over the API pool, and ancestry is asked of what the process keeps.
- * The route is composed whatever that ancestry can answer, because a path
- * nothing serves is answered by the authentication hook and not as a resource
- * that is not there.
- */
 export function nativeActionReach(
   pools: Pick<NativePools, "pool">,
   access: ProjectAccess,
@@ -758,13 +610,6 @@ export function nativeActionReach(
   });
 }
 
-/**
- * The approvals route's service over the reporters named, each read verified
- * as its reporter's report is where that scheme can verify a read, which a
- * signed event's cannot, so a reporter named for it finds nothing here. What
- * was landed and approved is read over the API pool, a change summary from
- * the project-owned store, and ancestry from what the process keeps.
- */
 export function nativeActionApprovals(
   pools: Pick<NativePools, "pool">,
   reporters: readonly ActionReporter[],
@@ -782,11 +627,6 @@ export function nativeActionApprovals(
   });
 }
 
-/**
- * The landings route's service: the finalizer's rows are read through their
- * doors over the API pool, and a conflict's manifest from the project-owned
- * store the finalizer wrote it to.
- */
 export function nativeTicketLandings(
   pools: Pick<NativePools, "pool">,
   access: ProjectAccess,
@@ -800,7 +640,6 @@ export function nativeTicketLandings(
   });
 }
 
-/** The landing queues route's service: one project's candidates are read through their door over the API pool. */
 export function nativeLandingQueues(
   pools: Pick<NativePools, "pool">,
   access: ProjectAccess,
@@ -811,12 +650,6 @@ export function nativeLandingQueues(
   });
 }
 
-/**
- * One app's key as this deployment names it, or nothing at all where it names
- * neither half. The settings are read by the one reader every process holding
- * an app key reads through, so what an app id named without its key file means
- * is answered in a single place.
- */
 function forgeAppKey(
   idVariable: string,
   keyFileVariable: string,
@@ -833,33 +666,20 @@ function forgeAppKey(
   );
 }
 
-/** What this deployment mints with, or nothing at all where it holds no portal key. */
 export function forgePortalKey(): ForgeAppKey | undefined {
   return forgeAppKey(forgeAppIdVariable, forgeAppKeyFileVariable);
 }
 
-/**
- * Which file each app's key is named by. It is exhaustive over `ForgeApp`, so
- * an app added to the roster without a pair here is a compile error rather than
- * an app no deployment could ever claim.
- */
 const forgeKeyFileVariables: Readonly<Record<ForgeApp, string>> = {
   portal: forgeAppKeyFileVariable,
   worker: forgeWorkerAppKeyFileVariable,
 };
 
-/** One app this deployment holds a key pair for. */
 export interface ForgeAppPair {
   readonly app: ForgeApp;
   readonly key: ForgeAppKey;
 }
 
-/**
- * Every app this deployment names a key pair for, portal first. The worker pair
- * is held so a tenant's authorization can claim the plane's installation and
- * read what it grants, which is the only thing it mints for; naming no worker
- * pair claims the portal app alone.
- */
 export function forgeAppPairs(): readonly ForgeAppPair[] {
   const portal = forgePortalKey();
   const worker = forgeAppKey(
@@ -872,7 +692,6 @@ export function forgeAppPairs(): readonly ForgeAppPair[] {
   ];
 }
 
-/** Refuses to start on a key this process could not sign with, leaving no pool open behind it. */
 async function forgeKeyUnusable(
   keyFileVariable: string,
   key: ForgeAppKey,
@@ -885,11 +704,6 @@ async function forgeKeyUnusable(
     : `${keyFileVariable}: ${verdict.why}`;
 }
 
-/**
- * The onboarding half for one app, which reads as that app and mints only to
- * enumerate. A listing mints for itself every time, so its token is answered at
- * once rather than every listing waiting out a settling.
- */
 function forgeAppHalf(pair: ForgeAppPair): RepositoryOnboardingForgeApp {
   const options = githubInstallationTokensOptions(pair.key);
   return {
@@ -906,10 +720,6 @@ function forgeAppHalf(pair: ForgeAppPair): RepositoryOnboardingForgeApp {
   };
 }
 
-/**
- * The first key pair this process could not sign with, naming the variable the
- * file was read from, and nothing at all where every key it holds is usable.
- */
 export async function forgeKeysUnusable(
   pairs: readonly ForgeAppPair[],
 ): Promise<string | undefined> {
@@ -923,7 +733,6 @@ export async function forgeKeysUnusable(
   return undefined;
 }
 
-/** Refuses to start on any key this process could not sign with, naming the file it read. */
 async function forgeKeysReady(
   pairs: readonly ForgeAppPair[],
   pools: NativePools,
@@ -934,11 +743,6 @@ async function forgeKeysReady(
   throw new Error(unusable);
 }
 
-/**
- * How many repositories one installation listing pages for, refusing a bound
- * past what the wire's own schema answers: a deployment that asked for more
- * would send a body no reader's schema accepts.
- */
 function forgeRepositoriesMax(): number {
   const asked = positiveEnvironment(
     forgeRepositoriesMaxVariable,
@@ -951,11 +755,6 @@ function forgeRepositoriesMax(): number {
   return asked;
 }
 
-/**
- * The image a bootstrap configuration commands, or nothing where this
- * deployment names none; one its briefing cannot name, or no configuration
- * could, is refused here.
- */
 function bootstrapWorkerImage(): string | undefined {
   const image = process.env[bootstrapWorkerImageVariable];
   if (image === undefined || image.length === 0) return undefined;
@@ -967,11 +766,6 @@ function bootstrapWorkerImage(): string | undefined {
   return image;
 }
 
-/**
- * The origin a bootstrap configuration names the configuration schema under,
- * or nothing where this deployment names none; one that is no origin as a URL
- * writes it, or that its briefing line cannot carry, is refused here.
- */
 export function nativePublicOrigin(): string | undefined {
   const publicOrigin = process.env[publicOriginVariable];
   if (publicOrigin === undefined || publicOrigin.length === 0) return undefined;
@@ -983,12 +777,6 @@ export function nativePublicOrigin(): string | undefined {
   return publicOrigin;
 }
 
-/**
- * The forge this process talks to: the credential source its own reads take,
- * the minting route's service, onboarding's, and the one adapter that reads a
- * repository — composed once because it opens one scratch, and handed to the
- * import route as well as to the bind's configuration step.
- */
 export interface NativeForge {
   readonly credentials: RepositoryCredentialPort;
   readonly minting: ForgeCredentialMinting | undefined;
@@ -999,14 +787,6 @@ export interface NativeForge {
     | undefined;
 }
 
-/**
- * A deployment naming no portal key mints nothing and reads every credential
- * from its files, which is the deployment this tree already had. It still
- * onboards: the routes that describe an app or an installation answer
- * `ForgeNotConfigured` for an app it holds no key for, and the two that bind go
- * on working, because a binding is proved by whichever source holds the
- * repository's credential.
- */
 async function nativeForge(
   pools: NativePools,
   access: ProjectAccess,
@@ -1053,7 +833,6 @@ async function nativeForge(
   };
 }
 
-/** Refuses to start, leaving no pool open behind it. */
 async function nativeForgeRefused(
   pools: NativePools,
   why: string,
@@ -1062,13 +841,11 @@ async function nativeForgeRefused(
   throw new Error(why);
 }
 
-/** What the client secret setting comes to at start, `portal` being what it redeems with where it is named. */
 export type ForgeClientSecretSetting<T> =
   | { readonly setting: "Named"; readonly path: string; readonly portal: T }
   | { readonly setting: "Absent" }
   | { readonly setting: "Refused"; readonly why: string };
 
-/** Whether the file is there is decided here; its contents are read per authorization. */
 export async function forgeClientSecretSetting<T>(
   portal: T | undefined,
 ): Promise<ForgeClientSecretSetting<T>> {
@@ -1091,7 +868,6 @@ export async function forgeClientSecretSetting<T>(
   return { setting: "Named", path, portal };
 }
 
-/** The redemption of a person's authorization of the portal app, where this deployment names its client secret. */
 async function nativeForgeAuthorization(
   portal: ForgeAppPair | undefined,
   half: RepositoryOnboardingForgeApp | undefined,
@@ -1142,7 +918,6 @@ function streamNoteText(note: ProjectStreamNote): string {
 
 type HubNote = ProjectStreamNote | ThreadLiveNote;
 
-/** The notes a client causes as often as it asks: a stream it is refused, and a stream closed for what its reader did or left undone. */
 const clientNotes: ReadonlySet<HubNote["note"]> = new Set([
   "Refused",
   "SlowClientClosed",
@@ -1150,10 +925,8 @@ const clientNotes: ReadonlySet<HubNote["note"]> = new Set([
   "SentClosed",
 ] as const);
 
-/** How long a kind of note must go unheard before its run begins again, and how long after its last line a kind still arriving is written again. */
 export const nativeNoteQuietMs = 60_000;
 
-/** One kind of note: how many there have been, how many in the run it is in, the place in that run of the next one to double it, when the last came, and when one was last written. */
 interface NoteRun {
   readonly total: number;
   readonly run: number;
@@ -1162,15 +935,6 @@ interface NoteRun {
   readonly writtenAtMs: number;
 }
 
-/**
- * Where a hub's notes are written: this process's own error stream, a line
- * each, where the rest of this root reports. A note of a kind a client causes
- * is written at the first of a run, at each that doubles the run, and at the
- * first after the quiet span has passed since its kind was last written, with
- * how many of its kind there have been in all, so that no client decides how
- * much this process writes and a kind still arriving says its count each
- * span; every other kind is paced by this process and written every time.
- */
 function nativeNotes<Note extends HubNote>(
   name: string,
   text: (note: Note) => string,
@@ -1277,7 +1041,6 @@ function threadLiveNoteText(note: ThreadLiveNote): string {
   }
 }
 
-/** Each bound of the thread live hub, from its own variable or the hub's default. */
 export function nativeThreadLiveLimits(): ThreadLiveLimits {
   const defaults = threadLiveLimitsDefault;
   return {
@@ -1336,7 +1099,6 @@ export function nativeThreadLiveLimits(): ThreadLiveLimits {
   };
 }
 
-/** The thread live hub over a listening connection of its own, reporting where the project stream's hub does. */
 export function nativeThreadLiveHub(): ThreadLiveHub {
   return threadLiveHub({
     lane: postgresSessionLiveLane(requiredEnvironment(databaseUrlVariable)),
@@ -1347,11 +1109,6 @@ export function nativeThreadLiveHub(): ThreadLiveHub {
   });
 }
 
-/**
- * Ends every stream before the drain begins, because a stream is a response
- * that never finishes and a drain that waited for one would wait out its
- * deadline.
- */
 function nativeShutdown(
   app: ReturnType<typeof createNativeHttpApp>,
   streamsClosed: () => Promise<void>,
@@ -1373,7 +1130,6 @@ function nativeShutdown(
   };
 }
 
-/** Ends this process on either signal a supervisor stops it with, and reports a drain that failed. */
 function nativeShutdownSignals(shutdown: () => Promise<void>): void {
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.once(signal, () => {
@@ -1387,7 +1143,6 @@ function nativeShutdownSignals(shutdown: () => Promise<void>): void {
   }
 }
 
-/** Closes the hubs and then the pools as the app closes, and drains on either signal a supervisor stops it with. */
 export function nativeStopping(
   app: ReturnType<typeof createNativeHttpApp>,
   pools: NativePools,
@@ -1411,11 +1166,6 @@ export function nativeStopping(
   );
 }
 
-/**
- * The three bearer kinds this API accepts: the issuer's, the session bearers
- * the API pool is the authority on, through its `EXECUTE` on
- * `authenticate_session_bearer`, and the access tokens it reads by digest.
- */
 export function nativeAuthentication(
   oidc: PrincipalAuthentication,
   pools: NativePools,
@@ -1427,7 +1177,6 @@ export function nativeAuthentication(
   );
 }
 
-/** The bearers this API accepts, leaving no pool open where the issuer cannot be reached at start. */
 async function nativeAuthenticationStarted(
   config: OidcAuthenticationConfig,
   pools: NativePools,
@@ -1441,7 +1190,6 @@ async function nativeAuthenticationStarted(
   return nativeAuthentication(oidc, pools);
 }
 
-/** What a start refuses one database's verdict with, or nothing where it was met. */
 function nativeDatabaseRefusal(
   database: string,
   verdict: RuntimePreconditionVerdict,
@@ -1458,10 +1206,6 @@ function nativeDatabaseRefusal(
   }
 }
 
-/**
- * Refuses to start on the pool this process must have, saying whether its
- * database answered, and leaves it closed behind the refusal.
- */
 export async function nativeDatabasesReady(
   pool: ReturnType<typeof postgresPool>,
 ): Promise<void> {
@@ -1474,10 +1218,6 @@ export async function nativeDatabasesReady(
   throw new Error(refusal);
 }
 
-/**
- * The ports one project's threads are reached through, over the API pool and
- * the artifact volume.
- */
 export function nativeThreadPorts(
   pools: NativePools,
   artifacts: SessionStoreReadPort,
@@ -1495,7 +1235,6 @@ export function nativeThreadPorts(
   };
 }
 
-/** The project reads and doors this process serves, over the API pool and the ports composed beside them. */
 function nativeComposedWeb(
   pools: NativePools,
   keying: IdempotencyKeying,
@@ -1523,11 +1262,6 @@ function nativeComposedWeb(
   );
 }
 
-/**
- * The bounds the scheduler resumes an escalation under, read from the
- * scheduler's own variable, so an escalation this server says the scheduler
- * resumes is one it does.
- */
 function nativeUsageResumeBounds(): TicketUsageResumeBounds {
   const bounds = schedulerPassBounds({
     [schedulerPassBoundsVariable]: process.env[schedulerPassBoundsVariable],
@@ -1538,7 +1272,6 @@ function nativeUsageResumeBounds(): TicketUsageResumeBounds {
   };
 }
 
-/** Listens where the environment names, the loopback on the default port where it names nowhere. */
 function nativeListening(
   app: ReturnType<typeof createNativeHttpApp>,
 ): Promise<string> {

@@ -1,5 +1,3 @@
-/** What the pool plane holds of its runners and serves: a runner's series only beside its report, each gone past its age, and no more runners than the bound. */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -22,7 +20,6 @@ const personal: WorkerPoolReporter = {
   principal: oidcPrincipal(issuer, "chuggy-personal-one"),
 };
 
-/** A holder under a clock the case moves. */
 function holding(runnersMax = 4) {
   const clock = { nowMs: 1_000_000 };
   return {
@@ -36,7 +33,6 @@ function holding(runnersMax = 4) {
   };
 }
 
-/** The page's sample lines of the family `name`. */
 function samples(
   reports: ReturnType<typeof holding>["reports"],
   name: string,

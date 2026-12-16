@@ -1,14 +1,3 @@
-/**
- * The project's banner over its tickets list: a band of the page's width and
- * its token's height, the image cropped to fill it from its centre, nothing
- * written over it and nothing said of it. The band holds its height while
- * the image is read, so the list under it does not move as it lands, and is
- * gone where the project names no banner, a read fails, the image cannot be
- * drawn, or the reader hides banners. Whether there is one is known before
- * the list under it is drawn, through `useProjectBannerHeld`. It goes once the page scrolls past it
- * and is back only at the page's top.
- */
-
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -47,11 +36,6 @@ function ProjectBannerBand(props: {
   );
 }
 
-/** Whether the reader is to be drawn the project's banner, and which: not
- * `settled` until the images read has answered, and settled with none where
- * the reader hides banners, the project names none, or the read failed. What
- * is drawn under the band waits on this, so a band that arrives late does not
- * push down what was drawn before it. */
 export type ProjectBannerHeld =
   | { readonly settled: false }
   | { readonly settled: true; readonly banner: string | undefined };

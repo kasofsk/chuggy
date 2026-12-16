@@ -1,14 +1,3 @@
-/**
- * Adding a connector, or changing one, in a dialog: a new one's name and kind,
- * then exactly that kind's settings, each fault beside the field it concerns.
- * A change names the revision it was read at and cannot move the name or the
- * kind, since another kind is another connector.
- *
- * A REFUSAL KEEPS WHAT WAS TYPED. One the connector moved under has read the
- * list again by the time it is drawn, and the draft takes the revision that
- * now stands, so the next Save is made against what the reader was told of.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -48,7 +37,6 @@ import { Notice } from "../ui/Notice.tsx";
 import { RadioGroup } from "../ui/RadioGroup.tsx";
 import { Switch } from "../ui/Switch.tsx";
 
-/** One draft sent; a refusal the connector moved under reads the list again before it lands. */
 function connectorWrite(
   partition: PartitionIdentity,
   text: CopyText,
@@ -93,7 +81,6 @@ interface ConnectorWriting {
   readonly send: (done: () => void) => void;
 }
 
-/** The faults the contract finds in the draft, under those the last refusal named. */
 function connectorFaultsJoined(
   typed: ConnectorFaults,
   refused: ConnectorFaults,
@@ -191,7 +178,6 @@ function ConnectorSettingField(props: {
   );
 }
 
-/** A new connector's name and kind, each chosen here and nowhere after. */
 function ConnectorIdentityFields(props: {
   readonly writing: ConnectorWriting;
 }): ReactNode {
@@ -229,7 +215,6 @@ function ConnectorIdentityFields(props: {
   );
 }
 
-/** A standing connector's name and kind, which a change cannot move. */
 function ConnectorIdentityRead(props: {
   readonly draft: ConnectorDraft;
   readonly fault: string | undefined;
@@ -284,7 +269,6 @@ function ConnectorFormFields(props: {
   );
 }
 
-/** Add or Save, and Cancel. */
 function ConnectorWriteFoot(props: {
   readonly writing: ConnectorWriting;
   readonly adding: boolean;
@@ -316,7 +300,6 @@ function ConnectorWriteFoot(props: {
   );
 }
 
-/** Add, or Change where `connector` names the one it changes. */
 export function ConnectorWrite(props: {
   readonly partition: PartitionIdentity;
   readonly connector?: ConnectorStandingResponse;

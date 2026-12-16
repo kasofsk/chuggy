@@ -1,13 +1,3 @@
-/**
- * A release whose overrides or brief's check lines would reach a workload
- * listing a connector's credential is settled under the fault's own code.
- *
- * `decision_input_outcome_is_known` IS REPLACED, admitting
- * `OverridesReachConnectorWorkload` and `BriefChecksReachConnectorWorkload`
- * beside every code it admitted, so no stored row is refused by the new
- * constraint.
- */
-
 import type { Migration } from "../shared.ts";
 
 export const migration225: Migration = {

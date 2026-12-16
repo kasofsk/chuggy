@@ -1,18 +1,3 @@
-/**
- * The setup program's entry as a process: how it exits, the shape of what it
- * prints, and that nothing secret is in any of it.
- *
- * The last is the control for the rule that no secret is ever printed. A
- * whole session is run against the stand-in installation — signing in,
- * renewing, and every way a sign-in fails — and everything the program wrote
- * to either stream, every page it answered the browser with, the note each
- * listener left while it waited, and the name and the text of everything it
- * keeps besides the file that holds the sign-in, is searched for every value
- * the issuer handed out and every secret of the exchange the program itself
- * drew. The session ends with the checklist read in a checkout whose remote
- * carries a credential, which is searched for with the rest.
- */
-
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -148,14 +133,11 @@ test("a machine that names no home is a report and not a trace, and nothing is k
 interface Session {
   readonly installation: StandIn;
   readonly machine: Home;
-  /** Every page the program answered the browser with. */
   readonly pages: string[];
-  /** The note each sign-in's listener left while its page was waiting. */
   readonly notes: string[];
   readonly runs: Ran[];
 }
 
-/** One `sign-in` with the suite as the person, altering what comes back where a case asks; the same answer under another sign-in's state is sent first, which the page takes for nobody's. */
 async function signIn(
   session: Session,
   altered: (back: URL) => void = () => undefined,
@@ -175,10 +157,8 @@ async function signIn(
   runs.push(await running);
 }
 
-/** What the remote of the session's checkout carries before its host, which nothing printed may hold. */
 const remoteSecret = "ghp_r3m0teCredentialNeverPrinted";
 
-/** Every way a sign-in ends against the stand-in, and the commands around them. */
 async function sessionRun(): Promise<Session> {
   const installation = await made.installation();
   const session: Session = {
@@ -224,7 +204,6 @@ async function sessionRun(): Promise<Session> {
   return session;
 }
 
-/** The secrets of an exchange the program drew for itself, as the issuer was sent them. */
 function drawn(installation: StandIn): string[] {
   const secrets: string[] = [];
   for (const asked of installation.asked) {
@@ -240,7 +219,6 @@ function drawn(installation: StandIn): string[] {
   return secrets;
 }
 
-/** How each run of the session ends, in order: what it exits with, and what it found or, finding nothing, said first. */
 function sessionEndings(site: string): readonly (readonly [number, string])[] {
   const signedIn = `site: ${site}, signed in`;
   return [

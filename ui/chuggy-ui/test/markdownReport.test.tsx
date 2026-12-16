@@ -1,15 +1,3 @@
-/**
- * What the report draws of a model's text: each answer of the corpus as the
- * elements it is and how they nest, every row and cell of a wall of pipes and
- * where its columns sit, the one place the mark is while a text is written,
- * and that a text being written and the same text whole are the same elements.
- *
- * Elements and nesting are asserted, and a class only where a class is all the
- * report says a thing in: a column's side, and the mark. A wrapped report's
- * code is declared to break its lines where an unwrapped one's is not, and
- * copies as it was written.
- */
-
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -62,7 +50,6 @@ function words(elements: Iterable<Element>): readonly string[] {
   return Array.from(elements, (element) => element.textContent);
 }
 
-/** The language each block of code says it is in, read from the line over it. */
 function languages(root: Element): readonly string[] {
   return all(root, "pre").map(
     (block) =>
@@ -347,8 +334,6 @@ function pipeTable(columns: number, rows: number): string {
   ].join("\n");
 }
 
-/** A table whose every cell is a word of its own, rows of `wider` cells
- * under a header of `columns`. */
 function pipeNumbered(columns: number, rows: number, wider: number): string {
   const row = (name: string, width: number): string =>
     `| ${Array.from({ length: width }, (_unused, at) => `${name}c${String(at)}e`).join(" | ")} |`;
@@ -434,7 +419,6 @@ function styleRules(list: CSSRuleList): readonly CSSStyleRule[] {
   );
 }
 
-/** Every value the report's sheet gives one element for one property. */
 function declared(element: Element, property: string): readonly string[] {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(reportSheet);
@@ -444,13 +428,6 @@ function declared(element: Element, property: string): readonly string[] {
   });
 }
 
-/**
- * Where a column sits is a browser's to say, and no suite here runs one. What
- * these hold is everything that decides it: a `col` to each cell of the
- * header, each of its step's classes, a sheet that fixes the layout and sizes
- * a column by those classes alone, and a cell that stays the cell of its
- * column; which step a column is at is `markdownColumns.test.tsx`'s.
- */
 const audited = [
   "| Part | Language | Purpose |",
   "| --- | --- | --- |",
@@ -473,8 +450,6 @@ const everyStep = [
   "| x | y | z | w | v | Holds the journal and decides every transition a ticket makes, one project at a time |",
 ].join("\n");
 
-/** The classes of each of a table's columns, which the boxes beside the table
- * carry too. */
 function columns(root: Element): readonly string[] {
   const names = all(root, "table > colgroup > col").map((col) => col.className);
   const boxes = all(root, "div.run-report-table-floor > span");
@@ -482,8 +457,6 @@ function columns(root: Element): readonly string[] {
   return names;
 }
 
-/** The table a report draws, the box it fills, and the box that one scrolls
- * in. */
 function tableOf(root: Element): readonly [Element, Element, Element] {
   const table = root.querySelector("div.run-report-table > div > table");
   const fit = table?.parentElement;
@@ -683,7 +656,6 @@ describe("a ticket named in a report", () => {
   });
 });
 
-/** Where the mark is: the element carrying it, and how many do. */
 function marks(root: HTMLElement): readonly string[] {
   const carrying = [
     ...(root.classList.contains(markdownMarkClassName) ? [root] : []),
@@ -763,8 +735,6 @@ describe("what the served policy would refuse", () => {
   });
 });
 
-/** A report's markup with the mark taken off, which is all a text being
- * written is allowed to differ from itself whole by. */
 function unmarked(root: Element): string {
   const copy = root.cloneNode(true) as Element;
   for (const element of [copy, ...all(copy, `.${markdownMarkClassName}`)]) {
@@ -867,7 +837,6 @@ describe("a line of prose with its marks", () => {
   });
 });
 
-/** How many of an element's ancestors, and itself, match a selector. */
 function nested(element: Element, selector: string): number {
   let count = 0;
   for (let at: Element | null = element; at !== null; at = at.parentElement)
@@ -1018,8 +987,6 @@ describe("a text that is dear to read", () => {
     (_unused, at) => `Paragraph ${String(at)} ${"goes on ".repeat(40)}.`,
   ).join("\n\n");
 
-  /** A report under a clock that moves by `time.step` each time it is
-   * read, which is what a reading that costs something is from inside. */
   function mounted(
     writing: boolean,
     time: { now: number; step: number },

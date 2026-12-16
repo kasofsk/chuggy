@@ -1,15 +1,3 @@
-/**
- * A new ticket started from another: the creation screen, its form seeded from
- * the named ticket's draft as an edit of it would be, less what a new ticket
- * cannot carry.
- *
- * The draft, the ticket it released and the dependencies it names are read
- * once, as the screen opens,
- * and the form is seeded from what those reads said then: a later read of
- * either redraws nothing under the reader's typing. Submitting is a plain
- * creation, and nothing ties the ticket it makes to the one it started from.
- */
-
 import { useQueries } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
@@ -35,13 +23,11 @@ interface DuplicateProps extends CreationScreenReady {
   readonly from: number;
 }
 
-/** What a duplicate is seeded from: the draft, and the ticket it released where it released one. */
 interface DuplicateReads {
   readonly draft: DraftResponse;
   readonly ticket: TicketResponse | undefined;
 }
 
-/** The form, seeded once from the reads it opened on. */
 function DuplicateForm(
   props: DuplicateProps &
     DuplicateReads & {
@@ -63,7 +49,6 @@ function DuplicateForm(
   return <CreationForm {...props} duplicate={{ from: props.from, seed }} />;
 }
 
-/** Each dependency the draft names, read for whether it was revoked. */
 function DuplicateDependencies(
   props: DuplicateProps & DuplicateReads,
 ): ReactNode {
@@ -107,8 +92,6 @@ export function TicketDuplicate(props: { readonly from: number }): ReactNode {
   );
 }
 
-/** The title of a duplicate, naming the ticket it started from as the way
- * back to it. */
 function DuplicateHeading(props: { readonly from: number }): ReactNode {
   const params = useParams({ from: "/$tenant/$project" });
   const text = useCopyText();

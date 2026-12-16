@@ -1,16 +1,3 @@
-/**
- * Every comment in the tree's code, found by each language's own parser or by
- * a lexer that knows its strings, and reported, removed, or proved removed
- * without changing what any program means.
- *
- * `--check [<file>...]` prints each comment as `file:line`; `--write
- * [<file>...]` removes them in place; with no files, each works over every
- * tracked file `strip-comments.scope.json` puts in scope. `--compare <tree>
- * <stripped>` holds each in-scope file of a tree to its copy in a stripped
- * tree, by what each kind's parser reads. Exits 0 clean, 1 on a finding, 2 when
- * it could not run.
- */
-
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,10 +23,8 @@ type Kind =
   | "conf"
   | "ignore";
 
-/** A comment's extent; `glue` is false where nothing may stand in for it. */
 type Span = { start: number; end: number; glue: boolean };
 
-/** What a removal must not join: a shell line ending in an escape, or nothing. */
 type Continuation = "shell" | "none";
 
 type Scope = {
@@ -55,7 +40,6 @@ const toolsRoot = join(here, "..", "..");
 const scope: Scope = JSON.parse(readFileSync(join(here, "strip-comments.scope.json"), "utf8"));
 const kindsOrdered = Object.keys(scope.kinds) as Kind[];
 
-/** The kinds whose files the comparison cannot read, and the suite's cases hold. */
 const kindsUncompared: Kind[] = ["sql", "dockerfile", "justfile", "conf", "ignore"];
 
 const sentinel = "\u0000";
@@ -86,7 +70,6 @@ function shebangInterpreter(head: string): string | undefined {
   return words.slice(1).find((word) => !word.startsWith("-") && !word.includes("="));
 }
 
-/** The kind the scope gives a path, reading its first line only where its name says nothing. */
 function scopeKindOf(path: string, readHead: () => string): Kind | undefined {
   if (scope.excluded.some((glob) => globMatches(glob, path))) return undefined;
   for (const kind of kindsOrdered)
@@ -143,14 +126,12 @@ function typescriptComments(path: string, text: string): Span[] {
   return [...spans.values()].filter((span) => !text.startsWith("#!", span.start));
 }
 
-/** The spans, unless removing them would change the JSX text a reader sees, which a person must then resolve. */
 function jsxTextKept(path: string, text: string, spans: Span[]): Span[] {
   if (spans.every((span) => span.glue)) return spans;
   if (compareTypescript(path, text) === compareTypescript(path, removalApplied(text, spans, "none"))) return spans;
   throw new Unreadable("removing a JSX comment would change the text either side of it");
 }
 
-/** The character offsets of a UTF-8 text's byte offsets, which the shell parser reports. */
 function byteOffsetsToChars(text: string): (offset: number) => number {
   if (Buffer.byteLength(text) === text.length) return (offset) => offset;
   const chars: number[] = [];
@@ -190,7 +171,6 @@ function shellComments(text: string): Span[] {
   return [...spans.values()].filter((span) => !(span.start === 0 && text.startsWith("#!")));
 }
 
-/** A lexer's view of one language: what opens a string, and what a comment is. */
 type LexRules = {
   stringAt: (text: string, at: number) => number | undefined;
   commentAt: (text: string, at: number) => number | undefined;
@@ -300,7 +280,6 @@ const confRules: LexRules = {
     text[at] === "#" && (at === 0 || /[\s;{}]/.test(text[at - 1]!)) ? lexLineEnd(text, at) : undefined,
 };
 
-/** Whole lines opening with one of `marks`, after any indentation where `indented` allows it. */
 function lineComments(text: string, marks: string[], indented: boolean): Span[] {
   const spans: Span[] = [];
   let start = 0;
@@ -352,7 +331,6 @@ function yamlComments(text: string): Span[] {
   return spans;
 }
 
-/** Dockerfile comments: whole lines, never a parser directive above the first other line, never a here-document's body. */
 function dockerfileComments(text: string): Span[] {
   const spans: Span[] = [];
   let escape = "\\";
@@ -393,7 +371,6 @@ function dockerfileComments(text: string): Span[] {
   return spans;
 }
 
-/** A justfile's top-level text: `#` outside its strings is a comment, but never a shebang on the first line. */
 const justRules: LexRules = {
   stringAt: (text, at) => {
     for (const quote of ['"""', "'''", "```"])
@@ -415,7 +392,6 @@ function justRecipeHeader(line: string): boolean {
   return line.includes(":");
 }
 
-/** A recipe body as the shell reads it: its common indentation gone, as just removes it, and each interpolation masked to a word of the same length. */
 function justBodyComments(body: string, offset: number): Span[] {
   const masked = body.replace(/\{\{\{\{|\{\{[\s\S]*?\}\}/g, (found) => "x".repeat(found.length));
   const lines = masked.split("\n");
@@ -504,7 +480,6 @@ function continuationOf(kind: Kind): Continuation {
   return kind === "shell" || kind === "justfile" ? "shell" : "none";
 }
 
-/** Spans overlapping, or apart by nothing but whitespace that holds no blank line, become one. */
 function removalMerged(text: string, spans: Span[]): Span[] {
   const merged: Span[] = [];
   for (const span of [...spans].sort((a, b) => a.start - b.start)) {
@@ -529,7 +504,6 @@ function removalEscapes(line: string): boolean {
   return trailing !== null && trailing[0].length % 2 === 1;
 }
 
-/** One span's edit: a whole line becomes the sentinel, a trailing comment takes its whitespace, an inline one what it must. */
 function removalEdit(text: string, span: Span, continuation: Continuation): { start: number; end: number; with: string } {
   const lineStart = text.lastIndexOf("\n", span.start - 1) + 1;
   const lineEnd = lexLineEnd(text, span.end);
@@ -560,7 +534,6 @@ function blank(line: string): boolean {
   return /^[ \t\r]*$/.test(line);
 }
 
-/** The text with every span removed, the lines a removal emptied gone, and the blank lines it brought together one. */
 function removalApplied(text: string, spans: Span[], continuation: Continuation): string {
   let edited = "";
   let cursor = 0;
@@ -592,7 +565,6 @@ function removalApplied(text: string, spans: Span[], continuation: Continuation)
   return out.join("\n") + (endsWithNewline ? "\n" : "");
 }
 
-/** The stripped text, reformatted only where Prettier owns the file, held it clean before, and no longer would. */
 async function prettierRestored(path: string, before: string, after: string): Promise<string> {
   const info = await prettier.getFileInfo(path, { ignorePath: [".gitignore", ".prettierignore"] });
   if (info.ignored || info.inferredParser === null) return after;
@@ -688,7 +660,6 @@ async function write(args: string[]): Promise<number> {
   return 0;
 }
 
-/** A JSX text as TypeScript's emit reads it: each line trimmed where it meets another, blank lines dropped, the rest joined by a space. */
 function compareJsxText(raw: string): string {
   const lines = raw.split(/\r\n|[\n\r\u2028\u2029]/);
   const kept: string[] = [];
@@ -704,7 +675,6 @@ function compareJsxText(raw: string): string {
   return kept.join(" ");
 }
 
-/** JSX children as a reader sees them: each text read on its own, no empty expression, and adjacent texts one string. */
 function compareJsxChildren(children: readonly ts.JsxChild[]): ts.JsxChild[] {
   const out: ts.JsxChild[] = [];
   let text: string | undefined;
@@ -767,7 +737,6 @@ function compareYaml(text: string): string {
   );
 }
 
-/** Tailwind's at-rule this tree writes, read as the declarations it holds rather than as raw text. */
 const compareCssAtRules = { theme: { prelude: "<custom-ident>+", body: "declaration-list" } } as const;
 
 function compareCss(path: string, text: string): string {
@@ -783,7 +752,6 @@ function compareCss(path: string, text: string): string {
   return Buffer.from(result.code).toString("utf8");
 }
 
-/** Quint's IR without `doc`, which holds a `///` comment, and without where each error was found. */
 function compareQuint(full: string, scratch: string, original: boolean): string {
   const out = join(scratch, "ir.json");
   rmSync(out, { force: true });
@@ -826,7 +794,6 @@ function compareReading(kind: Kind, path: string, full: string, scratch: string,
   }
 }
 
-/** Whether a stripped copy reads as the file does; a copy its parser refuses differs, and an original it refuses could not be compared. */
 function compareFile(kind: Kind, path: string, tree: string, stripped: string, scratch: string): string | undefined {
   const reading = compareReading(kind, path, join(tree, path), scratch, true);
   const copy = join(stripped, path);

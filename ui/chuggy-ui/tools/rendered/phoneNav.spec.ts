@@ -1,16 +1,3 @@
-/**
- * The project's places on a phone, over the tickets list and a ticket's page
- * with the chat strip under them: a bar along the foot of the screen whose
- * items each show their name, the current one marked, each at least the touch
- * height and clear of the screen's unsafe edges. The header, the page, the
- * strip and the bar are stacked in that order with none over another, nothing
- * scrolls the page sideways, and the open chat lies over the bar rather than
- * under it, every place still one press away and pressing one giving back
- * the strip. At the desk the places stay the bar's row above
- * the page, the inbox beside the account menu, and no bar is drawn at the
- * foot.
- */
-
 import {
   expect,
   renderedNoOverflow,
@@ -55,8 +42,6 @@ const phoneScreens: readonly {
   },
 ];
 
-/** A notch's height above, a home indicator's below, and the rounded
- * corners' at each side, as a phone held upright reports them. */
 const phoneInsets: RenderedInsets = { top: 32, right: 8, bottom: 34, left: 8 };
 
 interface PhoneBox {
@@ -64,7 +49,6 @@ interface PhoneBox {
   readonly bottom: number;
 }
 
-/** The boxes the frame stacks, top to bottom, once the frame has laid them. */
 async function phoneStacked(
   rendered: Rendered,
 ): Promise<Readonly<Record<string, PhoneBox | undefined>>> {
@@ -84,8 +68,6 @@ async function phoneStacked(
   });
 }
 
-/** Whether each box ends where the next begins or above it, and the last at
- * the foot of the viewport. */
 function phoneInOrder(
   stacked: Readonly<Record<string, PhoneBox | undefined>>,
   height: number,
@@ -99,7 +81,6 @@ function phoneInOrder(
   return ordered && Math.abs((laid.at(-1)?.bottom ?? 0) - height) < 0.5;
 }
 
-/** Every item clear of the screen's unsafe edges. */
 async function phoneItemsSafe(items: Locator): Promise<void> {
   const unsafe = await items.evaluateAll(
     (links, insets) =>
@@ -116,8 +97,6 @@ async function phoneItemsSafe(items: Locator): Promise<void> {
   expect(unsafe, "an item under the screen's unsafe edges").toBe(0);
 }
 
-/** The open chat, the composer at its foot, stacked over the bar, which
- * stays at the foot of the viewport. */
 async function phoneChatOverBar(page: Page, bar: Locator): Promise<void> {
   const height = renderedViewports.phone.height;
   const chat = page.getByRole("complementary", { name: "Chat", exact: true });

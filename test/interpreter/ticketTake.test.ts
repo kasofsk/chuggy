@@ -1,9 +1,3 @@
-/**
- * The boundary of a ticket's takes and returns: the store is written only
- * under the caller's own `Mutate` authority, and what the store decides is
- * answered as it decided it.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

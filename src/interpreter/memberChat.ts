@@ -1,30 +1,3 @@
-/**
- * A member's own chat: the thread they open with no project selected, what it
- * may read of them, and their threads across their tenant.
- *
- * EVERY DOOR ASKS THE TENANT FIRST. `OpenUnscopedChat` is what the tenant
- * grants and takes away, and every read and write here asks it before reaching
- * a store, so a member whose grant is taken loses their own chat at once,
- * history included, without a row being touched.
- *
- * THEIR OWN THREADS ARE REACHED THROUGH THE PROJECT THREAD DOORS. A member's
- * own thread lives in the partition reserved for them, so every door a project
- * thread has is reused over an access that admits that partition to its owner,
- * on the tenant's grant, and refuses every other: no other member is admitted
- * to it, and no project is reached through it. Opening and sending are this
- * module's own, because their texts differ: the objectives name no project and
- * the first turn is seeded with nothing.
- *
- * A PROJECT IS SEEN AS `ChatMetadata` ADMITS IT, AND ONLY AS METADATA. Which
- * projects the chat lists, and which of its owner's project threads it lists,
- * are asked of that permit; no door reads a project thread's turns, which can
- * quote the project's repositories.
- *
- * EVERY PROJECT IS ASKED IN TURN. A listing asks its projects one at a time,
- * as the project inventory does, and a role stops at the strongest permit
- * held, so one request holds one question open at the authority.
- */
-
 import type { AccessProjectRole } from "../contract/accessPlane.ts";
 import type { ChatAbilitiesResponse } from "../contract/responses.ts";
 import {
@@ -86,13 +59,11 @@ import {
   type ThreadTurnStopping,
 } from "./threadRead.ts";
 
-/** One project of a tenant as its store lists it. */
 export interface MemberChatProjectRow {
   readonly project: ProjectId;
   readonly lifecycle: Lifecycle;
 }
 
-/** A tenant's projects in identity order, after `after`, none in retention. */
 export interface MemberChatProjectStore {
   projects(
     tenant: TenantId,
@@ -101,7 +72,6 @@ export interface MemberChatProjectStore {
   ): Promise<readonly MemberChatProjectRow[]>;
 }
 
-/** One project the chat may see, and the strongest role its owner holds there. */
 export interface MemberChatProject extends MemberChatProjectRow {
   readonly role: AccessProjectRole;
 }
@@ -114,7 +84,6 @@ export type MemberChatProjectsRead =
       readonly nextAfter?: ProjectId;
     };
 
-/** One of a member's threads as their chat lists it: whose scope it is in, and the project that keeps it where one does. */
 export interface MemberChatThreadEntry extends ThreadEntry {
   readonly scope: SessionScope;
   readonly project?: ProjectId;
@@ -127,9 +96,7 @@ export type MemberChatThreadsRead =
       readonly threads: readonly MemberChatThreadEntry[];
     };
 
-/** Every door of a member's own chat, each at their tenant. */
 export interface MemberChat {
-  /** Whether the tenant lets `principal` open unscoped chat, which every door of it, and every read of their own session's bearer, asks first. */
   opens(principal: Principal, tenant: TenantId): Promise<boolean>;
   abilities(
     principal: Principal,
@@ -199,7 +166,6 @@ export interface MemberChat {
   ): Promise<ThreadHiding>;
 }
 
-/** The roles a project's permits read as, strongest first, the last held by every reader. */
 const memberChatRoleKinds: readonly (readonly [
   AccessProjectRole,
   ProjectAccessKind,
@@ -209,7 +175,6 @@ const memberChatRoleKinds: readonly (readonly [
   ["Dispatcher", "DispatchTicket"],
 ];
 
-/** Whether the tenant lets `principal` open unscoped chat, as the authority it acts under. */
 async function memberChatGranted(
   access: ProjectAccess,
   principal: Principal,
@@ -224,11 +189,6 @@ async function memberChatGranted(
     : memberAuthority(principal);
 }
 
-/**
- * The access a member's own partition is asked of: there, any kind is its
- * owner's alone and only on the tenant's grant; anywhere else, nothing. The
- * tenant and site questions are the access's own.
- */
 export function memberChatAccess(access: ProjectAccess): ProjectAccess {
   return {
     authorize: (principal, partition) =>
@@ -242,7 +202,6 @@ export function memberChatAccess(access: ProjectAccess): ProjectAccess {
   };
 }
 
-/** The strongest role `principal` holds on a project they may see, asked strongest first. */
 async function memberChatRole(
   access: ProjectAccess,
   principal: Principal,
@@ -266,11 +225,6 @@ export function checkedMemberChatProjectsLimit(limit: number): number {
   return limit;
 }
 
-/**
- * One page of the tenant's projects, those the chat may see kept: a page
- * scans `limit` of the tenant's projects and may keep fewer, and its cursor is
- * the last it scanned, so a caller walks on until a page names none.
- */
 function memberChatProjectsMethod(
   access: ProjectAccess,
   store: MemberChatProjectStore,
@@ -303,7 +257,6 @@ function memberChatProjectsMethod(
   };
 }
 
-/** The projects of `records` the chat may see, each asked once. */
 async function memberChatProjectsSeen(
   access: ProjectAccess,
   principal: Principal,
@@ -330,7 +283,6 @@ async function memberChatProjectsSeen(
   return seen;
 }
 
-/** The member's threads across their tenant, their own and each project's they may still see, as the wire names them. */
 function memberChatThreadsMethod(
   access: ProjectAccess,
   threads: NativeThreadPorts,
@@ -364,11 +316,6 @@ function memberChatThreadsMethod(
   };
 }
 
-/**
- * Opening one of the member's own threads, idempotent on the key its client
- * minted and held to their thread limit by the definer, and refused where no
- * chat host of theirs would take its first turn.
- */
 function memberChatOpenMethod(
   access: ProjectAccess,
   threads: NativeThreadPorts,
@@ -400,11 +347,6 @@ function memberChatOpenMethod(
   };
 }
 
-/**
- * The message door of the member's own thread, which is theirs alone: no
- * seeding block, because no project's texts bind it, and no image, because no
- * project's artifacts are its own to name.
- */
 function memberChatSendMethod(
   access: ProjectAccess,
   threads: NativeThreadPorts,
@@ -449,7 +391,6 @@ function memberChatSendMethod(
   };
 }
 
-/** A member's own chat over the ports a project's threads are served through. */
 export function memberChat(
   access: ProjectAccess,
   threads: NativeThreadPorts,

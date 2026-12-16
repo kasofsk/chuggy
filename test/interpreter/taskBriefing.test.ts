@@ -1,22 +1,3 @@
-/**
- * Briefing composition: what the two templates render, what they refuse, and
- * the two structural claims the module rests on.
- *
- * THE ORDER CLAIM IS CHECKED OVER EVERY COMBINATION, not over a few. A section
- * is either present or absent, so the presence space is small enough to
- * enumerate for both roles, and each case asserts the rendered identities are
- * the fixed order with members removed rather than merely the right set.
- *
- * THE CHECKED-IN CONFIGURATIONS ARE READ FROM DISK, because a configuration
- * this tree ships is refused by the importer rather than by a suite, and a
- * refusal found there is found on a rig.
- *
- * THE AUTHORITY CLAIM IS `./taskAuthority.test.ts`'s. What is checked here is
- * the one thing composition adds to it: the template's own narrowing leads the
- * fold, so no grant and no authored block leaves a briefed worker able to
- * complete a task itself.
- */
-
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -493,7 +474,6 @@ test("the largest accepted authored collections fit the canonical storage bound"
   }
 });
 
-/** One view, with the parts a case is about replacing the ordinary ones. */
 function viewOf(parts: {
   readonly purpose?: TaskPurpose;
   readonly stage?: number;
@@ -554,7 +534,6 @@ function viewOf(parts: {
   };
 }
 
-/** The invocation a view composes to, failing the case rather than the run when it does not. */
 function composed(view: BriefingView): TaskInvocation {
   const outcome = composeTaskInvocation(blessedPracticeCatalog, view);
   if (outcome.composed !== "Composed") {
@@ -563,7 +542,6 @@ function composed(view: BriefingView): TaskInvocation {
   return outcome.invocation;
 }
 
-/** The fault a view is refused with, failing the case when it is not refused. */
 function blockedFault(view: BriefingView): BriefingFault {
   const outcome = composeTaskInvocation(blessedPracticeCatalog, view);
   if (outcome.composed !== "Blocked")
@@ -571,7 +549,6 @@ function blockedFault(view: BriefingView): BriefingFault {
   return outcome.fault;
 }
 
-/** Whether the compiler will let the first type stand where the second is wanted. */
 type Assignable<A, B> = [A] extends [B] ? true : false;
 
 test("a sequence of blocks is not a briefing until this module seals one", () => {
@@ -587,7 +564,6 @@ test("a sequence of blocks is not a briefing until this module seals one", () =>
   assert.equal(renderedIsBriefing, true);
 });
 
-/** Every subset of these section identities, which is the whole presence space. */
 function subsetsOf(
   sections: readonly BriefingSectionId[],
 ): readonly (readonly BriefingSectionId[])[] {
@@ -600,7 +576,6 @@ function subsetsOf(
 const targetCommit = "1".repeat(40);
 const changeCommit = "2".repeat(40);
 
-/** A landing that failed on a conflict, with the change's source recorded. */
 const conflictedLanding: FailedLanding = {
   targetCommit,
   changeCommit,
@@ -614,7 +589,6 @@ const dependencyLanded = asGitObjectId("5".repeat(40));
 const dependencyHead = asGitObjectId("3".repeat(40));
 const dependentBegan = asGitObjectId("8".repeat(40));
 
-/** A dependency whose pull request its landing merged, at a commit the ticket's work began from. */
 const mergedDependency: DependencyDelivery = {
   dependency: asTicketId(12),
   title: "Teach the importer to count rows",
@@ -640,7 +614,6 @@ const mergedDependency: DependencyDelivery = {
   report: "The importer counts the rows it read and fails when they differ.",
 };
 
-/** A dependency whose landing opened a pull request nobody has merged, so the ticket's work began without it. */
 const proposedDependency: DependencyDelivery = {
   dependency: asTicketId(15),
   title: "Report the dropped rows",
@@ -676,7 +649,6 @@ const optionalSections: readonly BriefingSectionId[] = [
   "RuntimeContext",
 ];
 
-/** What a project is for, as its members wrote it in the run the section exists for. */
 const northStar = "plain Python with no dependencies";
 
 const shared: BlessedPractice = {
@@ -685,7 +657,6 @@ const shared: BlessedPractice = {
   instruction: "Take the acceptance criteria one at a time.",
 };
 
-/** A view whose optional bodies are non-empty for exactly the named sections. */
 function viewPresenting(
   purpose: TaskPurpose,
   present: ReadonlySet<BriefingSectionId>,
@@ -723,13 +694,11 @@ function viewPresenting(
   });
 }
 
-/** The sections only a work task has a body for. */
 const workOnlySections: readonly BriefingSectionId[] = [
   "FailedLanding",
   "PriorEvaluationReports",
 ];
 
-/** The optional sections one role has a body for, which for a rework's sections is work alone. */
 function optionalSectionsFor(
   purpose: TaskPurpose,
 ): readonly BriefingSectionId[] {
@@ -803,7 +772,6 @@ test("both roles are briefed with the same ticket brief", () => {
   }
 });
 
-/** The purpose-specific lines one composed briefing carries, or nothing when it has none. */
 function purposeLines(view: BriefingView): readonly string[] | undefined {
   return composed(view).briefing.sections.find(
     (section) => section.section === "PurposeInstructions",
@@ -867,7 +835,6 @@ test("each evaluation stage selects its own block, practices, and authority", ()
   assert.deepEqual(taskAuthorityGrant(second.authority).tools, ["shell"]);
 });
 
-/** The evaluation stages a check-stage case is composed against. */
 const checkEvaluations: readonly EvaluationBlock[] = [
   {
     purpose: "Review",
@@ -877,7 +844,6 @@ const checkEvaluations: readonly EvaluationBlock[] = [
   { purpose: "Check", checks: [".chug/tasks/ci.sh", "just check-full"] },
 ];
 
-/** The lines one composed briefing renders for a section, or nothing when it has none. */
 function sectionLines(
   view: BriefingView,
   section: BriefingSectionId,
@@ -947,7 +913,6 @@ test("a check stage that names commands briefs no agent", () => {
   }
 });
 
-/** The work stage a commanded-work case is composed against. */
 const commandedWork: CommandWorkBlock = {
   commands: ["./request-build", "./await-build-results"],
 };
@@ -985,7 +950,6 @@ test("a work stage that names commands briefs no agent", () => {
   ]);
 });
 
-/** What a reader is told carries out a stage is what a launch hands its worker. */
 test("a stage's carrier is the mode its worker is handed", () => {
   const views = [
     viewOf({ evaluations: checkEvaluations }),
@@ -1235,7 +1199,6 @@ test("a stage's command list is bounded and made of readable lines", () => {
   );
 });
 
-/** A ticket brief carrying the check lines a case appends. */
 function briefAppending(checks: readonly string[]): DraftBrief {
   return {
     intent: asBriefIntent("Fix the importer."),
@@ -1245,7 +1208,6 @@ function briefAppending(checks: readonly string[]): DraftBrief {
   };
 }
 
-/** The commands a composed view hands its worker, failing the case for any other mode. */
 function stageCommands(view: BriefingView): readonly string[] {
   const worker = composed(view).worker;
   const mode =
@@ -1383,7 +1345,6 @@ test("the provenance says how many of a stage's command lines the ticket added",
   );
 });
 
-/** The workloads this tree's development catalog holds inline, as its file states them. */
 function developmentWorkloads(): Readonly<Record<string, unknown>> {
   const declared = JSON.parse(
     readFileSync(".chug/configurations/chuggy-development.json", "utf8"),
@@ -1395,7 +1356,6 @@ function developmentWorkloads(): Readonly<Record<string, unknown>> {
   return declared.configuration.workloads;
 }
 
-/** The parts of a development work workload a variant is allowed to restate. */
 interface DevelopmentWorkload {
   readonly prompt: { readonly path: string };
   readonly worker: {
@@ -1467,13 +1427,11 @@ test("a targeted variant of the development work differs from its base only in a
   );
 });
 
-/** A workload this tree runs, as far as these suites read it. */
 interface TreeRunWorkload {
   readonly authority?: unknown;
   readonly resources?: { readonly memoryMib?: unknown };
 }
 
-/** Every workload this tree runs, by the file and workload it is in; a workload named by path is read at that path, and an Approval, which a person answers, runs nothing and is not one. */
 function treeRunWorkloads(): ReadonlyMap<string, TreeRunWorkload> {
   const workloads = new Map<string, TreeRunWorkload>();
   const parsed = (path: string): unknown =>
@@ -1502,7 +1460,6 @@ function treeRunWorkloads(): ReadonlyMap<string, TreeRunWorkload> {
   return workloads;
 }
 
-/** Every workload authority this tree declares, by the file and workload it is in. */
 function treeWorkloadAuthorities(): ReadonlyMap<string, unknown> {
   return new Map(
     [...treeRunWorkloads()].map(([where, { authority }]) => [where, authority]),
@@ -1536,7 +1493,6 @@ test("this tree's workloads each list their credentials, and only ones its deplo
   }
 });
 
-/** Every Agent workload this tree declares, by the file and workload it is in; a workload named by path is read at that path. */
 function treeAgentWorkloads(): ReadonlyMap<string, DevelopmentWorkload> {
   const agents = new Map<string, DevelopmentWorkload>();
   const parsed = (path: string): unknown =>
@@ -1889,7 +1845,6 @@ test("the project's other repositories are one read-only line of the runtime con
   }
 });
 
-/** A forge's pipeline path that is not GitHub's, so a rendered one can only have come from the view. */
 const forgejoPipelinePaths: readonly string[] = [".forgejo/workflows/"];
 
 test("a work task whose push may not change some paths is told which, beside the read-only line", () => {
@@ -1968,7 +1923,6 @@ test("read-only repositories past their bound, or unprintable, are refused rathe
   );
 });
 
-/** The lines the dependencies' section renders for a view, or nothing where it renders none. */
 function dependencyLines(view: BriefingView): readonly string[] | undefined {
   return sectionLines(view, "DependencyDeliveries");
 }
@@ -2277,7 +2231,6 @@ test("a brief with nothing to point at renders its intent and no link section", 
   );
 });
 
-/** A brief that reached the view unbranded, which is what a stored one cannot be. */
 function unbrandedBrief(intent: string): DraftBrief {
   return {
     intent: intent as DraftBrief["intent"],
@@ -2287,7 +2240,6 @@ function unbrandedBrief(intent: string): DraftBrief {
   };
 }
 
-/** The same, called something the interpreter would not have branded. */
 function unbrandedTitle(title: string): DraftBrief {
   return {
     ...unbrandedBrief("Fix it."),
@@ -2359,12 +2311,10 @@ test("a ticket cannot forge a section from the title it is called by", () => {
   );
 });
 
-/** The reports a review reads, as they reach the view from the rows that retained them. */
 function reportView(reports: readonly string[]): BriefingView {
   return viewOf({ purpose: "Review", priorWorkReports: reports });
 }
 
-/** The lines the work reports section rendered, or none when it rendered no section. */
 function reportSectionLines(view: BriefingView): readonly string[] {
   return (
     composed(view).briefing.sections.find(
@@ -2424,7 +2374,6 @@ test("more prior work reports than the briefing admits is refused rather than tr
   assert.equal(blockedFault(reportView(reports)), "TooManyLines");
 });
 
-/** A view whose every authored list, runtime fact and report is at its declared maximum. */
 function maximalBriefingView(reports: number): BriefingView {
   const longest = "x".repeat(briefingLineCharsMax);
   const list = Array.from({ length: briefingLinesMax }, () => longest);
@@ -2481,7 +2430,6 @@ test("what composition admits is inside the room the carrier of a task has", () 
   );
 });
 
-/** The reports a rework reads, as they reach the view from the failed evaluation's rows. */
 function evaluationReportView(
   reports: readonly string[],
   purpose: TaskPurpose = "Work",
@@ -2489,7 +2437,6 @@ function evaluationReportView(
   return viewOf({ purpose, priorEvaluationReports: reports });
 }
 
-/** The lines the evaluation reports section rendered, or none when it rendered no section. */
 function evaluationSectionLines(view: BriefingView): readonly string[] {
   return (
     composed(view).briefing.sections.find(
@@ -2510,7 +2457,6 @@ test("a rework reads the failed evaluation's reports under the template's own pr
   ]);
 });
 
-/** The rule a work task is held to on the history it pushes, which its role instructions state. */
 const historyRule =
   "a rebased, squashed or amended commit is refused and the run's work is lost";
 
@@ -2605,7 +2551,6 @@ test("the evaluation reports section is provenance by identity and size, never b
   assert.equal(JSON.stringify(section).includes(report), false);
 });
 
-/** A work view whose every authored list and runtime fact is maximal, with this many maximal evaluation reports. */
 function maximalReworkView(reports: number): BriefingView {
   return {
     ...maximalBriefingView(0),
@@ -2637,7 +2582,6 @@ test("a maximal rework is inside the carrier or refused, never handed over unlau
   assert.equal(refused, "EnvelopeTooLong");
 });
 
-/** The same maximal rework, with the work stage naming commands instead of instructions. */
 function maximalCommandedReworkView(reports: number): BriefingView {
   const view = maximalReworkView(reports);
   return {
@@ -2663,7 +2607,6 @@ test("a commanded work stage carries no evaluation report, so a maximal rework o
   );
 });
 
-/** The lines the failed landing section rendered, or none when it rendered no section. */
 function failedLandingLines(view: BriefingView): readonly string[] {
   return (
     composed(view).briefing.sections.find(
@@ -2672,7 +2615,6 @@ function failedLandingLines(view: BriefingView): readonly string[] {
   );
 }
 
-/** What the worker's core is said to have merged before the agent started, where the change's commit is recorded. */
 const coreMergedChange =
   "Before you started, the core merged the target into this workspace and then that change.";
 
@@ -2707,11 +2649,9 @@ test("a rework after a landing that pinned no conflict manifest is told no reaso
   assert.equal(text.includes("merge conflict"), false);
 });
 
-/** A landing its pull request's forge refused, the base read when the failure was routed. */
 const proposalBase = { ref: "refs/heads/trunk", commit: "3".repeat(40) };
 const groupCommit = "4".repeat(40);
 
-/** What the worker's core is said to have merged before the agent started, for a pull request whose forge reported the failure. */
 function coreMergedBaseAndChange(change: string): string {
   return `Before you started, the core merged into this workspace the base ${proposalBase.ref} as it stood when this task started, and then the change's commit ${change}.`;
 }
@@ -2841,7 +2781,6 @@ test("a pull request's failed landing with no change commit says the core merged
   assert.equal(text.includes("the change's commit"), false);
 });
 
-/** A re-check of a merge queue's failed checks the core could not merge, which starts at the base and pins the commit it re-checks. */
 const recheckCommit = "5".repeat(40);
 const recheckedLanding: FailedLanding = {
   targetCommit: proposalBase.commit,
@@ -3157,7 +3096,6 @@ test("a failed landing names the target's commit as where the workspace started"
   assert.ok(!text.includes("checked out at"));
 });
 
-/** The ticket a North Star case is composed for, which is the suite's ordinary one. */
 function northStarView(parts: Parameters<typeof viewOf>[0] = {}): BriefingView {
   return viewOf({
     ticketBrief: asDraftBrief({ intent: ticketIntent, links: [ticketLink] }),
@@ -3165,7 +3103,6 @@ function northStarView(parts: Parameters<typeof viewOf>[0] = {}): BriefingView {
   });
 }
 
-/** The identities a view's briefing renders, in the order it renders them. */
 function sectionIds(view: BriefingView): readonly BriefingSectionId[] {
   return composed(view).briefing.sections.map((section) => section.section);
 }

@@ -1,16 +1,3 @@
-/**
- * A ticket's open evaluation approvals where they are answered: each one named
- * by the step it judges, what its workload tells the approver to look at, who
- * may answer it, the work it judges, and — for a reader it asks — Approve and
- * Reject.
- *
- * WHAT IS SENT IS THE ANSWER THE READ OFFERED, with what the reader typed as
- * its feedback. An approve sends at once, with the note where one was typed;
- * a reject asks first and cannot be sent until its feedback says something,
- * since the server refuses a rejection without it. Nothing changes on screen
- * until the follow, or a frame, says the question was answered.
- */
-
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
@@ -41,7 +28,6 @@ import { Identity } from "../ui/Identity.tsx";
 import { Input } from "../ui/Input.tsx";
 import { Notice } from "../ui/Notice.tsx";
 
-/** The name a question's group is read by, which tells it from another open one. */
 export function approvalQuestionName(
   asked: ApprovalAsked,
   text: CopyText,
@@ -52,7 +38,6 @@ export function approvalQuestionName(
   });
 }
 
-/** Who may answer: the role in words, or each person listed. */
 export function ApprovalApproversDrawn(props: {
   readonly partition: PartitionIdentity;
   readonly approvers: ApprovalApprovers;
@@ -70,7 +55,6 @@ export function ApprovalApproversDrawn(props: {
   );
 }
 
-/** Reject, with the feedback the work is sent back with, asked before it is sent. */
 function ApprovalReject(props: {
   readonly offer: TicketAction;
   readonly typed: string;
@@ -104,8 +88,6 @@ function ApprovalReject(props: {
   );
 }
 
-/** The header's Reject: a dialog taking the feedback the work is sent back
- * with, which cannot be sent blank. */
 export function ApprovalRejectDialog(props: {
   readonly offer: TicketAction;
   readonly open: boolean;
@@ -160,9 +142,6 @@ export function ApprovalRejectDialog(props: {
   );
 }
 
-/** Under the answers: why an approve waits where the note is one the wire
- * refuses, and what each answer does, each line the description of its
- * button. */
 function ApprovalAnswersDoes(props: {
   readonly answers: readonly TicketAction[];
   readonly idOf: (index: number) => string;
@@ -195,9 +174,6 @@ function ApprovalAnswersDoes(props: {
   );
 }
 
-/** One approval's answers: the note an approve may carry, Approve, and Reject,
- * which asks for its feedback before it is sent; under them what each does,
- * and why an approve waits where the note is one the wire refuses. */
 export function ApprovalAnswers(props: {
   readonly answers: readonly TicketAction[];
   readonly busy: boolean;
@@ -269,8 +245,6 @@ export function ApprovalAnswers(props: {
   );
 }
 
-/** The work the approval judges, by the views its run's page already has, or
- * the ticket's Runs tab where the page holds none of its runs. */
 function ApprovalWork(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
@@ -315,10 +289,8 @@ function ApprovalWork(props: {
   );
 }
 
-/** One open approval as its own group, named by the step it judges. */
 export function TicketApprovalQuestion(props: {
   readonly partition: PartitionIdentity;
-  /** The ticket whose work the links reach. */
   readonly ticket: number;
   readonly asked: ApprovalAsked;
   readonly busy: boolean;
@@ -366,7 +338,6 @@ export function TicketApprovalQuestion(props: {
   );
 }
 
-/** Every open approval the card holds, each its own question. */
 export function TicketApprovals(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;

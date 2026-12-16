@@ -1,10 +1,3 @@
-/**
- * A thread's own page, mounted at its address under a real router and the
- * real frame: the conversation is the page and no chat pane is drawn beside
- * it, a thread that cannot be read says so, another member's has no composer,
- * and the pane holds what it held after a trip there and back.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -75,9 +68,6 @@ const listed = [
   threadEntry({ session: threadOtherSession, owner: "ada", title: "theirs" }),
 ];
 
-/** Each thread read as itself and the missing one refused; the listing, the
- * store and the reads a conversation makes as it mounts; and an empty answer
- * for the frame's own reads. */
 function threadsServed(url: string): Response {
   if (url.includes(`/threads/${missingSession}`))
     return answer({ error: { code: "NotFound" } }, 404);
@@ -108,8 +98,6 @@ function ThreadAt(): ReactNode {
   );
 }
 
-/** The partition's frame over two of its pages, the tickets and a thread's
- * own, at `path`. */
 function routerAt(path: string) {
   const root = createRootRoute({ component: Outlet });
   const partition = createRoute({
@@ -162,7 +150,6 @@ async function mountedAt(
   return router;
 }
 
-/** The names of what the thread's menu offers, its menu opened. */
 async function threadMenuOffers(): Promise<readonly string[]> {
   fireEvent.keyDown(screen.getByRole("button", { name: "Chat menu" }), {
     key: "ArrowDown",
@@ -176,8 +163,6 @@ function threadPath(session: string): string {
   return `/${threadPartition.tenant}/${threadPartition.project}/threads/${session}`;
 }
 
-/** The one line drawn in the composer's place, and where its way forward,
- * Back to the project, links. */
 function threadPageUnavailableSaid(): {
   readonly line: string | undefined;
   readonly forward: string | null;
@@ -189,8 +174,6 @@ function threadPageUnavailableSaid(): {
   };
 }
 
-/** The page's own head, which the bar standing in for it once it has
- * scrolled away is not. */
 function threadPageHead(): HTMLElement {
   const head = document.querySelector<HTMLElement>("header.page-header");
   if (head === null) throw new Error("the page draws no head");
@@ -201,7 +184,6 @@ function chatDrawn(): HTMLElement | null {
   return screen.queryByRole("complementary", { name: "Chat" });
 }
 
-/** The title the pane's header holds, which is its one second-level heading. */
 function paneHolds(): string | undefined {
   return chatDrawn()?.querySelector("header h2")?.textContent ?? undefined;
 }
@@ -321,8 +303,6 @@ test("a thread that cannot be read draws the read's own line, and no pane", asyn
   styleless();
 });
 
-/** A read of the thread in the background that fails leaves the composer
- * holding what the reader was writing. */
 test("the composer keeps what was typed through a read of the thread that fails", async () => {
   const failing = { on: false };
   const client = new QueryClient({
@@ -355,8 +335,6 @@ test("the composer keeps what was typed through a read of the thread that fails"
   ).toBe("written before the read failed");
 });
 
-/** Whose thread it is, is the server's `mine`: another member's is read with
- * no composer, and only what anyone may do to it is offered. */
 test("another member's thread is read without a composer", async () => {
   await mountedAt(threadPath(threadOtherSession));
   expect(
@@ -391,8 +369,6 @@ test("a thread that takes no more messages says its standing in the composer's p
   styleless();
 });
 
-/** A project thread waits on the reader's own runner, which is replaced on
- * their Personal runners page whether it is absent or offline. */
 test("a thread whose runner is offline says so in the composer's place, with the way to Personal runners", async () => {
   await mountedAt(
     threadPath(threadMineSession),
@@ -423,8 +399,6 @@ test("a reader who may not mutate is offered only the link on a thread's page", 
   styleless();
 });
 
-/** A thread's own page draws the pages alone, so the pane leaving it is drawn
- * into a frame already laid out, and is drawn as it was stored. */
 test("a pane left collapsed is still the strip on the way back from a thread's own page", async () => {
   localStorage.setItem(
     chatPaneStoreKey,
@@ -445,8 +419,6 @@ test("a pane left collapsed is still the strip on the way back from a thread's o
   styleless();
 });
 
-/** Open is a real anchor the router follows, and going back draws the pane
- * holding the thread the reader picked before they left. */
 test("Open goes to the thread's page, and back draws the pane holding what it held", async () => {
   const router = await mountedAt(
     `/${threadPartition.tenant}/${threadPartition.project}`,

@@ -1,27 +1,9 @@
-/**
- * The artifact volume a session's batch rows point at, as the two HTTP suites
- * over a real database both need it.
- *
- * THE ROWS ARE REAL AND THE BYTES ARE NOT. What those suites settle is that the
- * durable row read, the walk and the route agree; the object store behind the
- * rows is a filesystem in a deployment and its own suites are elsewhere, so a
- * map keyed the way the port addresses an object is what a batch resolves
- * through here.
- *
- * THE KEY CARRIES THE SESSION, because the store reads are keyed by session and
- * a double that dropped it would answer any session's bytes for one address —
- * so a case saying a thread walks its OWN store would stay green while the walk
- * addressed another's.
- */
-
 import type {
   SessionStoreObject,
   SessionStoreReadPort,
 } from "../../src/interpreter/sessionStore.ts";
 
-/** One store the cases fill and the port reads, keyed as the port addresses an object. */
 export interface SessionStoreDouble extends SessionStoreReadPort {
-  /** Puts one batch's bytes where the port will find them, at its whole address. */
   put(object: SessionStoreObject, content: string): void;
 }
 
@@ -50,10 +32,6 @@ export function sessionStoreDouble(): SessionStoreDouble {
   };
 }
 
-/**
- * One transcript entry per batch, chained to the one before it, so a stream's
- * batch count is its entry count and the walk has a chain to follow.
- */
 export function sessionStoreEntryLine(index: number): string {
   return JSON.stringify({
     type: "user",

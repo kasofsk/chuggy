@@ -1,13 +1,3 @@
-/**
- * The ticket page over one execution and its run: the rows the Runs tab reads,
- * the execution its own page reads, the pages of its transcript, the
- * configuration snapshot its prompt is read from and the error its worker left.
- *
- * Shared by the suites about a run's evidence, its conversation and the Now
- * card, because each draws the same page and differs only in what the run
- * recorded.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { renderCopied } from "./copied.tsx";
 import type { ReactNode } from "react";
@@ -28,8 +18,6 @@ import { elementScrollToStubbed } from "./scrolling.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import { TicketPageEveryTab } from "./ticketPageEveryTab.tsx";
 
-/** Each case drawn at a desk's width over stubbed observers and scrolling,
- * with nothing it drew or stubbed left after it. */
 export function runPageEachCase(): void {
   beforeEach(() => {
     resizeObserverStubbed();
@@ -39,7 +27,6 @@ export function runPageEachCase(): void {
   screenCleanedEach();
 }
 
-/** Ticket 11 of the suites' project in `phase`, with what `over` adds. */
 export function runTicket(
   phase: string,
   over: Record<string, unknown> = {},
@@ -49,8 +36,6 @@ export function runTicket(
 
 export const runDigest = "a".repeat(64);
 
-/** The failure the fabric records for an execution whose attempt a pool
- * claimed and lost before it reported: a result naming that attempt. */
 export function runSettledLost(attempt: string): Record<string, unknown> {
   return {
     manifest: "m1",
@@ -110,7 +95,6 @@ export function runSummary(
   };
 }
 
-/** A run's evidence, its transcript as high as a case names. */
 export function runEvidenceOf(
   highWaterBatch: number,
   over: Record<string, unknown> = {},
@@ -129,7 +113,6 @@ export function runEvidenceOf(
   };
 }
 
-/** Where the run's snapshot is kept, which is what makes its prompt readable. */
 export const runConfigurationRef = {
   digest: runDigest,
   bytes: 400,
@@ -151,7 +134,6 @@ export function runAttempt(
   };
 }
 
-/** One assistant line saying what a case wants it to. */
 export function assistantLine(text: string): string {
   return JSON.stringify({
     type: "assistant",
@@ -159,7 +141,6 @@ export function assistantLine(text: string): string {
   });
 }
 
-/** A page of batches, each holding what `content` writes for it. */
 export function runTranscriptPage(
   batches: readonly number[],
   complete: boolean,
@@ -179,7 +160,6 @@ export function runTranscriptPage(
   };
 }
 
-/** The snapshot a Claude run wrote, handed the prompt a case names. */
 export function runSnapshot(
   prompt: string,
   over: Record<string, unknown> = {},
@@ -199,14 +179,10 @@ export function runSnapshot(
 export interface RunPageServed {
   readonly ticket: Record<string, unknown>;
   readonly executions: readonly Record<string, unknown>[];
-  /** The execution's own read, as it answers at the moment it is asked. */
   readonly execution: Record<string, unknown> | (() => Record<string, unknown>);
   readonly transcripts: readonly Record<string, unknown>[];
-  /** The run's snapshot, and a `404` where a case keeps none. */
   readonly configuration?: Record<string, unknown>;
-  /** The text the run's worker left, and a `404` where it left none. */
   readonly error?: Record<string, unknown>;
-  /** An artifact's own content, read where a case opens its preview. */
   readonly artifactContent?: Record<string, unknown>;
 }
 
@@ -253,8 +229,6 @@ function runPageRoute(served: RunPageServed): (url: string) => Response {
   };
 }
 
-/** The ticket page at the suites' project, over an API answering as `served`
- * says. */
 export async function runPageDrawn(
   served: RunPageServed,
   page: ReactNode = <TicketPageEveryTab />,
@@ -285,7 +259,6 @@ export async function runPageDrawn(
   return { container: view.container, reads, push: server.push };
 }
 
-/** The query each transcript read asked with, in the order it asked. */
 export function transcriptReads(reads: readonly string[]): readonly string[] {
   return reads
     .filter((url) => url.includes("/transcript"))

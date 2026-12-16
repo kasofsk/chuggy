@@ -1,5 +1,3 @@
-/// Focused safety examples for the separate execution-capacity model.
-
 module execution_capacity_test {
   import execution_capacity.* from "../capacity"
 
@@ -39,8 +37,6 @@ module execution_capacity_test {
     queuedA,
     { ...queuedA, id: 501, sourceEffect: 1 })
 
-  /// Project-local ticket and task ids repeat across projects. Both
-  /// registrations are live, and the ledger spans both.
   pure val crossProject = Set(
     { id: 700, project: 1, ticket: 3, task: 1, account: 1,
       sourceSeq: 7, sourceEffect: 0, status: Running },
@@ -69,8 +65,6 @@ module execution_capacity_test {
   }))
 
   pure val statuses = Set(Queued, Admitted, Launching, Running, Terminal, Cancelled)
-  /// The moves an execution that names a requirement may make, written out
-  /// pair by pair so a change to any arm of `legalStatusMove` is seen here.
   pure val requirementBearingMoves = Set(
     (Queued, Admitted), (Queued, Cancelled),
     (Admitted, Launching), (Admitted, Terminal), (Admitted, Cancelled),
@@ -86,8 +80,6 @@ module execution_capacity_test {
       legalStatusMove(m._1, m._2, false) ==
         requirementBearingMoves.union(Set((Queued, Terminal))).contains(m)))
 
-  /// One registration beside the ledger `fourSix`, moved by `legalStatusMove`
-  /// alone, with whether it names a requirement fixed when it registers.
   var registered: Execution
   var registeredRequirementNamed: bool
 

@@ -1,27 +1,3 @@
-/**
- * Giving the site, and the tenants and projects that existed before a creation
- * wrote their defaults, the holders of each authority a creation now writes.
- *
- * AN OBJECT HOLDING ANY AUTHORITY TUPLE IS LEFT EXACTLY AS IT IS. That is what
- * makes a second run write nothing, and what keeps a run from restoring a
- * holder a person removed. A project, or the site, that every holder of every
- * authority was removed from reads as one that never had any, and is given its
- * defaults again; a tenant keeps its `site` link, so it is left.
- *
- * WHETHER AN OBJECT HOLDS A RELATION IS ASKED OF THAT RELATION ALONE, so no
- * bound over the object's other tuples can make a holder read as absent.
- *
- * A TENANT NOBODY ADMINISTERS IS WRITTEN NOTHING, because a tuple there would
- * hold the tenant against every creator while nobody administers it, and a
- * project with no link to its own tenant is written nothing because its
- * tenant's administrators do not reach it.
- *
- * EVERY LISTING IS READ WHOLE BEFORE ANYTHING IS WRITTEN, under a bound in
- * pages, so a listing the bound cuts fails before any object is given its
- * defaults; one object's defaults are then written as one request, so no object
- * is left with some of them and read as done by the next run.
- */
-
 import { assertNever } from "../domain/assertNever.ts";
 import {
   accessProjectLinked,
@@ -54,7 +30,6 @@ import {
 } from "./projectGrant.ts";
 import type { Partition, TenantId } from "./projectStore.ts";
 
-/** One object a run considers, or one whose name decodes as neither a tenant's nor a project's. */
 export type AccessDefaultsObject =
   | { readonly level: "Site" }
   | { readonly level: "Tenant"; readonly tenant: TenantId }
@@ -65,13 +40,11 @@ export type AccessDefaultsObject =
       readonly object: string;
     };
 
-/** What the authority answered of one object: the asked relations it holds a tuple of, and for a project whether its link names its own tenant. */
 export interface AccessDefaultsHeld {
   readonly relations: ReadonlySet<string>;
   readonly linked: boolean;
 }
 
-/** Why an object is written nothing although it holds no authority tuple. */
 export type AccessDefaultsSkip = "NoAdministrator" | "Unlinked" | "Undecoded";
 
 export type AccessDefaultsDecision =
@@ -79,7 +52,6 @@ export type AccessDefaultsDecision =
   | { readonly decision: "Left" }
   | { readonly decision: "Skipped"; readonly skip: AccessDefaultsSkip };
 
-/** The most pages a run reads of one listing when nothing raises it. */
 export const accessDefaultsListingPagesMaxDefault = 1024;
 
 export interface AccessDefaultsSettings {
@@ -93,7 +65,6 @@ export interface AccessDefaultsPorts {
   readonly grants: ProjectGrantWriter;
 }
 
-/** A listing longer than its bound, which a run fails on rather than reading as complete. */
 export class AccessDefaultsListingCut extends Error {
   constructor(what: string, pagesMax: number) {
     super(`the listing of ${what} is longer than ${String(pagesMax)} pages`);
@@ -101,7 +72,6 @@ export class AccessDefaultsListingCut extends Error {
   }
 }
 
-/** The namespace and object one considered object is addressed by. */
 export function accessDefaultsAddress(object: AccessDefaultsObject): {
   readonly namespace: string;
   readonly object: string;
@@ -129,7 +99,6 @@ export function accessDefaultsAddress(object: AccessDefaultsObject): {
   }
 }
 
-/** The relations whose holding a decision reads, each asked of the authority alone. */
 export function accessDefaultsAsked(
   object: AccessDefaultsObject,
 ): readonly string[] {
@@ -151,7 +120,6 @@ export function accessDefaultsAsked(
   }
 }
 
-/** Whether `held` names a tuple of any of `relations`. */
 function accessDefaultsHoldsAny(
   held: AccessDefaultsHeld,
   relations: readonly string[],
@@ -159,7 +127,6 @@ function accessDefaultsHoldsAny(
   return relations.some((relation) => held.relations.has(relation));
 }
 
-/** What one object is given, or why it is left or skipped, from what it holds. */
 export function accessDefaultsDecided(
   object: AccessDefaultsObject,
   held: AccessDefaultsHeld,
@@ -198,7 +165,6 @@ export function accessDefaultsDecided(
   }
 }
 
-/** What each skip is reported as, which says what the operator does about it. */
 const accessDefaultsSkipText: Readonly<Record<AccessDefaultsSkip, string>> = {
   NoAdministrator: "no administrator holds it; grant one its admins first",
   Unlinked:
@@ -206,7 +172,6 @@ const accessDefaultsSkipText: Readonly<Record<AccessDefaultsSkip, string>> = {
   Undecoded: "its name is no tenant's or project's this tree writes",
 };
 
-/** The line one object is reported with, naming the object and no person. */
 export function accessDefaultsLine(
   object: AccessDefaultsObject,
   decision: AccessDefaultsDecision,
@@ -225,11 +190,6 @@ export function accessDefaultsLine(
   }
 }
 
-/**
- * Reads one listing a page at a time until `visit` says it has seen enough or
- * the listing ends. A listing longer than the bound throws rather than reading
- * as shorter than it is.
- */
 async function accessDefaultsPaged(
   reader: AccessTupleReader,
   query: AccessTupleQuery,
@@ -257,7 +217,6 @@ async function accessDefaultsPaged(
   );
 }
 
-/** Every distinct object one listing names, in order. */
 async function accessDefaultsObjectsListed(
   reader: AccessTupleReader,
   query: AccessTupleQuery,
@@ -285,10 +244,6 @@ function accessDefaultsProjectObject(object: string): AccessDefaultsObject {
     : { level: "Project", partition };
 }
 
-/**
- * The objects a run considers: the site, then the named tenant and the projects
- * linked to it, or with none named every tenant and project holding a tuple.
- */
 export async function accessDefaultsConsidered(
   reader: AccessTupleReader,
   settings: AccessDefaultsSettings,
@@ -323,7 +278,6 @@ export async function accessDefaultsConsidered(
   ];
 }
 
-/** What the authority holds of one object, each relation asked alone and the link read only of a project. */
 export async function accessDefaultsHeldRead(
   reader: AccessTupleReader,
   object: AccessDefaultsObject,
@@ -355,10 +309,6 @@ export async function accessDefaultsHeldRead(
   return { relations, linked };
 }
 
-/**
- * Considers every object, writes each one's defaults where `apply` says to,
- * and reports one line an object as it goes.
- */
 export async function accessDefaultsProvisioned(
   ports: AccessDefaultsPorts,
   settings: AccessDefaultsSettings,

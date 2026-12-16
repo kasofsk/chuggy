@@ -1,20 +1,3 @@
-/**
- * The tickets the composer's `@` list offers, which are the tickets the
- * reader's own table has.
- *
- * IT IS THE TABLE'S OWN ENTRY, NOT A SECOND READ. The list is keyed by
- * `ticketListAskDefault`, which is the key the Tickets screen holds its
- * unfiltered, unsearched rows under, so opening the list costs a read only when nothing has read that
- * yet, paging the table deeper offers more tickets here, and a change frame
- * that rewrites a row rewrites it in both places at once.
- *
- * WHAT IT DOES NOT REACH IS NOT A FAULT IT HIDES. A project with more tickets
- * than have been paged in has tickets this list cannot offer, and the answer
- * for those is the number: a member who types one has already said which ticket
- * they mean, and the reference resolves against the ticket's own read rather
- * than against this list.
- */
-
 import { useMemo } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
@@ -30,9 +13,6 @@ export function useConversationMentions(
 ): readonly ConversationMentionItem[] {
   const state = usePanelState(ticketRowsQuery(partition, ticketListAskDefault));
   const text = useCopyText();
-  /** The same array until the rows themselves change: the popover derives its
-   * navigable list from this, and a fresh array on every render would put the
-   * highlight back to the top under a reader's own arrow keys. */
   return useMemo(
     () =>
       state.state === "Ready"

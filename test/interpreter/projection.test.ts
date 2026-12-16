@@ -1,21 +1,3 @@
-/**
- * The projection as a derivation: that folding what each decision changed
- * reaches the same table as reading the whole replayed state.
- *
- * THIS IS THE CLAIM THAT MAKES IT A PROJECTION. 006 says the projections are
- * rebuildable from the journal and are not a second semantic authority, and
- * the two halves of that are one function here: a decision writes only the
- * rows it moved, and a rebuild writes them all. If the two ever disagree the
- * stored table is a second authority, whatever it is called.
- *
- * IT IS PURE, SO IT IS TESTED HERE. PostgreSQL transaction tests assert the
- * stored sequence; whether the delta is right needs no server at all.
- *
- * THE DELTA IS THE TICKETS WHOSE STATE MOVED, and a release is why. It
- * creates a ticket that had no prior phase to leave, so a projection driven off
- * phase changes would never file the row it created.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -65,7 +47,6 @@ import {
   producedReport,
 } from "../domain/fixtures.ts";
 
-/** One ticket released, dispatched, and carried through Work and Evaluation to Done. */
 const history: readonly TicketCommand[] = [
   createTicketCommand(plainDefinitionOf(1)),
   dispatchTicketCommand(id(1), aDispatchSource),
@@ -79,7 +60,6 @@ const history: readonly TicketCommand[] = [
   }),
 ];
 
-/** The event one command takes at `graph`, decided under `policy`. */
 function eventOn(
   graph: TicketGraph,
   command: TicketCommand,
@@ -88,7 +68,6 @@ function eventOn(
   return acceptedOf(decide(graph, command, policy)).event;
 }
 
-/** The graph one command leaves, decided under `policy` and evolved by what it decided. */
 function decidedOn(
   graph: TicketGraph,
   command: TicketCommand,
@@ -97,7 +76,6 @@ function decidedOn(
   return evolve(graph, eventOn(graph, command, policy));
 }
 
-/** The journal that history writes, which is what a rebuild reads. */
 function journalOf(): readonly Entry[] {
   return history.reduce(
     (state, event) =>
@@ -106,7 +84,6 @@ function journalOf(): readonly Entry[] {
   ).journal;
 }
 
-/** The table the per-decision changes build, applied one decision at a time. */
 function folded(): ReadonlyMap<number, TicketProjection> {
   const table = new Map<number, TicketProjection>();
   let graph: TicketGraph = genesis;
@@ -212,11 +189,6 @@ test("a release is a change although it leaves no phase", () => {
   );
 });
 
-/**
- * A ticket reworked once, walled by the next evaluation failure and resumed off
- * that wall: the states whose escalation the projection exists to carry, and
- * the only ones where it is anything but the absent value.
- */
 function walledHistory(): readonly (readonly [
   TicketCommand,
   EvaluationFailurePolicy,
@@ -244,7 +216,6 @@ function walledHistory(): readonly (readonly [
   return steps;
 }
 
-/** What the row claims about the ticket, read off the ticket's state itself. */
 function ticketFacts(ticket: Ticket) {
   const state = ticket.state;
   return {
@@ -273,11 +244,6 @@ test("every projected row is the graph the step it names left behind", () => {
   assert.equal(seen.at(-1), "Work/NoResume");
 });
 
-/**
- * The evidence is the fabric's account of the wall and no ticket holds it, so
- * the row carries what the decision was told and only on the row it is about:
- * a second live ticket in the same graph is projected beside it bare.
- */
 test("a decision's evidence lands on the ticket it escalated and no other", () => {
   const graph = [
     [createTicketCommand(plainDefinitionOf(2)), plainPolicy] as const,

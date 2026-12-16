@@ -19,7 +19,6 @@ const hosts = new Map([
   ["registry.chuggy.internal", "chuggy-registry.invalid"],
 ]);
 
-/** The image one held assignment pinned, on the internal host. */
 const pinned = `registry.chuggy.internal/chuggy/worker@${digest}`;
 
 for (const [method, address, parsed] of [

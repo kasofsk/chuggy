@@ -1,9 +1,3 @@
-/**
- * A project's access tokens as the service decides them: who may mint, list
- * and delete, that the maker is the caller, and that the secret leaves only in
- * the mint's answer while the store keeps its digest.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -38,7 +32,6 @@ const request: AccessTokenMintRequest = {
   lifetimeDays: 30,
 };
 
-/** A store keeping every row it was given, digest included, in mint order. */
 function memoryStore(): AccessTokenStore & {
   readonly minted: AccessTokenMinting[];
 } {
@@ -76,7 +69,6 @@ function memoryStore(): AccessTokenStore & {
   };
 }
 
-/** The service over `store`, the administrator holding every kind and the reader `readerKinds`. */
 function service(
   store: AccessTokenStore,
   readerKinds: readonly ProjectAccessKind[] = ["Read", "MakeAccessTokens"],

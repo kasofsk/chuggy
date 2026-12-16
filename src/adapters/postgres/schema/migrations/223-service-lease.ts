@@ -1,20 +1,5 @@
-/**
- * The lease one copy of the scheduler, and one of the finalizer, acts under,
- * so that a second copy of either waits rather than acting beside it.
- *
- * ONE ROW PER SERVICE, AND EACH ROLE REACHES ITS OWN ROW ALONE. The scheduler
- * and the finalizer are granted the same columns, and a row-level policy for
- * each holds it to the row its service names, so neither can take or end the
- * other's lease.
- *
- * THE EXPIRY IS THE DATABASE'S. A lease is granted as a duration added to
- * `now()`, and lapses when `now()` passes it; no row carries an instant a
- * process chose.
- */
-
 import { finalizerRole, schedulerRole, type Migration } from "../shared.ts";
 
-/** The longest holder, which is `serviceLeaseHolderCharsMax` at 223. */
 const holderCharsMaxAt223 = 128;
 
 export const migration223: Migration = {

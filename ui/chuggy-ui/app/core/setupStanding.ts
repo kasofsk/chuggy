@@ -1,35 +1,3 @@
-/**
- * Where a person stands on each step of setup, from one bundle of reads.
- *
- * A step is done, waiting on something named, to do, or not read, and it is
- * never said to be done or to do on a read that was not got: a read that was
- * refused, failed or came back cut short where the rest could change the
- * answer makes the step unread, and says which. The one exception is a step
- * whose reads were never asked, or were refused to a project named in full
- * that no list names, because the workspace or project it belongs to is not
- * there for this person; that step is to do. A refusal asking the person's
- * agreement draws no standing at all. Two steps turn on more than
- * their own read: GitHub is held to the account that owns the project's
- * repository once one is added, and to both apps there being granted that
- * repository, since the portal app's listing is what the console offers a
- * repository from and the worker app is what a ticket's work is given its
- * credential under; and a runner is waited on only where the project's work
- * goes to runners, and never on the person's chat host, which only their
- * chats in the browser need, so that a chat host lacking is said on the
- * runner's done line and is never what the step lacks. Before any repository is added, the repository step carries what the
- * apps on the account that owns the folder's remote grant it, where every
- * read that says so was got: both granted it, which is the repository the
- * program may add itself, or each app that is not, with where it is given
- * it: the forge's settings page of an app installed there, and the console's
- * own install of one that is not, since only that install is claimed for the
- * workspace. Which repositories the worker app lacks, whether an app's
- * install is offered, and whether work or a chat waits on a runner are the
- * console's own deciders, so this program and the pages do not say different
- * things. Beside its few words each step that is not done carries what it lacks as a member of a closed set, which is what
- * the next thing is decided from. Nothing is remembered between runs: the
- * server is the record.
- */
-
 import type { AccessCallerTenant } from "../../../../src/contract/accessPlane.ts";
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type {
@@ -86,7 +54,6 @@ import type {
   SetupStepState,
 } from "./setupReport.ts";
 
-/** The reads a step can be left unread by. */
 export type SetupReadName =
   | "workspaces"
   | "inventory"
@@ -102,14 +69,12 @@ export type SetupReadName =
   | "drafts"
   | "landings";
 
-/** How a read that left a step unread ended. */
 export type SetupFate =
   | { readonly fate: "Refused" }
   | { readonly fate: "Cut" }
   | { readonly fate: "Unasked" }
   | { readonly fate: "Failed"; readonly outcome: ApiFailure["outcome"] };
 
-/** What a step that is not done lacks. */
 export type SetupLack =
   | {
       readonly lacks: "Read";
@@ -120,7 +85,6 @@ export type SetupLack =
   | { readonly lacks: "Administration"; readonly workspace: string }
   | { readonly lacks: "Project" }
   | { readonly lacks: "Account" }
-  /** `repository` is the added one the account owns, where one is added. */
   | {
       readonly lacks: "App";
       readonly app: ForgeAppName;
@@ -134,11 +98,8 @@ export type SetupLack =
       readonly repository: string;
     }
   | { readonly lacks: "Mcp" }
-  /** `off` where the plugin is installed and not enabled. */
   | { readonly lacks: "Plugin"; readonly off: boolean }
-  /** `reach` is what the apps grant the folder's remote, where every read that says so was got. */
   | { readonly lacks: "Binding"; readonly reach: SetupReach | undefined }
-  /** `bound` is the repository as the binding names it, and `lastImport` the import of it that finished last, where one did. */
   | {
       readonly lacks: "Configuration";
       readonly repository: string;
@@ -146,16 +107,12 @@ export type SetupLack =
       readonly lastImport:
         RepositoryConfigurationImportAttemptResponse | undefined;
     }
-  /** `chat` where the person's chat host is lacking too, which `runner` sets up beside the project's runner. */
   | { readonly lacks: "Runner"; readonly chat: boolean }
-  /** A personal runner of the person's registered, which the project is not given and so does not take its work. */
   | { readonly lacks: "Serving" }
   | { readonly lacks: "RunnerLive"; readonly chat: boolean }
-  /** `pullRequest` where the repository meant lands a ticket in a pull request the person merges. */
   | { readonly lacks: "Ticket"; readonly pullRequest: boolean }
   | { readonly lacks: "Release"; readonly ticket: number }
   | { readonly lacks: "Dispatch"; readonly ticket: number }
-  /** `pullRequest` where the repository meant lands a ticket in a pull request the person merges, `bootstrapped` where it holds only the bootstrap, and `wait` what its starting execution waits on of the person's runners, where it is read whole and says so. */
   | {
       readonly lacks: "Landing";
       readonly ticket: number;
@@ -168,7 +125,6 @@ export type SetupLack =
 
 type TicketPhase = TicketResponse["phase"];
 
-/** What a ticket's starting execution waits on of the person's runners, beyond waiting: too little memory free on them for the run, their being offline, none of them able to run it, or their agent account paused on its usage or its provider's limit. */
 export type SetupRunnerWait =
   | {
       readonly wait: "Room";
@@ -179,16 +135,8 @@ export type SetupRunnerWait =
   | { readonly wait: "Unable" }
   | { readonly wait: "Paused"; readonly by: SetupRunnerPausedBy };
 
-/** What holds the person's agent account paused: a window's reading at or over its threshold, the provider's own limit, or both. */
 export type SetupRunnerPausedBy = "Threshold" | "Limit" | "Both";
 
-/**
- * One app that is not granted the folder's repository, and where it is given
- * it: its installation's settings page on the forge, where the app is
- * installed on `account`; and where it is not, the console's own install of
- * it, which mints the state the setup landing claims the install by, so the
- * next read finds it on `account`.
- */
 export type SetupAppPage =
   | {
       readonly app: ForgeAppName;
@@ -201,7 +149,6 @@ export type SetupAppPage =
       readonly account: string;
     };
 
-/** One app as it stands on the folder's repository: granted it, with its installation's settings page where that was read; or not, with the page it is given it on. */
 export type SetupAppReached =
   | {
       readonly reached: "Granted";
@@ -210,13 +157,6 @@ export type SetupAppReached =
     }
   | { readonly reached: "Lacking"; readonly page: SetupAppPage };
 
-/**
- * What both apps grant the folder's repository before any is added, each app
- * in the roster's order: both granted it, with the address the portal app
- * lists it by, which is what a bind names; or not both. `installed` is every
- * other account the workspace holds both apps on, whose repositories the
- * workspace is shown for that reason.
- */
 export type SetupReach =
   | {
       readonly reach: "Granted";
@@ -233,7 +173,6 @@ export type SetupReach =
     };
 
 export interface SetupStep extends SetupStepSaid {
-  /** Present exactly where the step is not done. */
   readonly lacks: SetupLack | undefined;
 }
 
@@ -241,37 +180,28 @@ export interface SetupStanding {
   readonly site: string;
   readonly choice: SetupChoice;
   readonly remote: SetupRemote | undefined;
-  /** The person's own workspaces, whose display names are what a line names each by. */
   readonly workspaces: readonly AccessCallerTenant[];
-  /** What the folder's remote came to, where it was looked for. */
   readonly found: readonly Copy[];
-  /** One a step in order, or none where which project is meant is still open. */
   readonly steps: readonly SetupStep[];
-  /** The pull request that writes the repository's own configuration, where the repository meant holds only the bootstrap and the ticket step is done on a ticket whose pull request stands unmerged. */
   readonly unmerged: SetupUnmerged | undefined;
-  /** The repository meant, where it holds only the bootstrap, with the import of it that finished last. */
   readonly bootstrap: SetupBootstrap | undefined;
 }
 
-/** A ticket's pull request that stands unmerged: its address, and the ticket that opened it. */
 export interface SetupUnmerged {
   readonly url: string;
   readonly ticket: number;
 }
 
-/** A repository holding only the bootstrap, the import of it that finished last, where one did, and the commit the first ticket's pull request was merged at, where its landings name one. */
 export interface SetupBootstrap {
   readonly lastImport: RepositoryConfigurationImportAttemptResponse | undefined;
   readonly mergeCommit: string | undefined;
 }
 
-/** Each forge app, as a sentence names it. */
 export const setupAppNames: Readonly<Record<ForgeAppName, Copy>> = {
   portal: { id: "setup-app-portal" },
   worker: { id: "setup-app-worker" },
 };
 
-/** A phase as a sentence says a ticket is in it: by the name the ticket page gives its step, and by the ticket's standing where no step is named for it — the messages themselves, since the labels that name them reach past what the terminal may load. */
 export function setupPhaseSaid(phase: TicketPhase): Copy {
   switch (phase) {
     case "Work":
@@ -291,7 +221,6 @@ export function setupPhaseSaid(phase: TicketPhase): Copy {
   }
 }
 
-/** A done step, said by a name alone or in a few words. */
 function setupDone(step: SetupStepName, detail: CopyOrData): SetupStep {
   return { step, state: "done", detail, lacks: undefined };
 }
@@ -305,7 +234,6 @@ function setupUndone(
   return { step, state, detail, lacks };
 }
 
-/** What each read is called where a step says it was not got. */
 const setupReadSubjects: Readonly<Record<SetupReadName, Copy>> = {
   workspaces: { id: "setup-read-workspaces" },
   inventory: { id: "setup-read-inventory" },
@@ -366,7 +294,6 @@ function setupFateOf(
   }
 }
 
-/** Done where she is an admin of it; waiting where she is in it, or sees a project of it, and is not. */
 function setupWorkspaceStep(
   reads: SetupReads,
   workspace: string | undefined,
@@ -412,7 +339,6 @@ function setupWorkspaceStep(
       );
 }
 
-/** A workspace with no project to show: said as having none only to an admin, who is shown every project it has. */
 function setupProjectless(
   workspace: string,
   project: string | undefined,
@@ -434,7 +360,6 @@ function setupProjectless(
   };
 }
 
-/** The project step where no project is read: one that is to do, or a list that was not got or was cut short of saying so. */
 function setupProjectUnnamed(
   reads: SetupReads,
   workspace: string | undefined,
@@ -459,7 +384,6 @@ function setupProjectUnnamed(
     : setupUnread("project", "inventory", setupCut);
 }
 
-/** Whether a project read by its name alone is not there for this person: no list names it, and the site refused both its settings and its tickets. */
 function setupProjectAbsent(
   reads: SetupReads,
   partition: PartitionIdentity,
@@ -471,7 +395,6 @@ function setupProjectAbsent(
   );
 }
 
-/** Done where the project is there and its settings could be read. */
 function setupProjectStep(
   reads: SetupReads,
   workspace: string | undefined,
@@ -503,11 +426,6 @@ function setupProjectStep(
   return setupDone("project", name);
 }
 
-/**
- * The repository the GitHub step and the repository step are both said of:
- * the first that is configured, else the first added. `Unread` where the
- * list that would say was not got, or was cut short of a configured one.
- */
 type SetupMeant =
   | {
       readonly meant: "Repository";
@@ -542,7 +460,6 @@ function setupAppLackedSaid(
       };
 }
 
-/** An account that does not hold both apps, said by the one it lacks: the worker app where it has the portal app, and the portal app first where it has not. */
 function setupAppLacked(
   account: string,
   row: ForgeAccountRow | undefined,
@@ -572,7 +489,6 @@ type SetupInstallations = Extract<
   { readonly read: "Got" }
 >;
 
-/** Before a repository is added: done where one account holds both apps; waiting where accounts are connected and none does, said of the one nearest to it. */
 function setupGithubAny(read: SetupInstallations): SetupStep {
   const rows = forgeAccountRows(read.value);
   const both = rows.find(setupBoth);
@@ -589,7 +505,6 @@ const setupGrantReads = {
   worker: "workerGrant",
 } as const satisfies Readonly<Record<ForgeAppName, SetupReadName>>;
 
-/** One app's listing on the owner's account, as it was got, or the step it leaves not read. */
 function setupGrantListed(
   grants: readonly SetupGrant[],
   app: ForgeAppName,
@@ -603,7 +518,6 @@ function setupGrantListed(
   );
 }
 
-/** The portal app's own entry for a repository, found by what two addresses of one repository have in common. */
 function setupGrantEntry(
   listed: readonly ForgeRepositoryResponse[],
   repository: string,
@@ -614,12 +528,6 @@ function setupGrantEntry(
     : listed.find((held) => setupRepositoryRead(held.url)?.key === key);
 }
 
-/**
- * Both apps on the owner's account, held to the one repository: done where
- * each listing names it, waiting on the app whose whole listing does not, and
- * not read where a listing was not got or was cut short of naming it. Which
- * the worker app lacks is the console's decider over the two listings.
- */
 function setupGithubGranted(
   grants: readonly SetupGrant[],
   owner: string,
@@ -658,7 +566,6 @@ function setupGithubGranted(
     : setupUnread("github", "workerGrant", setupCut);
 }
 
-/** Once a repository is added: waiting on the account that owns it where that account lacks an app, and held to what both apps are granted there where it has both. */
 function setupGithubOwned(
   reads: SetupReads,
   read: SetupInstallations,
@@ -676,7 +583,6 @@ function setupGithubOwned(
     : setupUnread("github", "installations", setupCut);
 }
 
-/** Held to the account that owns the project's repository once one is added, and to any one account before; `none` and `projectless` say the workspace, or the project, is itself to do. */
 function setupGithubStep(
   reads: SetupReads,
   none: boolean,
@@ -700,7 +606,6 @@ function setupGithubStep(
   }
 }
 
-/** One app as it stands on the remote's owner, with the portal app's entry for the repository where it is granted it; or nothing where a read that would say was not got or was cut short. */
 type SetupAppReach =
   | {
       readonly reached: SetupAppReached;
@@ -708,12 +613,6 @@ type SetupAppReach =
     }
   | undefined;
 
-/**
- * The worker app's listing held to the portal app's entry by the console's
- * own decider, so this program and the Add dialog do not say different
- * things of it; and where the portal app lists nothing for it, by what two
- * addresses of one repository have in common.
- */
 function setupWorkerEntry(
   owner: string,
   listed: readonly ForgeRepositoryResponse[],
@@ -731,11 +630,6 @@ function setupWorkerEntry(
   return listed.find((held) => held.url === portal.url);
 }
 
-/**
- * Whether the accounts page draws the console's install of `app`: the
- * worker app's on the row of an account once it holds the portal app, and
- * the portal app's, as Add account, only once the workspace lists an account.
- */
 function setupInstallDrawn(
   installations: readonly ForgeInstallationResponse[],
   app: ForgeAppName,
@@ -796,7 +690,6 @@ function setupAppReach(
       };
 }
 
-/** Every account but `owner` the workspace's claims show holding both apps. */
 function setupReachInstalled(
   reads: SetupReads,
   owner: string,
@@ -808,7 +701,6 @@ function setupReachInstalled(
     .map((row) => row.account);
 }
 
-/** What both apps grant the folder's remote, where it names a repository of one owner and every read that says so was got. */
 function setupReachOf(reads: SetupReads): SetupReach | undefined {
   const remote = reads.remote;
   const owner = remote === undefined ? undefined : setupRemoteOwner(remote);
@@ -830,7 +722,6 @@ function setupReachOf(reads: SetupReads): SetupReach | undefined {
     : { reach: "Granted", repository, url: portal.url, apps, installed };
 }
 
-/** Done where the repository meant is configured; waiting where it is added and is not; to do where none is, with what the apps grant the folder's remote. */
 function setupRepositoryStep(reads: SetupReads, none: boolean): SetupStep {
   const mine: Copy | undefined =
     reads.remote === undefined
@@ -867,18 +758,10 @@ function setupRepositoryStep(reads: SetupReads, none: boolean): SetupStep {
   }
 }
 
-/** Whether a project's work runs where no runner of its own is needed, by the console's own decider. */
 export function setupHosted(route: PlacementRoute): boolean {
   return sessionRunnerShort(route, "Unregistered") === undefined;
 }
 
-/**
- * How the runners the project's work would go to stand: unregistered where it
- * runs on the cluster, which needs none, and otherwise the person's own
- * personal runners, which take it; or the step unread, where that read was not
- * got; or the step to do where the person holds a personal runner the project
- * is not given.
- */
 function setupWorkStanding(
   reads: SetupReads,
   route: PlacementRoute,
@@ -893,14 +776,6 @@ function setupWorkStanding(
   return personal.value.standing;
 }
 
-/**
- * Done where the project's work has a runner live or the cluster runs it;
- * waiting where a personal runner of the person's that serves the project is
- * registered and is not running, as the console's own decider counts one, and
- * never their chat host, which takes no work. Where the person's chats in it
- * run on their chat host and they have none live, the done line says so and
- * names `chat-host`, which sets one up.
- */
 function setupRunnerStep(reads: SetupReads, none: boolean): SetupStep {
   const work = reads.work;
   if (work.read !== "Got")
@@ -954,7 +829,6 @@ function setupRunnerStep(reads: SetupReads, none: boolean): SetupStep {
   }
 }
 
-/** Whether a landing's pull request stands: one it opened, on a landing that has neither failed nor been invalidated. */
 function setupProposed(landing: TicketLandingResponse): boolean {
   if (landing.proposal?.url === undefined) return false;
   switch (landing.state) {
@@ -971,14 +845,12 @@ function setupProposed(landing: TicketLandingResponse): boolean {
   }
 }
 
-/** The ticket setup is done on, as the ticket step says it, its pull request where one stands unmerged, and the commit it was merged at where its landings name one. */
 interface SetupTicketDone {
   readonly detail: Copy;
   readonly unmerged: SetupUnmerged | undefined;
   readonly mergeCommit: string | undefined;
 }
 
-/** A ticket's pull request, from landings got whole, where none of them landed: the one the newest that stands opened, unmerged or merged at the commit it names. */
 function setupProposal(
   held: SetupTicketLandings | undefined,
 ): Pick<SetupTicketDone, "unmerged" | "mergeCommit"> {
@@ -996,7 +868,6 @@ function setupProposal(
       };
 }
 
-/** The ticket setup is done on, where a read that was got shows one, said as what was read of it: a ticket that is done, or a landing that landed or whose pull request stands. */
 function setupTicketDone(reads: SetupReads): SetupTicketDone | undefined {
   const [done] = reads.landed.read === "Got" ? reads.landed.value : [];
   if (done !== undefined)
@@ -1025,7 +896,6 @@ function setupTicketDone(reads: SetupReads): SetupTicketDone | undefined {
   return undefined;
 }
 
-/** The first of the ticket step's reads that was not got, or was got short of what could show a landing. A ticket's executions are not among them: one not read whole leaves only what it waits on unsaid. */
 function setupTicketUnread(reads: SetupReads): SetupStep | undefined {
   const asked: readonly (readonly [SetupReadName, SetupRead<unknown>])[] = [
     ["tickets", reads.landed],
@@ -1046,10 +916,8 @@ function setupTicketUnread(reads: SetupReads): SetupStep | undefined {
   return cut ? setupUnread("ticket", "tickets", setupCut) : undefined;
 }
 
-/** The phase a ticket is in between its release and its start, where pressing is what starts one nothing else has. */
 export const setupUnstartedPhase = "Pending" satisfies TicketPhase;
 
-/** What the starting execution of a ticket's executions, read whole, waits on of the person's runners, by the console's own decider: none where they were not read whole, none is starting, or the runners it waits on are live and short of nothing said. */
 function setupRunnerWaitOf(
   held: SetupTicketExecutions | undefined,
 ): SetupRunnerWait | undefined {
@@ -1058,7 +926,6 @@ function setupRunnerWaitOf(
   return setupRunnerWaitPersonal(held.executions.value);
 }
 
-/** What of `reasons` holds the person's account paused on its usage or its provider's limit, or nothing where only credentials turned off do. */
 function setupRunnerPausedBy(
   reasons: readonly AgentPauseReason[],
 ): SetupRunnerPausedBy | undefined {
@@ -1070,7 +937,6 @@ function setupRunnerPausedBy(
   return threshold ? "Threshold" : undefined;
 }
 
-/** What the starting execution of `executions` waits on of the person's runners, by the console's own decider. */
 function setupRunnerWaitPersonal(
   executions: readonly ExecutionSummary[],
 ): SetupRunnerWait | undefined {
@@ -1095,7 +961,6 @@ function setupRunnerWaitPersonal(
   }
 }
 
-/** A ticket on its way, by what it waits on: a decision where it is escalated, a start where it is released and not started, and its landing otherwise, told by the landing the repository meant defaults to. */
 function setupTicketMoving(
   reads: SetupReads,
   ticket: number,
@@ -1136,14 +1001,12 @@ function setupTicketMoving(
   );
 }
 
-/** Whether the repository meant lands a ticket in a pull request the person merges. */
 function setupLandsInPullRequest(reads: SetupReads): boolean {
   return (
     setupBindingMeant(reads.repositories)?.finalization.kind === "PullRequest"
   );
 }
 
-/** Done where a ticket has landed; waiting where one is on its way, escalated, or a draft not yet released. */
 function setupTicketStep(
   reads: SetupReads,
   none: boolean,
@@ -1177,7 +1040,6 @@ function setupTicketStep(
   });
 }
 
-/** A project as a line names it: by its workspace's display name, and its own address. */
 function setupNamed(
   partition: PartitionIdentity,
   named: WorkspaceNamed,
@@ -1185,7 +1047,6 @@ function setupNamed(
   return `${named(partition.tenant)}/${partition.project}`;
 }
 
-/** What the folder's remote came to among the projects it was looked for in, said of those and of no others, whether or not it proposed one. */
 function setupRemoteFound(
   reads: SetupReads,
   named: WorkspaceNamed,
@@ -1234,14 +1095,8 @@ function setupRemoteFound(
   }
 }
 
-/**
- * chuggy's Claude Code plugin as this machine has it: installed and enabled,
- * installed and off, not installed, or passed over by the person's no, which
- * the commands printed carry.
- */
 export type SetupPluginHere = "On" | "Off" | "None" | "Skipped";
 
-/** Done where the plugin is on or passed over; to do while it is off or not installed. */
 function setupPluginStep(plugin: SetupPluginHere): SetupStep {
   switch (plugin) {
     case "On":
@@ -1265,7 +1120,6 @@ function setupPluginStep(plugin: SetupPluginHere): SetupStep {
   }
 }
 
-/** Done where the agent's configuration for this folder names chuggy's server for the project; it is to do while the project is, since no server can serve one that is not there. */
 function setupMcpStep(
   partition: PartitionIdentity | undefined,
   none: boolean,
@@ -1285,14 +1139,6 @@ function setupMcpStep(
       );
 }
 
-/**
- * One state a step, in the order the steps are done; a step whose reads were
- * never asked is to do where the workspace or the project it belongs to is
- * itself to do, since a read that was got is what said so. `named`, whether
- * the agent's configuration here names chuggy's server for the project
- * chosen, and `plugin`, how this machine has chuggy's Claude Code plugin, are
- * the machine's to say and no read's.
- */
 export function setupStanding(
   reads: SetupReads,
   named: boolean,

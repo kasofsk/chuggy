@@ -1,13 +1,3 @@
-/**
- * The tab's icon is the open project's while its shell is drawn, and the
- * console's own again once it is not, or while the project names none.
- *
- * The document's own icon links are pointed at the icon's `data:` URI and put
- * back as they were, rather than a link of the project's added, so which link
- * a browser takes is never in question and the served policy's `img-src`
- * already admits what they draw.
- */
-
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
@@ -15,7 +5,6 @@ import type { PartitionIdentity } from "../../../../../src/contract/http.ts";
 import { useProjectImageSource } from "../ProjectImage.tsx";
 import { useProjectIcon } from "../projectNamed.ts";
 
-/** Every icon link of the document pointed at `src`, and what puts each back. */
 export function projectFaviconPointed(
   head: HTMLHeadElement,
   src: string,

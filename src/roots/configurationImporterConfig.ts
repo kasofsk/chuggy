@@ -56,11 +56,6 @@ export interface ConfigurationImporterConfig {
     readonly localTimeoutSecsMax?: number;
     readonly remoteTimeoutSecsMax?: number;
   };
-  /**
-   * The App key this run reads a repository under, where it holds one. A run
-   * naming neither a key nor a credential file could read nothing, so the
-   * configuration refuses it before the database is opened.
-   */
   readonly forge?: ForgeAppKey;
 }
 

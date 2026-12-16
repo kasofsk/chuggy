@@ -1,10 +1,3 @@
-/**
- * A link's summary over an authority and a store held in memory: what it says
- * of each kind of open link and its maker, that it spends nothing and asks the
- * authority nothing, and that every token not naming an open link is answered
- * alike.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -35,11 +28,6 @@ const maker = directorySubject(1);
 const makerPrincipal = accessFixturePrincipal(maker);
 const zed = accessFixturePrincipal("zed");
 
-/**
- * A tenant named "Acme Co" with one linked project, whose administrator, known to the directory as
- * `octo-maker`, may make a tenant and an account; with a directory unless
- * `directed` is false and a store unless `stored` is false.
- */
 async function summarizing(directed = true, stored = true) {
   const links = stored ? inviteLinkMemory() : undefined;
   links?.names.rows.set(tenant, "Acme Co");

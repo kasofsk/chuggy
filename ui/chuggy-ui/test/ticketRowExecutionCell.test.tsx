@@ -1,14 +1,3 @@
-/**
- * The execution cell a ticket list and the Inbox draw, held to the ticket
- * page's ledger: for the same execution, the same word in the same hue.
- *
- * The cases are derived from the rosters — every status, every outcome and
- * none, both kinds of task, every carrier and none, a run begun and not — so a
- * member the wire grows is a case this asks about. The ledger's side is read
- * off `ticketLedger` as the ticket page reads it, and drawn as the page draws a
- * set: its verdict, in `verdictTone`'s hue.
- */
-
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
@@ -55,8 +44,6 @@ interface Drawn {
   readonly tone: string | undefined;
 }
 
-/** What the ticket page draws for the one set this execution is: a work
- * task's own row, or the row of the one evaluator it is. */
 function ledgerDrawnOf(execution: ExecutionSummary): Drawn {
   const cycle = ticketLedger({ executions: [execution] }, ticket21Program)
     .cycles[0];
@@ -74,7 +61,6 @@ function ledgerDrawnOf(execution: ExecutionSummary): Drawn {
   };
 }
 
-/** What the list's cell draws for the row carrying this execution. */
 function cellDrawnOf(execution: ExecutionSummary): Drawn {
   const { container } = render(
     <TicketRowExecutionCell
@@ -121,7 +107,6 @@ function rosterExecutions(): readonly ExecutionSummary[] {
   );
 }
 
-/** A case named by what it is, so a mismatch says which execution it was. */
 function caseName(execution: ExecutionSummary): string {
   return [
     execution.identity.type,

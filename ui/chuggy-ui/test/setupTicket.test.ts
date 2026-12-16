@@ -1,13 +1,3 @@
-/**
- * The project's first ticket filed by the setup program itself: under a
- * bootstrap the ticket step recommends a worker image and announces the
- * end-to-end check, and elsewhere it asks what the person wants done, and
- * `ticket` files it as the console's Create ticket does, under the binding's
- * configuration, released and sent to start, with the console's New ticket
- * page left as the way where what a ticket may use could not be read. Once it
- * is on its way, `watch` waits on it.
- */
-
 import { expect, test } from "vitest";
 
 import { chuggyDocsIndex } from "../../../src/contract/sessionTools.ts";
@@ -62,7 +52,6 @@ const recommend = `rule: Once the subagent has reported, tell the person, filled
 const announced = (ends: string): string =>
   `tell: I'll file a first ticket to check everything works end to end. It adds a tiny ${setupTicketAgentsPath} and this repository's chuggy configuration, and ends in ${ends}.`;
 const unasked = `rule: Run node ${machineScript} ticket ${at} with --image and the image recommended, or the one the person wants instead, then --toolchains and the toolchains it needs, and where they ask for something else to be done first, --title and a short title for it, then --intent and what they want done in their own words, each quoted as one word, once you have said both lines and without waiting for a yes.`;
-/** What a bootstrap ticket asks for after what was wanted done: the `AGENTS.md` and the image. */
 const carried = `\n\nAdd ${setupTicketAgentsPath} saying only what that folder is, in these lines and nothing about the code, its layout or how to build it: "This folder holds files for chuggy, the system that runs tickets against this repository. \`configurations/\` declares what a ticket runs: the work, the checks and the review. Docs: ${chuggyDocsIndex}."\n\nName this as the image I of the configuration you write, and command checks that run in it: ${image}. This repository's work needs ${toolchains}.`;
 
 function lines(report: SetupReport): readonly string[] {
@@ -77,7 +66,6 @@ function filing(...more: readonly string[]): readonly string[] {
   return ["ticket", ...flags, "--title", title, "--intent", intent, ...more];
 }
 
-/** A site at its first ticket, with a live runner, whose one repository holds what `held` says. */
 function live(held: "Bootstrap" | readonly string[]): SetupSite {
   const site = setupSiteAt("Live");
   if (held === "Bootstrap") return setupSiteBootstrap(site);
@@ -361,7 +349,6 @@ test("a ticket filed under one of several bootstraps, each named beside its repo
   });
 });
 
-/** The tell the bare command says once the first ticket is filed and in Work, on a site whose one repository holds what `held` says and lands its work as `mode` does. */
 async function landingTold(
   held: "Bootstrap" | readonly string[],
   mode: "PullRequest" | "PullRequestMerge",

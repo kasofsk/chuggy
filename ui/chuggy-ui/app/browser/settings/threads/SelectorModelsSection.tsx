@@ -1,14 +1,3 @@
-/**
- * What a new thread runs on, as a row per model and per effort that carries its
- * own state: on the default, or the project's own, or moved by the draft that
- * is open.
- *
- * A model is typed, because Claude Code takes any name it knows, and the
- * aliases are offered beside the box rather than instead of it. An effort is
- * chosen from the roster the wire takes. A refusal is drawn under the row with
- * the reason the wire's own schema gave.
- */
-
 import type { ReactNode } from "react";
 
 import { sessionEfforts } from "../../../../../../src/contract/http.ts";
@@ -49,7 +38,6 @@ interface SelectorModelRow {
   readonly onChange: (draft: SelectorSettingsDraft) => void;
 }
 
-/** The box a model is typed into, and the aliases that fill it. */
 function SelectorModelTyped(props: {
   readonly row: SelectorModelRow;
   readonly label: string;
@@ -83,7 +71,6 @@ function SelectorModelTyped(props: {
   );
 }
 
-/** The effort a row is set to, Default being no override. */
 function SelectorEffortChosen(props: {
   readonly row: SelectorModelRow;
   readonly label: string;
@@ -118,7 +105,6 @@ function SelectorEffortChosen(props: {
   );
 }
 
-/** The badge a row carries: Default where the project never set it. */
 function SelectorModelBadge(props: {
   readonly row: SelectorModelRow;
 }): ReactNode {

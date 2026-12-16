@@ -1,9 +1,3 @@
-/**
- * What a page drawn on `CenteredPage` outside the shell says: its one
- * level-one title, which is also the document's, inside its one `main`, and
- * the actions under it, primary first.
- */
-
 import { screen } from "@testing-library/react";
 import { expect } from "vitest";
 

@@ -1,10 +1,3 @@
-/**
- * The console's state and count marks drawn on the two primitives: a state
- * drawn as its mark alone still says its word to assistive technology, every
- * place a ticket's state is drawn takes its tone from the one mapping, and a
- * tab's count is a count badge its name reads.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -41,7 +34,6 @@ const stateMarksStandings: readonly TicketStateStanding[] = [
   "Draft",
 ];
 
-/** The one status badge drawn, read as its tone and the word it says. */
 function stateMarksBadge(): { readonly tone: string; readonly word: string } {
   const badges = document.querySelectorAll<HTMLElement>(".status-badge");
   expect(badges).toHaveLength(1);

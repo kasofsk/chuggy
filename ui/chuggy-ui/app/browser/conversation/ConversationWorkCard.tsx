@@ -1,29 +1,3 @@
-/**
- * The work between two of an answer's texts, behind one line: however many
- * steps it took it is one line where it happened, and what it opens to is a
- * timeline in the order they did.
- *
- * WHILE THE WORK GOES ON THE LINE SAYS SO. A page that hears its turn names
- * the thought or the tool under way and counts its seconds from when it first
- * drew it; where nothing names the step, the line says the turn is working.
- * Once something is written after it, or the turn is whole, the line says what
- * there was of it and no time, since the record holds none and reads the same
- * when it is read again.
- *
- * A STEP THE PAGE FOUND UNDER WAY IS NAMED AND NOT TIMED. Nothing tells a page
- * opened in the middle of a step when it began, and a count from the opening
- * would read as the step's own. Which it was is settled when the step is first
- * drawn, so one heard to begin goes on counting when the record comes to hold
- * it.
- *
- * IT IS A CONTROL ONLY WHERE IT OPENS TO SOMETHING. A thought the record keeps
- * no words of and a call nothing is held of yet have nothing behind them, so
- * the line of a part made only of those is a line and no more.
- *
- * IT IS A LINE AND NOT A BOX, as tall as a line of the text around it, so the
- * engine giving way to it moves nothing.
- */
-
 import { Collapsible } from "radix-ui";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -57,8 +31,6 @@ type ConversationToolCallStep = Extract<
   { step: "ToolCall" }
 >;
 
-/** The tool call a surface was opened at, by the call's own identity: it draws
- * open, in the work drawn open around it, and is scrolled to once drawn. */
 export const ConversationCallAsked = createContext<string | undefined>(
   undefined,
 );
@@ -66,8 +38,6 @@ export const ConversationCallAsked = createContext<string | undefined>(
 const conversationResultClassName =
   "bg-surface-2 rounded-2 max-h-(--height-clip) overflow-auto p-2 text-xs";
 
-/** The row a call is named on: its name, in the failed ink where its result
- * failed, and its one-line argument. */
 function ConversationToolCallNamed(props: {
   readonly call: ConversationToolCallStep;
 }): ReactNode {
@@ -92,10 +62,6 @@ function ConversationToolCallNamed(props: {
   );
 }
 
-/** One call, its one-line argument, and the whole of what went in and came
- * back a chevron away, or only its name and no control when nothing else of it
- * is held. An error is the row's own ink: a result that failed is read where
- * the call is, not in a badge beside it. */
 function ConversationToolCall(props: {
   readonly call: ConversationToolCallStep;
 }): ReactNode {
@@ -173,14 +139,10 @@ function ConversationWorkStepDrawn(props: {
   }
 }
 
-/** Whether a step has anything to draw behind the line, which a thought with
- * no words kept of it has not. */
 function conversationWorkStepSays(step: ConversationWorkStep): boolean {
   return step.step !== "Thinking" || step.text.length > 0;
 }
 
-/** What is under way, named the way a step of the work names it. The name's
- * own line is the tight one, so the row is as tall under it as under a word. */
 function conversationActivityLabel(
   text: CopyText,
   activity: ConversationWorkActivity | undefined,
@@ -194,8 +156,6 @@ function conversationActivityLabel(
 
 const conversationSecondMs = 1000;
 
-/** The step under way where it is one to count: one the page heard begin, as
- * that stood when the step was first drawn. */
 function useConversationStepTimed(
   step: number | undefined,
   joined: boolean,
@@ -206,8 +166,6 @@ function useConversationStepTimed(
   return heard ? step : undefined;
 }
 
-/** How long the step under way has been: counted from when this first drew
- * it, and from nothing again for each step that begins. */
 function useConversationStepElapsedMs(step: number | undefined): number {
   const [elapsed, setElapsed] = useState<
     { readonly step: number; readonly ms: number } | undefined
@@ -225,14 +183,10 @@ function useConversationStepElapsedMs(step: number | undefined): number {
   return elapsed !== undefined && elapsed.step === step ? elapsed.ms : 0;
 }
 
-/** The part of the work a turn is still at, and the step of it the turn is
- * heard to be on where anything says. */
 export interface ConversationWorkUnderWay {
   readonly activity: ConversationWorkActivity | undefined;
 }
 
-/** The words of the line: what is under way, and for how long once a step
- * that is named has lasted a second, or what there was. */
 function conversationWorkWords(
   text: CopyText,
   steps: readonly ConversationWorkStep[],
@@ -260,11 +214,8 @@ const conversationWorkLineClassName =
 
 export function ConversationWorkCard(props: {
   readonly steps: readonly ConversationWorkStep[];
-  /** Set where the work is still going on. */
   readonly underWay?: ConversationWorkUnderWay | undefined;
-  /** Whether its glyph is the one thing on the surface that moves. */
   readonly live?: boolean;
-  /** Whether the card first draws open. */
   readonly open?: boolean;
 }): ReactNode {
   const text = useCopyText();

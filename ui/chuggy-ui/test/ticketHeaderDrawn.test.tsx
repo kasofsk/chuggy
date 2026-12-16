@@ -1,9 +1,3 @@
-/**
- * The ticket header as drawn: a label for every state that is never only a
- * colour, the bar that stands in for the header once it scrolls away, the
- * epics under the title, and the status a change of state is said in.
- */
-
 import { act, cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, expect, test, vi } from "vitest";

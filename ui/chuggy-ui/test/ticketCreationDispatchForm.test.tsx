@@ -1,12 +1,3 @@
-/**
- * The creation form's one press, for a reader who may dispatch, for one who
- * may not, and in a project whose work has no runner to go to: the line under
- * the button and the way to a runner after it, the release and the dispatch
- * it drives with the button busy throughout, what the note under it reads
- * while each is followed, and the ticket it hands its caller to navigate to
- * whatever the dispatch met.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -64,8 +55,6 @@ interface Api {
   readonly sent: readonly Sent[];
 }
 
-/** The form over a project offering one configuration, and the tickets it
- * handed its caller to navigate to. */
 function draw(ports: ApiPorts, start: CreationStart): readonly number[] {
   const created: number[] = [];
   renderCopied(
@@ -101,7 +90,6 @@ function button(): HTMLElement {
   return screen.getByRole("button", { name: "Create ticket" });
 }
 
-/** The least a form may say, typed, and the one press. */
 function pressed(): void {
   fireEvent.change(screen.getByPlaceholderText("what this ticket is for"), {
     target: { value: "ship it" },
@@ -113,15 +101,12 @@ function mutations(sent: readonly Sent[]): readonly string[] {
   return sent.flatMap((one) => dispatchingMutation(one) ?? []);
 }
 
-/** The identity each submission went under, in the order they were sent. */
 function operations(sent: readonly Sent[]): readonly string[] {
   return sent
     .filter((one) => dispatchingMutation(one) !== undefined)
     .map((one) => (one.body as { readonly operation: string }).operation);
 }
 
-/** `api`, with the poll of the submission at `position` in the order they
- * were sent, the release first, held back until the case lets it go. */
 function pollHeld(
   api: Api,
   position: number,
@@ -146,8 +131,6 @@ function pollHeld(
   };
 }
 
-/** What the note reads from a settled release until the form navigates, for
- * a press that goes on to dispatch. */
 const starting = "starting…";
 
 const effects: readonly (readonly [string, CreationStart, string])[] = [
@@ -173,8 +156,6 @@ function addRunner(): HTMLElement | null {
   return screen.queryByRole("link", { name: "Add runner" });
 }
 
-/** The link stands after the line and outside it, so the button is described
- * by the words alone and the way to a runner is a control of its own. */
 test("a press with no runner to start work on draws the way to Personal runners after its line", () => {
   draw(answeringApi(ticketDispatching()).ports, "NoRunner");
   expect(addRunner()?.getAttribute("href")).toBe(
@@ -185,7 +166,6 @@ test("a press with no runner to start work on draws the way to Personal runners 
   );
 });
 
-/** The YAML's press asks before it sends, and the ask is where its line is. */
 test("the YAML's ask draws the same line and the same way to a runner", async () => {
   draw(answeringApi(ticketDispatching()).ports, "NoRunner");
   fireEvent.click(screen.getByRole("radio", { name: "YAML" }));
@@ -255,8 +235,6 @@ const unstarting: readonly (readonly [string, CreationStart])[] = [
   ["in a project with no runner", "NoRunner"],
 ];
 
-/** The ticket is made and released either way, so it is there to start once
- * somebody may and something can run it. */
 test.each(unstarting)(
   "the press %s releases, reads no dispatch view, starts nothing and navigates",
   async (_press, start) => {

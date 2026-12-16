@@ -1,17 +1,3 @@
-/**
- * A job a usage limit stopped on the runner that claimed it, against a real
- * PostgreSQL and the real writer: the scheduler resumes the ticket's
- * escalation as a person would once a runner of the account the run spent
- * would claim it, the agent as a whole or the credentials that runner names
- * being free, until the job has been stopped so at its place as many times as
- * its bound allows.
- *
- * A PASS IS INSTALLATION-WIDE and the cases share one database, so each reads
- * back only its own project's rows, and counts only the answers the scheduler
- * submitted there. Each runner is of a member of its own or of one its case
- * names, so no two cases share an account.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -55,10 +41,8 @@ const steps = schedulerResumeSteps(resume);
 
 after(() => resume.close());
 
-/** How many tasks at one place a limit stops before a person answers. */
 const rateLimitsMax = service.config.attemptRateLimitsMax;
 
-/** An invocation whose run spends Claude, so its attempt names the agent its account is paused on. */
 const claudeInvocation: WorkTaskInvocation = {
   ...schedulerInvocation,
   worker: {
@@ -70,13 +54,11 @@ const claudeInvocation: WorkTaskInvocation = {
 
 type Routed = SchedulerResumeRouted;
 
-/** A runner of a ticket's jobs: the member whose account its runs spend where one does, and how it claims the attempt waiting for it, answering the bearer it was claimed under. */
 interface Runner {
   readonly account: Principal | undefined;
   readonly claimedWaiting: (routed: Routed) => Promise<string>;
 }
 
-/** A personal runner of a member of its own, listing the ticket's project. */
 function ownRunnerOf(routed: Routed): Promise<Claimant> {
   return personalOf(
     routed,
@@ -84,7 +66,6 @@ function ownRunnerOf(routed: Routed): Promise<Claimant> {
   );
 }
 
-/** What every claim here is held to. */
 const claimTerms = {
   leaseSecs: service.config.attemptLeaseSecs,
   heldMax: 1,
@@ -92,18 +73,15 @@ const claimTerms = {
   jobsLeft: 1,
 };
 
-/** Registers the ticket's newest spawn on the pool route and admits `tasks` of its tasks. */
 const newestAdmitted = (routed: Routed, tasks?: number) =>
   schedulerResumeAdmitted(resume, routed, tasks);
 
-/** The one task of the ticket's newest spawn, registered and admitted. */
 async function newestOne(routed: Routed): Promise<ExecutionId> {
   const [execution] = await newestAdmitted(routed);
   assert.ok(execution !== undefined);
   return execution;
 }
 
-/** Has the runner claim the execution's attempt, opened and invoked to spend Claude, answering the attempt and its bearer. */
 async function claimed(
   routed: Routed,
   execution: ExecutionId,
@@ -118,7 +96,6 @@ async function claimed(
   return { attempt, bearer: await runner.claimedWaiting(routed) };
 }
 
-/** The run under `bearer` ends itself as `evidence`, naming a limit of `credential` that resets `resetsSecs` from now where it is rate-limited, and a pass concludes it. */
 async function ended(
   routed: Routed,
   bearer: string,
@@ -130,7 +107,6 @@ async function ended(
   await steps.drained(routed);
 }
 
-/** `ended`, short of the writer deciding the completion the pass submitted. */
 async function endedUndecided(
   routed: Routed,
   bearer: string,
@@ -158,7 +134,6 @@ async function endedUndecided(
   await executionSchedulerLaunch(service, routed.project.epoch);
 }
 
-/** The usage limit stops the run under `bearer`, resetting an hour from now unless `resetsSecs` says otherwise, on `credential` where one is named. */
 function rateLimited(
   routed: Routed,
   bearer: string,
@@ -168,12 +143,10 @@ function rateLimited(
   return ended(routed, bearer, "RunRateLimited", resetsSecs, credential);
 }
 
-/** The run under `bearer` fails on its runner, which is a loss there. */
 function lostOnRunner(routed: Routed, bearer: string): Promise<void> {
   return ended(routed, bearer, "RunFailed");
 }
 
-/** The limit the account was stopped at reaches its reset. */
 async function limitReset(runner: Runner): Promise<void> {
   assert.ok(runner.account !== undefined);
   await rig.harness.query(
@@ -183,13 +156,6 @@ async function limitReset(runner: Runner): Promise<void> {
   );
 }
 
-/**
- * What the ticket's read says of the scheduler resuming its escalation once its
- * usage pauses end, read as the API under the scheduler's own bounds: absent
- * where it will not, how many seconds from now the latest pause ends where one
- * still holds, rounded to the minute, and `off` where a task waits only on
- * credentials turned off.
- */
 async function usageResumeRead(
   routed: Routed,
 ): Promise<{ readonly untilMins?: number; readonly off?: true } | undefined> {
@@ -213,7 +179,6 @@ async function usageResumeRead(
       };
 }
 
-/** What the rate-limit door answers for the ticket, past whatever a pass would have chosen. */
 function resumedAtDoor(routed: Routed) {
   const { partition, ticket } = routed.project;
   return rig.store.resumeRateLimit({
@@ -399,12 +364,6 @@ test("a pass at the place starts the count again", async () => {
   assert.equal(await steps.resumedByScheduler(routed), 1);
 });
 
-/**
- * Declares a second evaluator in the ticket's newest spawn, which no release
- * here can ask since the harness's domain runs one a stage, admits both, and
- * answers the one the writer asked. The writer refuses the completion of the
- * one it never asked, so the second's rows are all the rule reads of it.
- */
 async function secondEvaluator(routed: Routed): Promise<ExecutionId> {
   const { partition, ticket } = routed.project;
   await rig.harness.query(
@@ -524,14 +483,12 @@ test("work a usage limit stopped in a project that is not Active is never said t
   assert.equal(await steps.resumedByScheduler(routed), 1);
 });
 
-/** A runner of a member's account that names credentials: its account, how it claims a job, and how its poll names credentials. */
 interface Claimant extends Runner {
   readonly account: Principal;
   readonly claimed: (routed: Routed, execution: ExecutionId) => Promise<string>;
   readonly named: (credentials: WorkerRunnerCredentials) => Promise<void>;
 }
 
-/** Registers a personal runner of `owner`, who may read the ticket's project and register runners, listing the project unless `listed` is false. */
 async function personalRegistered(
   routed: Routed,
   owner: Principal,
@@ -575,7 +532,6 @@ async function personalRegistered(
   return identity;
 }
 
-/** The claimant a personal runner of `owner` is, registered as `personalRegistered` says, claiming its owner's jobs in the ticket's project. */
 async function personalOf(
   routed: Routed,
   owner: Principal,
@@ -617,7 +573,6 @@ async function personalOf(
   };
 }
 
-/** Makes `owner` the owner of each execution of the ticket's project that has none or whose attempt waits to be claimed, as a member's own ticket is. */
 async function ownedWaiting(routed: Routed, owner: Principal): Promise<void> {
   const { partition } = routed.project;
   await rig.harness.query(
@@ -632,7 +587,6 @@ async function ownedWaiting(routed: Routed, owner: Principal): Promise<void> {
   );
 }
 
-/** Each of `credentials` of the account's Claude at its five-hour threshold until its reset, `resetsSecs` from now, replacing whatever the account held. */
 function overThreshold(
   account: Principal,
   credentials: readonly (readonly [string, number])[],
@@ -648,12 +602,6 @@ function overThreshold(
   });
 }
 
-/**
- * A runner naming two credentials has a job limited on one, which is then
- * over its threshold: resumed at the next pass while the other is free; its
- * next job limited on the other, both paused, waits for the earlier end and is
- * resumed once that ends.
- */
 async function namedCredentialResumes(
   routed: Routed,
   execution: ExecutionId,
@@ -729,7 +677,6 @@ test("a press after the limits holding every credential a runner names frees the
   assert.equal((await steps.standing(routed))?.["phase"], "Work");
 });
 
-/** A personal runner of a member of its own naming one credential has a job of theirs limited on it, which is then over its threshold, so that runner alone would leave the ticket waiting. */
 async function limitedOnNamed(label: string) {
   const { routed, execution } = await steps.routedTicket(label);
   const claimant = await ownRunnerOf(routed);
@@ -783,7 +730,6 @@ test("a runner naming no credential of the agent leaves the ticket waiting for t
   assert.equal(await steps.resumedByScheduler(routed), 1);
 });
 
-/** Turns each of `credentials` of the account's Claude off, beside whatever else it holds, its runners polling now so their names count toward its pause. */
 async function turnedOff(
   account: Principal,
   credentials: readonly string[],

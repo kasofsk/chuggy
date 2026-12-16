@@ -1,14 +1,3 @@
-/**
- * What creating a project grants, asked of the authority the API authorizes
- * with: the creator of a new tenant reaches every kind on the project and
- * administers the tenant, a project added later is reached through the tenant
- * alone, a tenant tuples hold is nobody else's to make, a tenant no tuple holds
- * is made only by a principal the site permits `CreateTenant`, and a repeat by
- * the creator writes the grants only until the door records them, so restores
- * no default removed after that, and a project made under a deleted one's name
- * holds nothing written for its predecessor.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -81,7 +70,6 @@ const deletion = projectDeletion(
   postgresProjectDeletion(apiPool),
 );
 
-/** A creation by a principal the site permits `CreateTenant` while it is asked. */
 function permittedCreate(
   creator: Principal,
   request: ReturnType<typeof namedCreation>,
@@ -91,7 +79,6 @@ function permittedCreate(
   );
 }
 
-/** A creation the name rule takes, which the harness's partitions are not. */
 function namedCreation(label: string) {
   const suffix = randomUUID().replaceAll("-", "").slice(0, 24);
   return {
@@ -102,7 +89,6 @@ function namedCreation(label: string) {
   };
 }
 
-/** A creation the door committed and whose grants were never written, as an API that stopped between the two leaves it. */
 async function committedOnly(
   creator: Principal,
   request: ReturnType<typeof namedCreation>,
@@ -325,7 +311,6 @@ test("anyone else asking for a creation whose grants never landed is refused it 
   assert.equal(await administers(creator, request), false);
 });
 
-/** Every tenant kind the principal holds on the partition's tenant. */
 async function tenantHeld(
   principal: Principal,
   partition: Partition,

@@ -1,12 +1,4 @@
-/* The bar over a list: what the list counts at its start, and at its end the
-   search, a button that opens out to its box, and the pickers, each a round
-   glyph. It sticks to the top of the page it scrolls in, and the page that
-   draws it is the container its narrow layout is measured against, where it
-   runs edge to edge and an open search takes the row. */
-
 @layer ui {
-  /* The bar's block size, set on the page it sticks in, so what else sticks
-     there can stand under it rather than behind it. */
   :has(> .list-controls) {
     --list-controls-block: calc(
       var(--height-icon) + var(--space-2) + var(--hairline)
@@ -35,8 +27,6 @@
       opacity var(--duration-2) var(--ease-out);
   }
 
-  /* After a page's head the bar stands clear of the head's last line, rather
-     than pulling up into the page's top as it does where it opens the page. */
   .page-header + .list-controls {
     margin-top: 0;
   }
@@ -97,8 +87,6 @@
     width: var(--width-aside);
   }
 
-  /* Closed and laid out no longer, the box is not drawn at all, so nothing
-     of it stands in the row. */
   .list-search:not([data-open]) .list-search-field > .input {
     display: none;
   }
@@ -156,7 +144,6 @@
     min-width: 0;
   }
 
-  /* Narrow, every control in the bar is a finger's height. */
   @container (max-width: 40em) {
     .list-controls {
       --control-height: var(--height-touch);
@@ -172,8 +159,6 @@
       flex: 1;
     }
 
-    /* Important, because a picker's trigger states its display in a utility
-       that would otherwise win over this layer. */
     .list-selects:has([data-open]) > :not([data-open]) {
       display: none !important;
     }

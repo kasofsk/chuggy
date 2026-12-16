@@ -1,5 +1,3 @@
-/* The epic list's page and a row's summary, and the chips a ticket names its epics in. */
-
 @layer page {
   .epic-list-page {
     container-type: inline-size;
@@ -8,7 +6,6 @@
     min-width: 0;
   }
 
-  /* A row's summary takes only what its progress leaves of the line. */
   .epic-list-summary {
     flex: 1 1 0;
   }
@@ -21,7 +18,6 @@
     max-width: 100%;
   }
 
-  /* A chip: the number, which is never cut, then the title cut short. */
   .epic-chip {
     min-width: 0;
     max-width: 100%;

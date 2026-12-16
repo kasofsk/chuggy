@@ -1,26 +1,10 @@
-/**
- * A reporter for node's test runner that keeps each suite's verdict apart from
- * every other's run beside it: for each suite file, `<suite>.outcome`, `pass`
- * or `fail`, and `<suite>.log`, what it printed and each test of it that
- * failed, under the directory `CHUG_UNIT_RESULTS` names.
- * `.chug/tasks/check-source.sh --unit` runs it beside the reporter it prints,
- * and `--unit-outcome` replays what it wrote.
- *
- * A SUITE PASSES ONLY ON THE RUNNER'S WORD FOR ITS FILE: the test that stands
- * for the whole file completed, and passed, which it does only where its
- * process exited clean and every test in it passed. A suite the runner never
- * finished is given no outcome, and no outcome is not a pass.
- */
-
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import type { TestsStreamEventMap } from "node:test";
 import { inspect } from "node:util";
 
-/** What the runner hands a reporter, one event at a time. */
 type TestEvent = TestsStreamEventMap["data"][0];
 
-/** Where one suite's log is cut back to once it passes twice this: the start is dropped and the end kept. */
 export const unitOutcomesLogCharsMax = 1_048_576;
 
 export interface UnitOutcome {

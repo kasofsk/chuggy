@@ -1,31 +1,4 @@
 #!/bin/sh
-# The worker core: kasofsk/chuggy-common at the commit `core.json` pins,
-# refused unless that commit is on the core's main. The image's `core` stage
-# fetches it here, and `scripts/session-resume-drill.sh` fetches it here too.
-#
-# A BUMP IS NOT A BUILD. `just bump-worker-core` moves the pin through the
-# same refusals as a fetch, and refuses a lock that installs no contract release
-# or a zod other than the Dockerfile's `ZOD_VERSION`. The lock's asset URL and
-# digest, the asset's bytes against them, the core's suites on the image's Node
-# and the probes are held by the build alone, so a pin written here can still be
-# one the build refuses.
-#
-# THE PIN IS A COMMIT, AND MAIN IS READ ONLY TO REFUSE. A commit id is the hash
-# of what it names, so the checkout is held to it; main is fetched whole, and a
-# commit it does not contain is work nobody merged there. No branch's name ever
-# selects what is checked out.
-#
-# Usage:
-#   images/worker/core.sh fetch <dir>     the pinned core, checked out into <dir>
-#   images/worker/core.sh bump <commit>   `core.json` moved to <commit>, with the
-#                                         contract release its lock installs
-#
-# Env:
-#   CHUG_WORKER_CORE_REPOSITORY   where the core is fetched from; chuggy-common
-#                                 unless a suite names a fixture
-#
-# Exits 0 done, 1 refused, 2 when it could not run: a usage error, or a
-# repository, a file or a tool that did not answer.
 set -eu
 export LC_ALL=C
 
@@ -48,8 +21,7 @@ usage() {
 	exit 2
 }
 
-# The commit checked out into a directory that does not exist yet.
-core_fetch() { # <dir> <commit>
+core_fetch() {
 	dir="$1"
 	commit="$2"
 	printf '%s\n' "$commit" | grep -Eqx '[0-9a-f]{40}' ||
@@ -73,7 +45,7 @@ core_fetch() { # <dir> <commit>
 	esac
 }
 
-core_bump() { # <commit>
+core_bump() {
 	zod_image="$(sed -n 's/^ARG ZOD_VERSION=//p' "$here/Dockerfile")" ||
 		broken "could not read $here/Dockerfile"
 	[ -n "$zod_image" ] || broken "$here/Dockerfile pins no ZOD_VERSION"

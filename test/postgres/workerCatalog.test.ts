@@ -1,19 +1,3 @@
-/**
- * The worker catalog against a real server: what a boot publishes, what a
- * second boot leaves standing, and what a read decorates an execution with.
- *
- * A RETIRED IMAGE IS THE CASE THAT MATTERS. A publication that cleared the
- * table first would satisfy every assertion about the images this release
- * offers and silently strip the label off every execution that ran on an image
- * an earlier release offered — which is the whole reason rows are never
- * deleted, and is what the retention case here is for.
- *
- * AND RETENTION IS WHY A LABEL IS NOT UNIQUE ACROSS THE TABLE. Rows outlive the
- * releases that wrote them, so a label held by a retired image would refuse the
- * boot of the release that reused it, with nothing here able to delete the row
- * standing in the way. The reuse case holds that boot open.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -44,7 +28,6 @@ import { postgresHarnessDenial } from "./harness.ts";
 import { apiRole, schedulerRole } from "../../src/adapters/postgres/schema.ts";
 import { asPrincipal } from "../../src/interpreter/principal.ts";
 
-/** Who reads the executions; no ticket here is theirs. */
 const reader = asPrincipal("operational-reader");
 let rig: SchedulerRig;
 let scheduler: ReturnType<typeof schedulerRolePool>;
@@ -62,10 +45,8 @@ after(async () => {
   await rig.close();
 });
 
-/** The image the harness configuration pins, which is what an execution requires. */
 const harnessImage = "worker:v1";
 
-/** The label the project's one ready configuration reads back under, where it has one. */
 async function readyConfigurationWorker(
   partition: Partition,
 ): Promise<Worker | undefined> {
@@ -77,11 +58,6 @@ async function readyConfigurationWorker(
   return summary?.readiness === "Ready" ? summary.worker : undefined;
 }
 
-/** When the catalog last published this image, read off the row itself. */
-/**
- * The instant as the server holds it, read as text: a `Date` keeps milliseconds
- * and two publications inside one would tie where the column does not.
- */
 async function publishedAt(image: string): Promise<string> {
   const rows = (await rig.harness.query(
     "SELECT published_at::text AS published_at FROM admitted_worker WHERE image=$1",
@@ -92,7 +68,6 @@ async function publishedAt(image: string): Promise<string> {
   return row.published_at;
 }
 
-/** Publishes one catalog as a scheduler boot does, refusing to pass a failure off as met. */
 async function publish(workers: readonly OfferedWorker[]): Promise<void> {
   assert.equal(
     (

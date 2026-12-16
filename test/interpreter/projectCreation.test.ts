@@ -53,10 +53,8 @@ const request = {
   name: "Chuggy",
   operation: asOperationId("create-chuggy-1"),
 };
-/** The project as an accepted creation answers it. */
 const named = { ...partition, name: request.name };
 
-/** The creator's access, `CreateTenant` granted unless `unpermitted`, and `asking` recording each site kind it is asked. */
 function creationAccess(unpermitted: boolean) {
   const access = memoryProjectAccess();
   if (!unpermitted)
@@ -74,7 +72,6 @@ function creationAccess(unpermitted: boolean) {
 
 type CreationStep = "Erased" | "Filled" | "Written";
 
-/** The authority's write side, recording each list it takes, each object it erases and the order of both in `steps`. */
 function creationAuthority(
   steps: CreationStep[],
   writer: { failing: boolean },
@@ -109,10 +106,6 @@ function creationAuthority(
   return { authority, grants, lists, erased };
 }
 
-/**
- * A creation over ports that record what they were asked and answer as
- * scripted, its creator permitted `CreateTenant` unless `unpermitted`.
- */
 function creationWith(
   answer: ProjectCreationAnswer,
   options: {
@@ -189,7 +182,6 @@ const created: ProjectCreationAnswer = {
   operation: request.operation,
 };
 
-/** The creator holding personal runners in the tenant it made. */
 const personalRunners: ProjectGrant = {
   namespace: "Tenant",
   object: projectAccessTenantObject(partition.tenant),
@@ -197,7 +189,6 @@ const personalRunners: ProjectGrant = {
   holder: { subject: "Principal", principal },
 };
 
-/** What a creation that made its tenant writes, in order. */
 const madeTenant: readonly ProjectGrant[] = [
   tenantAdministratorGrant(principal, partition.tenant),
   personalRunners,
@@ -206,13 +197,11 @@ const madeTenant: readonly ProjectGrant[] = [
   ...projectAuthorityDefaults(partition),
 ];
 
-/** What a creation in a tenant that stands writes, in order. */
 const madeProject: readonly ProjectGrant[] = [
   projectTenantGrant(partition),
   ...projectAuthorityDefaults(partition),
 ];
 
-/** An earlier identity the same creator made the project under, which a repeat under a new one finishes. */
 const earlier = asOperationId("create-chuggy-0");
 
 test("a name is lowercase letters, digits and hyphens that begin and end with a letter or digit", () => {

@@ -1,42 +1,3 @@
-/**
- * The project event stream's hub: one reader of the durable change log per
- * process, fanning each row out as the changed resource's own representation to
- * the streams open on that row's partition.
- *
- * THE LOG IS READ PAST A CURSOR RATHER THAN FROM THE DOORBELL'S PAYLOAD.
- * `pg_notify` coalesces an identical payload, so a ring is a hint that there is
- * work and never the work itself. The bounded sweep is the same read on a
- * timer, which is what makes a missed ring cost latency instead of correctness.
- *
- * ONE READ PER PRINCIPAL, NOT PER BROWSER AND NOT PER PARTITION. Two streams
- * held by the same principal are answered the same thing and share one read; two
- * held by different principals do not, because access is revalidated by nothing
- * once a stream is open, and one principal's refusal read as everybody's would
- * tombstone a resource the others are entitled to. A batch is deduplicated by
- * kind and identity first, so a resource that moved twice is read once per
- * principal and sent once, under the newer sequence.
- *
- * A ROW NOBODY COULD BE READ FOR BECOMES A RESET, never a row skipped: the read
- * is retried within its budget, and a batch the hub could not finish delivering
- * leaves the cursor where it was, so the next read sees those rows again.
- *
- * THE HUB IS ALSO WHAT TRIMS THE LOG. Retention is a bounded delete rather than
- * work an append carries, and this is the one process in the installation that
- * already runs a timer over the whole log; a writer paying for it would pay per
- * row, on the transaction that wrote it.
- *
- * A RECOVERED DOORBELL RESETS RATHER THAN REPLAYS, unless nothing was appended
- * while it was down. Retention is a count per project, so the hub cannot prove
- * that every row it missed is still there to replay, and `reset` is the
- * contract's honest answer to a gap it cannot rule out — a browser answers one
- * by refetching, which a gap would have required anyway.
- *
- * EVERY DIMENSION IS BOUNDED: how many streams are open, how long one lives,
- * how many rows one read takes, how long a socket may stay behind, and how much
- * a behind socket keeps — the last by coalescing to the latest representation
- * per resource rather than by queueing every frame it missed.
- */
-
 import {
   projectChangeDataSchemas,
   projectStreamVersion,
@@ -55,22 +16,18 @@ export interface ProjectChangeRow {
   readonly resource: string;
 }
 
-/** Bounded reads of the durable change log, none of which take a project lock. */
 export interface ProjectChangeLog {
   latest(): Promise<number>;
   since(after: number, limit: number): Promise<readonly ProjectChangeRow[]>;
-  /** Whether nothing above this sequence has been swept, which retention decides for the installation. */
   retains(sequence: number): Promise<boolean>;
   after(
     partition: Partition,
     sequence: number,
     limit: number,
   ): Promise<readonly ProjectChangeRow[]>;
-  /** Trims the log to its retention, removing at most this many rows, and answers how many it removed. */
   sweep(rowsMax: number): Promise<number>;
 }
 
-/** What the doorbell's own connection tells the hub: that it rang, and how it is. */
 export interface ProjectChangeWatcher {
   rang(): void;
   sourced(state: ProjectSourceState): void;
@@ -81,7 +38,6 @@ export interface ProjectChangeDoorbell {
   close(): Promise<void>;
 }
 
-/** One kind's GET, read for one resource: its body, or null once it is gone. */
 export interface ProjectResourceReader {
   read(
     principal: Principal,
@@ -91,7 +47,6 @@ export interface ProjectResourceReader {
   ): Promise<Readonly<Record<string, unknown>> | null>;
 }
 
-/** One open socket, which answers false as soon as it stops keeping up. */
 export interface EventStreamSink<Event> {
   send(event: Event): boolean;
   beat(): boolean;
@@ -153,7 +108,6 @@ export type ProjectStreamNoteDetail =
   | { readonly note: "Swept"; readonly removed: number }
   | { readonly note: "ReadFailed"; readonly failure: string };
 
-/** What an operator is told, each note carrying the totals current when it happened. */
 export type ProjectStreamNote = ProjectStreamNoteDetail & {
   readonly streamsOpen: number;
   readonly rowsRead: number;
@@ -170,11 +124,6 @@ export interface ProjectStreamOpening {
   readonly expiresAtMs?: number | undefined;
 }
 
-/**
- * A stream that has been admitted and has read everything it opens with, and
- * has not been given a socket yet. Nothing it holds has been written, so a
- * caller that has not answered its request can still answer it any way it likes.
- */
 export interface ProjectStream {
   begin(sink: ProjectStreamSink): void;
   close(): void;
@@ -228,7 +177,6 @@ function partitionKey(partition: Partition): string {
   return `${String(partition.tenant.length)}:${partition.tenant}${partition.project}`;
 }
 
-/** Control frames share one slot each, so a coalescing hold never drops one. */
 function eventKey(event: ProjectStreamEvent): string {
   return event.event === "ready" ||
     event.event === "reset" ||
@@ -237,11 +185,6 @@ function eventKey(event: ProjectStreamEvent): string {
     : `${event.event} ${event.data.resource}`;
 }
 
-/**
- * One frame, parsed by the schema the contract pins for that kind, so a
- * representation the contract does not describe is a fault here rather than a
- * shape a browser has to survive.
- */
 function changeEvent(
   row: ProjectChangeRow,
   representation: Readonly<Record<string, unknown>> | null,
@@ -299,7 +242,6 @@ function changeEvent(
   }
 }
 
-/** Both name the sequence a console resumes from once it has acted on them. */
 function readyEvent(sequence: number): ProjectStreamEvent {
   return { event: "ready", sequence, data: { version: projectStreamVersion } };
 }
@@ -316,7 +258,6 @@ function failureText(failure: unknown): string {
   return failure instanceof Error ? failure.message : "unknown failure";
 }
 
-/** Newest wins per identity, at the newest one's place in the batch's order. */
 function deduplicated(
   rows: readonly ProjectChangeRow[],
 ): readonly ProjectChangeRow[] {
@@ -399,11 +340,6 @@ function broadcast(state: HubState, event: ProjectStreamEvent): void {
     for (const stream of [...streams]) deliver(state, stream, event);
 }
 
-/**
- * One row read under every principal watching its partition, once each rather
- * than once per stream, so a stream that has lost its access is told about its
- * own read and no other stream is told about that one.
- */
 async function readRow(
   state: HubState,
   streams: ReadonlySet<OpenStream>,
@@ -423,11 +359,6 @@ async function readRow(
   return seen;
 }
 
-/**
- * The frames a row becomes, retried within its budget; nothing when the row
- * could not be read at all, which is a reset rather than a row dropped in
- * silence — silence is a gap the recovery model has no answer for.
- */
 async function framesForRow(
   state: HubState,
   streams: ReadonlySet<OpenStream>,
@@ -548,11 +479,6 @@ function started(state: HubState): Promise<void> {
   return state.starting;
 }
 
-/**
- * Everything a stream opens with, read before it has a socket to fail on. The
- * head a `ready` or `reset` names is read once the stream is admitted, so a
- * change committed past it reaches the stream through what it holds.
- */
 async function openingFrames(
   state: HubState,
   stream: OpenStream,
@@ -640,11 +566,6 @@ async function openStream(
   };
 }
 
-/**
- * Attaches the socket and writes the opening frames before anything the stream
- * held while it was being read for, so a live event never precedes the `ready`
- * or `reset` that answers the request.
- */
 function begin(
   state: HubState,
   stream: OpenStream,

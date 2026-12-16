@@ -1,20 +1,12 @@
-/**
- * The console's lint refuses copy a component spells, read from the
- * configuration `npm run lint` runs. It runs on Node, where the linter does.
- */
-
 import { ESLint } from "eslint";
 import { expect, test } from "vitest";
 
 import source from "../app/browser/shell/DetailsPane.tsx?raw";
 
-/** A file of the console's whose copy is all in the catalog. */
 const migrated = decodeURIComponent(
   new URL("../app/browser/shell/DetailsPane.tsx", import.meta.url).pathname,
 );
 
-/** What the console's lint says of `text` as that file, by the copy rule
- * and of its directives, or by every rule. */
 async function copyLintSaid(
   text: string,
   every = false,

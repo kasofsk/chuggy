@@ -1,13 +1,3 @@
-/**
- * The Overview's steps block: the current cycle's Work, Evaluation and
- * Finalization as columns of boxes, each box a step with its mark and one
- * line, and a link to its run's page or the landing's.
- *
- * What is drawn is `core/ticketSteps.ts`'s reading of the ledger and the plan.
- * A column is as wide as the boxes it holds, because every box takes one
- * track of the same grid; below the narrow breakpoint the columns stack.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -32,7 +22,6 @@ import "./ticket.css";
 
 type TicketStepsParams = PartitionIdentity & { readonly ticket: string };
 
-/** A box's address: its run's page, the landing's, or no link at all. */
 function TicketStepLink(props: {
   readonly address: TicketStepAddress;
   readonly params: TicketStepsParams;
@@ -63,8 +52,6 @@ function TicketStepLink(props: {
   return <div className={props.className}>{props.children}</div>;
 }
 
-/** A line as words, or how long its run took; a box says a run still going
- * is running, where an evaluator inside one leaves that to its mark. */
 function TicketStepLineDrawn(props: {
   readonly line: TicketStepLine;
   readonly nowMs: number;
@@ -147,7 +134,6 @@ function TicketStepBoxDrawn(props: {
   );
 }
 
-/** A phase as the noun its column is headed by. */
 function ticketStepsPhaseLabel(phase: TicketStepPhase): Copy {
   switch (phase) {
     case "Work":
@@ -159,8 +145,6 @@ function ticketStepsPhaseLabel(phase: TicketStepPhase): Copy {
   }
 }
 
-/** One phase: its heading over its first box, marked "in order" where it
- * holds several, and every box after it in a track of its own. */
 function TicketStepColumnDrawn(props: {
   readonly column: TicketStepColumn;
   readonly last: boolean;

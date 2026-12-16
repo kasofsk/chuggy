@@ -1,11 +1,3 @@
-/**
- * The one session placement the golden pins, kept beside the suite the same
- * way the worker's is. It exercises both optional fields the task document
- * carries — the repository a project binds and the runtime reference a
- * resumed session carries — in every combination, so a builder that fills one
- * in only when the other is present would still be caught.
- */
-
 import {
   kubernetesSessionPodRequest,
   type KubernetesSessionLaunchConfig,
@@ -79,7 +71,6 @@ export const goldenConfig: KubernetesSessionLaunchConfig = {
   apiUrl: "https://api.invalid",
 };
 
-/** Every field a session placement always carries, with neither optional field present. */
 const goldenPlacement: SessionPlacement = {
   partition: {
     tenant: asTenantId("golden-tenant"),
@@ -100,7 +91,6 @@ const goldenPlacement: SessionPlacement = {
   },
 };
 
-/** The pod one placement renders, or the failure of a case that assumed it renders one. */
 function renderedPod(placement: SessionPlacement) {
   const requested = kubernetesSessionPodRequest(goldenConfig, placement);
   if (requested.requested !== "Pod")
@@ -108,7 +98,6 @@ function renderedPod(placement: SessionPlacement) {
   return requested.pod;
 }
 
-/** Both optional fields of the task document, in every combination. */
 export function sessionPodDocuments(): unknown {
   return {
     freshUnbound: renderedPod(goldenPlacement),

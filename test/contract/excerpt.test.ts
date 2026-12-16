@@ -1,8 +1,3 @@
-/**
- * What of another program's words a line may print: every secret named and
- * everything shaped like one redacted, flattened and bounded.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

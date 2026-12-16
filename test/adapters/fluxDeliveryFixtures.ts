@@ -1,27 +1,3 @@
-/**
- * Requests a Flux notification controller sent, kept in
- * `test/fixtures/fluxDeliveries/` as the bytes that arrived, for the suites
- * that read a Flux event as a report.
- *
- * A DELIVERY IS A WHOLE REQUEST, AND ITS HEADERS AND BODY ARE NEVER WRITTEN
- * AGAIN. The signature is of the body as sent, so a suite hands on the bytes
- * the file holds. Its first line names the receiver that captured it, which
- * is the one thing a suite replaces to send it to the report route.
- *
- * SOME ARE CONSTRUCTED, AND NAMED SO. No capture holds a byte Go writes as an
- * escape, an outcome with no origin revision, or an origin revision naming its
- * commit with no pointer before it, so each of those is a captured event
- * changed, written by Go's own encoder and signed as Flux signs.
- *
- * THE KEY NEVER GUARDED ANYTHING. Every signed delivery is signed with the one
- * key of the receiver that captured them, and it is written here.
- *
- * A DELIVERY IS READ AT THE TIME IT ARRIVED. Each is listed with every instant
- * it arrived at by its receiver's clock, a constructed one with its event's
- * own, and a suite sets the scheme's clock from that and never from this
- * machine's.
- */
-
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -32,10 +8,8 @@ import type { TestContext } from "node:test";
 
 import type { ActionReportRequest } from "../../src/interpreter/actionReport.ts";
 
-/** The key each signed delivery is signed with. */
 export const fluxDeliveryKey = "phase3-experiment-token";
 
-/** Each delivery, and each instant it arrived at: one Flux retried arrived more than once. */
 const fluxDeliveryArrivals = {
   "dependency-not-ready": ["2026-10-05T22:45:08.872Z"],
   progressing: ["2026-10-05T22:45:50.761Z"],
@@ -60,7 +34,6 @@ export const allFluxDeliveryNames = Object.keys(
   fluxDeliveryArrivals,
 ) as readonly FluxDeliveryName[];
 
-/** A file holding what a case writes as a key, in a directory of the case's own. */
 export function fluxKeyFile(t: TestContext, held: string | Uint8Array): string {
   const root = mkdtempSync(join(tmpdir(), "chuggy-flux-key-"));
   t.after(() => {
@@ -71,7 +44,6 @@ export function fluxKeyFile(t: TestContext, held: string | Uint8Array): string {
   return path;
 }
 
-/** One request as it arrived: its header lines as bytes, the same read as a server reads them, and its body. */
 export interface FluxDelivery {
   readonly head: Buffer;
   readonly headers: Readonly<Record<string, string>>;
@@ -81,7 +53,6 @@ export interface FluxDelivery {
 
 const lineEnd = "\r\n";
 
-/** Reads one delivery from its file, holding the file to the length its own header states. */
 export function fluxDelivery(name: FluxDeliveryName): FluxDelivery {
   const written = readFileSync(
     new URL(`../fixtures/fluxDeliveries/${name}.http`, import.meta.url),
@@ -111,7 +82,6 @@ export function fluxDelivery(name: FluxDeliveryName): FluxDelivery {
   };
 }
 
-/** The signature Flux sends with a body, under the deliveries' key unless a case names another. */
 export function fluxDeliverySignature(
   body: Uint8Array,
   key: string | Uint8Array = fluxDeliveryKey,
@@ -119,7 +89,6 @@ export function fluxDeliverySignature(
   return `sha256=${createHmac("sha256", key).update(body).digest("hex")}`;
 }
 
-/** A delivery that arrived unsigned, under the signature Flux would have sent with it. */
 export function fluxDeliverySigned(delivery: FluxDelivery): FluxDelivery {
   const signature = fluxDeliverySignature(delivery.body);
   return {
@@ -132,7 +101,6 @@ export function fluxDeliverySigned(delivery: FluxDelivery): FluxDelivery {
   };
 }
 
-/** A delivery as a scheme is asked of it, addressed to the action a case names. */
 export function fluxDeliveryRequest(
   delivery: FluxDelivery,
   address: Pick<ActionReportRequest, "tenant" | "project" | "action">,
@@ -140,16 +108,13 @@ export function fluxDeliveryRequest(
   return { ...address, headers: delivery.headers, body: delivery.body };
 }
 
-/** How long an answer is waited on: a cap on a hang, not a measure of speed. */
 const fluxDeliveryAnswerWaitMs = 10_000;
 
-/** What one delivery was answered with. */
 export interface FluxDeliveryAnswered {
   readonly status: number;
   readonly body: unknown;
 }
 
-/** The answer the bytes received so far hold, once they hold the whole of one. */
 function fluxDeliveryAnswer(
   received: Buffer,
 ): FluxDeliveryAnswered | undefined {
@@ -165,7 +130,6 @@ function fluxDeliveryAnswer(
   };
 }
 
-/** Sends a delivery over a connection of its own to `path` of the server at `port`, its header lines and its body as they arrived, and answers what came back. */
 export function fluxDeliveryAnswered(
   port: number,
   path: string,

@@ -1,13 +1,3 @@
-/**
- * What a text is split into before the parser sees any of it, and which of
- * its runs the parser is never handed.
- *
- * The bounds are asserted on texts written out here, one inside each bound
- * and one past it, so a bound that moved fails a case rather than moving the
- * case with it. What the parser then costs on the texts that pass is
- * `markdownCost.test.ts`'s.
- */
-
 import { describe, expect, test } from "vitest";
 
 import {
@@ -38,7 +28,6 @@ import {
 import type { MarkdownNode } from "../app/browser/ui/markdownTree.ts";
 import { shape } from "./markdownShape.ts";
 
-/** The kinds of the pieces a text is split into, in order. */
 function kinds(text: string): readonly string[] {
   return markdownPiecesFrom(text, 0, 0).map((piece) => piece.kind);
 }
@@ -47,10 +36,8 @@ function read(text: string): string {
   return shape(markdownBlocksParsed(text));
 }
 
-/** A run that costs the parser a good part of what a run may, and passes. */
 const dear = "*a* ".repeat(1_000).trimEnd();
 
-/** A run past what any run may cost. */
 const hostile = "a* ".repeat(4_000).trimEnd();
 
 describe("what one run may hold", () => {
@@ -226,7 +213,6 @@ describe("one thing said over on a line", () => {
   );
 });
 
-/** Where each piece of a text begins and ends, and its kind. */
 function cuts(text: string): readonly string[] {
   return markdownPiecesFrom(text, 0, 0).map(
     (piece) => `${piece.kind} ${String(piece.start)} ${String(piece.end)}`,
@@ -488,7 +474,6 @@ describe("the verdict on a run", () => {
   });
 });
 
-/** How deep the quotes and lists of some nodes go, one inside another. */
 function nesting(nodes: readonly MarkdownNode[]): number {
   let most = 0;
   for (const node of nodes) {
@@ -499,7 +484,6 @@ function nesting(nodes: readonly MarkdownNode[]): number {
   return most;
 }
 
-/** How many nodes of one kind some nodes hold, at any depth. */
 function counted(nodes: readonly MarkdownNode[], kind: string): number {
   let count = 0;
   for (const node of nodes) {
@@ -511,7 +495,6 @@ function counted(nodes: readonly MarkdownNode[], kind: string): number {
 
 const mark = "\uFEFF";
 
-/** Every code unit from one to below another, but the byte order mark. */
 function units(from: number, to: number): readonly string[] {
   const held: string[] = [];
   for (let code = from; code < Math.min(to, 65_536); code += 1)

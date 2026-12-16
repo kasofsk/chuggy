@@ -1,10 +1,3 @@
-/**
- * What the finalizer migrations' grants and revokes let each role do, asked of
- * the server rather than read off the DDL. A grant nobody exercised and a revoke
- * nobody attempted are both unverified controls, so every privilege the
- * finalizer holds is used here and every one it does not hold is attempted.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -32,13 +25,10 @@ after(async () => {
   await harness.close();
 });
 
-/** The door 007 added, and the only way the three hold columns on a request are written. */
 const holdFunction = "record_finalization_hold";
 
-/** The three relations a forged conclusion would have to be written into, and which the finalizer cannot even read. */
 const mailbox = ["operation", "decision_input", "journal_entry"] as const;
 
-/** Every relation a finalizer migration took from the roles that came before it. */
 const added = [
   "project_repository",
   "input_bundle",
@@ -49,12 +39,6 @@ const added = [
   "finalization_change_proposal",
 ] as const;
 
-/**
- * One statement of each verb against `relation`, so a revoke is attempted and
- * not assumed. The updated column is read back from the server rather than
- * named here, because a statement naming a column the relation does not have
- * fails in parse analysis and proves nothing about the grant.
- */
 async function everyVerb(relation: string): Promise<readonly string[]> {
   const columns = (await harness.query(
     `SELECT column_name FROM information_schema.columns
@@ -152,7 +136,6 @@ test("the scheduler rows a handoff is spelled across are readable and nothing mo
   }
 });
 
-/** The one relation in `added` a later migration handed back, and to one role only. */
 const schedulerReadable = "input_bundle_reference";
 
 test("a prior role writes no finalizer-owned relation and reads only the granted one", async () => {
@@ -319,7 +302,6 @@ test("the finalizer reads of the project only its lifecycle", async () => {
   }
 });
 
-/** Every column the finalizer may write, as the server groups its own grants. */
 const writeSurface = [
   {
     table_name: "commit_permit",
@@ -427,12 +409,6 @@ test("the finalizer's write surface is exactly the columns its moves need", asyn
   );
 });
 
-/**
- * `forge_installation` is here and is not part of a view: the finalizer mints
- * the credential it pushes and proposes with, and a mint reads the claim the
- * repository's owner was recorded under. It is SELECT and no more, which the
- * claim-door cases beside `forgeInstallation.test.ts` hold.
- */
 test("the finalizer's read surface is exactly the relations its view is gathered from", async () => {
   const read = (await harness.query(
     `SELECT table_name AS relation FROM information_schema.role_column_grants

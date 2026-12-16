@@ -1,10 +1,3 @@
-/**
- * The site's workspaces page, mounted: a row a workspace in the order
- * answered, saying who administers it and whom they may invite, under their
- * count and the one action; a cut list and an unread one each saying so; and
- * one line, with no list read, for a reader who may make no workspace.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 

@@ -1,8 +1,3 @@
-/**
- * `stackChoice.ts` against the scenarios of `model/tests/stacking_test.qnt`,
- * each replayed as the queue it reaches and the choice made over it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -31,7 +26,6 @@ function candidate(
   };
 }
 
-/** A Stacked ticket that passed over `beneath` with nothing landed since. */
 function stacked(ticket: number, beneath: readonly number[]): StackEntry {
   return entry(ticket, "Stacked", "Pending", {
     stack: { beneath: beneath.map((at) => member(at)), landings: [] },

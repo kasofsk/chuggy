@@ -1,8 +1,3 @@
-/* ScrollSides: a sideways scroller that keeps a bar a reader can see, because
-   an overlay bar leaves a row cut at the edge looking like a row that ends
-   there, and that, holding more than it shows, keeps its scrolling to itself
-   and fades the side the more is on. */
-
 @layer ui {
   .scroll-sides::-webkit-scrollbar {
     height: var(--space-2);
@@ -43,8 +38,6 @@
     );
   }
 
-  /* A mask cuts away the focus ring, which lies outside the scroller, so a
-     scroller focused by keyboard drops its fade and keeps its bar as the cue. */
   .scroll-sides:focus-visible {
     mask-image: none;
   }

@@ -1,9 +1,3 @@
-/**
- * A session's live events and what a reader of a thread's live stream holds
- * after each: the bounds an event is refused at, and the fold a server and a
- * browser share.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

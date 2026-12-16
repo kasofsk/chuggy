@@ -1,12 +1,3 @@
-/**
- * The ticket page's header: the state label, the one fragment beside it, and
- * which of the offered actions are its main ones.
- *
- * A FRAGMENT IS A FACT OR NOTHING. Each arm is drawn from a read the page
- * already holds, and where that read is out or says nothing the header draws
- * no fragment rather than a guess.
- */
-
 import { phaseRoster } from "../../../../src/contract/rosters.ts";
 import type { TicketPhase } from "../../../../src/contract/rosters.ts";
 import type { TicketResponse } from "../../../../src/contract/responses.ts";
@@ -25,8 +16,6 @@ import type { TicketSlot } from "./ticketSituation.ts";
 import { phaseTone } from "./tones.ts";
 import type { Tone } from "./tones.ts";
 
-/** What the page's label names: a ticket's standing, or a draft never
- * released. */
 export type TicketStateStanding = TicketListStanding | "Draft";
 
 export interface TicketStateLabel {
@@ -71,16 +60,11 @@ export function ticketStateLabelOf(
   }
 }
 
-/** Every standing a ticket's state label is drawn for, Pending as the two it
- * reads as. */
 export const ticketStateStandings: readonly TicketListStanding[] =
   phaseRoster.flatMap((phase) =>
     phase === "Pending" ? ticketFilterStandings : [phase],
   );
 
-/** What the ticket page says aloud when the ticket's state changes under it:
- * the new state in the word its label shows, and nothing on the page's first
- * draw or where the state is the one it was. */
 export function ticketStateAnnounced(
   previous: TicketStateStanding | undefined,
   next: TicketStateStanding,
@@ -92,8 +76,6 @@ export function ticketStateAnnounced(
   };
 }
 
-/** A pull request as the header links it: by its number where its address
- * names one, else by its host. */
 export interface TicketHeaderLink {
   readonly href: string;
   readonly label: string;
@@ -104,7 +86,6 @@ export type TicketHeaderFragment =
   | {
       readonly fragment: "Running";
       readonly step: string;
-      /** The step's run, whose time and wait the clock ages. */
       readonly run: RunTimed;
     }
   | {
@@ -127,8 +108,6 @@ function ticketHeaderWords(words: string): TicketHeaderFragment {
   return { fragment: "Words", words };
 }
 
-/** What a blocked ticket waits on: the dependencies still open, and those
- * revoked, which nothing will ever finish. */
 export function ticketUnfinishedLine(
   open: number,
   revoked: number,
@@ -169,7 +148,6 @@ function ticketHeaderLinkOf(
     : { href: link.href, label: ticketLandingPullLabel(link, text) };
 }
 
-/** What the newest landing came to: merged into its base, or proposed. */
 function ticketHeaderLanded(
   landings: readonly TicketLanding[],
   text: CopyText,
@@ -222,14 +200,8 @@ export function ticketHeaderFragment(
   }
 }
 
-/** Where the header offers Duplicate, if it offers it at all. */
 export type TicketHeaderDuplicate = "Main" | "Menu" | "None";
 
-/**
- * The header's actions: the main ones, the first of which is the primary
- * button, Revoke for the menu, whether Edit sits beside them, and where
- * Duplicate goes.
- */
 export interface TicketHeaderActions {
   readonly main: readonly TicketAction[];
   readonly revoke: TicketAction | undefined;
@@ -237,7 +209,6 @@ export interface TicketHeaderActions {
   readonly duplicate: TicketHeaderDuplicate;
 }
 
-/** The main actions in the order the header draws them, the first leading. */
 const ticketHeaderMainOrder: readonly TicketActionName[] = [
   "ApproveEvaluation",
   "Reject",
@@ -245,7 +216,6 @@ const ticketHeaderMainOrder: readonly TicketActionName[] = [
   "Dispatch",
 ];
 
-/** The evaluation approvals whose answers are offered, by the action each resolves. */
 function ticketHeaderApprovals(
   actions: readonly TicketAction[],
 ): ReadonlySet<string> {
@@ -259,13 +229,6 @@ function ticketHeaderApprovals(
   );
 }
 
-/**
- * The offered actions as the header lays them out. `withheld` are offered
- * actions the page holds back for now, and `duplicates` is whether the reader
- * may start a ticket from this one; a finished ticket with nothing else to
- * offer leads with Duplicate; an evaluation approval is answered here only
- * where it is the one offered, since the card names several apart by step.
- */
 export function ticketHeaderActionsOf(
   offers: TicketOffers,
   phase: TicketPhase,

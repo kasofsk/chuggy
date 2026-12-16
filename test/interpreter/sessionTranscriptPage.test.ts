@@ -1,12 +1,3 @@
-/**
- * A transcript page's two bounds, its held set and the walk that decides it.
- *
- * The chain the page is built over is proved against a real store in
- * `test/interpreter/sessionTranscript.test.ts`; what is left here is what a
- * real store is too small to reach — a stream long enough to pass the entry
- * bound — so the entries below are synthetic and are only ever counted.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -24,7 +15,6 @@ import type { SessionStoreRead } from "../../src/interpreter/sessionStore.ts";
 
 const stream = asSessionStoreStream("stream");
 
-/** A chain of `length` user entries, each naming the one before it. */
 function chainText(length: number): string {
   return Array.from({ length }, (_unused, index) =>
     JSON.stringify({

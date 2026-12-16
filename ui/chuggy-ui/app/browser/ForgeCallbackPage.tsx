@@ -1,16 +1,3 @@
-/**
- * Where the forge returns a person's authorization of the portal app, outside
- * the partition because the stored transaction names the tenant. The
- * transaction is taken, and the code posted once and cleared from the address.
- * An answer that leaves an app to be installed sends the person on to that
- * app's install, once for each app, in this address's place so going back
- * does not land here. The worker app's install opens with what the portal
- * app's installation on that account was given already chosen, where that can
- * be read; where it cannot it opens as the forge draws it. Any other answer puts them back where they pressed, with
- * the word it came to. A return this tab did not start has nowhere to go back
- * to, so it stays.
- */
-
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { UseNavigateResult } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -69,8 +56,6 @@ import {
   transientStore,
 } from "./ports.ts";
 
-/** What the portal app's installation on `account` was given, nothing where
- * the tenant holds no such claim or either read failed. */
 async function forgeCallbackPortalGranted(
   ports: ApiPorts,
   tenant: string,
@@ -93,8 +78,6 @@ async function forgeCallbackPortalGranted(
   return granted.outcome === "Ok" ? granted.value : undefined;
 }
 
-/** The install address an app is followed at: the worker app's with the
- * portal's choice made where it can be read, and otherwise the plain one. */
 async function forgeCallbackInstallUrl(
   ports: ApiPorts,
   press: ForgePress,
@@ -113,8 +96,6 @@ async function forgeCallbackInstallUrl(
     : forgeInstallSuggestedUrl(sent.installUrl, sent.state, granted);
 }
 
-/** Whether the person was sent on to the app's install, which they are not
- * where this deployment does not offer it. */
 async function forgeCallbackSentOn(
   ports: ApiPorts,
   press: ForgePress,
@@ -138,14 +119,11 @@ async function forgeCallbackSentOn(
   return true;
 }
 
-/** A return that redeems its code. */
 type ForgeCallbackRedeem = Extract<
   ForgeCallbackDecision,
   { readonly decision: "Redeem" }
 >;
 
-/** Where a redeemed code sends the person: on to the install it leaves to be
- * made, or back where they pressed with the word it came to. */
 async function forgeCallbackRedeemed(
   ports: ApiPorts,
   navigate: UseNavigateResult<string>,
@@ -166,9 +144,6 @@ async function forgeCallbackRedeemed(
   );
 }
 
-/** The code redeemed for the tenant the transaction names, with its verifier,
- * and the person sent on from its answer whether or not this page is still
- * drawn. */
 function forgeCallbackRedeemWrite(
   ports: ApiPorts,
   navigate: UseNavigateResult<string>,
@@ -198,8 +173,6 @@ function forgeCallbackRedeemWrite(
   };
 }
 
-/** What the return answers before any code is redeemed, and the redemption it
- * asks for where it has one. */
 function forgeCallbackAnswer(
   navigate: UseNavigateResult<string>,
   decision: ForgeCallbackDecision,

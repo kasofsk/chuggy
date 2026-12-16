@@ -1,11 +1,3 @@
-/**
- * A phone's bar under a real router: an item for each of the model's primary
- * places, in its order, each named by its own word; the page the router is
- * at marked current on exactly one; the inbox's count on the inbox; More
- * holding the rest where the places outnumber the items; and nothing at all
- * wider than a phone.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import {
   createMemoryHistory,

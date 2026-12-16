@@ -1,8 +1,3 @@
-/**
- * An evaluation's bundle stores the ref its source names its commit on as a
- * `TargetCommitRef` reference.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -26,7 +21,6 @@ after(async () => {
 
 const ref = asGitRefName("refs/heads/chuggy/tickets/1/attempts/abc");
 
-/** The harness's spawn source, with `ref` on every spawn's target. */
 function namingSources(): ExecutionSourceObservationPort {
   const base = postgresHarnessWriter(harness).executionSources;
   return {
@@ -40,7 +34,6 @@ function namingSources(): ExecutionSourceObservationPort {
   };
 }
 
-/** The refs the project's bundles of `kind` hold as the ref their commit is on. */
 async function refsStored(partition: Partition, kind: string) {
   return harness.query(
     `SELECT r.reference_id

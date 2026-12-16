@@ -1,16 +1,3 @@
-/**
- * The signed-in reader's account, behind one mark in the bar: their initials,
- * and in the menu it opens who they are signed in as, the settings, their
- * preferences and signing out — nothing else, so the bar never offers more
- * than a reader can take in at a glance.
- *
- * The settings and the preferences have an address only in a workspace, so
- * where the frame names none the menu names neither.
- *
- * `modal={false}` keeps `react-remove-scroll` out of the tree: it appends a
- * `<style>` element the served `style-src 'self'` refuses.
- */
-
 import { Link } from "@tanstack/react-router";
 import { DropdownMenu } from "radix-ui";
 import type { ReactNode } from "react";
@@ -27,7 +14,6 @@ import { buttonLookClassName } from "../ui/Button.tsx";
 import { MenuContent, menuItemClassName } from "../ui/Menu.tsx";
 import { useChatPaneYields } from "./chatPaneHeld.ts";
 
-/** The mark drawn where the account answers no name to take initials from. */
 function AccountMenuMark(): ReactNode {
   return (
     <svg
@@ -46,8 +32,6 @@ function AccountMenuMark(): ReactNode {
   );
 }
 
-/** Who the reader is signed in as, as plain text: their login, then their
- * email, each only where the account answers it. */
 function AccountMenuWho(props: {
   readonly shown: AccountMenuShown;
 }): ReactNode {
@@ -72,7 +56,6 @@ function AccountMenuWho(props: {
   );
 }
 
-/** The settings and the preferences, each a link pressed with `onPress`. */
 function AccountMenuPlaces(props: {
   readonly frame: ShellAccountFrame;
   readonly onPress: (() => void) | undefined;
@@ -96,8 +79,6 @@ function AccountMenuPlaces(props: {
   );
 }
 
-/** A project's places, which also move a pane that filled the body out of the
- * way, as a screen's entry in the bar does; only a project has the pane. */
 function AccountMenuProjectPlaces(props: {
   readonly frame: ShellAccountFrame;
 }): ReactNode {
@@ -122,9 +103,7 @@ function AccountMenuSignOut(): ReactNode {
 }
 
 export function AccountMenu(props: {
-  /** The project the page is in, where it is in one. */
   readonly project: string | undefined;
-  /** The workspace the page is in, where one is known. */
   readonly tenant: string | undefined;
 }): ReactNode {
   const text = useCopyText();

@@ -1,13 +1,3 @@
-/**
- * What a reader is told about the runner a session's turn would wait on:
- * nothing where the route is the cluster's or a runner is live, and otherwise
- * the one word for why none can take the turn now.
- *
- * WHOSE RUNNER IS THE CALLER'S CHOICE. A member's threads and own chat run
- * only on their chat host, so the placement read answers each standing and each
- * surface passes the one its turns would wait on.
- */
-
 import type { SessionPlacementResponse } from "../../../../src/contract/responses.ts";
 import { noRunnerCode } from "../../../../src/contract/rosters.ts";
 import type {
@@ -17,15 +7,8 @@ import type {
 import type { ApiResult } from "./apiRequest.ts";
 import type { Copy } from "./copy.ts";
 
-/**
- * How often a project's session placement is read again. No frame says a
- * runner polled, so this is what moves a standing on screen; it is a fraction
- * of `sessionRunnerPolledSecsMax`, the window the server keeps a runner live
- * for, which `test/ui/sessionPlacementPolled.test.ts` holds it to.
- */
 export const sessionPlacementPolledMs = 15_000;
 
-/** Why no runner can take a turn now: none is registered, or none has polled lately. */
 export type SessionRunnerShort = "NoRunner" | "RunnerOffline";
 
 export function sessionRunnerShort(
@@ -43,8 +26,6 @@ export function sessionRunnerShort(
   }
 }
 
-/** Whether a session door refused because the reader has registered no runner
- * where the session's turns go to runners. */
 export function sessionRefusedNoRunner(result: ApiResult<unknown>): boolean {
   return result.outcome === "Rejected" && result.code === noRunnerCode;
 }
@@ -58,9 +39,6 @@ export function sessionRunnerShortWord(short: SessionRunnerShort): Copy {
   }
 }
 
-/** The word for why no runner can take one session's turn, said of the
- * machine it waits on: a thread and a member's own chat wait on their member's
- * chat host alone. */
 export function sessionRunnerNoticeWord(short: SessionRunnerShort): Copy {
   switch (short) {
     case "NoRunner":
@@ -70,9 +48,6 @@ export function sessionRunnerNoticeWord(short: SessionRunnerShort): Copy {
   }
 }
 
-/** Why no runner can take one session's turn, from a placement read: the
- * session's own route and the runners the caller says its turns wait on. A
- * server that does not read those runners' standing says nothing of them. */
 export function sessionPlacementShort(
   read: SessionPlacementResponse | undefined,
   runners: keyof SessionPlacementResponse["runners"],

@@ -1,10 +1,3 @@
-/**
- * A suite's render, under the catalog a reader is drawn in. The suites find
- * what is drawn by its English, so they render through the base language's
- * catalog itself rather than through ids or a copy of its words, unless a
- * suite hands it another wording.
- */
-
 import { render } from "@testing-library/react";
 import type { RenderOptions, RenderResult } from "@testing-library/react";
 import type { ReactNode } from "react";

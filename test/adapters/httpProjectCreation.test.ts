@@ -1,9 +1,3 @@
-/**
- * The creation route, driven through the service over an in-memory door and
- * grant writer, so each status is the one the route answers for what the
- * service decided rather than for what a stub said.
- */
-
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
@@ -32,7 +26,6 @@ const versioned = { ...authorized, "content-type": nativeHttpMediaType };
 const keyed = { ...versioned, "idempotency-key": "create-chuggy-1" };
 const body = { tenant: "vteng", project: "chuggy", name: "Chuggy" };
 
-/** The principal the fixture's `valid` bearer resolves to. */
 const caller = asPrincipal("issuer geoff");
 
 const createdAnswer: ProjectCreationAnswer = {

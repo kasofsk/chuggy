@@ -1,11 +1,3 @@
-/**
- * One press of Connect GitHub taken through both landings, mounted, with the
- * forge played by the case: each address a landing leaves for is answered by
- * arriving at the other with the state that address carried. What is asserted
- * is the order of the addresses and where the press ends, which no landing
- * mounted alone can show.
- */
-
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -28,9 +20,6 @@ const held = vi.hoisted(
   } => ({ arrived: {}, left: [], entered: [], navigated: [] }),
 );
 
-/** The digest answers at once, for the reason given in
- * `ui/chuggy-ui/test/forgeSetupPage.test.tsx`. An address left for as a new
- * entry in the tab's history is kept apart from one left for in place. */
 vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof BrowserPorts>()),
   sleepMs: () => Promise.resolve(),
@@ -123,18 +112,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The address a landing left for, without the query the forge reads. */
 function addressOf(url: string): string {
   const parsed = new URL(url);
   return `${parsed.origin}${parsed.pathname}`;
 }
 
-/**
- * The forge answering the last address left for: an authorization comes back to
- * the callback with a code that redeems as `redeemed`, and an install to the
- * setup landing as installed, each under the state the address carried. It
- * answers whether the landing left for another address.
- */
 async function forgeAnswers(redeemed: unknown): Promise<boolean> {
   const before = held.left.length;
   const left = new URL(held.left.at(-1) ?? "");
@@ -151,8 +133,6 @@ async function forgeAnswers(redeemed: unknown): Promise<boolean> {
   return held.left.length > before;
 }
 
-/** The press taken as far as it goes: each of `redemptions` answers one
- * authorization, and an install its callback leaves for is made. */
 async function pressed(
   redemptions: readonly unknown[],
 ): Promise<readonly string[]> {
@@ -166,7 +146,6 @@ async function pressed(
   return held.left.map(addressOf);
 }
 
-/** Where the press was put back, and the word held for that page. */
 function returned(): { readonly to: unknown; readonly word: unknown } {
   return {
     to: held.navigated.at(-1),
@@ -187,8 +166,6 @@ test("one press by a person holding neither app goes through both installs and r
   expect(returned()).toStrictEqual({ to: back, word: null });
 });
 
-/** A landing left as an entry of its own is what Back from a page at the forge
- * opens, and a landing opened again takes whichever transaction is held by then. */
 test("neither landing leaves an entry in the tab's history as a press goes through both installs", async () => {
   await pressed([nothing, workerless, connected]);
   expect(held.entered.map(addressOf)).toStrictEqual([client.authorizeUrl]);
@@ -232,11 +209,6 @@ test("a press by a person whose account holds the portal app alone goes on to th
   expect(returned()).toStrictEqual({ to: back, word: null });
 });
 
-/**
- * The picker's own link to an app's page on the forge is an install link, so
- * what the forge sends back after a save there is an update under the state
- * that link stored, and it ends where the link was drawn: the picker's address.
- */
 test("a grant saved on the forge from the picker's link authorizes and returns to the picker's address", async () => {
   const grant = {
     state: "a-state",

@@ -1,10 +1,3 @@
-/**
- * A tenant's display name as the contract holds it: what a tenant is renamed
- * to, held to the display name a project is, and what a tenant is answered as
- * named, which also admits the id it is named by until it is renamed; and
- * the display name a workspace link's new workspace is given.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

@@ -1,6 +1,3 @@
-/* ToggleGroup: a segmented control — one sunk track, the checked item raised
-   out of it. The item's shape is Button's; only its paint changes here. */
-
 @layer ui {
   .toggle-group .btn {
     background: transparent;

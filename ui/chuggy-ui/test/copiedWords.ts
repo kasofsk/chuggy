@@ -1,9 +1,3 @@
-/**
- * A decision's answer with every descriptor in it formatted by the base
- * language's catalog, so a suite holds what a reader is shown in the words
- * they read rather than in ids.
- */
-
 import { copyTextEn } from "../app/copy/catalog.ts";
 import type { Copy } from "../app/core/copy.ts";
 

@@ -1,13 +1,3 @@
-/**
- * The frame mounted and read, shared by the shell's cases and the walks that
- * draw it a move at a time: what they draw, how they press on it, and what
- * every case undoes.
- *
- * Every case ends by asserting `styleless()`, because the served policy
- * refuses a `<style>` element: a primitive that appends a sheet passes every
- * other assertion here and is refused by the browser.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -32,8 +22,6 @@ import {
   turned,
 } from "./screenHarness.tsx";
 
-/** What every case in a file drawing the frame sets up and undoes; `reset`
- * puts back the route state the file's own doubles keep. */
 export function shellFrameEachCase(reset: () => void): void {
   beforeAll(() => {
     Element.prototype.scrollIntoView = () => undefined;
@@ -60,18 +48,11 @@ export function styleless(): void {
   expect(document.querySelectorAll("style")).toHaveLength(0);
 }
 
-/** The project inventory for the switcher, an empty thread listing for the
- * chat pane, and the same body for everything else — a read that cannot parse
- * it draws its own unready state, which is not what these cases are about. */
 export function shellRoute(url: string): Response {
   if (url.includes("/threads")) return answer({ threads: [] });
   return answer({ projects: [{ ...atlas, name: atlas.project }] });
 }
 
-/** The frame mounted, and drawn again where a case has moved the route. The
- * preferences' chat position is drawn beside it rather than as the page, so
- * a case places the pane by the control a reader uses whatever the pane is
- * presenting. */
 export async function mounted(
   em: number,
   served?: typeof fetch,
@@ -115,8 +96,6 @@ export function navDrawn(): HTMLElement | null {
   return screen.queryByRole("navigation", { name: "Console" });
 }
 
-/** How the body under the bar is divided: across or down, and its panels and
- * the edge between them in the order they are drawn. */
 export function frameDivided(): string {
   const group = document.querySelector("[data-group]");
   if (!(group instanceof HTMLElement)) return "";
@@ -127,35 +106,28 @@ export function frameDivided(): string {
   return `${axis} ${parts.join(" ")}`;
 }
 
-/** The edge between the pages and the pane, which is what the reader drags. */
 export function edgeDrawn(): HTMLElement {
   return screen.getByRole("separator");
 }
 
-/** What the edge says of the pane's share, which a screen reader reads in
- * place of the library's share of the panel before it. */
 export function edgeText(): string | null {
   return edgeDrawn().getAttribute("aria-valuetext");
 }
 
-/** The share of the body the panel before the edge takes, as the edge says. */
 export function edgeShare(): number {
   return Number(edgeDrawn().getAttribute("aria-valuenow"));
 }
 
-/** A size the pane states in `rem`, in the root `em` the frame is stated in. */
 export function emOf(size: string): number {
   expect(size).toMatch(/rem$/u);
   return Number.parseFloat(size);
 }
 
-/** A size the pane states as a share. */
 export function shareOf(size: string): number {
   expect(size).toMatch(/%$/u);
   return Number.parseFloat(size);
 }
 
-/** The share of the body a collapsed pane's strip takes beside the pages. */
 export function stripShare(em: number): number {
   return (emOf(chatPaneSizeStrip) / em) * 100;
 }
@@ -167,8 +139,6 @@ export async function pressed(name: string): Promise<void> {
   await settled();
 }
 
-/** A pointer event this many pixels from where the edge was pressed, along
- * the axis the frame divides. */
 export function edgePointer(
   type: string,
   byPx: number,
@@ -190,8 +160,6 @@ export function edgePointer(
   });
 }
 
-/** The edge dragged by a pointer this many pixels: pressed where the edge is
- * drawn, moved, and let go. */
 export async function edgePulled(
   byPx: number,
   vertical: boolean,
@@ -209,12 +177,9 @@ export async function edgePulled(
   await settled();
 }
 
-/** The frame's height in these cases, which a pane under the pages divides,
- * and one a fifth as tall. */
 export const frameTallEm = 50;
 export const frameShortEm = frameTallEm / 5;
 
-/** The account menu, opened. */
 export async function accountMenuOpened(): Promise<HTMLElement> {
   await turned(() => {
     fireEvent.keyDown(screen.getByRole("button", { name: "Account menu" }), {
@@ -224,7 +189,6 @@ export async function accountMenuOpened(): Promise<HTMLElement> {
   return screen.findByRole("menu");
 }
 
-/** The pane placed from the preferences. */
 export async function panePlaced(placement: string): Promise<void> {
   const group = screen.getByRole("radiogroup", { name: "Chat position" });
   await turned(() => {

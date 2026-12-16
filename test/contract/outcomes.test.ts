@@ -1,11 +1,3 @@
-/**
- * The outcome classification, run over the responses the server's own encoders
- * build.
- *
- * Every status the server can answer with has to land in the closed set, and
- * the codes a caller branches on have to survive the trip.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -41,7 +33,6 @@ function classified(response: NativeHttpResponse): ApiOutcome {
   return classify(response.status, header, response.body);
 }
 
-/** The failure a call raised, so a case states the rule in the raiser's own words. */
 function raised(act: () => unknown): unknown {
   try {
     act();
@@ -51,7 +42,6 @@ function raised(act: () => unknown): unknown {
   throw new Error("the call answered where the case needs it to raise");
 }
 
-/** What a refused request is told, read back through the envelope the console parses. */
 function refusalMessage(failure: unknown): string {
   const refusal = failureResponse(failure);
   assert.equal(refusal.status, 400);
@@ -145,7 +135,6 @@ test("a raise from inside the server tells the caller nothing about it", () => {
   assert.equal(refusalMessage(new RangeError("")), "The request is invalid.");
 });
 
-/** A fault carrying Fastify's own words for an empty body under a code this API does not name. */
 const unnamedBodyFault = Object.assign(
   new Error(new errorCodes.FST_ERR_CTP_EMPTY_JSON_BODY().message),
   { statusCode: 400, code: "FST_ERR_UNNAMED" },

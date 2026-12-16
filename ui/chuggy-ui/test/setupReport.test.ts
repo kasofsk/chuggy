@@ -1,19 +1,3 @@
-/**
- * The setup program's output: every report it can make, printed.
- *
- * The roster below holds a report of every kind, every ending and every next
- * thing a checklist can end on, and will not compile with one missing, so the
- * properties of the dialect are checked over all of them: each line is a word
- * from the closed set and its text, exactly one is `next:`, it is last, and
- * it is a command the program reads or the word that says there is none.
- * Every command any line names is split as a shell splits it and read back by
- * the program's own argument reader, with the workspace and project the run
- * was about. A run asked as `runner` is one that named both, since the program
- * reads no other, so its reports are printed with both; one asked as
- * `chat-host` named the workspace alone, and one asked as `project` the
- * workspace and the name.
- */
-
 import { expect, test } from "vitest";
 
 import { repositoryConfigurationRoot as root } from "../../../src/contract/configurationDocument.ts";
@@ -74,19 +58,16 @@ import {
   runnerStopsAll,
 } from "./setupRunnerRoster.ts";
 
-/** Every note a run can say on any end: the Colima line is said only once a Mac's runner is live. */
 const runNotes = runnerNotesAll.filter((note) => note.note !== "Colima");
 
 const site = "https://chuggy.example";
 
-/** The pull request of the first ticket, which a run of `merge` is asked about. */
 const mergeUrl = "https://github.com/acme-org/widgets/pull/7";
 const next = `next: node ${machineScript}`;
 const stop = `next: ${setupNextStop}`;
 const directory = "~/.chuggy-setup";
 const kept = "/home/person/.chuggy-setup";
 
-/** Every cause a run can stop on that is not a site's, one of each. */
 const faults: { readonly [Kind in SetupFault["fault"]]: SetupFault } = {
   Unwritable: { fault: "Unwritable", path: `${kept}/session.json` },
   Unreadable: { fault: "Unreadable", path: `${kept}/lock` },
@@ -96,12 +77,10 @@ const faults: { readonly [Kind in SetupFault["fault"]]: SetupFault } = {
   Unexpected: { fault: "Unexpected" },
 };
 
-/** The endings nothing is run after until the person asks, which are every ending but a sign-in and the two the bare command follows. */
 const held = setupSignInEndings.filter(
   (ended) => !["SignedIn", "SiteChanged", "WorkspacesUnread"].includes(ended),
 );
 
-/** A checklist's steps, one in each state and two with nothing to say. */
 const steps: readonly SetupStepSaid[] = [
   { step: "plugin", state: "done", detail: { id: "setup-step-plugin-on" } },
   { step: "workspace", state: "done", detail: "acme" },
@@ -146,7 +125,6 @@ const unreadFound: Copy = {
   args: { step: "github", detail: "its GitHub accounts were not answered" },
 };
 
-/** A question among `names`, the flag its answer is passed in being `flag`. */
 function asking(
   flag: "workspace" | "project",
   names: readonly [string, string],
@@ -166,7 +144,6 @@ function asking(
   };
 }
 
-/** What the ticket step asks, with a choice of configurations or none. */
 function briefAsk(choose: "choose" | "given"): Copy {
   return {
     id: "setup-ask-ticket",
@@ -188,7 +165,6 @@ function briefAsk(choose: "choose" | "given"): Copy {
   };
 }
 
-/** Every next thing a checklist ends on, one of each and both of those that come in two. */
 const things: {
   readonly [Kind in SetupThing["thing"]]: readonly Extract<
     SetupThing,
@@ -571,7 +547,6 @@ const things: {
   ],
 };
 
-/** The workspace and project a run can be about: neither, either, both, and names a shell would not read whole. */
 const choices: readonly SetupAnswers[] = [
   setupAnswersNone,
   { workspace: "acme", project: undefined },
@@ -580,7 +555,6 @@ const choices: readonly SetupAnswers[] = [
   { workspace: "two words", project: "it's --site" },
 ];
 
-/** The projects a run of `runner` is about, and the workspaces one of `chat-host` is: one plainly named, and one a shell would not read whole. */
 const pairs: readonly SetupRunnerAt[] = [
   { workspace: "acme", project: "widgets" },
   { workspace: "two words", project: "it's --site" },
@@ -588,10 +562,8 @@ const pairs: readonly SetupRunnerAt[] = [
   { workspace: "two words", project: undefined },
 ];
 
-/** What a run of `project` can be asked to call a project: a name plainly written, and one a shell would not read whole. */
 const projectNames: readonly string[] = ["Atlas Web", "it's --site"];
 
-/** How a run of `project` can end: made, refused where trying again could be answered otherwise, and refused where it could not. */
 const projectEndings: readonly SetupProjectEnded[] = [
   { ended: "Made", project: "atlas-web", name: "Atlas Web" },
   {
@@ -606,7 +578,6 @@ const projectEndings: readonly SetupProjectEnded[] = [
   },
 ];
 
-/** How a run of `plugin` can end: on by each of the ways there to it, and each way short of it. */
 const pluginEndings: readonly SetupPluginEnded[] = [
   { ended: "On", did: "Installed", folder: "/home/me/.claude/plugins/chuggy" },
   { ended: "On", did: "Updated", folder: "/home/me/it's here" },
@@ -630,7 +601,6 @@ const pluginEndings: readonly SetupPluginEnded[] = [
 
 const developmentPath = setupConfigurationPath;
 
-/** How a run of `configuration` can end: written with both fields blank or one, declarations kept, and no checkout. */
 const configurationEndings: readonly SetupConfigurationEnded[] = [
   {
     ended: "Written",
@@ -656,7 +626,6 @@ const refusedFault: SetupCheckFault = {
   fields: ["configuration.image", "configuration.workloads.checks.commands"],
 };
 
-/** How a run of `check` can end: clean for one file and for two, refused with faults said and with more than are said, nothing declared, and no checkout. */
 const checkEndings: readonly SetupCheckEnded[] = [
   { ended: "Clean", paths: [developmentPath] },
   { ended: "Clean", paths: [developmentPath, `${root}b.json`] },
@@ -678,7 +647,6 @@ const checkEndings: readonly SetupCheckEnded[] = [
   { ended: "Outside" },
 ];
 
-/** What a run of `import` can have had answered: nothing asked, imported, and refused. */
 const importAnswers: readonly (SetupImportAnswered | undefined)[] = [
   undefined,
   { answered: "Imported" },
@@ -689,7 +657,6 @@ const importAnswers: readonly (SetupImportAnswered | undefined)[] = [
   },
 ];
 
-/** What a run of `ticket` can have had answered: nothing asked, filed, and refused. */
 const ticketAnswers: readonly (SetupTicketAnswered | undefined)[] = [
   undefined,
   {
@@ -704,14 +671,12 @@ const ticketAnswers: readonly (SetupTicketAnswered | undefined)[] = [
   },
 ];
 
-/** What a run of `serve` can have had answered: nothing asked, the project given, and the give refused. */
 const serveAnswers: readonly (SetupServeAnswered | undefined)[] = [
   undefined,
   { given: { written: true } },
   { given: { written: false, failure: { id: "failure-refused" } } },
 ];
 
-/** What a run of `bind` can have had answered: nothing asked, bound, and refused. */
 const bindAnswers: readonly (SetupBindAnswered | undefined)[] = [
   undefined,
   {
@@ -728,7 +693,6 @@ const bindAnswers: readonly (SetupBindAnswered | undefined)[] = [
   { answered: "Refused", refusal: { id: "repositories-not-installed" } },
 ];
 
-/** What a run of `merge` can have had answered: nothing asked, merged, refused, and a request that failed. */
 const mergeAnswers: readonly (SetupMergeAnswered | undefined)[] = [
   undefined,
   { answered: "Merged", mergeCommit: "abc123" },
@@ -736,7 +700,6 @@ const mergeAnswers: readonly (SetupMergeAnswered | undefined)[] = [
   { answered: "Failed", failure: { id: "failure-no-connection" } },
 ];
 
-/** The stops a run for `at` can end on: every one, but for those only `chat-host` makes where the run is `runner`'s. */
 function stopsOf(at: SetupRunnerAt): typeof runnerStopsAll {
   const others =
     at.project === undefined ? rosterRunnerStops : rosterChatHostStops;
@@ -756,7 +719,6 @@ function checklist(
   };
 }
 
-/** What ends a run of `runner` or `chat-host` whose sign-in the site stopped taking: a report a sign-in entered again comes back with. */
 function outsOf(asked: "Runner" | "ChatHost"): readonly SetupReport[] {
   return [
     { report: "SignedOut", site, directory, ended: undefined },
@@ -1059,10 +1021,8 @@ const roster: {
 
 const every: readonly SetupReport[] = Object.values(roster).flat();
 
-/** What a stop's rule names where it names no run of the same command again. */
 const setupAskedOfAgain = { Status: "Status", Mcp: "Mcp" } as const;
 
-/** The reports of the repository's own configuration, and of adding it, which are said apart from the rest below. */
 const configuring: ReadonlySet<SetupReport["report"]> = new Set([
   "Configuration",
   "Check",
@@ -1074,7 +1034,6 @@ const configuring: ReadonlySet<SetupReport["report"]> = new Set([
   "Usage",
 ]);
 
-/** Every report but a checklist and a run of `mcp` or `runner`, which is every report a run that is not signed in can make. */
 const sessions = every.filter(
   (report) =>
     report.report !== "Checklist" &&
@@ -1085,7 +1044,6 @@ const sessions = every.filter(
     !configuring.has(report.report),
 );
 
-/** The choices a run that made a report can have been given: any, and for a run asked as `mcp`, `runner` or `serve` only those naming both. */
 function given(report: SetupReport): readonly SetupAnswers[] {
   const asked =
     report.report === "RunnerOut"
@@ -1112,12 +1070,10 @@ function given(report: SetupReport): readonly SetupAnswers[] {
   return choices;
 }
 
-/** A report as a run given the first of those choices prints it. */
 function printed(report: SetupReport): readonly string[] {
   return setupReportLines(report, machineScript, copyTextEn, given(report)[0]);
 }
 
-/** The catalog in the pseudo wording, which brackets each message whole. */
 const pseudo = copyTextOf(copyPseudoBundleOf(copyCatalogEn));
 
 test("every line a report prints but next: is one message of the catalog, so a wording reaches all of it, and a step's few words are a name or a message", () => {
@@ -1137,7 +1093,6 @@ test("every line a report prints but next: is one message of the catalog, so a w
     }
 });
 
-/** A command line as a shell splits it: words apart at spaces, single quotes holding whatever is between them, and a backslash the character after it. */
 function shellWords(text: string): readonly string[] {
   const words: string[] = [];
   let word: string | undefined;
@@ -1160,7 +1115,6 @@ function shellWords(text: string): readonly string[] {
   return word === undefined ? words : [...words, word];
 }
 
-/** A command a line names: the arguments after the program, whether a value is left to follow it, where the line says one does, and the flags it says to add each with a value of its own. */
 interface Named {
   readonly argv: readonly string[];
   readonly fetched: boolean;
@@ -1170,7 +1124,6 @@ interface Named {
 
 const fetched = `curl -fsS ${site}/chuggy-setup.mjs -o ${machineScript} && `;
 
-/** Every command a report's lines name: the one on `next:` unless it is stop, and each a `rule:` says may be run. */
 function commands(lines: readonly string[]): readonly Named[] {
   const named: Named[] = [];
   for (const text of lines) {
@@ -1211,7 +1164,6 @@ test("every line of every report is a word from the closed set and its text, and
   }
 });
 
-/** What the program reads a named command as, with a value put after a flag the line left open for one. */
 function read(named: Named, value: string): ReturnType<typeof setupAsked> {
   return setupAsked([
     ...named.argv,
@@ -1243,7 +1195,6 @@ test("every command any line of any report names, on next: or in a rule:, is one
   expect(count).toBeGreaterThan(every.length);
 });
 
-/** The names a report's commands carry: the project's where it is `runner` that is named or was run, a checklist's own, and otherwise the ones the run was given, which a run that could not read its arguments or its Node has none of. */
 function carried(report: SetupReport, answers: SetupAnswers): SetupAnswers {
   if (report.report === "Runner" || report.report === "Mcp")
     return project(report);
@@ -1285,7 +1236,6 @@ function project(of: SetupRunnerAt): SetupAnswers {
   return { workspace: of.workspace, project: of.project };
 }
 
-/** The names a run of `project` carries on: the project made, the same command where it could be tried again, and otherwise the workspace alone. */
 function projectCarried(
   report: Extract<SetupReport, { readonly report: "Project" }>,
 ): SetupAnswers {
@@ -1325,14 +1275,12 @@ test("every command a report names carries the workspace and project the run was
     }
 });
 
-/** The command a rule: line names with the condition it may be run under, as the arguments after the program. */
 function ruled(lines: readonly string[]): readonly (readonly string[])[] {
   return commands(lines.filter((text) => text.startsWith("rule: "))).map(
     (named) => named.argv,
   );
 }
 
-/** The reports that stop whatever they hold: a Node too old, another run or the machine in the way, and a site or its sign-in server that did not answer as one. */
 const stopping: ReadonlySet<SetupReport["report"]> = new Set([
   "NodeOld",
   "Busy",
@@ -1342,7 +1290,6 @@ const stopping: ReadonlySet<SetupReport["report"]> = new Set([
   "Unagreed",
 ]);
 
-/** Whether a report is one that stops with nothing for the agent to run: one of those, an ending that stands, or a sign-in the site did not confirm and did not refuse. */
 function stopped(report: SetupReport): boolean {
   if (stopping.has(report.report)) return true;
   if (report.report === "WorkspacesUnread")
@@ -1878,7 +1825,6 @@ test("whatever the person calls the project, passed after the flag the rule name
   }
 });
 
-/** A run of `project` for acme called Atlas Web, at the address it was given where it was given one. */
 function projectRun(
   ended: SetupProjectEnded,
   project?: string,
@@ -2053,7 +1999,6 @@ test("a Mac's runner live tells the person that Colima has to run for it, and ho
   expect(lines[2]).toMatch(/^next: /u);
 });
 
-/** What a report says that only a run that had done nothing can say. */
 const nothing = /did nothing|nothing was changed/u;
 
 function alone(out: SetupReport): readonly string[] {
@@ -2648,7 +2593,6 @@ test("a Node too old is told which Node the program needs, and stops until the N
   ]);
 });
 
-/** What a reader that splits lines, or a terminal, treats as more than a character: by name, as a code point. */
 const unprinted: Readonly<Record<string, number>> = {
   "line feed": 0x0a,
   "carriage return": 0x0d,
@@ -2672,7 +2616,6 @@ const unprinted: Readonly<Record<string, number>> = {
   "byte order mark": 0xfeff,
 };
 
-/** A checklist with `name` everywhere a name from outside is printed: in what was found, in a step, in what is told, in the rule's condition and in the command the rule names. */
 function named(name: string): readonly string[] {
   return setupReportLines(
     {

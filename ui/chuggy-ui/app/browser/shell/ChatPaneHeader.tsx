@@ -1,14 +1,3 @@
-/**
- * The open chat pane's header: the thread's title, New and the control that
- * puts the pane away, and one menu holding everything else — History, the
- * thread's own page, Copy link, Rename, Full screen and Close, each by its
- * word.
- *
- * Where the viewport does not divide the pane is the whole body, so putting it
- * away is Back, named on its face at the start of the row, rather than a
- * glyph at its end.
- */
-
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -53,9 +42,7 @@ import {
   useThreadPageHref,
 } from "./ChatPaneHistory.tsx";
 
-/** The threads History offers, and what choosing one does. */
 export interface ChatPaneHeaderHistory {
-  /** Undefined while the listing is still being read. */
   readonly threads: readonly ThreadEntryResponse[] | undefined;
   readonly session: string | undefined;
   readonly onChoose: (session: string) => void;
@@ -63,19 +50,14 @@ export interface ChatPaneHeaderHistory {
 
 interface ChatPaneHeaderProps {
   readonly partition: PartitionIdentity;
-  /** The thread the pane holds, absent where it holds none yet. */
   readonly thread: ThreadEntryResponse | undefined;
-  /** The reader may change no thread, so Rename and Close are not offered. */
   readonly viewOnly: boolean;
   readonly placement: ChatPanePlacement;
-  /** New, which a reader who may start no thread is not offered. */
   readonly start: ReactNode;
-  /** What New was answered, on rows of their own under the header's. */
   readonly said: ReactNode;
   readonly history: ChatPaneHeaderHistory;
 }
 
-/** The thread's title, or New chat where the pane holds none yet. */
 function ChatPaneHeaderTitle(props: {
   readonly thread: ThreadEntryResponse | undefined;
 }): ReactNode {
@@ -89,7 +71,6 @@ function ChatPaneHeaderTitle(props: {
   );
 }
 
-/** Back to the page under the pane, where the pane is the whole body. */
 function ChatPaneBack(): ReactNode {
   const text = useCopyText();
   const held = useChatPane();
@@ -109,7 +90,6 @@ function ChatPaneBack(): ReactNode {
   );
 }
 
-/** The glyph that puts the pane away where it stands beside the pages. */
 function ChatPaneCollapse(props: {
   readonly placement: ChatPanePlacement;
 }): ReactNode {
@@ -126,8 +106,6 @@ function ChatPaneCollapse(props: {
   );
 }
 
-/** The thread's own page, as a real anchor, so a modified press opens it in a
- * tab of its own. */
 function chatPaneOpenItem(
   label: string,
   home: ThreadHome,
@@ -153,8 +131,6 @@ function chatPaneOpenItem(
   };
 }
 
-/** What of the menu is the pane's rather than the thread's: History, and Full
- * screen or leaving it where the viewport divides. */
 function useChatPaneMenuItems(onHistory: () => void): {
   readonly history: MoreMenuItem;
   readonly frame: readonly MoreMenuItem[];
@@ -185,8 +161,6 @@ function useChatPaneMenuItems(onHistory: () => void): {
   };
 }
 
-/** The menu, named again as a tooltip on focus, as every glyph of the row is,
- * and as a chat's own page draws it too. */
 export function ChatPaneMenu(props: {
   readonly items: readonly MoreMenuItem[];
 }): ReactNode {
@@ -201,9 +175,6 @@ export function ChatPaneMenu(props: {
   );
 }
 
-/** The header's one row: Back where the pane is the whole body, the title,
- * New, the collapse glyph where the pane stands beside the pages, and the
- * menu, which stands aside while a rename has the title's place. */
 function ChatPaneHeaderDrawn(props: {
   readonly title: ReactNode;
   readonly start: ReactNode;
@@ -230,8 +201,6 @@ function ChatPaneHeaderDrawn(props: {
   );
 }
 
-/** Copy link, which stays open to say it copied, where the browser can
- * copy. */
 function useChatPaneCopyItem(
   home: ThreadHome,
   session: string,
@@ -258,7 +227,6 @@ function useChatPaneCopyItem(
   };
 }
 
-/** What closing asks and what a change was refused, under the row. */
 function ChatPaneThreadSaid(props: {
   readonly thread: ChatThreadMenuNamed;
   readonly actions: ThreadEntryActions;
@@ -294,17 +262,11 @@ function ChatPaneThreadSaid(props: {
   );
 }
 
-/** What of a thread its menu reads, which a listing's entry and the thread's
- * own read both carry. */
 export type ChatThreadMenuNamed = Pick<
   ThreadEntryResponse,
   "session" | "title" | "mine" | "state"
 >;
 
-/** What a header's menu offers on the thread it holds, in its order: Copy
- * link where the browser can copy, then Rename, then Close, each only to a
- * reader who may change it; and what closing asks, a change was refused and
- * Copy link said, for under the header's row. */
 export interface ChatThreadMenu {
   readonly actions: ThreadEntryActions;
   readonly copy: readonly MoreMenuItem[];
@@ -313,8 +275,6 @@ export interface ChatThreadMenu {
   readonly said: ReactNode;
 }
 
-/** The menu over a thread, which the pane's header and a chat's own page
- * both offer, so each is offered by the same word in both. */
 export function useChatThreadMenu(
   home: ThreadHome,
   thread: ChatThreadMenuNamed,
@@ -364,8 +324,6 @@ export function useChatThreadMenu(
   };
 }
 
-/** The header over a thread: the menu offers what is done to it too, Rename
- * and Close only to a reader who may change it. */
 function ChatPaneHeaderThread(
   props: ChatPaneHeaderProps & {
     readonly thread: ThreadEntryResponse;
@@ -407,8 +365,6 @@ function ChatPaneHeaderThread(
   );
 }
 
-/** The header over the composer whose first press opens a thread, whose menu
- * offers only what is the pane's. */
 function ChatPaneHeaderIdle(
   props: ChatPaneHeaderProps & { readonly onHistory: () => void },
 ): ReactNode {

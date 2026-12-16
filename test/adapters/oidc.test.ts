@@ -19,10 +19,6 @@ const config = {
   jwksTimeoutMs: 1_000,
 };
 
-/**
- * Captured verbatim from the Ory Hydra deployment this API authenticates
- * against, and edited only into TypeScript syntax.
- */
 const hydraDiscovery = {
   authorization_endpoint: "https://auth.vteng.io/oauth2/auth",
   backchannel_logout_session_supported: true,
@@ -93,7 +89,6 @@ const hydraDiscovery = {
   userinfo_signing_alg_values_supported: ["none", "RS256"],
 };
 
-/** Captured verbatim from Google, a second provider with a different member set. */
 const googleDiscovery = {
   issuer: "https://accounts.google.com",
   authorization_endpoint: "https://accounts.google.com/o/oauth2/v2/auth",
@@ -232,12 +227,6 @@ test("OIDC discovery treats an unsuccessful response as a failure", async () => 
   );
 });
 
-/**
- * A provider this suite holds the signing key for, so a case can say what a
- * token claims and read back what the adapter made of it. The key set is
- * fetched by `jose` rather than by the adapter, so the platform's own `fetch`
- * is what answers for it and is put back afterwards.
- */
 async function signingProvider(claims: Readonly<Record<string, unknown>>) {
   const keys = await generateKeyPair("RS256", { extractable: true });
   const jwk = {
@@ -269,7 +258,6 @@ async function signingProvider(claims: Readonly<Record<string, unknown>>) {
   };
 }
 
-/** What one bearer resolves to, with the platform's `fetch` restored either way. */
 async function decided(claims: Readonly<Record<string, unknown>>) {
   const provider = await signingProvider(claims);
   try {
@@ -279,7 +267,6 @@ async function decided(claims: Readonly<Record<string, unknown>>) {
   }
 }
 
-/** The bearer a verification names, and an assertion failure when it named none. */
 async function verified(claims: Readonly<Record<string, unknown>>) {
   const found = await decided(claims);
   assert.equal(found.authenticated, "Bearer");
@@ -307,7 +294,6 @@ test("a bearer claiming no expiry names none rather than one at the epoch", asyn
   assert.ok(bearer?.principal !== undefined);
 });
 
-/** A provider whose discovery answers and whose key set does not. */
 async function unreachableKeySet(
   jwks: () => Promise<Response>,
 ): Promise<{ token: string; found: Awaited<ReturnType<typeof decided>> }> {
@@ -359,10 +345,6 @@ interface RefusedToken {
   readonly token?: string;
 }
 
-/**
- * One bearer this server can say is bad, published against a key set that
- * answers, so that every refusal below is the caller's and not the issuer's.
- */
 async function refusedToken(refused: RefusedToken) {
   const algorithm = refused.signingAlgorithm ?? "RS256";
   const keys = await generateKeyPair(algorithm, { extractable: true });
@@ -408,7 +390,6 @@ test("every way a token can be bad is the caller's to replace", async () => {
   }
 });
 
-/** One bearer verified against a key set the test composes itself. */
 async function verifiedAgainst(keys: readonly unknown[], token: string) {
   const served = globalThis.fetch;
   globalThis.fetch = () => Promise.resolve(Response.json({ keys }));
@@ -568,11 +549,6 @@ test("a subject that is not text is the caller's to replace, whatever it is", as
   }
 });
 
-/**
- * The test below is driven BY the list, so it cannot see an entry going
- * missing — this is what does, and between them an entry can be neither added
- * without being verifiable nor dropped without being noticed.
- */
 test("the algorithms this server admits are exactly these", () => {
   assert.deepEqual([...oidcVerifiableAlgorithms].sort(), [
     "ES256",
@@ -623,12 +599,6 @@ test("every algorithm this server admits, it can actually verify with", async ()
   }
 });
 
-/**
- * Every listed code has a test that drives that failure and reddens when the
- * code is dropped; nothing drives an unlisted one, so this is what stands
- * between the list and an addition that would quietly answer a server's own
- * failure as the caller's.
- */
 test("the failures counted as the token's are exactly these", () => {
   assert.deepEqual([...oidcInvalidTokenCodes].sort(), [
     "ERR_JOSE_ALG_NOT_ALLOWED",
@@ -658,7 +628,6 @@ test("a failure this server does not recognise is its own, not the token's", asy
 
 const formerAudience = "https://old.example/api";
 
-/** What a token for `audience` resolves to under `formerAudiences`. */
 async function decidedFor(
   audience: string | string[],
   formerAudiences: readonly string[] | undefined,

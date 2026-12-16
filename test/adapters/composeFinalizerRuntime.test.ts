@@ -1,12 +1,3 @@
-/**
- * The finalizer's outermost composition: the preconditions a deployment is held
- * to, and the ports it promotes through once they are met.
- *
- * THE GIT PORT IS BUILT ON DEMAND AND THAT IS LOAD-BEARING. Opening a scratch
- * refuses an absent git by raising, so composing one before the preconditions
- * are asked would turn `git-available` into a crash and report nothing.
- */
-
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,14 +14,8 @@ import {
   type FinalizerSettings,
 } from "../../src/interpreter/finalizerSettings.ts";
 
-/**
- * The pool a composition that mints nothing never reaches. A deployment naming
- * no app key opens no installation read, so a case that would fail on a query
- * is a case proving the key is what decides.
- */
 const unusedPool = {} as unknown as pg.Pool;
 
-/** The repository the fixture forge binding holds, which is what selects that binding. */
 const forgeRepository = asRepositoryId("https://forge.invalid/acme/atlas.git");
 
 function settings(
@@ -172,12 +157,6 @@ test("a deployment binding no forge composes one that opens no change proposal",
   );
 });
 
-/**
- * A binding is what an adapter is built from here, and the adapter is what
- * holds that forge's credential. A binding naming the repositories and not the
- * API is refused before one is composed, an adapter defaulting the second host
- * being one that sends the credential to a forge nobody named.
- */
 test("a forge binding naming no API host composes no adapter at all", (t) => {
   assert.throws(
     () => settings(t, true, { apiHost: undefined }),

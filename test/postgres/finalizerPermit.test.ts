@@ -1,33 +1,3 @@
-/**
- * The one irreversible act and everything that serializes it: the permit granted
- * and committed before the ref update is attempted, the fences that refuse one,
- * the reconciliation of every answer the update can give, and the hold that is a
- * durable state rather than an absent row.
- *
- * THE RACES ARE PROVED AND NOT HOPED FOR. A third connection holds the lock the
- * transaction under test must queue on, and the case waits until `pg_locks` says
- * that backend is actually waiting for that lock on that object before it lets
- * anything through. Without the position guard a case that never entered the
- * window it is named for passes exactly like one that did.
- *
- * THE PASS IS DRIVEN AND NOT IMITATED. Every durable move is the real adapter
- * against the real server through the real pure decision; only the remote is a
- * fake, because a refused update and an ambiguous one are the answers a real
- * remote will not produce on demand.
- *
- * AN OLD-EPOCH EXECUTOR IS FENCED WHILE IT IS STILL ALIVE. The case that proves
- * it holds the permit row in an open transaction and says so — a third
- * connection is refused that row with `NOWAIT` — before the takeover advances
- * the epoch, so it is a claim about an executor mid-flight rather than about one
- * that had already stopped. What that executor may then do is asserted by the
- * journal it did not write, not by the tags its calls returned.
- *
- * EVERY CASE QUIESCES THE DATABASE IT SHARES. The cases of this suite run
- * against one database and a pass draws work installation-wide, so a case that
- * left a live request would be advanced by the next case's pass and counted in
- * its report.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -79,25 +49,18 @@ after(async () => {
   await rig.close();
 });
 
-/** The ref every case in this suite promotes into. */
 const targetRef = "refs/heads/main";
 
-/** The namespace `src/adapters/postgres/finalizerPermit.ts` takes its permit lock in. */
 const permitLockNamespace = 0x63687537;
 
-/** How long a case waits for a backend to reach the lock it must queue on. */
 const queueWaitSecsMax = 10;
 
-/** How often the wait asks the server where that backend is. */
 const queuePollMillis = 25;
 
-/** How many rows a successor's recovery sweep and redraw take at a time. */
 const recoveryRowsMax = 64;
 
-/** How long the successor's own claim runs for, which is longer than any case runs. */
 const successorLeaseSecs = 60;
 
-/** One permit row as a case reads it back. */
 type PermitState = {
   readonly permit: string;
   readonly attempt: string;
@@ -105,14 +68,12 @@ type PermitState = {
   readonly lifecycle_generation: string;
 };
 
-/** One reconciliation row as a case reads it back. */
 type ReadingState = {
   readonly verdict: string;
   readonly observed_commit: string | null;
   readonly candidate_commit: string;
 };
 
-/** Invalidates every live request but this project's, so a pass draws one claim. */
 async function quiesce(project: FinalizerProject): Promise<void> {
   await rig.as(
     `UPDATE finalization_request SET state='Invalidated'
@@ -128,7 +89,6 @@ async function quiesce(project: FinalizerProject): Promise<void> {
   );
 }
 
-/** The permits this project holds, newest grant last. */
 async function permitsOf(
   project: FinalizerProject,
 ): Promise<readonly PermitState[]> {
@@ -141,7 +101,6 @@ async function permitsOf(
   )) as readonly PermitState[];
 }
 
-/** What the target ref proved about this project's one permit, or nothing yet. */
 async function readingOf(
   project: FinalizerProject,
 ): Promise<ReadingState | undefined> {
@@ -154,7 +113,6 @@ async function readingOf(
   return found[0];
 }
 
-/** One pass, under an owner no other case is using. */
 async function passOnce(
   project: FinalizerProject,
   git: FinalizerGitFake,
@@ -167,19 +125,16 @@ async function passOnce(
   );
 }
 
-/** The observed target a case's remote reports, which every attempt it writes pins. */
 function targetAt(commit: string): ObservedTarget {
   return { ref: asGitRefName(targetRef), commit: asGitObjectId(commit) };
 }
 
-/** A project whose ticket is finalizing, with everything but the request quiesced. */
 async function subject(label: string): Promise<FinalizerProject> {
   const project = await finalizerProject(rig, label);
   await quiesce(project);
   return project;
 }
 
-/** One prepared attempt over the target the remote reports, left for a pass to claim. */
 async function prepared(
   project: FinalizerProject,
   label: string,
@@ -189,11 +144,6 @@ async function prepared(
   return finalizerPrepare(rig, project, label, { target, candidate });
 }
 
-/**
- * A process with none of the retired one's memory takes the request over under
- * the current epoch and concludes it, which is the positive control that leaves
- * the superseded epoch as the only reason the retired one was refused.
- */
 async function permitSuccessorConcludes(
   project: FinalizerProject,
   attempt: string,
@@ -232,13 +182,8 @@ async function permitSuccessorConcludes(
   }
 }
 
-/** The two halves of the advisory key the permit transaction takes for one project. */
 type PermitLockKey = { readonly namespace: number; readonly project: number };
 
-/**
- * Waits until one backend is queued for that key. `pg_locks` reports both halves
- * as object identifiers, which are unsigned where the key that was taken is not.
- */
 async function waitForAdvisoryQueue(key: PermitLockKey): Promise<void> {
   const deadline = Date.now() + queueWaitSecsMax * 1000;
   for (;;) {
@@ -260,7 +205,6 @@ async function waitForAdvisoryQueue(key: PermitLockKey): Promise<void> {
   }
 }
 
-/** The advisory key the permit transaction takes for one project. */
 async function permitLockKey(
   project: FinalizerProject,
 ): Promise<PermitLockKey> {
@@ -273,7 +217,6 @@ async function permitLockKey(
   return { namespace: permitLockNamespace, project: row.keyed };
 }
 
-/** How many entries one project's journal holds, which a fenced move may not change. */
 async function entriesOf(project: FinalizerProject): Promise<number> {
   const counted = (await rig.harness.query(
     `SELECT count(*)::text AS held FROM journal_entry WHERE tenant=$1 AND project=$2`,
@@ -282,7 +225,6 @@ async function entriesOf(project: FinalizerProject): Promise<number> {
   return Number(counted[0]?.held ?? "-1");
 }
 
-/** How many conclusions reached this project's mailbox through the one door. */
 async function submissionsOf(project: FinalizerProject): Promise<number> {
   const counted = (await rig.harness.query(
     `SELECT count(*)::text AS made FROM operation
@@ -292,7 +234,6 @@ async function submissionsOf(project: FinalizerProject): Promise<number> {
   return Number(counted[0]?.made ?? "-1");
 }
 
-/** The operation the one door minted for this project's conclusion. */
 async function submittedOperationOf(
   project: FinalizerProject,
 ): Promise<string | undefined> {
@@ -304,10 +245,6 @@ async function submittedOperationOf(
   return found[0]?.operation;
 }
 
-/**
- * Whether some other transaction is holding that permit row right now, which is
- * how a case says where the executor it is fencing had actually reached.
- */
 async function permitRowIsHeld(
   project: FinalizerProject,
   permit: string,
@@ -320,7 +257,6 @@ async function permitRowIsHeld(
   return /could not obtain lock/u.test(asking);
 }
 
-/** Takes the project's own advisory key on a connection the case holds open. */
 async function holdPermitLock(
   blocker: pg.PoolClient,
   key: PermitLockKey,
@@ -679,11 +615,6 @@ test("a takeover leaves an old-epoch executor unable to take or use a permit", a
   assert.equal(await readingOf(project), undefined);
 });
 
-/**
- * Two readings of one permit, staged so both backends are queued on that row
- * before either is let through. The blockade is what makes it a race the case
- * set up rather than one it hoped for.
- */
 async function permitReadingsRacing(
   store: FinalizerStore,
   record: ReconciliationRecord,

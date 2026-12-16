@@ -1,21 +1,3 @@
-/**
- * The pane's fold, driven by random sequences of the events it accepts over a
- * small model store, and checked at every step against a reference that
- * recomputes the answer from the whole history.
- *
- * NAMED CASES PIN THE STATES AND THIS PINS THE TRANSITIONS BETWEEN THEM. A pane
- * is walked, compacted under, failed on, truncated, capped and re-streamed in
- * whatever order a sequence produces, so the pairs a named case would have to be
- * thought of to cover are reached by being generated instead.
- *
- * THE REFERENCE RECOMPUTES RATHER THAN PATCHES. It cuts the event history into
- * the runs of pages gathered under one cut and computes each run from scratch,
- * where the fold under test carries one value forward — so the two disagree
- * wherever the carrying is wrong. The rule for where a run ends is restated
- * rather than derived, so the reference holds the fold to that rule and cannot
- * tell that the rule itself is wrong.
- */
-
 import { expect, test } from "vitest";
 
 import type { SessionTranscriptResponse } from "../../../src/contract/responses.ts";
@@ -34,20 +16,15 @@ import type {
 } from "../app/core/sessionTranscript.ts";
 import { seededRandom } from "./seededRandom.ts";
 
-/** How many event sequences one run drives, and how long each is. */
 const modelSequences = 200;
 const modelEventsMax = 24;
 const modelBatchesMax = 6;
 const modelEntriesPerBatch = 3;
 
-/** The second run's shape: fewer sequences over a store long enough to reach
- * the cap, which is where the entries a pane drops meet everything else. */
 const modelCappedSequences = 6;
 const modelCappedEventsMax = 60;
 const modelCappedEntriesPerBatch = 512;
 
-/** The store the model reads: batches of entries, and the batch its last
- * compaction fell in. */
 interface ModelStore {
   readonly batches: readonly (readonly string[])[];
   readonly cut: number | undefined;
@@ -69,22 +46,10 @@ function modelStore(batches: number, entries: number): ModelStore {
   };
 }
 
-/** Every entry the store holds, oldest first, which is the order the chain has
- * and the order a drawn pane must keep. */
 function modelChain(store: ModelStore): readonly string[] {
   return store.batches.flat();
 }
 
-/**
- * One page of the store as the route answers it: the batch above `after`, with
- * `held` decided from the last cut in the WHOLE store. A page that `draws`
- * nothing is a full one whose every batch was elided or whose every entry was
- * meta — it carries a cursor and no entries, which is the shape a pane must not
- * read as the end of the stream or as a session that has recorded nothing, while
- * one that `stalls` hands back the cursor it was asked with and one that
- * `repeats` sends its own entries twice — the two ways a route can misbehave
- * that the walk's cursor rule and the fold's dedupe are each there for.
- */
 function modelPage(
   store: ModelStore,
   after: number,
@@ -122,18 +87,12 @@ function modelPage(
   };
 }
 
-/** What the reference gathers for one run of pages read under one cut. */
 interface ModelSegment {
   readonly entries: readonly string[];
   readonly holding: readonly string[];
   readonly cut: number | undefined;
-  /** Pages that answered no `held`, which nothing later undoes. */
   readonly undecided: boolean;
-  /** The mark a page that would not move the cursor was read against, which the
-   * resumed walk clears by reaching it. */
   readonly stalledAt: number | undefined;
-  /** Where the run's walk stands, recomputed so a page that would not move the
-   * cursor can be told from one that did. */
   readonly asked: number;
   readonly pages: number;
 }
@@ -186,7 +145,6 @@ function modelGathered(
   };
 }
 
-/** Whether this page belongs to the run being gathered, or begins a new one. */
 function modelStartsRun(
   segment: ModelSegment,
   page: SessionTranscriptResponse,
@@ -202,10 +160,6 @@ interface ModelReference {
   readonly failure: ApiFailure | undefined;
 }
 
-/**
- * The whole history, recomputed: the runs of pages gathered under one cut, the
- * last of them, and the last earlier run with entries where the last has none.
- */
 function modelReference(
   events: readonly SessionTranscriptEvent[],
 ): ModelReference {
@@ -268,7 +222,6 @@ function drawnUuids(drawn: SessionTranscriptHeld): readonly string[] {
   );
 }
 
-/** One sequence's worth of events, and the store they were read from. */
 interface ModelRun {
   readonly events: readonly SessionTranscriptEvent[];
   readonly chain: readonly string[];
@@ -303,8 +256,6 @@ function modelEvent(
   };
 }
 
-/** One more batch on the end of the store, which is what makes a cursor the
- * walk had exhausted worth asking again. */
 function modelGrown(store: ModelStore, entries: number): ModelStore {
   return {
     ...store,
@@ -312,8 +263,6 @@ function modelGrown(store: ModelStore, entries: number): ModelStore {
   };
 }
 
-/** What one sequence is generated under: how long it runs, how big its store
- * grows and how much of it each batch holds. */
 interface ModelShape {
   readonly events: number;
   readonly batches: number;
@@ -332,7 +281,6 @@ const modelShapeCapped: ModelShape = {
   entries: modelCappedEntriesPerBatch,
 };
 
-/** One sequence: a store that grows and compacts under a pane being walked. */
 function modelRun(seed: number, shape: ModelShape): ModelRun {
   const random = seededRandom(seed);
   let store = modelStore(
@@ -356,8 +304,6 @@ function modelRun(seed: number, shape: ModelShape): ModelRun {
   return { events, chain: modelChain(store) };
 }
 
-/** What a failing assertion has to name, because a sequence is only worth
- * generating if the one that broke can be run again. */
 interface ModelWhere {
   readonly seed: number;
   readonly step: number;
@@ -367,7 +313,6 @@ function modelSaid(where: ModelWhere, said: string): string {
   return `seed ${String(where.seed)}, step ${String(where.step)}: ${said}`;
 }
 
-/** Every invariant, checked over one prefix of one sequence. */
 function modelChecked(
   events: readonly SessionTranscriptEvent[],
   chain: readonly string[],
@@ -417,23 +362,13 @@ function modelChecked(
     ).toBeGreaterThan(0);
 }
 
-/** What one driven run reached, so a case can say the shapes it is about were
- * generated rather than assumed. */
 interface ModelReached {
   readonly dropped: number;
-  /** Whether a pane ever dropped entries at the cap while a re-walk owed its
-   * reader a fold, which is the one seam the cap and the reset share. */
   readonly droppedWhileRebuilding: boolean;
-  /** Whether a page ever arrived carrying one of its own entries twice, which is
-   * what `repeats` generates and what nothing else in a run produces. */
   readonly repeatedInPage: boolean;
-  /** Whether a page ever arrived carrying an entry the fold already held, which
-   * a walk resumed past a stall produces: it waits at the cursor it stalled on
-   * and re-asks it, so the batch above that cursor is folded a second time. */
   readonly repeatedAcrossPages: boolean;
 }
 
-/** One run driven and checked at every step, answering what it reached. */
 function modelDriven(seed: number, shape: ModelShape): ModelReached {
   const run = modelRun(seed, shape);
   let pane = sessionTranscriptPaneEmpty;
@@ -495,12 +430,6 @@ test("the fold answers what a recompute over the whole history answers", () => {
   );
 });
 
-/**
- * The same invariants over a store long enough to overflow what a pane keeps,
- * so the cap and the entries it drops are reached rather than assumed — and the
- * assertion that they were, because an invariant nothing exercises reports
- * success without looking.
- */
 test("the invariants hold over a store past what a pane can keep", () => {
   let dropped = 0;
   let rebuilding = false;
@@ -519,12 +448,6 @@ test("the invariants hold over a store past what a pane can keep", () => {
   ).toBe(true);
 });
 
-/**
- * THE WALK STOPS. Over a store that is not growing, a pane must run out of
- * cursor within the reads the mark allows — including on a page whose cursor
- * does not advance, which leaves the walk nowhere to go and must therefore end
- * it rather than spend every read a reader is waiting on re-asking one batch.
- */
 test("a walk over a store that stands still stops at the mark it read against", () => {
   const shapes = new Set<string>();
   let stalled = 0;
@@ -589,13 +512,6 @@ test("a walk over a store that stands still stops at the mark it read against", 
   ).toBeGreaterThan(0);
 });
 
-/**
- * THE WALK WAITS AT A STALL RATHER THAN SKIPPING PAST IT. A store written above
- * the mark the stall was read against carries the walk on from exactly the
- * cursor it stopped at, so the batches between are reached rather than
- * abandoned — taking the mark as the cursor instead loses them for the life of
- * the pane, and draws them as a session holding nothing.
- */
 test("a store written past a stall carries the walk on from where it stopped", () => {
   const store = modelStore(5, modelEntriesPerBatch);
   const stalling = (after: number) =>
@@ -651,8 +567,6 @@ test("a store written past a stall carries the walk on from where it stopped", (
   );
 });
 
-/** A cursor a page hands back unchanged ends the walk, because asking again
- * returns the page that was just read. */
 test("a cursor that does not advance ends the walk where it stands", () => {
   const store = modelStore(4, modelEntriesPerBatch);
   const walked = sessionTranscriptStep(sessionTranscriptPaneEmpty, {

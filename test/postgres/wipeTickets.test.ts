@@ -1,7 +1,3 @@
-/**
- * `deploy/rig/wipe-tickets.sql` run against the installed schema.
- */
-
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -14,7 +10,6 @@ import {
   seedProposingBinding,
 } from "./migrationHarness.ts";
 
-/** The wipe the migration's guard names, read from the tree rather than restated here. */
 const wipeScriptPath = "deploy/rig/wipe-tickets.sql";
 
 function wipeTruncated(script: string): readonly string[] {
@@ -26,7 +21,6 @@ function wipeTruncated(script: string): readonly string[] {
   );
 }
 
-/** What the wipe keeps: what a project is, rather than what it has done, and what was reported or read of its repositories. */
 const wipeKept = [
   "access_token",
   "action_observation",
@@ -79,7 +73,6 @@ const wipeKept = [
   "thread_wake_cursor",
 ];
 
-/** The history the wipe is run against: a released draft, a journalled decision and the ticket it projected. */
 const wipedHistory = `
   INSERT INTO operation
     (tenant,project,operation,authority_kind,authority_subject,admission,
@@ -103,7 +96,6 @@ const wipedHistory = `
    WHERE tenant='tenant-91' AND project='project-91';
   UPDATE thread_wake_cursor SET sequence=40`;
 
-/** What the seed above fills, so the case proves an emptying rather than an emptiness. */
 const wipedFilled = [
   "draft",
   "draft_brief",
@@ -129,7 +121,6 @@ async function wipeCounted(
   return counted;
 }
 
-/** The history the wipe is run against: a released draft, a journalled decision and the ticket it projected. */
 async function wipeSeeded(subject: pg.Pool): Promise<void> {
   await seedProposingBinding(subject);
   assert.deepEqual(
@@ -155,7 +146,6 @@ async function wipeSeeded(subject: pg.Pool): Promise<void> {
   );
 }
 
-/** What the wipe leaves standing: a project at a fresh install's counters, and the rows it keeps. */
 async function wipeStanding(subject: pg.Pool): Promise<void> {
   assert.deepEqual(
     (

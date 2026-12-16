@@ -1,6 +1,5 @@
 import type { WorkerPoolAssignments } from "../../src/interpreter/workerPool.ts";
 
-/** A durable side holding nothing, which is what a runner with no work to take meets. */
 export const workerPoolAssignmentsIdle: WorkerPoolAssignments = {
   claimPersonal: () => Promise.resolve(undefined),
   waitingPersonal: () => Promise.resolve(false),

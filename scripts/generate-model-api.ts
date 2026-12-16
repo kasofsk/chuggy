@@ -7,12 +7,6 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { format } from "prettier";
 
-/**
- * The compiled Quint IR, at the depth this generator reads it. It is a partial
- * shape rather than a translation of Quint's own: what is not named here is
- * what this file does not look at, and a kind it cannot represent is refused
- * rather than approximated.
- */
 interface QuintRowField {
   readonly fieldName: string;
   readonly fieldType: QuintType;
@@ -50,13 +44,11 @@ interface QuintIr {
   readonly modules?: readonly QuintModule[];
 }
 
-/** A typedef the boundary can use: one that has both a name and a type. */
 type Named = QuintDeclaration & {
   readonly name: string;
   readonly type: QuintType;
 };
 
-/** One type on the API boundary: the Quint name, the public one, and what it is. */
 interface ApiExport {
   readonly source: string;
   readonly name: string;
@@ -70,12 +62,6 @@ const argument = (name: string): string | undefined => {
     .find((value) => value.startsWith(prefix))
     ?.slice(prefix.length);
 };
-/**
- * `domain-is-pure` forbids src/domain/ reaching any module outside itself, so
- * the types the domain reads may import nothing at all — zod included. They are
- * emitted inside src/domain/, and the schemas and codecs that need a runtime
- * stay at the edge.
- */
 const outputTypes =
   argument("out-types") ?? join(root, "src/domain/generated/modelTypes.ts");
 const outputSchemas =
@@ -87,11 +73,6 @@ const irPath = join(
 );
 const quint = join(root, "node_modules/.bin/quint");
 
-/**
- * An argument this script does not know is a refusal. A caller naming an output
- * that moved would otherwise be answered about the default one, and a --check
- * reporting on a file nobody asked about reports clean for the wrong reason.
- */
 const known = new Set(["out-types", "out-schemas", "ir"]);
 for (const value of globalThis.process.argv.slice(2)) {
   if (value === "--check") continue;
@@ -193,12 +174,6 @@ for (const entry of exports) {
   }
 }
 
-/**
- * A field the kind guarantees, read as a fact rather than as an assumption.
- * Quint's IR carries `name` on a const and `arg`/`res` on a function, but the
- * shape above cannot say which kind carries which, so the guarantee is checked
- * where it is relied on.
- */
 function required<Value>(
   value: Value | undefined,
   owner: string,
@@ -329,11 +304,6 @@ function ts(type: QuintType, owner: string): string {
   }
 }
 
-/**
- * A sum's schema, whichever representation is being emitted. The two differ
- * only in how they render an arm's payload, so that is the argument: a nullary
- * arm is its own tag either way, and a single-arm sum is not a union.
- */
 function sumSchema(
   type: QuintType,
   owner: string,
@@ -355,11 +325,6 @@ function sumSchema(
 function schemaName(name: string): string {
   return `${(name[0] ?? "").toLowerCase()}${name.slice(1)}Schema`;
 }
-/**
- * The leaf arms both schema emitters share: the scalars, and a reference to
- * another boundary type. Only the reference differs between them, which is what
- * `named` renders.
- */
 function leafSchema(
   type: QuintType,
   owner: string,
@@ -450,10 +415,6 @@ const banner = [
   "",
 ];
 
-/**
- * Written as a specifier rather than a constant so the two artifacts may be
- * emitted anywhere, which is what lets a suite put both in one temp directory.
- */
 const typesSpecifier = (() => {
   const path = relative(dirname(outputSchemas), outputTypes).replace(
     /\\/g,
@@ -514,10 +475,6 @@ for (const entry of ordered) {
   typeLines.push("");
   lines.push("");
 }
-/**
- * Both artifacts, or the gate half-checks: a --check reading one of them reports
- * current while the other is stale.
- */
 const artifacts = [
   {
     path: outputTypes,

@@ -1,25 +1,3 @@
-/**
- * The queue the finalizer consumes, the one door a result reaches the mailbox
- * by, and the fence the project writer applies to a submission before it builds
- * a semantic decision input.
- *
- * THE MOVES ARE MADE THROUGH THE ADAPTER AND THE VERDICT IS READ FROM THE ROWS.
- * A claim that reported success and left the row `Open` reads exactly like a
- * claim that worked, so every case here asks the database what the statement
- * left behind rather than trusting what the call returned.
- *
- * A REFUSED SUBMISSION IS PROVED BY THE JOURNAL AND NOT BY THE ERROR. Stale,
- * duplicate and mismatched results must write no entry at all, so the cases
- * about them count `journal_entry` either side of the decision; a call that
- * returned a refusal and journaled anyway would satisfy any weaker assertion.
- *
- * CLAIMING IS INSTALLATION-WIDE AND THE CASES SHARE ONE DATABASE, so a case
- * draws with a generous bound and looks for its own request among what came
- * back. A request identity repeats across projects, so a case that looks for
- * its own matches the partition as well. The one case that is about the order
- * and the bound empties the queue first and says so.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -70,19 +48,14 @@ after(async () => {
   await rig.close();
 });
 
-/** How many requests a case draws when it is not a case about the bound. */
 const requestsPerDrawMax = 64;
 
-/** How long a claim a case takes runs for, which is longer than any case runs. */
 const claimLeaseSecs = 60;
 
-/** How many rows a recovery sweep takes, which is what bounds the work it picks up. */
 const reclaimRowsMax = 64;
 
-/** An epoch this database has never issued authority under, which is what a superseded holder has. */
 const supersededEpoch = asRecoveryEpoch("epoch-no-database-issued-this");
 
-/** The claim on this project's own request, drawn for real from the queue. */
 async function drawn(
   project: FinalizerProject,
   label: string,
@@ -102,7 +75,6 @@ async function drawn(
   return mine;
 }
 
-/** What one request row currently says about its claim. */
 async function requestRow(
   project: FinalizerProject,
 ): Promise<Record<string, unknown>> {
@@ -117,7 +89,6 @@ async function requestRow(
   return row;
 }
 
-/** How many entries this project's journal holds, which a refusal must not change. */
 async function entries(project: FinalizerProject): Promise<number> {
   const rows = (await rig.harness.query(
     `SELECT count(*)::text AS held FROM journal_entry WHERE tenant=$1 AND project=$2`,
@@ -126,7 +97,6 @@ async function entries(project: FinalizerProject): Promise<number> {
   return Number(rows[0]?.held ?? "-1");
 }
 
-/** What the writer did with the finalization submission it consumed. */
 async function submissionInput(
   project: FinalizerProject,
 ): Promise<Record<string, unknown>> {
@@ -146,7 +116,6 @@ async function submissionInput(
   return row;
 }
 
-/** A claimed request whose attempt was prepared, promoted and proved, ready to conclude. */
 async function proved(label: string): Promise<{
   project: FinalizerProject;
   claim: FinalizationClaim;
@@ -161,7 +130,6 @@ async function proved(label: string): Promise<{
   };
 }
 
-/** Submits the one conclusion the proved rows support, which the door must accept. */
 async function concluded(
   claim: FinalizationClaim,
   attempt: string,

@@ -156,7 +156,6 @@ test("settings take the default bound and refuse a URL nothing could be read fro
   assert.throws(() => checkedProjectAccessSettings({ readUrl: "keto" }));
 });
 
-/** A port that admits the principals it is given and records every question. */
 function accessAdmitting(admitted: readonly string[]): {
   readonly access: ProjectAccess;
   readonly asked: string[];

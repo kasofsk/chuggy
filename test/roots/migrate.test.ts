@@ -1,18 +1,3 @@
-/**
- * The migration command's configuration and its reporting, both of which are
- * total functions from data and neither of which needs a server.
- *
- * THE MODULE IS REACHED THROUGH A CHILD PROCESS, as every suite over
- * `src/roots/` is: nothing may import a process root, because a root something
- * depends on is a module and the layers below could reach an adapter through
- * it. `.dependency-cruiser.cjs` states that rule as `nothing-imports-a-process-
- * root`.
- *
- * WHAT A SERVER IS STILL NEEDED FOR is whether the planned target is applied
- * and whether a refused ledger is left untouched; `test/postgres/
- * migration.test.ts` owns those, and drives this same file as a command.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -21,7 +6,6 @@ import { test } from "node:test";
 const execute = promisify(execFile);
 const password = "the-password-no-diagnostic-may-carry";
 
-/** Evaluates one program against the command's module and returns what it wrote. */
 async function migrateEvaluated(
   program: string,
   environment: NodeJS.ProcessEnv = {},
@@ -34,7 +18,6 @@ async function migrateEvaluated(
   return found.stdout;
 }
 
-/** What `migrateMain` leaves with for one environment, as the exit it returns. */
 async function migrateMainExit(
   environment: NodeJS.ProcessEnv,
 ): Promise<unknown> {

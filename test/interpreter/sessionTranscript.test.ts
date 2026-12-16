@@ -1,21 +1,3 @@
-/**
- * The transcript walk, against a real agent runtime's stored bytes.
- *
- * THE FIXTURES ARE A CAPTURED STORE, NOT A HAND-WRITTEN SHAPE, because a walk
- * proved against a fixture the walk's author invented proves that the author
- * agrees with themselves. `test/fixtures/sessionStore/` holds four streams
- * driven through the SDK's own custom-store hook: a resumed session, the same
- * conversation after a manual compaction, a fork of it, and a second
- * conversation compacted twice. One token in each of the first three files'
- * skill listings is redacted, and the fourth's account email, organisation id
- * and paths are replaced. Nothing the walk reads is: every entry's type, uuid,
- * `parentUuid` and `compactMetadata` are the runtime's.
- *
- * The resumed stream's chain is the count `getSessionMessages` answered for the
- * same bytes, which is what makes this walk a substitute for that accessor
- * rather than a second opinion about it.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -120,13 +102,6 @@ test("the chain drops the runtime's bookkeeping entries", () => {
   assert.equal(chain.length, 12);
 });
 
-/**
- * The once-compacted stream with a second compaction laid over it, built from
- * the real boundary's own shape, whose next turn branches from the old tip. A
- * real second compaction re-appends the conversation's opening entries under
- * the uuids they already had and leaves no branch behind, so only a composed
- * stream holds an entry on neither live branch.
- */
 function twiceCompacted(): readonly SessionStoreEntry[] {
   const entries = [...storedEntries(streams.compacted)];
   const first = sessionTranscriptCompaction(entries);
@@ -209,12 +184,6 @@ test("the compaction is keyed on its own entry, not on the summary's prose", () 
   assert.notEqual(summary.uuid, compaction.boundary.uuid);
 });
 
-/**
- * What `getSessionMessages({ sessionStore })` answered for these exact bytes,
- * measured against the SDK rather than reasoned about: the summary, the two
- * entries the cut preserved, and the two appended after it. The runtime's own
- * caveat entry is not among them, which is why a meta entry is not conversation.
- */
 const sdkHeldAfterCompaction = [
   "3dac513c-ce7f-4064-852d-fa43d71830cd",
   "908e5b0d-97bf-4722-9b53-e0ea8a283d41",
@@ -343,7 +312,6 @@ test("every compaction is answered in the order it was appended, not only the la
   );
 });
 
-/** The entry as the runtime would have written it had it left `key` out. */
 function entryWithout(
   entry: SessionStoreEntry,
   key: keyof SessionStoreEntry,

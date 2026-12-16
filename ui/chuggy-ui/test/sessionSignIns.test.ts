@@ -1,15 +1,3 @@
-/**
- * More than one sign-in in one browser, with no browser present.
- *
- * A document is one sign-in's for its whole life: it follows the store through
- * a renewal of that sign-in, and ends where the store comes to hold another.
- * The issuer here keeps a session per sign-in, each named for whose it is, so
- * a case can say whose token a document would send, whose it presented and
- * whose is still honoured. A sign-in is pressed in one document and completed
- * by the one the issuer's redirect loads in the same tab, which is told the
- * address it was loaded at.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -37,24 +25,15 @@ type Asked = "Renewal" | "Exchange";
 
 interface SignInIssuer {
   readonly answer: (request: FormRequest | string) => Promise<unknown>;
-  /** Who the next code is exchanged for. */
   subject: string;
-  /** Whether a code is exchanged for a refresh token as well. */
   renewable: boolean;
-  /** The refresh token each renewal presented, in the order they arrived. */
   readonly presented: string[];
-  /** The token each revocation named. */
   readonly revoked: string[];
-  /** Every refresh token still honoured, and whose it is. */
   readonly honoured: () => Record<string, string>;
-  /** A sign-in made before the case began: its refresh token, honoured. */
   readonly seeded: (subject: string) => string;
-  /** Keeps every answer of one kind from arriving until the answer is called. */
   readonly hold: (asked: Asked) => () => void;
 }
 
-/** The sessions an issuer keeps: which refresh tokens it honours, whose each
- * is, and which were spent by a renewal. */
 function signInSessions() {
   const live = new Map<string, { subject: string; session: number }>();
   const spent = new Map<string, number>();
@@ -80,7 +59,6 @@ function signInSessions() {
       count.sessions += 1;
       return issue(subject, count.sessions);
     },
-    /** An access token and nothing to renew it by. */
     lent: (subject: string): unknown => {
       count.issued += 1;
       return {
@@ -88,11 +66,9 @@ function signInSessions() {
         expires_in: 600,
       };
     },
-    /** Naming a token it honours ends that session; any other ends nothing. */
     revoked: (token: string): void => {
       ended(live.get(token)?.session);
     },
-    /** A spent token shown again ends its session, and brings nothing. */
     renewed: (token: string): unknown => {
       const of = live.get(token);
       if (of === undefined) {
@@ -106,11 +82,6 @@ function signInSessions() {
   };
 }
 
-/**
- * An issuer with a session per sign-in. It decides a request as it arrives,
- * whenever the answer gets back, and its revocation is the rig's: naming a
- * token it honours ends that session, and naming a spent one ends nothing.
- */
 function signInIssuer(): SignInIssuer {
   const base = sessionHarness().answer;
   const sessions = signInSessions();
@@ -175,8 +146,6 @@ function signIns(): SharedBrowser & { readonly issuer: SignInIssuer } {
 
 const callbackPath = new URL(configuration.redirectUri).pathname;
 
-/** Presses Sign in in `from`, and answers the address the issuer sends the
- * tab back to once it has signed `subject` in. */
 async function pressed(
   browser: { readonly issuer: SignInIssuer },
   from: SharedDocument,
@@ -191,8 +160,6 @@ async function pressed(
   };
 }
 
-/** A sign-in pressed in `from`, a document of the tab whose store is `tab`,
- * and completed as `subject` by the document the redirect loads there. */
 async function signedIn(
   browser: SharedBrowser & { readonly issuer: SignInIssuer },
   from: SharedDocument,
@@ -205,8 +172,6 @@ async function signedIn(
   return landed;
 }
 
-/** Alice signed in in one tab; another, which showed the signed-out card
- * since before she did, is then signed in as Bob. Nobody signs out. */
 async function aliceThenBobElsewhere(options: { readonly told: boolean }) {
   const browser = signIns();
   const hers = keyValueDouble();
@@ -265,9 +230,6 @@ test("Sign out pressed in a document that heard nothing of the other sign-in rev
   expect(bob.holder.snapshot().phase).toBe("SignedIn");
 });
 
-/** The store is empty for a moment between the two, which a kept document
- * never sees: it is shown the store as it is by then. Its session is one a
- * console older than the mark stored, a token with nothing beside it. */
 test("a document kept through a sign-out and another sign-in ends as it is shown again", async () => {
   const browser = signIns();
   const tab = keyValueDouble();
@@ -291,8 +253,6 @@ test("a document kept through a sign-out and another sign-in ends as it is shown
   expect(browser.issuer.presented).toEqual(["alice-renew-1"]);
 });
 
-/** What another process stores arrives a write at a time, so a document can
- * read the store between a sign-in's two. */
 test("a document that reads the store between another sign-in's mark and its token ends there", async () => {
   const { browser, alice } = await aliceThenBobElsewhere({ told: false });
   const bobs = browser.store.held.get(sessionRefreshTokenKey) ?? "";
@@ -307,8 +267,6 @@ test("a document that reads the store between another sign-in's mark and its tok
   expect(await alice.holder.bearer()).toBeUndefined();
 });
 
-/** Nothing holds a store still between two reads of it, so the order a
- * document reads in is what keeps it from Bob's token under Alice's mark. */
 test("a document reading the store as another sign-in is written to it does not follow that sign-in's token", async () => {
   const browser = signIns();
   const tab = keyValueDouble();
@@ -382,8 +340,6 @@ test("every sign-in draws a mark of its own, and a renewal leaves the one it fou
   expect(browser.store.held.get(sessionSignInKey)).not.toBe(hers);
 });
 
-/** The tab pressed Sign in while it showed the signed-out card, and by the
- * time the issuer sent it back the store held Alice's session from another. */
 async function redirectedOverAlice() {
   const browser = signIns();
   const tab = keyValueDouble();
@@ -413,10 +369,6 @@ test("a document the redirect brought back is nobody's until its own sign-in has
   expect(browser.issuer.presented).toEqual([]);
 });
 
-/** A document whose renewal of the stored session is at the issuer as its
- * own sign-in is answered, and is answered after it. A holder that is not told
- * its address holds the stored session at once, as the terminal's does, so
- * both can be asked. */
 async function signedInOverItsRenewal(
   browser: SharedBrowser & { readonly issuer: SignInIssuer },
   tab: HeldStore,
@@ -496,8 +448,6 @@ test("a callback address the tab began no sign-in for loads the stored session a
   expect(browser.store.held.get(sessionRefreshTokenKey)).toBe(alices);
 });
 
-/** Such a sign-in has nothing to keep in the store, and what the store held
- * was another sign-in's, so it is emptied and nothing of it is used. */
 test("a sign-in sent no refresh token holds its own access token, and nothing of the session it replaced", async () => {
   const { browser, tab, at } = await redirectedOverAlice();
   const landed = await browser.open({ transient: tab });
@@ -535,8 +485,6 @@ test("a callback answered a second time in the same document changes nothing of 
   expect(browser.issuer.presented).toEqual([]);
 });
 
-/** The document heard nothing, so what tells it of the other sign-in is the
- * store it reads again as its own answer arrives. */
 test("a refusal answered after another tab signed in ends the document as changed, and leaves the store", async () => {
   const browser = signIns();
   const tab = keyValueDouble();
@@ -556,8 +504,6 @@ test("a refusal answered after another tab signed in ends the document as change
   expect(browser.store.held.has(sessionSignInKey)).toBe(true);
 });
 
-/** The terminal's store is a file with room for the token and nothing else,
- * so the mark of a sign-in made over it is none. */
 test("a store that keeps the token and no mark holds a sign-in through its renewals and its sign-out", async () => {
   const issuer = signInIssuer();
   const harness = sessionHarness();

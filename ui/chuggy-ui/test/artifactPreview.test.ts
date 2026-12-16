@@ -1,10 +1,3 @@
-/**
- * That a preview is offered exactly where the wire says one can be rendered.
- *
- * Offering one anywhere else asks the API for content it has already said it
- * will not produce, and answers the reader with a refusal they cannot act on.
- */
-
 import { expect, test } from "vitest";
 
 import { outputRenderers } from "../../../src/contract/rosters.ts";

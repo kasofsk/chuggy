@@ -1,12 +1,3 @@
-/**
- * The one thing artifact storage must be before it is asked for an artifact,
- * asked as the verdict a runtime reports.
- *
- * A ROOT THAT IS NOT THERE STAYS NOT THERE. The check must not make one, because
- * an empty directory standing in for unmounted storage is the failure this
- * precondition exists to report.
- */
-
 import assert from "node:assert/strict";
 import {
   runtimePreconditionUndecided,

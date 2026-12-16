@@ -1,9 +1,3 @@
-/* Toast: lines stacked in the page's lower corner, each its tone's word and
-   mark, its line, and its Dismiss at the end; a failure on a danger wash, a
-   success on the surface. On a phone the lines are across the head of the
-   screen, clear of its unsafe edge, since the foot holds the chat's strip and
-   a composer that grows as it is written in. */
-
 @layer ui {
   .toast-viewport {
     position: fixed;

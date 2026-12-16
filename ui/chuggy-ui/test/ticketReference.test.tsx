@@ -1,16 +1,3 @@
-/**
- * A ticket named in prose, drawn: the number always, the title and the phase
- * where the project knows them, and a link the shell answers rather than the
- * browser.
- *
- * The case that matters most is the one with nothing held. A report drawn
- * outside a shell has no project to resolve against, and a reference there
- * draws the number alone rather than a link to nowhere — which is the
- * degradation the agent's own objectives promise, so it is asserted rather than
- * left to hold by accident. It is also what lets every other conversation suite
- * mount a report with `render()` and no provider at all.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, expect, test, vi } from "vitest";
@@ -86,7 +73,6 @@ test("a plain press is the shell's navigation, not the browser's", () => {
   expect(notPrevented).toBe(false);
 });
 
-/** A reader asking for a new tab is asking their browser, not the shell. */
 test("a press the reader meant for their browser is left to it", () => {
   const open = vi.fn();
   renderCopied(underShell(heldOf({}, open), report));

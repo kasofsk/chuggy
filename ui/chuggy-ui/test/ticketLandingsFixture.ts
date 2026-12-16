@@ -1,9 +1,3 @@
-/**
- * What the read of a ticket's landings answers, as the bodies the landing
- * suites draw from: ticket 68's second cycle, whose landing failed on a merge
- * conflict, and a landing at each state a row says something different of.
- */
-
 import type {
   TicketLandingResponse,
   TicketLandingsResponse,
@@ -24,7 +18,6 @@ export const landingPullRequest =
   "https://forge.example.test/acme/atlas/pull/68";
 export const landingPreparedAt = "2026-10-07T14:02:11.000000Z";
 
-/** The newest attempt of a landing, prepared or failed as a case says. */
 const landingAttempt = {
   outcome: "Prepared",
   targetRef: "refs/heads/main",
@@ -33,7 +26,6 @@ const landingAttempt = {
   preparedAt: landingPreparedAt,
 } as const;
 
-/** A landing of `cycle` that failed on a merge conflict naming one path. */
 export function landingConflicted(cycle: number): TicketLandingResponse {
   return {
     cycle,
@@ -49,10 +41,6 @@ export function landingConflicted(cycle: number): TicketLandingResponse {
   };
 }
 
-/**
- * A landing of `cycle` sent back to re-check for `reason` where it recorded
- * one, against the base `baseRef` where it names one.
- */
 export function landingRechecked(
   cycle: number,
   reason?: (typeof finalizationRecheckReasons)[number],
@@ -76,7 +64,6 @@ export function landingRechecked(
   };
 }
 
-/** A landing of `cycle` that opened a pull request at `url` and landed. */
 export function landingLanded(
   cycle: number,
   url: string = landingPullRequest,
@@ -101,10 +88,6 @@ export function landingLanded(
   };
 }
 
-/**
- * A landing of `cycle` whose pull request a person merged at `head`, a head
- * they moved it to after it was opened at the candidate.
- */
 export function landingMergedElsewhere(
   cycle: number,
   head: string = landingMergedHead,
@@ -129,7 +112,6 @@ export function landingMergedElsewhere(
   };
 }
 
-/** A landing of `cycle` held since `since` on its pull request found closed. */
 export function landingClosed(
   cycle: number,
   since: string,
@@ -152,7 +134,6 @@ export function landingClosed(
   };
 }
 
-/** A landing of `cycle` still running, its pull request open. */
 export function landingRunning(cycle: number): TicketLandingResponse {
   return {
     cycle,
@@ -170,11 +151,6 @@ export function landingRunning(cycle: number): TicketLandingResponse {
   };
 }
 
-/**
- * A landing of `cycle` whose pull request waits on the forge, last asked at
- * `checkedAt`: on the forge's own rules, which said `mergeState`, or on a head
- * somebody else moved.
- */
 export function landingAwaitingMerge(
   cycle: number,
   checkedAt: string,
@@ -201,7 +177,6 @@ export function landingAwaitingMerge(
   };
 }
 
-/** A landing of `cycle` whose merge queue failed its checks, naming `failedChecks` where given. */
 export function landingQueueChecksFailed(
   cycle: number,
   failedChecks?: {
@@ -227,7 +202,6 @@ export function landingQueueChecksFailed(
   };
 }
 
-/** A landing of `cycle` held on an unreadable target since `since`. */
 export function landingHeld(
   cycle: number,
   since: string,
@@ -241,10 +215,6 @@ export function landingHeld(
   };
 }
 
-/**
- * A landing of `cycle` escalated from a hold at `kind` since `since`, and the
- * removal from its base's merge queue that hold names, where it names one.
- */
 export function landingEscalated(
   cycle: number,
   since: string,
@@ -266,7 +236,6 @@ export function landingEscalated(
   };
 }
 
-/** The read's answer over `landings`, oldest first. */
 export function landingsRead(
   landings: readonly TicketLandingResponse[],
 ): TicketLandingsResponse {
@@ -279,7 +248,6 @@ export const stackBeneathCommits = [
 ] as const;
 export const stackTipCommit = `f6e5d4c3${"8".repeat(32)}`;
 
-/** A cycle evaluated over tickets 12 then 14, bottom first, on `main`. */
 export function stackStacked(
   cycle: number,
 ): NonNullable<TicketLandingsResponse["stacks"]>["cycles"][number] {
@@ -295,7 +263,6 @@ export function stackStacked(
   };
 }
 
-/** The read's answer over `landings` and the stacks of `stacks`, oldest first. */
 export function landingsStackedRead(
   landings: readonly TicketLandingResponse[],
   stacks: NonNullable<TicketLandingsResponse["stacks"]>["cycles"],
@@ -307,10 +274,6 @@ export function landingsStackedRead(
   };
 }
 
-/**
- * Ticket 68's journal on ticket 21's builders: a cycle its first stage sent
- * back, a second that passed its work and both stages, and a third at work.
- */
 export const ticket68Shapes: readonly ExecutionShape[] = [
   {
     execution: "work-1",

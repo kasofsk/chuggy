@@ -1,49 +1,3 @@
-/**
- * What a ticket's work is observed against at dispatch: the binding of the
- * repository the ticket's brief names, narrowed by the branch that brief says
- * its work happens on, which is the more specific of the two and therefore the
- * last word. Where that work lands is the brief's separate answer and the
- * finalizer's to read.
- *
- * A BRIEF NAMING NO REPOSITORY IS DISPATCHED AT THE RESERVED REFERENCE. Such a
- * ticket runs nothing against a remote, so there is no commit to fold and no
- * outage to report: the reference says so, the row beside it carries no
- * repository, and every later spawn reads the same nothing.
- *
- * A BRANCH THE REMOTE DOES NOT HOLD YET IS WHERE THE WORK STARTS, NOT A FAILED
- * OBSERVATION. The base is the binding's own target, exactly as it is for a
- * brief naming no branch at all, and the source still names the ticket's
- * branch — which the finalizer's first promotion creates where the brief lands
- * its work there.
- *
- * AND NOTHING BUT THE DISPATCH OBSERVES A REF TO RUN AT. Every later spawn reads
- * the row the dispatch or an accepted work result wrote, so a rework runs at
- * the commit that was judged rather than at whatever the branch holds by then.
- *
- * AN EVALUATION PINS THE IDENTITY OF ITS TICKET'S CHANGE, which is the one read
- * of a ref after the dispatch and decides nothing the spawn runs at. It is
- * taken at the ticket's own work commit, never a stack's, over the current tip
- * of the reference the ticket lands on: the one its finalization targets, or
- * the repository's default, read as the finalizer reads a proposal's base and
- * never the branch the work happens on. Where any of it could not be read, the
- * spawn pins none and is otherwise the same.
- *
- * WHERE THE CHANGE STARTED IS WALKED BACK, NOT STORED. A spawn's commit is a
- * work result of this ticket's own wherever a pass moved the source to it, and
- * that result names the commit its work started at; so the change's base is
- * the first commit, walking back, that no work result of the ticket produced.
- * That is the dispatch's commit, or the target's where a failed landing started
- * the change again. A commit two results claim, or a walk past its bound, names
- * no base, which a check reads as reason to run everything.
- *
- * EXCEPT WHERE THE LATEST FAILED LANDING NAMED THE BASE ITS PROPOSAL FAILED ON.
- * Its rework is told to bring that base in, so a commit holding it holds the
- * base's own commits too, and a change read from the walked-back base would
- * claim them. That base is the change's base wherever the spawn's commit is
- * answered to descend from it — two immutable commits, so the answer cannot go
- * stale — and the walked-back one stays where the answer is no or unknown.
- */
-
 import {
   repositoryBindingNarrowed,
   repositoryBindingWidened,
@@ -72,16 +26,10 @@ import {
   type ExecutionSourceObservationPort,
 } from "./executionSource.ts";
 
-/**
- * What the ticket's latest work spawn produced: the manifests it terminalized,
- * in the order its tasks were minted. The commit they were produced at is the
- * ticket's own source and is read beside them rather than from here.
- */
 export interface WorkSourceHistory {
   readonly manifests: readonly ResultManifestId[];
 }
 
-/** One source a ticket has run at, as the row keyed by its reference holds it. */
 export interface TicketSourceRow {
   readonly repository?: RepositoryId;
   readonly commit?: GitObjectId;
@@ -95,39 +43,20 @@ export interface ExecutionSourceHistoryPort {
     ticket: number,
     source: number,
   ): Promise<TicketSourceRow | undefined>;
-  /**
-   * The distinct commits the ticket's work results that produced `commit`
-   * started from, as many as `limit` of them: none where no work of the
-   * ticket produced it. A result that reports the commit it started at as the
-   * one it produced made nothing, and says nothing of where that commit came
-   * from.
-   */
   workResultBases(
     partition: Partition,
     ticket: number,
     commit: GitObjectId,
     limit: number,
   ): Promise<readonly GitObjectId[]>;
-  /**
-   * The commit of the base the ticket's latest failed landing — the attempt
-   * its latest rework was sent back for — named its proposal as failing on:
-   * none where it named none, or the ticket was never sent back.
-   */
   failedLandingBase(
     partition: Partition,
     ticket: number,
   ): Promise<GitObjectId | undefined>;
 }
 
-/** The most work results a change's base is walked back through before it is called unknown. */
 export const changeBaseStepsMax = 256;
 
-/**
- * The commit the ticket's change at `commit` started from: `commit` itself
- * where no work of the ticket produced it, and otherwise where the one work
- * result that did started, walked back. Nothing where two results claim one
- * commit or the walk does not end within its bound.
- */
 async function executionChangeBase(
   history: Pick<ExecutionSourceHistoryPort, "workResultBases">,
   partition: Partition,
@@ -145,11 +74,6 @@ async function executionChangeBase(
   return undefined;
 }
 
-/**
- * The base the ticket's latest failed landing named, where the spawn's commit
- * is answered to descend from it, and otherwise the walked-back one. A port
- * that cannot work at all answers nothing, as an unknown does.
- */
 async function executionSourceChangeBase(
   bindings: ProjectRepositoryBindingRead,
   ancestry: CommitAncestryPort,
@@ -176,11 +100,6 @@ async function executionSourceChangeBase(
   return answer === "Ancestor" ? landed : walked;
 }
 
-/**
- * The tree an evaluation of `commit` must be run against, or nothing where the
- * binding is gone or the port could not read it. A port that cannot work at all
- * answers nothing, as an unknown does.
- */
 async function executionExpectedTree(
   bindings: ProjectRepositoryBindingRead,
   trees: Partial<CommitTreePort>,
@@ -196,12 +115,6 @@ async function executionExpectedTree(
     .catch((): undefined => undefined);
 }
 
-/**
- * The identity of the ticket's change at `row.commit` over the tip of the
- * reference the ticket lands on, or nothing for any spawn but an evaluation,
- * where the binding is gone, or where the tip or the identity could not be
- * read. A port that cannot work at all answers nothing, as an unknown does.
- */
 async function executionChangeIdentity(
   ports: {
     readonly bindings: ProjectRepositoryBindingRead;
@@ -275,7 +188,6 @@ async function executionSourceObserved(
   };
 }
 
-/** The stack an evaluation of a prepared work cycle runs over, and nothing for any other spawn. */
 function executionSourceStack(
   stacks: EvaluationStackSpawn | undefined,
   request: Parameters<ExecutionSourceObservationPort["spawnSource"]>[0],

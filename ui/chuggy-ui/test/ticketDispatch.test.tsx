@@ -119,9 +119,6 @@ test("a dispatchable ticket submits the version from the strict view", async () 
   });
 });
 
-/** The page with the ticket a dispatch candidate or not as `candidate` says,
- * owned by whom `owner` names, and the abilities read answering as the page's
- * other reads do unless `over` answers it. */
 async function drawnDispatching(
   candidate = true,
   over: (served: typeof fetch) => typeof fetch = (served) => served,
@@ -153,8 +150,6 @@ async function drawnDispatching(
 
 const byHand = "No lead · Dispatched by hand";
 
-/** A press is how every released ticket runs, so the header offers it and
- * says nothing of a hand beside it. */
 test("a dispatch candidate is offered Dispatch, with no line of the hand", async () => {
   await drawnDispatching();
   expect(
@@ -204,17 +199,12 @@ test.each(abilitiesUnrefusing)(
   },
 );
 
-/** The line the bar draws where a Dispatch gave way, or nothing where it
- * draws none. */
 function noRunnerLine(): HTMLElement | null {
   return (
     screen.queryByRole("link", { name: "Add runner" })?.parentElement ?? null
   );
 }
 
-/** The page of a ticket `owner` owns, the reader by default, read by a reader
- * who may press every door unless `over` answers otherwise, with the reads its
- * runner is decided from answering as the case says. */
 async function drawnWithRunner(
   reads: WorkRunnerReads,
   candidate = true,
@@ -228,8 +218,6 @@ async function drawnWithRunner(
   );
 }
 
-/** A press there would escalate the ticket, so the header draws the way to a
- * runner where the press would be. */
 test("the reader's own ticket, with no runner of theirs for its work, draws the way to one in Dispatch's place", async () => {
   await drawnWithRunner({});
   expect(dispatchOffered()).toBe(false);
@@ -239,8 +227,6 @@ test("the reader's own ticket, with no runner of theirs for its work, draws the 
   expect(await ticketHeaderMenuEntries()).toContain("Edit");
 });
 
-/** Another member's runners are not the reader's to read, so their ticket is
- * offered Dispatch whatever the reader holds. */
 test("another member's ticket is offered Dispatch while the reader holds no runner", async () => {
   await drawnWithRunner(
     {},
@@ -260,7 +246,6 @@ test("a ticket naming no owner is offered Dispatch while the reader holds no run
   expect(noRunnerLine()).toBeNull();
 });
 
-/** A read the API refuses, answered afresh for each request. */
 function refusedRead(): Promise<Response> {
   return Promise.resolve(answer({}, 403));
 }
@@ -307,8 +292,6 @@ test("a Dispatch offered while the reader's runners read was out gives way once 
   expect(noRunnerLine()?.textContent).toBe("No runner · Add runner");
 });
 
-/** The line stands in for a Dispatch, so a ticket that would have been
- * offered none is told nothing of a runner. */
 test("a ticket offered no Dispatch is told nothing of a runner, with none of the reader's", async () => {
   await drawnWithRunner({}, false);
   expect(dispatchOffered()).toBe(false);

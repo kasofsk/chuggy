@@ -1,14 +1,3 @@
-/**
- * What a form overrides of its configuration and the body that sends it: the
- * fields the contract lets a ticket override, the model written through the
- * mode in each shape a mode names one, and a field given back.
- *
- * The documents with a mode naming its model as an argument and naming none
- * are the version 1 configurations this repository declared before its
- * catalogs, kept in `test/fixtures/configurations/` since overrides apply to
- * that version alone.
- */
-
 import { expect, test } from "vitest";
 
 import { configurationOverridesSchema } from "../../../src/contract/configurationOverrides.ts";
@@ -46,11 +35,8 @@ function declared(name: string): unknown {
   return (JSON.parse(raw) as { readonly configuration: unknown }).configuration;
 }
 
-/** A mode naming its model as an argument. */
 const sonnet = declared("chuggy-development-sonnet");
-/** A mode naming no model. */
 const basic = declared("basic-coding");
-/** A mode carrying a model field of its own. */
 const codex = {
   worker: {
     mode: {

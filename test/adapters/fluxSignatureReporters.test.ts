@@ -1,15 +1,3 @@
-/**
- * The `FluxSignature` scheme against real files and a clock each case sets:
- * every term a request is verified by, taken one at a time, and what a
- * verified event is read as.
- *
- * EVERY EVENT HERE IS WRITTEN AND SIGNED BY ITS CASE, so one term can be wrong
- * while every other holds. What Flux itself sent is the suite of deliveries.
- *
- * NO CASE READS THIS MACHINE'S CLOCK. The scheme is handed an instant, and an
- * event is as far from it as its case says.
- */
-
 import assert from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -43,7 +31,6 @@ const message = "Reconciliation finished in 5.1s, next run in 5m0s";
 
 type Fields = Readonly<Record<string, unknown>>;
 
-/** A Kustomization's reconciliation succeeding at the suite's instant, each field a case names changed and each it names as nothing left out. */
 function event(fields: Fields = {}, metadata: Fields = {}): string {
   return JSON.stringify({
     involvedObject: { kind: "Kustomization", name: "chuggy" },
@@ -57,7 +44,6 @@ function event(fields: Fields = {}, metadata: Fields = {}): string {
   });
 }
 
-/** The report of the suite's event with nothing describing it. */
 function undescribed(outcome: ActionReport["outcome"]): ActionReport {
   return { commit: asGitObjectId(commit), outcome, observedAtMs: nowMs };
 }
@@ -78,7 +64,6 @@ function bytes(written: string | Uint8Array): Uint8Array {
     : written;
 }
 
-/** One request to the action, carrying the body and the signature header a case chooses. */
 function request(
   body: string | Uint8Array,
   signature: string | readonly string[] | undefined,
@@ -92,7 +77,6 @@ function request(
   };
 }
 
-/** What the scheme makes of a body signed under `signedWith`, read at `atMs` against the key file at `path`. */
 function asked(
   path: string,
   body: string | Uint8Array,
@@ -105,7 +89,6 @@ function asked(
   );
 }
 
-/** What the scheme makes of an event under the suite's key and at its instant. */
 function read(
   t: TestContext,
   written: string | Uint8Array,
@@ -179,7 +162,6 @@ test("a signature is of its own body under the file's key: another body's, or an
     assert.equal(await asked(path, body, signedWith), undefined, signedWith);
 });
 
-/** Each character Unicode calls white space, which is each Go's `unicode.IsSpace` holds. */
 const whiteSpace = Array.from({ length: 0x110000 }, (_, point) => point)
   .filter((point) => point < 0xd800 || point > 0xdfff)
   .map((point) => String.fromCodePoint(point))
@@ -519,7 +501,6 @@ const high = String.fromCharCode(0xd83d);
 const low = String.fromCharCode(0xde80);
 const astral = String.fromCodePoint(0x1f680);
 
-/** The detail a failing event described by `described` is recorded with, or nothing where it is recorded with none. */
 async function detailOf(
   t: TestContext,
   described: string,

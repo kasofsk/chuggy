@@ -1,6 +1,3 @@
-## Where a ticket stands, in one word: its phase, a pending one as ready or
-## blocked, and a draft never released.
-
 standing-pending = Pending
 standing-work = Working
 standing-evaluation = Evaluating

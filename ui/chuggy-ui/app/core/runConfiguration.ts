@@ -1,26 +1,10 @@
-/**
- * The effective configuration one run was given, read for the prompt it was
- * handed: the brief the worker kept in its own field, or, for a run handed its
- * prompt on the command line, that line's last word.
- *
- * The snapshot is bytes a worker wrote, so it is parsed leniently: the init
- * event is opaque to the schema, because a runtime that says something new
- * about itself must not cost the document, and a brief or a command line that
- * did not fit keeps no prompt rather than a cut one.
- */
-
 import { z } from "zod";
 
 import type { RunConfigurationResponse } from "../../../../src/contract/responses.ts";
 import type { PanelState } from "./freshness.ts";
 
-/**
- * The most files one snapshot names, above the count the worker's own walk
- * stops at, so a snapshot it wrote always reads.
- */
 export const runConfigurationFilesMax = 512;
 
-/** The most arguments one recorded command line carries. */
 export const runConfigurationArgvMax = 1_024;
 
 const truncationMarkerSchema = z.object({
@@ -62,7 +46,6 @@ export type RunConfigurationReading =
     }
   | { readonly reading: "Unreadable" };
 
-/** The stored bytes as the snapshot they are, or that they are not one. */
 export function runConfigurationRead(content: string): RunConfigurationReading {
   let parsed: unknown;
   try {
@@ -83,22 +66,16 @@ function truncationMarkerOf(
   return marker.success ? marker.data.chuggy_truncated : undefined;
 }
 
-/** The prompt a run was handed, or that its snapshot does not hold one. */
 export type RunPrompt =
   | { readonly prompt: "Kept"; readonly text: string }
   | { readonly prompt: "NotKept" }
   | { readonly prompt: "Unreadable" };
 
-/** The agents whose worker hands the prompt as the command line's last word. A
- * snapshot from before the worker named its agent was Claude's, the only one
- * that wrote one then. */
 function runPromptLast(snapshot: RunConfigurationSnapshot): boolean {
   if (snapshot.agent === undefined) return snapshot.claudeVersion !== undefined;
   return snapshot.agent === "Claude" || snapshot.agent === "Codex";
 }
 
-/** Whether the command line has the runtime read its input from stdin as a
- * stream, which is then where its prompt went rather than the line's end. */
 function runPromptOnStdin(argv: readonly string[]): boolean {
   return argv.some(
     (word, at) =>
@@ -107,9 +84,6 @@ function runPromptOnStdin(argv: readonly string[]): boolean {
   );
 }
 
-/** The prompt a run was handed: the snapshot's brief where it kept one, and
- * otherwise the word its command line ends on, where the prompt was handed
- * there and the line was kept whole. */
 export function runPromptOf(snapshot: RunConfigurationSnapshot): RunPrompt {
   if (snapshot.brief !== undefined && snapshot.brief.length > 0)
     return { prompt: "Kept", text: snapshot.brief };
@@ -126,7 +100,6 @@ export function runPromptOf(snapshot: RunConfigurationSnapshot): RunPrompt {
   return { prompt: "Kept", text };
 }
 
-/** The stored snapshot's prompt, or that the bytes are not a snapshot at all. */
 export function runPromptRead(content: string): RunPrompt {
   const reading = runConfigurationRead(content);
   return reading.reading === "Snapshot"
@@ -134,8 +107,6 @@ export function runPromptRead(content: string): RunPrompt {
     : { prompt: "Unreadable" };
 }
 
-/** The prompt as far as the snapshot's read has got: nothing while it is out,
- * and a read that failed is not a snapshot that kept none. */
 export function runPromptOfPanel(
   state: PanelState<RunConfigurationResponse>,
 ): RunPrompt | undefined {
@@ -151,13 +122,10 @@ export function runPromptOfPanel(
   }
 }
 
-/** The most lines a prompt shows before a reader asks for the rest. */
 export const runPromptHeadLinesMax = 6;
 
-/** The most characters those lines carry, since one line can be a paragraph. */
 export const runPromptHeadCharsMax = 480;
 
-/** The opening a prompt is drawn with while folded, and whether it is all of it. */
 export function runPromptHead(text: string): {
   readonly head: string;
   readonly cut: boolean;

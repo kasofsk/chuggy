@@ -1,10 +1,3 @@
-/**
- * The theme wire: what a theme document refuses, the WCAG ratio against pairs
- * whose ratio is known, every built-in passing the contrast rule in each scheme
- * it carries, and the console's own look and its state fills held to the
- * stylesheet they are taken from, its fills and washes among them.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

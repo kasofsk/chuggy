@@ -1,13 +1,3 @@
-/**
- * The ticket's runs: the Runs tab's list of cycles, newest first, every row a
- * link to its run's own page, and the rail the run and landing pages list the
- * same runs in.
- *
- * What is drawn is `core/ticketRuns.ts`'s reading of the ledger; each row of
- * the list reads its own execution for the one line it says, and the rail
- * reads nothing beyond the page of executions the ticket already holds.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -75,10 +65,6 @@ import { useCopyText } from "../../copy/CopyProvider.tsx";
 import "./ticket.css";
 import { Tooltip } from "../ui/Tooltip.tsx";
 
-/**
- * The page of executions this ticket's route answers with, read once by the
- * page and handed to every tab, so a live frame lands in it.
- */
 export function useTicketExecutions(
   partition: PartitionIdentity,
   ticket: number,
@@ -86,8 +72,6 @@ export function useTicketExecutions(
   return usePanelState(ticketExecutionsQuery(partition, ticket));
 }
 
-/** A row's mark and tone: a run by its verdict, a landing by its state, and
- * none for the landing of a ticket that lands nothing. */
 export function ticketRunsRowMark(
   row: TicketRunsRow,
 ): TicketRunMarked | { readonly mark: undefined; readonly tone: Tone } {
@@ -107,15 +91,11 @@ export function ticketRunsRowMark(
   }
 }
 
-/** The ticket's runs as the Runs tab and the rail list them, newest first. */
 export interface TicketRunsHeld {
   readonly cycles: readonly TicketRunsCycle[];
-  /** How many executions the page holds where the route holds more. */
   readonly truncated: number | undefined;
 }
 
-/** The runs the page has read, named as the plan the ticket's configuration
- * selects names its stages, and none until the page of executions answers. */
 export function useTicketRuns(
   held: TicketPageHeld,
 ): TicketRunsHeld | undefined {
@@ -138,7 +118,6 @@ export function useTicketRuns(
   };
 }
 
-/** Why a run ended without a result, in its worker's words. */
 function TicketRunReasonLine(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;
@@ -147,9 +126,6 @@ function TicketRunReasonLine(props: {
   return useRunReason(props.partition, props.execution, props.attempt)?.line;
 }
 
-/** A run's one line: an approval's answer, its worker's reason where it left
- * one, the pool's where one refused it, and otherwise the opening of its
- * result's report. */
 export function TicketRunLineOf(props: {
   readonly partition: PartitionIdentity;
   readonly read: ExecutionResponse;
@@ -169,7 +145,6 @@ export function TicketRunLineOf(props: {
   return runRefusalOf(read)?.line ?? runResultLineOf(read)?.line;
 }
 
-/** A run's line, read under the key the run page reads its execution by. */
 export function TicketRunLine(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;
@@ -183,7 +158,6 @@ export function TicketRunLine(props: {
   );
 }
 
-/** What a row that is not a run says: why it has none, or its landing's state. */
 function ticketRunsRowWords(
   row: TicketRunGap | TicketRunLanding,
   text: CopyText,
@@ -195,7 +169,6 @@ function ticketRunsRowWords(
 
 type TicketRunsParams = PartitionIdentity & { readonly ticket: string };
 
-/** A row's address: its run's page, or the ticket's landing. */
 function TicketRunsRowLink(props: {
   readonly row: TicketRunsRow;
   readonly params: TicketRunsParams;
@@ -230,7 +203,6 @@ function TicketRunsRowLink(props: {
   return <span className={props.className}>{props.children}</span>;
 }
 
-/** A run's time: an approval's asking or answer, and any other run's time. */
 function TicketRunsRowTime(props: {
   readonly row: TicketRunsRow;
   readonly nowMs: number;
@@ -292,11 +264,6 @@ function TicketRunsRowDrawn(props: {
   );
 }
 
-/**
- * What a cycle's evaluation was stacked over: each ticket beneath it, bottom
- * first, with the commit the stack lands of it, and the reference and tip it
- * was built on; or, where it was evaluated alone, why.
- */
 function TicketRunsStackDrawn(props: {
   readonly stack: TicketLandingStack;
   readonly params: TicketRunsParams;
@@ -428,7 +395,6 @@ function TicketRunsBody(props: {
   );
 }
 
-/** The Runs tab: every cycle newest first, every run a link to its page. */
 export function TicketRunsList(props: {
   readonly held: TicketPageHeld;
 }): ReactNode {
@@ -440,7 +406,6 @@ export function TicketRunsList(props: {
   );
 }
 
-/** What the rail marks as the page the reader is on. */
 export type TicketRunsRailCurrent =
   | { readonly at: "Run"; readonly task: number }
   | { readonly at: "Landing"; readonly cycle: number | undefined };
@@ -481,7 +446,6 @@ function TicketRailRow(props: {
   );
 }
 
-/** The ticket's runs beside one of them, grouped by cycle, newest first. */
 export function TicketRunsRail(props: {
   readonly held: TicketPageHeld;
   readonly runs: TicketRunsHeld;

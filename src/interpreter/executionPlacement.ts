@@ -1,5 +1,3 @@
-/** Where one project's executions run, as its administrator reads and chooses it. */
-
 import {
   executionRoutesResolved,
   type ExecutionRoute,
@@ -20,7 +18,6 @@ import type { Principal } from "./principal.ts";
 import type { ProjectAccess } from "./projectAccess.ts";
 import type { Partition } from "./projectStore.ts";
 
-/** The deployment's routing as it bears on one project, and the project's own placement. */
 export interface ExecutionPlacementStanding {
   readonly defaults: ExecutionRoutes;
   readonly override: Partial<ExecutionRoutes>;
@@ -36,7 +33,6 @@ export interface ExecutionPlacementStore {
   ): Promise<PlacementWrite>;
 }
 
-/** Each kind's route and where it came from, and the routes this caller may choose. */
 export interface ExecutionPlacementView {
   readonly routes: ExecutionRoutesResolved;
   readonly choices: readonly ExecutionRoute[];

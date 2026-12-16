@@ -1,8 +1,3 @@
-/**
- * PostgreSQL side of a project's icon and banner: the artifact each role
- * names, read by the API and written through the door it is granted.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -17,7 +12,6 @@ import {
 import type { ProjectImageStore } from "../../interpreter/projectImages.ts";
 import { placementWriteOutcome } from "./executionPlacement.ts";
 
-/** The API's read of one project's images and the door it names them through. */
 export function postgresProjectImages(pool: pg.Pool): ProjectImageStore {
   return {
     images: async (partition) => {

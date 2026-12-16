@@ -1,10 +1,3 @@
-/**
- * The head of a chat's own page: the thread's title as the page's one
- * heading, the line naming what it belongs to, its standing, Context, and the
- * menu the pane's header offers on a thread, by the pane's names — Chat menu,
- * holding Copy link, Rename and Close.
- */
-
 import {
   act,
   cleanup,
@@ -41,8 +34,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The head as a page draws it, once the router around it has drawn its
- * first page. */
 async function renderedActions(
   thread: {
     readonly session: string;
@@ -84,13 +75,10 @@ async function renderedActions(
   await settled();
 }
 
-/** The thread's page as the router addresses it, which is what its copied
- * address is built from. */
 function threadPageHref(session: string): string {
   return `/${threadPartition.tenant}/${threadPartition.project}/threads/${session}`;
 }
 
-/** The thread's menu, opened from its trigger. */
 async function threadMenuOpened(): Promise<HTMLElement> {
   fireEvent.keyDown(screen.getByRole("button", { name: "Chat menu" }), {
     key: "ArrowDown",
@@ -98,7 +86,6 @@ async function threadMenuOpened(): Promise<HTMLElement> {
   return screen.findByRole("menu");
 }
 
-/** The names of what the thread's menu offers, in its order. */
 async function threadMenuOffers(): Promise<readonly string[]> {
   const menu = await threadMenuOpened();
   return within(menu)
@@ -149,7 +136,6 @@ test("a stranger's thread offers no Rename", async () => {
   expect(await threadMenuOffers()).toStrictEqual(["Copy link", "Close"]);
 });
 
-/** Closing cannot be undone, so Close asks first and Cancel sends nothing. */
 test("Close asks what closing does before it closes", async () => {
   const fetched = vi.fn();
   vi.stubGlobal("fetch", fetched);
@@ -172,8 +158,6 @@ test("Close asks what closing does before it closes", async () => {
   expect(fetched).not.toHaveBeenCalled();
 });
 
-/** Rename opens the editor in the title's place, and a rename the reader
- * walked away from is one they did not mean to save. */
 test("Rename puts the editor in the title's place, and leaving it abandons the rename", async () => {
   await renderedActions({ session: threadMineSession, mine: true });
   const menu = await threadMenuOpened();
@@ -191,8 +175,6 @@ test("Rename puts the editor in the title's place, and leaving it abandons the r
   expect(screen.getByRole("button", { name: "Chat menu" })).toBeDefined();
 });
 
-/** The address is the router's own, written whole for a reader pasting it
- * anywhere else; the menu stays open on the item to say so. */
 test("Copy link writes the whole address of the thread's page, and says it did", async () => {
   const write = vi.fn<CopyWrite>(() => Promise.resolve(true));
   await renderedActions({ session: "thread a/b", mine: true }, { write });
@@ -222,8 +204,6 @@ test("a write the browser refused claims nothing", async () => {
   expect(screen.getByRole("status").textContent).toBe("");
 });
 
-/** Reading a thread is not changing it, so a reader who may change nothing
- * still reaches its address. */
 test("a reader who may change nothing is still offered Copy link", async () => {
   await renderedActions(
     { session: threadMineSession, mine: true },

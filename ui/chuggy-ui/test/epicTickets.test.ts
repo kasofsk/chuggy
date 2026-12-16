@@ -1,10 +1,3 @@
-/**
- * An epic's members as its Tickets tab groups them: the groups in the order
- * the work moves through them, each in the order the work will happen, what
- * unfinished each comes after and how many wait on it, the filter, and the
- * revisions that add a ticket and take one out.
- */
-
 import { expect, test } from "vitest";
 
 import type {

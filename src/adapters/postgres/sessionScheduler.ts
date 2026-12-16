@@ -1,18 +1,3 @@
-/**
- * The durable session authority the scheduler drives: which sessions want a
- * pod, opening the attempt that becomes one, and every way an attempt ends.
- *
- * EVERY CALL IS ONE SERVER FUNCTION, unlike the execution scheduler beside it,
- * whose pass composes statements inside a transaction of its own. A session
- * attempt has no capacity ledger to serialize against and no execution row to
- * lock in order, so each move is a single fenced boundary and the ordering
- * problem that made the other side a transaction does not arise.
- *
- * NOTHING HERE READS A CLOCK. Every lease, backoff and idle window is a
- * duration handed to the server, which is the only party whose clock the
- * durable state may depend on.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -40,7 +25,6 @@ import {
 } from "./sessionRows.ts";
 import { projectRowCounter } from "./rows.ts";
 
-/** One ended attempt as the cleanup sweep names it. */
 interface SessionAttemptRow {
   readonly tenant: string | null;
   readonly project: string | null;
@@ -64,7 +48,6 @@ function fencedSessionAttemptOf(row: SessionAttemptRow): FencedSessionAttempt {
   };
 }
 
-/** Refuses a bound no work can be handed out under, naming the argument. */
 function sessionRequirePositive(value: number, what: string): void {
   if (!Number.isSafeInteger(value) || value <= 0)
     throw new RangeError(
@@ -72,7 +55,6 @@ function sessionRequirePositive(value: number, what: string): void {
     );
 }
 
-/** The arm `open_session_attempt` answered, with the fence the opened arm carries. */
 function sessionAttemptOpenedOf(
   opening: SessionAttemptOpening,
   opened: string,
@@ -181,7 +163,6 @@ async function sessionTurnFailure(
   return sessionPodEndingOf(found.rows[0]);
 }
 
-/** How many rows one bounded sweep moved, refusing an answer that is not a count. */
 function sessionSweptCount(value: string | null | undefined): number {
   if (value === null || value === undefined)
     throw new Error("postgres session scheduler: a sweep returned no count");
@@ -215,7 +196,6 @@ async function sessionUnservedWithdrawn(
   return sessionSweptCount(withdrawn.rows[0]?.withdrawn);
 }
 
-/** The session scheduler's durable store, over the scheduler role's own pool. */
 export function postgresSessionScheduler(pool: pg.Pool): SessionSchedulerStore {
   return {
     awaitingPlacement: (epoch, sessionsMax) =>

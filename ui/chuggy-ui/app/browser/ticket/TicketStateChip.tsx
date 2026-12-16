@@ -1,11 +1,3 @@
-/**
- * A ticket's state where the ticket list draws it: the row's state as its
- * status badge, a dependency's number on the badge of the state it stands in,
- * and each state's count on its badge. Where a dispatch is offered the row's
- * state is the button that asks for it, which cannot be pressed while one is
- * going or this tab is offline.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
@@ -56,9 +48,6 @@ export function TicketStateChip(props: {
   );
 }
 
-/** Where a dependency stands: its phase, a pending one being ready or blocked
- * by what it waits on, which is read where the reader holds that and otherwise
- * drawn as blocked. */
 export function dependencyStandingOf(
   phase: TicketPhase,
   pending?: TicketListStanding,
@@ -66,8 +55,6 @@ export function dependencyStandingOf(
   return phase === "Pending" ? (pending ?? "Blocked") : phase;
 }
 
-/** A dependency as its number on the badge of the state it stands in, the
- * state's word on hover or press and as the number's description. */
 export function TicketDependencyChip(props: {
   readonly ticket: number;
   readonly standing: TicketListStanding;
@@ -85,11 +72,6 @@ export function TicketDependencyChip(props: {
   );
 }
 
-/** A state's badge holding how many tickets stand in it, as the button that
- * filters the list to it: pressed while it is the filter, dimmed while another
- * filter is, and named for its state and its figure whole, which assistive
- * technology reads instead of the badge. Compact, it draws its mark and
- * figure, and offers its state's word on hover and focus. */
 export function TicketStateCount(props: {
   readonly standing: TicketListStanding;
   readonly count: number;

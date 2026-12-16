@@ -1,60 +1,4 @@
 #!/bin/sh
-# A comment may not state a quantity measured from this tree that a reader has
-# to trust.
-#
-# WHAT MAKES A FIGURE LEGITIMATE is being CHECKABLE, and the ways of being
-# checkable are:
-#
-#   - THE CODE ACTS ON IT. A cap, a default, a threshold — `${X:-60}` is a
-#     value the script reads, not a claim about the tree. Only comment lines
-#     are read here, so this one needs no rule of its own.
-#   - IT IS DERIVED AT RUN TIME. Every duration this tree prints is
-#     interpolated from a variable rather than written down, so it cannot go
-#     stale. Also not a comment, so also free.
-#   - IT IS A PIN OR A DATE. `0.32.0`, `2026-08-08`. Neither carries a unit,
-#     and a numeral with a dot or a dash between digits is skipped below.
-#   - THE SENTENCE SHIPS THE PROCEDURE THAT REPRODUCES IT. That is the
-#     treatment that replaces a figure instead of dating it.
-#
-# WHAT COUNTS AS A QUANTITY. Two shapes, and everything else is skipped in
-# SILENCE:
-#
-#   Q1  A number bound to a measure — a time unit written onto the numeral
-#       (`Ns`, `Nms`), or a measure noun within a word or two after it:
-#       seconds and minutes, or lines, files, bytes, tokens and characters.
-#   Q2  A number spelled as a word, larger than three. Below that, English is
-#       using the number as structure and the sentence carries its own
-#       evidence: "one pass", "two counters", "three checks". At and above it,
-#       this tree has only ever spelled a number out to report a measurement.
-#
-# A DURATION IS A MEASUREMENT AT ANY SIZE, so Q1 reads a time unit after a
-# number below the floor as well. The countable nouns get no such treatment: a
-# count stops being a description only once it passes the floor.
-#
-# This header is inside the corpus, so it cannot quote the shapes it rejects.
-# Naming the noun is what is left, and it is the better sentence anyway.
-#
-# WHAT IT CANNOT SEE, said plainly so nobody trusts it further than it goes. A
-# magnitude with no number — "costs milliseconds" — is invisible, and has to
-# be: "a violation costs seconds instead of a rework" is the same shape and is
-# honest rhetoric. A dotted numeral reads as a version, so a sub-second
-# duration written with a decimal point gets through. A count below the floor
-# is deliberate. What is left over is `.chug/tasks/review-change.md`'s.
-#
-# SCOPE: tracked `*.md`, `*.sh` and `*.qnt`, the hook and the justfile — the
-# files this tree writes prose in. In everything but markdown ONLY COMMENT
-# LINES ARE READ: a figure in code is a value, and a value is not a claim. In
-# markdown a fenced block is code, so it is skipped.
-#
-# THE MODEL IS PROSE. `model/` is the specification, and its `///` headers are
-# where this tree argues at length: a count in one of them is a claim about the
-# tree exactly as a count in a gate header is, and being proved says nothing
-# about the prose wrapped round the proof.
-#
-# Usage:
-#   .chug/tasks/check-figures.sh [<file>...]
-#
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -65,8 +9,6 @@ if [ -z "$root" ]; then
 fi
 cd "$root" || exit 2
 
-# The files to scan: the arguments if given, else the tracked prose corpus. A
-# named file is scanned whether or not the corpus holds it.
 set -f
 if [ "$#" -eq 0 ]; then
 	corpus="$(git ls-files '*.md' '*.sh' '*.qnt' '.githooks/pre-commit' 'justfile' 2>/dev/null || true)"

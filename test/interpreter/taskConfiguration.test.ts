@@ -108,7 +108,6 @@ test("worker compatibility distinguishes absent mode and legacy argument shapes"
   }
 });
 
-/** The ready document with the work stage a case is about. */
 function workOf(work: unknown): unknown {
   return { ...configuration, work };
 }

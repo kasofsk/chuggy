@@ -1,37 +1,3 @@
-/**
- * What GitHub tells this app about itself, about its installation on one
- * account, and about what one installation has accepted.
- *
- * THE APP'S OWN IDENTITY IS READ ONCE PER PROCESS. It is a property of the key
- * this deployment mounts rather than of the request asking for it, so it cannot
- * change while the process runs; a route that asked the forge per request would
- * make an unauthenticated reader's page a forge request, which is a rate limit
- * a caller can spend on this deployment's behalf. An outage is not held: a
- * process that could not reach the forge once must be able to try again.
- *
- * THE APP'S PERMISSIONS ARE READ EACH TIME THEY ARE COMPARED. An owner changes
- * what the app asks for while a deployment runs, and a held set would call an
- * installation current against a request the app no longer makes. Only a
- * tenant's administrator asks, so no unauthenticated reader spends the limit.
- *
- * AN INSTALLATION IS BEHIND WHERE THE APP ASKS ANY PERMISSION AT A LEVEL IT
- * LACKS, a permission it does not hold at all being the lowest level of them.
- *
- * THE INSTALL, AUTHORIZE AND SETTINGS ADDRESSES ARE DERIVED FROM WHAT THE
- * FORGE SAYS, not assembled from a host this tree names. A deployment pointed
- * at an enterprise server installs from that server, and a constant here would
- * send its administrators to a public one.
- *
- * AN ACCOUNT'S INSTALLATION OF ANOTHER APP IS MISSING. Reading as the app
- * already answers 404 for an account without it, and the `app_id` comparison is
- * the second term: a forge that answered with someone else's installation would
- * otherwise be recorded as a claim this deployment can never mint through.
- *
- * AN ANSWER THIS SIDE CANNOT READ IS AN OUTAGE AND NEVER AN ABSENCE, so an
- * account whose installation could not be read is never reported as one that
- * has not installed the app.
- */
-
 import { z } from "zod";
 
 import {
@@ -55,19 +21,15 @@ import {
   type GithubAppState,
 } from "./githubAppRequest.ts";
 
-/** The status either read is answered with, anything else being a refusal or an outage. */
 const githubAppReadStatus = 200;
 
-/** The path under an app's own address that begins an installation. */
 const githubAppInstallPath = "installations/new";
 
-/** Where on the forge's web host a person authorizes an app, and where that authorization is redeemed. */
 export const githubOAuthPaths = {
   authorize: "/login/oauth/authorize",
   token: "/login/oauth/access_token",
 } as const;
 
-/** The fields of the app this tree reads, the rest being the forge's own account of it. */
 const githubAppSchema = z.object({
   id: z.number().int().positive(),
   slug: z.string().min(1),
@@ -75,19 +37,16 @@ const githubAppSchema = z.object({
   client_id: z.string().min(1),
 });
 
-/** The fields of one account's installation this tree reads. */
 const githubAccountInstallationSchema = z.object({
   id: z.number().int().positive(),
   app_id: z.number().int().positive(),
   account: z.object({ id: z.number().int().positive() }),
 });
 
-/** The levels the forge grants a permission at, weakest first. */
 const githubPermissionLevels = ["read", "write", "admin"] as const;
 
 type GithubPermissionLevel = (typeof githubPermissionLevels)[number];
 
-/** A set of permissions as the forge names them, a level it adds being an answer this side cannot read. */
 const githubPermissionsSchema = z.record(
   z.string(),
   z.enum(githubPermissionLevels),
@@ -95,19 +54,16 @@ const githubPermissionsSchema = z.record(
 
 type GithubPermissions = z.infer<typeof githubPermissionsSchema>;
 
-/** The fields of the app this tree compares an installation against. */
 const githubAppPermissionsSchema = z.object({
   permissions: githubPermissionsSchema,
 });
 
-/** The fields of one installation this tree compares, and the forge's own page for it. */
 const githubInstallationPermissionsSchema = z.object({
   app_id: z.number().int().positive(),
   html_url: z.string().min(1),
   permissions: githubPermissionsSchema,
 });
 
-/** An address on the forge's web host, or nothing where it is not one a person can be sent to. */
 function githubWebUrl(htmlUrl: string): URL | undefined {
   let url: URL;
   try {
@@ -120,7 +76,6 @@ function githubWebUrl(htmlUrl: string): URL | undefined {
   return url;
 }
 
-/** The addresses a tenant's administrator installs this app from and authorizes it at, or nothing where the forge named no usable one. */
 function githubAppWebUrls(
   htmlUrl: string,
 ): { readonly installUrl: string; readonly authorizeUrl: string } | undefined {
@@ -136,7 +91,6 @@ function githubAppWebUrls(
   };
 }
 
-/** The app's own account of itself, read once and then answered from memory. */
 export function githubApps(options: GithubAppOptions): ForgeApps {
   const own = githubAppState(options);
   let described: ForgeAppDescribed | undefined;
@@ -168,7 +122,6 @@ export function githubApps(options: GithubAppOptions): ForgeApps {
   };
 }
 
-/** Where the forge answers an account's installation of the app, which it files by the account's kind. */
 function githubAccountInstallationUrl(
   own: GithubAppState,
   account: ForgeInstallationAccount,
@@ -180,7 +133,6 @@ function githubAccountInstallationUrl(
   );
 }
 
-/** One account's installation as the forge reports it, compared against the app this process is. */
 async function githubAccountInstallationRead(
   own: GithubAppState,
   account: ForgeInstallationAccount,
@@ -206,7 +158,6 @@ async function githubAccountInstallationRead(
   };
 }
 
-/** Whether the app asks any permission at a level the installation does not hold. */
 function githubPermissionsBehind(
   requested: GithubPermissions,
   granted: GithubPermissions,
@@ -220,7 +171,6 @@ function githubPermissionsBehind(
   });
 }
 
-/** One read made as the app, answering what the schema reads or what stopped it. */
 async function githubAppSchemaRead<T>(
   own: GithubAppState,
   url: URL,
@@ -243,11 +193,6 @@ async function githubAppSchemaRead<T>(
     : { read: "Answer", value };
 }
 
-/**
- * One installation's permissions against the app's, the installation read first
- * so one this app does not hold asks nothing more. A refusal of the app's own
- * read is an outage, because it says nothing about the installation.
- */
 async function githubInstallationPermissionsRead(
   own: GithubAppState,
   installationId: ForgeInstallationId,
@@ -283,7 +228,6 @@ async function githubInstallationPermissionsRead(
   };
 }
 
-/** Reads this app's installation on one account, and what one installation has accepted. */
 export function githubInstallationDirectory(
   options: GithubAppOptions,
 ): ForgeInstallationDirectory {

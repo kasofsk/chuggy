@@ -1,21 +1,3 @@
-/**
- * What every thread case needs of a real PostgreSQL: the session rig, a pool
- * under the API's role, the two thread stores over the roles their doors are
- * granted to, and a member the project admits for a thread to act under.
- *
- * EACH DOOR STANDS ON THE ROLE IT IS GRANTED TO. The API-side doors run as
- * `chuggy_api` and the wake-side ones as `chuggy_scheduler`,
- * because a suite that drove either as the migration owner would be green over
- * a grant that had never been made — which is a defect only the deployed
- * credential meets.
- *
- * A MEMBER IS AN ISSUER, A SUBJECT AND A PRINCIPAL DERIVED FROM BOTH. The
- * authority `draft_revision` is keyed by is derived from that principal and
- * from nothing else, and the wake join matches the two, so a fixture that made
- * up either half independently could pass a join that never matches in a
- * deployment.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
@@ -72,11 +54,6 @@ import {
 import { apiRole, schedulerRole } from "../../src/adapters/postgres/schema.ts";
 import type { SessionStoreDouble } from "./storeDouble.ts";
 
-/**
- * One opened subject: the session rig, a pool under the API's role, so a door
- * granted to `chuggy_api` is driven as that role and not as the migration
- * owner, which would be green over a grant never made, and the thread stores.
- */
 export interface ThreadRig {
   readonly sessions: SessionRig;
   readonly apiPool: pg.Pool;
@@ -110,7 +87,6 @@ export async function threadRigOpen(): Promise<ThreadRig> {
   };
 }
 
-/** A provisioned project no other case is holding. */
 export function threadRigProject(
   rig: ThreadRig,
   label: string,
@@ -118,24 +94,15 @@ export function threadRigProject(
   return postgresHarnessProject(rig.sessions.harness.store, `thread-${label}`);
 }
 
-/** One member: the identity an operation is audited to, and the principal a thread acts as. */
 export interface ThreadRigMember {
   readonly principal: Principal;
   readonly authority: Authority;
 }
 
-/** The issuer every member of these suites is derived under, named once. */
 export const threadRigIssuer = "https://threads.test/";
 
-/** What a member holds where a case is not about the access it holds. */
 export const threadRigAccess = new Set(["Read", "Mutate"] as const);
 
-/**
- * A member with a membership on the project, derived exactly the way a
- * deployment derives one: the subject is what an operation is audited to and
- * the principal is `oidcPrincipal` of the issuer and that subject. The member
- * holds the tenant's hosted grant, which opening a thread needs.
- */
 export function threadRigMember(
   rig: ThreadRig,
   partition: Partition,
@@ -163,11 +130,6 @@ export function threadRigMember(
   return member;
 }
 
-/**
- * A second project under the SAME tenant. Every other fixture here mints a
- * fresh tenant as well as a fresh project, so `m.project=s.project` is never a
- * load-bearing predicate under them; this is what makes it one.
- */
 export async function threadRigSiblingProject(
   rig: ThreadRig,
   partition: Partition,
@@ -181,7 +143,6 @@ export async function threadRigSiblingProject(
   return sibling;
 }
 
-/** Grants a member the same access on a further project, under the same authority. */
 export function threadRigMemberAlso(
   rig: ThreadRig,
   partition: Partition,
@@ -195,7 +156,6 @@ export function threadRigMemberAlso(
   });
 }
 
-/** Withdraws a member's access, which is what makes their thread ownerless. */
 export function threadRigRevoke(
   rig: ThreadRig,
   partition: Partition,
@@ -210,16 +170,13 @@ export function threadRigRevoke(
     throw new Error("thread rig: there was no access to withdraw");
 }
 
-/** What a thread is opened with where a case is about neither the prompt nor the slot. */
 export const threadRigPrompt = "you are a member's thread";
 export const threadRigSlot = "claude-code";
 
-/** An open key no other case is using. */
 export function threadRigKey(): ThreadOpenKey {
   return asThreadOpenKey(randomUUID());
 }
 
-/** Opens a member's thread under a key, refusing anything but the arm the case expected. */
 export async function threadRigThread(
   rig: ThreadRig,
   partition: Partition,
@@ -240,11 +197,6 @@ export async function threadRigThread(
   return opened.thread;
 }
 
-/**
- * Sets a thread's own ticket wake choice straight, where a case is about the
- * wake rather than who chose it; the door a thread's attempt chooses through is
- * driven in `threadWake.test.ts`.
- */
 export async function threadRigTicketWakes(
   rig: ThreadRig,
   session: SessionId,
@@ -256,7 +208,6 @@ export async function threadRigTicketWakes(
   );
 }
 
-/** Sets how many threads a member may hold open, through the API's door, as an administrator would. */
 export async function threadRigLimit(
   rig: ThreadRig,
   partition: Partition,
@@ -273,7 +224,6 @@ export async function threadRigLimit(
     throw new Error("thread rig: the limit's project is not there");
 }
 
-/** What a session's pod is told of it through the plane's own authentication, once a turn waits on it. */
 export async function threadRigFacts(
   rig: ThreadRig,
   partition: Partition,
@@ -286,16 +236,10 @@ export async function threadRigFacts(
   return facts;
 }
 
-/** A turn identity no other case is using. */
 export function threadRigTurnId(label: string): string {
   return `thread-turn-${label}-${randomUUID()}`;
 }
 
-/**
- * A ticket standing in one phase, with the change that says so. The projection
- * is written straight because how a phase is reached is the actor's business
- * and these suites are about what the change beside it records.
- */
 export async function threadRigTicketPhase(
   rig: ThreadRig,
   partition: Partition,
@@ -315,12 +259,6 @@ export async function threadRigTicketPhase(
   );
 }
 
-/**
- * The app the thread routes are driven through, composed from the bundle the
- * ROOT composes. It is here rather than in either suite because the two that
- * drive it differ in one thing — which project access answers — and a second
- * copy of the composition is a second place a port is added to.
- */
 export function threadRigApp(input: {
   readonly rig: ThreadRig;
   readonly principal: Principal;

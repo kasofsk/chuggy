@@ -1,10 +1,3 @@
-/* Menu: the panel a Radix dropdown draws its choices in, and the items
-   inside it. The panel's edge is its own and does not come and go with focus,
-   which Radix moves between the panel and its items as the pointer moves; the
-   item under the pointer or the keys is told by its background, and the one
-   the keys reached by an outline inside it, since the panel scrolls and would
-   clip one outside. Under a coarse pointer an item is a control's height. */
-
 @layer ui {
   .menu {
     z-index: calc(var(--z-overlay) + 40);

@@ -1,21 +1,3 @@
-/**
- * The project's catalog: each repository with the configurations it declares
- * and the fragments they are made of, and, once the address names a
- * configuration, every workload, evaluation plan, finalizer and prompt file
- * one version of it holds, chosen among its own repository's.
- *
- * THE ADDRESS HOLDS THE CHOICE, the version drawn, the entry shown and
- * whether the repository's head is drawn in the version's place, so a reader
- * can hand any of them to someone else. The search is the reader's own, and
- * narrows whichever list is drawn.
- *
- * A version 1 configuration is no catalog, and is drawn as a ticket's page
- * draws the configuration it runs under.
- *
- * It is a browser rather than a form, so it marks itself wide and the
- * settings' frame gives it the frame's width.
- */
-
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -94,7 +76,6 @@ function catalogVersionText(summary: ConfigurationSummary): string {
     .join(" · ");
 }
 
-/** Where the drawn version came from: the repository, the file and the commit an import read it at, and when. */
 function CatalogProvenance(props: {
   readonly summary: ConfigurationSummary;
 }): ReactNode {
@@ -122,7 +103,6 @@ function CatalogProvenance(props: {
   );
 }
 
-/** What the repository's head says of the configuration, where the address draws the head in the import's place. */
 function CatalogChosenHead(props: {
   readonly configurations: readonly CatalogConfiguration[];
   readonly revision: string;
@@ -164,8 +144,6 @@ const catalogRevisionGlyph = (
   </ListGlyph>
 );
 
-/** Which configuration, and which version of it, the page draws; another
- * version keeps the entry shown. */
 function CatalogConfigurationPickers(props: {
   readonly configurations: readonly CatalogConfiguration[];
   readonly revision: string;
@@ -227,7 +205,6 @@ function CatalogConfigurationPickers(props: {
   );
 }
 
-/** One version, read by its revision so a version past the listing's budget is still drawn. */
 function CatalogRevision(props: {
   readonly partition: PartitionIdentity;
   readonly revision: string;
@@ -264,7 +241,6 @@ function CatalogRevision(props: {
   );
 }
 
-/** The version the address names, or the repository head's version of it where the address asks for the head. */
 function CatalogDrawn(props: {
   readonly partition: PartitionIdentity;
   readonly configurations: readonly CatalogConfiguration[];
@@ -307,8 +283,6 @@ function CatalogDrawn(props: {
   );
 }
 
-/** The page's head: its title, the line saying the listing is partial where
- * it is, what the view draws under them, and the bar after it. */
 function CatalogPageHead(props: {
   readonly title?: string | undefined;
   readonly number?: number | undefined;
@@ -333,8 +307,6 @@ function CatalogPageHead(props: {
   );
 }
 
-/** One configuration: its name and version over where it was read and the
- * bar choosing among the repository's, then its entries. */
 function CatalogConfigurationView(props: {
   readonly partition: PartitionIdentity;
   readonly configurations: readonly CatalogConfiguration[];
@@ -402,7 +374,6 @@ function CatalogConfigurationView(props: {
   );
 }
 
-/** Every repository's catalog, one drawn at a time under the bar choosing it. */
 function CatalogRepositoriesView(props: {
   readonly partition: PartitionIdentity;
   readonly repositories: readonly CatalogRepository[];
@@ -445,8 +416,6 @@ function CatalogRepositoriesView(props: {
   );
 }
 
-/** The listing's read, rows standing for it until it is read: compact where
- * the address names a configuration, whose entries they stand for. */
 function CatalogUnread(props: {
   readonly state: PanelState<unknown>;
   readonly compact: boolean;

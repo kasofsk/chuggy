@@ -1,12 +1,3 @@
-/**
- * The four small primitives, each over the whole state set it claims.
- *
- * They are one suite because each is a handful of markup and a suite per file
- * would be four copies of the same three assertions; what each case checks is
- * the accessible shape — a definition list, a table's scopes — because that
- * is the part a stylesheet cannot supply.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 

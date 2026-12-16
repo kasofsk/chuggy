@@ -1,21 +1,3 @@
-/**
- * A project's appearance, set by its administrators: its default theme, its
- * icon and its banner, each a field of its own whose change saves alone and
- * says so in the shell's toast. A reader the abilities read says does not
- * administer the project is shown the line a reader who can change nothing is.
- *
- * The default theme is chosen in the picker Preferences draws, and kept as
- * `projectAppearance.ts` says. An icon or a banner is a file uploaded as one
- * of the project's artifacts and then named; it is checked against its role's
- * types and bound before anything is sent, and each refusal, the console's or
- * the server's, is the field's error.
- *
- * Each image is previewed as it is drawn, in the project's default theme
- * where it keeps one: the icon as the project's mark at each size a mark is
- * drawn at, on a light surface and a dark one, named by the project's name; the banner as the band above the
- * tickets at a phone's width and a desk's, drawn as decoration.
- */
-
 import { useParams } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -105,7 +87,6 @@ function appearanceThemeWrite(
   };
 }
 
-/** None, the kept document where no option is it, then every option. */
 function appearanceThemeCards(
   text: CopyText,
   settings: ProjectThemeSettings,
@@ -140,8 +121,6 @@ function appearanceThemeCards(
   ];
 }
 
-/** The line saying the reader's theme has changed since it was kept, and
- * the press that keeps it as it is now. */
 function AppearanceThemeDrifted(props: {
   readonly drifted: ThemeDocument;
   readonly busy: boolean;
@@ -168,8 +147,6 @@ function AppearanceThemeDrifted(props: {
   );
 }
 
-/** The project's default theme: none, or one of the reader's choices kept as
- * a copy, marked while its write is in flight as the choice pressed. */
 function AppearanceTheme(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {
@@ -227,14 +204,11 @@ function AppearanceTheme(props: {
   );
 }
 
-/** A file offered for a role, of a type it takes. */
 interface AppearanceImageOffer {
   readonly file: File;
   readonly mediaType: ProjectImageMediaType;
 }
 
-/** What an image's write answered: the images as they now stand, and the
- * bytes of one it uploaded, which are that artifact's read. */
 interface AppearanceImageWritten {
   readonly images: ProjectImagesResponse;
   readonly uploaded:
@@ -246,8 +220,6 @@ interface AppearanceImageWritten {
     | undefined;
 }
 
-/** The file uploaded as one of the project's artifacts and named the role's
- * image, or the role cleared where none is offered. */
 function appearanceImageWrite(
   partition: PartitionIdentity,
   role: ProjectImageRole,
@@ -330,9 +302,6 @@ const appearanceImageWords = {
   Record<ProjectImageRole, Readonly<Record<string, string>>>
 >;
 
-/** A surface drawn in the project's default theme where it keeps one, and in
- * the scheme named where one is. The theme's colours are set through the
- * object model, which the served policy leaves to script. */
 function AppearanceSurface(props: {
   readonly theme: ThemeDocument | undefined;
   readonly scheme?: "light" | "dark";
@@ -373,8 +342,6 @@ const appearanceBandWidths = [
   { width: "desk", word: "settings-appearance-preview-desk" },
 ] as const;
 
-/** The image as it is drawn: the icon at each size on each scheme's surface,
- * the banner as the band at each width. */
 function AppearancePreview(props: {
   readonly partition: PartitionIdentity;
   readonly role: ProjectImageRole;
@@ -437,8 +404,6 @@ function AppearancePreview(props: {
   );
 }
 
-/** The button choosing a file, which opens the browser's own picker of the
- * types the roles take, and the one clearing the image where it is set. */
 function AppearanceImageActions(props: {
   readonly role: ProjectImageRole;
   readonly held: boolean;
@@ -488,8 +453,6 @@ function AppearanceImageActions(props: {
   );
 }
 
-/** One image's field: what it is now, a button choosing a file, and one
- * clearing it. */
 function AppearanceImage(props: {
   readonly partition: PartitionIdentity;
   readonly role: ProjectImageRole;

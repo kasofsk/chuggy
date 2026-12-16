@@ -1,15 +1,3 @@
-/**
- * The images a ticket carries, attached in the form: picked, pasted or
- * dropped, each uploaded as the bytes it is and held as the identity the
- * upload answered.
- *
- * AN ATTACHING THAT FAILS ATTACHES NOTHING. Its images are added to the form
- * only once every upload of it has answered, so a draft never names an image
- * the project was not given, and the refusal is said beside the control with
- * the form as it was. The bound is the brief's own, and the control says it
- * rather than leaving a release to refuse it.
- */
-
 import { useEffect, useRef, useState } from "react";
 import type { ClipboardEvent, DragEvent, ReactNode } from "react";
 
@@ -37,12 +25,9 @@ import { useConsoleWrite } from "./consoleWrite.tsx";
 import { ProjectImage, useProjectImageHeld } from "./ProjectImage.tsx";
 import { Button } from "./ui/Button.tsx";
 
-/** What the field uploads through: the ports and the project the screen holds. */
 export interface CreationImagesApi {
   readonly ports: ApiPorts;
   readonly partition: PartitionIdentity;
-  /** Where the form the images are attached to keeps its YAML, which is the
-   * one form an attaching under it is taken up by. */
   readonly storeKey: string;
 }
 
@@ -51,14 +36,12 @@ interface FormEdit {
   readonly onChange: (form: TicketCreationForm) => void;
 }
 
-/** One image as the bytes it is, and what its upload answered. */
 interface CreationImageUploaded {
   readonly artifact: string;
   readonly mediaType: ImageMediaType;
   readonly content: Uint8Array<ArrayBuffer>;
 }
 
-/** Every file uploaded in order, or the answer of the first that failed. */
 async function creationImagesUploaded(
   ports: ApiPorts,
   partition: PartitionIdentity,
@@ -79,8 +62,6 @@ async function creationImagesUploaded(
   return { outcome: "Ok", value: uploaded };
 }
 
-/** One attaching through the ports the field was handed, the bytes it sent
- * written as the project's read of each image before it is over. */
 function creationImagesWrite(
   api: CreationImagesApi,
   held: ReturnType<typeof useProjectImageHeld>,
@@ -99,9 +80,6 @@ function creationImagesWrite(
   };
 }
 
-/** What one attaching does: uploads what it takes of the files offered, and
- * adds the identities to the form as it is once every upload has answered.
- * `bound` is what the offer itself was refused in, said once nothing else is. */
 function useCreationImagesAttach(props: FormEdit & CreationImagesApi) {
   const latest = useRef(props);
   useEffect(() => {
@@ -137,8 +115,6 @@ function useCreationImagesAttach(props: FormEdit & CreationImagesApi) {
   return { busy: uploading.isPending, refused, attach };
 }
 
-/** The line beside the control: what the last attaching came to, and how
- * many of the bound the ticket holds. */
 function CreationImagesNote(props: {
   readonly busy: boolean;
   readonly refused: string | undefined;
@@ -160,7 +136,6 @@ function CreationImagesNote(props: {
   );
 }
 
-/** The images held, each drawn from the project's read and removable. */
 function CreationImagesHeld(
   props: FormEdit & { readonly partition: PartitionIdentity },
 ): ReactNode {
@@ -200,7 +175,6 @@ function CreationImagesHeld(
   );
 }
 
-/** The picker, and the place a paste or a drop is aimed at. */
 function CreationImagesPick(props: {
   readonly full: boolean;
   readonly busy: boolean;

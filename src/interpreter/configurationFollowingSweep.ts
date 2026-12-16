@@ -1,25 +1,3 @@
-/**
- * The importer's sweep over the Pending tickets that follow their
- * configuration's newest revision, after a binding's import at its head.
- *
- * THE HEAD DECIDES WHO IS ASKED, NOT WHAT THIS RUN WROTE. A ticket is a
- * candidate where it holds a revision of a name the head declares and not the
- * head's own, so a head imported by an earlier run or another path is
- * followed exactly as one this run imported.
- *
- * ONLY A MOVE WRITES. A ticket answered `Current`, `Trimmed` or `Held` is left
- * as it stands and asked again by the next run, so nothing has to remember an
- * answer; the verdict is memoized for this run alone, per revision and per
- * everything of the ticket the verdict reads.
- *
- * A TICKET'S FAILURE IS NOT THE RUN'S END. A move refused, or one whose door
- * raised, is reported on its own line and the sweep goes on to the next. A
- * binding whose candidates could not be read is reported the same way.
- *
- * EVERYTHING IS BOUNDED: the tickets one run reads, the moves it offers, and
- * the time it may take, past which it stops and says so.
- */
-
 import type { ConfigurationOverrides } from "../contract/configurationOverrides.ts";
 import type { ConfigurationSelection } from "../contract/configurationSelection.ts";
 import type { ReleaseAuthoringProgram } from "../contract/authoring.ts";
@@ -40,29 +18,22 @@ import type { OperationId } from "./operationInbox.ts";
 import type { Partition } from "./projectStore.ts";
 import type { DraftBrief } from "./ticketBrief.ts";
 
-/** The most tickets one run reads, across every binding it sweeps. */
 export const configurationFollowingTicketsReadMax = 2_000;
 
-/** The most moves one run offers, across every binding it sweeps. */
 export const configurationFollowingMovesMax = 200;
 
-/** The most tickets one read of candidates answers. */
 export const configurationFollowingPageTicketsMax = 100;
 
-/** One binding imported at its head by this run, which is the only kind swept. */
 export interface ConfigurationFollowingBinding {
   readonly partition: Partition;
   readonly repository: RepositoryId;
   readonly commit: GitObjectId;
 }
 
-/** One Pending ticket following its newest revision, as its last release or update froze it. */
 export interface ConfigurationFollowingCandidate {
   readonly ticket: TicketId;
-  /** The ticket's revision, which a move expects. */
   readonly revision: number;
   readonly held: ConfigurationRevisionId;
-  /** The revision the head declares under the held revision's name. */
   readonly head: ConfigurationRevisionId;
   readonly brief: DraftBrief | undefined;
   readonly overrides: ConfigurationOverrides | undefined;
@@ -70,7 +41,6 @@ export interface ConfigurationFollowingCandidate {
   readonly authoring: ReleaseAuthoring;
 }
 
-/** One page of candidates, and the canonical of each distinct revision it names. */
 export interface ConfigurationFollowingCandidates {
   readonly candidates: readonly ConfigurationFollowingCandidate[];
   readonly canonicals: ReadonlyMap<
@@ -79,7 +49,6 @@ export interface ConfigurationFollowingCandidates {
   >;
 }
 
-/** A move of one ticket onto the head's revision under its default program. */
 export interface ConfigurationFollowingMove {
   readonly partition: Partition;
   readonly ticket: TicketId;
@@ -88,7 +57,6 @@ export interface ConfigurationFollowingMove {
   readonly program: ReleaseAuthoringProgram;
 }
 
-/** Every answer the move door returns that leaves the ticket where it was. */
 export const configurationFollowingMoveRefusals = [
   "Stale",
   "NotDraft",
@@ -114,7 +82,6 @@ export type ConfigurationFollowingMoved =
     };
 
 export interface ConfigurationFollowingPort {
-  /** The candidates of one binding after the ticket `after`, ticket order, at most `max`. */
   candidates(query: {
     readonly binding: ConfigurationFollowingBinding;
     readonly after: number;
@@ -123,7 +90,6 @@ export interface ConfigurationFollowingPort {
   move(move: ConfigurationFollowingMove): Promise<ConfigurationFollowingMoved>;
 }
 
-/** What became of one ticket a run reports: every answer but `Current` and `Trimmed`, which leave nothing to say. */
 export type ConfigurationFollowed =
   | { readonly followed: "Moved"; readonly operation: OperationId }
   | { readonly followed: "Held"; readonly fault: ReleaseConfigurationFault }
@@ -135,13 +101,11 @@ export type ConfigurationFollowed =
 
 export interface ConfigurationFollowingReported {
   readonly binding: ConfigurationFollowingBinding;
-  /** The ticket, absent where the binding's candidates could not be read. */
   readonly ticket?: TicketId;
   readonly head?: ConfigurationRevisionId;
   readonly followed: ConfigurationFollowed;
 }
 
-/** Why a run stopped before it had swept every binding. */
 export type ConfigurationFollowingStop = "Deadline" | "TicketsRead" | "Moves";
 
 export interface ConfigurationFollowingRun {
@@ -160,7 +124,6 @@ interface ConfigurationFollowingState {
   moves: number;
 }
 
-/** The stop the run has reached before its next door call, where it has reached one. */
 function configurationFollowingStopped(
   state: ConfigurationFollowingState,
   door: "Candidates" | "Move",
@@ -173,7 +136,6 @@ function configurationFollowingStopped(
   return state.moves >= configurationFollowingMovesMax ? "Moves" : undefined;
 }
 
-/** Everything of one candidate its verdict reads, as one key. */
 function configurationFollowingVerdictKey(
   candidate: ConfigurationFollowingCandidate,
 ): string {
@@ -188,7 +150,6 @@ function configurationFollowingVerdictKey(
   ]);
 }
 
-/** One candidate's verdict, from this run's memo where an equal candidate was judged already. */
 function configurationFollowingCandidateVerdict(
   state: ConfigurationFollowingState,
   binding: ConfigurationFollowingBinding,
@@ -217,7 +178,6 @@ function configurationFollowingCandidateVerdict(
   return verdict;
 }
 
-/** Offers one move, answering what became of the ticket; a door that raised fails the ticket alone. */
 async function configurationFollowingMove(
   state: ConfigurationFollowingState,
   binding: ConfigurationFollowingBinding,
@@ -241,7 +201,6 @@ async function configurationFollowingMove(
   }
 }
 
-/** One candidate judged and, where it moves, moved; the stop the run reached where it reached one first. */
 async function configurationFollowingCandidate(
   state: ConfigurationFollowingState,
   binding: ConfigurationFollowingBinding,
@@ -292,7 +251,6 @@ async function configurationFollowingCandidate(
   }
 }
 
-/** One page of a binding's candidates, or the binding's failure where the read raised. */
 async function configurationFollowingPage(
   state: ConfigurationFollowingState,
   binding: ConfigurationFollowingBinding,
@@ -310,7 +268,6 @@ async function configurationFollowingPage(
   }
 }
 
-/** Every candidate of one binding, page by page; the stop the run reached where it reached one. */
 async function configurationFollowingBinding(
   state: ConfigurationFollowingState,
   binding: ConfigurationFollowingBinding,
@@ -343,10 +300,6 @@ async function configurationFollowingBinding(
   }
 }
 
-/**
- * Sweeps each binding in turn, stopping where the run reaches its deadline,
- * its read bound or its move bound. `now` and `deadlineAtMs` are one clock's.
- */
 export async function followConfigurations(input: {
   readonly bindings: readonly ConfigurationFollowingBinding[];
   readonly port: ConfigurationFollowingPort;
@@ -370,7 +323,6 @@ export async function followConfigurations(input: {
   return { reported: state.reported };
 }
 
-/** One reported ticket's words. */
 function configurationFollowedWords(followed: ConfigurationFollowed): string {
   switch (followed.followed) {
     case "Moved":
@@ -386,7 +338,6 @@ function configurationFollowedWords(followed: ConfigurationFollowed): string {
   }
 }
 
-/** What a run reports: a line per ticket it moved, held, was refused or failed on, then where it stopped short. */
 export function configurationFollowingReport(
   run: ConfigurationFollowingRun,
 ): readonly { readonly line: string; readonly failed: boolean }[] {

@@ -1,19 +1,3 @@
-/**
- * The order "Up next" is drawn in: nearest to dispatchable first.
- *
- * The keys, in order: distance to readiness, ascending; then the least
- * advanced open dependency, nearest to Done first, because that is the one
- * gating the row; then the read's own order, newest activity first. A row
- * waiting on a revoked dependency is on no path to readiness at all, so those
- * follow every other row, in the read's order among themselves.
- *
- * THE ROWS ARE A WINDOW, NOT THE DAG. A row's distance is one more than the
- * deepest of its open dependencies this window holds, and a dependency it does
- * not hold counts as ready, because the rows are bounded pages of one filter's
- * read and what lies beyond them is not known here. So the order is exact
- * within the window and says nothing about the DAG outside it.
- */
-
 import type { TicketPhase } from "../../../../src/contract/rosters.ts";
 
 export interface UpNextOpenDependency {
@@ -27,9 +11,6 @@ export interface UpNextRow {
   readonly revokedDependencies: readonly number[];
 }
 
-/** How far a phase is from Done, so a lower rank is nearer. Written out rather
- * than read off `phaseRoster`, which lists Escalated and Revoked after Done, so
- * a phase the roster gains is a compile error here until it is ranked. */
 export function upNextPhaseRank(phase: TicketPhase): number {
   switch (phase) {
     case "Done":
@@ -49,8 +30,6 @@ export function upNextPhaseRank(phase: TicketPhase): number {
   }
 }
 
-/** The rank of what gates the row: its least advanced open dependency, and
- * Done's where it waits on nothing. */
 function upNextOrderedGateRank(row: UpNextRow): number {
   return Math.max(
     upNextPhaseRank("Done"),
@@ -60,12 +39,6 @@ function upNextOrderedGateRank(row: UpNextRow): number {
   );
 }
 
-/**
- * Every row's distance to readiness. A dependency already on the walk's path
- * counts as ready, which is what ends a walk over a window that appears to hold
- * a cycle; the path never holds a row twice, so no walk is deeper than the
- * window is long.
- */
 function upNextOrderedDistances<Row extends UpNextRow>(
   rows: readonly Row[],
 ): ReadonlyMap<number, number> {
@@ -95,8 +68,6 @@ function upNextOrderedDistances<Row extends UpNextRow>(
   return distances;
 }
 
-/** The rows of "Up next" nearest to dispatchable first, ties kept in the order
- * they came in, which is the read's own. */
 export function upNextOrdered<Row extends UpNextRow>(
   rows: readonly Row[],
 ): readonly Row[] {

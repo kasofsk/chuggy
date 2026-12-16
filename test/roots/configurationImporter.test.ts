@@ -1,10 +1,3 @@
-/**
- * What the importer refuses before it opens a database. A run over every
- * binding names no repository and no commit at all, so what is left to refuse
- * is a configuration that could read nothing and a field this root does not
- * know.
- */
-
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { test } from "node:test";

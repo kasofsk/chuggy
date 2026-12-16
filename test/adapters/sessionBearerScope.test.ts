@@ -1,25 +1,3 @@
-/**
- * A session bearer confined to its own session's partition, or a member's own
- * to its owner's tenant, driven through the whole app, so what is under test is
- * what a caller is sent rather than the rule beneath it.
- *
- * THE ROUTER IS WALKED, NOT THE SOURCE. Every route the app serves is asked
- * without a bearer, and one answering `401` reads a bearer and so must have a
- * class; then each classified route is asked under a session bearer from
- * elsewhere and must refuse before any port is reached. A route registered
- * without a class fails here, and so does a class left for a route nobody
- * serves.
- *
- * EVERY PORT RECORDS THAT IT WAS REACHED, so a refusal the hook sent is told
- * apart from a `404` some port answered.
- *
- * WHAT EACH TOOL CALLS IS WRITTEN OUT HERE, from chuggy-common's
- * `chuggyTools.mjs`, because the tools run in the image and this tree holds
- * only their roster and routes. The table's requirements are compared with
- * what that relation and the roster derive, so a requirement that refuses a
- * tool its capability admits, or admits a write no tool makes, fails here.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
@@ -77,22 +55,18 @@ import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts
 
 type ServedNativeWeb = Parameters<typeof createNativeHttpApp>[0];
 
-/** The one principal both bearers name, readable in every project these cases ask about. */
 const principal = asPrincipal("issuer subject");
 
-/** Every capability a project's session may hold, and the one a member's own may. */
 const projectCapabilities = sessionCapabilities.filter(
   (capability) => capability !== "MemberRead",
 );
 const memberCapabilities = ["MemberRead"] as const;
 
-/** The partition the session authority answers for the session bearer. */
 const own: Partition = {
   tenant: asTenantId("acme"),
   project: asProjectId("atlas"),
 };
 
-/** What the session bearer is confined by, as the hook reads it. */
 const ownSession = {
   partition: own,
   scope: "Project" as const,
@@ -100,10 +74,8 @@ const ownSession = {
   capabilities: projectCapabilities,
 };
 
-/** The partition reserved for the principal in `own`'s tenant, which a member's own session bearer is confined to. */
 const ownMember: Partition = memberScopePartition(own.tenant, principal);
 
-/** Another project of the same tenant, and the same project name under another tenant. */
 const elsewhere: readonly Partition[] = [
   { tenant: own.tenant, project: asProjectId("other") },
   { tenant: asTenantId("other"), project: own.project },
@@ -112,7 +84,6 @@ const elsewhere: readonly Partition[] = [
 const sessionToken = `${sessionBearerPrefix}${randomUUID()}${randomUUID()}`;
 const oidcToken = "issued";
 
-/** A member's chat whose tenant answers `opens` as `granted` without counting as a port reached, recording every other door. */
 function memberChatRecorded(reached: string[], granted: boolean): never {
   const doors: Record<string | symbol, unknown> = recordedPort(reached, "chat");
   return new Proxy(
@@ -124,7 +95,6 @@ function memberChatRecorded(reached: string[], granted: boolean): never {
   ) as never;
 }
 
-/** The app as a deployment composes it, every optional port present so every route is served. */
 function scopedApp(
   reached: string[],
   web?: ServedNativeWeb,
@@ -167,14 +137,12 @@ function scopedApp(
   );
 }
 
-/** One parameter of a route's pattern, filled with a value its handler parses. */
 function routeParameter(partition: Partition, name: string): string {
   if (name === "tenant") return partition.tenant;
   if (name === "project") return partition.project;
   return name === "ticket" || name === "ordinal" ? "1" : "x";
 }
 
-/** One request to a served `METHOD /pattern`, in `partition`, a write carrying the least a versioned write reads. */
 function routeRequest(route: string, partition: Partition, token?: string) {
   const [method = "", pattern = ""] = route.split(" ");
   const writes = method === "POST" || method === "PUT";
@@ -193,7 +161,6 @@ function routeRequest(route: string, partition: Partition, token?: string) {
   };
 }
 
-/** Whether an answer is the hook's refusal of a route no session may reach. */
 function scopeRefused(answered: {
   readonly statusCode: number;
   readonly headers: Readonly<Record<string, unknown>>;
@@ -267,13 +234,11 @@ test("in its own partition a session bearer passes every partition route and no 
   }
 });
 
-/** One call a tool makes: the route, by its name among the tools' routes, and the method. */
 type ChuggyToolCall = readonly [
   route: keyof typeof chuggyToolRoutes,
   method: SessionBearerMethod,
 ];
 
-/** What each tool calls, as chuggy-common's `chuggyTools.mjs` calls it; a tool that reaches no route calls nothing. */
 const chuggyToolCalls = {
   list_tickets: [["project", "GET"]],
   read_ticket: [["ticket", "GET"]],
@@ -359,7 +324,6 @@ const chuggyToolCalls = {
   remove_connector: [["connector", "DELETE"]],
 } as const satisfies Readonly<Record<ChuggyTool, readonly ChuggyToolCall[]>>;
 
-/** The routes the account tools call, each the caller's own at no tenant and no project, which no session bearer reaches. */
 const accountToolRoutes: ReadonlySet<keyof typeof chuggyToolRoutes> = new Set([
   "agentAccounts",
   "agentAccountSettings",
@@ -367,7 +331,6 @@ const accountToolRoutes: ReadonlySet<keyof typeof chuggyToolRoutes> = new Set([
   "agentAccountCredential",
 ]);
 
-/** The capabilities a session may hold, each beside every call the tools it admits make, keyed as the scope table keys a route. */
 const sessionToolCalls: readonly (readonly [SessionCapability, string])[] =
   sessionCapabilities.flatMap((capability) =>
     chuggyToolCapabilities[capability].flatMap((tool) =>
@@ -378,7 +341,6 @@ const sessionToolCalls: readonly (readonly [SessionCapability, string])[] =
     ),
   );
 
-/** A session holding `capabilities` alone, in the scope `capability`'s tools are called from. */
 function sessionHolding(
   capabilities: readonly SessionCapability[],
   scope: SessionScope,
@@ -391,7 +353,6 @@ function sessionHolding(
   };
 }
 
-/** The scope a capability's tools are called from: a member's own session's for `MemberRead`, and a project's for every other. */
 function sessionToolScope(capability: SessionCapability): SessionScope {
   return capability === "MemberRead" ? "Member" : "Project";
 }
@@ -538,7 +499,6 @@ test("merge_pull_request's route is refused every project session bearer as out 
   }
 });
 
-/** Asserts each of `routes` is refused every project session bearer, of every kind and holding every capability its scope may, before any port. */
 async function refusedEverySessionBearer(
   routes: readonly string[],
 ): Promise<void> {
@@ -649,7 +609,6 @@ test("a session bearer is answered as an unauthorized read is, before any port, 
     }
 });
 
-/** The route scope a session scope is confined to. */
 function sessionBearerAdmissionScopeOf(
   scope: SessionScope,
 ): "Partition" | "Member" {
@@ -806,7 +765,6 @@ test("read_abilities's route reaches the session's own abilities under a thread'
   assert.deepEqual(reached, ["web.abilities"]);
 });
 
-/** A project read that finds every project but one, recording each partition it was asked for. */
 function projectWeb(asked: string[]): ServedNativeWeb {
   return {
     ...unservedNativeWeb,
@@ -952,11 +910,6 @@ test("a thread's own session bearer neither replies to an offer in its member's 
   assert.deepEqual(reached, []);
 });
 
-/**
- * The interpreter's own submit behind the app, over a membership that reaches
- * `own` and nothing else and an inbox that keeps what it was offered, so what
- * is read is what the door let through and what it asked first.
- */
 function revokingWeb(authorized: string[], accepted: Submission[]) {
   const authority = {
     kind: asAuthorityKind("User"),
@@ -1003,7 +956,6 @@ function revokingWeb(authorized: string[], accepted: Submission[]) {
   );
 }
 
-/** The revocation of one ticket as a session's tool posts it, the operation being its own key. */
 function revocation(partition: Partition, token: string, ticket: number) {
   const operation = `session-${String(ticket)}`;
   return {
@@ -1070,8 +1022,6 @@ test("a thread's bearer revoking in another project is answered as a member who 
   assert.deepEqual(accepted, []);
 });
 
-/** Setting a member's limit is provisioning sessions, so a session may read
- * the cap on its own partition's threads and never move it. */
 test("a session bearer reads a member's thread limit in its own partition and never sets one", () => {
   const params = { tenant: own.tenant, project: own.project, subject: "ada" };
   assert.equal(

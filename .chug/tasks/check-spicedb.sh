@@ -1,40 +1,4 @@
 #!/bin/sh
-# The SpiceDB schema grants what its validation file asserts, and refuses every
-# relationship a fixture under `src/adapters/spicedb/refused/` writes.
-#
-# `zed validate --fail-on-warn` runs `src/adapters/spicedb/schema.test.yaml`,
-# whose assertions hold each way to a permission and a neighbour that does not
-# hold it. A refusal cannot sit beside them: zed loads a file's relationships
-# before any assertion, and one the schema refuses fails the whole file. So
-# each refusal is a fixture of its own over the same schema, holding one
-# relationship on a single `relationships:` line, and zed is required to exit 1
-# naming it and saying its subject is not allowed on the relation. zed names
-# the relationship for any parse error, an unknown relation among them, so the
-# name alone does not show which refusal it was. A fixture zed accepts is a
-# finding, and so is one it refuses for any other reason.
-#
-# `zed` must be on PATH at exactly the version the worker image pins as
-# `ZED_VERSION` in `images/worker/Dockerfile`. A pass is recorded against that
-# file, so any other zed is a could-not-run rather than a verdict. zed exits 1
-# for its own errors as well as for a finding, so a missing input, a missing or
-# other zed, or a fixture without its one relationship is a could-not-run,
-# checked before zed validates anything. An exit zed has no use for, neither 0
-# nor 1, is too.
-#
-# THEN IT STARTS SPICEDB AND KETO, through `_spicedb.sh` and `_keto.sh`, and
-# runs `test/spicedb/*.test.ts` against both. A suite is handed the writing
-# endpoint as CHUG_SPICEDB_ENDPOINT, the read-only one as
-# CHUG_SPICEDB_READONLY_ENDPOINT, and Keto's APIs as CHUG_KETO_READ_URL and
-# CHUG_KETO_WRITE_URL. No suite, or either server not had, is a could-not-run;
-# a suite that goes red is a finding.
-#
-# Env: CHUG_SPICEDB_PORT, CHUG_SPICEDB_READONLY_PORT, CHUG_SPICEDB_READY_SECS —
-# read by `.chug/tasks/_spicedb.sh`; CHUG_KETO_READ_URL and the rest — by
-# `.chug/tasks/_keto.sh`; CHUG_TEST_TIMEOUT_MS — by
-# `.chug/tasks/_test-timeout.sh`.
-#
-# Usage: .chug/tasks/check-spicedb.sh
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -181,7 +145,6 @@ export NO_COLOR=1
 set -f
 IFS='
 '
-# shellcheck disable=SC2086 # the suite list is newline-separated by construction
 set -- $suites
 unset IFS
 set +f

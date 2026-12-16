@@ -1,14 +1,3 @@
-/**
- * A session transcript's derivations: how a store page merges into what a pane
- * holds, which entries the session is working from, and where the seam falls.
- *
- * The cases with teeth are the ones about time. Every page answers `held` over
- * its own entries under the stream's current cut, so pages read under one cut
- * gather; but a pane walks a stream that is compacted beneath it, and the
- * answers it gathered under a cut that has moved are the ones that would mark
- * the session as holding what it has dropped.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -42,9 +31,6 @@ import {
   sessionTranscriptPage,
 } from "./sessionTranscriptFixture.ts";
 
-/** One page, stepped into the pane, which is the only way a page reaches it.
- * The cursor defaults to the one the walk would ask next, so a case about a
- * page answered anywhere else names it. */
 function paged(
   pane: SessionTranscriptPane,
   page: SessionTranscriptResponse,
@@ -59,12 +45,10 @@ function paged(
   });
 }
 
-/** What a reader is shown of a pane, which is what every case here asserts over. */
 function lines(pane: SessionTranscriptPane): readonly SessionTranscriptEntry[] {
   return sessionTranscriptDrawn(pane).entries;
 }
 
-/** The subset the session is working from, which is a filter and not a fetch. */
 function holdingLines(
   pane: SessionTranscriptPane,
 ): readonly SessionTranscriptEntry[] {
@@ -75,8 +59,6 @@ function holdingLines(
   );
 }
 
-/** The store walked until the mark it is read against is reached, which is what
- * ends the walk; a page carries a batch, so the mark bounds the reads. */
 function walkedToEnd(batches: number): SessionTranscriptPane {
   let held = sessionTranscriptPaneEmpty;
   for (let read = 0; read <= batches; read += 1) {
@@ -91,13 +73,6 @@ function walkedTwice(): SessionTranscriptPane {
   return walkedToEnd(2);
 }
 
-/**
- * `nextAfter` says a page filled its limit, so it means only that there MAY be
- * more, and the mark is what decides: a full page below it is asked past, and a
- * full page whose cursor reaches it has read the store to its end. A pane that
- * asked past that one too would cost every walk a trailing empty read, and
- * would draw a store it had read whole as one it had not reached the end of.
- */
 test("a full page below the mark is asked past, and one reaching it ends the walk", () => {
   expect(
     sessionTranscriptNextAfter(sessionTranscriptPaneEmpty, 0),
@@ -142,12 +117,6 @@ test("a walk has reached the mark once it has nothing left to ask below it", () 
   );
 });
 
-/**
- * The route answers a full page's `nextAfter` at the limit it was asked with, so
- * the cursors a walk is going to ask are known before any of them answers. The
- * mark bounds them as it bounds the walk: a cursor at or above it is one the
- * walk may not ask, so it is not read ahead either.
- */
 test("the cursors read from one are the route's own pages below the mark", () => {
   expect(sessionTranscriptCursorsFrom(0, 1)).toStrictEqual([0]);
   expect(
@@ -166,8 +135,6 @@ test("the cursors read from one are the route's own pages below the mark", () =>
   ).toStrictEqual([]);
 });
 
-/** A store of many pages is read ahead only as far as the reads one walk keeps
- * in flight, whatever the mark allows past that. */
 test("the cursors read ahead are bounded by the reads one walk keeps in flight", () => {
   const cursors = sessionTranscriptCursorsFrom(0, sessionStoreBatchesMax);
   expect(cursors.length).toBe(sessionTranscriptReadsInFlightMax);
@@ -176,9 +143,6 @@ test("the cursors read ahead are bounded by the reads one walk keeps in flight",
   );
 });
 
-/** A page with nothing on it cannot have filled a limit, and neither can one
- * whose cursor did not move; neither is asked past on the strength of its own
- * cursor, and the store growing above it is what reaches it instead. */
 test("neither an empty page nor a standing cursor is asked past on its own", () => {
   const stuck = {
     stream: "1a2b3c",
@@ -199,8 +163,6 @@ test("neither an empty page nor a standing cursor is asked past on its own", () 
   expect(standing.fold.more).toBe(false);
 });
 
-/** The chain over the batches read was longer than one page of entries, which
- * is a different shortfall from a batch the read could not draw. */
 test("a truncated page is remembered once the walk has moved past it", () => {
   const held = paged(
     sessionTranscriptPaneEmpty,
@@ -221,12 +183,6 @@ test("each entry lands once, oldest first, over as many pages as it took", () =>
   ]);
 });
 
-/**
- * The claim the Holding panel makes: the session is working from the chain that
- * survived the last compaction. Entries below the boundary are read and are not
- * held, and a pane that could not tell the two apart would say the session still
- * has a conversation it does not.
- */
 test("what the session holds is the chain from the seam on and nothing above it", () => {
   const held = walkedTwice();
   expect(holdingLines(held).map((line) => line.uuid)).toEqual([
@@ -237,13 +193,6 @@ test("what the session holds is the chain from the seam on and nothing above it"
   );
 });
 
-/**
- * A PAGE'S ANSWER IS FINAL FOR ITS OWN ENTRIES. The route decides `held` from
- * the last cut in the whole stream, so a page below that cut answers none of
- * its entries and one above it answers all of them; no page can correct or
- * contradict another, and a pane that let a later page replace an earlier
- * page's answer would drop entries the session is holding.
- */
 test("each page answers for its own entries and none overrides another", () => {
   const held = paged(walkedTwice(), sessionTranscriptPage(2, 3), 3);
   expect(holdingLines(held).map((line) => line.uuid)).toEqual([
@@ -252,12 +201,6 @@ test("each page answers for its own entries and none overrides another", () => {
   ]);
 });
 
-/**
- * A PAGE WHOLLY BELOW THE CUT ANSWERS NONE OF ITS ENTRIES, and an empty answer
- * is an answer. A pane falling back to the page's own entries there — the rule
- * that was right when only one page could answer — would mark the whole of a
- * session's dropped context as the context it is working from.
- */
 test("a page that holds none of its entries is drawn holding none of them", () => {
   const below = sessionTranscriptPage(0, 3);
   expect(below.entries.length).toBeGreaterThan(0);
@@ -270,8 +213,6 @@ test("a page that holds none of its entries is drawn holding none of them", () =
   ).toStrictEqual([]);
 });
 
-/** One page of a stream whose last cut fell in `cut`, answering `held` over its
- * own entries. */
 function cutPage(
   cut: number | undefined,
   entries: readonly string[],
@@ -294,13 +235,6 @@ function cutPage(
   };
 }
 
-/**
- * A CUT THAT MOVES REPLACES THE PANE, because everything it held was gathered
- * under the old cut — the answers, the entries they were answered over, the
- * counts and the cursors — and a fold that reset some and kept others would be
- * a pane in two eras at once. The page that revealed the move goes with the
- * rest, and the walk starts again from the beginning of the stream.
- */
 test("a page naming a different cut replaces the pane and re-walks", () => {
   const first = paged(
     sessionTranscriptPaneEmpty,
@@ -324,8 +258,6 @@ test("a page naming a different cut replaces the pane and re-walks", () => {
   ).toBe(0);
 });
 
-/** The re-walk rebuilds what the reset dropped, in the order the chain gives
- * it, and under the cut the moved page named. */
 test("the walk after a reset rebuilds the chain under the new cut", () => {
   const reset = paged(
     paged(
@@ -353,13 +285,6 @@ test("the walk after a reset rebuilds the chain under the new cut", () => {
   ).toStrictEqual(["uuid-d"]);
 });
 
-/**
- * THE RE-WALK RE-READS PAGES THE PANE HAS ALREADY FOLDED, so the fold has to
- * survive being handed the same page twice. A pane that kept its entries across
- * the reset seeds its dedupe from a list the cap has already trimmed, so the
- * oldest entries of the stream are unseen, re-append as the newest, and push
- * real ones off the front.
- */
 test("a reset past the entries cap keeps the chain's order and its uniqueness", () => {
   const overflowing = sessionTranscriptEntriesHeldMax + 1;
   const uuids = Array.from(
@@ -383,7 +308,6 @@ test("a reset past the entries cap keeps the chain's order and its uniqueness", 
   expect(rebuilt.fold.entriesDropped).toBe(1);
 });
 
-/** A page whose entries carry these cuts, each named by its boundary. */
 function cutsPage(
   cut: number,
   entries: readonly string[],
@@ -396,8 +320,6 @@ function cutsPage(
   };
 }
 
-/** A cut two pages both carry, which a re-read page does, is one compaction
- * and not two, and the cuts keep the order the chain gave them. */
 test("a cut carried by two pages is gathered once, in chain order", () => {
   const first = paged(
     sessionTranscriptPaneEmpty,
@@ -414,8 +336,6 @@ test("a cut carried by two pages is gathered once, in chain order", () => {
   ).toStrictEqual(["uuid-a", "uuid-c"]);
 });
 
-/** Cuts gathered under a cut that has moved are gathered again by the re-walk,
- * so the reset drops them with everything else. */
 test("a reset starts the gathered cuts over", () => {
   const first = paged(
     sessionTranscriptPaneEmpty,
@@ -438,12 +358,6 @@ test("a reset starts the gathered cuts over", () => {
   ]);
 });
 
-/**
- * ONE PAGE CAN CARRY ONE ENTRY TWICE. The route builds a page's entries by
- * walking a chain, and a walk that met one entry by two paths would send it
- * twice; a fold that seeded its dedupe from what it already held and not from
- * what it was adding would keep both and draw the session saying it twice.
- */
 test("a page carrying one entry twice lands it once", () => {
   const doubled = paged(
     sessionTranscriptPaneEmpty,
@@ -459,12 +373,6 @@ test("a page carrying one entry twice lands it once", () => {
   ]);
 });
 
-/**
- * A PAGE CAN REACH THE FOLD TWICE WITHOUT A RESET. A page whose cursor did not
- * move is asked for again as soon as the store is written above it, so the same
- * entries arrive a second time; a fold that appended them would draw the session
- * saying everything twice.
- */
 test("a page delivered twice lands once, in the place it first took", () => {
   const page = cutPage(1, ["uuid-a", "uuid-b"], ["uuid-a"], 1);
   const once = paged(sessionTranscriptPaneEmpty, page, 2);
@@ -482,13 +390,6 @@ test("a page delivered twice lands once, in the place it first took", () => {
   ).toBe(1);
 });
 
-/**
- * A PAGE IS FOLDED AGAINST THE CURSOR IT WAS ASKED AT. A walk superseded
- * mid-page answers into the pane the walk that replaced it is building, so a
- * page arrives at a cursor the fold has already read past; gathered again it
- * hands back a cursor that does not advance, which the fold reads as a stall
- * and the walk as the end of what the mark allows it to ask.
- */
 test("a page at a cursor the fold has passed changes nothing", () => {
   const page: SessionTranscriptResponse = {
     ...cutPage(1, ["uuid-a"], ["uuid-a"], 1),
@@ -518,12 +419,6 @@ test("a page at a cursor the fold has passed changes nothing", () => {
   ).toBe(sessionTranscriptNextAfter(walked, 9));
 });
 
-/**
- * `elided` IS A CLAIM ABOUT THE STORE — how many batches exist whose object
- * cannot be drawn — so it counts the walk that is standing, not every walk the
- * pane has made. A count carried across a reset says one undrawable batch is
- * two the second time the stream is read.
- */
 test("what could not be drawn is counted once per walk, not once per reading", () => {
   const elided = (cut: number): SessionTranscriptResponse => ({
     ...cutPage(cut, ["uuid-a"], ["uuid-a"], 1),
@@ -539,13 +434,6 @@ test("what could not be drawn is counted once per walk, not once per reading", (
   expect(paged(reset, elided(2), 2).fold.elided).toBe(1);
 });
 
-/**
- * A STREAM COMPACTED FOR THE FIRST TIME UNDER AN OPEN PANE moves its cut from
- * absent to a batch. Every answer gathered before it said "held" of every entry,
- * because nothing had been dropped, so those are exactly the answers that are
- * now wrong — and a comparison that only noticed a cut moving between two
- * numbers would keep every one of them.
- */
 test("a first compaction invalidates as surely as a later one", () => {
   const uncut = paged(
     sessionTranscriptPaneEmpty,
@@ -564,13 +452,6 @@ test("a first compaction invalidates as surely as a later one", () => {
   expect(sessionTranscriptNextAfter(compacted, 2)).toBe(0);
 });
 
-/**
- * THE RESET IS A STEP IN THE WALK AND NOT A STATE A READER IS SHOWN: it holds
- * nothing, so a pane drawn from it says the session has recorded nothing and holds
- * nothing, which are the two claims these panels reserve for a session that really
- * has. What is drawn keeps the chain it had and says only what the reset makes
- * true.
- */
 test("a reset is not drawn; the chain stands and what is held is unknown", () => {
   const walked = paged(
     sessionTranscriptPaneEmpty,
@@ -589,8 +470,6 @@ test("a reset is not drawn; the chain stands and what is held is unknown", () =>
   expect(drawn.cut).toBe(3);
 });
 
-/** Every fold but the reset is drawn as it stands, including the first page the
- * re-walk reaches, which is what the reader is waiting for. */
 test("an ordinary fold is drawn as it stands", () => {
   const walked = paged(
     sessionTranscriptPaneEmpty,
@@ -608,12 +487,6 @@ test("an ordinary fold is drawn as it stands", () => {
   );
 });
 
-/**
- * A WALK OUTAGE SAYS NOTHING ABOUT THE CUT. The route answers `200` with `held`
- * and `cut` both absent, which is undecided; reading that as a cut that moved
- * would throw away every answer the pane holds and re-walk the whole stream
- * every time the route could not reach its end.
- */
 test("a page that decided nothing does not move the cut or the walk", () => {
   const first = paged(
     sessionTranscriptPaneEmpty,
@@ -638,7 +511,6 @@ test("a page that decided nothing does not move the cut or the walk", () => {
   ]);
 });
 
-/** A session whose store holds the stream it names, written to `batches`. */
 function sessionStreamsAt(batches: number): SessionStreams {
   return {
     agentReference: transcriptStream,
@@ -646,7 +518,6 @@ function sessionStreamsAt(batches: number): SessionStreams {
   };
 }
 
-/** A session whose first turn has not run, so it names no stream and holds none. */
 const sessionStreamsUnstarted: SessionStreams = { streams: [] };
 
 test("the transcript reads the stream the session's own reference names", () => {
@@ -657,8 +528,6 @@ test("the transcript reads the stream the session's own reference names", () => 
   expect(sessionStreamBatches(sessionStreamsUnstarted)).toBe(0);
 });
 
-/** A reference the bounded listing does not carry reads as nothing to walk,
- * which is a different thing from a store with nothing in it. */
 test("a reference the store's listing does not carry is not a listed stream", () => {
   const session = sessionStreamsAt(2);
   expect(sessionStreamListed({ ...session, streams: [] })).toBe(false);
@@ -691,11 +560,6 @@ test("a store holding a stream that is neither the one named nor under it wrote 
   expect(sessionStreamReplaced(sessionStreamsUnstarted)).toBe(false);
 });
 
-/**
- * The pane's own ceiling. A session's store has no retention, so a pane that kept
- * every entry it ever read would grow without a bound; the oldest leave and the
- * count of them is what stops the log reading as the whole of it.
- */
 test("the oldest entries leave at the cap, and the pane counts them going", () => {
   const overflowing = sessionTranscriptEntriesHeldMax + 3;
   const held = paged(
@@ -726,12 +590,6 @@ test("the oldest entries leave at the cap, and the pane counts them going", () =
   expect(held.fold.holding).not.toContain("uuid-0");
 });
 
-/**
- * A CHANGE FRAME IS A POINTER AND NEVER A BODY. The `Session` resource is the
- * JSON of the session and the turn or batch that moved, so what a reader takes
- * from it is which session to re-read — and a page watching one session must
- * not re-read on another's, because a project holds a session per thread.
- */
 test("a Session frame names the session that moved, and only that", () => {
   expect(
     sessionChangeSessionNamed(
@@ -759,11 +617,6 @@ test("a Session frame names the session that moved, and only that", () => {
   ).toBe("other-thread");
 });
 
-/**
- * A resource this console cannot read is a frame it ignores. Throwing would end
- * the stream, and a page that stopped carrying every other kind because one
- * frame changed shape is a worse answer than a panel that did not refresh.
- */
 test("a resource that is not a session pointer is ignored, not thrown on", () => {
   expect(sessionChangeSessionNamed(threadMineSession)).toBeUndefined();
   expect(sessionChangeSessionNamed("")).toBeUndefined();
@@ -781,11 +634,6 @@ test("a resource that is not a session pointer is ignored, not thrown on", () =>
   ).toBeUndefined();
 });
 
-/**
- * A resource that is neither a session pointer nor JSON at all is nothing to
- * the accessor — and a panel that threw on it would end the stream for every
- * other kind.
- */
 test("a resource the accessor cannot read is ignored", () => {
   for (const resource of [
     threadMineSession,
@@ -800,12 +648,6 @@ test("a resource the accessor cannot read is ignored", () => {
   }
 });
 
-/**
- * `held` ABSENT IS UNDECIDED AND NEVER EMPTY, the route omitting it only where
- * it could not reach the stream's end to decide it. A pane reading absence as
- * an empty set would tell a reader the session has forgotten everything at the
- * moment the server said it could not tell.
- */
 test("a page that could not decide what is held is not a page holding nothing", () => {
   const undecided = paged(
     sessionTranscriptPaneEmpty,
@@ -835,13 +677,6 @@ test("a page that could not decide what is held is not a page holding nothing", 
   expect(decided.fold.holdingUnknown).toBe(false);
 });
 
-/**
- * THE CURSOR AND THE ENTRIES ARE DIFFERENT QUESTIONS: a full page can draw no
- * entries at all — every batch on it elided, or every entry meta — and still
- * have most of the store above it. A walk that read "no entries" as "no more
- * store" and jumped its cursor to the high-water mark would abandon everything
- * above that page.
- */
 test("a page that drew nothing still hands the walk the cursor it gave", () => {
   const drawnEmpty = paged(
     sessionTranscriptPaneEmpty,
@@ -862,12 +697,6 @@ test("a page that drew nothing still hands the walk the cursor it gave", () => {
   ).toBe(4);
 });
 
-/**
- * A READ THAT DID NOT ANSWER IS A FACT ABOUT THE WALK, NOT A STEP IN IT. When
- * the failing read is the one after a reset, the pane is holding a fold for the
- * reader and the drawn value is built from that fold — so a failure recorded
- * anywhere but on the drawn value is a reason nobody is ever shown.
- */
 test("a read that fails after a reset still says why", () => {
   const walked = paged(
     sessionTranscriptPaneEmpty,
@@ -888,7 +717,6 @@ test("a read that fails after a reset still says why", () => {
   expect(drawn.holdingUnknown).toBe(true);
 });
 
-/** A failure stands until a page answers, and a page that answers clears it. */
 test("a failure is drawn until the next page answers", () => {
   const failed = sessionTranscriptStep(sessionTranscriptPaneEmpty, {
     event: "Failure",
@@ -902,13 +730,6 @@ test("a failure is drawn until the next page answers", () => {
   expect(sessionTranscriptDrawn(answered).failure).toBeUndefined();
 });
 
-/**
- * A RE-WALK WHOSE OWN PAGES DRAW NOTHING STILL OWES THE READER A FOLD. A full
- * page can carry no entries at all — every batch on it elided, or every entry
- * meta — so a pane that released what it kept on the first fold of the re-walk
- * would replace a whole chain with an empty one and say the session has recorded
- * nothing.
- */
 test("an entry-less re-walk keeps the fold the reader had", () => {
   const walked = paged(
     sessionTranscriptPaneEmpty,
@@ -927,8 +748,6 @@ test("an entry-less re-walk keeps the fold the reader had", () => {
   expect(rebuilt.kept, "the kept fold outlived the re-walk").toBe(undefined);
 });
 
-/** The mark is what ends the walk and nothing else: a pane that has read to it
- * is asked nothing more, and the store written past it carries the walk on. */
 test("a walk that has read to the mark asks nothing more until the store grows", () => {
   const walked = paged(
     sessionTranscriptPaneEmpty,
@@ -941,8 +760,6 @@ test("a walk that has read to the mark asks nothing more until the store grows",
   expect(sessionTranscriptNextAfter(walked, 2)).toBe(1);
 });
 
-/** A different stream is a different pane, so nothing gathered from the old one
- * is carried into it. */
 test("a stream change starts from nothing", () => {
   const walked = paged(
     sessionTranscriptPaneEmpty,
@@ -958,8 +775,6 @@ test("a stream change starts from nothing", () => {
   expect(changed.stream).toBe("another-stream");
 });
 
-/** The reset carries the cut and nothing else, and its cursor is nothing rather
- * than zero — which is what stops the re-walk's own first page resetting again. */
 test("the reset carries the cut, and a cursor of nothing", () => {
   const walked = paged(
     sessionTranscriptPaneEmpty,
@@ -979,12 +794,6 @@ test("the reset carries the cut, and a cursor of nothing", () => {
   ).toBe(1);
 });
 
-/**
- * THE STALL RULE, BESIDE THE MODEL THAT GENERATES IT. A page that hands back the
- * cursor it was asked with leaves the walk nowhere to go, so the pane waits at
- * that cursor rather than skipping to the mark it read against — and says it
- * has not reached the store's end, because it has not.
- */
 test("a stalled page keeps its cursor, waits, and says it stopped short", () => {
   const walked = paged(
     sessionTranscriptPaneEmpty,
@@ -1008,8 +817,6 @@ test("a stalled page keeps its cursor, waits, and says it stopped short", () => 
   ).toBe(true);
 });
 
-/** The store written past the mark carries the walk on from the cursor it
- * stopped at, and reaching the rest is what clears the marker. */
 test("a walk resumed past a stall stops saying it stopped short", () => {
   const stalled = paged(
     paged(sessionTranscriptPaneEmpty, cutPage(1, ["uuid-a"], ["uuid-a"], 1), 9),

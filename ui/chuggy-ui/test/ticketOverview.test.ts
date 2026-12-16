@@ -1,9 +1,3 @@
-/**
- * What the Overview's sidebar and banner say of a ticket: its branch and
- * where it lands by their names, each dependency at its phase, how long its
- * runs took between them, and how many edits its draft holds unreleased.
- */
-
 import { expect, test } from "vitest";
 import type { Copy } from "../app/core/copy.ts";
 
@@ -89,8 +83,6 @@ test("a ticket that lands nothing lands on no branch, and one whose brief names 
   expect(ticketOverviewBranchOf(ticket(), [])).toBeUndefined();
 });
 
-/** A run registered, taken and ended where a case says, still going where
- * it names no end and untaken where it names no taking. */
 function run(
   task: number,
   registeredAt: string,

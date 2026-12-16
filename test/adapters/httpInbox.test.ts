@@ -1,10 +1,3 @@
-/**
- * The inbox over the real boundary: what a page answers, how its cursor walks
- * the rest, and what a principal who may not read the project is told. Which
- * tickets the inbox holds is the store's, and `test/postgres/inbox.test.ts`
- * holds the server to it; the store here pages a fixed list.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -25,12 +18,10 @@ import { memoryProjectAccess } from "../postgres/projectAccessMemory.ts";
 import { servedNativeHttpApp, unservedNativeWeb } from "./threadFixtures.ts";
 
 const partition = { tenant: asTenantId("acme"), project: asProjectId("atlas") };
-/** The principal `servedNativeHttpApp` authenticates the valid bearer as. */
 const caller = asPrincipal("issuer geoff");
 const listed = "/api/v1/tenants/acme/projects/atlas/inbox";
 const authorized = { authorization: "Bearer valid" };
 
-/** One escalated ticket, its activity at `sequence`. */
 function escalated(ticket: number, sequence: number): TicketResource {
   return {
     ticket: asTicketId(ticket),
@@ -43,7 +34,6 @@ function escalated(ticket: number, sequence: number): TicketResource {
   };
 }
 
-/** Three tickets, newest activity first, paged by position as the store would. */
 const held = [escalated(9, 30), escalated(4, 20), escalated(7, 10)];
 
 const store: InboxReadStore = {

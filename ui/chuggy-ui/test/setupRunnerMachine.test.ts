@@ -1,14 +1,3 @@
-/**
- * What `runner` reads of a machine and the words it runs things with, one
- * probe at a time over the box.
- *
- * The names are the runner package's own and it has no command that says
- * them, so each is held here to what the package was found to write: where
- * its things are kept, how a pool file is named for a project, and the unit a
- * pool file gets. The registration its guide shows is the one in the brief
- * this was built from.
- */
-
 import { expect, test } from "vitest";
 
 import { runnerPackages } from "../app/core/runners.ts";
@@ -123,7 +112,6 @@ test("on a Mac the package's settings and login are in its Application Support, 
   );
 });
 
-/** A machine whose pools directory holds files by these names, and one directory. */
 function pooled(names: readonly string[]): SetupMachine {
   const machine = setupMachine();
   for (const name of names) machine.box.paths.set(`${boxPools}/${name}`, "{}");
@@ -428,7 +416,6 @@ test("settings given an Anthropic API key name it as the package takes one, and 
 
 const manifest = `${boxPrefix}/lib/node_modules/chuggy-linux/package.json`;
 
-/** A machine with the package installed machine-wide, its manifest holding `held`. */
 function packaged(held: string | undefined): SetupMachine {
   const machine = setupMachine();
   machine.box.paths.set(`${boxPrefix}/bin/chuggy-linux`, "#!");
@@ -555,7 +542,6 @@ test("the prefix npm prints is taken only as one whole path, and is this person'
     expect(await probed(printed), printed).toEqual([undefined, false]);
 });
 
-/** The runner's settings as they are read where they set it to use `engine`. */
 function naming(engine: SetupEngine): SetupSettingsNamed {
   return {
     settings: "Read",
@@ -1042,7 +1028,6 @@ test("an agent is loaded into the person's desktop session where launchd answers
   ]);
 });
 
-/** What `setupAgentIs` reads of an agent from launchctl answering `answer`, having run only the agent's `print`. */
 async function agentAsked(answer: SetupChildEnded) {
   const machine = setupMachine();
   machine.box.answers.set("agent", answer);
@@ -1056,7 +1041,6 @@ async function agentAsked(answer: SetupChildEnded) {
   return said;
 }
 
-/** A running agent's `print`, as captured from chuggy-darwin 0.25.0 and filtered to these keys: its own indented one tab, and a section's in it two. */
 const agentRunning = [
   "gui/1000/chuggy-darwin.x = {",
   "\tactive count = 1",

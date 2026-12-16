@@ -1,14 +1,3 @@
-/**
- * The authored template wording, held to the revision it says it is.
- *
- * WHAT THIS TIER CAN DECIDE about wording nothing derives is that it has not
- * moved silently. The case below digests every string the template states and
- * pins that digest beside `briefingTemplateVersion`, so an edit to any of them
- * fails here until the version moves with it and the pin is rewritten in the
- * same change. Without it the version is a number a reader has to trust, which
- * is the control that reports success and is never checked again.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -57,10 +46,8 @@ import {
 } from "../../src/interpreter/finalizer.ts";
 import { allChangeProposalStatuses } from "../../src/interpreter/changeProposal.ts";
 
-/** A path a forge might name for its pipeline definitions, fixed so only the wording moves the digest. */
 const pushPathsRefused: readonly string[] = [".forge/pipelines/"];
 
-/** Every shape a failed landing is told in, its commits fixed so only the wording moves the digest. */
 const failedLandings: readonly FailedLanding[] = [
   ...[true, false].flatMap((conflicted) => [
     { targetCommit: "1".repeat(40), changeCommit: "2".repeat(40), conflicted },
@@ -98,7 +85,6 @@ const failedLandings: readonly FailedLanding[] = [
   },
 ];
 
-/** A pull request in every shape a dependency's is told in, its fields fixed so only the wording moves the digest. */
 const dependencyProposals: readonly DependencyProposal[] = [
   {
     headRef: "refs/heads/head",
@@ -121,7 +107,6 @@ const dependencyProposals: readonly DependencyProposal[] = [
   },
 ];
 
-/** Every shape a dependency's change is told in. */
 const dependencyChanges: readonly DependencyChange[] = [
   { change: "Landed", commit: asGitObjectId("5".repeat(40)), ref: "main" },
   ...dependencyProposals.flatMap((proposal): DependencyChange[] => [
@@ -142,7 +127,6 @@ const dependencyChanges: readonly DependencyChange[] = [
   { change: "Unsourced" },
 ];
 
-/** Every shape a dependency is told in: each change, each standing of its repository and each history. */
 const dependencyDeliveries: readonly (readonly [
   DependencyDelivery,
   boolean,
@@ -186,7 +170,6 @@ const dependencyDeliveries: readonly (readonly [
   ),
 ];
 
-/** Every line the dependencies' section can say, in the order the shapes above are listed. */
 function dependencyWording(): readonly string[] {
   return [
     briefingDependencyPreface,
@@ -207,14 +190,12 @@ function dependencyWording(): readonly string[] {
   ];
 }
 
-/** Every closing line a North Star section can end with, in an order this file fixes. */
 const northStarUncarried: readonly string[] = [
   briefingNorthStarUncarried(1, 0),
   briefingNorthStarUncarried(0, 1),
   briefingNorthStarUncarried(1, 1),
 ].filter((line) => line !== undefined);
 
-/** Every string the template states, in an order this file fixes rather than reads. */
 function templateWording(): readonly string[] {
   const wording: string[] = [
     ...briefingSectionOrder,
@@ -244,7 +225,6 @@ function templateWording(): readonly string[] {
   return wording;
 }
 
-/** The wording as one value, length-prefixed so no string can spell out a boundary. */
 function templateDigest(): string {
   const canonical = templateWording()
     .map((part) => `${String(part.length)}:${part}`)

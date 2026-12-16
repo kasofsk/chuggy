@@ -1,23 +1,3 @@
-/**
- * The worker plane command: which routes a composed plane actually answers, and
- * what it says about an environment it cannot start under.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE. `src/roots/` is the
- * graph's executable roots and `.dependency-cruiser.cjs` forbids importing one,
- * so the command is run and then asked over its own socket.
- *
- * THE SESSION HALF IS PROVED BY ASKING FOR IT, not by reading the composition.
- * `createWorkerPlaneApp` registers the session routes only where the service
- * carries a session plane, so a route that answers at all is the root having
- * composed one — and a route that answers `401` is that route standing in front
- * of an authority rather than a stray catch-all. The unregistered path beside
- * them is what makes the distinction discriminating: it is the answer these
- * would give if the field were absent.
- *
- * NO DATABASE IS REACHED. Every probe below is refused before its authority is
- * consulted, so the plane's pool never has to be a real server.
- */
-
 import assert from "node:assert/strict";
 import { execFile, type ChildProcess } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
@@ -34,7 +14,6 @@ after(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-/** A port nothing is listening on, which is the only way to hand the root one. */
 async function freePort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve) => {
@@ -52,7 +31,6 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-/** The complete environment, so a case can make one variable at a time the subject. */
 function planeEnvironment(port: number): Readonly<Record<string, string>> {
   return {
     CHUG_WORKER_PLANE_DATABASE_URL:
@@ -62,13 +40,11 @@ function planeEnvironment(port: number): Readonly<Record<string, string>> {
   };
 }
 
-/** Every variable the command refuses to start without. */
 const required = [
   "CHUG_WORKER_PLANE_DATABASE_URL",
   "CHUG_WORKER_PLANE_ARTIFACT_ROOT",
 ];
 
-/** How many times a started plane is asked whether it is listening yet. */
 const readyPollsMax = 100;
 const readyPollMs = 50;
 
@@ -80,7 +56,6 @@ function planeProcess(named: Readonly<Record<string, string>>): ChildProcess {
   );
 }
 
-/** Whether the plane is listening yet, a socket nothing holds being the usual answer. */
 async function planeLive(port: number): Promise<boolean> {
   try {
     return (await fetch(`http://127.0.0.1:${String(port)}/health/live`)).ok;
@@ -89,7 +64,6 @@ async function planeLive(port: number): Promise<boolean> {
   }
 }
 
-/** Waits for that liveness, which is the only readiness the plane owes without a database. */
 async function planeListening(
   port: number,
   child: ChildProcess,
@@ -103,7 +77,6 @@ async function planeListening(
   throw new Error("the plane never listened");
 }
 
-/** What one probe of a started plane answered. */
 interface Probed {
   readonly path: string;
   readonly status: number;
@@ -121,16 +94,11 @@ async function planeProbes(
   return probed;
 }
 
-/** The command's own exit and what it left on stderr, which is where a refusal lands. */
 interface PlaneRefused {
   readonly code: number | null;
   readonly stderr: string;
 }
 
-/**
- * How long a refusal is waited for. A command that starts instead of refusing
- * listens forever, so the wait is bounded and the case fails rather than hangs.
- */
 const refusalMsMax = 30_000;
 
 async function planeRefusal(
@@ -320,10 +288,8 @@ test("a live burst smaller than one post is refused, because no session could ev
   );
 });
 
-/** A held credential's secret, which no line the plane writes may carry. */
 const heldSecret = "held-secret-value";
 
-/** A roster entry as a deployment writes it, its file holding `heldSecret`. */
 function heldEntry(over: Readonly<Record<string, string>> = {}) {
   const file = join(root, "held-secret");
   writeFileSync(file, `${heldSecret}\n`);
@@ -410,7 +376,6 @@ test("a held-credential roster the plane cannot serve refuses to start, naming n
   }
 });
 
-/** An RSA private key as a deployment mounts one, generated here so no key is committed. */
 function identityKeyFile(name: string, modulusLength = 2048): string {
   const file = join(root, name);
   writeFileSync(
@@ -469,7 +434,6 @@ test("a plane naming an identity issuer serves each tenant's documents without a
 const issuerVariable = "CHUG_WORKER_PLANE_IDENTITY_ISSUER";
 const keyFilesVariable = "CHUG_WORKER_PLANE_IDENTITY_KEY_FILES";
 
-/** One identity setting the plane refuses to start under: what is named, the variable it is refused by, and why. */
 type IdentityRefusal = readonly [
   Readonly<Record<string, string>>,
   string,
@@ -480,7 +444,6 @@ function identityNamed(issuer: string, keys: string): Record<string, string> {
   return { [issuerVariable]: issuer, [keyFilesVariable]: keys };
 }
 
-/** Each base URL, list, file and key the plane is refused a start by. */
 function identityRefusals(): readonly IdentityRefusal[] {
   const notKey = join(root, "identity-not-a-key.pem");
   writeFileSync(notKey, "this is not a private key\n");

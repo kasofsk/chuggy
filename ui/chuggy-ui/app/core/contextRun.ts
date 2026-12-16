@@ -1,18 +1,3 @@
-/**
- * A run's Context view, from what the run recorded: its per-turn series
- * folded into calls, its context readings, and the window its snapshot named.
- *
- * ONE CALL IS ONE REQUEST TO THE MODEL, and the series is folded to calls by
- * one rule: consecutive rows naming the same model and the same input,
- * cache-read and cache-creation figures are the same call. Rows written before
- * the worker counted a call once are one per content block of it, and a real
- * next call never repeats those figures, so the rule holds for both.
- *
- * A ROW NAMING A SUBAGENT CALL IS THAT SUBAGENT'S. Its calls are numbered
- * along the same axis as the run's own, since they happened between them, and
- * drawn as a series of their own rather than as the run's context.
- */
-
 import type {
   RunContextReading,
   RunContextResponse,
@@ -45,21 +30,15 @@ import type { Figure } from "./figures.ts";
 
 export type RunTurnRow = RunTurnsResponse["turns"][number];
 
-/** One request a run made of its model, folded from the rows that recorded it. */
 export interface ContextCall {
-  /** Its place among every call the run made, subagents' included, from one. */
   readonly call: number;
   readonly series: ContextSeries;
-  /** The subagent call it was made under, which names its series apart from
-   * every other subagent's, and none for the run's own. */
   readonly parent: string | undefined;
   readonly model: string;
   readonly tokensInput: number;
   readonly tokensCacheRead: number;
   readonly tokensCacheCreation: number;
-  /** The context it was sent: everything it read, from cache or not. */
   readonly tokens: number;
-  /** The ordinal of the first and last row recorded for it. */
   readonly rowFirst: number;
   readonly rowLast: number;
 }
@@ -82,7 +61,6 @@ function contextRowSeries(row: RunTurnRow): ContextSeries {
   return row.parentToolUseId === undefined ? "Main" : "Subagent";
 }
 
-/** The series folded to calls by the rule above, in the order they were made. */
 export function contextCallsOf(
   rows: readonly RunTurnRow[],
 ): readonly ContextCall[] {
@@ -110,8 +88,6 @@ export function contextCallsOf(
   return calls;
 }
 
-/** The call a reading taken after row `row` was taken at: the one that row
- * belongs to, or the last before it where the row is not in the series held. */
 export function contextCallAtRow(
   calls: readonly ContextCall[],
   row: number,
@@ -124,7 +100,6 @@ export function contextCallAtRow(
   return at;
 }
 
-/** The newest reading that holds a window, which is what the Window section draws. */
 export function contextReadingLatest(readings: readonly RunContextReading[]):
   | (RunContextReading & {
       readonly window: NonNullable<RunContextReading["window"]>;
@@ -140,7 +115,6 @@ export function contextReadingLatest(readings: readonly RunContextReading[]):
   return latest;
 }
 
-/** Each compaction a reading recorded, at the call it followed. */
 export function contextRunCompactions(
   calls: readonly ContextCall[],
   readings: readonly RunContextReading[],
@@ -161,8 +135,6 @@ export function contextRunCompactions(
     });
 }
 
-/** The window a run's newest reading held, or, with none, the context its last
- * call was sent against the window its snapshot named. */
 export function contextRunWindow(
   calls: readonly ContextCall[],
   readings: readonly RunContextReading[],
@@ -184,7 +156,6 @@ export function contextRunWindow(
   );
 }
 
-/** How a run's context grew, call by call. */
 export function contextRunGrowth(
   calls: readonly ContextCall[],
   readings: readonly RunContextReading[],
@@ -205,7 +176,6 @@ export function contextRunGrowth(
   };
 }
 
-/** What the run read from cache, and that as a share of everything it read. */
 export function contextCacheRead(calls: readonly ContextCall[]): {
   readonly tokens: number;
   readonly share: Figure | undefined;
@@ -218,7 +188,6 @@ export function contextCacheRead(calls: readonly ContextCall[]): {
   };
 }
 
-/** The Peak and Calls tiles a run's growth is summed in. */
 export function contextRunTiles(
   calls: readonly ContextCall[],
   growth: ContextGrowthView,
@@ -264,21 +233,14 @@ export function contextRunTiles(
   ];
 }
 
-/** The rows one page of a run's series is asked for: the most a page answers. */
 export const contextRunTurnsPageRows = runTurnsPageLimitMax;
-/** The most pages of a run's series one read walks: the whole series, at
- * `contextRunTurnsPageRows` a page. */
 const contextRunTurnsPagesMax =
   Math.ceil(runTurnSeriesMax / contextRunTurnsPageRows) + 1;
 
-/** The most readings a page of them answers, and the most pages one read
- * walks. */
 export const contextRunReadingsPageRows = runContextPageReadingsMax;
 const contextRunReadingsPagesMax =
   Math.ceil(runContextReadingsMax / contextRunReadingsPageRows) + 1;
 
-/** Every row of a run's series, page after page to its end or the bound; the
- * first read the server refuses is the answer instead. */
 export async function contextRunTurnsPaged(
   read: (after: number | undefined) => Promise<ApiResult<RunTurnsResponse>>,
 ): Promise<ApiResult<RunTurnsResponse>> {
@@ -294,7 +256,6 @@ export async function contextRunTurnsPaged(
   return { outcome: "Ok", value: { turns } };
 }
 
-/** Every reading a run recorded, page after page to its end or the bound. */
 export async function contextRunReadingsPaged(
   read: (after: number | undefined) => Promise<ApiResult<RunContextResponse>>,
 ): Promise<ApiResult<RunContextResponse>> {

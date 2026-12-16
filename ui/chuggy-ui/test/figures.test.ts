@@ -1,13 +1,3 @@
-/**
- * The formatters every figure on the console is drawn from.
- *
- * A dollar is checked for its basis tag as well as its digits, because the tag
- * is the half that stops a list price being read as a bill; a duration and a
- * token count are checked at the boundaries their scales change at, because a
- * figure that is right in the middle of a range and wrong at its edge reads as
- * a working formatter.
- */
-
 import { expect, test } from "vitest";
 
 import type { Figure } from "../app/core/figures.ts";
@@ -34,7 +24,6 @@ import {
 import { copyTextEn } from "../app/copy/catalog.ts";
 import { copyOrDataText } from "../app/core/copy.ts";
 
-/** The drawn text of a figure, which every kind but an absence carries. */
 function textOf(figure: Figure): string {
   switch (figure.kind) {
     case "Absent":
@@ -55,7 +44,6 @@ function textOf(figure: Figure): string {
   }
 }
 
-/** The basis a cost figure carries, which is the half a bill would not have. */
 function basisOf(figure: Figure): string | undefined {
   if (figure.kind !== "Cost") throw new Error("not a cost figure");
   return figure.basis === undefined ? undefined : copyTextEn(figure.basis);
@@ -88,20 +76,12 @@ test("a cost is cents, is finer below a cent, and always carries its basis", () 
   expect(basisOf(costFigure(420_000, "Mixed"))).toBe("mixed");
 });
 
-/**
- * A cent is the boundary the rule is written about: cents can state exactly a
- * cent, so exactly a cent is drawn in cents and only what is below it is finer.
- */
 test("a cost of exactly one cent is drawn in cents, and one below it is not", () => {
   expect(textOf(costFigure(10_000, "List"))).toBe("$0.01");
   expect(textOf(costFigure(9_999, "List"))).toBe("$0.0100");
   expect(textOf(costFigure(10_001, "List"))).toBe("$0.01");
 });
 
-/**
- * Each scale boundary twice: the last count in the smaller unit and the first
- * in the larger, including the one that rounds up out of its own bucket.
- */
 test("a token count changes unit at the boundary, and never reads as a thousand of one", () => {
   expect(textOf(tokensFigure(tokens({ input: 999 })))).toBe("999 tok");
   expect(textOf(tokensFigure(tokens({ input: 1_000 })))).toBe("1.0k tok");
@@ -117,10 +97,6 @@ test("one kind of token is the same scale without the unit word", () => {
   expect(tokenCountText(1_200_000)).toBe("1.2M");
 });
 
-/**
- * The decimal belongs below ten of a unit, and a count that rounds up to ten is
- * not below it — the same bucket error as `1000k`, one unit down.
- */
 test("a count that rounds up to ten of a unit is drawn whole, not with a decimal", () => {
   expect(tokenCountText(9_949)).toBe("9.9k");
   expect(tokenCountText(9_999)).toBe("10k");
@@ -221,17 +197,11 @@ test("a spend with no totals is an absence", () => {
   expect(absent.tokens.kind).toBe("Absent");
 });
 
-/** The unit a quantity carries, which is the half that says what it counts. */
 function unitOf(figure: Figure): string {
   if (figure.kind !== "Quantity") throw new Error("not a quantity figure");
   return copyTextEn(figure.unit);
 }
 
-/**
- * A CEILING IS NOT SCALED. A token budget drawn as `17.5M` is a number nobody
- * typed and nobody can check against the box they type it into, which is why
- * the set figures group their digits instead of shortening them.
- */
 test("a count keeps every digit it was given, in groups", () => {
   const tokens = { id: "figures-unit-tokens" } as const;
   const calls = { id: "figures-unit-calls" } as const;
@@ -242,8 +212,6 @@ test("a count keeps every digit it was given, in groups", () => {
   expect(textOf(countFigure(1000, calls))).toBe("1,000");
 });
 
-/** A span somebody set is written in the largest unit that states it exactly,
- * because rounding a ceiling states a limit the project does not have. */
 test("a set span takes the largest unit that is still exact", () => {
   expect(textOf(spanSetFigure(3_600_000))).toBe("1");
   expect(unitOf(spanSetFigure(3_600_000))).toBe("h");
@@ -254,8 +222,6 @@ test("a set span takes the largest unit that is still exact", () => {
   expect(unitOf(spanSetFigure(500))).toBe("ms");
 });
 
-/** A span that does not divide exactly into a coarser unit stays in
- * milliseconds rather than round to a whole one that misstates it. */
 test("a set span that is not a whole coarser unit stays in milliseconds", () => {
   expect(textOf(spanSetFigure(900_500))).toBe("900,500");
   expect(unitOf(spanSetFigure(900_500))).toBe("ms");

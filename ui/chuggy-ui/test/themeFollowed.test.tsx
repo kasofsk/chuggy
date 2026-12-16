@@ -1,13 +1,3 @@
-/**
- * The theme the console wears, put on the root as the route and the answers
- * say: a project's resolved theme inside it, the reader's global theme outside
- * every project, what was kept for a scope until its answer lands, and a
- * theme below the contrast rule never worn.
- *
- * The suite's document resolves no `light-dark()`, so the cases read the
- * properties set on the root, which is what the rendered harness then draws.
- */
-
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, render } from "@testing-library/react";
@@ -85,7 +75,6 @@ function appearanceOf(theme: ThemeDocument): unknown {
   return { theme, layer: "ProjectDefault", layers: { projectDefault: theme } };
 }
 
-/** The answers by path, which a case changes between reads. */
 type Answers = Record<string, unknown>;
 
 function answeredFrom(answers: Answers) {

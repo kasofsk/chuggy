@@ -1,9 +1,3 @@
-/**
- * A ticket's runs as the Runs tab, a run's page and the landing's read them:
- * each step named as the plan names it, what a cycle came to, how long a run
- * ran, and the address of each run and each of its sub-tabs.
- */
-
 import { expect, test } from "vitest";
 
 import type { ExecutionResponse } from "../../../src/contract/responses.ts";
@@ -48,7 +42,6 @@ import { copyTextEn } from "../app/copy/catalog.ts";
 
 const named = { names: ["checks", "review"], lands: true };
 
-/** Two cycles: the first sent back by its review, the second failing at it. */
 const twoCycles: readonly ExecutionShape[] = [
   { execution: "e-1", task: 1, identity: workIdentity(1), outcome: "Passed" },
   {
@@ -96,8 +89,6 @@ function runsOf(
   );
 }
 
-/** Each row of each cycle as the Runs tab lists it: its name and, for a run,
- * its task's number, which is its address. */
 function rowsSaid(cycles: readonly TicketRunsCycle[]) {
   return cycles.map((cycle) => [
     cycle.ordinal,
@@ -208,7 +199,6 @@ test("the landing page draws the newest cycle holding a landing, or the current 
   expect(ticketRunsLandingCycle([])).toBeUndefined();
 });
 
-/** The line a set of runs is drawn with, read against a clock. */
 function lineOf(runs: readonly RunTimed[], nowMs: number) {
   return runTimeLineOf(runTimeOf(runs, nowMs));
 }
@@ -320,7 +310,6 @@ test("a cycle's line sums its runs' times and does not draw the gap between them
   });
 });
 
-/** A cycle-2 review an earlier verdict settled, carried from cycle 1's. */
 const carried = ledgerExecution({
   execution: "e-6",
   task: 6,

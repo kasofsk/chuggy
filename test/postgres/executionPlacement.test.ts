@@ -1,9 +1,3 @@
-/**
- * Where a project's executions run, against a real server: the project's own
- * row and the door that writes it, the routing a scheduler publishes, and
- * which role may reach either.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";

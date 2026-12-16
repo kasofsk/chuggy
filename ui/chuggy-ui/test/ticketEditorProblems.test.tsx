@@ -1,9 +1,3 @@
-/**
- * The problems the editor is handed are handed on by what they say: a render
- * restating the same ones does not hand them over again, and one saying
- * something else does.
- */
-
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -13,7 +7,6 @@ import TicketEditor from "../app/browser/editor/TicketEditor.tsx";
 import type { TicketYamlProblem } from "../app/browser/editor/ticketYaml.ts";
 import { renderCopied } from "./copied.tsx";
 
-/** Every list of problems a mounted editor was handed, in order. */
 const handed = vi.hoisted<(readonly unknown[])[]>(() => []);
 
 vi.mock("../app/browser/editor/chugEditor.ts", async (importOriginal) => {

@@ -1,14 +1,3 @@
-/**
- * The turn a document takes among the others of its origin, over a lock
- * manager that is a double: what the browser's own would grant, keep waiting
- * or abandon is said by each case, so what is checked is what the port asks of
- * it and what it does where there is none.
- *
- * A document is hidden and shown here by the events a browser tells it with as
- * it leaves for another page and is come back to, which is all the port hears
- * of either.
- */
-
 import { afterEach, expect, test, vi } from "vitest";
 
 import { exclusively } from "../app/browser/ports.ts";
@@ -18,18 +7,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** What the lock manager here rejects a request with once it is abandoned. */
 const abandoned = "the request was abandoned";
 
 interface LockAsked {
   readonly name: string;
   readonly signal: AbortSignal;
-  /** Gives this request its turn, as the browser does when the lock is free. */
   readonly grant: () => void;
 }
 
-/** A lock manager that grants at once, or keeps every request waiting until
- * it is granted or the request's own signal abandons it. */
 function lockManager(grants: boolean): { readonly asked: LockAsked[] } {
   const asked: LockAsked[] = [];
   vi.stubGlobal("navigator", {
@@ -61,7 +46,6 @@ function lockManager(grants: boolean): { readonly asked: LockAsked[] } {
   return { asked };
 }
 
-/** Whether a promise has settled by the time everything able to run has. */
 async function pending(asked: Promise<unknown>): Promise<boolean> {
   let settled = false;
   const mark = (): void => {
@@ -72,8 +56,6 @@ async function pending(asked: Promise<unknown>): Promise<boolean> {
   return !settled;
 }
 
-/** What a wait has come to, read without waiting on it: one that nothing
- * abandons never settles, and the clock that would end its case is faked. */
 function outcome(waiting: Promise<unknown>): { said: string } {
   const held = { said: "waiting" };
   waiting.then(

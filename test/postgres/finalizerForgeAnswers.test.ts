@@ -1,14 +1,3 @@
-/**
- * What GitHub answered a merge is readable afterwards: on the proposal's row,
- * through the landings door, and in the finalizer's log, with the token the
- * forge was asked under in none of them.
- *
- * THE FORGE IS THE REAL ADAPTER OVER A FAKE GITHUB. The rig's remote is a
- * path, so every act but the merge is the fixture's, and the merge is the
- * GitHub adapter's own, addressed at a GitHub repository and answered by a
- * fetch that refuses it the way a ruleset does.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -58,10 +47,8 @@ after(async () => {
 const workBranch = "refs/heads/chuggy/forge-answers";
 const baseBranch = "refs/heads/chuggy/forge-answers-base";
 
-/** The installation token the fake GitHub is asked under, a value no other fixture string contains. */
 const installationToken = "ghs_forgeanswerstoken9x8w7v";
 
-/** A ticket that merges a proposal from its own branch into another. */
 async function mergingSubject(label: string): Promise<FinalizerProject> {
   const { project, remote } = await finalizerSubject(rig, label, [
     { path: "one.txt", content: "one\n" },
@@ -89,7 +76,6 @@ async function mergingSubject(label: string): Promise<FinalizerProject> {
   return project;
 }
 
-/** A forge that opens what it is asked for, and hands every merge to GitHub's adapter over a fetch answering `refusal`. */
 function forgeRefusingMerges(refusal: () => Response): ChangeProposalForges {
   const github = githubChangeProposals({
     credentials: {
@@ -141,7 +127,6 @@ function forgeRefusingMerges(refusal: () => Response): ChangeProposalForges {
   return { selector: { select: () => port }, bindingOf: () => binding };
 }
 
-/** Takes the subject through its preparation, its push, its proposal and its first merge, and answers every line its log wrote. */
 async function mergedOnce(
   project: FinalizerProject,
   label: string,
@@ -163,7 +148,6 @@ async function mergedOnce(
   return lines;
 }
 
-/** The merges this subject's row counts and the newest merge answer it keeps. */
 async function mergeKept(
   project: FinalizerProject,
 ): Promise<{ merge_attempts: number; merge: Record<string, unknown> }> {
@@ -175,7 +159,6 @@ async function mergeKept(
   return rows[0] as { merge_attempts: number; merge: Record<string, unknown> };
 }
 
-/** The proposal the landings door answers of this subject's one request. */
 async function landingProposal(project: FinalizerProject) {
   const landings = await postgresTicketLandings(
     rig.harness.writerPool,

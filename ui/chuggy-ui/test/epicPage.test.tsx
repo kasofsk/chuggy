@@ -1,9 +1,3 @@
-/**
- * One epic: its figures, its graph and history, and its edit page, which a
- * reader who may not write is sent away from, which saves at the revision the
- * page read and returns to the Overview, and whose Cancel writes nothing.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 

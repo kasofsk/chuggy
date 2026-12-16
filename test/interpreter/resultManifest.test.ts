@@ -1,13 +1,3 @@
-/**
- * The manifest boundary at the lowest tier that can express it: what an
- * untrusted report is refused for, and what its canonical bytes cover.
- *
- * EVERY REFUSAL IS ASSERTED AS A VALUE, never as a thrown error, because that
- * is the fail-closed contract: a worker controls this text, and a throw here
- * would be caught by whatever loop was reading reports and retried forever
- * against a report that can never become valid.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -57,8 +47,6 @@ import {
   workerReport,
 } from "./resultManifestFixture.ts";
 
-/** A body at one retained version with no summary in it, which is what the
- * required-key list decides about. */
 function withoutReport(version: number): string {
   return JSON.stringify({
     version,
@@ -68,11 +56,6 @@ function withoutReport(version: number): string {
   });
 }
 
-/**
- * Below this version the console says a run has no summary from an older
- * worker, so a value either side of the reader's own decision is a pane that
- * lies about #363.
- */
 test("the contract's summary version is where this reader begins requiring one", () => {
   const retained = [1, 2, resultManifestSchemaVersion];
   const requiring = retained.filter(
@@ -87,7 +70,6 @@ test("the contract's summary version is where this reader begins requiring one",
   assert.deepEqual(requiring, [resultReportSchemaVersionMin]);
 });
 
-/** The code a body is refused with, failing loudly when it was accepted instead. */
 function rejection(text: string): ManifestRejection {
   const outcome = accept(text);
   if (outcome.accepted !== "Rejected")
@@ -95,7 +77,6 @@ function rejection(text: string): ManifestRejection {
   return outcome.code;
 }
 
-/** The sealed manifest a body produces, failing loudly when it was refused. */
 function accepted(text: string): ResultManifest {
   const outcome = accept(text);
   if (outcome.accepted !== "Accepted")
@@ -243,7 +224,6 @@ test("the source handoff is covered by the canonical manifest digest", () => {
   assert.notEqual(first.digest, second.digest);
 });
 
-/** The harness's passing report naming the tree it evaluated, spelled as given. */
 function treeReport(evaluatedTree: unknown, version = 3): string {
   return JSON.stringify({
     ...JSON.parse(workerReport("Pass")),
@@ -399,7 +379,6 @@ test("a digest is refused unless it is lower-case hexadecimal of fixed width", (
   }
 });
 
-/** The code one path is refused with, which is how a path case reaches the boundary. */
 function pathRejection(path: string): ManifestRejection {
   return rejection(pathReport(path));
 }
@@ -496,7 +475,6 @@ test("a source or a list of the wrong type is refused rather than read as absent
     assert.equal(rejection(text), refused, text);
 });
 
-/** Every rejection a body of the wire form can be refused with, gathered from bodies. */
 function everyRejectionReached(): ReadonlySet<ManifestRejection> {
   return new Set(manifestBodiesRefused().map(rejection));
 }

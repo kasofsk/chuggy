@@ -1,15 +1,3 @@
-/**
- * The boundary's six thread methods against doubles: which access each asks
- * for, what it answers when it is refused, what it puts in a mailbox and what
- * it closes.
- *
- * THE STORE BELOW IS A DOUBLE, so every claim here is about the boundary
- * rather than about a definer. What that can
- * still settle is the whole of the authorization story — the door is the
- * caller's own, a read is every member's, and neither takes a roster, an owner
- * or a `mine` from anything a caller sent.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -89,7 +77,6 @@ const dana = asPrincipal("issuer-dana");
 const mine = asSessionId("thread-geoff");
 const hers = asSessionId("thread-dana");
 
-/** One listing row, with every optional field settable to absent by a case. */
 interface ThreadOverrides {
   readonly state?: ThreadRecord["state"];
   readonly turns?: number;
@@ -100,7 +87,6 @@ interface ThreadOverrides {
   readonly lastActivityAt?: string;
 }
 
-/** What a row says of itself where a case is about neither instant. */
 const threadOpenedAt = asPublicInstant("2026-09-05T09:00:00Z");
 const threadMovedAt = asPublicInstant("2026-09-05T10:00:00Z");
 
@@ -129,31 +115,22 @@ function record(
   };
 }
 
-/** The key every open in this suite is made under, where a case is not about the key. */
 const aKey = asThreadOpenKey("open-key-1");
 
 interface ThreadDoubles {
   readonly calls: string[];
   readonly threads: readonly ThreadRecord[];
-  /** The principals the project no longer admits, which is what orphans a thread. */
   readonly unadmitted: readonly Principal[];
   readonly enqueued: ThreadMessageEnqueued;
-  /** What the open door answers where a case sets it; else that it opened the caller's thread. */
   readonly opened?: ThreadOpened;
-  /** What the stop door answers where a case sets it; else that it stopped the turn. */
   readonly stopped?: ThreadTurnStopped;
-  /** What the close door answers where a case sets it; else the record named, closed. */
   readonly closed?: ThreadClosed;
-  /** What the rename door answers where a case sets it; else the record named. */
   readonly renamed?: ThreadRenamed;
   readonly northStar?: string;
-  /** The standing rules the project holds, absent where it inherits. */
   readonly standingRules?: string;
-  /** The identity the mint answers, which the definer opens the thread under. */
   readonly minted?: SessionId;
 }
 
-/** The message door, recording the turn it took and the route it was stamped with. */
 function enqueueDouble(doubles: ThreadDoubles): ThreadStore["enqueueMessage"] {
   return (input) => {
     doubles.calls.push(`enqueue:${input.turn}:${input.input}`);
@@ -162,7 +139,6 @@ function enqueueDouble(doubles: ThreadDoubles): ThreadStore["enqueueMessage"] {
   };
 }
 
-/** The offer reply door, recording the turn it took and the route it was stamped with. */
 function offerReplyDouble(
   doubles: ThreadDoubles,
 ): ThreadStore["enqueueOfferReply"] {
@@ -173,7 +149,6 @@ function offerReplyDouble(
   };
 }
 
-/** The open door, recording what it was opened with and the key it was opened under. */
 function openDouble(doubles: ThreadDoubles): ThreadStore["open"] {
   return (input) => {
     doubles.calls.push(
@@ -316,7 +291,6 @@ function ports(doubles: ThreadDoubles): NativeThreadPorts {
   };
 }
 
-/** A project artifact store that answers whatever one case chose for every read it is asked. */
 function fakeArtifactStore(read: ProjectArtifactRead): ProjectArtifactPort {
   return {
     writeArtifact: () => {
@@ -451,11 +425,6 @@ test("a member reads another member's thread, and it is not theirs", async () =>
   assert.equal(read.result === "Found" ? read.thread.owner : "", geoff);
 });
 
-/**
- * The listing derives one owner per distinct principal and a single read
- * derives one for the thread it answers, so the two would otherwise disagree
- * about a thread the listing had just drawn as orphaned.
- */
 test("a thread's own route names no owner the project no longer admits", async () => {
   const { web } = boundary({ unadmitted: [geoff] });
 
@@ -469,11 +438,6 @@ test("a thread's own route names no owner the project no longer admits", async (
   );
 });
 
-/**
- * READING A THREAD IS `Read` AND NOTHING MORE. A member the listing showed a
- * thread to must be able to open it, so a read narrowed to `Mutate` would hide
- * from a reader exactly what it had just told them was there.
- */
 test("a member with Read alone opens a thread and its transcript", async () => {
   const one = boundary({}, ["Read"]);
   const walk = boundary({}, ["Read"]);
@@ -496,7 +460,6 @@ test("a member with Read alone opens a thread and its transcript", async () => {
   );
 });
 
-/** A session of another project, and one that is not a thread at all, are one answer. */
 test("a session this project holds no thread for is not found", async () => {
   const { web } = boundary();
 
@@ -540,12 +503,6 @@ test("a mailbox page names the cursor that reaches the turns behind it", async (
   assert.ok(held.calls.includes(`standing:${mine}:4:2`));
 });
 
-/**
- * The listing's own bound. `nativeThreadReadMethods` hands it
- * `threadsAnsweredMax`, so the call there cannot throw and is a restatement
- * rather than a control — what makes it one is any other caller, and the
- * definer's `least(…)` is what bounds the rows either way.
- */
 test("a thread listing limit outside its bounds is refused rather than clamped", () => {
   assert.equal(checkedThreadsLimit(threadsAnsweredMax), threadsAnsweredMax);
   assert.equal(checkedThreadsLimit(1), 1);
@@ -578,11 +535,6 @@ test("a mailbox page outside its bounds is refused rather than clamped", async (
   );
 });
 
-/**
- * The page is drawn by the transcript walk over the thread's session: the rows
- * are asked for session-keyed, the bytes are read for that session, and the
- * default stream is the thread's own agent reference.
- */
 test("a transcript page is the transcript walk over the thread's own session", async () => {
   const { web, held } = boundary();
 
@@ -604,11 +556,6 @@ test("a transcript page is the transcript walk over the thread's own session", a
   );
 });
 
-/**
- * A thread's context is read as its transcript is, under `Read` and keyed on
- * the thread's own session, and what the session was opened under crosses on
- * the first page alone.
- */
 test("a context page reads the thread's own session, its opening on the first page alone", async () => {
   const first = boundary({}, ["Read"]);
   const later = boundary({}, ["Read"]);
@@ -701,12 +648,6 @@ test("opening a thread needs the tenant's hosted grant, and is refused before an
   );
 });
 
-/**
- * Closing reaches any thread the project holds and not the caller's own alone:
- * a thread files drafts and does nothing else, so the door is `Mutate` over the
- * project rather than ownership of the thread, and the case closes another
- * member's to hold that.
- */
 test("any member who may mutate closes any thread, and is answered it closed", async () => {
   const { web, held } = boundary();
 
@@ -769,12 +710,6 @@ test("closing a session that is no thread of this project's is not found", async
   assert.ok(held.calls.includes("close:lead-atlas"));
 });
 
-/**
- * The stop door asks the project's `Mutate` and nothing a send asks beyond it:
- * the boundary here grants no hosted run and is placed on no runner, and the
- * stop reaches the durable door all the same, under the caller's own
- * principal.
- */
 test("a stop is a mutation that asks for no grant and no route, and the door is handed the caller", async () => {
   const turn = asSessionTurnId("turn-7");
   const { web, held } = boundary({}, ["Read", "Mutate"]);
@@ -833,10 +768,6 @@ test("each answer of the durable stop is the door's own, a missing thread and a 
   }
 });
 
-/**
- * Renaming is the owner's alone, resolved against the caller's own mailbox as
- * hiding is: it is the reader's own label on their own rail row.
- */
 test("a member renames their own thread, and is answered it renamed", async () => {
   const { web, held } = boundary();
 
@@ -857,10 +788,6 @@ test("a member renames their own thread, and is answered it renamed", async () =
   ]);
 });
 
-/**
- * Rename is the owner's alone: a member who may mutate the project still
- * cannot relabel another member's thread on that member's rail.
- */
 test("renaming another member's thread is refused, not silently done", async () => {
   const { web, held } = boundary();
 
@@ -887,11 +814,6 @@ test("a member with Read alone names no thread, and no door is reached", async (
   assert.deepEqual(held.calls, ["authorize:Mutate"]);
 });
 
-/**
- * Clearing the member's name leaves the title derived from the first message,
- * which is what makes a rename an override rather than a copy: a rail row that
- * went blank would have lost a name the mailbox still holds.
- */
 test("clearing a member's name leaves the thread titled by its first message", async () => {
   const { web } = boundary({
     renamed: {
@@ -923,11 +845,6 @@ test("naming a session that is no thread of this project's is not found", async 
   );
 });
 
-/**
- * Hiding answers which side of the rail the thread is now on rather than
- * whether this press moved it, so a rail pressing Hide twice is told the thread
- * is hidden both times.
- */
 test("hiding and showing a thread each answer the side it is now on", async () => {
   const { web, held } = boundary();
 
@@ -976,10 +893,6 @@ test("hiding a session that is no thread of this project's is not found", async 
   );
 });
 
-/**
- * Hide is the owner's alone: a member who may mutate the project still cannot
- * clear another member's thread off that member's rail.
- */
 test("hiding another member's thread is refused, not silently done", async () => {
   const { web, held } = boundary();
 
@@ -993,11 +906,6 @@ test("hiding another member's thread is refused, not silently done", async () =>
   ]);
 });
 
-/**
- * The prompt names the authority the door authorized, which is the value an
- * operation is audited to and the value the console shows. It is derived from
- * the principal, so it is the principal, and nothing composes a second name.
- */
 test("the recorded prompt names the authority the door authorized", async () => {
   const { web, held } = boundary();
   const principal = oidcPrincipal("https://auth.example", "geoff");
@@ -1009,11 +917,6 @@ test("the recorded prompt names the authority the door authorized", async () => 
   assert.ok(open.includes(threadStandingRulesDefault));
 });
 
-/**
- * A project that states its own rules states them everywhere a thread reads
- * them, and the door that opens a session is the one that writes the copy a
- * resumed session holds for good.
- */
 test("a project's own standing is what the opened thread's prompt carries", async () => {
   const { web, held } = boundary({
     standingRules: "- You draft, and nothing else.",
@@ -1030,12 +933,6 @@ test("a project's own standing is what the opened thread's prompt carries", asyn
   assert.ok(!open.includes(threadStandingRulesDefault));
 });
 
-/**
- * `threadSystemPromptCharsMax` budgets three PATH SEGMENTS, one of them the
- * owner, and the owner is the principal. An issuer too long for a stored row is
- * therefore refused where the principal is composed, rather than at the door
- * that would have written a prompt nothing could hold.
- */
 test("an issuer too long to audit is refused before any door is reached", () => {
   assert.throws(
     () =>
@@ -1311,11 +1208,6 @@ test("a reply the contract does not read is refused for every caller of the door
   }
 });
 
-/**
- * The durable side refuses a session the URL named that is another member's,
- * and the door passes that refusal through rather than reading it as a mailbox
- * that has gone.
- */
 test("a mailbox the durable side says is not the caller's is refused as that", async () => {
   const { web } = boundary({ enqueued: { enqueued: "NotYourThread" } });
 
@@ -1331,10 +1223,6 @@ test("a mailbox the durable side says is not the caller's is refused as that", a
   );
 });
 
-/**
- * The door is `Mutate` and reading is `Read`, so a member who may read every
- * thread in the project still cannot put a message in their own.
- */
 test("a member with Read alone cannot write to their own thread", async () => {
   const { web, held } = boundary({}, ["Read"]);
 
@@ -1348,11 +1236,6 @@ test("a member with Read alone cannot write to their own thread", async () => {
   assert.deepEqual(held.calls, ["authorize:Mutate"]);
 });
 
-/**
- * What overflows a seeded first turn is the project's own North Star, which the
- * settings route already accepted and the member cannot shorten. So the door
- * names its ceiling rather than answering that the request was invalid.
- */
 test("a first turn the project's own context will not fit in names its ceiling", async () => {
   const { web, held } = boundary({
     threads: [record(mine, geoff, { agentReference: undefined })],
@@ -1458,10 +1341,6 @@ test("a message naming more images than the bound is refused before a mailbox is
   );
 });
 
-/**
- * An artifact this project wrote is named by its own media type and the tool
- * that reads it, and the turn the session receives carries both.
- */
 test("a message naming an image this project holds is accepted, and the turn names its media type and the tool that reads it", async () => {
   const { web, held } = boundary(
     {},
@@ -1486,11 +1365,6 @@ test("a message naming an image this project holds is accepted, and the turn nam
   assert.ok(enqueued.endsWith("look at this"), enqueued);
 });
 
-/**
- * An identity this project never wrote and one another project's upload
- * minted answer the artifact store the same way — `NotFound` — so the message
- * door refuses both the same way too, without being told which it met.
- */
 test("a message naming an artifact that does not exist, or another project's, is refused with the roster's reason", async () => {
   const { web, held } = boundary(
     {},
@@ -1588,11 +1462,6 @@ test("every image checked names its own identity and media type", async () => {
   });
 });
 
-/**
- * A member the project no longer admits is refused by the authorization the
- * door already does, so the mailbox is never reached and the refusal is the one
- * every other unadmitted read answers.
- */
 test("a closed thread and an unadmitted member each refuse the message they cannot take", async () => {
   const closed = boundary({
     threads: [record(mine, geoff, { state: "Closed" })],
@@ -1619,10 +1488,6 @@ test("a closed thread and an unadmitted member each refuse the message they cann
     );
 });
 
-/**
- * A thread whose principal the project no longer admits is `Orphaned` in a
- * listing, which is the fact a rail draws and the one no row holds.
- */
 test("a thread the project no longer admits its owner to stands orphaned", async () => {
   const { web } = boundary({ unadmitted: [geoff] });
 
@@ -1652,11 +1517,6 @@ test("a backlogged thread is told when to come back rather than told nothing", a
   );
 });
 
-/**
- * The mailbox the durable side resolved is the mailbox the message lands in, so
- * a thread that has gone between the read and the write is a refusal rather
- * than a message in a mailbox nobody is reading.
- */
 test("a mailbox that vanished between the read and the write is not found", async () => {
   const { web } = boundary({ enqueued: { enqueued: "NoThread" } });
 

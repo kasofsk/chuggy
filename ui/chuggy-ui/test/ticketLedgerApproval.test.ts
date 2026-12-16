@@ -1,12 +1,3 @@
-/**
- * An approval evaluator's run in the ledger, the Runs tab's reading of it and
- * the Overview's card: it reads as awaiting a person while open, as
- * approved or rejected once answered and as withdrawn once no longer owed,
- * never as queued or running, a stage
- * beside a running evaluator still reads as running, and a rejection's next
- * cycle reads as any rework does.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -37,7 +28,6 @@ import {
 } from "./ticketLedgerFixture.ts";
 import type { ExecutionShape } from "./ticketLedgerFixture.ts";
 
-/** An approval's row: no requirement, which is what names it one, and no runner's figures. */
 function approvalExecution(shape: ExecutionShape): ExecutionSummary {
   const row: Partial<ExecutionSummary> = { ...ledgerExecution(shape) };
   delete row.requirement;
@@ -68,7 +58,6 @@ function pageOf(executions: readonly ExecutionSummary[]): ExecutionsResponse {
   return { executions: [...executions] };
 }
 
-/** The Runs tab's cycles over a page, newest first, landing nothing. */
 function cyclesOf(
   executions: readonly ExecutionSummary[],
 ): readonly TicketRunsCycle[] {

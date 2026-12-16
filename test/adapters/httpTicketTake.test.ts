@@ -1,9 +1,3 @@
-/**
- * A ticket's take and return routes as the API answers them: what each did
- * with the owner it leaves, each refusal under its own name and status, and a
- * caller who cannot see the ticket answered as any absence is.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -27,7 +21,6 @@ const headers = {
 };
 const member = asPrincipal("member");
 
-/** Takes answering `written` to every write, recording which act on which ticket each was. */
 function takesAnswering(
   written: TicketTakeWritten,
   asked: string[],

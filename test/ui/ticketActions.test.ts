@@ -1,19 +1,3 @@
-/**
- * The console's copy of the model's action enablement, held against the model.
- *
- * `ui/chuggy-ui/app/core/ticketActions.ts` restates `revocableIn`,
- * `retryableIn` and `revisablesIn` because a browser reaches only
- * `src/contract/`, and this is the arrangement `no-console-sees-another` names
- * for a value two trees both need: the copy is written twice and a suite
- * outside both holds them equal. Order is not part of the claim — the offers
- * are compared as an enablement per phase.
- *
- * `retryableIn` is `hasOpenHumanTask`, free on the sum's every variant
- * (`resumeOf` is total), so the console sees exactly what the model does here:
- * a phase is the whole of what either predicate needs, and `revisablesIn` is a
- * phase alone.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -42,7 +26,6 @@ import {
 
 const id = asTicketId(7);
 
-/** A state in this phase, one cycle in where the phase has run one. */
 function stateIn(ticket: Ticket, phase: TicketPhase): TicketState {
   const definition = ticket.definition;
   switch (phase) {

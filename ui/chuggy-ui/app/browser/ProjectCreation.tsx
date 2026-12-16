@@ -1,30 +1,3 @@
-/**
- * Making a project: the workspace it belongs to, what it is called, and one
- * submit, at its own address, where the address may name the workspace the
- * form starts on. The workspace is a choice among the ones the reader may add a
- * project to, and a typed name's rule stands under its field before anything
- * is typed. Those two are the first screen, since a project is made from them
- * alone.
- *
- * The project's address is the one its name makes, said under the name. The
- * box that edits it is under the form's one disclosure, which is closed until
- * it is opened, a name makes no address, or a refusal is about the address.
- *
- * A refusal about one of the fields is drawn under that field, and the focus
- * moves there once for it; any other is drawn beside the submit, which says
- * the project is being made while it is.
- *
- * The page is the welcome page's column: the page's head, and under it a
- * framed card holding the folded setup prompt over the form.
- *
- * A reader with nothing to choose is drawn an empty state where the form
- * would be, and neither the prompt nor the page's heading is drawn over it.
- *
- * The last press's operation identity belongs to the names it sent. A press
- * while the form holds those repeats that creation, as after an answer that
- * never arrived, and any others go under an identity of their own.
- */
-
 import { useNavigate } from "@tanstack/react-router";
 import type { UseNavigateResult } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -108,15 +81,10 @@ interface ProjectCreationNameProps {
   readonly hint: Copy;
   readonly value: string;
   readonly onChange: (value: string) => void;
-  /** The line a refusal of this name left, drawn while the name holds no
-   * fault of its own. */
   readonly refused: string | undefined;
-  /** Whether the reader must type it, which an address the name makes is not. */
   readonly required?: boolean;
 }
 
-/** A name held to the address rule: its hint under it, or the name's fault
- * against the rule, or the refusal the name was answered with. */
 function ProjectCreationName(props: ProjectCreationNameProps): ReactNode {
   const text = useCopyText();
   const fault = projectCreationNameFault(props.value);
@@ -141,9 +109,6 @@ interface ProjectCreationNamingProps {
   readonly refused: string | undefined;
 }
 
-/** What the project is called, the line under it saying the rule, the
- * address the name makes or that it makes none, or the name's fault or
- * refusal. */
 function ProjectCreationNamed(props: ProjectCreationNamingProps): ReactNode {
   const text = useCopyText();
   const { naming, onName } = props;
@@ -165,14 +130,8 @@ function ProjectCreationNamed(props: ProjectCreationNamingProps): ReactNode {
   );
 }
 
-/** Why the disclosure is held open with no press of it: a refusal about the
- * address, or the address asked for because it was typed or the name makes
- * none. */
 type ProjectCreationMoreReason = ConsoleWriteRefused | "Asked";
 
-/** Whether the disclosure is open: as the reader last set it, and opened
- * once for each reason that comes, so a refusal about the address opens it
- * though the reader closed it, and it stays open until they close it again. */
 function useProjectCreationMoreOpen(
   naming: ProjectCreationNaming,
   refusal: ProjectCreationRefusal | undefined,
@@ -198,8 +157,6 @@ function useProjectCreationMoreOpen(
   };
 }
 
-/** Everything a project is made without, under the one disclosure: the box
- * its address is typed into, which holds the one the name makes until then. */
 function ProjectCreationMore(
   props: ProjectCreationNamingProps & {
     readonly open: boolean;
@@ -236,10 +193,6 @@ interface ProjectCreationWorkspaceProps {
   readonly refused: string | undefined;
 }
 
-/** The choice, its entries told apart by their place in it because a
- * workspace may be called what another entry is, and the name field under it
- * while the making of a workspace is chosen, which is then what a refusal of
- * the workspace is drawn under. With no entry chosen it asks. */
 function ProjectCreationWorkspaceChoice(
   props: ProjectCreationWorkspaceProps & {
     readonly offer: Extract<
@@ -340,9 +293,6 @@ function ProjectCreationWorkspace(
   }
 }
 
-/** One creation under the identity its press drew or repeated, over once the
- * projects inventory has been read again with it, and then the new project's
- * repositories, whether or not the form is still drawn. */
 function projectCreationWrite(
   navigate: UseNavigateResult<string>,
   text: CopyText,
@@ -365,15 +315,11 @@ function projectCreationWrite(
   };
 }
 
-/** What a refusal of the names the form holds left: the line it is drawn
- * as, and the field it is drawn under, none where it is about neither. */
 interface ProjectCreationRefusal {
   readonly refused: ConsoleWriteRefused;
   readonly field: ProjectCreationField | undefined;
 }
 
-/** The press that sends these names, and the refusal of them, which is
- * drawn only while the form holds the names it answered. */
 function useProjectCreationSend(fields: ProjectCreationFields): {
   readonly busy: boolean;
   readonly refusal: ProjectCreationRefusal | undefined;
@@ -405,8 +351,6 @@ const projectCreationFocusable = [
   "button:not(:disabled)",
 ].join(",");
 
-/** On each refusal about a field, and only once for it, the focus on that
- * field's control. */
 function useProjectCreationRefusalFocus(
   root: RefObject<HTMLElement | null>,
   refusal: ProjectCreationRefusal | undefined,
@@ -423,8 +367,6 @@ function useProjectCreationRefusalFocus(
   }, [root, refusal]);
 }
 
-/** The line beside the submit: that the project is being made, or a refusal
- * about neither name. */
 function projectCreationStatusLine(
   busy: boolean,
   refusal: ProjectCreationRefusal | undefined,
@@ -489,10 +431,6 @@ function ProjectCreationForm(props: {
   );
 }
 
-/**
- * The prompt and the form under the page's heading, the form starting on the
- * workspace it is given, or the empty state that stands in for all of it.
- */
 function ProjectCreation(props: {
   readonly workspace: string | undefined;
 }): ReactNode {
@@ -522,8 +460,6 @@ function ProjectCreation(props: {
   );
 }
 
-/** A screen outside every project: the bar, the page under it, and the footer
- * at the foot of the viewport, with the clipboard a copy control under it asks for. */
 export function ProjectlessFrame(props: {
   readonly children: ReactNode;
 }): ReactNode {
@@ -540,9 +476,6 @@ export function ProjectlessFrame(props: {
   );
 }
 
-/** A page outside every project as one column centred under the bar: its
- * heading, drawn by PageHeader where it is `headed`, and under it a framed
- * card holding the rest. */
 export function ProjectlessColumn(props: {
   readonly title: string;
   readonly headed?: boolean;

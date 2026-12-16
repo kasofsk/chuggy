@@ -1,31 +1,3 @@
-/**
- * The write side of project access: the relation tuples `ProjectAccess` reads,
- * and the contract an administrator reaches them through.
- *
- * THE PRINCIPAL IS DERIVED, NEVER TYPED. An administrator supplies the issuer
- * and subject a token carries and nothing else, so the encoding an
- * authenticated request arrives with and the encoding a grant is written under
- * are the same call. A second encoder is the failure this contract exists to
- * make impossible, and `oidcPrincipal` is the one it calls.
- *
- * A GRANT IS NOT JOURNALLED STATE. It records who may address a project rather
- * than anything the project decided, so writing one takes no lease and produces
- * no entry; the single-writer commitment is about the journal, which no grant
- * is part of.
- *
- * WHAT A SUBJECT MAY BE IS THREE THINGS AND THEY ARE SEPARATE ARMS. Every
- * relation a person holds names a principal. A project's `tenant` and a
- * tenant's `site` name an object itself instead, which is what carries the
- * authority of the level above down to the one below. A relation saying who
- * may grant a role or manage who may names a principal or the holders of one
- * role on one object. Optional fields covering all three would be a runtime
- * question at every use.
- *
- * A ROLE AND WHO MAY GRANT IT ARE DIFFERENT THINGS TO BE WRITTEN INTO, so the
- * relations holding an authority are rosters of their own beside the roles,
- * one a level, and the holders a subject set may name are of a role alone.
- */
-
 import {
   checkedProjectAccessTimeoutMs,
   checkedProjectAccessUrl,
@@ -44,7 +16,6 @@ import {
   type TenantId,
 } from "./projectStore.ts";
 
-/** The relations a principal may be written into on a project. */
 export const allProjectGrantRelations = [
   "admins",
   "developers",
@@ -55,7 +26,6 @@ export const allProjectGrantRelations = [
 
 export type ProjectGrantRelation = (typeof allProjectGrantRelations)[number];
 
-/** The relations a principal may be written into on a tenant. */
 export const allTenantGrantRelations = [
   "admins",
   "members",
@@ -66,12 +36,10 @@ export const allTenantGrantRelations = [
 
 export type TenantGrantRelation = (typeof allTenantGrantRelations)[number];
 
-/** The relations a principal may be written into on the site. */
 export const allSiteGrantRelations = ["admins"] as const;
 
 export type SiteGrantRelation = (typeof allSiteGrantRelations)[number];
 
-/** The relations on a project saying who may grant its roles or manage who may. */
 export const allProjectAuthorityRelations = [
   "admin_granters",
   "developer_granters",
@@ -83,7 +51,6 @@ export const allProjectAuthorityRelations = [
 export type ProjectAuthorityRelation =
   (typeof allProjectAuthorityRelations)[number];
 
-/** The relations on a tenant saying who may grant its roles or manage who may. */
 export const allTenantAuthorityRelations = [
   "admin_granters",
   "member_granters",
@@ -96,7 +63,6 @@ export const allTenantAuthorityRelations = [
 export type TenantAuthorityRelation =
   (typeof allTenantAuthorityRelations)[number];
 
-/** The relations on the site saying who may make an account, who may make a tenant, or who may manage either. */
 export const allSiteAuthorityRelations = [
   "account_creators",
   "tenant_creators",
@@ -105,20 +71,13 @@ export const allSiteAuthorityRelations = [
 
 export type SiteAuthorityRelation = (typeof allSiteAuthorityRelations)[number];
 
-/** The project relation naming the tenant a project's authority is inherited from. */
 export const projectTenantRelation = "tenant";
 
-/** The tenant relation naming the site whose authority reaches the tenant. */
 export const tenantSiteRelation = "site";
 
-/** A relation whose holders a subject set may name, which is one a person is written into. */
 export type ProjectGrantHolderRelation =
   ProjectGrantRelation | TenantGrantRelation | SiteGrantRelation;
 
-/**
- * Who a tuple names: a person, an object whose own grants reach through it, or
- * the holders of one role on one object.
- */
 export type ProjectGrantSubject =
   | { readonly subject: "Principal"; readonly principal: Principal }
   | {
@@ -133,7 +92,6 @@ export type ProjectGrantSubject =
       readonly relation: ProjectGrantHolderRelation;
     };
 
-/** One relation tuple, in the vocabulary the authority itself uses. */
 export interface ProjectGrant {
   readonly namespace: string;
   readonly object: string;
@@ -141,13 +99,11 @@ export interface ProjectGrant {
   readonly holder: ProjectGrantSubject;
 }
 
-/** The identity an administrator names for a person, before any of it is narrowed. */
 export interface ProjectGrantPrincipalRequest {
   readonly issuer: string;
   readonly subject: string;
 }
 
-/** Narrows a supplied relation, refusing one the project namespace does not declare. */
 export function asProjectGrantRelation(value: string): ProjectGrantRelation {
   const relation = allProjectGrantRelations.find((known) => known === value);
   if (relation === undefined)
@@ -155,7 +111,6 @@ export function asProjectGrantRelation(value: string): ProjectGrantRelation {
   return relation;
 }
 
-/** Narrows a supplied relation, refusing one the tenant namespace does not declare. */
 export function asTenantGrantRelation(value: string): TenantGrantRelation {
   const relation = allTenantGrantRelations.find((known) => known === value);
   if (relation === undefined)
@@ -163,7 +118,6 @@ export function asTenantGrantRelation(value: string): TenantGrantRelation {
   return relation;
 }
 
-/** The subject a person is written as, derived rather than accepted. */
 function projectGrantHolder(
   request: ProjectGrantPrincipalRequest,
 ): ProjectGrantSubject {
@@ -173,7 +127,6 @@ function projectGrantHolder(
   };
 }
 
-/** One person's relation on one project. */
 export function projectPrincipalGrant(
   request: ProjectGrantPrincipalRequest & {
     readonly tenant: string;
@@ -192,7 +145,6 @@ export function projectPrincipalGrant(
   };
 }
 
-/** One person's relation on one tenant, which every project under it inherits. */
 export function tenantPrincipalGrant(
   request: ProjectGrantPrincipalRequest & {
     readonly tenant: string;
@@ -207,7 +159,6 @@ export function tenantPrincipalGrant(
   };
 }
 
-/** Narrows a supplied relation, refusing one the site namespace does not declare. */
 export function asSiteGrantRelation(value: string): SiteGrantRelation {
   const relation = allSiteGrantRelations.find((known) => known === value);
   if (relation === undefined)
@@ -215,7 +166,6 @@ export function asSiteGrantRelation(value: string): SiteGrantRelation {
   return relation;
 }
 
-/** One person's relation on the site. */
 export function sitePrincipalGrant(
   request: ProjectGrantPrincipalRequest & { readonly relation: string },
 ): ProjectGrant {
@@ -227,10 +177,8 @@ export function sitePrincipalGrant(
   };
 }
 
-/** The tenant relation that holds the permit to administer it. */
 export const tenantAdministratorRelation: TenantGrantRelation = "admins";
 
-/** The tuple making an authenticated principal one tenant's administrator. */
 export function tenantAdministratorGrant(
   principal: Principal,
   tenant: TenantId,
@@ -243,11 +191,6 @@ export function tenantAdministratorGrant(
   };
 }
 
-/**
- * The tuples a tenant's maker is written into when the making writes its first
- * administrator: that administrator, holding personal runners, then the
- * defaults every tenant starts with.
- */
 export function tenantMakerGrants(
   principal: Principal,
   tenant: TenantId,
@@ -264,7 +207,6 @@ export function tenantMakerGrants(
   ];
 }
 
-/** One derived principal's relation on one project. */
 export function projectRelationGrant(
   principal: Principal,
   partition: Partition,
@@ -278,7 +220,6 @@ export function projectRelationGrant(
   };
 }
 
-/** The tuple that puts one project under one tenant's authority. */
 export function projectTenantGrant(request: {
   readonly tenant: string;
   readonly project: string;
@@ -299,7 +240,6 @@ export function projectTenantGrant(request: {
   };
 }
 
-/** The holders of the site's `admins`, which every level's defaults may name. */
 const siteAdministrators: ProjectGrantSubject = {
   subject: "Holders",
   namespace: projectAccessSiteNamespace,
@@ -307,12 +247,6 @@ const siteAdministrators: ProjectGrantSubject = {
   relation: "admins",
 };
 
-/**
- * The tuples the site starts with. Its `authority_managers` holds nobody: its
- * `manage_authorities` permit already admits its administrators, and every
- * tenant's `site` link carries that permit down, so no default names them as
- * managers anywhere.
- */
 export function siteAuthorityDefaults(): readonly ProjectGrant[] {
   return [
     {
@@ -330,11 +264,6 @@ export function siteAuthorityDefaults(): readonly ProjectGrant[] {
   ];
 }
 
-/**
- * The tuples one tenant starts with: its link to the site, its own
- * administrators granting its roles, personal runners and unscoped chat and
- * managing who may, and the site's granting hosted runs.
- */
 export function tenantAuthorityDefaults(
   tenant: TenantId,
 ): readonly ProjectGrant[] {
@@ -374,10 +303,6 @@ export function tenantAuthorityDefaults(
   ];
 }
 
-/**
- * The tuples one project starts with: each of its authority relations held by
- * its own administrators and by its tenant's.
- */
 export function projectAuthorityDefaults(
   partition: Partition,
 ): readonly ProjectGrant[] {
@@ -406,13 +331,11 @@ export function projectAuthorityDefaults(
   );
 }
 
-/** Where the tuples are written and how long one write may take, all of it plain data. */
 export interface ProjectGrantSettings {
   readonly writeUrl: string;
   readonly requestTimeoutMs: number;
 }
 
-/** What one administrative command writes the authority with. */
 export function checkedProjectGrantSettings(input: {
   readonly writeUrl: string;
   readonly requestTimeoutMs?: number | undefined;
@@ -429,18 +352,10 @@ export function checkedProjectGrantSettings(input: {
   };
 }
 
-/**
- * Writes what `ProjectAccess` reads. A tuple written again may be stored again,
- * so re-running a verb changes what the authority answers no more than running
- * it once, and one removal takes every copy.
- */
 export interface ProjectGrantWriter {
-  /** Adds the tuple, where the authority may keep a copy beside one already there. */
   write(grant: ProjectGrant): Promise<void>;
 
-  /** Adds every tuple as one request, so the authority takes all of them or none. */
   writeAll(grants: readonly ProjectGrant[]): Promise<void>;
 
-  /** Removes the tuple, whether or not there was one to remove. */
   remove(grant: ProjectGrant): Promise<void>;
 }

@@ -1,11 +1,3 @@
-/**
- * The settings section's one way of saving: a heading under the page's with
- * the line saying what it is for, Save offered only once the draft moved and
- * can be written, saying it is saving while the write is out, and a refusal
- * taking focus as it arrives, at the field it is of or at its line above the
- * actions.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -25,7 +17,6 @@ interface Drawn {
   readonly saving?: boolean;
   readonly editing?: boolean;
   readonly refusal?: SettingsSectionRefusal;
-  /** The error drawn beside the section's one field. */
   readonly fieldError?: string;
 }
 

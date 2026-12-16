@@ -1,10 +1,3 @@
-/**
- * A ticket's page as addresses: one layout drawing the header and the tabs,
- * and under it the tab its address names. Each tab is a link the router marks
- * current, switching tabs reads nothing again, and the edit screen is its own
- * page without the tabs.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -39,7 +32,6 @@ consoleSiteEachCase((made) => {
   site = made;
 });
 
-/** How long the page is given to read what it reads and draw it. */
 const ticketPageSettleMs = 1_000;
 
 const ticket = consoleRouteParameters["ticket"] ?? "";
@@ -50,7 +42,6 @@ function tabs(): HTMLElement {
   return screen.getByRole("navigation", { name: "Ticket" });
 }
 
-/** The tab the router marks as the page the reader is on. */
 function tabCurrent(): string | undefined {
   return within(tabs())
     .getAllByRole("link")
@@ -64,8 +55,6 @@ async function mountedAt(path: string): Promise<void> {
   await consoleAdvanced(ticketPageSettleMs);
 }
 
-/** The headings in the page's main landmark, in document order, each as its
- * level and its words. */
 function headingsInMain(): readonly (readonly [number, string])[] {
   return [
     ...screen.getByRole("main").querySelectorAll("h1, h2, h3, h4, h5, h6"),
@@ -75,8 +64,6 @@ function headingsInMain(): readonly (readonly [number, string])[] {
   ]);
 }
 
-/** That the page's headings open with its title and then the tab's own, a
- * level under it, and that no heading after them skips a level. */
 function headingsOpenWithTab(tab: string): void {
   const headings = headingsInMain();
   expect(headings.slice(0, 2).map(([level]) => level)).toStrictEqual([1, 2]);
@@ -153,8 +140,6 @@ test("the Runs tab of a ticket nothing has run for says so", async () => {
   expect(screen.getByText("Nothing has run")).toBeDefined();
 });
 
-/** The site's answers with the ticket's one run on them: its summary in the
- * page and its own read, a work run that passed. */
 function runServed(): void {
   const summary = runSummary({ ticket: Number(ticket), task: 1 });
   const answered = site.apiFetch;
@@ -170,7 +155,6 @@ function runServed(): void {
   };
 }
 
-/** The sub-tabs a run's page offers, by their words and their addresses. */
 function runViews(): readonly (readonly (string | null)[])[] {
   return within(screen.getByRole("navigation", { name: "Run" }))
     .getAllByRole("link")
@@ -226,8 +210,6 @@ test("a run's sub-tab is its own address", async () => {
   consoleSiteClean(site);
 });
 
-/** The site's answers with the ticket's one run an agent's, whose transcript
- * is one call billed as the site's first series row and the result it got. */
 function agentRunServed(): void {
   const summary = runSummary({
     ticket: Number(ticket),
@@ -298,7 +280,6 @@ test("the landing's address draws under the Runs tab, and says when the ticket h
   ).toStrictEqual([`${ticketPath}/landing`]);
 });
 
-/** The site's answers with its landings read answered by `landings`. */
 function landingsServed(landings: () => Promise<Response>): void {
   const answered = site.apiFetch;
   (site as { apiFetch: typeof site.apiFetch }).apiFetch = (url, init) =>

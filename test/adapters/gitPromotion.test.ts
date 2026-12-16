@@ -1,23 +1,3 @@
-/**
- * The git adapter against real bare repositories: the target read from the
- * remote, the candidate built out of artifact bytes with nothing checked out,
- * the integration that merges and the one that conflicts, the conditional ref
- * update and what the ref proves afterwards.
- *
- * A FILESYSTEM PATH IS A REMOTE GIT ACCEPTS, so every case here runs against a
- * bare repository on disk and the suite needs no network and no server. What is
- * asserted is git's own behaviour rather than a description of it: the symref
- * read, the overlay tree, the conflict exit, the refused non-fast-forward and
- * the ancestor check.
- *
- * THE NEGATIVE SPACE IS HALF THE POINT. A stale candidate must not clobber a
- * moved branch, a repeated integration must not write a second identity for one
- * piece of work, a path carrying an index separator must not become two
- * entries, a path the index format would unquote must not land under another
- * name, a read of one ref must not answer with another ref's commit, and a push
- * that stopped without saying anything must not read as a refusal.
- */
-
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -77,10 +57,8 @@ import {
   gitDeclineWorkflowsReason,
 } from "./gitDeclineFixtures.ts";
 
-/** The secret the fixture's credential port hands out, which must never reach an argument. */
 const fixtureSecret = "fixture-secret-a1b2c3";
 
-/** One fixture: a bare origin, the clone this suite commits through, and the scratch the adapter opens. */
 interface Fixture {
   readonly directory: string;
   readonly remote: string;
@@ -93,7 +71,6 @@ function fixtureGit(directory: string, ...args: string[]): string {
   }).trim();
 }
 
-/** Commits one file in the seed and pushes the branch, which is how this suite moves the remote. */
 function fixtureCommit(
   fixture: Fixture,
   path: string,
@@ -121,7 +98,6 @@ function fixtureOpen(t: TestContext): Fixture {
   return fixture;
 }
 
-/** The credential port the adapter is composed with, answering one resolution for every repository. */
 function fixtureCredentials(
   resolved: CredentialResolved,
 ): RepositoryCredentialPort {
@@ -148,7 +124,6 @@ function fixturePort(
   });
 }
 
-/** Where the adapter's own bare repository for one remote is, so a suite can read what it wrote. */
 function fixtureScratch(fixture: Fixture, scratch = "scratch"): string {
   return join(fixture.directory, scratch, scratchDigestOf(fixture.remote));
 }
@@ -487,7 +462,6 @@ test("a worker source is accepted only at the commit its remote ref names", asyn
   );
 });
 
-/** Commits one file on whatever the seed has checked out, pushing nothing, and answers the commit. */
 function fixtureSeedCommit(fixture: Fixture, path: string): string {
   writeFileSync(join(fixture.seed, path), `${path}\n`);
   fixtureGit(fixture.seed, "add", "-A");
@@ -495,7 +469,6 @@ function fixtureSeedCommit(fixture: Fixture, path: string): string {
   return fixtureGit(fixture.seed, "rev-parse", "HEAD");
 }
 
-/** Publishes what the seed has checked out under one attempt's source ref, which the marker names. */
 function fixtureSourceRef(fixture: Fixture, marker: string): string {
   const ref = `refs/heads/chuggy/tickets/1/attempts/${marker.repeat(64)}`;
   fixtureGit(fixture.seed, "push", "-q", fixture.remote, `HEAD:${ref}`);
@@ -707,20 +680,17 @@ test("a target the candidate already contains integrates to the candidate itself
   });
 });
 
-/** How a ticket landing on a branch other than its work's names its merge commit. */
 const fixtureMerging = {
   title: "ticket 7: Footer",
   work: asGitRefName("refs/heads/chuggy/footer"),
 };
 
-/** The parents one commit records, first parent first. */
 function fixtureParents(scratch: string, commit: string): string[] {
   return fixtureGit(scratch, "rev-list", "--parents", "-n", "1", commit)
     .split(" ")
     .slice(1);
 }
 
-/** A candidate built over the remote's target, and the merging integration of it against that target, moved first where `moved`. */
 async function fixtureMergingIntegration(t: TestContext, moved: boolean) {
   const fixture = fixtureOpen(t);
   const binding = fixtureBinding(fixture.remote);
@@ -741,7 +711,6 @@ async function fixtureMergingIntegration(t: TestContext, moved: boolean) {
   return { fixture, binding, port, target, candidate, integration };
 }
 
-/** The merge commit one integration wrote, failing the case where it wrote none. */
 async function fixtureMerged(
   port: GitPromotionPort,
   integration: CandidateIntegration,
@@ -753,7 +722,6 @@ async function fixtureMerged(
   return integrated;
 }
 
-/** The message every merging case's commit carries. */
 const fixtureMergingMessage =
   "ticket 7: Footer\n\nMerges chuggy/footer into main.";
 
@@ -1033,10 +1001,8 @@ test("a clean promotion advances the ref, and repeating it moves nothing and sen
   );
 });
 
-/** The branch the cases about an uncreated branch name, which no fixture remote holds. */
 const fixtureUnheldBranch = "refs/heads/chuggy/unheld";
 
-/** The target a ticket branch nobody has created is prepared over: the default's commit under the branch's name. */
 function fixtureUnheldTarget(base: ObservedTarget): ObservedTarget {
   return {
     ref: asGitRefName(fixtureUnheldBranch),
@@ -1175,11 +1141,6 @@ test("what the ref proves about a candidate is read back from the remote", async
   });
 });
 
-/**
- * A scratch begun afresh holds no candidate, so the tip's history read whole
- * proves one the remote never took not promoted and one it took promoted. A
- * history the scratch cannot walk to its end proves nothing.
- */
 test("a candidate the scratch never held is proved from the tip's history alone", async (t) => {
   const fixture = fixtureOpen(t);
   const binding = fixtureBinding(fixture.remote);
@@ -1302,11 +1263,6 @@ test("a push GitHub declined for a workflow file is told apart from every other 
   );
 });
 
-/**
- * What the porcelain line says is read field by field: a remote that failed to
- * report on the ref is not one that declined it, and a declined reason is
- * carried whole with only the parentheses around it removed.
- */
 test("a push's porcelain summary is refused, declined with its reason, or unknown", () => {
   const line = (summary: string) =>
     `To origin\n!\tabc:refs/heads/main\t${summary}\nDone\n`;
@@ -1332,18 +1288,11 @@ test("a push's porcelain summary is refused, declined with its reason, or unknow
   });
 });
 
-/** The ref prefix a fixture's receive-pack reports under another name, and the name it reports it under. */
 const fixtureUnreported = {
   sent: "refs/heads/unreported/",
   reported: "refs/heads/unreportee/",
 } as const;
 
-/**
- * Points every push to the fixture's remote, addressed as a URL, through a
- * receive-pack that applies the update and reports it on another ref's name.
- * This is how git on disk is made to print `[remote failure]`, a status the
- * remote failed to report on the ref the client sent.
- */
 function fixtureMisreporting(fixture: Fixture): {
   readonly url: string;
   readonly environment: NodeJS.ProcessEnv;
@@ -1384,11 +1333,6 @@ function fixtureMisreporting(fixture: Fixture): {
   };
 }
 
-/**
- * A remote that took the update and failed to report on it is unknown to the
- * push and never a decline, which is what git's `[remote failure]` line says
- * and why: the ref did move.
- */
 test("a remote that failed to report on the ref is read as unknown and never as a decline", async (t) => {
   const fixture = fixtureOpen(t);
   const { url, environment } = fixtureMisreporting(fixture);
@@ -1667,7 +1611,6 @@ test("a git too old to write merge trees or verbatim patch-ids is refused by the
   assert.equal(gitVersionAdmits("no version at all"), false);
 });
 
-/** A branch the finalizer pinned, with the base moved past it since, the way a proposal behind its base stands. */
 interface FixtureBehind {
   readonly fixture: Fixture;
   readonly pinned: string;
@@ -1688,7 +1631,6 @@ function fixtureBehind(t: TestContext): FixtureBehind {
   return { fixture, pinned, base };
 }
 
-/** Pushes whatever commit the seed's HEAD stands at as the proposal's branch, which is how a head moves. */
 function fixtureHeadPushed(behind: FixtureBehind): string {
   const head = fixtureGit(behind.fixture.seed, "rev-parse", "HEAD");
   fixtureGit(

@@ -1,10 +1,3 @@
-/**
- * A ready row's Dispatch on the Tickets screen, drawn from what the row
- * holds: the version it expects is the row's own sequence, so a screen of
- * ready rows reads nothing per row and registers no list per row. A press
- * asks the ticket page's question, and only its confirm sends.
- */
-
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -35,7 +28,6 @@ vi.mock("@tanstack/react-router", async () =>
 
 screenTableEachCase();
 
-/** A ready ticket whose own row last moved at `sequence`. */
 function ready(ticket: number, sequence: number): unknown {
   return {
     ticket,
@@ -48,11 +40,8 @@ function ready(ticket: number, sequence: number): unknown {
   };
 }
 
-/** More ready rows than the project's list registrations may number. */
 const readyRowsCount = 40;
 
-/** The Tickets screen over these tickets, every request it sends recorded,
- * and each dispatch decided as `decided` says. */
 async function drawnReady(
   tickets: readonly unknown[],
   decided: object = { state: "Succeeded", decidedSequence: 900 },
@@ -99,7 +88,6 @@ async function drawnReady(
   };
 }
 
-/** The question a row's chip asked, once its chip is pressed. */
 async function rowAsked(ticket: number): Promise<HTMLElement> {
   await turned(() => {
     screen
@@ -109,7 +97,6 @@ async function rowAsked(ticket: number): Promise<HTMLElement> {
   return screen.getByRole("dialog", { name: dispatchAskTitle(ticket) });
 }
 
-/** A row's chip pressed and the question it asked confirmed. */
 async function rowConfirmed(ticket: number): Promise<void> {
   const asked = await rowAsked(ticket);
   await turned(() => {

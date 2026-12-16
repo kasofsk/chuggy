@@ -1,6 +1,3 @@
-/* The epic's edit page at reading width: its actions in a row, and on a
-   narrow page stacked to its width, each press and box a finger's height. */
-
 @layer page {
   .epic-edit {
     container-type: inline-size;

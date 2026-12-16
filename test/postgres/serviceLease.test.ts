@@ -1,13 +1,3 @@
-/**
- * The service lease against a real PostgreSQL and under the roles that take
- * it: one holder at a time, a lapsed or released lease taken by the next
- * asker, two askers at once answered with one holder, and each role held to
- * its own service's row.
- *
- * A LAPSE IS WRITTEN, NOT WAITED FOR. A case puts the expiry in the past as
- * the owner, which is the fact a lapse is to the server.
- */
-
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
@@ -36,7 +26,6 @@ after(async () => {
   await Promise.all([owner.end(), schedulerPool.end(), finalizerPool.end()]);
 });
 
-/** A lease longer than any case runs, so only a case's own write ends one. */
 const leaseSecs = 600;
 
 const scheduler = postgresServiceLease(schedulerPool, "Scheduler");
@@ -44,7 +33,6 @@ const finalizer = postgresServiceLease(finalizerPool, "Finalizer");
 const first = asServiceLeaseHolder("holder-first");
 const second = asServiceLeaseHolder("holder-second");
 
-/** Puts `service`'s lease in the past, as its holder's lapse would. */
 async function lapsed(service: ServiceLeaseService): Promise<void> {
   await owner.query(
     "UPDATE service_lease SET expires_at = now() - interval '1 second' WHERE service = $1",
@@ -52,7 +40,6 @@ async function lapsed(service: ServiceLeaseService): Promise<void> {
   );
 }
 
-/** Who holds `service`'s lease now, if anyone. */
 async function holderOf(
   service: ServiceLeaseService,
 ): Promise<string | undefined> {

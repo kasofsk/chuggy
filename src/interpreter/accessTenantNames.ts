@@ -1,29 +1,13 @@
-/**
- * What a tenant is named to a reader, and its administrators changing it.
- *
- * A TENANT NO ROW NAMES IS NAMED BY ITS ID. The store keeps a display name for
- * each tenant it holds a row of, and a tenant the plane made before its first
- * project holds none until it is renamed, as one on a plane composed with no
- * store never does.
- *
- * A RENAME ASKS `AdministerTenant`, and a caller answered none of the tenant's
- * list is told it is absent rather than refused, as every other change of a
- * tenant tells them. The id and every tuple naming it stay as they are.
- */
-
 import type { ProjectAccess } from "./projectAccess.ts";
 import { accessTenantHeld, accessTenantListed } from "./accessPlane.ts";
 import type { Principal } from "./principal.ts";
 import type { TenantId } from "./projectStore.ts";
 
 export interface AccessTenantNameStore {
-  /** The display name of each of `tenants` a row names, the rest left out. */
   named(tenants: readonly TenantId[]): Promise<ReadonlyMap<TenantId, string>>;
-  /** `tenant` named `displayName`, its row written where it had none. */
   renamed(tenant: TenantId, displayName: string): Promise<void>;
 }
 
-/** What each of `tenants` is named to a reader. */
 export async function accessTenantDisplayNames(
   store: AccessTenantNameStore | undefined,
   tenants: readonly TenantId[],

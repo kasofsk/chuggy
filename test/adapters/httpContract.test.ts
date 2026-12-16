@@ -36,7 +36,6 @@ import { checkedExecutionListQuery } from "../../src/interpreter/operationsView.
 import { asPublicInstant } from "../../src/interpreter/publicResource.ts";
 import { id } from "../domain/fixtures.ts";
 
-/** Every route, in the order the route table names them. */
 const routesInOrder = [
   "/api/v1/contract",
   "/api/v1/configuration-schema",
@@ -391,8 +390,6 @@ test("execution cursors carry the history position, not an identity", () => {
   assert.throws(() => parseExecutionCursor(identity, partition));
 });
 
-/** Both directions, because each answers with something a reader would believe:
- * an earlier cursor restarts the selected ticket, a later one empties it. */
 test("a query is refused a cursor resuming a ticket it does not select", () => {
   const at = { ticket: id(21), task: asTaskId(8) };
   assert.deepEqual(

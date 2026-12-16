@@ -1,12 +1,3 @@
-/**
- * Where the welcome page says a reader stands, as it is decided from their
- * own workspaces: the workspace they administer wherever one is listed, every
- * workspace they are in where they administer none, none where the list
- * answers none, and a read that has not answered where it has not or where a
- * list cut short names nothing. And what a workspace's people list says of
- * the reader's own login and of the other admins.
- */
-
 import { expect, test } from "vitest";
 
 import type {

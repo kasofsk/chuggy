@@ -53,7 +53,6 @@ const other = oidcPrincipal(issuer, "another-member");
 const admin = oidcPrincipal(issuer, "an-admin");
 const project = asProjectId("project");
 
-/** Who holds what: tenant kinds per principal, and the projects each may read. */
 interface Holdings {
   readonly tenant?: ReadonlyMap<Principal, readonly TenantAccessKind[]>;
   readonly reads?: ReadonlyMap<Principal, readonly Partition[]>;
@@ -103,7 +102,6 @@ interface Row {
   runner?: WorkerRunner;
 }
 
-/** One row as its owner reads it, never polled. */
 function rowViewed(row: Row): PersonalRunnerView {
   return {
     id: row.clientId,
@@ -117,15 +115,12 @@ function rowViewed(row: Row): PersonalRunnerView {
   };
 }
 
-/** How many attempts the fake registry finds waiting in a project it is let count. */
 const waitingCounted = 2;
 
-/** Where a member's runners and allowlist are kept. */
 function memberAt(key: PersonalRunnerKey): string {
   return `${key.tenant}\n${key.owner}`;
 }
 
-/** One member's allowlist as the registry reads it, in project order, counting what waits only where `readable` answers. */
 async function allowlistViewed(
   held: ReadonlyMap<string, PersonalRunnerPriority> | undefined,
   readable: (project: ProjectId) => Promise<boolean>,
@@ -143,7 +138,6 @@ async function allowlistViewed(
   return viewed;
 }
 
-/** The registry a case drives, its rows and allowlists in sight, failing its next registration where `failNext` is set and answering `pauses` of every member's runners. */
 type FakeRegistry = PersonalRunnerRegistry & {
   readonly rows: Map<string, Row[]>;
   readonly allowed: Map<string, Map<string, PersonalRunnerPriority>>;
@@ -151,11 +145,6 @@ type FakeRegistry = PersonalRunnerRegistry & {
   pauses: PersonalRunnerOwnerView["pauses"];
 };
 
-/**
- * A registry keeping each member's runners oldest first, as many as the
- * contract bounds, and one allowlist per member that goes with their last
- * runner.
- */
 function registry(): FakeRegistry {
   const rows = new Map<string, Row[]>();
   const allowed = new Map<string, Map<string, PersonalRunnerPriority>>();
@@ -226,7 +215,6 @@ function registry(): FakeRegistry {
   return fake;
 }
 
-/** The chat host registry a case drives, one host per member, recording what each write replaced. */
 type FakeChatHosts = ChatHostRegistry & {
   readonly hosts: Map<string, ChatHostView & { principal: Principal }>;
 };
@@ -271,14 +259,12 @@ function chatHosts(): FakeChatHosts {
   };
 }
 
-/** The member's runners as the registry holds them. */
 function held(composed: { readonly ports: ReturnType<typeof ports> }): Row[] {
   return (
     composed.ports.store.rows.get(memberAt({ tenant, owner: member })) ?? []
   );
 }
 
-/** The issuer's clients, recording each made and each removed. */
 function ports(store = registry()): PersonalRunnerPorts & {
   readonly store: ReturnType<typeof registry>;
   readonly hosts: FakeChatHosts;
@@ -310,7 +296,6 @@ function ports(store = registry()): PersonalRunnerPorts & {
   };
 }
 
-/** Tokens by digest, each spent once and given back where asked. */
 function minting(): PersonalRunnerTokenMinting & {
   readonly held: Map<string, PersonalRunnerTokenTerms & { spent: boolean }>;
 } {
@@ -371,7 +356,6 @@ function service(
   };
 }
 
-/** A member's token minted and redeemed, answering the redemption. */
 async function registered(
   composed: ReturnType<typeof service>,
   capabilities: readonly string[] = ["linux"],
@@ -384,7 +368,6 @@ async function registered(
   return composed.runners.redeem({ token: minted.value.token, capabilities });
 }
 
-/** A member's chat host token minted and redeemed, answering the redemption. */
 async function hostRegistered(composed: ReturnType<typeof service>) {
   const minted = await composed.runners.mintChatHost(member, tenant, {
     lifetimeSecs: 60,
@@ -792,7 +775,6 @@ test("a project joins the allowlist only where its owner may read it, asked in t
   );
 });
 
-/** Each client removal and row deletion, in the order they were made. */
 function recorded(composed: ReturnType<typeof service>): string[] {
   const made: string[] = [];
   const { clients, store } = composed.ports;

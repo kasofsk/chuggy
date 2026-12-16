@@ -1,9 +1,3 @@
-/**
- * The folder's remote, as the setup program reads it: an address is kept as
- * a host and a path, whatever else it held, and what is no address of a
- * repository on a host is no remote.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -34,7 +28,6 @@ test.each([
   expect(setupRepositoryRead(address)).toEqual({ said, key: said });
 });
 
-/** Addresses that carry a credential, each with the secret it must not keep. */
 const credentialed: readonly (readonly [string, string])[] = [
   ["https://person:hunter2@github.com/acme-org/widgets.git", "hunter2"],
   ["https://ghp_s3cr3tT0k3n@github.com/acme-org/widgets", "ghp_s3cr3tT0k3n"],

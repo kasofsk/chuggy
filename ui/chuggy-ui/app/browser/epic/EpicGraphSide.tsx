@@ -1,12 +1,3 @@
-/**
- * The panel beside an epic's graph. With a ticket selected: its state, number
- * and title, its layer and its step on the longest chain, what it depends on
- * with how many of those are Done, and what it blocks, each pressed to select
- * that ticket, a link to its page, and, for a Ready ticket and a reader who
- * may dispatch it, the ticket list's own dispatch. With none: the longest
- * chain, what is running, and what is Ready, each pressed the same way.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -26,8 +17,6 @@ import { Button, buttonLookClassName } from "../ui/Button.tsx";
 
 import "./epicGraph.css";
 
-/** A ticket's state as its badge's mark alone, its word for assistive
- * technology. */
 export function EpicGraphSideMark(props: {
   readonly standing: TicketStateStanding;
 }): ReactNode {
@@ -38,8 +27,6 @@ export function EpicGraphSideMark(props: {
   );
 }
 
-/** One list of tickets, under its heading and a count where it has one, or
- * the word for none. */
 function EpicGraphSideList(props: {
   readonly heading: string;
   readonly count?: string | undefined;
@@ -92,7 +79,6 @@ function EpicGraphSideList(props: {
   );
 }
 
-/** Dispatch, offered as the ticket list offers it on a Ready row. */
 function EpicGraphSideDispatch(props: {
   readonly partition: PartitionIdentity;
   readonly row: ProjectTableRow;
@@ -125,8 +111,6 @@ function EpicGraphSideDispatch(props: {
   );
 }
 
-/** Where the ticket stands in the layers, and on the longest chain where it
- * is on it; nothing for a ticket not placed. */
 export function EpicGraphSidePlace(props: {
   readonly ticket: number;
   readonly layered: EpicGraphLayered;
@@ -153,8 +137,6 @@ export function EpicGraphSidePlace(props: {
   return <p className="epic-graph-side-place">{placed.join(" · ")}</p>;
 }
 
-/** A link to the ticket's page, and dispatch for a Ready ticket where the
- * ticket list would offer it. */
 export function EpicGraphSideActions(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: EpicGraphTicket;
@@ -245,8 +227,6 @@ function epicGraphSideRunning(standing: TicketStateStanding): boolean {
   );
 }
 
-/** With nothing selected: the longest chain in its order, what is running
- * where anything is, and what is Ready, each in the order it is placed. */
 export function EpicGraphSideSummary(props: {
   readonly layered: EpicGraphLayered;
   readonly onTicket: (ticket: number) => void;

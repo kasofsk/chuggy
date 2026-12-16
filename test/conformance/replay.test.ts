@@ -1,58 +1,3 @@
-/**
- * Every step of every committed golden, replayed through this implementation's
- * own deciders: the model's decision — its event and obligations — and the
- * post-`TicketGraph` and ledgers that event folds to reproduced exactly, and the whole
- * invariant bundle evaluated on every state either side of it.
- *
- * REPRODUCTION IS EXACT EQUALITY ON THE WHOLE STATE, at the encode boundary,
- * because a spot check is how a dropped field survives. The bundle is the whole
- * of `invariantLeaves` on every state and not a sample of it: an invariant is
- * cheap to evaluate and the expensive thing is a corpus that exercised the
- * cheap ones and left a sweep unrun.
- *
- * WHAT THE BUNDLE ADDS THAT EQUALITY DOES NOT, and it is not what it looks
- * like. The states under the predicates are the model's own output, which is
- * weaker than states proved to satisfy them: what stands behind
- * `allInvariants` is the randomized run `.chug/tasks/check-model.sh`
- * makes over the full-roster instances, plus the witness and refinement suites,
- * which assert it at every step of the particular traces they walk. There is no
- * `quint verify` in this tree and no inductive proof, and the rows emitted under
- * `model/mc/mc_chuggy_directed.qnt`'s restricted step relation are longer than
- * that run's step bound. So a red bundle is a disagreement between this tree's
- * transcription and the specification, and the transcription is where to look
- * first — an invariant that is too strong goes red on a state the specification
- * sampled green, which is the direction the invariant make-it-red
- * demonstrations cannot reach, each of those showing a predicate red on a
- * state carrying its defect. On a state
- * from a directed emitter it is also the first evaluation the bundle has ever
- * had there, so a reading against the specification stays open until the
- * transcription is cleared.
- *
- * A LEAF THAT CANNOT BE ASKED IS NAMED RATHER THAN THROWN, which `evaluate.ts`
- * is for: the states where a report matters most are the ones a wrong decider
- * built, and those are exactly the states a walk over the dependency closure
- * falls over on.
- *
- * IT SAYS NOTHING ABOUT THE DRAW SETS, and cannot. A replayer rebuilds the
- * command the trace recorded and asks `decide`, so every refusal the corpus
- * sends is compared; which commands the machine draws is never consulted, so
- * a draw set that drifted replays green on every step. Their evidence is
- * `test/domain/enablement.test.ts`, and the decider arms no committed trace
- * reaches are `test/domain/deciders.test.ts`.
- *
- * IT READS THE CORPUS AND NEVER WRITES IT. `.chug/tasks/emit-goldens.sh` is the
- * one thing that writes a golden, because a job that can rewrite its own
- * expected output is not a check; `CHUG_GOLDEN_DIR` moves what is read and
- * nothing here opens a file for writing.
- *
- * IT RECONCILES THE DIRECTORY AGAINST THE MANIFEST, which `test/golden/`'s own
- * coverage suite also does and for a different corpus. That one reads the
- * committed directory by construction; this one reads whatever `CHUG_GOLDEN_DIR`
- * points at, which is what the gate's suite hands it. Without the case here, a
- * corpus holding a golden no row names replays whatever the manifest happens to
- * list and the gate reports a clean sweep of the rest.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -94,14 +39,11 @@ import { CONFIGS } from "../domain/configs.ts";
 import { replayStep, type Picks } from "./dispatch.ts";
 import { bundleHolds, evaluateBundle, type BundleVerdict } from "./evaluate.ts";
 
-/** The corpus under test, which the gate's own suite points elsewhere. */
 const GOLDEN_DIR =
   process.env["CHUG_GOLDEN_DIR"] ?? join(import.meta.dirname, "..", "golden");
 
-/** The floor on how many findings are printed in full; every kind gets one. */
 const DETAILED = 3;
 
-/** What a golden file is called, once, so the reconciliation below can strip it. */
 const SUFFIX = ".itf.json";
 
 interface Row {
@@ -121,12 +63,6 @@ interface Golden {
   readonly prevLedgersVar: string;
 }
 
-/**
- * One thing that is wrong, at the place a reader has to open to see it. `kind`
- * is what the report groups by, and is deliberately coarser than `what`: two
- * findings of one kind differ in which ticket or which leaf they name, and a
- * reader who has read the first has read the shape.
- */
 interface Finding {
   readonly kind: string;
   readonly where: string;
@@ -134,7 +70,6 @@ interface Finding {
   readonly detail: readonly string[];
 }
 
-/** What one whole pass over the corpus accumulates. */
 interface Run {
   readonly findings: Finding[];
   readonly decided: Set<string>;
@@ -197,7 +132,6 @@ function stateAt(golden: Golden, index: number): ItfState {
   return state;
 }
 
-/** The golden's own encoding of one variable, which is what a replay is compared against. */
 function rawAt(golden: Golden, index: number, name: string): unknown {
   const state = golden.raw.states[index];
   if (state === undefined) {
@@ -206,7 +140,6 @@ function rawAt(golden: Golden, index: number, name: string): unknown {
   return state[name];
 }
 
-/** Whether the run recorded this draw at all, as against recording it absent. */
 function recorded(raw: ItfValue, name: string): boolean {
   return (
     typeof raw === "object" &&
@@ -216,7 +149,6 @@ function recorded(raw: ItfValue, name: string): boolean {
   );
 }
 
-/** The action a state records, which `--mbt` writes as a bare string beside the picks. */
 function actionOf(state: ItfState): string {
   const action = stateValue(state, "mbt::actionTaken");
   if (typeof action !== "string") {
@@ -227,11 +159,6 @@ function actionOf(state: ItfState): string {
   return action;
 }
 
-/**
- * `mbt::nondetPicks` is a record of options; an absent draw is `None`. A pick
- * the run's own roster never draws is absent from the record entirely, which is
- * how a directed emitter's traces carry no draw for the actions it dropped.
- */
 function picksOf(state: ItfState): Picks {
   const raw = stateValue(state, "mbt::nondetPicks");
   const some = (name: string): ItfValue | undefined => {
@@ -258,20 +185,17 @@ function picksOf(state: ItfState): Picks {
   };
 }
 
-/** The event or refusal a state's last decision took, by its tag, read off the golden rather than replayed. */
 function eventAt(golden: Golden, index: number): string | undefined {
   return decisionTag(
     decodeLastDecision(stateValue(stateAt(golden, index), golden.stepVar)),
   );
 }
 
-/** An accepted decision's event tag, or a refusal's own. */
 function decisionTag(last: LastDecision): string | undefined {
   if (last === "NoDecision") return undefined;
   return last.type === "Decided" ? last.value.event.type : last.value.type;
 }
 
-/** One state's decision and its ghosts, read off the golden. */
 function ghostAt(
   golden: Golden,
   index: number,
@@ -288,10 +212,6 @@ function ghostAt(
   };
 }
 
-/**
- * An ITF value in the vocabulary a reader has in their head, because a
- * divergence read out of the wire tagging is a divergence nobody reads.
- */
 function terse(value: unknown): string {
   return terseValue(decodeValue(value));
 }
@@ -303,7 +223,6 @@ function terseValue(value: ItfValue): string {
   return terseContainer(value);
 }
 
-/** The decoded containers: a set, a tuple, a map, a variant, or a record. */
 function terseContainer(
   value: ItfMap | ItfRecord | ItfSet | ItfTuple | ItfVariant,
 ): string {
@@ -331,12 +250,10 @@ function terseEntry([key, held]: readonly [ItfValue, ItfValue]): string {
   return `${terseValue(key)} -> ${terseValue(held)}`;
 }
 
-/** A field one side does not carry, printed as the absence it is. */
 function terseField(value: ItfValue | undefined): string {
   return value === undefined ? "(absent)" : terseValue(value);
 }
 
-/** An encoded ticket map, decoded and keyed by the id its entry carries. */
 function ticketsOf(encoded: unknown): ReadonlyMap<string, ItfValue> {
   const decoded = decodeValue(encoded);
   const out = new Map<string, ItfValue>();
@@ -353,7 +270,6 @@ function ticketsOf(encoded: unknown): ReadonlyMap<string, ItfValue> {
   return out;
 }
 
-/** The named fields of a decoded ticket, or nothing if it is not one. */
 function fieldsOf(value: ItfValue | undefined): ReadonlyMap<string, ItfValue> {
   return typeof value === "object" &&
     !Array.isArray(value) &&
@@ -362,7 +278,6 @@ function fieldsOf(value: ItfValue | undefined): ReadonlyMap<string, ItfValue> {
     : new Map<string, ItfValue>();
 }
 
-/** Only the fields that differ, so a divergence points at a field rather than at a value. */
 function fieldDiff(
   subject: string,
   got: ItfValue | undefined,
@@ -386,7 +301,6 @@ function fieldDiff(
       ];
 }
 
-/** Only the tickets that differ, so a divergence points at a ticket rather than at a state. */
 function graphDiff(got: unknown, want: unknown): string[] {
   const mine = ticketsOf(got);
   const theirs = ticketsOf(want);
@@ -403,14 +317,12 @@ function graphDiff(got: unknown, want: unknown): string[] {
   });
 }
 
-/** One line per ticket, which is how a whole state stays readable in a report. */
 function graphLines(label: string, encoded: unknown): string[] {
   return [...ticketsOf(encoded)].map(
     ([id, ticket]) => `  ${label} ticket ${id}: ${terseValue(ticket)}`,
   );
 }
 
-/** Where a finding is, in the terms a reader opens the corpus with. */
 function siteOf(golden: Golden, index: number, action: string): string {
   return `${golden.row.name} state ${String(index)} (${action})`;
 }
@@ -471,7 +383,6 @@ function graphFinding(
   ];
 }
 
-/** What went wrong, leaf by leaf: the ones that answered no, then the ones that could not answer. */
 function bundleWhat(verdict: BundleVerdict): string {
   const parts: string[] = [];
   if (verdict.failed.length > 0) {
@@ -483,10 +394,6 @@ function bundleWhat(verdict: BundleVerdict): string {
   return `these invariants ${parts.join("; ")}`;
 }
 
-/**
- * The bundle over one state, named leaf by leaf. The previous state is pointed
- * at rather than printed: it is the state before this one in the file named.
- */
 function bundleFinding(
   golden: Golden,
   index: number,
@@ -513,7 +420,6 @@ function bundleFinding(
   ];
 }
 
-/** The initial state: no decider produced it, so the bundle is all there is to ask. */
 function checkInit(golden: Golden, config: Config, run: Run): void {
   const post = decodeTicketGraph(
     stateValue(stateAt(golden, 0), golden.ticketsVar),
@@ -556,7 +462,6 @@ function checkStep(
           ledgers: evolveLedgers(pre, preLedgers, decision.value.event),
         }
       : { graph: pre, ledgers: preLedgers };
-  /** The stutter decides nothing, so the state and the ghost the step before kept stand; a refusal moves nothing. */
   const view: StepView =
     decision === undefined
       ? { ...ghostAt(golden, index - 1), post: pre, postLedgers: preLedgers }
@@ -589,12 +494,6 @@ function replayGolden(golden: Golden, config: Config, run: Run): void {
   }
 }
 
-/**
- * The first finding of each distinct kind, then the rest in corpus order. Two
- * independent defects are the case worth printing for, and in corpus order the
- * commoner one fills the report and the other is counted rather than shown —
- * which reads as one defect and sends the reader back for a second run.
- */
 function inPrintOrder(findings: readonly Finding[]): readonly Finding[] {
   const seen = new Set<string>();
   const first: Finding[] = [];
@@ -646,10 +545,6 @@ function replayCorpus(): Run {
   return run;
 }
 
-/**
- * One pass, shared by the cases below. It runs inside the first case rather than
- * at module scope so a decoder that gives up is reported as a failing test.
- */
 let pass: Run | undefined;
 function corpusRun(): Run {
   pass ??= replayCorpus();

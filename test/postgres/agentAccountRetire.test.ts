@@ -1,12 +1,3 @@
-/**
- * A person retires a credential of their own agent account, against a real
- * server and under the API's role: its readings and its limit go from the
- * read, a name none is held under is not held, a credential a live runner of
- * the account names is refused until that runner stops being live unless it is
- * off, which it stays, and another person's credential of the same name is
- * untouched.
- */
-
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
@@ -39,7 +30,6 @@ const member = agentAccountHarnessMember;
 const claudeOf = (principal: Principal): Promise<AgentAccountView> =>
   agentAccountHarnessClaude(accounts, principal);
 
-/** Each credential of Claude by its name, with each window it holds a reading of. */
 async function credentialsOf(
   principal: Principal,
 ): Promise<readonly (readonly [string, readonly string[]])[]> {
@@ -49,7 +39,6 @@ async function credentialsOf(
   ]);
 }
 
-/** Readings of `home` and `work`, `work` at its weekly limit too, under any runners `runners` names. */
 function kept(
   runners?: readonly AgentAccountHarnessRunner[],
 ): AgentAccountHarnessState {

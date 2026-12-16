@@ -1,5 +1,3 @@
-/** The families a scrape totals rows to: the owner as a bare subject, rows a label cannot tell apart summed and begun at the earliest, and a page past its cap refused. */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -81,7 +79,6 @@ function family(
   return found;
 }
 
-/** A bucket vector with `count` at `index` and nothing elsewhere. */
 function bucketsAt(index: number, count: number): readonly number[] {
   return [...metricsPlaneDurationBoundsSecs, Infinity].map((_, at) =>
     at === index ? count : 0,
@@ -248,7 +245,6 @@ test("a run's tokens are one series per kind, and its cost is dollars", () => {
   );
 });
 
-/** One ended turn of a member's thread, measured where it names a model. */
 function threadTurn(
   state: string,
   model: string | undefined,
@@ -449,7 +445,6 @@ test("a series' time it began is one more series against the cap", async () => {
   );
 });
 
-/** A bucket vector over `bounds` with `count` at `index` and nothing elsewhere. */
 function boundedAt(
   bounds: readonly number[],
   index: number,
@@ -465,7 +460,6 @@ const owned = {
   owner: "alice-id",
 };
 
-/** The ticket histograms of one owner's rows: a lead time, two reworks rows, a cost and an escalation. */
 const ticketFamilies = () =>
   metricsPlaneFamilies({
     ...empty,
@@ -512,7 +506,6 @@ const ticketFamilies = () =>
     ],
   });
 
-/** The samples of the ticket histogram `name`. */
 function ticketHistogram(name: string) {
   const found = family(ticketFamilies(), name);
   assert.equal(found.type, "histogram", name);
@@ -681,7 +674,6 @@ test("a page carries up to twenty-five thousand series where the deployment name
   assert.equal(metricsPlaneSeriesMaxDefault, 25_000);
 });
 
-/** The samples of the histogram `name` among `families`, and the bounds it is counted under. */
 function histogramOf(families: readonly MetricsFamily[], name: string) {
   const found = family(families, name);
   assert.equal(found.type, "histogram", name);
@@ -705,7 +697,6 @@ test("the cycle, phase time and work cycle families are counted under the bounds
   assert.deepEqual(metricsPlaneWorkCycleBounds, [1, 2, 3, 4, 5, 7, 10]);
 });
 
-/** A cycle of `owned`'s, began and ended by the events named, with two observations in its second bucket. */
 const ownedCycle = (
   began: TicketEvent["type"],
   ended: TicketEvent["type"],
@@ -836,10 +827,8 @@ test("a claimed attempt's wait is seconds, by its ticket's owner and repository,
   );
 });
 
-/** The labels every ticket family begins with, the repository beside the project it narrows. */
 const ticketLabelNames = ["tenant", "project", "repository", "owner"];
 
-/** The labels every run and attempt family begins with: its ticket's, then what ran it. */
 const taskLabelNames = [
   ...ticketLabelNames,
   "phase",
@@ -849,7 +838,6 @@ const taskLabelNames = [
   "workload",
 ];
 
-/** The labels of each family's series, in order: every ticket and task family's carries the repository, and no session's or pause's does. */
 const familyLabelNames: Readonly<Record<string, readonly string[]>> = {
   chuggy_attempts_ended_total: [...taskLabelNames, "state"],
   chuggy_attempt_duration_seconds: taskLabelNames,
@@ -912,7 +900,6 @@ const familyLabelNames: Readonly<Record<string, readonly string[]>> = {
   chuggy_agent_paused: ["owner", "agent", "trigger"],
 };
 
-/** A row of `owned`'s observed once in the first bucket of `bounds`. */
 const ownedObserved = (bounds: readonly number[]) => ({
   ...owned,
   buckets: boundedAt(bounds, 0, 1),
@@ -920,7 +907,6 @@ const ownedObserved = (bounds: readonly number[]) => ({
   createdSecs: 1,
 });
 
-/** One row of every family, each ticket's and task's in `repository`. */
 const everyFamilyRows = (): MetricsPlaneRows => ({
   attempts: [
     {

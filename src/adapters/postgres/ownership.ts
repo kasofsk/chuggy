@@ -1,32 +1,3 @@
-/**
- * Ownership: the recovery epoch, the project row, and the time-bounded lease
- * that is the only thing authorizing a writer.
- *
- * EVERY DECISION HERE HAPPENS UNDER THE PARTITION ROW LOCK. Acquisition,
- * renewal, release and fencing all lock `project` for the partition and then
- * read what they are about to change, so two replicas racing for the same
- * project serialize rather than interleave. The alternative — a conditional
- * `UPDATE` with the whole test in its `WHERE` — is atomic too, but it reports
- * only how many rows it changed, and a caller cannot tell a lost race from a
- * suspended project by counting to zero.
- *
- * ACQUISITION ADVANCES THE FENCING EPOCH AND RENEWAL DOES NOT. That asymmetry
- * is the whole fence: a former owner that resumes after a pause finds its
- * epoch superseded and can commit nothing, while an unbroken tenure keeps one
- * identity across as many renewals as it likes.
- *
- * THE EPOCH IS READ INSIDE THE TRANSACTION THAT USES IT, never before. A
- * restore establishes a new global epoch and then permits mutation, so a lease
- * stamped from a value read a moment earlier would carry authority the restore
- * had already withdrawn.
- *
- * A DURATION IS CHECKED BEFORE A TRANSACTION IS OPENED. Zero, a negative and a
- * non-finite second all reach `make_interval` and come back as a row that
- * granted a lease and reports none, which arrives at the caller as a server
- * anomaly rather than as the argument it was; the check names the argument
- * instead, at the entry, before anything is written.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -49,7 +20,6 @@ import {
   type ProjectRow,
 } from "./rows.ts";
 
-/** The latest epoch, or a start-up failure when the database has never had one. */
 export async function postgresOwnershipEpoch(
   client: pg.PoolClient,
 ): Promise<RecoveryEpoch> {
@@ -65,7 +35,6 @@ export async function postgresOwnershipEpoch(
   return asRecoveryEpoch(latest.epoch);
 }
 
-/** Appends a new global epoch, refusing one this database has already issued authority under. */
 export async function postgresOwnershipEstablishEpoch(
   client: pg.PoolClient,
   epoch: RecoveryEpoch,
@@ -82,13 +51,6 @@ export async function postgresOwnershipEstablishEpoch(
   return asRecoveryEpoch(row.epoch);
 }
 
-/**
- * Whether the row still grants this lease under the epoch authority is
- * currently issued in. The row check alone is not enough: a restore leaves
- * every project-local counter exactly as the lost interval wrote it, so a
- * pre-restore owner finds its own owner, fencing epoch and expiry intact and
- * would otherwise still be honoured.
- */
 export async function postgresOwnershipHonours(
   client: pg.PoolClient,
   row: ProjectRow,
@@ -98,7 +60,6 @@ export async function postgresOwnershipHonours(
   return (await postgresOwnershipEpoch(client)) === lease.recoveryEpoch;
 }
 
-/** Locks the partition row and returns it, or undefined when no such project was provisioned. */
 export async function postgresOwnershipLock(
   client: pg.PoolClient,
   partition: Partition,
@@ -114,7 +75,6 @@ export async function postgresOwnershipLock(
   return found.rows[0];
 }
 
-/** Locks the partition row, refusing a partition nothing provisioned. */
 export async function postgresOwnershipLockKnown(
   client: pg.PoolClient,
   partition: Partition,
@@ -128,7 +88,6 @@ export async function postgresOwnershipLockKnown(
   return row;
 }
 
-/** Provisions an `Active` project with an empty journal, and its tenant, absorbing a repeat of either. */
 export async function postgresOwnershipCreate(
   pool: pg.Pool,
   partition: Partition,
@@ -146,7 +105,6 @@ export async function postgresOwnershipCreate(
   });
 }
 
-/** What the partition row says, without taking or proving any ownership of it. */
 export async function postgresOwnershipStanding(
   pool: pg.Pool,
   partition: Partition,
@@ -162,7 +120,6 @@ export async function postgresOwnershipStanding(
   return row === undefined ? undefined : projectRowStanding(row);
 }
 
-/** Refuses a duration no lease can be granted for, naming the argument rather than the row it would spoil. */
 function postgresOwnershipRequireLeaseSecs(leaseSecs: number): void {
   if (!Number.isFinite(leaseSecs) || leaseSecs <= 0) {
     throw new RangeError(
@@ -171,7 +128,6 @@ function postgresOwnershipRequireLeaseSecs(leaseSecs: number): void {
   }
 }
 
-/** Writes the granted lease onto the locked row and returns what it now grants. */
 async function postgresOwnershipGrant(
   client: pg.PoolClient,
   partition: Partition,
@@ -199,7 +155,6 @@ async function postgresOwnershipGrant(
   return lease;
 }
 
-/** The single row a statement that changes exactly one partition must have returned. */
 function postgresOwnershipRow(result: pg.QueryResult<ProjectRow>): ProjectRow {
   const row = result.rows[0];
   if (row === undefined || result.rows.length !== 1) {
@@ -210,7 +165,6 @@ function postgresOwnershipRow(result: pg.QueryResult<ProjectRow>): ProjectRow {
   return row;
 }
 
-/** Takes ownership for `leaseSecs` of database time, advancing the fencing epoch as it does. */
 export async function postgresOwnershipAcquire(
   pool: pg.Pool,
   partition: Partition,
@@ -235,7 +189,6 @@ export async function postgresOwnershipAcquire(
   });
 }
 
-/** Extends a held lease without advancing its fencing epoch, so one tenure keeps one identity. */
 export async function postgresOwnershipRenew(
   pool: pg.Pool,
   lease: Lease,
@@ -267,7 +220,6 @@ export async function postgresOwnershipRenew(
   });
 }
 
-/** Gives up a held lease early, leaving a lease that was already fenced exactly as it is. */
 export async function postgresOwnershipRelease(
   pool: pg.Pool,
   lease: Lease,
@@ -283,7 +235,6 @@ export async function postgresOwnershipRelease(
   });
 }
 
-/** Advances the lifecycle generation and the fencing epoch and clears ownership, in one transaction. */
 export async function postgresOwnershipFence(
   pool: pg.Pool,
   partition: Partition,

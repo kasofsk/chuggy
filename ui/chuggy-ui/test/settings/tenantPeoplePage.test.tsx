@@ -1,12 +1,3 @@
-/**
- * The workspace's people page, mounted: a row a person saying what the list
- * holds of them and nothing else, the subjects that are no account in a table
- * of their own, and a person's editor a box for each role the reader may
- * grant, checked where the list holds it, with every other role as it is
- * held. One grant or removal a press, and one notice for a reader the list is
- * not answered to.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -349,10 +340,8 @@ test("a change unanswered, no box takes a press and nothing closes the editor, s
   expect(changesSent(drawn)).toHaveLength(1);
 });
 
-/** s-bob's editor after Admin is pressed and answered, the list's next read still unanswered. */
 async function answeredBeforeTheList(change: () => Response): Promise<{
   readonly editor: HTMLElement;
-  /** How many times the list has been asked for since the press. */
   readonly rereads: () => number;
   readonly listed: () => Promise<void>;
 }> {
@@ -595,7 +584,6 @@ test("giving hosted runs sends the grant with no body, and reads the list and th
   expect(abilitiesReads(drawn)).toBe(abilitiesRead + 1);
 });
 
-/** The abilities of a reader who may also give and take personal runners. */
 function personalRunnersGiven(): Response {
   return answer({ ...peopleAbilitiesAll(), grantPersonalRunners: true });
 }
@@ -645,7 +633,6 @@ test("taking personal runners from a subject with no account asks nothing and se
   ]);
 });
 
-/** The abilities of a reader who gives personal runners and does not administer the workspace. */
 function personalRunnersGivenOnly(): Response {
   return answer({
     ...peopleAbilitiesAll(),
@@ -689,7 +676,6 @@ test("a workspace administrator removes every runner of a member's once asked, a
   ).toBeTruthy();
 });
 
-/** The abilities of a reader who may also give and take unscoped chat. */
 function unscopedChatGiven(): Response {
   return answer({ ...peopleAbilitiesAll(), grantUnscopedChat: true });
 }

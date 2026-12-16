@@ -1,11 +1,3 @@
-/**
- * What a page, a live `Ticket` frame and a refused read each do to the rows the
- * table holds.
- *
- * Every case is the accumulation on its own, with no cache and no renderer,
- * because the accumulation is where a row moving between sections is decided.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpPageItemsMax } from "../../../src/contract/http.ts";
@@ -162,7 +154,6 @@ test("a ticket frame moves a row into another section without disturbing the res
   expect(folded?.tickets[1]?.phase).toBe("Pending");
 });
 
-/** The frame carries no latest execution, so the row is the read's to answer. */
 test("a ticket the list has not got is read again for rather than folded in", () => {
   const rows = projectTicketRowsAppend(projectTicketRowsEmpty, firstPage);
   const arriving = { ticket: 9, phase: "Work", sequence: 8, ...ticketInstants };
@@ -382,7 +373,6 @@ test("a list of two reads goes on to the second as the first ends, and draws a r
   expect(second.next).toBeUndefined();
 });
 
-/** Reads the same answers on every pass, recording what each pass asked for. */
 function readingTwoReads(answers: readonly (readonly ProjectResponse[])[]): {
   readonly readPage: (
     cursor: string | undefined,
@@ -479,7 +469,6 @@ test("the count a search matched is the last page's", () => {
   expect(projectTicketRowsAppend(rows, page([])).matched).toBeUndefined();
 });
 
-/** A press over `from`, landing on a local entry the way the cache would. */
 async function pressed(
   from: ProjectTicketRows,
   answers: readonly ApiResult<ProjectResponse>[],

@@ -1,8 +1,3 @@
-/**
- * Where a draft lands at the installed schema: the landing rosters, what the
- * draft doors default and refuse, and a released draft's version.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -60,7 +55,6 @@ test("a repository's landing no roster names is refused by the row's own constra
   });
 });
 
-/** Every draft brief's finalization columns but its target, in ticket order. */
 async function storedFinalizations(subject: pg.Pool) {
   return (
     await subject.query<{
@@ -150,7 +144,6 @@ test("a pull request may default its base but requires a distinct head", async (
   });
 });
 
-/** A draft created through the door with `overrides` as the text it passes. */
 async function createdOverriddenDraft(subject: pg.Pool, overrides: string) {
   return (
     await subject.query<{ result: string }>(
@@ -252,7 +245,6 @@ test("a draft naming no landing lands where its repository lands, and a revision
   });
 });
 
-/** The kind each roster has to take that names nothing, and one neither may. */
 const landingRosterRows: readonly (readonly [string, string, string])[] = [
   [
     "draft_brief_finalization_kind_is_known",
@@ -299,7 +291,6 @@ test("both landing rosters take the kind that lands nothing and no other new one
   });
 });
 
-/** Revises draft 1 at the version expected, to the authoring given. */
 async function updateRevised(
   subject: pg.Pool,
   expected: number,
@@ -316,7 +307,6 @@ async function updateRevised(
   ).rows;
 }
 
-/** Asks one fence about a draft at the version given, committing when told to. */
 async function updateFenced(
   subject: pg.Pool,
   fence: string,
@@ -334,7 +324,6 @@ async function updateFenced(
 
 const updateFence = "update_draft_fenced";
 
-/** Draft 1, revised once past its release: only the update fence commits it, and only at the version it is at. */
 async function updateDraftCommitted(subject: pg.Pool): Promise<void> {
   assert.deepEqual(await updateReleasedAt(subject), { released: 1 });
   assert.equal(

@@ -1,19 +1,3 @@
-/**
- * The pressable things: an action, a disclosure, a toggle, the button a form
- * is submitted by, and the same look over a route link.
- *
- * `danger` is a destructive action's entry point and `danger-filled` the step
- * that confirms it.
- *
- * Total over `buttonVariants` × `buttonSizes`, and over the states an
- * attribute carries — pressed, busy, disabled. Those are attributes rather
- * than classes because the attribute is what a reader's assistive technology
- * is told, and a class beside it would be a second account of one fact. No
- * form of this takes a `style`: the served policy refuses the attribute in the
- * browser, so a caller who reached for one would get a clean build and a
- * declaration nothing applies.
- */
-
 import { createLink } from "@tanstack/react-router";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
@@ -52,8 +36,6 @@ export function buttonLookClassName(look: ButtonLook): string {
   return `${buttonPillClassName} btn-${variant} ${buttonSizeClassNames[look.size ?? "md"]}`;
 }
 
-/** Whose a press is: the caller's, or the form's the button stands in, which
- * hears it as its own submission and so takes no handler here. */
 type ButtonPress =
   | { readonly type?: "button"; readonly onClick: () => void }
   | { readonly type: "submit" };
@@ -67,7 +49,6 @@ export function Button(
       readonly disabled?: boolean;
       readonly describedBy?: string;
       readonly expanded?: boolean;
-      /** The button's name where its word is one several buttons on a page say. */
       readonly named?: string;
     },
 ): ReactNode {
@@ -95,6 +76,4 @@ function ButtonAnchor(
   return <a {...anchor} className={buttonLookClassName({ variant, size })} />;
 }
 
-/** The same look over the router's own link, so a navigation drawn as a button
- * keeps the route types the router checks. */
 export const ButtonLink = createLink(ButtonAnchor);

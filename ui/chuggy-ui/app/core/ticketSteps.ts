@@ -1,17 +1,3 @@
-/**
- * The Overview's steps block: the current cycle as the three phases every
- * ticket passes through — Work, Evaluation and Finalization — each a column
- * of boxes, the evaluation one box per stage of the plan in the plan's order.
- *
- * IT READS THE LEDGER AND THE PLAN. Which run a box stands for is
- * `ticketLedger.ts`'s, and what a box that has not run will run is
- * `ticketPlan.ts`'s; what this adds is which of those a box draws, its mark,
- * and the tone each column's edge takes once it has run.
- *
- * A BOX THAT HAS NOT RUN SAYS WHAT WILL RUN, until the cycle can no longer
- * reach it: then it was not reached.
- */
-
 import type { RunTimed } from "./runTotals.ts";
 import {
   cycleLabel,
@@ -49,8 +35,6 @@ import type { Tone } from "./tones.ts";
 import { copyOrDataText } from "./copy.ts";
 import type { Copy, CopyText } from "./copy.ts";
 
-/** What a box says under its name: the runs whose times and waits it sums,
- * or a few words. */
 export type TicketStepLine =
   | {
       readonly line: "Ran";
@@ -59,13 +43,11 @@ export type TicketStepLine =
     }
   | { readonly line: "Words"; readonly words: string };
 
-/** Where a box leads: its run's page, the landing's, or nowhere. */
 export type TicketStepAddress =
   | { readonly to: "Run"; readonly task: number }
   | { readonly to: "Landing" }
   | undefined;
 
-/** One evaluator of a stage that runs several side by side. */
 export interface TicketStepEvaluator {
   readonly name: string;
   readonly mark: TicketRunMark;
@@ -76,12 +58,10 @@ export interface TicketStepEvaluator {
 
 export interface TicketStepBox {
   readonly name: string;
-  /** None for a landing a ticket that lands nothing never has. */
   readonly mark: TicketRunMark | undefined;
   readonly tone: Tone;
   readonly line: TicketStepLine;
   readonly address: TicketStepAddress;
-  /** A stage's evaluators, where it runs more than one. */
   readonly evaluators: readonly TicketStepEvaluator[];
 }
 
@@ -89,15 +69,12 @@ export type TicketStepPhase = "Work" | "Evaluation" | "Finalization";
 
 export interface TicketStepColumn {
   readonly phase: TicketStepPhase;
-  /** The tone of the column's top edge, none until it has run. */
   readonly edge: Tone | undefined;
   readonly boxes: readonly TicketStepBox[];
 }
 
 export interface TicketSteps {
-  /** The current cycle, none before the first run. */
   readonly cycle: number | undefined;
-  /** What the cycle before it came to, as one line. */
   readonly previous: string | undefined;
   readonly columns: readonly TicketStepColumn[];
 }
@@ -105,11 +82,8 @@ export interface TicketSteps {
 export interface TicketStepsReads {
   readonly ledger: Ledger | undefined;
   readonly plan: TicketPlan;
-  /** Each cycle's landings, in the read's order. */
   readonly landings: ReadonlyMap<number, readonly TicketLanding[]>;
-  /** Whether the ticket has stopped where it is: parked, done or revoked. */
   readonly settled: boolean;
-  /** The clock a held or waiting landing's age is read against. */
   readonly nowMs: number;
 }
 
@@ -120,7 +94,6 @@ function ticketStepsWords(words: string): TicketStepLine {
   return { line: "Words", words };
 }
 
-/** What a box that has not run says: what will run, or that it was not reached. */
 function ticketStepsAhead(
   runs: string | undefined,
   stopped: boolean,
@@ -146,7 +119,6 @@ function ticketStepsWaiting(
   };
 }
 
-/** What a box or an evaluator that ran draws. */
 interface TicketStepRan {
   readonly name: string;
   readonly mark: TicketRunMark;
@@ -162,9 +134,6 @@ function ticketStepsSideBySide(count: number): Copy {
   };
 }
 
-/** A run's box: its mark, how long it ran, and its page. A run an earlier
- * verdict settled says which cycle it was reused from, and leads to that
- * cycle's run; an approval says how it was answered, or that it awaits one. */
 function ticketStepsRan(
   name: string,
   set: TaskSet,
@@ -224,8 +193,6 @@ function ticketStepsEvaluator(
   return ticketStepsRan(evaluator.name, ran.set, text);
 }
 
-/** A stage that ran: one box, its evaluators listed inside it where it runs
- * several, each with its own mark and page. */
 function ticketStepsStageRan(
   stage: TicketPlanStage,
   row: RanStage,
@@ -263,8 +230,6 @@ function ticketStepsStageRan(
   };
 }
 
-/** A stage before it has run: what it will run, its evaluators listed where
- * it runs several. */
 function ticketStepsStageAhead(
   stage: TicketPlanStage,
   stopped: boolean,
@@ -310,7 +275,6 @@ function ticketStepsStage(
   }
 }
 
-/** The plan's stages, and any the cycle ran beyond them, named by number. */
 function ticketStepsStages(
   plan: TicketPlan,
   cycle: Cycle | undefined,
@@ -326,9 +290,6 @@ function ticketStepsStages(
   return [...plan.stages, ...beyond];
 }
 
-/** What a landing's box says: its pull request once it merged or was
- * proposed, why it failed where it did, what holds it while it waits, and its
- * state otherwise. */
 function ticketStepsFinalizationWords(
   landing: TicketLanding,
   nowMs: number,
@@ -388,14 +349,12 @@ function ticketStepsLanding(
   };
 }
 
-/** Whether a set settled on something other than a pass. */
 function ticketStepsFailed(verdict: SetVerdict): boolean {
   return (
     verdict === "Failed" || verdict === "Blocked" || verdict === "Cancelled"
   );
 }
 
-/** Whether the cycle can no longer reach a step it has not run. */
 function ticketStepsStopped(
   cycle: Cycle | undefined,
   settled: boolean,
@@ -435,7 +394,6 @@ function ticketStepsEdges(
   };
 }
 
-/** What the cycle before the current one came to, as its heading's aside. */
 function ticketStepsPrevious(
   reads: TicketStepsReads,
   text: CopyText,

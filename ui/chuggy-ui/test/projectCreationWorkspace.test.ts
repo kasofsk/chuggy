@@ -1,15 +1,3 @@
-/**
- * The workspace choice as it is decided: the entries it holds and where it
- * starts under each pair of answers, which is on nothing wherever starting
- * would be a guess, the empty state each reader with nothing to choose is
- * drawn, the free text a failed or cut-short read leaves, and the name the
- * form sends.
- *
- * A start is asserted only for a reader who has said nothing. After a pick or
- * a typed name, each offer is asserted to hold what the reader said or
- * nothing, and never its start.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -43,7 +31,6 @@ const failed = {
   failure: { outcome: "Unreachable", reason: "the plane failed" },
 } as const;
 
-/** What each workspace is named to a reader, which is never its id here. */
 function shown(tenant: string): string {
   return `The ${tenant} workspace`;
 }
@@ -72,7 +59,6 @@ function listed(
   return ready({ tenants: [...tenants], truncated: false });
 }
 
-/** An answer that says there are more workspaces than it lists. */
 function cutShort(
   ...tenants: readonly AccessCallerTenant[]
 ): PanelState<AccessCallerTenants> {
@@ -88,7 +74,6 @@ function abilities(createTenant: boolean): PanelState<AccessSiteAbilities> {
   });
 }
 
-/** What a reader who may do nothing on the site is answered: nothing. */
 const mayNothing = absent;
 const mayCreate = abilities(true);
 
@@ -299,10 +284,8 @@ const offered = {
 
 const unstarted = { ...offered, start: undefined };
 
-/** The same choice to a reader who may make no workspace. */
 const unmakeable = { ...offered, entries: [held("acme"), held("northwind")] };
 
-/** Free text that starts on a workspace, as under an address naming one. */
 const freeText = { offer: "Typed", name: "acme" } as const;
 
 function picked(tenant: string): ProjectCreationWorkspaceSaid {

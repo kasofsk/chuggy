@@ -1,12 +1,3 @@
-/**
- * A thread's attempt on its member's chat host waking its own thread, against a
- * real PostgreSQL and under the worker plane's role: the view answers what the
- * wake pass reads of a candidate, the door puts the turn in the thread's
- * mailbox through `wake_member_thread` and answers a replayed turn already
- * woken, and a bearer that is not a live chat-host thread attempt's is refused
- * at both. Each case holds a project of its own.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -90,7 +81,6 @@ function principal(label: string): Principal {
   return asPrincipal(`https://issuer.invalid#${label}-${randomUUID()}`);
 }
 
-/** A project whose sessions run on runners, its member, and a thread of theirs that member's chat host holds. */
 async function chatHostThread(label: string): Promise<{
   readonly partition: Partition;
   readonly member: Principal;
@@ -232,14 +222,12 @@ test("an ended attempt's bearer is fenced at the view and at the door, and wakes
   assert.deepEqual(await wakeTurns(session), []);
 });
 
-/** The authority as a member's own partition meets it: no project tuple names it, and the tenant grants everything. */
 const tenantGranting: ProjectAccess = {
   authorize: () => Promise.resolve(undefined),
   authorizeTenant: (caller) => Promise.resolve(memberAuthority(caller)),
   authorizeSite: projectAccessSiteRefused,
 };
 
-/** One of a member's own threads, opened and messaged as the API does, and handed to that member's chat host. */
 async function ownChatHostThread(label: string): Promise<{
   readonly own: Partition;
   readonly member: Principal;

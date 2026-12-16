@@ -1,10 +1,3 @@
-/**
- * Giving what exists its default holders, over an authority held in memory
- * where the suite owns every tuple, so what a run considers can be asserted
- * whole: every tenant and project holding a tuple, each once, and nothing
- * written where an object is left or skipped.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -49,7 +42,6 @@ const unlinked = accessFixturePartition("orphan", "loose");
 
 const settings: AccessDefaultsSettings = { apply: true, listingPagesMax: 64 };
 
-/** A tuple on `namespace` whose object decodes as nothing this tree writes. */
 const undecoded = (namespace: string, object: string): ProjectGrant => ({
   namespace,
   object,
@@ -57,11 +49,6 @@ const undecoded = (namespace: string, object: string): ProjectGrant => ({
   holder: { subject: "Principal", principal: administrator },
 });
 
-/**
- * An authority as the tree wrote one before creations wrote defaults: a tenant
- * with an administrator, a member and two linked projects, a tenant whose only
- * tuple is a member's, a project with no link, and two undecodable objects.
- */
 async function existing(): Promise<AccessMemory> {
   const memory = accessMemory();
   for (const grant of [

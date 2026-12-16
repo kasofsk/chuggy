@@ -1,8 +1,3 @@
-/**
- * The app serving only the trailing services a suite composes, behind a bearer
- * that names one caller.
- */
-
 import { nativeHttpMediaType } from "../../src/contract/http.ts";
 import {
   createNativeHttpApp,
@@ -25,7 +20,6 @@ import type { AccessTokenService } from "../../src/interpreter/accessToken.ts";
 import type { ProjectConnectorAdministration } from "../../src/interpreter/projectConnectors.ts";
 import { unservedNativeWeb } from "./threadFixtures.ts";
 
-/** The services one app serves, each absent where its suite composes none. */
 export interface CallerAppServices {
   readonly actionReach?: TicketActionReaches;
   readonly landings?: TicketLandingReads;
@@ -43,7 +37,6 @@ export interface CallerAppServices {
   readonly projectImages?: ProjectImageService;
 }
 
-/** The app serving `services`, where `Bearer valid` authenticates `caller` and any other bearer nobody. */
 export function callerApp(caller: Principal, services: CallerAppServices) {
   return createNativeHttpApp(
     unservedNativeWeb,
@@ -97,12 +90,10 @@ export function callerApp(caller: Principal, services: CallerAppServices) {
   );
 }
 
-/** The code of the error an answer carries. */
 export function callerAppCodeOf(answer: { json<T>(): T }): string {
   return answer.json<{ error: { code: string } }>().error.code;
 }
 
-/** A write to `url` as the app's caller, carrying `body` as the versioned media type where there is one. */
 export function callerAppSent(
   app: ReturnType<typeof callerApp>,
   method: "PUT" | "DELETE",

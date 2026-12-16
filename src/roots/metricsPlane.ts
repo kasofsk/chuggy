@@ -1,14 +1,3 @@
-/**
- * The process a Prometheus scrapes for what every run cost and how long it
- * took, composed against its own PostgreSQL role.
- *
- * IT STARTS UNDER `chuggy_metrics_plane` OR IT IS NOT READY. That role reads
- * the columns the scrape names and nothing else, so the readiness probe asks
- * the server which role the plane connected as, as the pool plane's does.
- *
- * ONE SCRAPE IS READ WITHIN ONE BOUND, `CHUG_METRICS_PLANE_READ_TIMEOUT_MS`,
- * across all of its statements, and a scrape past it is refused whole.
- */
 import { pathToFileURL } from "node:url";
 
 import { createMetricsPlaneApp } from "../adapters/http/metricsPlaneServer.ts";

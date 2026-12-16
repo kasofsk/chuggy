@@ -1,10 +1,3 @@
-/**
- * One press of Stop on a member's own thread, a moment at a time: what the
- * buttons say and when, what is drawn at the press and after each thing the
- * door, the stream, the store and the mailbox then say, and what a tab that
- * did not press is shown of the same turn.
- */
-
 import {
   act,
   cleanup,
@@ -79,8 +72,6 @@ const heard = "It is blocked by 40, and 40 is";
 
 type Ended = Parameters<typeof stageTurn>[3];
 
-/** The thread with its second turn as a read lists it, over a store of
- * `batches` batches. */
 function threadAt(ended: Ended, batches = 1): ThreadResponse {
   return threadBody({
     batches,
@@ -88,7 +79,6 @@ function threadAt(ended: Ended, batches = 1): ThreadResponse {
   });
 }
 
-/** A page opened on the thread while its second turn is out. */
 async function turnOut(
   ended: "Queued" | "Claimed",
   liveOpenings?: Parameters<typeof stageMounted>[2],
@@ -98,7 +88,6 @@ async function turnOut(
   return stage;
 }
 
-/** The second turn's text heard down the stream, and drawn. */
 async function textHeard(stage: Stage, text = heard): Promise<void> {
   stageHeardBlock(stage, "turn-2", {
     message: "msg_a",
@@ -109,7 +98,6 @@ async function textHeard(stage: Stage, text = heard): Promise<void> {
   await stageColumnIs(stage.container, [...opened, `> ${asked}`, text]);
 }
 
-/** The store flushing one more batch, and the mailbox read that follows. */
 async function flushed(
   stage: Stage,
   batch: readonly StageEntry[],
@@ -120,8 +108,6 @@ async function flushed(
   await settled();
 }
 
-/** A turn stopped while it was out: what the store is left holding of it, and
- * how the mailbox then lists it. */
 function stoppedWhile(
   out: "Queued" | "Claimed",
 ): readonly [readonly StageEntry[], Ended] {
@@ -130,7 +116,6 @@ function stoppedWhile(
     : [[stageAsked("u-c", asked), stageInterrupted("u-e")], "Stopped"];
 }
 
-/** The ink the word under the last answer is drawn in. */
 function wordInk(container: HTMLElement): string | undefined {
   const words = container.querySelectorAll(
     ".conversation-meta p [data-word]:not(.visually-hidden)",
@@ -315,8 +300,6 @@ test("what was heard of a stopped answer stays where the store holds less of it"
 
 const longer = `${heard} waiting on a review.`;
 
-/** What the store is left holding of the second turn where its text there is
- * `stored`. */
 function storedAs(stored: string): readonly StageEntry[] {
   return [
     stageAsked("u-c", asked),
@@ -431,7 +414,6 @@ test("a page nobody is looking at when the mailbox says Stopped holds nothing of
   expect(stageColumn(stage.container).at(-1)).toBe(`${longer} (Stopped)`);
 });
 
-/** A call of Bash as the store holds its beginning. */
 function callStored(
   entry: string,
   message: string,
@@ -480,8 +462,6 @@ test("a call heard by name alone on a page that joined its turn part way stays b
   expect(said).not.toContain("sleep 60");
 });
 
-/** A page opened on the thread while its second turn is out, whose read of
- * the store is answered only once `read` is called. */
 function turnOutReading(store: readonly (readonly StageEntry[])[]): {
   readonly stage: Stage;
   readonly read: () => void;
@@ -607,8 +587,6 @@ test("a page opened after the stop draws what was stored of the turn, which the 
 const cut = "It ships first as a *measu";
 const cutClosed = "It ships first as a measu";
 
-/** The last answer's text as its report draws it: the characters, the words
- * it emphasises, and how many things in it carry the writing mark. */
 function reportRead(container: HTMLElement): {
   readonly text: string;
   readonly emphasised: readonly string[];
@@ -628,8 +606,6 @@ function reportRead(container: HTMLElement): {
   };
 }
 
-/** A page on the thread whose second turn wrote `cut` and ended as `ended`,
- * either having watched it written or drawing it from the store alone. */
 async function cutDrawn(
   page: "watched" | "stored",
   ended: Ended,
@@ -685,9 +661,6 @@ test.each(cutPages)(
 
 const next = "and 42";
 
-/** A page opened on the thread after its second turn was stopped following
- * two calls and before a word, and its session resumed for a third: the store
- * holds the line `written` in the assistant's role between the two. */
 async function resumedDrawn(written: unknown): Promise<Stage> {
   const returned = (call: string): StageEntry =>
     stageLine(`u-${call}`, "user", {
@@ -851,8 +824,6 @@ test("a stop that raced the answer's own end is taken back at once: nothing read
   expect(stageButton()).toBe("Send");
 });
 
-/** What a stop in the middle of a call leaves in the store: the call, the
- * runtime's refusal of it, and its note. */
 function cutOffCall(result: string = interruptionRefusal): StageEntry[] {
   return [
     stageAsked("u-c", asked),
@@ -866,8 +837,6 @@ function cutOffCall(result: string = interruptionRefusal): StageEntry[] {
   ];
 }
 
-/** The calls named behind the last line of work, once it is opened, each
- * with the ink its name is drawn in. */
 function callsOpened(container: HTMLElement): readonly string[] {
   const lines = container.querySelectorAll("button.conversation-work-line");
   act(() => {

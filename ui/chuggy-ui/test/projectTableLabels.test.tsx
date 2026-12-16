@@ -1,16 +1,3 @@
-/**
- * The ticket list as drawn: the properties of the markup that
- * `ticketListView.ts` and `projectTableRows.ts` cannot say.
- *
- * The title is clamped by the sheet and drawn whole in the markup. The last
- * activity reading carries the absolute instant on hover, which is a fact
- * about `Figure`'s tooltip.
- *
- * The order the list draws and the filter a kept word reads as are here too:
- * the selection is proved in the core, and only a drawn list proves the screen
- * draws it.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -56,7 +43,6 @@ import {
 } from "./repositoryImportFixture.ts";
 import { projectPartition } from "./projectFixture.ts";
 
-/** Local components, because the hover clock reads in the browser's own zone. */
 const changedAt = new Date(2026, 7, 27, 0, 0);
 const fixedNowMs = changedAt.getTime() + 3_600_000 * 3;
 
@@ -137,11 +123,8 @@ const escalated = {
   ...ticketInstants,
 };
 
-/** Every executions read the table issued, which it issues none of. */
 const executionsAsked: string[] = [];
 
-/** Each ticket as the tickets list carries it: with the latest of the
- * executions a case names for it, where it names any. */
 function ticketsCarrying(
   tickets: readonly unknown[],
   executions: readonly unknown[],
@@ -161,15 +144,11 @@ function ticketsCarrying(
   });
 }
 
-/** The table under an address it writes, as the route holds it. */
 function ProjectTableAddressed(): ReactNode {
   const [query, setQuery] = useState<TicketListQuery>({});
   return <ProjectTable query={query} onQuery={setQuery} />;
 }
 
-/** The table drawn from whatever tickets and executions a case wants, the
- * abilities read answering as the tickets do unless the case hands a `fetch`
- * of its own over them. */
 async function drawTableWith(
   tickets: readonly unknown[],
   executions: readonly unknown[],
@@ -210,13 +189,10 @@ async function drawTableWith(
   await settled();
 }
 
-/** The table with one running ticket, joined to the execution above. */
 async function drawTable(): Promise<void> {
   return drawTableWith([ticket], [execution]);
 }
 
-/** The list of rows, apart from the counts above it, which name the same
- * states. */
 function rowsDrawn(): HTMLElement {
   return screen.getByRole("list", { name: "Tickets" });
 }
@@ -268,11 +244,8 @@ test("a row's state and activity annotations are on the one row its title heads,
   expect(within(card).queryByText("chuggy-worker v3")).toBeNull();
 });
 
-/** The creator as each layout draws it: in the meta where wide, at the start
- * of the foot where narrow. */
 const creatorPlaces = [".ticket-list-creator", ".ticket-list-foot-creator"];
 
-/** The text each place a row draws its creator holds. */
 function creatorsDrawn(card: Element | null): readonly (string | null)[] {
   return creatorPlaces.map(
     (place) => card?.querySelector(`${place} .identity`)?.textContent ?? null,
@@ -291,7 +264,6 @@ test("a row names the member who filed it by subject where no name is read, the 
   expect(unfiled?.querySelector(".identity")).toBeNull();
 });
 
-/** The members each place a row draws its creator holds, in order. */
 function membersDrawn(card: Element | null): readonly (readonly string[])[] {
   return creatorPlaces.map((place) =>
     [...(card?.querySelectorAll(`${place} .identity`) ?? [])].map(
@@ -324,7 +296,6 @@ test("a row names its owner after its creator in both places where they differ, 
 const wideCondition = "(min-width: 53em)";
 const narrowCondition = "(max-width: 53em)";
 
-/** Which of a row's creator places the sheet shows under the conditions. */
 function creatorPlacesShown(conditions: readonly string[]): readonly string[] {
   const rules = sheetRules(listSheet, conditions);
   return creatorPlaces.filter((place) => {
@@ -360,7 +331,6 @@ test("a row names its repository by owner and name, the whole address on hover, 
   expect(unnamed?.querySelector(".ticket-list-repository")).toBeNull();
 });
 
-/** The people read answering, which the case above leaves unanswered. */
 test("a row names its creator by the GitHub login the project's people hold for them", async () => {
   await drawTableWith(
     [ticket],
@@ -457,8 +427,6 @@ test("the last activity column draws the relative reading and answers the absolu
   );
 });
 
-/** The served policy refuses `style-src` but `'self'`, so nothing this table
- * draws — a tooltip open included — may append a runtime style element. */
 test("nothing the project table draws is a runtime style element", async () => {
   await drawTable();
   expect(document.querySelectorAll("style").length).toBe(0);
@@ -469,8 +437,6 @@ test("nothing the project table draws is a runtime style element", async () => {
 
 const projectEmpty = "No tickets yet. Ask in a chat to make one.";
 
-/** A project with no ticket at all is one line sending the reader to a chat,
- * with no section, no filter to choose between and nothing to press. */
 test("a project with no ticket says so in one line that sends the reader to a chat, under the page's one top-level heading", async () => {
   await drawTableWith([], []);
   const empty = screen.getByText(projectEmpty);
@@ -483,7 +449,6 @@ test("a project with no ticket says so in one line that sends the reader to a ch
   expect(screen.queryByLabelText("Search tickets")).toBeNull();
 });
 
-/** The titles the list draws, in the order it draws them. */
 function titlesDrawn(): readonly (string | null)[] {
   return within(screen.getByRole("list", { name: "Tickets" }))
     .getAllByRole("listitem")
@@ -546,7 +511,6 @@ function pending(
   };
 }
 
-/** Served in the reverse of the order they are drawn in. */
 test("pending rows are drawn nearest to dispatchable first, ready ones as Ready", async () => {
   await drawTableWith(
     [
@@ -572,7 +536,6 @@ test("pending rows are drawn nearest to dispatchable first, ready ones as Ready"
   ).toEqual(["Ready", "Blocked", "Blocked", "Blocked"]);
 });
 
-/** Each dependency chip of the row that waits on it, by the number it shows. */
 function dependencyChips(waiting: string): ReadonlyMap<string, string> {
   const row = screen.getByText(waiting).closest("li");
   return new Map(
@@ -612,8 +575,6 @@ test("a pending dependency reads Ready or Blocked from the rows the list holds, 
   );
 });
 
-/** The state sort leads with what needs a person and ends with what stopped,
- * whatever order the read serves them in. */
 test("the state sort draws what needs you, then what moves, then what waits, then what finished", async () => {
   await drawTableWith(
     [
@@ -674,8 +635,6 @@ test("a live binding whose newest import was refused raises one notice over the 
   expect(screen.getByRole("link", { name: "acme/widgets" })).toBeDefined();
 });
 
-/** What the worker App reaches is the forge's to answer, and only the
- * Repositories page draws it, so the tickets and their notice ask it nothing. */
 test("the tickets and their notice read the project's bindings only without reach", async () => {
   const asked = new Set<string>();
   const listed = repositoryImportListedOver([
@@ -715,8 +674,6 @@ const countedTickets = [
   pending(26, [], [9]),
 ];
 
-/** The bar's controls, each found by its accessible name, are its buttons in
- * the order `names` lists them. */
 function barHolds(names: readonly string[]): void {
   const bar = document.querySelector<HTMLElement>(".list-controls");
   if (bar === null) throw new Error("the bar is drawn");
@@ -739,8 +696,6 @@ test("the bar holds each state's count, then the search, the one Filter control 
   expect(screen.queryByRole("list", { name: "Filters set" })).toBeNull();
 });
 
-/** Each count at the bar's start, by what it says, with whether it is
- * pressed or dimmed. */
 function countsDrawn(): readonly string[] {
   const counts = screen.getByRole("list", { name: "Tickets by state" });
   return within(counts)
@@ -895,10 +850,6 @@ function countBadge(count: Element): Element {
   return badge;
 }
 
-/** What the list's sheet declares for one property of a count's badge while
- * a keyboard focuses the count. Whether jsdom counts a focus as a keyboard's
- * depends on what an earlier case pressed, so the focus is named by an
- * attribute the sheet is read with. */
 function countFocusedDeclared(count: Element, property: string): string {
   const focused = "data-keyboard-focused";
   const rules = sheetRules(
@@ -1078,7 +1029,6 @@ test("on a narrow page the panel is a sheet from the screen's foot, and on a wid
   }
 });
 
-/** The sheet's own rules, under the narrow width a phone is drawn at. */
 test("in the sheet every field and the foot's buttons are a finger's height", () => {
   const rules = sheetRules(filterSheet, [sheetNarrowCondition]);
   const sheet = document.createElement("div");

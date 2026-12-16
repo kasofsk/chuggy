@@ -1,28 +1,3 @@
-/**
- * The tool server's routes: chuggy's tools over MCP's Streamable HTTP at
- * `POST /mcp`, the OAuth metadata a remote client discovers its sign-in from,
- * the authorization endpoint that client is sent to, and the health probes.
- *
- * THE RESOURCE IS `<origin>/mcp`, and it is the audience a bearer must carry.
- * A token minted for the API alone is refused here, so a client holding the
- * API's token cannot spend it as this server's.
- *
- * THE AUTHORIZATION ENDPOINT IS THIS ORIGIN'S AND THE TOKEN ENDPOINT IS THE
- * ISSUER'S. The issuer reads its own `audience` parameter and never RFC 8707's
- * `resource`, so `/authorize` drops the `resource` a client sends and sets
- * `audience` to this server's resource and the API's before redirecting. The
- * issuer names no `iss` in its authorization response, which is what lets this
- * origin stand as the issuer the client was told of.
- *
- * THE ISSUER IS DISCOVERED ON FIRST USE AND NEVER AT START, so readiness is
- * listening and an issuer outage holds no release. A request that needs it
- * while it cannot be discovered is answered 503, and the next asks again.
- *
- * ONE LINE IS LOGGED PER REQUEST, naming its path without its query, the
- * principal and client once verified, and the JSON-RPC method or tool. A
- * token, a code and a query string are never written.
- */
-
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -39,7 +14,6 @@ import {
 } from "./planeRoutes.ts";
 import type { PrincipalAuthentication } from "./server.ts";
 
-/** What the issuer's discovery names that this server serves, and its verifier. */
 export interface ToolServerIssuer {
   readonly authorizationEndpoint: string;
   readonly tokenEndpoint: string;
@@ -47,40 +21,30 @@ export interface ToolServerIssuer {
   readonly authentication: PrincipalAuthentication;
 }
 
-/** The MCP server one request is served by, connected to that request's transport alone. */
 export interface ToolServerMcp {
   connect(transport: Transport): Promise<void>;
   close(): Promise<void>;
 }
 
 export interface ToolServerAppOptions {
-  /** The public HTTPS origin, with nothing after it. */
   readonly origin: string;
-  /** The audience the API verifies its bearers against, set beside this server's resource. */
   readonly apiAudience: string;
-  /** The OAuth clients `/authorize` answers. */
   readonly clients: ReadonlySet<string>;
-  /** The issuer, rejecting while it cannot be discovered. */
   readonly issuer: () => Promise<ToolServerIssuer>;
-  /** The server for one verified bearer. */
   readonly served: (bearer: string) => ToolServerMcp;
   readonly log: (line: string) => void;
 }
 
-/** The one scope a client is told of, which has the issuer mint a refresh token. */
 const toolServerScope = "offline_access";
 
-/** The resource this server is, which is the audience its bearers carry. */
 export function toolServerResource(origin: string): string {
   return `${origin}/mcp`;
 }
 
-/** Where RFC 9728's metadata for the resource is served. */
 export function toolServerResourceMetadataUrl(origin: string): string {
   return `${origin}/.well-known/oauth-protected-resource/mcp`;
 }
 
-/** RFC 9728's protected-resource metadata. */
 export function toolServerResourceMetadata(origin: string) {
   return {
     resource: toolServerResource(origin),
@@ -90,7 +54,6 @@ export function toolServerResourceMetadata(origin: string) {
   };
 }
 
-/** RFC 8414's authorization-server metadata, which names no registration endpoint because an operator registers every client. */
 export function toolServerAuthorizationMetadata(
   origin: string,
   issuer: ToolServerIssuer,
@@ -112,7 +75,6 @@ export function toolServerAuthorizationMetadata(
   };
 }
 
-/** The issuer's own discovery, of which only the endpoints this server names are read. */
 const toolServerDiscoverySchema = z.object({
   issuer: z.string(),
   authorization_endpoint: z.string(),
@@ -127,7 +89,6 @@ function toolServerIssuerEndpoint(value: string, what: string): string {
   return url.href;
 }
 
-/** The issuer `config` names, discovered: its endpoints and a verifier holding this server's resource as the audience. */
 export async function toolServerIssuerDiscovered(
   config: OidcAuthenticationConfig,
   fetcher: typeof fetch = fetch,
@@ -159,7 +120,6 @@ export async function toolServerIssuerDiscovered(
   };
 }
 
-/** `discover` asked once and its answer kept, a failure kept for no one so the next request asks again. */
 export function toolServerIssuerOnce(
   discover: () => Promise<ToolServerIssuer>,
 ): () => Promise<ToolServerIssuer> {
@@ -173,7 +133,6 @@ export function toolServerIssuerOnce(
   };
 }
 
-/** What one request's log line names beyond its method, path and status. */
 interface ToolServerLogged {
   principal?: string;
   client?: string;
@@ -204,7 +163,6 @@ function toolServerBearer(authorization: string | undefined) {
   return /^Bearer ([^ ]+)$/iu.exec(authorization)?.[1];
 }
 
-/** RFC 6750's challenge, naming where the resource's metadata is and, where a token was presented, that it was refused. */
 function toolServerUnauthenticated(
   reply: FastifyReply,
   origin: string,
@@ -221,7 +179,6 @@ function toolServerUnauthenticated(
     .send({ error: presented ? "invalid_token" : "unauthorized" });
 }
 
-/** A verification this server could not make, which says nothing of the token. */
 function toolServerUndecided(reply: FastifyReply): FastifyReply {
   return reply
     .code(503)
@@ -229,13 +186,11 @@ function toolServerUndecided(reply: FastifyReply): FastifyReply {
     .send({ error: "temporarily_unavailable" });
 }
 
-/** The client a verified token names in its `client_id` claim, where it names one. */
 function toolServerTokenClient(token: string): string | undefined {
   const client: unknown = decodeJwt(token)["client_id"];
   return typeof client === "string" ? client : undefined;
 }
 
-/** The method and tool a JSON-RPC body names, for the log line alone. */
 function toolServerRpc(body: unknown): ToolServerLogged {
   const parsed = z
     .object({
@@ -253,18 +208,12 @@ function toolServerRpc(body: unknown): ToolServerLogged {
   };
 }
 
-/**
- * The SDK's transport as the SDK's own `Transport`: the class types the
- * callbacks that interface declares optional with `undefined`, which
- * `exactOptionalPropertyTypes` tells apart. They are the same object.
- */
 function toolServerTransport(
   transport: StreamableHTTPServerTransport,
 ): Transport {
   return transport as Transport;
 }
 
-/** One request served statelessly, by a server and a transport that both end with it. */
 async function toolServerMcpServed(
   options: ToolServerAppOptions,
   request: FastifyRequest,
@@ -295,7 +244,6 @@ async function toolServerMcpServed(
   }
 }
 
-/** The issuer, or nothing once the 503 its absence is answered with has been sent. */
 async function toolServerIssuerReached(
   options: ToolServerAppOptions,
   reply: FastifyReply,
@@ -311,14 +259,12 @@ async function toolServerIssuerReached(
   }
 }
 
-/** A caller whose bearer verified, as `POST /mcp` serves it. */
 interface ToolServerCaller {
   readonly token: string;
   readonly principal: string;
   readonly client: string | undefined;
 }
 
-/** The caller a request's bearer verifies as, or nothing once its refusal has been answered. */
 async function toolServerAdmitted(
   options: ToolServerAppOptions,
   request: FastifyRequest,
@@ -377,7 +323,6 @@ function toolServerMcpRoutes(
     });
 }
 
-/** The parameters `/authorize` forwards, or nothing where it answers them 400. */
 function toolServerAuthorizeForwarded(
   search: URLSearchParams,
   clients: ReadonlySet<string>,

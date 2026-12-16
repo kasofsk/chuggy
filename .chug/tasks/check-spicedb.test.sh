@@ -1,24 +1,4 @@
 #!/bin/sh
-# Shell test for check-spicedb.sh.
-#
-# THE ZED ON PATH IS A STAND-IN, because these suites run on machines without
-# zed. It reports itself as `STANDIN_VERSION`, or the version the fixture
-# Dockerfile pins, logs what it was asked to validate, and answers each file as
-# the environment tells it: the validation file with the exit
-# `STANDIN_VALIDATION_RC` names, a fixture `STANDIN_ACCEPTS` names with 0, one
-# `STANDIN_OTHER` names with 1 and an error naming its relationship for another
-# reason, one `STANDIN_CRASH` names with an exit zed has no use for, and any
-# other fixture with 1 and the error zed gives a subject the relation does not
-# allow. The schema itself is never read here; the
-# gate proves it against the real zed.
-#
-# THE SPICEDB ON PATH IS A STAND-IN TOO. It records what it was started with
-# and listens on the two ports it was told, so a suite here can be required to
-# be handed each; or, as `$SPICEDB_BIN/mode` says, it says why and exits, or
-# listens on nothing. Keto is the stand-in `_gate-fixture.sh` shares, named by
-# URL. The fixture suites assert what they were handed and nothing else.
-#
-# Run:  .chug/tasks/check-spicedb.test.sh
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -29,9 +9,6 @@ LOG="$WORK/.zed-log"
 
 . "$HERE/_gate-fixture.sh"
 
-# Beside $BIN's node and tools, what this gate and its helpers reach; the zed
-# and the spicedb each in a directory of its own, so a case can leave either
-# off PATH.
 for tool in cat rm basename head env sleep tail; do
 	ln -sf "$(command -v "$tool")" "$BIN/$tool"
 done
@@ -99,9 +76,7 @@ exec "$here/node" "$here/listener.cjs" "$writing" "$reading"
 SH
 chmod +x "$SPICEDB_BIN/spicedb"
 
-# The suite every green case runs: it holds the gate to handing over each
-# endpoint and each Keto API under its own name.
-endpoints_suite() { # <path>
+endpoints_suite() {
 	cat >"$1" <<'TS'
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -129,12 +104,10 @@ fixture_repo() {
 	SPICEDB_READONLY_PORT="$(free_port)"
 }
 
-# One Keto stand-in carrying the whole model serves every case. Its write URL
-# names it by another host, so a suite can tell the two apart.
 keto_double Project Tenant Site
 KETO_WRITE="http://localhost:$KETO_PORT/"
 
-run_on() { # <PATH> [VAR=value...]
+run_on() {
 	OUT="$WORK/.out"
 	: >"$LOG"
 	run_on_path="$1"
@@ -151,12 +124,10 @@ run_on() { # <PATH> [VAR=value...]
 	set -e
 }
 
-run() { # [VAR=value...]
+run() {
 	run_on "$ZED_BIN:$SPICEDB_BIN:$BIN" "$@"
 }
 
-# Whether the spicedb the last run started is still running, as a line in $OUT.
-# One that is, is stopped here, so a failing case leaves nothing behind it.
 spicedb_left() {
 	started_pid="$(sed -n 's/^pid //p' "$SPICEDB_STARTED" | head -1)"
 	[ -n "$started_pid" ] || { echo "check-spicedb.test.sh: LINTER ERROR — no spicedb was started"; exit 2; }
@@ -244,8 +215,6 @@ check "a fixture without its relationship on one line could not run" 2 "$RC" \
 OUT="$LOG"
 refute "a malformed fixture asks zed nothing" 2 "$RC" "validate"
 
-# --- The servers the suites run against -------------------------------------
-
 fixture_repo
 run SPICEDB_LOG_LEVEL=debug
 check "a green run against both servers is clean" 0 "$RC" "1 suite(s) ran clean"
@@ -319,8 +288,6 @@ RC=$?
 set -e
 check "outside a git checkout it could not run" 2 "$RC" "check-spicedb: LINTER ERROR — not a git checkout"
 
-# The shared fixture, sourced where its socket cannot start: the suite must
-# say so, exit 2 and still take its work directory with it.
 mkdir -p "$WORK/socketless/bin" "$WORK/socketless/tmp"
 printf '#!/bin/sh\nexit 0\n' >"$WORK/socketless/bin/node"
 chmod +x "$WORK/socketless/bin/node"

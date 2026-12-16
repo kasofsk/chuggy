@@ -1,19 +1,3 @@
-/**
- * The `@` list over the composer, driven through the box a member types in.
- *
- * WHAT IS BEING PROVED IS THE WIRING, NOT THE POPOVER. The filtering and the
- * matching have their own cases in `conversationMention.test.ts`, and the
- * keyboard and the caret tracking are the library's. What no other case can
- * settle is that the trigger is registered at all, that the matcher this
- * console supplies is the one in force — the library's own would have closed
- * the list at the space in `@ticket 15` — and that a pick writes the contract's
- * own form into the message rather than a label.
- *
- * The list is asserted through the composer rather than through its own
- * component, because a trigger with no `TriggerPopoverRoot` and no composer
- * input around it registers nothing and would draw nothing here either.
- */
-
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -58,8 +42,6 @@ const answered: ConversationExchange = {
   answer: "done",
 };
 
-/** A composer offering nothing, which is a page that read no tickets — the
- * property is absent rather than undefined, as a page that has none writes it. */
 function composerBare(): ConversationComposerProps {
   return {
     takes: true,
@@ -78,8 +60,6 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** The tickets the list is offering, which the popover draws as the options of
- * a combobox over the box the member is typing in. */
 function mentioned(): readonly string[] {
   return screen.queryAllByRole("option").map((item) => item.textContent ?? "");
 }
@@ -114,8 +94,6 @@ test("an address offers every ticket, and typing the kind still offers them", as
   });
 });
 
-/** The case the library's own matcher could not answer: its query ends at the
- * first whitespace, so the space here would have closed the list. */
 test("a query runs over the space after the kind, by number and by title", async () => {
   renderCopied(
     <Conversation

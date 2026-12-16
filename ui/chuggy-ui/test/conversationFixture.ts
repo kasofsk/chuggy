@@ -1,12 +1,3 @@
-/**
- * Entries copied verbatim from `test/fixtures/sessionStore/`, less the
- * runtime's bookkeeping lines and with each backslash doubled for the literal
- * that holds them. They are a copy because a console suite may not reach
- * outside `ui/` — `check-boundaries.sh`, `console-reaches-no-source` — and
- * hand-written blocks would prove the parser against what its author expected
- * rather than against what the store writes.
- */
-
 import {
   conversationBlocksOf,
   type ConversationEntry,
@@ -41,7 +32,6 @@ interface ConversationStoreEntry {
   readonly message?: unknown;
 }
 
-/** The store's own lines, parsed no further than a reader draws them. */
 export function conversationStoreEntries(): readonly ConversationStoreEntry[] {
   return conversationStoreLines
     .split("\n")
@@ -49,10 +39,6 @@ export function conversationStoreEntries(): readonly ConversationStoreEntry[] {
     .map((line) => JSON.parse(line) as ConversationStoreEntry);
 }
 
-/**
- * The store's lines as the surface takes them: a conversation entry per
- * user or assistant line, and the compaction the boundary line stands for.
- */
 export function conversationStoreItems(): readonly ConversationItem[] {
   return conversationStoreEntries().flatMap((held): ConversationItem[] => {
     if (held.subtype === "compact_boundary")

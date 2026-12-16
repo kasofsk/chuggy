@@ -1,18 +1,3 @@
-/**
- * A new ticket written on a draft the project already holds: the creation
- * screen opened on the draft the address names, following it as it is
- * revised, and releasing that same draft on submit rather than creating
- * another.
- *
- * The draft reads into the form as a duplicate's does, its dependencies
- * carried for the release to judge, and it is the held draft a creation's
- * submit goes back to, so a submit revises that draft and releases it. A
- * draft already released or deleted as the screen opens is said in place of
- * the form, there being nothing left of it to release. The YAML it keeps is
- * kept where an edit of the same draft keeps its own. Edits the draft does
- * not hold are saved to it before the reader's thread is sent a message.
- */
-
 import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -78,8 +63,6 @@ interface DraftFormProps extends CreationFormProps {
   readonly current: DraftResponse;
 }
 
-/** The form a revision of the draft reads as, decided by the project's offers
- * and the configuration this reader last chose here. */
 function useDraftFormOf(
   props: DraftFormProps,
 ): (draft: DraftResponse) => TicketDuplicateSeed {
@@ -101,8 +84,6 @@ function useDraftFormOf(
   );
 }
 
-/** The save the form offers its reader's thread while it holds edits: the
- * whole of what it would revise the draft to, at the version it stands on. */
 function useCreationDraftSaving(
   props: DraftFormProps,
   repositories: readonly ProjectRepositoryResponse[],
@@ -137,7 +118,6 @@ function useCreationDraftSaving(
   });
 }
 
-/** The form over the draft, following it as it is revised. */
 function CreationDraftForm(props: DraftFormProps): ReactNode {
   const text = useCopyText();
   const [faults, setFaults] = useState<readonly CreationFault[]>([]);
@@ -209,8 +189,6 @@ function CreationDraftForm(props: DraftFormProps): ReactNode {
   );
 }
 
-/** The draft as the screen opened on it: the form where it is one still, and
- * otherwise what became of it. */
 function CreationDraftOpened(
   props: CreationScreenReady & { readonly current: DraftResponse },
 ): ReactNode {

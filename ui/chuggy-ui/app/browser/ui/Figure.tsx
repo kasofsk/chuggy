@@ -1,13 +1,3 @@
-/**
- * One formatted number with its unit and, for money, its basis: the cell every
- * cost, token count, duration, instant and span is drawn in.
- *
- * Total over `figureKinds`, and over a span that is open or closed. It formats
- * nothing — `core/figures.ts` did that — so the same quantity cannot be rounded
- * two ways on one page, and an absence is drawn as an absence, a dash whose
- * tooltip spells out its reason, rather than as a zero.
- */
-
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 
@@ -19,8 +9,6 @@ import type { Copy } from "../../core/copy.ts";
 
 import "./Figure.css";
 
-/** What a list price is not, said where a reader hovers or presses the tag
- * that says it. */
 export const figureBasisTitle: Copy = { id: "figures-basis-title" };
 
 function FigureSpan(props: {

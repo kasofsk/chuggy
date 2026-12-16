@@ -1,14 +1,3 @@
-/**
- * The catalog as a repository declares it: the configurations its newest
- * imported commit holds, and the fragments they are made of, each said once
- * with where it is written and which configurations hold it.
- *
- * A FRAGMENT IS A REPOSITORY'S, since a configuration holds only what its own
- * repository's import read. Two configurations hold one fragment where they
- * hold the same kind under the same name, from the same file, saying the
- * same; one that says otherwise is a fragment of its own.
- */
-
 import type { ConfigurationSummary } from "../../../../src/contract/responses.ts";
 import type {
   CatalogEntries,
@@ -19,7 +8,6 @@ import type {
 import type { Copy } from "./copy.ts";
 import { repositoryConfigurations } from "./repositoryConfigurations.ts";
 
-/** One repository, and what its newest imported commit declares. */
 export interface CatalogRepository {
   readonly repository: string;
   readonly commit: string;
@@ -27,7 +15,6 @@ export interface CatalogRepository {
   readonly declared: readonly ConfigurationSummary[];
 }
 
-/** The repositories the listing holds an import of, in the order each was last imported. */
 export function catalogRepositoriesOf(
   summaries: readonly ConfigurationSummary[],
 ): readonly CatalogRepository[] {
@@ -46,7 +33,6 @@ export function catalogRepositoriesOf(
   return [...held.values()];
 }
 
-/** The repository an import read a revision from, none for one the listing does not hold or that no import made. */
 export function catalogRepositoryHolding(
   summaries: readonly ConfigurationSummary[],
   revision: string,
@@ -59,16 +45,13 @@ export function catalogRepositoryHolding(
     : undefined;
 }
 
-/** One declared configuration read in full, its entries where it is a catalog. */
 export interface CatalogDeclared {
   readonly name: string;
   readonly revision: string;
-  /** The repository file that declares it. */
   readonly path: string;
   readonly entries: CatalogEntries | undefined;
 }
 
-/** A configuration holding a fragment, and the entry it holds it as. */
 export interface CatalogFragmentHolder {
   readonly name: string;
   readonly revision: string;
@@ -79,7 +62,6 @@ export interface CatalogFragmentHolder {
 export interface CatalogFragment {
   readonly id: string;
   readonly entry: CatalogEntry;
-  /** The repository file it is written in, none where its configuration writes it inline. */
   readonly file: string | undefined;
   readonly holders: readonly CatalogFragmentHolder[];
 }
@@ -119,7 +101,6 @@ function catalogFragmentId(entry: CatalogEntry): string {
   ]);
 }
 
-/** Every fragment the declared configurations hold, grouped as a catalog groups its entries. */
 export function catalogFragmentsOf(
   declared: readonly CatalogDeclared[],
 ): readonly CatalogFragmentGroup[] {

@@ -1,9 +1,3 @@
-/**
- * What a session may do, in words: one label for each capability, and a set of
- * them said as one line, which is how a chat host's setting and the
- * capabilities a chat holds on it are both drawn.
- */
-
 import type { SessionCapability } from "../../../../src/contract/rosters.ts";
 import type { Copy, CopyText } from "./copy.ts";
 
@@ -30,7 +24,6 @@ export function sessionCapabilityLabel(capability: SessionCapability): Copy {
   }
 }
 
-/** `capabilities` as one line, in the order they are named, and as nothing where they are none. */
 export function sessionCapabilitiesSaid(
   text: CopyText,
   capabilities: readonly SessionCapability[],

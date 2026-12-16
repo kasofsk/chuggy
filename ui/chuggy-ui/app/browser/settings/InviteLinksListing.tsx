@@ -1,15 +1,3 @@
-/**
- * What became of each invite link a list holds, a workspace's or the site's:
- * one row a link, in the plane's order, saying where it stands and who made
- * it, and offering its revocation where it is open and the reader's to end.
- *
- * The two lists differ in what a row is headed by and in what its third
- * column says, in which revocation is sent and in which read follows it, so
- * those are what a caller hands this, and everything else is drawn once. The
- * plane decides a revocation: a link that ended while the row stood is read
- * again and nothing is said, and any other refusal is one line under its row.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -51,22 +39,18 @@ import {
 import "./tenantPeople.css";
 import { Tooltip } from "../ui/Tooltip.tsx";
 
-/** What a link holds whichever list it is in. */
 export type InviteLinkListed = Pick<
   AccessInviteLink,
   "link" | "state" | "mintedBy" | "mintedAtMs" | "expiresAtMs"
 >;
 
-/** A column a list draws its own way: its word, and what it draws of one link, which is nothing where the link has nothing there. */
 export interface InviteLinkColumn<Link> {
   readonly heading: Copy;
   readonly cell: (link: Link, nowMs: number) => ReactNode;
 }
 
-/** What one list hands the frame: its two columns, which links it may revoke, and the write that revokes one. */
 export interface InviteLinksListed<Link extends InviteLinkListed> {
   readonly links: readonly Link[];
-  /** What the list is headed, where it names its links for what they are for. */
   readonly heading?: Copy;
   readonly first: InviteLinkColumn<Link>;
   readonly third: InviteLinkColumn<Link>;
@@ -74,10 +58,6 @@ export interface InviteLinksListed<Link extends InviteLinkListed> {
   readonly revocation: ConsoleWrite<string, undefined>;
 }
 
-/** One list's revocation of a link, keyed under `named`: one done or of a
- * link already ended is over once the list has answered again, and any other
- * refusal lands once the list has answered again, so it is asked whether it is
- * drawn of the list that reread left. */
 export function inviteLinkRevocationWrite(
   named: readonly string[],
   revoke: (ports: ApiPorts, link: string) => Promise<ApiResult<undefined>>,
@@ -99,18 +79,14 @@ export function inviteLinkRevocationWrite(
 }
 
 interface InviteLinkRevoking {
-  /** The link whose revocation is asked and not yet sent or answered. */
   readonly asking: string | undefined;
   readonly busy: boolean;
-  /** The line the last refused revocation left, and the link it was of. */
   readonly note: { readonly link: string; readonly words: string } | undefined;
   readonly press: (link: string) => void;
   readonly cancel: () => void;
   readonly send: (link: string) => void;
 }
 
-/** One revocation at a time, from its press through its question to its
- * answer, whose refusal is drawn under its row while `links` holds it. */
 function useInviteLinkRevoking(
   revocation: ConsoleWrite<string, undefined>,
   links: readonly InviteLinkListed[],
@@ -145,8 +121,6 @@ function useInviteLinkRevoking(
   };
 }
 
-/** Who made or used a link and when, down a narrow column: the name cut short
- * on a line as a person's row cuts it. */
 export function InviteLinkWho(props: {
   readonly person: TenantSubject;
   readonly atMs: number;
@@ -201,8 +175,6 @@ function InviteLinkStatus(props: {
   );
 }
 
-/** Under a link's row: the line a refused revocation left, and the question a
- * revocation waits on. */
 function InviteLinkAsked(props: {
   readonly link: string;
   readonly revoking: InviteLinkRevoking;
@@ -235,7 +207,6 @@ function InviteLinkAsked(props: {
 
 type InviteLinkColumnKey = "first" | "status" | "third" | "made" | "revoke";
 
-/** The columns a list draws, its revocations last where the reader has any. */
 function inviteLinkColumns(
   first: Copy,
   third: Copy,
@@ -315,7 +286,6 @@ function inviteLinkRow<Link extends InviteLinkListed>(
   };
 }
 
-/** Drawn only where the list has a link in it. */
 export function InviteLinksListing<Link extends InviteLinkListed>(
   props: InviteLinksListed<Link>,
 ): ReactNode {

@@ -1,28 +1,7 @@
 #!/bin/sh
-# Fast gates at the commit, so a violation costs seconds instead of a rework.
-#
-# Installed with: git config core.hooksPath .githooks   (once per clone)
-#
-# THE INVARIANT THAT GOVERNS THIS FILE: the hook may reject only what
-# `.chug/tasks/ci.sh` runs unconditionally. That is what guarantees it can never
-# block a commit the full check would accept. It calls the gate scripts directly
-# rather than going through `just`, which may not be installed.
-#
-# THE FAST SUBSET ONLY. Both slow stages sit this out — the shell suites and the
-# model gate — and belong in the affected `just check` when their inputs change.
-# This file prints its own elapsed time on every run, so what admitting another gate costs is measured here rather
-# than asserted in a comment that nothing re-checks.
-#
-# THE CALL IS THE ROSTER. A gate named below must exist and be executable, and
-# a named gate that is absent stops the commit. That is not the stricter-than-CI
-# case the invariant forbids: `.chug/tasks/ci.sh` fails on the same tree. It is
-# also why the fast subset is expressed by leaving a gate unnamed rather than by
-# guarding its call — a guard makes "not in the subset" and "gone" look alike.
 set -eu
 export LC_ALL=C
 
-# A hook inherits these from the invoking git, and they break any command that
-# resolves the repo for itself.
 unset GIT_DIR GIT_WORK_TREE
 
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
@@ -32,8 +11,6 @@ if [ -z "$root" ]; then
 fi
 cd "$root" || exit 0
 
-# Mid-operation commits are not the author's edit, and gating them blocks a
-# conflict resolution the author cannot change.
 for marker in MERGE_HEAD REVERT_HEAD CHERRY_PICK_HEAD; do
 	if [ -e "$(git rev-parse --git-path "$marker")" ]; then
 		echo "pre-commit: ${marker} present — skipping"
@@ -45,16 +22,11 @@ started="$(date +%s)"
 rejected=0
 unrunnable=0
 
-run_gate() { # <label> <script> [<arg>...]
+run_gate() {
 	label="$1"
 	script="$2"
 	shift 2
 	if [ ! -x "$script" ]; then
-		# Unlike the rc=2 branch below, this one blocks: a named gate that
-		# is not there, or that this checkout cannot run, is what
-		# `just check` will find on the same tree. A gate that ran and
-		# answered could-not-run is describing the machine, which differs
-		# per developer and is what `just check` settles.
 		if [ -e "$script" ]; then why="is not executable"; else why="is missing"; fi
 		echo "pre-commit: $script $why — cannot run"
 		unrunnable=$((unrunnable + 1))
@@ -72,9 +44,6 @@ run_gate() { # <label> <script> [<arg>...]
 		rejected=$((rejected + 1))
 		;;
 	*)
-		# Could-not-run is a loud skip here, not a rejection: the full check
-		# treats it as a failure, and this hook must not be the stricter of
-		# the two.
 		printf '%s\n' "$out"
 		echo "pre-commit: $label could not run (rc=$rc) — not blocking; \`just check\` will"
 		;;
@@ -87,9 +56,6 @@ run_gate "check-shell-quoting" ./.chug/tasks/check-shell-quoting.sh
 run_gate "check-gates" ./.chug/tasks/check-gates.sh
 run_gate "check-comments" ./.chug/tasks/check-comments.sh
 
-# check-paths is whole-tree in `just check` and staged-only here. It resolves
-# against the whole tracked set either way, so the narrowing changes what is
-# scanned and not what counts as a claim — which keeps this the weaker run.
 staged="$(git diff --cached --name-only --diff-filter=ACMR)"
 if [ -n "$staged" ]; then
 	set -f
@@ -102,9 +68,6 @@ if [ -n "$staged" ]; then
 fi
 
 elapsed=$(( $(date +%s) - started ))
-# The account is both counts; the verdict is the stricter of them. Reporting
-# only the count that set the exit code sends an author to fix the missing gate
-# with the rejection still standing behind it.
 if [ "$rejected" -gt 0 ]; then
 	echo "pre-commit: ${rejected} gate(s) rejected this commit (${elapsed}s)"
 fi

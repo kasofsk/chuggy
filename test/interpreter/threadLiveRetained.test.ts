@@ -1,13 +1,3 @@
-/**
- * What the thread live hub retains, measured: the heap in use once events are
- * heard, against what the hub itself counts as held.
- *
- * Every event is parsed from its own JSON, as the lane parses a payload, so
- * each string the hub is handed is a new one that nothing else holds. The
- * collector is run by name before each reading, which a flag set at run time
- * allows: a reading taken without it measures when the collector last ran.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import v8 from "node:v8";
@@ -38,16 +28,13 @@ function heapUsedBytes(): number {
 const partition = partitionOf("project");
 const message = "message-1";
 
-/** What a reading may be out by for reasons that are not the hub's: the code a first run compiles, and what the runner itself allocates. */
 const slackBytes = 1_048_576;
 
 interface Rig {
   hear(session: number, event: SessionLiveEvent): void;
-  /** What the hub counts as held now. */
   heldBytes(): number;
 }
 
-/** A hub with no reader, every bound on what it holds set past what a case writes, so that nothing is dropped. */
 function rigOf(): Rig {
   const notes: ThreadLiveNote[] = [];
   let watcher: ThreadLiveWatcher | undefined;
@@ -94,7 +81,6 @@ function text(offset: number, written: string): SessionLiveEvent {
   return { live: "Text", message, index: 0, offset, text: written };
 }
 
-/** A block of `units` characters in `session`, written `perEvent` at a time. */
 function appended(
   rig: Rig,
   session: number,
@@ -108,11 +94,6 @@ function appended(
     rig.hear(session, text(offset, written));
 }
 
-/**
- * What `sessions` sessions, each written by `written`, left on the heap, and
- * what the hub counts them as holding. One session is written first on a hub
- * that is thrown away, so that what a first run compiles is not read as held.
- */
 function measured(
   sessions: number,
   written: (rig: Rig, session: number) => void,

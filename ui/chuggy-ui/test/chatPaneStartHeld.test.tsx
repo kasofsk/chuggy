@@ -1,8 +1,3 @@
-/**
- * The chat pane's start, read off the hook that holds it: presses that reach
- * it in the same render as one already on its way ask the door for nothing.
- */
-
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -17,7 +12,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The hook over a door that records every post and answers none. */
 function started(posts: string[]) {
   vi.stubGlobal("fetch", (url: string, init?: { readonly method?: string }) => {
     if (init?.method === "POST") posts.push(url.split("/").at(-1) ?? url);

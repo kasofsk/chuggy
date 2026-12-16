@@ -38,7 +38,6 @@ let printed = "";
 let tarball = "";
 let consumer = "";
 
-/** A consumer outside this tree, holding the extracted tarball and the tree's zod and nothing else to resolve against. */
 before(() => {
   work = mkdtempSync(join(tmpdir(), "worker-contract-pack-"));
   const packed = spawnSync(
@@ -195,7 +194,6 @@ test("a consumer typechecks against every entry's declarations, the declarations
         types: [],
         strict: true,
         noEmit: true,
-        /** The emitted declarations are what is under test, so they are checked rather than skipped. */
         skipLibCheck: false,
       },
       files: ["consumer.ts"],

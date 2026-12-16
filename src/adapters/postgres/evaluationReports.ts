@@ -18,13 +18,6 @@ interface WorkReportRow {
   readonly report: string;
 }
 
-/**
- * Reads only the immutable work manifests pinned into this evaluation's input
- * bundle, one more than the briefing renders so a list past its bound is
- * answered and refused there. A failed read is `Unavailable` rather than a
- * throw, because the scheduler holds an attempt it could not brief instead of
- * losing its loop.
- */
 export function postgresPriorWorkReports(pool: pg.Pool): PriorWorkReportsPort {
   return {
     reports: async (partition, execution): Promise<PriorWorkReportsRead> => {
@@ -62,13 +55,6 @@ interface EvaluationReportRow {
   readonly report: string;
 }
 
-/**
- * Reads the reports of the failed executions of the evaluation spawned last
- * before this work task, and none for a first attempt, which follows no
- * evaluation. The rows are the same immutable report rows a review reads, read
- * one past the bound the same way, so a failed read is `Unavailable` for the
- * same reason.
- */
 export function postgresPriorEvaluationReports(
   pool: pg.Pool,
 ): PriorEvaluationReportsPort {
@@ -129,7 +115,6 @@ interface FailedLandingRow {
   readonly recheck_commit: string | null;
 }
 
-/** What a row says of why its attempt failed, and nothing where it names a kind this code does not know. */
 function failedLandingWhyOf(
   row: FailedLandingRow,
 ):
@@ -167,7 +152,6 @@ function failedLandingWhyOf(
   };
 }
 
-/** What one row says of a failed landing, and an outage where it names a failure kind this code does not know. */
 function failedLandingReadOf(row: FailedLandingRow): FailedLandingRead {
   const why = failedLandingWhyOf(row);
   if (why === undefined) return { read: "Unavailable" };
@@ -185,15 +169,6 @@ function failedLandingReadOf(row: FailedLandingRow): FailedLandingRead {
   };
 }
 
-/**
- * Reads the failed landing this work task's own bundle pins: the target it was
- * prepared against, the commit of the one source a pinned result manifest
- * recorded, whether a conflict manifest was pinned beside them, what the
- * pinned attempt recorded of why it failed, and the commit it pins to be
- * re-checked. A bundle that pins no `FinalizationAttempt` answers no row, a
- * manifest with no source still answers one, without the change's commit, and
- * an attempt the row does not find answers one with nothing of why.
- */
 export function postgresFailedLanding(pool: pg.Pool): FailedLandingPort {
   return {
     landing: async (partition, execution): Promise<FailedLandingRead> => {

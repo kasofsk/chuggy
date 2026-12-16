@@ -1,11 +1,3 @@
-/**
- * The Access tokens settings page, mounted: New token hidden only where the
- * abilities read answers no, a mint whose secret is shown once and held by
- * nothing once its dialog is put away or its page left, each refusal's line,
- * each token's standing drawn on the page's own clock, deletion through a
- * Confirm, and Maker only in an administrator's list.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -84,9 +76,6 @@ function token(
   };
 }
 
-/** One token a standing, each at the edge of the one before it on the page's
- * clock: past the warning days by an instant, at their first instant, and at
- * expiry. */
 function tokensAtEdges(): readonly AccessTokenResponse[] {
   const warnedMs = accessTokenWarningDays * dayMs;
   return [
@@ -139,7 +128,6 @@ function dialog(): HTMLElement {
   return screen.getByRole("dialog", { name: "New token" });
 }
 
-/** The dialog opened and a name typed into it. */
 async function named(name = "deploy"): Promise<void> {
   await press("New token");
   await turned(() => {
@@ -149,7 +137,6 @@ async function named(name = "deploy"): Promise<void> {
   });
 }
 
-/** The dialog's link to the docs page on using a token, opening apart. */
 function expectHowToUse(region: HTMLElement): void {
   const link = within(region).getByRole("link", { name: "How to use" });
   expect(link.getAttribute("href")).toBe(
@@ -171,7 +158,6 @@ function headings(): readonly (string | null)[] {
     .map((header) => header.textContent);
 }
 
-/** Every answer the cache's writes still hold, as one string to search. */
 function writesHeld(drawn: DrawnStrict): string {
   return JSON.stringify(
     drawn.client

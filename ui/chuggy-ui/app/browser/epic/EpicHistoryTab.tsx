@@ -1,11 +1,3 @@
-/**
- * The epic page's History tab: its revisions, newest first, a page at a
- * time, the newest read by the layout and each older one once it is asked
- * for. Each row says its revision, what changed and who changed it, and when;
- * a run of one actor's small edits is one row, each of its revisions listed
- * under it on asking.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -34,7 +26,6 @@ import type { EpicPageHeld } from "./EpicPageHeld.tsx";
 
 import "./epicHistory.css";
 
-/** Who made a revision, as data: a name is not the catalog's to word. */
 export function EpicActor(props: { readonly label: Label }): ReactNode {
   return (
     <Tooltip trigger="abbreviation" text={props.label.title}>
@@ -43,7 +34,6 @@ export function EpicActor(props: { readonly label: Label }): ReactNode {
   );
 }
 
-/** A folded run's revisions, each on its own line, shown on asking. */
 function EpicHistoryEach(props: { readonly row: EpicHistoryRow }): ReactNode {
   const text = useCopyText();
   const [open, setOpen] = useState(false);
@@ -134,7 +124,6 @@ function EpicHistoryRowDrawn(props: {
   );
 }
 
-/** One page of the revisions, and under it the older one once it is asked for. */
 function EpicHistoryPage(props: {
   readonly state: PanelState<EpicHistoryResponse>;
   readonly held: EpicPageHeld;
@@ -176,7 +165,6 @@ function EpicHistoryPage(props: {
   );
 }
 
-/** A page older than the newest, read once the reader asks for it. */
 function EpicHistoryOlder(props: {
   readonly held: EpicPageHeld;
   readonly after: number;

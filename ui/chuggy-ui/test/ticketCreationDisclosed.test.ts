@@ -1,9 +1,3 @@
-/**
- * What the ticket form keeps under its disclosure, and when that disclosure
- * is marked: a value a fresh form under the same configuration, selection and
- * repository would not hold, judged by what a submit would send of it.
- */
-
 import { expect, test } from "vitest";
 
 import {

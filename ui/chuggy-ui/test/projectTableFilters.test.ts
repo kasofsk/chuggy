@@ -1,8 +1,3 @@
-/**
- * What a filter, an order and a search ask the wire for, and what they read and
- * write under.
- */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpPageItemsMax } from "../../../src/contract/http.ts";
@@ -27,7 +22,6 @@ import { ticketInstants } from "./ticketInstants.ts";
 
 const partition = { tenant: "acme", project: "atlas" };
 
-/** A filter for each read the wire is asked: every ticket, or one phase. */
 const filters: readonly TicketFilter[] = [ticketFilterAll, ...phaseRoster];
 
 function filtered(filter: TicketFilter): TicketListAsk {
@@ -36,7 +30,6 @@ function filtered(filter: TicketFilter): TicketListAsk {
 
 const first = { read: 0, cursor: undefined };
 
-/** Rows holding nothing, with nothing left to read. */
 const ended = { ...projectTicketRowsEmpty, pagesRead: 1 };
 
 test("every filter, order and search reads and writes under a key of its own", () => {
@@ -88,8 +81,6 @@ test("a word names All, a phase or a pending standing, and nothing else", () => 
     expect(ticketFilterOf(word)).toBeUndefined();
 });
 
-/** Ready and Blocked are standings of Pending, which is all the wire can
- * name, so either reads what Pending reads, under Pending's entry. */
 test("a pending standing's filter asks the wire for Pending, under Pending's entry", () => {
   for (const standing of ["Ready", "Blocked"] as const) {
     expect(ticketFilterPhases(standing)).toStrictEqual(["Pending"]);

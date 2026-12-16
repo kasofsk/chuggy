@@ -1,9 +1,3 @@
-/**
- * A word's detail: in the document after the word with no hover, and one of
- * more than one line behind a Details press that shows it; and a
- * conversation marker's failure code drawn so.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

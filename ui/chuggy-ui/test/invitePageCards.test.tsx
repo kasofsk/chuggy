@@ -1,9 +1,3 @@
-/**
- * The invite page as it is drawn, with a session and without one: each card,
- * what a link's summary draws before sign-in, what its one action does, when the cookie is written and when it is ended,
- * and a redemption sent once however often the page mounts.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 

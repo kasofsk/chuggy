@@ -1,10 +1,3 @@
-/**
- * An epic's page as addresses: one layout drawing the header and the tabs,
- * and under it the tab its address names or the edit page. Each tab is a link
- * the router marks current, none on the edit page, and switching tabs reads
- * nothing again.
- */
-
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
@@ -31,7 +24,6 @@ consoleSiteEachCase((made) => {
   site = made;
 });
 
-/** How long the page is given to read what it reads and draw it. */
 const epicPageSettleMs = 1_000;
 
 const epic = consoleRouteParameters["epic"] ?? "";
@@ -42,7 +34,6 @@ function tabs(): HTMLElement {
   return screen.getByRole("navigation", { name: "Epic" });
 }
 
-/** The tab the router marks as the page the reader is on. */
 function tabCurrent(): string {
   return within(tabs())
     .getAllByRole("link")
@@ -99,8 +90,6 @@ test("the History address marks History current and draws the revisions", async 
   consoleSiteClean(site);
 });
 
-/** The headings in the page's main landmark, in document order, each as its
- * level and its words. */
 function headingsInMain(): readonly (readonly [number, string])[] {
   return [
     ...screen.getByRole("main").querySelectorAll("h1, h2, h3, h4, h5, h6"),

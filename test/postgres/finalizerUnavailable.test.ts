@@ -1,26 +1,3 @@
-/**
- * A finalization nothing can carry out, end to end against a real PostgreSQL:
- * the hold recorded pass after pass, the door that admits a result on that
- * record and nothing else, and the desk reading back which environment has to
- * change.
- *
- * THE CASES RUN AS `chuggy_finalizer` AND READ AS `chuggy_api`, because the
- * whole of 007 that matters at run time is who may write those three columns
- * and who may read them. A suite doing both as the migration owner would prove
- * the function parses.
- *
- * THE FENCE IS WHAT MAKES THE COUNT A COUNT. `record_finalization_hold` takes
- * the claim the caller holds, so a case hands the claim to a successor and
- * records again to show that the previous holder's generation buys nothing — a
- * count a lapsed finalizer could still add to would reach the dwell early and
- * park a ticket whose environment nobody had looked at twice.
- *
- * WHAT THE DESK READS IS THE REQUEST AND NOT THE EVENT. The journalled event
- * carries the outcome alone, so the assertions read the ticket through the
- * public read as the console does, rather than through the row the writer
- * wrote.
- */
-
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, rmSync, writeFileSync } from "node:fs";
@@ -72,7 +49,6 @@ after(async () => {
   await rig.close();
 });
 
-/** One finalizing project with every other request quiesced, and a claim on its own. */
 async function heldSubject(
   label: string,
 ): Promise<{ project: FinalizerProject; claim: FinalizationClaim }> {
@@ -81,7 +57,6 @@ async function heldSubject(
   return { project, claim: await finalizerClaim(rig, project, label) };
 }
 
-/** What the three columns of one request hold, read as the owner sees them. */
 async function heldColumns(
   project: FinalizerProject,
 ): Promise<Record<string, unknown> | undefined> {
@@ -250,11 +225,6 @@ test("the escalated ticket keeps the hold as the evidence the desk reads", async
   }
 });
 
-/**
- * The request a resume would mint after the first escalation, already settled
- * and holding its own kind. The desk keeps reading the kind the park recorded,
- * the evidence being what the submission said and not what a later row holds.
- */
 async function laterRequestHeldAt(
   project: FinalizerProject,
   kind: string,
@@ -278,7 +248,6 @@ async function laterRequestHeldAt(
   );
 }
 
-/** What one project's finalization rows hold after a pass, read as the owner sees them. */
 async function landingRows(project: FinalizerProject): Promise<unknown> {
   const keys = [project.partition.tenant, project.partition.project];
   return {
@@ -306,13 +275,6 @@ async function landingRows(project: FinalizerProject): Promise<unknown> {
   };
 }
 
-/**
- * A push the receiving repository declines over a real remote is prepared and
- * pushed again until the restarts are spent: each reading keeps the decline,
- * the request then holds under its own kind rather than as restarts spent, and
- * after the dwell the ticket escalates with that kind as the evidence the desk
- * reads.
- */
 test("a declined push is pushed again until its restarts are spent, held under its own kind, and escalates with it", async () => {
   const { project, remote } = await finalizerSubject(
     rig,
@@ -335,7 +297,6 @@ test("a declined push is pushed again until its restarts are spent, held under i
   assert.equal(await escalationEvidence(project), "PromotionDeclined");
 });
 
-/** The evidence the desk reads off the escalated ticket, once what the finalizer submitted is drained. */
 async function escalationEvidence(
   project: FinalizerProject,
 ): Promise<string | undefined> {
@@ -343,7 +304,6 @@ async function escalationEvidence(
   return escalationRead(project);
 }
 
-/** The evidence the desk reads off the escalated ticket, read as the console reads it. */
 async function escalationRead(
   project: FinalizerProject,
 ): Promise<string | undefined> {
@@ -363,10 +323,8 @@ async function escalationRead(
   }
 }
 
-/** The branch the cases about a push onto an uncreated branch land on, which no fixture remote holds. */
 const unheldBranch = "refs/heads/chuggy/unheld";
 
-/** A project whose ticket lands on a branch its remote does not hold, or on the default where `unheld` is false, with a hook on the remote meeting every push. */
 async function hookedSubject(
   label: string,
   hook: (origin: string) => void,
@@ -387,14 +345,12 @@ async function hookedSubject(
   return { project, origin: remote.origin };
 }
 
-/** A `pre-receive` hook that declines every push, the way a repository's own rule does. */
 function declineByPreReceive(origin: string): void {
   const hook = join(origin, "hooks", "pre-receive");
   writeFileSync(hook, "#!/bin/sh\nexit 1\n");
   chmodSync(hook, 0o700);
 }
 
-/** Runs passes enough for every restart a finalization may spend and the dwell after it. */
 async function dwellPasses(
   project: FinalizerProject,
   port: GitPromotionPort,
@@ -411,7 +367,6 @@ async function dwellPasses(
   }
 }
 
-/** Whether the remote holds the ref, read off git rather than off what the finalizer recorded. */
 function remoteHolds(origin: string, ref: string): boolean {
   return (
     spawnSync("git", ["-C", origin, "rev-parse", "--verify", "--quiet", ref])
@@ -419,12 +374,6 @@ function remoteHolds(origin: string, ref: string): boolean {
   );
 }
 
-/**
- * A decline onto a branch the remote does not hold leaves the ref absent, and
- * that is read as not promoted beside the decline: it is pushed again until
- * the restarts are spent and escalates under the same kind as a decline over a
- * branch that exists.
- */
 test("a push declined onto a branch the remote does not hold is held and escalates as declined", async () => {
   const { project, origin } = await hookedSubject(
     "unavailable-unheld",
@@ -446,7 +395,6 @@ test("a push declined onto a branch the remote does not hold is held and escalat
   assert.equal(await escalationEvidence(project), "PromotionDeclined");
 });
 
-/** A port whose first proof after each push cannot reach the remote, every later proof reading it. */
 function unreadAfterPush(port: GitPromotionPort): GitPromotionPort {
   let pushed = false;
   return {
@@ -467,17 +415,10 @@ function unreadAfterPush(port: GitPromotionPort): GitPromotionPort {
   };
 }
 
-/** A `proc-receive` hook that declines every push the way GitHub refuses a workflow change. */
 function declineAsWorkflows(origin: string): void {
   gitDeclineByProcReceive(origin, gitDeclineWorkflowsReason);
 }
 
-/**
- * A decline whose first proof cannot read the remote keeps the decline while
- * the reading is held, and the re-read concludes with it, over a branch the
- * remote does not hold and over one it does. A workflow refusal then holds on
- * its first attempt, and any other decline once its restarts are spent.
- */
 test("a decline whose first proof is unreadable is held as declined, a workflow refusal on its first attempt", async () => {
   const restarted = finalizerDefaults.preparationRestartsMax + 1;
   for (const [label, decline, unheld, attempts, hold] of [
@@ -526,23 +467,14 @@ test("a decline whose first proof is unreadable is held as declined, a workflow 
   }
 });
 
-/** A `pre-receive` hook that outlasts the bound a case pushes under, so the push is abandoned with nobody told whether it landed. */
 function undecideByPreReceive(origin: string): void {
   const hook = join(origin, "hooks", "pre-receive");
   writeFileSync(hook, "#!/bin/sh\nsleep 30\n");
   chmodSync(hook, 0o700);
 }
 
-/** The bound a case abandons its push at, well inside the hook that outlasts it. */
 const undecidedPushMs = 50;
 
-/**
- * A push nobody heard the fate of, onto a branch the remote did not hold at
- * preparation and still does not, is read as not promoted with nothing
- * observed, on its first reading or on the re-read of one that could not reach
- * the remote: it is prepared again until the restarts are spent, and escalates
- * as restarts spent.
- */
 test("an undecided push onto a branch nobody created is prepared again until its restarts are spent, and escalates as spent", async () => {
   const attempts = finalizerDefaults.preparationRestartsMax + 1;
   for (const [label, port] of [
@@ -588,7 +520,6 @@ test("an undecided push onto a branch nobody created is prepared again until its
   }
 });
 
-/** A port that dies once its first push has answered, before the pass records anything the push said. */
 function diesAfterFirstPush(port: GitPromotionPort): GitPromotionPort {
   let died = false;
   return {
@@ -602,11 +533,6 @@ function diesAfterFirstPush(port: GitPromotionPort): GitPromotionPort {
   };
 }
 
-/**
- * A finalizer that dies between a push onto a branch nobody created and its
- * first reading leaves a granted permit and no reading. The next holder reads
- * the branch still absent as not promoted, prepares again, and lands.
- */
 test("a push onto a branch nobody created that the finalizer died before reading is prepared again and lands", async () => {
   const { project, origin } = await hookedSubject(
     "undecided-crash",
@@ -653,10 +579,8 @@ test("a push onto a branch nobody created that the finalizer died before reading
   assert.equal(await finalizerPhase(rig, project.partition), "Done");
 });
 
-/** The branch the cases about a deleted target land on, which the remote holds when the attempt is prepared. */
 const heldBranch = "refs/heads/chuggy/held";
 
-/** A project whose ticket lands on a branch its remote holds at the commit `main` holds. */
 async function heldBranchSubject(
   label: string,
 ): Promise<{ project: FinalizerProject; origin: string }> {
@@ -673,7 +597,6 @@ async function heldBranchSubject(
   return { project, origin: remote.origin };
 }
 
-/** A port under which somebody deletes the held branch just before each push, which the hook then outlasts. */
 function deletedBeforePush(origin: string): GitPromotionPort {
   return finalizerRacingPort(
     finalizerRemotePort(rig, { promotionTimeoutMsMax: undecidedPushMs }),
@@ -684,11 +607,6 @@ function deletedBeforePush(origin: string): GitPromotionPort {
   );
 }
 
-/**
- * A push nobody heard the fate of onto a branch the remote held at
- * preparation, and that somebody then deleted, cannot be told from one that
- * landed and was deleted after: the reading is held unread and escalates so.
- */
 test("an undecided push onto a branch deleted after preparation is held unread and escalates so", async () => {
   const { project, origin } = await heldBranchSubject("undecided-deleted");
   await dwellPasses(project, deletedBeforePush(origin), "undecided-deleted");
@@ -723,12 +641,6 @@ test("an undecided push onto a branch deleted after preparation is held unread a
   );
 });
 
-/**
- * The permit a later request for `ticket` is gathered beside under `epoch`,
- * which is an earlier request's of the same ticket still held unread. The
- * request is minted after the project's latest decision, read before any pass
- * claims it, and removed again.
- */
 async function heldPermitBeside(
   project: FinalizerProject,
   ticket: number,
@@ -769,13 +681,6 @@ async function heldPermitBeside(
   return view?.heldPermit;
 }
 
-/**
- * A resume pressed while the deleted branch is still gone is held under the
- * earlier request's unread reading and escalates again, rather than waiting on
- * a permit it is refused. Once the branch is restored the reading concludes,
- * by a finalizer restarted with a scratch that never held the candidate, and a
- * resume then lands the ticket.
- */
 test("a resume while a deleted branch is still gone escalates again as unreadable, and one after it is restored lands", async () => {
   const { project, origin } = await heldBranchSubject("resume-deleted");
   await dwellPasses(project, deletedBeforePush(origin), "resume-deleted");
@@ -824,12 +729,6 @@ test("a resume while a deleted branch is still gone escalates again as unreadabl
   );
 });
 
-/**
- * A finalizer restarted between preparing a landing onto a branch the remote
- * holds and promoting it begins with a scratch that never held the candidate:
- * nothing is pushed, the tip's history proves it not promoted, and the landing
- * is prepared again and lands.
- */
 test("a landing onto a held branch whose finalizer restarted after preparing it is prepared again and lands", async () => {
   const { project, origin } = await heldBranchSubject("restart-prepared");
   const before = finalizerRemotePort(rig, {
@@ -880,12 +779,6 @@ test("a landing onto a held branch whose finalizer restarted after preparing it 
   assert.equal(await finalizerPhase(rig, project.partition), "Done");
 });
 
-/**
- * A restore establishes a new epoch, and the held re-read of that epoch never
- * reads a permit granted under the old one, so a later request of the ticket
- * is not held under that permit's reading. It establishes an epoch for the
- * whole database, so it is the suite's last case.
- */
 test("a permit a restore superseded holds no later request of its ticket", async () => {
   const { project, origin } = await heldBranchSubject("superseded-held");
   await dwellPasses(project, deletedBeforePush(origin), "superseded-held");

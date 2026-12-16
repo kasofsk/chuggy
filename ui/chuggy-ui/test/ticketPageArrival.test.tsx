@@ -1,12 +1,3 @@
-/**
- * The ticket page after something other than its own read writes the ticket:
- * a live `Ticket` frame, and the project row an action's confirmation reads
- * back. Both land on a page that has already drawn the ticket's own read, and
- * what each case asserts is that the page keeps drawing what only that read
- * carries — the runs named by the program, and the brief — while taking
- * the phase the newer arrival names.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -50,10 +41,8 @@ vi.mock("@tanstack/react-router", async () =>
   })),
 );
 
-/** Every address the page read, in order. */
 const requested: string[] = [];
 
-/** The page left and returned to under the stream it was drawn with. */
 let visit = visitHeld();
 
 beforeEach(() => {
@@ -68,7 +57,6 @@ afterEach(() => {
 
 const intent = "Give the console a footer";
 
-/** What only the ticket's own read carries, as ticket 21 was released. */
 const ownRead = {
   brief: { intent, links: [] },
   configurationRevision: "r1",
@@ -84,7 +72,6 @@ const parkedRead = {
   ...ownRead,
 };
 
-/** Ticket 21 resumed, as the project's row carries it. */
 const resumedRow = {
   ticket: 21,
   phase: "Evaluation",
@@ -92,13 +79,10 @@ const resumedRow = {
   ...ticketInstants,
 };
 
-/** Ticket 21 waiting in Pending, where only a press dispatches it. */
 const pendingRead = { ...parkedRead, phase: "Pending", escalation: undefined };
 
-/** Ticket 21 dispatched, as the project's row carries it. */
 const dispatchedRow = { ...resumedRow, phase: "Work" };
 
-/** Ticket 21 as the dispatch view lists a candidate. */
 const candidateView = ticketDispatchViewOf(atlas, [
   {
     ticket: 21,
@@ -111,9 +95,6 @@ const candidateView = ticketDispatchViewOf(atlas, [
   },
 ]);
 
-/** The page's routes; the ticket's own read answers `after` once anything has
- * been submitted, the way the API would, and the dispatch view answers
- * `dispatch` to the page that would hold ticket 21 and is reset to any other. */
 function drawn(
   held: object = parkedRead,
   after: object = resumedRow,
@@ -169,15 +150,12 @@ function ticketReads(): number {
   return requested.filter((url) => url.endsWith("/tickets/21")).length;
 }
 
-/** The cycles drawn, each counted only where it draws every stage of the
- * program the ticket's own read carries, the ones it never reached included. */
 function cyclesDrawn(): number {
   return [...document.querySelectorAll(".ticket-runs-cycle")].filter((cycle) =>
     cycle.textContent.includes("Stage 2"),
   ).length;
 }
 
-/** Counts the brief's intent as the page draws it. */
 function briefDrawn(): number {
   return screen.getAllByText(intent).length;
 }

@@ -1,10 +1,3 @@
-/**
- * The chip over both its shapes: one that stands, with no control, and one
- * that can be taken away, ending in a button named by its caller that removes
- * it only while it may. Then the ticket list's row state chip and each
- * state's count, as the state's status badge.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, expect, test, vi } from "vitest";
@@ -80,7 +73,6 @@ const standings: readonly TicketListStanding[] = [
   "Revoked",
 ];
 
-/** The status badge a chip draws, read off the word it says. */
 function stateLabelDrawn(word: string): HTMLElement {
   const label = screen.getByText(word).closest<HTMLElement>(".status-badge");
   if (label === null) throw new Error(`no status badge around ${word}`);

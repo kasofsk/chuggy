@@ -1,10 +1,3 @@
-/**
- * What the `runner` suites stand up and read: a stand-in machine signed in to
- * a stand-in installation of its own, one run of the program there, and what
- * that run did and wrote. Each suite runs in a process of its own, so what is
- * kept here of the machines stood up is that suite's.
- */
-
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
@@ -35,10 +28,8 @@ export interface Stood {
   readonly machine: Machine;
 }
 
-/** Every machine the suite stood up, for its control to search. */
 export const stoodAll: Stood[] = [];
 
-/** `runner` as the rule of an offer that asks of no chat host names it. */
 export const runnerAlone = [
   "runner",
   "--workspace",
@@ -46,17 +37,14 @@ export const runnerAlone = [
   "--project",
   "widgets",
 ];
-/** `runner` as a person who said yes to their chat host too runs it. */
 export const runner = [...runnerAlone, "--chat-host", "yes"];
 export const flags = "--workspace acme --project widgets";
 export const personalFile = `acme.${machineNamePart(setupSiteMember)}.json`;
 export const unit = `chuggy-linux-acme.${machineNamePart(setupSiteMember)}.service`;
-/** The user a run takes itself for, by number: the one the runner package takes docker from. */
 export const user = "1000";
 export const mint =
   "program POST /api/v1/tenants/acme/personal-runner-registration-tokens";
 export const redemption = "runner POST /api/v1/personal-runner-registrations";
-/** The write that lets the person's runner take the project's work: the project given to it. */
 export const serve = [
   "program PUT /api/v1/tenants/acme/personal-runner/projects/widgets",
 ];
@@ -67,7 +55,6 @@ export const again = `rule: Run node ${program} runner ${flags} --chat-host yes 
 
 export const mcp = ["mcp", "--workspace", "acme", "--project", "widgets"];
 
-/** A machine a runner could be put on, signed in to an installation whose project is set up as far as a runner and whose chats run where `chats` says, with nothing yet kept of what was asked or run; where `served`, `mcp` has been run there, so the runner package is installed and the agent has chuggy's MCP server. */
 export async function stood(
   chats: PlacementRoute = "InCluster",
   served = true,
@@ -90,7 +77,6 @@ export async function stood(
   return on;
 }
 
-/** Everything the stand-ins handed out on this machine that nothing the program writes may hold. */
 function secrets(on: Stood): readonly string[] {
   return [
     ...on.installation.world.secrets,
@@ -99,7 +85,6 @@ function secrets(on: Stood): readonly string[] {
   ];
 }
 
-/** The control: nothing the stand-ins handed out to any machine the suite stood up is in anything the program wrote there, and there was something handed out and written to search. */
 export function stoodSearched(): void {
   const handed = stoodAll.flatMap((on) => on.installation.world.secrets);
   for (const kind of ["registration", "credential"])
@@ -117,7 +102,6 @@ export function stoodSearched(): void {
   }
 }
 
-/** One run, which is in the dialect and holds no secret whatever it met. */
 export async function ran(
   on: Stood,
   argv: readonly string[] = runner,
@@ -143,14 +127,12 @@ export function lines(on: Stood, engine: "docker" | "podman" = "docker") {
   });
 }
 
-/** What each command run was for, in order, but for the ones that are no act of `runner`'s. */
 export function acts(on: Stood): readonly string[] {
   return on.machine
     .calls()
     .flatMap((call) => boxActOf([call.name, ...call.argv]) ?? []);
 }
 
-/** The words each command of this name was run with. */
 export function words(on: Stood, name: string): readonly (readonly string[])[] {
   return on.machine
     .calls()
@@ -158,7 +140,6 @@ export function words(on: Stood, name: string): readonly (readonly string[])[] {
     .map((call) => call.argv);
 }
 
-/** No command run so far could have asked anyone for a password: each was given nothing to read, each led a session of its own, and none is a command that asks. */
 export function unasked(on: Stood): void {
   const calls = on.machine.calls();
   assert.ok(calls.length > 0);
@@ -197,10 +178,8 @@ export const probes = [
   "active",
 ];
 
-/** What a run on a machine that has everything runs: its probes, and the package's `install-service`, which writes the unit again as it was. */
 export const rerun = [...probes.slice(0, 3), "service", ...probes.slice(3)];
 
-/** Forgets what was asked and run, so a case reads only what its next run did. */
 export function cleared(on: Stood): void {
   on.machine.forget();
   on.installation.writes.length = 0;

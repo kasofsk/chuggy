@@ -1,11 +1,3 @@
-/**
- * The deletion doors against a real server: a project that never ran work is
- * deleted with everything it is, a project that did is refused with what holds
- * it, a tenant holding no project is deleted with its claims and links and its
- * name made again, a deleted project leaves its name vacant until a project
- * standing under it fills the vacancy, and only the API reaches either door.
- */
-
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -69,11 +61,6 @@ after(async () => {
   await harness.close();
 });
 
-/**
- * Every relation keyed by a project that its deletion does not empty, and why
- * no project it deletes holds a row there: what holds the project, a relation
- * reached only beneath one of those, the project row itself, or a cursor.
- */
 const unrunDeletionBeneath: Readonly<Record<string, string>> = {
   journal_entry: "ReleasedTicket",
   finalization_request: "ReleasedTicket",
@@ -118,14 +105,12 @@ const unrunDeletionBeneath: Readonly<Record<string, string>> = {
   project_vacancy: "the name a deletion vacates, which outlives the project",
 };
 
-/** Every relation keyed by a project that goes with the project row, by the cascade its key to it carries, rather than by a delete of the door's. */
 const unrunDeletionCascaded: readonly string[] = [
   "project_image",
   "project_theme",
   "project_theme_override",
 ];
 
-/** Every relation whose key to `project` is deleted with the row it names. */
 async function projectCascadedRelations(): Promise<readonly string[]> {
   const found = await harness.query(
     `SELECT DISTINCT c.conrelid::regclass::text AS relname FROM pg_constraint c
@@ -136,7 +121,6 @@ async function projectCascadedRelations(): Promise<readonly string[]> {
   return found.map((row) => String(row["relname"]));
 }
 
-/** Every relation carrying both a tenant and a project column, partitions read through their parent. */
 async function projectKeyedRelations(): Promise<readonly string[]> {
   const found = await harness.query(
     `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -150,7 +134,6 @@ async function projectKeyedRelations(): Promise<readonly string[]> {
   return found.map((row) => String(row["relname"]));
 }
 
-/** How many rows of each project-keyed relation name the partition, the relations naming none left out. */
 async function rowsNaming(
   partition: Partition,
 ): Promise<Readonly<Record<string, number>>> {
@@ -166,7 +149,6 @@ async function rowsNaming(
   return held;
 }
 
-/** One connector created in the partition, which appends its change. */
 async function unrunDeletionConnectorCreated(
   partition: Partition,
 ): Promise<void> {

@@ -20,8 +20,6 @@
     color: var(--ink-3);
   }
 
-  /* An editor is a place to work, so it takes a pane and keeps it whatever
-     the document's length; the author resizes it if the default is wrong. */
   .ticket-editor-host,
   .ticket-editor-fallback {
     block-size: clamp(24em, 60vh, 48em);
@@ -63,8 +61,6 @@
     overflow-wrap: anywhere;
   }
 
-  /* A phone zooms into any field typed smaller than this, so a coarse pointer
-     is given the size it would zoom to. */
   @media (pointer: coarse) {
     .ticket-editor-fallback {
       font-size: var(--text-unzoomed);

@@ -1,18 +1,3 @@
-/**
- * What the bare setup program reads of a site, and which project it takes
- * those reads to be of.
- *
- * The first half is the choice: with one workspace and one project there is
- * none, names given are taken as given, and this folder's remote proposes a
- * project only where it is added to exactly one of those it could have meant
- * and every one of them was read whole. The second half is the requests
- * themselves: which are sent for which site, that the list of projects is
- * read past its first page and no further than a bound, that a project named
- * in full is read by its name where no whole list ruled it out, that a read
- * hanging on one that was not got is never sent, and that the ports the reads
- * go through send nothing that is not a read.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -46,7 +31,6 @@ import type { SetupSite } from "./setupSite.ts";
 import { nextOf, sitePorts, siteRead, stood } from "./setupStood.ts";
 import type { Asking } from "./setupStood.ts";
 
-/** A site the person is an admin of each workspace named in, seeing each project written `workspace/project`. */
 function siteOf(
   workspaces: readonly string[],
   projects: readonly string[],
@@ -82,7 +66,6 @@ const both = ["acme", "globex"];
 const pair = ["acme/widgets", "acme/gadgets"];
 const spread = ["acme/widgets", "globex/widgets", "globex/turbines"];
 
-/** A site, what the run was given, and the choice that comes of them. */
 type Chosen = readonly [string, SetupSite, Partial<SetupAnswers>, SetupChoice];
 
 const choices: readonly Chosen[] = [
@@ -196,7 +179,6 @@ const address = "https://github.com/acme-org/widgets";
 const remote = "git@github.com:Acme-Org/widgets.git";
 const said = "this folder's remote github.com/Acme-Org/widgets";
 
-/** A site of the projects named, the remote's repository added to each of `bound`. */
 function bound(
   workspaces: readonly string[],
   projects: readonly string[],
@@ -366,7 +348,6 @@ test("a part of the projects is never where the remote is looked for nor all a n
 
 const inventory = "GET /api/v1/projects";
 
-/** The pages of the list of projects a run asked for, as the cursor each was asked by. */
 function paged(sent: readonly string[]): readonly string[] {
   return sent
     .filter((asked) => asked.startsWith(inventory))
@@ -522,7 +503,6 @@ test("the repositories read while the remote was looked for are the chosen proje
 const project = widgets;
 const moving = setupMovingPhases.map((phase) => `phase=${phase}`).join("&");
 
-/** Every request a site set up to its end is sent, and no other: in particular nothing that mints or reads a token. */
 const reads = [
   "GET /api/v1/projects",
   "GET /api/v1/tenants/acme/forge-installations",
@@ -538,7 +518,6 @@ const reads = [
 
 const installations = "GET /api/v1/tenants/acme/forge-installations";
 
-/** What each app on the account that owns the repository grants, which a site with a repository added and both apps there is also asked. */
 const grants = [
   `${installations}/acme-org-portal/repositories`,
   `${installations}/acme-org-worker/repositories`,
@@ -645,7 +624,6 @@ test("a project the remote was looked for in has its repositories read once, whe
   ]);
 });
 
-/** Ports that record what reaches them and answer nothing readable. */
 function recording(sent: string[]): ApiPorts {
   return {
     ...sitePorts(setupSiteEmpty(), sent),
@@ -718,7 +696,6 @@ test("every read goes out under the bearer the run got while it held the lock, a
   expect(authorized).toEqual(["Bearer got-under-the-lock"]);
 });
 
-/** Ports that answer as `ports` do, but for the reads whose address holds `part`, which are answered as `answer` makes of what the site sent. */
 function answering(
   part: string,
   answer: (sent: object) => Response,

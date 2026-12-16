@@ -1,12 +1,3 @@
-/**
- * The install transaction and what a tenant's claims say about an account.
- *
- * THE TRANSACTION IS TAKEN ONCE. A landing reached a second time — a reload, a
- * back button, somebody else's link — must find nothing, because what the state
- * proves is that this tab started the install and a state that outlived its one
- * use proves nothing at all.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -101,8 +92,6 @@ const authorization = {
   authorizeUrl: "https://forge.test/login/oauth/authorize",
 };
 
-/** The landing claims an install only through the authorization, so an install
- * made where there is none would end with the app installed and unclaimed. */
 test("an install is offered only for an app held, by a deployment that can authorize", () => {
   const held: ForgeAppsResponse = { apps: [portal], authorization };
   expect(forgeInstallOffered(held, "portal")).toStrictEqual(portal);
@@ -110,8 +99,6 @@ test("an install is offered only for an app held, by a deployment that can autho
   expect(forgeInstallOffered({ apps: [portal] }, "portal")).toBeUndefined();
 });
 
-/** The api builds the address from an `html_url` it refuses with a query of its
- * own, so the state is the only thing on it. */
 test("the install address carries the state and nothing else", () => {
   const url = new URL(
     forgeInstallUrl("https://forge.test/apps/chuggy/installations/new", "a/b"),
@@ -123,7 +110,6 @@ test("the install address carries the state and nothing else", () => {
 const workerInstallUrl =
   "https://forge.test/apps/chuggy-worker/installations/new";
 
-/** A portal listing of `count` chosen repositories on account 1342004. */
 function chosen(count: number): ForgeRepositoriesResponse {
   return {
     repositories: Array.from({ length: count }, (_row, index) => ({
@@ -232,8 +218,6 @@ test("the repositories are read under the portal claims alone", () => {
   ).toEqual(["1"]);
 });
 
-/** A worker claim on an account no portal claim lists has no listed
- * repository to be compared against, and reading it would spend a request. */
 test("the worker claims read are the ones on an account a portal claim lists", () => {
   expect(
     forgeWorkerInstallations([

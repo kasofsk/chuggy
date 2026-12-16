@@ -1,9 +1,3 @@
-/**
- * The invitation's decisions over an authority, a directory and GitHub held in
- * memory: when an account is found, created or refused, what is granted, and
- * what is asked of whom before each refusal.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -61,11 +55,6 @@ interface Invited {
   ) => ReturnType<ReturnType<typeof accessMemoryInvitations>["invite"]>;
 }
 
-/**
- * A tenant alice administers with one linked project, holding what the
- * defaults give her and, where `creates`, `CreateAccount`; a directory holding
- * `accounts`, and GitHub answering `answers`.
- */
 async function invited(
   accounts: readonly DirectoryAccount[] = [],
   answers: Parameters<typeof githubMemory>[0] = { "octo-cat": octo },
@@ -98,7 +87,6 @@ async function invited(
   };
 }
 
-/** The grants an invitation of `subject` is expected to write, in order. */
 function grantsOf(subject: string) {
   const at = { issuer: accessFixtureIssuer, subject, tenant };
   return [

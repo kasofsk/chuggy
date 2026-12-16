@@ -1,17 +1,3 @@
-/**
- * An escalated ticket's overrides on the card that asks about it, closed until
- * asked for or a save of them is out: the fields a parked ticket may change,
- * drawn as the form draws them, with one action that saves and the follow of
- * it to settlement.
- *
- * WHAT WAS TYPED AND THE SAVE ARE THE PAGE'S AND NOT THIS PANEL'S, because the
- * Resume beside it is withheld while either says the ticket does not yet hold
- * what was typed. A change settles
- * without journalling anything, so no `Ticket` frame follows it; the ticket is
- * read again once the change is answered, which is what makes what was typed
- * and what is held the same again.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -68,7 +54,6 @@ import { configurationCatalogOf } from "../../core/configurationCatalog.ts";
 import { useCopyText } from "../../copy/CopyProvider.tsx";
 import type { CopyText } from "../../core/copy.ts";
 
-/** What the save has come to, said on the card. */
 function ParkedOverridesNote(props: {
   readonly step: OperationStep | undefined;
   readonly invalid: boolean;
@@ -126,9 +111,6 @@ function ParkedOverridesNote(props: {
   );
 }
 
-/** Where a card's save has got to, whether it is still going until the ticket
- * it changed has been read again, which withholds Resume as typing does, the
- * press that starts one, and whether the panel its note is drawn in is open. */
 export interface ParkedOverridesSaving {
   readonly step: OperationStep | undefined;
   readonly busy: boolean;
@@ -137,16 +119,12 @@ export interface ParkedOverridesSaving {
   readonly onOpenChange: (open: boolean) => void;
 }
 
-/** One press of Save: the change, the identity it drew, and where its follow
- * reports. */
 interface ParkedOverridesPressed {
   readonly mutation: PublicMutation;
   readonly operation: string;
   readonly progress: ConsoleWriteProgress<OperationStep>;
 }
 
-/** A save followed to settlement, over only once a settled one's ticket has
- * been read again; every ending but an answered change is its refusal. */
 function parkedOverridesWrite(
   partition: PartitionIdentity,
   ticket: number,
@@ -187,10 +165,6 @@ function parkedOverridesWrite(
   };
 }
 
-/** One save at a time, followed to settlement whether or not the card that
- * pressed it is still drawn; its refusal is the card's where the card is and
- * its panel has not been closed. A save out opens a panel nobody has opened or
- * closed, which is how one taken up again is drawn. */
 export function useParkedOverridesSave(
   partition: PartitionIdentity,
   ticket: number,
@@ -221,7 +195,6 @@ export function useParkedOverridesSave(
   };
 }
 
-/** The panel, once the configuration the ticket pins has been read. */
 function ParkedOverridesEdit(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: TicketResponse;
@@ -291,7 +264,6 @@ function ParkedOverridesEdit(props: {
   );
 }
 
-/** A parked ticket's overrides, drawn for none whose configuration is a catalog, which takes none. */
 export function ParkedOverrides(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: TicketResponse;

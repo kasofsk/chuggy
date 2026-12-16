@@ -1,9 +1,3 @@
-/**
- * PostgreSQL side of a person's own appearance: the doors their themes and
- * their global choice are read and written through, each granted to the API
- * and handed the one principal it serves.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -50,7 +44,6 @@ function appearanceChoice(
   return { kind: "BuiltIn", theme: builtIn };
 }
 
-/** The API's doors to one person's own themes and their global choice. */
 export function postgresAppearance(pool: pg.Pool): AppearanceStore {
   return {
     themes: async (principal) => {

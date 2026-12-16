@@ -1,11 +1,3 @@
-/**
- * The one worker placement the golden pins, kept beside the suite rather than
- * inside it so the same fixture can be rendered by whichever tree is being
- * captured. It is deliberately unlike the launch suite's fixture: two
- * credentials in two directories, a stage, both security contexts populated,
- * so the document exercises every part of the renderer a lift could disturb.
- */
-
 import type { KubernetesSidecar } from "../../src/adapters/kubernetes/sidecars.ts";
 import {
   kubernetesWorkerPodRequest,
@@ -64,7 +56,6 @@ function goldenInvocation(): AttemptPlacement["invocation"] {
   return composed.invocation;
 }
 
-/** The runtime the golden pod copies. */
 const goldenRuntimeImage = `registry.invalid/golden-runtime@sha256:${"d".repeat(64)}`;
 
 export const goldenConfig: KubernetesWorkerLaunchConfig = {
@@ -109,7 +100,6 @@ export const goldenConfig: KubernetesWorkerLaunchConfig = {
   sidecars: [],
 };
 
-/** The rig's `CHUG_SCHEDULER_WORKER_SIDECARS`, exactly as its site writes it. */
 export const rigSidecars: readonly KubernetesSidecar[] = [
   {
     name: "postgres",
@@ -133,7 +123,6 @@ export const rigSidecars: readonly KubernetesSidecar[] = [
   },
 ];
 
-/** The rig's sidecars under an image no registry serves, which is what the golden pins. */
 const goldenSidecars: readonly KubernetesSidecar[] = rigSidecars.map(
   (sidecar) => ({ ...sidecar, image: "registry.invalid/golden-postgres:18" }),
 );
@@ -177,7 +166,6 @@ export const goldenPlacement: AttemptPlacement = {
   },
 };
 
-/** Both sidecar arms, since a site that names none renders a pod whose one init container is the runtime's copy. */
 export function workerPodDocuments(): unknown {
   return {
     withSidecars: kubernetesWorkerPodRequest(

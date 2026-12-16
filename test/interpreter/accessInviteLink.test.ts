@@ -1,9 +1,3 @@
-/**
- * Invite links over an authority and a store held in memory: who may make,
- * list and revoke one, what redeeming grants and to whom, what a grant that
- * faults leaves behind, and which tokens the registration gate admits.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -46,17 +40,11 @@ const bob = accessFixturePrincipal("bob");
 const dee = accessFixturePrincipal("dee");
 const zed = accessFixturePrincipal("zed");
 
-/** What every case's link grants: membership, and two roles on `web`. */
 const granted: AccessInvitationGrants = {
   role: "Member",
   projects: [{ project: "web", roles: ["Developer", "Dispatcher"] }],
 };
 
-/**
- * A tenant with one linked project that alice and bob administer, alice alone
- * making accounts, dee granting `Member` and `Developer` on `web` and zed
- * holding nothing; with a store unless `stored` is false.
- */
 async function linked(stored = true) {
   const links = stored ? inviteLinkMemory() : undefined;
   const memory = accessMemory();
@@ -82,7 +70,6 @@ async function linked(stored = true) {
   return { memory, links, service: accessMemoryInviteLinks(memory, links) };
 }
 
-/** A link alice made, its id and its token. */
 async function minted(
   service: Awaited<ReturnType<typeof linked>>["service"],
   grants = granted,
@@ -93,7 +80,6 @@ async function minted(
   return result.minted;
 }
 
-/** Every tuple `memory` holds, as text. */
 function held(memory: AccessMemory): readonly string[] {
   return memory.tuples.map((tuple) => JSON.stringify(tuple)).sort();
 }
@@ -390,7 +376,6 @@ test("a plane with no store answers every route not configured before it asks th
   assert.equal(memory.pages, 0);
 });
 
-/** Each token the registration gate is asked about, set up as its case names, and whether it is admitted. */
 const registrationCases: readonly (readonly [
   string,
   (made: Awaited<ReturnType<typeof linked>>) => Promise<string | undefined>,

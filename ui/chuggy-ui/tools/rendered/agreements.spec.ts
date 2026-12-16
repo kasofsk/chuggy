@@ -1,13 +1,3 @@
-/**
- * The page a signed-in person agrees to the deployment's policies on, at a
- * phone's width and pressed by a finger, listing two: nothing scrolls the
- * page sideways, and its two links and its two buttons are each at least the
- * touch height. And, at the phone's width and the desk's, an open console
- * whose read the API refuses for want of agreement: the standing names a
- * policy not agreed to, the page takes the console's place, and once the
- * person agrees the console is drawn again with that read's own content.
- */
-
 import type { Page } from "@playwright/test";
 
 import { agreementStandingSchema } from "../../../../src/contract/agreementPlane.ts";
@@ -94,9 +84,6 @@ const agreementsSettingsRoot = `/${stubApiTenant}/${stubApiProject}/settings`;
 const agreementsChoicePath = "/api/v1/appearance/choice";
 const agreementsAgreedAt = "2026-11-27T10:00:00Z";
 
-/** Every read of the reader's theme choice refused for want of agreement
- * until the person agrees, and the standing naming the privacy policy
- * unagreed until then; once they agree, the choice is Harbour. */
 async function agreementsRefusedUntilAgreed(page: Page): Promise<void> {
   let agreed = false;
   const standing = (): AgreementStanding =>

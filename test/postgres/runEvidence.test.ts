@@ -1,14 +1,3 @@
-/**
- * The run-evidence boundary against a real server: contiguity, idempotency,
- * the refusals, the immutability triggers, the change-log appends and the
- * ticket rollup.
- *
- * EVERY VERDICT HERE IS THE DATABASE'S. The plane maps a string to a status and
- * decides nothing, so a case that asked an adapter would be asserting the
- * adapter's beliefs back at it; each case below drives the boundary function as
- * the worker plane role and reads the rows the owner can see.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { after, test } from "node:test";
@@ -88,7 +77,6 @@ const endings = postgresWorkerRunEnded(workerPool);
 const digestOf = (seed: string) =>
   asArtifactDigest(seed.repeat(64).slice(0, 64));
 
-/** One placed, live attempt on its own project, which is what a run writes as. */
 async function placedAttempt(label: string, project?: SchedulerProject) {
   const drawn = project ?? (await schedulerProject(rig, label));
   if (project === undefined)
@@ -106,7 +94,6 @@ async function placedAttempt(label: string, project?: SchedulerProject) {
   return { attempt: placed.attempt, project: drawn };
 }
 
-/** The figures one run reports, which a case varies one field of at a time. */
 function runTotalsFixture(costUsdMicros: number): RunTotals {
   return {
     turns: 3,
@@ -286,7 +273,6 @@ test("a turn naming its subagent call keeps it, and a turn naming none is stored
   assert.deepEqual(page?.turns.map(runEvidenceUnstamped), [main, subagent]);
 });
 
-/** A read row without the stamp its boundary gave it, as it was offered, once the stamp is a time. */
 function runEvidenceUnstamped<T extends { recordedAt: string }>(
   read: T,
 ): Omit<T, "recordedAt"> {
@@ -295,7 +281,6 @@ function runEvidenceUnstamped<T extends { recordedAt: string }>(
   return offered;
 }
 
-/** Records `attempt`'s first turn, every token figure of it `tokens`. */
 function runTurnOneRecorded(attempt: RunBearer, tokens: number) {
   return turns.record({
     secret: attempt.capability.secret,
@@ -313,14 +298,12 @@ function runTurnOneRecorded(attempt: RunBearer, tokens: number) {
   });
 }
 
-/** A run's first reading, as a run starting with an empty window offers it. */
 const runContextStart: RunContextRecord = {
   ordinal: 1,
   afterTurn: 0,
   cause: "Start",
 };
 
-/** A compaction's reading at `ordinal`, its window holding `tokens`. */
 function runContextCompaction(
   ordinal: number,
   tokens: number,
@@ -344,7 +327,6 @@ function runContextCompaction(
   };
 }
 
-/** A page of readings as the worker plane role offers it, past any check the port's types make. */
 async function runContextOffered(
   attempt: RunBearer,
   readings: unknown,
@@ -458,7 +440,6 @@ test("a context page the plane's schema would refuse is refused by the boundary 
   );
 });
 
-/** A text of `chars` characters that the stored window writes at its heaviest, each as an escape. */
 function runContextTextHeaviest(chars: number): string {
   return "\u0001".repeat(chars);
 }
@@ -691,7 +672,6 @@ test("a run's totals are written once and a different figure is refused", async 
   );
 });
 
-/** The credential one attempt's stored totals name, none where they name none. */
 async function runTotalsCredential(attempt: RunBearer) {
   return rig.harness.query(
     `SELECT credential FROM execution_run_total
@@ -904,14 +884,8 @@ test("every run evidence row refuses an update and a delete", async () => {
   }
 });
 
-/** What one bearer may offer, which a fence refuses whichever precondition it fails. */
 type RunBearer = Awaited<ReturnType<typeof placedAttempt>>["attempt"];
 
-/**
- * Every durable evidence write one bearer can make, each refused and each
- * having opened no run: a precondition that let one of the four through would
- * leave a row behind whatever the other three answered.
- */
 async function runWritesAreFenced(
   attempt: RunBearer,
   generation: number,
@@ -1096,13 +1070,6 @@ test("a batch appends one execution change and the totals append a ticket change
   assert.equal(await changeCount(project.partition, "Ticket"), tickets + 1);
 });
 
-/**
- * The ticket change run totals append is a re-read and not a phase move: this
- * transaction writes no ticket state, so a reason read off the projection would
- * be the ticket's standing phase rather than anything that just happened
- * (kasofsk/chuggy#542). The ticket is stood in a terminal phase first, because
- * that is the only phase such a reason would name.
- */
 test("the ticket change a run's totals append carries no reason and wakes nobody", async () => {
   const { attempt, project } = await placedAttempt("run-change-reason");
   await rig.harness.query(
@@ -1159,7 +1126,6 @@ test("a run may narrow its own ending to the label its failure names", async () 
   );
 });
 
-/** What the execution and its attempt look like after one run ended. */
 async function endedRun(label: string, evidence: RunEndedEvidence) {
   const { attempt } = await placedAttempt(label);
   assert.equal(
@@ -1182,11 +1148,6 @@ async function endedRun(label: string, evidence: RunEndedEvidence) {
   return state;
 }
 
-/**
- * kasofsk/chuggy#386's ask, at the grain the charge is made: the pair is what
- * makes either half falsifiable, because a boundary that never charged would
- * pass the withdrawn case alone.
- */
 test("a rate-limited run is withdrawn and charges no retry; a failed one is lost and charges one", async () => {
   assert.deepEqual(await endedRun("run-withdrawn", "RunRateLimited"), {
     state: "Withdrawn",
@@ -1202,11 +1163,6 @@ test("a rate-limited run is withdrawn and charges no retry; a failed one is lost
   });
 });
 
-/**
- * The worker mirror of `sessionMailbox.test.ts`'s stale-generation case. A
- * boundary that takes a fence argument and does not read it is a control the
- * caller believes in and the server does not.
- */
 test("an ending under a generation the durable side has moved past ends nothing, on either arm", async () => {
   for (const evidence of ["RunRateLimited", "RunFailed"] as const) {
     const { attempt } = await placedAttempt(`run-fenced-${evidence}`);
@@ -1319,10 +1275,8 @@ test("a ticket's run totals sum every execution past the page bound", async () =
   ]);
 });
 
-/** How many pages a walk over a bounded series may draw before it is a loop. */
 const runWalkPagesMax = 10;
 
-/** Every ordinal a paged walk drew, in the order the pages drew them. */
 async function runWalk(
   page: (after: number | undefined) => Promise<{
     readonly drawn: readonly number[];
@@ -1342,7 +1296,6 @@ async function runWalk(
   );
 }
 
-/** A series is walked whole when it ascends strictly and skips nothing. */
 function runWalkIsWhole(walked: readonly number[], through: number): void {
   assert.deepEqual(
     [...walked],

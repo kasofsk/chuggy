@@ -1,9 +1,3 @@
-/**
- * A thread composer's hook mounted as a page mounts it: under the catalog, a
- * session, one query client for the life of the case, and a store over both,
- * so the store's client is the client the tree reads.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 

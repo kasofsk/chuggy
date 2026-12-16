@@ -1,13 +1,3 @@
-/**
- * The terminator's two obligations: it throws when reached, and the value it
- * was reached with survives into the message a reader will see.
- *
- * Reaching it at all takes a value the type system says cannot exist, so each
- * case casts one in. That cast is the fixture, not a shortcut — a switch
- * written non-exhaustively to reach the default arm would be rejected by the
- * very rule this function exists to serve.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 

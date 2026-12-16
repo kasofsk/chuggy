@@ -1,15 +1,3 @@
-/**
- * Several documents of one browser over the one stored refresh token, with no
- * browser present.
- *
- * The documents share one sign-in here, stored as a console older than the
- * sign-in's mark stored it: a token and nothing beside it. The issuer rotates
- * the refresh token on every renewal and ends the whole session when a spent
- * one is shown to it again, and its revocation is the rig's: naming the token
- * it honours ends the session, and naming one already spent is answered the
- * same and ends nothing.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -31,20 +19,13 @@ const firstToken = "renew-0";
 
 interface RotatingIssuer {
   readonly answer: (request: FormRequest | string) => Promise<unknown>;
-  /** The refresh token each renewal presented, in the order they arrived. */
   readonly presented: string[];
-  /** The token each revocation named. */
   readonly revoked: string[];
-  /** The refresh token the issuer would still renew, none once it is ended. */
   readonly honoured: () => string | undefined;
-  /** Whether a spent token was shown again, which ends the session for all. */
   readonly replayed: () => boolean;
-  /** Keeps every renewal's answer from arriving until the answer is called. */
   readonly hold: () => () => void;
 }
 
-/** An issuer that decides when a renewal reaches it, whenever its answer gets
- * back: the token presented must be the live one, and is spent by being so. */
 function rotatingIssuer(): RotatingIssuer {
   const base = sessionHarness().answer;
   const presented: string[] = [];
@@ -107,7 +88,6 @@ function rotatingIssuer(): RotatingIssuer {
   };
 }
 
-/** A browser whose store holds the one sign-in's first token. */
 function rotatingBrowser(): SharedBrowser & {
   readonly issuer: RotatingIssuer;
 } {
@@ -148,8 +128,6 @@ test("two documents that need a token at once take turns, and each presents a li
   expect(browser.issuer.replayed()).toBe(false);
 });
 
-/** Neither document is told of the other's write, so only a store read once
- * the turn has come can present the live token. */
 test("two documents that hear nothing and need a token at once each present a live one", async () => {
   const browser = rotatingBrowser();
   const first = await browser.open({ told: false });
@@ -208,8 +186,6 @@ test("a document that heard nothing finds the session ended when it next renews,
   expect(browser.issuer.presented).toEqual([]);
 });
 
-/** A browser that queues nothing for a document it kept tells it only that it
- * is shown again, and that is when it reads the store. */
 test("a document that heard nothing of a sign-out is ended as it is shown again, before it asks for anything", async () => {
   const browser = rotatingBrowser();
   const kept = await browser.open({ told: false });
@@ -239,8 +215,6 @@ test("signing out revokes the token the store holds, not the one this document l
   expect(browser.store.held.has(sessionRefreshTokenKey)).toBe(false);
 });
 
-/** With no turn to wait for, two documents can present one token inside a
- * single round trip. The one refused is ended; what the other stored is its. */
 test("a refused renewal clears the store only of the token it presented", async () => {
   const browser = rotatingBrowser();
   const renewed = await browser.open({ turn: false, told: false });
@@ -259,8 +233,6 @@ test("a refused renewal clears the store only of the token it presented", async 
   expect(browser.store.held.get(sessionRefreshTokenKey)).toBe("renew-1");
 });
 
-/** The sign-out named the token it held, which the renewal had already spent,
- * so the issuer still honours the one the answer brings until that is named. */
 test("an answer that arrives after a sign-out is not kept, and the token it brought is revoked", async () => {
   const browser = rotatingBrowser();
   const only = await browser.open();

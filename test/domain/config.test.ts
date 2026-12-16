@@ -1,14 +1,3 @@
-/**
- * The universes a deployment's constants generate, and the release refusals
- * they are.
- *
- * The model states each of these as a SET a release draws from, so an
- * ill-formed plan, an out-of-universe id or a policy nobody granted cannot
- * enter a reachable state — the refusal is structural rather than a guard a
- * decider carries. Here the same rule is a predicate at the boundary, and what
- * a suite can pin is that it refuses exactly what the set excludes.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 

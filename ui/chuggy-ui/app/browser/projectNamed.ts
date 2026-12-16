@@ -1,6 +1,3 @@
-/** What the console calls a project to a reader, and the icon it names, read
- * from the inventory. */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import { projectIcon, projectNamed } from "../core/projectNaming.ts";
 import { projectsInventoryQuery } from "../core/tenantQueries.ts";

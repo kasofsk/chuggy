@@ -1,10 +1,3 @@
-/**
- * A project's icon and banner as the service decides them: a developer may
- * upload an image and may not name it, an administrator names and clears
- * either role, and naming is refused for an artifact the project does not
- * hold, a type neither role admits, and bytes past the role's bound.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

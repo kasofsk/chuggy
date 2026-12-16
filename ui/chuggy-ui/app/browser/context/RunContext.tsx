@@ -1,10 +1,3 @@
-/**
- * A run's Context tab: the run adapter of the Context view. Its series, its
- * readings and its snapshot are read under keys the execution's own frames
- * move, and its transcript under the walk the Transcript tab keeps, so a live
- * run's tab moves as the run does and reads nothing on a timer.
- */
-
 import { keepPreviousData } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -50,7 +43,6 @@ import type { ContextRunDrawn } from "./ContextView.tsx";
 
 type RunAttempt = ExecutionResponse["attempts"][number];
 
-/** The attempt a run's Context tab draws: its newest that started a run. */
 export function contextRunAttempt(
   read: ExecutionResponse,
 ): RunAttempt | undefined {
@@ -60,13 +52,10 @@ export function contextRunAttempt(
     .at(-1);
 }
 
-/** Whether a run offers a Context tab: an agent carried it out, and so there
- * was a model whose context is the tab's subject. */
 export function contextRunOffered(read: ExecutionResponse): boolean {
   return read.carrier === "Agent";
 }
 
-/** Every derivation of the tab from what its reads have answered. */
 function contextRunDrawn(
   turns: RunTurnsResponse,
   readings: RunContextResponse,
@@ -191,7 +180,6 @@ function ContextRunTranscribed(
   return <ContextRunReads {...props} transcript={walk.held} />;
 }
 
-/** A run's Context tab, or that its run has not started where none has. */
 export function RunContext(props: {
   readonly partition: PartitionIdentity;
   readonly read: ExecutionResponse;

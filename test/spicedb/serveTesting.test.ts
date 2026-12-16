@@ -1,8 +1,3 @@
-/**
- * The SpiceDB `check-spicedb` starts takes this tree's schema, writes on its
- * writing endpoint, answers on both, and refuses a write on the read-only one.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -17,7 +12,6 @@ import {
   spicedbHarnessVendorClient,
 } from "./harness.ts";
 
-/** `serve-testing` keeps a datastore per token, so this suite's is its own. */
 const serveTestingToken = spicedbHarnessToken();
 
 function serveTestingClient(variable: string): v1.ZedClientInterface {

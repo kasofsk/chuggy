@@ -1,14 +1,3 @@
-/**
- * A draft never released, drawn as the ticket page draws a ticket: the Draft
- * label and "Not released", Release, and a menu holding Edit, which opens the
- * form, Duplicate, Copy link and Delete draft, over the same tabs.
- *
- * Release is the form's own `ReleaseDraft`, fenced at the version the page
- * read, and followed as any of the ticket's actions is; the ticket it makes is
- * read again, and the page draws it in the draft's place. Delete is fenced the
- * same way and goes back to the ticket list once it lands.
- */
-
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -62,9 +51,6 @@ function draftDeleteWrite(
   };
 }
 
-/** The draft's deletion, held by the page rather than by the body that
- * presses it, so that what a press asks to be told is told while the page is
- * drawn, whatever body it draws; its refusal is drawn while `drawn` holds. */
 export function useTicketDraftDeletion(
   partition: PartitionIdentity,
   ticket: number,
@@ -74,8 +60,6 @@ export function useTicketDraftDeletion(
   return useConsoleWrite(draftDeleteWrite(partition, ticket, text), { drawn });
 }
 
-/** Release leading, and the menu holding Edit, for a reader who may write the
- * draft; the menu's Copy link alone for one who may not. */
 function TicketDraftActions(props: {
   readonly partition: PartitionIdentity;
   readonly draft: DraftResponse;
@@ -203,7 +187,6 @@ function TicketDraftStanding(props: {
   );
 }
 
-/** The page of a draft never released, in the layout a ticket's is drawn in. */
 export function TicketDraftBody(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;

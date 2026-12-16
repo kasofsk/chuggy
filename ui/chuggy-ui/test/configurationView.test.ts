@@ -1,15 +1,3 @@
-/**
- * The canonical configuration document, read into what the panel draws.
- *
- * The shapes the version 1 configurations this tree declared before its
- * catalogs take — a worker with no authority or pinned model, one with both,
- * and one with another model pinned — are read from those documents, kept in
- * `test/fixtures/configurations/`. A document naming no worker, which none of
- * them declares and a stored revision still may, is written inline. What follows is the reader refusing nothing: a
- * document that is not JSON, one with nothing in it, and the two ways a
- * `worker.mode` can fail to say what this reads for a `SingleAgent` Claude run.
- */
-
 import { expect, test } from "vitest";
 
 import { copiedWords } from "./copiedWords.ts";
@@ -19,8 +7,6 @@ import {
   practiceLabel,
 } from "../app/core/configurationView.ts";
 
-/** Every fixture configuration's raw text, read at build time by Vite rather
- * than by Node's own `fs`. */
 const declarations = import.meta.glob<string>(
   "../../../test/fixtures/configurations/*.json",
   { query: "?raw", import: "default", eager: true, exhaustive: true },
@@ -166,9 +152,6 @@ test("a document with nothing in it reads the same as one with nothing readable"
   );
 });
 
-/** `taskConfigurationWorkerModeSchema` admits only `SingleAgent`; this reader
- * is not that schema, so a document naming another mode still reads what it
- * can rather than refusing the whole worker block. */
 test("a mode other than SingleAgent still reads its own type, not an agent it never named", () => {
   const view = configurationViewOf(
     JSON.stringify({ worker: { mode: { type: "Commands" } } }),
@@ -200,8 +183,6 @@ test("arguments naming no model read as the default, and the tool flag alone", (
   expect(view.settings.tools).toStrictEqual(["Bash"]);
 });
 
-/** Codex refuses `--model` among its arguments; its mode names the model and
- * the worker passes it, so the field is what the run is given. */
 test("a Codex mode's model is read from its own field, as named", () => {
   const view = configurationViewOf(
     JSON.stringify({
@@ -221,9 +202,6 @@ test("a Codex mode's model is read from its own field, as named", () => {
   });
 });
 
-/** The briefing's own rule: work that runs commands is briefed with no
- * practices, and any other role with the configuration's, even where its block
- * names some or, for review, commands, since neither is kept on it. */
 test("each role shows the practices it is briefed with", () => {
   const view = configurationViewOf(
     JSON.stringify({
@@ -247,8 +225,6 @@ test("each role shows the practices it is briefed with", () => {
   expect(own.work.practices).toStrictEqual(["RegressionCoverage"]);
 });
 
-/** A review run is briefed from its stage where stages are declared, so the
- * review block reaches no run and is not drawn as if it did. */
 test("the review block is no role where evaluation stages are declared", () => {
   const view = configurationViewOf(declaredConfiguration("chuggy-development"));
   expect(view.evaluations.length).toBeGreaterThan(0);
@@ -261,8 +237,6 @@ test("a practice identity is drawn as the words it names", () => {
   expect(practiceLabel("AcceptanceCriteria")).toBe("Acceptance criteria");
 });
 
-/** An identity this cannot split into words is drawn as itself, never as
- * nothing — the same tolerance the rest of the reader keeps. */
 test("a practice identity with no words of its own is drawn as itself", () => {
   expect(practiceLabel("custom")).toBe("custom");
 });

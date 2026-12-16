@@ -1,8 +1,3 @@
-/**
- * A connector's kinds, settings and name, and the credential a workload asks
- * for one by.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -22,7 +17,6 @@ import {
   connectorNameOf,
 } from "../../src/contract/workerEnvironment.ts";
 
-/** Settings each kind admits, every optional one present. */
 const admitted: Readonly<Record<ConnectorKind, Record<string, unknown>>> = {
   Aws: { roleArn: "arn:aws:iam::123456789012:role/jobs", sessionTags: true },
   Gcp: {
@@ -43,7 +37,6 @@ const admitted: Readonly<Record<ConnectorKind, Record<string, unknown>>> = {
   },
 };
 
-/** The string setting of each kind the bounds are tried on, and the longest it may be. */
 const bounded: Readonly<Record<ConnectorKind, readonly [string, number]>> = {
   Aws: ["roleArn", connectorRoleArnCharsMax],
   Gcp: ["pool", connectorIdentifierCharsMax],
@@ -55,7 +48,6 @@ function connectorsParse(kind: ConnectorKind, settings: unknown): boolean {
   return connectorSchema.safeParse({ name: "deploy", kind, settings }).success;
 }
 
-/** `value` grown to `length` characters, keeping the prefix it begins with. */
 function connectorsGrown(value: string, length: number): string {
   return value + "a".repeat(length - value.length);
 }

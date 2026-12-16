@@ -1,26 +1,3 @@
-/**
- * A workspace's people: one row a person, saying what they hold and nothing
- * they do not, under how many there are and the one action inviting someone
- * new. The subjects the plane says are no account are not among the people:
- * they stand in a second table under their own heading, drawn only where
- * there are any.
- *
- * The list answers only a reader holding some authority over the workspace's
- * people, so its absence is this reader's standing rather than a fault: they
- * are told who manages people and offered nothing to change. The abilities are
- * read beside the list, and until they are answered the tables are drawn with
- * no control; where they are not answered beside a list that was, their line
- * is drawn under it.
- *
- * A reader who administers the workspace is offered its display name to
- * change under the people.
- *
- * The workspace's invite links are read beside the people, and only a read
- * that answered with a list draws anything: a plane that keeps no links, a
- * read not yet answered and one that failed all leave the page as it is
- * without them, with no way to make a link and no section of them.
- */
-
 import type { ReactNode } from "react";
 
 import type {
@@ -63,7 +40,6 @@ import {
 
 import "./tenantPeople.css";
 
-/** One of the page's two tables, the same columns in each so they line up. */
 function TenantPeopleTable(props: {
   readonly caption: Copy;
   readonly named: Copy;

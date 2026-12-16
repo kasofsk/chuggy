@@ -1,16 +1,3 @@
-/**
- * The agreement gate as the console's root draws it: nothing read under
- * `/agreements/v1` where the deployment does not ask for agreement and the API
- * has refused nothing for want of it, which `agreementGateHeard.test.tsx`
- * follows; the router where every policy is agreed; the page listing what is not, its send
- * made once and naming exactly that; what each answer of the send draws; the
- * page drawn where the standing could not be read; and a renewal of the
- * session reading nothing again.
- *
- * `App` is mocked no further than the route tree, which draws a marker here
- * so that the router being drawn can be seen.
- */
-
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -43,7 +30,6 @@ afterEach(() => {
 
 const agreedAt = "2026-11-27T10:00:00Z";
 
-/** The terms agreed and the privacy policy not. */
 const halfAgreed = { policies: [{ ...terms, agreedAt }, privacy] };
 
 const allAgreed = {
@@ -61,7 +47,6 @@ function agreeButton(): HTMLElement {
   return screen.getByRole("button", { name: "Agree and continue" });
 }
 
-/** A standing read answered `standing`, and every send `sent`. */
 function served(
   standing: () => Response | Promise<Response>,
   sent: (request: SentRequest) => Response | Promise<Response> = () =>

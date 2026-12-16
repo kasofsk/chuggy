@@ -31,7 +31,6 @@ test("a command stage's output is built in, as JSON at the path its worker write
   });
 });
 
-/** The first definition whose path matches an artifact is the one it is served as. */
 test("a configuration's own outputs follow every built-in one, even one at a built-in's path", () => {
   const outputs = configuredOutputs(
     asCanonicalConfiguration(

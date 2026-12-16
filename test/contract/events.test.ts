@@ -1,12 +1,3 @@
-/**
- * The project stream vocabulary: what a frame must carry to be understood, and
- * what a reader may do with it.
- *
- * A change frame's representation comes from `src/adapters/http/outcomes.ts`,
- * so these cases start there and feed what it emits to the stream's parser.
- * `Session` has none: the stream sends it only as a tombstone.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -57,10 +48,8 @@ const nativeActionRepresentation = ticketNativeActionsResponse([
   },
 ]).body;
 
-/** The kinds whose frames carry a body, which is every kind but `Session`. */
 type RepresentedKind = Exclude<ProjectChangeKind, "Session">;
 
-/** One representation per kind that carries one, each from the builder that kind's frame takes. */
 const representations: Readonly<Record<RepresentedKind, unknown>> = {
   Ticket: ticketRepresentation,
   Execution: executionSummaryResponse(executionSummary).body,

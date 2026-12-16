@@ -1,13 +1,3 @@
-/**
- * Every refusal a settled operation can carry, built by the boundary's own
- * operation response and followed by the console to the sentence and label a
- * reader is shown.
- *
- * The refusals are the interpreter's own, one per machine code and every
- * boundary code, so a code the server gains reaches this suite through its
- * roster rather than through a list written here.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -42,7 +32,6 @@ const refusals: readonly Refusal[] = [
   ...allBoundaryRefusalCodes.map(boundaryRefusal),
 ];
 
-/** What the console settles on after polling the operation this refusal settled. */
 function settledOn(refusal: Refusal) {
   const body = operationResponseSchema.parse(
     operationResponse(refusedOperation(refusal)).body,

@@ -1,50 +1,3 @@
-/**
- * Project-owned immutable artifact storage on a filesystem: what confirms a
- * sealed manifest, what hands a preparation the bytes it commits, and where a
- * finalization's own evidence is written.
- *
- * IT IS A FILESYSTEM AND NOT A CLOUD. The root is a composition-root option, as
- * a bare repository path is for the git adapter, so every behaviour this store
- * claims is exercised by a suite with no network and no service — and a
- * deployment that wants object storage answers the same three ports rather than
- * changing anything above them.
- *
- * IMMUTABILITY IS A MODE AND NOT A PROMISE. An object is stored read-only and a
- * stored object that is writable by anybody is reported `Mutable` rather than
- * confirmed, because an artifact that can still change is one no digest speaks
- * for. Writes land on a temporary name in the same directory and are renamed
- * into place, so a reader never sees a half-written object.
- *
- * A LINK IS NOT A STORED OBJECT. Metadata is read without following one and
- * bytes are opened refusing one, so a link planted where an object should be is
- * `NotDurable` rather than the mode, the size and the content of whatever it
- * points at.
- *
- * NEITHER IS A LINK ANYWHERE ABOVE IT. Refusing the last component says nothing
- * about the ones that led there, so the directory an object stands in is
- * resolved through every link on the way and required to be really inside the
- * project: a declared `a/b.txt` whose `a` is a link out of the tree is
- * `ForeignProject`, and the same resolution stands between a project-owned
- * write and the directory it lands in. That is what makes this store's
- * containment about the file that is there rather than about the name that
- * leads to it, for every component and not only the last.
- *
- * ARTIFACTS STAY OPAQUE. `verifyManifest` answers metadata alone — present,
- * that size, that digest, immutable, inside this project — and never reads an
- * artifact's meaning. `readHandoff` is the one call that yields bytes, and it
- * yields them only where they hash to the digest the caller pinned, which is
- * what makes unverified content unrepresentable rather than merely discouraged.
- *
- * AN OUTAGE IS NOT EVIDENCE ABOUT AN ARTIFACT. A path that is not there is a
- * missing artifact; anything else the filesystem refuses is `Unavailable` with
- * a retry interval, so an unreadable disk cannot fabricate a failed task or a
- * failed finalization.
- *
- * NOTHING HERE REACHES ANOTHER ADAPTER. It holds no database handle and calls
- * no git verb; the coordination between what a row says and what a candidate
- * needs belongs to the pass above both, which is where it is.
- */
-
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import {
@@ -118,7 +71,6 @@ import {
   artifactWithinProject,
 } from "./artifactKey.ts";
 
-/** Everything the store is composed with, each value an operational choice. */
 export interface ArtifactStoreOptions {
   readonly root: string;
   readonly readArtifactsMax?: number;
@@ -128,7 +80,6 @@ export interface ArtifactStoreOptions {
   readonly storedFileMode?: number;
 }
 
-/** The bounds and the mode a deployment gets when it names none. */
 export const artifactStoreDefaults = {
   readArtifactsMax: candidateFilesMax,
   readBytesMax: candidateBytesMax,
@@ -137,7 +88,6 @@ export const artifactStoreDefaults = {
   storedFileMode: 0o440,
 } as const;
 
-/** The ports one store answers, which is one boundary and not one deployment each. */
 export type ArtifactStore = ArtifactVerificationPort &
   HandoffContentPort &
   ProjectArtifactPort &
@@ -147,16 +97,12 @@ export type ArtifactStore = ArtifactVerificationPort &
   SessionStoreWritePort &
   SessionStoreReadPort;
 
-/** The most bytes one read of a stored object draws at a time. */
 const artifactStoreChunkBytes = 65_536;
 
-/** The permission bits whose absence is what this store means by immutable. */
 const artifactStoreWritableBits = 0o222;
 
-/** How a stored object is opened: to be read, and never through a link standing where it should be. */
 const artifactStoreReadFlags = constants.O_RDONLY | constants.O_NOFOLLOW;
 
-/** What the store holds across calls, resolved once so no call re-reads its own options. */
 interface ArtifactStoreState {
   readonly root: string;
   readonly readArtifactsMax: number;
@@ -166,36 +112,22 @@ interface ArtifactStoreState {
   readonly storedFileMode: number;
 }
 
-/** What one stored object is, an absent one kept apart from a filesystem that would not answer. */
 type ArtifactStoreEntry =
   | { readonly entry: "Object"; readonly bytes: number; readonly mode: number }
   | { readonly entry: "Rejected"; readonly failure: ArtifactFailure }
   | { readonly entry: "Unavailable" };
 
-/** What confirming one stored object found, its bytes carried where the caller asked for them. */
 type ArtifactStoreConfirmed =
   | { readonly confirmed: "Object"; readonly content?: Uint8Array }
   | { readonly confirmed: "Rejected"; readonly failure: ArtifactFailure }
   | { readonly confirmed: "Unavailable" };
 
-/**
- * Whether a caught filesystem error is an absent object or a storage the caller
- * must retry. A path leading through something that is not a directory names no
- * object either, and neither does one whose links lead in a circle — both are
- * structures a worker leaves behind rather than disk faults that pass.
- */
 function artifactStoreMissing(refused: unknown): boolean {
   if (typeof refused !== "object" || refused === null) return false;
   const code = (refused as { code?: unknown }).code;
   return code === "ENOENT" || code === "ENOTDIR" || code === "ELOOP";
 }
 
-/**
- * Why the directory one object stands in is not one this store reads or writes,
- * or nothing when it is. Both sides are resolved through their links, so a
- * project reached by a link is still its own directory and a component of a
- * declared path that leads out of the tree is refused as what it is.
- */
 async function artifactStoreDirectoryRejection(
   projectDirectory: string,
   file: string,
@@ -213,7 +145,6 @@ async function artifactStoreDirectoryRejection(
   }
 }
 
-/** What stands at one path, or the reason nothing about the object can be said. */
 async function artifactStoreEntryOf(
   projectDirectory: string,
   file: string,
@@ -233,7 +164,6 @@ async function artifactStoreEntryOf(
   }
 }
 
-/** The digest of one stored object, read in bounded chunks so a large one is never held whole. */
 async function artifactStoreDigestOf(
   file: string,
   bytes: number,
@@ -257,7 +187,6 @@ async function artifactStoreDigestOf(
   return hash.digest("hex");
 }
 
-/** The whole of one stored object, or nothing where it could not be opened as the object it is. */
 async function artifactStoreBytesOf(file: string): Promise<Buffer | undefined> {
   let handle;
   try {
@@ -270,7 +199,6 @@ async function artifactStoreBytesOf(file: string): Promise<Buffer | undefined> {
   }
 }
 
-/** Confirms one declared artifact against what is stored, and yields its bytes only once it has. */
 async function artifactStoreConfirm(
   projectDirectory: string,
   file: string | undefined,
@@ -306,7 +234,6 @@ async function artifactStoreConfirm(
     : { confirmed: "Rejected", failure: "DigestMismatch" };
 }
 
-/** Confirms every artifact one sealed manifest declares, stopping at the first that fails. */
 async function artifactStoreVerify(
   own: ArtifactStoreState,
   manifest: ResultManifest,
@@ -348,7 +275,6 @@ async function artifactStoreVerify(
   return { verified: "Verified" };
 }
 
-/** Refuses a request past the ceilings this store answers within, before any object is opened. */
 function artifactStoreAssertRead(
   own: ArtifactStoreState,
   request: HandoffRequest,
@@ -367,7 +293,6 @@ function artifactStoreAssertRead(
   }
 }
 
-/** Hands back the bytes of every named handoff, and nothing at all where one of them fails. */
 async function artifactStoreRead(
   own: ArtifactStoreState,
   request: HandoffRequest,
@@ -412,7 +337,6 @@ async function artifactStoreRead(
   return { read: "Files", files };
 }
 
-/** Drops a half-written object, which cannot itself become the reason a write failed. */
 async function artifactStoreDiscard(pending: string): Promise<void> {
   try {
     await rm(pending, { force: true });
@@ -421,12 +345,6 @@ async function artifactStoreDiscard(pending: string): Promise<void> {
   }
 }
 
-/**
- * What committing one already-written object under its final name found. It is
- * narrower than either port's own answer because a refusal — a path this store
- * will not resolve, a body past the ceiling — is decided before anything is
- * written, so no commit can reach one.
- */
 type ArtifactStoreCommitted =
   | { readonly stored: "Stored" }
   | { readonly stored: "Conflict" }
@@ -457,7 +375,6 @@ async function artifactStoreCommitObject(
   return { stored: "Stored" };
 }
 
-/** Writes one project-owned artifact read-only under a temporary name, then renames it into place. */
 async function artifactStoreWrite(
   own: ArtifactStoreState,
   write: ProjectArtifactWrite,
@@ -503,13 +420,6 @@ async function artifactStoreWrite(
   };
 }
 
-/**
- * The bytes behind one project-owned artifact, read back exactly as written.
- * `Rejected` is folded into `NotFound` whatever it names — a project's own
- * artifact answers no digest to confirm against, so there is no `Corrupt` to
- * distinguish it from, and a caller who may not read an artifact of another
- * project is owed the same answer as one that was never written.
- */
 async function artifactStoreReadOwned(
   own: ArtifactStoreState,
   request: ProjectArtifactReadRequest,
@@ -532,14 +442,6 @@ async function artifactStoreReadOwned(
   return { read: "Content", content };
 }
 
-/**
- * One object written under a temporary name in a pending directory beside it
- * and committed into place, which is how every immutable object here lands: a
- * reader never sees a half-written one, and a name that is already taken is the
- * same question as an object already standing there rather than a failed write.
- * Both writers land bytes this way, because a second spelling of it would be a
- * second set of failure arms to keep true.
- */
 async function artifactStoreLanded(
   own: ArtifactStoreState,
   directory: string,
@@ -615,12 +517,6 @@ async function artifactStoreAttemptWrite(
   );
 }
 
-/**
- * One batch of one session's store, kept under the session's own key. The
- * commit is the attempt upload's: an object already standing there is this
- * batch again when its bytes hash the same and a conflict when they do not,
- * which is what makes a retry safe without the plane ever reading the payload.
- */
 async function artifactStoreSessionWrite(
   own: ArtifactStoreState,
   input: SessionStoreObject & { readonly content: Uint8Array },
@@ -647,12 +543,6 @@ async function artifactStoreSessionWrite(
   );
 }
 
-/**
- * The bytes of one recorded batch. No digest is confirmed here, because the row
- * the reader came from is what pins one and this port is handed the object
- * alone; what it separates is an outage, an absence and bytes no reader can
- * speak for.
- */
 async function artifactStoreSessionRead(
   own: ArtifactStoreState,
   object: SessionStoreObject,
@@ -735,14 +625,12 @@ async function artifactStoreOutput(
     : drawn;
 }
 
-/** What one confirmed object resolves to apart from its bytes: an outage, an absence or a fault. */
 type ArtifactStoreBytesRead =
   | { readonly read: "Content"; readonly content: Uint8Array }
   | { readonly read: "NotFound" }
   | { readonly read: "Unavailable"; readonly retryAfterSeconds: number }
   | { readonly read: "Corrupt" };
 
-/** What one confirmed object's bytes resolve to, before anything decodes them. */
 function artifactStoreBytesRead(
   own: ArtifactStoreState,
   confirmed: ArtifactStoreConfirmed,
@@ -758,10 +646,6 @@ function artifactStoreBytesRead(
   return { read: "Content", content: confirmed.content };
 }
 
-/**
- * What one confirmed object's bytes are as characters, or the reason there are
- * none: an outage, an absence and a fault are three answers and not one.
- */
 function artifactStoreCharacters(
   own: ArtifactStoreState,
   confirmed: ArtifactStoreConfirmed,
@@ -778,11 +662,6 @@ function artifactStoreCharacters(
   }
 }
 
-/**
- * The bytes behind one run-evidence row. The row's own digest is what the
- * object is confirmed against, so unverified evidence is unrepresentable here
- * exactly as an unverified output is.
- */
 async function artifactStoreEvidence(
   own: ArtifactStoreState,
   object: RunEvidenceObject,
@@ -808,7 +687,6 @@ async function artifactStoreEvidence(
   );
 }
 
-/** The store over its options, refusing at construction what no later call could work around. */
 export function artifactStore(options: ArtifactStoreOptions): ArtifactStore {
   const own: ArtifactStoreState = {
     root: options.root,

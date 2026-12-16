@@ -1,15 +1,3 @@
-/**
- * The project access the durable suites run against: the grants a case makes,
- * held in memory.
- *
- * THE AUTHORITY IS NOT A PARAMETER. `memberAuthority` derives it from the
- * principal exactly as the deployed adapter does, so a case asserting what a
- * row was audited to is asserting that derivation rather than its own fixture.
- *
- * IT CAN BE BROKEN ON PURPOSE, because an authority that cannot answer is a
- * fault every caller has to carry and a suite has no other way to produce one.
- */
-
 import {
   memberAuthority,
   ProjectAccessUnavailable,
@@ -26,46 +14,38 @@ import type {
   TenantId,
 } from "../../src/interpreter/projectStore.ts";
 
-/** One principal's standing in one project, as a case grants and withdraws it. */
 export interface MemoryProjectGrant {
   readonly partition: Partition;
   readonly principal: Principal;
 }
 
-/** One principal's standing in one tenant, which is the other namespace's grant. */
 export interface MemoryTenantGrant {
   readonly tenant: TenantId;
   readonly principal: Principal;
 }
 
 export interface MemoryProjectAccess extends ProjectAccess {
-  /** Admits one principal to one project for the kinds named, replacing what they held. */
   grant(
     input: MemoryProjectGrant & {
       readonly access: ReadonlySet<ProjectAccessKind>;
     },
   ): void;
 
-  /** Admits one principal to one tenant for the kinds named, replacing what they held. */
   grantTenant(
     input: MemoryTenantGrant & {
       readonly access: ReadonlySet<TenantAccessKind>;
     },
   ): void;
 
-  /** Admits one principal to the site for the kinds named, replacing what they held. */
   grantSite(input: {
     readonly principal: Principal;
     readonly access: ReadonlySet<SiteAccessKind>;
   }): void;
 
-  /** Withdraws every kind, answering whether there was anything to withdraw. */
   revoke(input: MemoryProjectGrant): boolean;
 
-  /** Answers every later question with the fault the adapter raises. */
   breaks(why?: string): void;
 
-  /** Answers questions again. */
   mends(): void;
 }
 

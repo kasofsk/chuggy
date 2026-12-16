@@ -1,6 +1,3 @@
-/** What a name may be before it is sent, the address a project's name makes,
- * which press repeats the last, and what one creation came to. */
-
 import { expect, test } from "vitest";
 
 import { nativeHttpError } from "../../../src/contract/http.ts";

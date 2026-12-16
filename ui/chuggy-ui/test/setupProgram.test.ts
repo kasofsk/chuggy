@@ -1,8 +1,3 @@
-/**
- * The setup program's fixed facts: where it is served, the Node it runs on,
- * and the addresses a sign-in uses on this machine.
- */
-
 import { expect, test } from "vitest";
 
 import {

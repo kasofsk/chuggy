@@ -328,32 +328,22 @@ import {
   type AgreementStandings,
 } from "../../interpreter/agreementStanding.ts";
 
-/** The access token a request came through: the one it records, and the project, access and expiry it is confined to. */
 export type AuthenticatedViaToken = Pick<
   AccessTokenBearerIdentity,
   "token" | "name" | "access" | "partition" | "expiresAt"
 >;
 
-/** Who the bearer is, and when it stops saying so, for a route that outlives one request. */
 export interface AuthenticatedBearer {
   readonly principal: Principal;
   readonly expiresAtMs?: number | undefined;
-  /** The session a session bearer carried, which a command records, and the partition, scope and capabilities it is confined to. */
   readonly viaSession?: Pick<
     SessionBearerIdentity,
     "partition" | "session" | "scope" | "capabilities"
   >;
-  /** The access token the bearer was, whose maker `principal` is. */
   readonly viaToken?: AuthenticatedViaToken;
-  /** Present where the bearer was accepted only through an audience its issuer's configuration names as former. */
   readonly viaFormerAudience?: true;
 }
 
-/**
- * What one attempt to authenticate a bearer decided, which is three answers
- * and not two: who the bearer is, a token this server can say is bad, and a
- * verification it was unable to carry out.
- */
 export type BearerAuthentication =
   | { readonly authenticated: "Bearer"; readonly bearer: AuthenticatedBearer }
   | { readonly authenticated: "InvalidToken" }
@@ -370,7 +360,6 @@ export interface NativeHttpReadiness {
 export interface NativeHttpLimits {
   readonly concurrentRequestsMax: number;
   readonly requestTimeoutMs: number;
-  /** The largest body the project-artifact upload route takes, over the global media type's own. */
   readonly projectArtifactUploadBytesMax: number;
 }
 
@@ -435,7 +424,6 @@ type InitialNativeWeb = Pick<
   | "hideThread"
 >;
 
-/** Sends one response the outcome mappers built, headers and all. */
 export function nativeHttpSend(
   reply: FastifyReply,
   result: NativeHttpResponse,
@@ -446,7 +434,6 @@ export function nativeHttpSend(
   void reply.code(result.status).send(result.body);
 }
 
-/** The refusal a server with no room answers, which names how soon to ask again. */
 function serverBusy(reply: FastifyReply): FastifyReply {
   return reply
     .code(503)
@@ -504,11 +491,6 @@ declare module "fastify" {
   }
 }
 
-/**
- * RFC 6750's two challenges. A request that offered nothing is told what to
- * offer; a request whose token this server verified and rejected is told that,
- * so a client can tell a credential it must replace from one it need not.
- */
 async function unauthenticated(
   reply: FastifyReply,
   invalidToken: boolean,
@@ -523,11 +505,6 @@ async function unauthenticated(
     .send(nativeHttpError("Unauthenticated", "Authentication is required."));
 }
 
-/**
- * A key set this server could not reach or read is this server failing, and
- * answering it as a refusal of the token would tell every caller to replace a
- * credential that is not the problem.
- */
 async function authorityUnavailable(reply: FastifyReply): Promise<void> {
   await reply
     .code(503)
@@ -541,11 +518,6 @@ async function authorityUnavailable(reply: FastifyReply): Promise<void> {
     );
 }
 
-/**
- * The bearer a request carries as the authentication decided it, or nothing
- * once the refusal it met has been answered: no token or a rejected one as
- * unauthenticated, and a verification that could not be made as a wait.
- */
 export async function nativeHttpBearerAuthenticated(
   authentication: PrincipalAuthentication,
   request: FastifyRequest,
@@ -622,11 +594,6 @@ function registerAuthentication(
   });
 }
 
-/**
- * Whether the issuer's bearer is of a person who has agreed to every current
- * policy, having answered it when they have not. A standing that could not be
- * read is thrown, for the failure handler to answer as a wait.
- */
 async function registerAuthenticationAgreement(
   reply: FastifyReply,
   agreements: AgreementStandings,
@@ -638,12 +605,6 @@ async function registerAuthenticationAgreement(
   return false;
 }
 
-/**
- * Whether an access token may reach the route this request matched, having
- * answered it when it may not: another project as an unauthorized read is
- * answered, and a route no token may reach, or a write under a token that may
- * only read, as `insufficient_scope`. Every answer names the token's expiry.
- */
 function registerAuthenticationToken(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -671,13 +632,6 @@ function registerAuthenticationToken(
   }
 }
 
-/**
- * Whether a session bearer may reach the route this request matched, having
- * answered it when it may not: another partition, a capability its session
- * does not hold, or a member's own session whose owner may no longer open
- * unscoped chat, as an unauthorized read is answered, and a route no session
- * may reach as `insufficient_scope`.
- */
 async function registerAuthenticationSession(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -772,7 +726,6 @@ function registerContract(app: FastifyInstance): void {
   );
 }
 
-/** The release pinned for each runner package, answered to anyone, as the pins are kept. */
 function registerRunnerReleases(
   app: FastifyInstance,
   releases: WorkerRunnerReleases,
@@ -789,7 +742,6 @@ function registerRunnerReleases(
   );
 }
 
-/** The reads answered to anyone: health, the contract, the installation, and the pinned runner releases where given. */
 function registerPublic(
   app: FastifyInstance,
   readiness: NativeHttpReadiness,
@@ -868,11 +820,6 @@ function partitionOf(
   );
 }
 
-/**
- * A project read's parameters. `after` is identity's cursor and the public
- * number it always was; every other order resumes from an opaque cursor of its
- * own, and a cursor one order issued is refused by another.
- */
 function projectReadQueryOf(
   value: unknown,
   partition: Partition,
@@ -930,7 +877,6 @@ function projectReadQueryOf(
   };
 }
 
-/** The position an order's own cursor names, refusing one another order issued. */
 function projectReadCursor(
   cursor: string,
   order: "RecentActivity" | TicketNumberOrder,
@@ -946,7 +892,6 @@ function projectReadCursor(
   return { numberAfter };
 }
 
-/** A search as a ticket list is read under: trimmed, and then neither empty nor past its bound. */
 function searchField(
   fields: Readonly<Record<string, unknown>>,
   name: string,
@@ -1014,7 +959,6 @@ function registerProjectAbilities(
   );
 }
 
-/** The inbox, one page at a time under the tickets list's own activity cursor. */
 function registerInbox(app: FastifyInstance, inbox: ProjectInbox): void {
   registerEndpoint(
     app,
@@ -1038,7 +982,6 @@ function registerInbox(app: FastifyInstance, inbox: ProjectInbox): void {
   );
 }
 
-/** The two paged series a run keeps, its turns and its context readings. */
 function registerRunEvidenceSeries(
   app: FastifyInstance,
   web: InitialNativeWeb,
@@ -1128,7 +1071,6 @@ function registerRunEvidenceRoutes(
   );
 }
 
-/** The execution and the attempt a run-evidence route names in its path. */
 function registerRunEvidenceAttempt(
   request: FastifyRequest,
 ): [ExecutionId, AttemptId] {
@@ -1180,7 +1122,6 @@ function registerNativeActions(
   });
 }
 
-/** Every action a ticket has had, behind a cursor that names the ticket it pages. */
 function registerNativeActionHistory(
   app: FastifyInstance,
   web: InitialNativeWeb,
@@ -1292,15 +1233,6 @@ function registerOperationalRoutes(
   );
 }
 
-/**
- * Giving a project an image, and reading it back as base64 in a JSON body
- * rather than a bytes route, because the console's CSP admits a `data:` URI
- * and not this API's own origin. The upload is its own scope, adding rather
- * than replacing the inherited parsers, so a request already readable there
- * still reaches the session-bearer hook before this route's own media-type
- * refusal does, and every other route's parser and body ceiling stand exactly
- * where they were.
- */
 function registerProjectArtifacts(
   app: FastifyInstance,
   web: InitialNativeWeb,
@@ -1354,11 +1286,6 @@ function registerProjectArtifacts(
   });
 }
 
-/**
- * A project's own selector settings, read and written whole under the
- * `ManageProjectSelector` access the administration itself checks. The history
- * is beside them because a rollback is a write of a revision this read named.
- */
 function registerSelectorSettings(
   app: FastifyInstance,
   settings: SelectorProjectSettingsAdministration,
@@ -1408,11 +1335,6 @@ function registerSelectorSettings(
   });
 }
 
-/**
- * A credential for one repository this project binds, minted per request under
- * `Execute`. The answer is the token and its expiry and nothing else, so
- * nothing a caller stores can outlive what the forge will honour.
- */
 function registerForgeCredentials(
   app: FastifyInstance,
   minting: ForgeCredentialMinting,
@@ -1435,16 +1357,10 @@ function registerForgeCredentials(
   );
 }
 
-/** The project one allowlist route names, read beside its tenant. */
 function personalRunnerProjectOf(request: FastifyRequest): ProjectId {
   return asProjectId(textField(record(request.params), "project"));
 }
 
-/**
- * A member's own runners taken off: the caller's own, one by its id or all at
- * once, and a member's by their subject, which the tenant's administrators may
- * do for anyone and a member for themselves.
- */
 function registerPersonalRunnerRemovals(
   app: FastifyInstance,
   runners: PersonalRunnerService,
@@ -1483,12 +1399,6 @@ function registerPersonalRunnerRemovals(
   });
 }
 
-/**
- * A member's own runners: the token they mint for one in a tenant, its public
- * redemption, which the token in its body authenticates, the caller's own
- * runners read, their allowlist narrowed or widened by a project,
- * and their removal.
- */
 function registerPersonalRunners(
   app: FastifyInstance,
   runners: PersonalRunnerService,
@@ -1542,10 +1452,6 @@ function registerPersonalRunners(
   registerChatHost(app, runners);
 }
 
-/**
- * A member's chat host: the token they mint for it, redeemed at the same
- * public route a runner's is, the caller's own host read, and its removal.
- */
 function registerChatHost(
   app: FastifyInstance,
   runners: PersonalRunnerService,
@@ -1587,12 +1493,10 @@ function registerChatHost(
   });
 }
 
-/** The agent a route names of the caller's own account, or none where no account lends it. */
 function accountAgentOf(request: FastifyRequest): AccountAgent | undefined {
   return parseAccountAgent(textField(record(request.params), "agent"));
 }
 
-/** The credential a route names, or none where its name is not one a credential is written in. */
 function agentAccountCredentialOf(request: FastifyRequest): string | undefined {
   const named = workerRunCredentialSchema.safeParse(
     record(request.params)["credential"],
@@ -1600,12 +1504,6 @@ function agentAccountCredentialOf(request: FastifyRequest): string | undefined {
   return named.success ? named.data : undefined;
 }
 
-/**
- * The caller's own agent accounts: read whole, one agent's settings written
- * whole, a press of one agent, one credential of an agent retired, and one
- * turned off and on. Each is handed the request's own principal, and no route
- * names another, so no caller reaches anyone else's.
- */
 function registerAgentAccounts(
   app: FastifyInstance,
   accounts: AgentAccountService,
@@ -1616,7 +1514,6 @@ function registerAgentAccounts(
   });
 }
 
-/** The caller's own accounts read whole, one agent's settings written, and one credential retired. */
 function registerAgentAccountWrites(
   app: FastifyInstance,
   accounts: AgentAccountService,
@@ -1658,7 +1555,6 @@ function registerAgentAccountWrites(
   );
 }
 
-/** A press of one agent, and one credential turned off by a put and on by a delete, none of which takes a body. */
 function registerAgentAccountBodyless(
   scope: FastifyInstance,
   accounts: AgentAccountService,
@@ -1706,16 +1602,10 @@ function registerAgentAccountBodyless(
   );
 }
 
-/** The number a route names of one of the caller's own themes. */
 function ownThemeOf(request: FastifyRequest): number {
   return themeNumberSchema.parse(integerField(record(request.params), "theme"));
 }
 
-/**
- * The caller's own themes, created, read, written whole and deleted, and
- * their one global choice among the built-ins and those themes. Each is
- * handed the request's own principal, and no route names another.
- */
 function registerAppearance(
   app: FastifyInstance,
   appearance: AppearanceService,
@@ -1767,7 +1657,6 @@ function registerAppearance(
   registerThemeChoice(app, appearance);
 }
 
-/** The caller's own global theme choice: read, written whole, and cleared. */
 function registerThemeChoice(
   app: FastifyInstance,
   appearance: AppearanceService,
@@ -1803,12 +1692,6 @@ function registerThemeChoice(
   });
 }
 
-/**
- * A project's appearance: its default theme, read under `Read` and written
- * whole or cleared under `Administer`; the caller's own theme for it, read,
- * written whole and cleared under `Read`; and the theme it resolves to for
- * the caller.
- */
 function registerProjectAppearance(
   app: FastifyInstance,
   appearance: ProjectAppearanceService,
@@ -1837,7 +1720,6 @@ function registerProjectAppearance(
   registerProjectThemeOverride(app, appearance);
 }
 
-/** The caller's own theme for a project: read, written whole, and cleared. */
 function registerProjectThemeOverride(
   app: FastifyInstance,
   appearance: ProjectAppearanceService,
@@ -1885,11 +1767,6 @@ function registerProjectThemeOverride(
   });
 }
 
-/**
- * A project's icon and banner: both read under `Read`, and each named by an
- * artifact of the project's own, or cleared, under `Administer`. A role the
- * route does not know is a path that is not there.
- */
 function registerProjectImages(
   app: FastifyInstance,
   images: ProjectImageService,
@@ -1940,7 +1817,6 @@ function registerProjectImages(
   });
 }
 
-/** What a person keeps of their own in no workspace, their agent accounts and their appearance, and how each project appears to them. */
 function registerOwnSettings(
   app: FastifyInstance,
   agentAccounts: AgentAccountService | undefined,
@@ -1954,11 +1830,6 @@ function registerOwnSettings(
   if (images !== undefined) registerProjectImages(app, images);
 }
 
-/**
- * Registers routes that take no body in a scope that reads none. A client or a
- * proxy may send a bodyless write under a media type or as an empty chunked
- * body, and a parser refusing that would refuse the write before it is seen.
- */
 function registerBodylessRoutes(
   app: FastifyInstance,
   routes: (scope: FastifyInstance) => void,
@@ -1977,11 +1848,6 @@ function registerBodylessRoutes(
   });
 }
 
-/**
- * Registers routes whose body may be left out in a scope that reads an empty
- * body as no body under any media type, as a client or a proxy may frame a
- * bodyless write, and one that is not empty as the API's media type alone.
- */
 function registerOptionalBodyRoutes(
   app: FastifyInstance,
   routes: (scope: FastifyInstance) => void,
@@ -2013,10 +1879,6 @@ function registerOptionalBodyRoutes(
   });
 }
 
-/**
- * A project put on or taken off the caller's own allowlist. The put's body,
- * which names the project's priority, may be left out.
- */
 function registerPersonalRunnerProjects(
   app: FastifyInstance,
   runners: PersonalRunnerService,
@@ -2058,13 +1920,6 @@ function registerPersonalRunnerProjectRoutes(
   });
 }
 
-/**
- * What a system outside this one reports of a declared action, `public`
- * because each reporter proves itself by its own scheme. It is registered in a
- * scope of its own so that its parsers are its own: a scheme may verify a
- * signature over the body as sent, so the body is handed over as bytes under
- * either media type and read by nobody first.
- */
 function registerActionReports(
   app: FastifyInstance,
   reports: ActionReports,
@@ -2103,11 +1958,6 @@ function registerActionReports(
   });
 }
 
-/**
- * What was approved for one commit of the repository declaring an action,
- * `public` because the caller proves itself as that action's reporter does.
- * It reads no body.
- */
 function registerActionApprovals(
   app: FastifyInstance,
   approvals: ActionApprovals,
@@ -2133,10 +1983,6 @@ function registerActionApprovals(
   );
 }
 
-/**
- * Where a project's executions run: read under `Read` and written whole under
- * `Administer`, a hosted route needing the tenant's grant besides.
- */
 function registerPlacement<Routes, View, Written>(
   app: FastifyInstance,
   path: string,
@@ -2173,10 +2019,6 @@ function registerPlacement<Routes, View, Written>(
   );
 }
 
-/**
- * How many threads one member may hold open in a project: read under `Read`
- * and written whole under `Administer`, the member named by their subject.
- */
 function registerThreadLimits(
   app: FastifyInstance,
   limits: ThreadLimitAdministration,
@@ -2221,17 +2063,11 @@ function tenantOf(request: FastifyRequest): TenantId {
   return asTenantId(textField(record(request.params), "tenant"));
 }
 
-/** The deletions of a project that never ran work and of a workspace that holds no project. */
 export interface UnrunDeletions {
   readonly projects: ProjectDeletion;
   readonly tenants: TenantDeletion;
 }
 
-/**
- * Each deletion's standing, which is what holds the project or the workspace,
- * and the deletion itself, a project's by its tenant's administrator and a
- * workspace's by the site's.
- */
 function registerUnrunDeletions(
   app: FastifyInstance,
   deletions: UnrunDeletions,
@@ -2285,14 +2121,6 @@ function installationIdOf(request: FastifyRequest): ForgeInstallationId {
   );
 }
 
-/**
- * The apps a tenant installs, the accounts a person's authorization claims, the
- * installations claimed, what each of them grants, and whether each has
- * accepted what its app asks for. THE APPS ROUTE IS AUTHENTICATED AND NOTHING
- * ELSE: it says nothing about any tenant, so every bearer reads it, and it is
- * not public because an unauthenticated route would make this deployment's
- * forge rate limit spendable by anyone who can reach the port.
- */
 function registerForgeInstallations(
   app: FastifyInstance,
   onboarding: RepositoryOnboarding,
@@ -2362,13 +2190,6 @@ function registerForgeInstallations(
   );
 }
 
-/**
- * What a project binds, and what it has bound already.
- *
- * THE IDENTITY OF A BIND IS THE HEADER'S, as it is for every other write that
- * spends one: a body carrying its own would let two requests differ in what
- * they bind while agreeing on what they are.
- */
 function registerProjectRepositories(
   app: FastifyInstance,
   onboarding: RepositoryOnboarding,
@@ -2414,11 +2235,6 @@ function registerProjectRepositories(
   );
 }
 
-/**
- * Where a project's bound repository lands its work. It is a write against the
- * landing the caller last read rather than a plain replacement, so a console
- * that read a stale row moves nothing and is told which one stands.
- */
 function registerProjectRepositoryLanding(
   app: FastifyInstance,
   onboarding: RepositoryOnboarding,
@@ -2442,11 +2258,6 @@ function registerProjectRepositoryLanding(
   );
 }
 
-/**
- * One binding retired. It is a PUT rather than a DELETE because the binding
- * stays: what the call writes is a fact on the row, and a caller repeating it
- * gets the same answer.
- */
 function registerProjectRepositoryRetirement(
   app: FastifyInstance,
   onboarding: RepositoryOnboarding,
@@ -2469,12 +2280,6 @@ function registerProjectRepositoryRetirement(
   );
 }
 
-/**
- * One binding's configuration step asked for again. It is a PUT for the reason
- * retirement is: a caller repeating it is answered what the first one left,
- * and the bootstrap it may author is the repository's one revision however
- * many ask.
- */
 function registerProjectRepositoryConfigurations(
   app: FastifyInstance,
   onboarding: RepositoryOnboarding,
@@ -2497,7 +2302,6 @@ function registerProjectRepositoryConfigurations(
   );
 }
 
-/** The latest read's parameters: its own cursor and its size, and no narrowing. */
 function latestExecutionListQuery(
   value: unknown,
   partition: Partition,
@@ -2516,7 +2320,6 @@ function latestExecutionListQuery(
   };
 }
 
-/** The executions read's own parameters: its cursor, its size and what it narrows to. */
 function executionListQuery(
   value: unknown,
   partition: Partition,
@@ -2791,7 +2594,6 @@ function registerDrafts(app: FastifyInstance, web: InitialNativeWeb): void {
   registerDraftDeletion(app, web);
 }
 
-/** A draft is deleted by its address and the version in its query, never by a body. */
 function registerDraftDeletion(
   app: FastifyInstance,
   web: InitialNativeWeb,
@@ -2843,11 +2645,6 @@ function registerEndpoint<Value>(
   });
 }
 
-/**
- * Registers an endpoint's route by what its body schema reads: one that reads
- * an absent body is reached without one, and any other body is the API's media
- * type alone.
- */
 function registerEndpointRoute(
   app: FastifyInstance,
   body: z.ZodType | undefined,
@@ -2895,7 +2692,6 @@ function registerTicketLandings(
   );
 }
 
-/** A ticket taken by its caller, and returned by its taker. */
 function registerTicketTakes(app: FastifyInstance, takes: TicketTakes): void {
   for (const [endpoint, kind] of [
     [nativeHttpEndpoints.ticketTake, "Take"],
@@ -2915,7 +2711,6 @@ function registerTicketTakes(app: FastifyInstance, takes: TicketTakes): void {
     );
 }
 
-/** A ticket's pull request merged on a person's word. */
 function registerTicketProposalMerges(
   app: FastifyInstance,
   merges: TicketProposalMerges,
@@ -2945,7 +2740,6 @@ function registerLandingQueues(
   );
 }
 
-/** A project's access tokens: listed, minted by their maker, and deleted. */
 function registerAccessTokens(
   app: FastifyInstance,
   tokens: AccessTokenService,
@@ -2985,10 +2779,6 @@ function registerConnectorsName(request: FastifyRequest): string {
   return connectorNameSchema.parse(textField(record(request.params), "name"));
 }
 
-/**
- * A project's connectors. `history` is a route of its own rather than a
- * connector's name, the router taking a fixed segment before a parameter.
- */
 function registerConnectors(
   app: FastifyInstance,
   connectors: ProjectConnectorAdministration,
@@ -3040,7 +2830,6 @@ function registerConnectors(
   );
 }
 
-/** A project made, and one that never ran work deleted. */
 function registerProjectLifecycle(
   app: FastifyInstance,
   creation: ProjectCreation | undefined,
@@ -3050,7 +2839,6 @@ function registerProjectLifecycle(
   if (deletions !== undefined) registerUnrunDeletions(app, deletions);
 }
 
-/** What an action reports it did, what a ticket's actions may reach, and what was approved for a commit an action applies. */
 function registerActions(
   app: FastifyInstance,
   reports: ActionReports | undefined,
@@ -3062,7 +2850,6 @@ function registerActions(
   if (approvals !== undefined) registerActionApprovals(app, approvals);
 }
 
-/** What a project issues to what acts for it: its access tokens and its connectors. */
 function registerProjectIssued(
   app: FastifyInstance,
   accessTokens: AccessTokenService | undefined,
@@ -3072,7 +2859,6 @@ function registerProjectIssued(
   if (connectors !== undefined) registerConnectors(app, connectors);
 }
 
-/** What a ticket landed and the queues it waits in, the doors a member takes and returns it through, and the one its pull request is merged through. */
 function registerTicketDoors(
   app: FastifyInstance,
   landings: TicketLandingReads | undefined,
@@ -3201,8 +2987,6 @@ function registerThreadReads(
   );
 }
 
-/** The door a member answers an offer of their thread's through, answered as
- * the message door answers. */
 function registerThreadOfferReplies(
   app: FastifyInstance,
   web: InitialNativeWeb,
@@ -3288,7 +3072,6 @@ function registerThreadWrites(
   );
 }
 
-/** The reads and writes a project keeps beside its tickets and threads. */
 function registerProjectViews(
   app: FastifyInstance,
   web: InitialNativeWeb,
@@ -3344,7 +3127,6 @@ function registerNotifications(
   );
 }
 
-/** Where a reconnecting stream says it got to, by header or by the fetch client's query. */
 function streamCursor(request: FastifyRequest): number | undefined {
   const query = fieldsOnly(request.query, ["after"]);
   if (query["after"] !== undefined) return integerField(query, "after");
@@ -3355,12 +3137,6 @@ function streamCursor(request: FastifyRequest): number | undefined {
   return integerField({ "last-event-id": header }, "last-event-id");
 }
 
-/**
- * Nothing here is hijacked until the stream has read everything it opens with,
- * because a refusal that had already sent a head would be a refusal a browser
- * reads as a stream. The socket may go away during those reads, so the handler
- * that gives the slot back is attached before they begin.
- */
 async function serveProjectEvents(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -3413,12 +3189,6 @@ function registerProjectEvents(
   );
 }
 
-/**
- * Who may listen to a thread is who may read it, so the thread read is what
- * admits, and the hub asks it again for as long as the stream is open. Every
- * refusal is answered before the reply is hijacked, and the handler that gives
- * the slot back is attached before the read, which the socket may not outlast.
- */
 async function serveThreadLive(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -3457,10 +3227,6 @@ async function serveThreadLive(
   opened.connection.begin(threadLiveSocket(reply));
 }
 
-/**
- * A tenant-level door of a member's own chat, which `registerEndpoint` is for a
- * project's: the tenant the path names, and the caller, are all it is given.
- */
 function registerChatEndpoint<Value>(
   app: FastifyInstance,
   endpoint: {
@@ -3634,11 +3400,6 @@ function registerChatWrites(app: FastifyInstance, chat: MemberChat): void {
   );
 }
 
-/**
- * A member's own thread is listened to as a project's is, admitted by the
- * read of it, which is its owner's alone, and keyed by the partition reserved
- * for them.
- */
 async function serveChatThreadLive(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -3677,7 +3438,6 @@ async function serveChatThreadLive(
   opened.connection.begin(threadLiveSocket(reply));
 }
 
-/** Every door of a member's own chat, its live stream where threads are streamed. */
 function registerMemberChat(
   app: FastifyInstance,
   chat: MemberChat,
@@ -3706,7 +3466,6 @@ function registerThreadLive(
   );
 }
 
-/** The server every route is registered on: its bounds, its media type, and no response cached. */
 function nativeHttpServer(limits: NativeHttpLimits): FastifyInstance {
   const app = fastify({
     bodyLimit: nativeHttpBodyBytesMax,
@@ -3719,7 +3478,6 @@ function nativeHttpServer(limits: NativeHttpLimits): FastifyInstance {
   return app;
 }
 
-/** Reads a body sent as the API's media type, and lets no answer be cached that does not say it may be. */
 export function nativeHttpMediaTypeServed(app: FastifyInstance): void {
   app.addContentTypeParser(
     nativeHttpMediaType,
@@ -3759,7 +3517,6 @@ function registerPlacements(
     );
 }
 
-/** A tenant's forge accounts and a project's repositories, bound and configured. */
 function registerOnboarding(
   app: FastifyInstance,
   onboarding: RepositoryOnboarding,
@@ -3771,7 +3528,6 @@ function registerOnboarding(
   registerProjectRepositoryConfigurations(app, onboarding);
 }
 
-/** The credentials a project's forge is reached with, and the repositories onboarded from it. */
 function registerForge(
   app: FastifyInstance,
   credentials: ForgeCredentialMinting | undefined,
@@ -3781,7 +3537,6 @@ function registerForge(
   if (onboarding !== undefined) registerOnboarding(app, onboarding);
 }
 
-/** Every failure a route throws, answered as the wire's error. */
 function registerFailures(app: FastifyInstance): void {
   app.setErrorHandler((failure, _request, reply) => {
     nativeHttpSend(reply, failureResponse(failure));

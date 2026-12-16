@@ -1,12 +1,3 @@
-/**
- * The abilities read: which of a project's doors its reader may press, each by
- * the kind that door asks.
- *
- * THE CASE WITHOUT `Read` IS THE ONE WITH TEETH. The in-memory access holds
- * each kind on its own, so a read whose gate was dropped would answer a caller
- * holding every other kind all `true` rather than `NotFound`.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -37,7 +28,6 @@ const none: ProjectAbilitiesResponse = {
   writeEpic: false,
 };
 
-/** Each field and the kind its door asks, written out rather than read from the interpreter's record. */
 const asked: readonly (readonly [
   Exclude<keyof ProjectAbilitiesResponse, "principal" | "writeEpic">,
   ProjectAccessKind,
@@ -94,7 +84,6 @@ test("a caller who may not read the project is not found, whatever else they hol
   });
 });
 
-/** `Read` answers, so the outage the case sees is the ability's own and not the gate's in front of it. */
 test("one kind the authority cannot answer is an outage, never a false", async () => {
   const { access } = boundary(["Read", "Mutate", "Administer"]);
   const web = nativeWeb(

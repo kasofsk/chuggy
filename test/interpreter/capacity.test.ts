@@ -1,17 +1,3 @@
-/**
- * The capacity mirror's contract against the specification it mirrors:
- * `src/interpreter/executionScheduler.ts` restates `model/capacity.qnt` in
- * TypeScript, and this reads the model at run time to check that the
- * restatement still says the same thing.
- *
- * A HAND-MAINTAINED COPY OF A PROVED DEFINITION GOES STALE SILENTLY, which is
- * the failure this exists to prevent. The status roster and the legal-move and
- * slot-ownership tables are read out of the model's own source, so a
- * constructor or an arm added there becomes a failure here rather than a
- * divergence nobody notices; the arithmetic is checked by the safety property
- * the model states over it.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -36,12 +22,10 @@ import {
 
 const modelRoot = join(import.meta.dirname, "..", "..");
 
-/** The capacity model as text, which is the authority every roster below is read from. */
 function capacitySource(): string {
   return readFileSync(join(modelRoot, "model", "capacity.qnt"), "utf8");
 }
 
-/** The body a `match` opens, matched brace to brace so a nested one reads the same. */
 function matchBody(source: string, opener: string): string {
   const start = source.indexOf(opener);
   assert.ok(start >= 0, `model/capacity.qnt has no ${opener}`);
@@ -56,7 +40,6 @@ function matchBody(source: string, opener: string): string {
   throw new Error(`model/capacity.qnt: ${opener} is unterminated`);
 }
 
-/** Every `| Constructor => body` arm of a match body, in the order the model writes them. */
 function matchArms(body: string): readonly { subject: string; body: string }[] {
   return body
     .split("|")
@@ -98,12 +81,6 @@ test("slot ownership is the table model/capacity.qnt writes", () => {
   }
 });
 
-/**
- * The statuses one arm permits for an execution that does or does not name a
- * requirement. Each disjunct is a move, unconditional or held to an execution
- * naming none by `not(requirementNamed)`; any other reading of the flag is a
- * shape this cannot read, and fails rather than guesses.
- */
 function legalMovesPermitted(
   arm: { subject: string; body: string },
   requirementNamed: boolean,
@@ -166,7 +143,6 @@ test("only an execution naming no requirement may go from Queued to Terminal", (
         );
 });
 
-/** One registration, with only the fields the capacity arithmetic reads. */
 function registration(
   task: number,
   account: string,

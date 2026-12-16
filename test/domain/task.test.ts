@@ -1,9 +1,3 @@
-/**
- * The task plumbing and what a ticket owes, at the level the golden corpus
- * cannot reach: a boundary condition it never happens to produce is still a
- * boundary condition.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -56,7 +50,6 @@ const flat: readonly StageDefinition[] = [
 
 const bare: Ticket = ticketOn(modelInstance, { stages: flat });
 
-/** The ticket running its first cycle, as a dispatch leaves it. */
 const working: Ticket = {
   ...bare,
   workCyclesStarted: 1,
@@ -202,10 +195,6 @@ test("an identifier outside the exactly representable range is refused, not trun
   assert.throws(() => asTaskId(0), /below the first id/);
 });
 
-/**
- * The reworks of a ticket that closed one judgement per verdict listed, having
- * started `cycles` cycles.
- */
 function judgedOver(
   verdicts: readonly EvaluationVerdict[],
   cycles: number,
@@ -257,7 +246,6 @@ test("the work a passed judgement is followed by is the finalizer's, and is unca
   );
 });
 
-/** Whether ticket one, standing alone, accepts the report rather than refusing it. */
 function reportCurrent(ticket: Ticket, report: TaskTerminalReport): boolean {
   const graph = { tickets: new Map([[asTicketId(1), ticket]]) };
   return (
@@ -281,13 +269,6 @@ test("a report is matched to the obligation the ticket owes the task", () => {
   );
 });
 
-/**
- * THE OBLIGATION AND NOT THE IDENTITY. A report naming an owed task under
- * another definition or another context is a result for a spawn that was never
- * made, and nothing else varies the halves that say so: every other case here
- * moves the identity, which a comparison cut back to identities would still
- * refuse.
- */
 test("a report naming an owed task at another obligation is refused", () => {
   const judging: Ticket = {
     ...bare,

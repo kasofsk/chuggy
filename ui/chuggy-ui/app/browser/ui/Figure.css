@@ -1,5 +1,3 @@
-/* Figure: one measured number, in tabular figures so a column lines up. */
-
 @layer ui {
   .fig {
     font-variant-numeric: tabular-nums;
@@ -38,7 +36,6 @@
     font-style: normal;
   }
 
-  /* On a narrow screen a figure a finger opens is a finger's height. */
   @media (max-width: 40em) {
     .fig[tabindex="0"] {
       display: inline-flex;

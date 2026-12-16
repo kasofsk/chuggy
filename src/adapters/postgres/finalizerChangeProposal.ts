@@ -1,107 +1,3 @@
-/**
- * The durable row one change proposal leaves: the attempt counted before the
- * forge is asked for it, and the answers recorded against that row afterwards.
- *
- * THE ATTEMPT IS COUNTED BEFORE `create` IS CALLED, AND THAT ORDER IS WHY THE
- * ROW EXISTS. The request is derivable from the ticket's own frozen brief, so a
- * row that only held it would be the stored duplicate standing rule three
- * rejects; what is not derivable is that a create may have happened. An attempt
- * no refusal and no answer has caught up with is exactly that, so a crash
- * between the count and the answer sends the next pass to `readByMarker` and
- * never to a second create.
- *
- * THE COUNTERS ARE THE WHOLE STATE. `attempts` counts the creates this row may
- * have sent, `refusals` the ones readings proved nothing came of, and
- * `declines` the ones the forge would not take at all, so `attempts = refusals
- * + declines` is nothing in flight and one more than that is a create nobody
- * heard back from. The relation admits no other difference, which is what makes
- * a second create impossible while one is outstanding and possible once one is
- * released; what the create ceiling is spent from is `attempts - declines`, the
- * creates that may have reached the forge, so a deployment whose credential was
- * unreadable for a few passes has spent nothing and waits. `reconciliations`
- * counts the readings taken about those creates, and is what the reconciliation
- * ceiling is spent from.
- *
- * A RELEASED ATTEMPT TAKES ITS READING WITH IT. A reading is only ever taken
- * about the create in flight, so the release that ends one clears what was read
- * about it and every later pass reads a reading that belongs to the create it
- * is looking at.
- *
- * A MERGE THE FORGE'S OWN RULES REFUSED IS THE ONE RELEASE THAT KEEPS ITS
- * READING. That reading is what the merge waits on, so nothing in flight with a
- * reading still standing is a wait rather than a release, and every later
- * reading overwrites it without spending a reading a merge in flight may take;
- * the next merge is what clears it. A row answered as a moved head is read the
- * same way, and `merge_heard_at` is when the forge was last heard about the
- * merge at all, which is what either wait is aged from.
- *
- * AN UPDATE IS IN FLIGHT UNTIL A READING SEES IT, ONE PER BASE. The forge
- * answers an update before it makes it, so `merge_update_unread` stands from
- * the count until the next reading of the proposal is recorded. Whose turn it
- * is to update is read across every open request's proposal on the same
- * repository and base: none may update while another's update is unread, and
- * only the oldest found behind may update at all. The count takes a lock on
- * that repository and base for its transaction and asks the first half again
- * under it, so two finalizers cannot both start one.
- *
- * A MERGE QUEUE IS FOLLOWED IN COLUMNS OF ITS OWN. `merge_queue_unread` is a
- * refusal or an enqueue no standing read has seen since, `merge_queue_refused`
- * that the last enqueue was refused, `merge_queue_entered` that the pinned head
- * was seen entering the queue, `merge_queue_standing` the last standing read,
- * and `merge_queue_requeued_after_ms` the removal a second enqueue answered. A
- * standing read that finds the base requiring a queue releases a merge in
- * flight as declined, which is what leaves the merges it spends untouched, and
- * clears the reading a wait kept, so a reading kept beside a standing is
- * always the newer of the two.
- *
- * WHAT THE FORGE ANSWERED IS KEPT PER ACT, NEWEST ONLY. `forge_answers` holds
- * one object for a merge and one for an update: the count that authorizes the
- * act stamps when it was asked, and the answer, once heard, is written beside
- * it with when. Only an act asked and not yet answered takes one, so a crash
- * between them leaves an act asked and unanswered, which is what happened. It
- * is a record and decides nothing.
- *
- * AN ADOPTED HEAD IS WRITTEN BESIDE THE ONE ASKED FOR, never over it, and only
- * where the reading the row keeps found the proposal at that head.
- *
- * AN ADOPTED PROPOSAL IS A ROW ANSWERED IN THE TRANSACTION THAT STARTS IT. The
- * proposal an earlier request of the same ticket recorded is found by the
- * ticket and the two refs its rows were opened between, newest first, and only
- * where a create or a reading proved it. Its row is inserted as every row is,
- * with no result, and answered with the reading that found it open, counting no
- * create because none was made.
- *
- * NO WRITE OUTLIVES THE CLAIM THAT AUTHORIZED IT. Every write here reads the
- * current epoch and rechecks the claim under the request row's lock, because
- * the first of them authorizes a call to the forge and the rest answer one: a
- * holder whose lease lapsed mid-create would otherwise spend a create against a
- * row another finalizer now owns, and only the forge's own duplicate refusal
- * would catch it.
- *
- * NO FORGE CALL HAPPENS INSIDE EITHER TRANSACTION. Every function here takes a
- * client and returns; the port that reaches the forge is the caller's and is
- * held nowhere in this file, so the ordering is structural rather than careful.
- *
- * A CREATION ANSWER IS WRITTEN ONCE AND A READING AS OFTEN AS ONE IS TAKEN. The
- * insert claims the row by primary key, so two passes cannot both start one; the
- * update recording an answer matches only a row that has none, so two passes
- * cannot both answer it; and the trigger refuses either from rewriting what the
- * forge was asked for.
- *
- * EVIDENCE NO COLUMN HOLDS IS RECORDED WITHOUT IT. A NUL and an unpaired
- * surrogate are characters `jsonb` takes no value carrying and a document over
- * the bound is one this relation refuses, and a create is already made by the
- * time any of them would be discovered — so the answer is stored as unstorable
- * instead, which counts and settles rather than raising out of a pass that
- * cannot then record anything at all.
- *
- * STORED EVIDENCE IS PARSED AND NEVER CAST. The pure step compares every field
- * of it against the request, so evidence that arrived as a document the driver
- * knows nothing about is parsed back into the branded shape here — a row this
- * code could not read raises rather than travelling on as a type the compiler
- * was told to believe.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 import { z } from "zod";
@@ -171,7 +67,6 @@ import { projectRowCounter } from "./rows.ts";
 import { finalizerRowValue } from "./finalizerRows.ts";
 import { postgresOwnershipEpoch } from "./ownership.ts";
 
-/** One stored proposal as the pure step reads it back. */
 interface ChangeProposalRow {
   readonly proposal_request: string;
   readonly head_ref: string;
@@ -213,20 +108,17 @@ interface ChangeProposalRow {
   readonly merge_queue_requeued_after_ms: string | null;
 }
 
-/** The columns one answer writes, whichever arm it came back on. */
 interface ChangeProposalResultColumns {
   readonly kind: string;
   readonly contradiction: string | null;
   readonly evidence: string | null;
 }
 
-/** One side of a proposal, as a stored document spells it. */
 const changeProposalStoredRef = z.object({
   ref: z.string(),
   commit: z.string(),
 });
 
-/** The evidence a stored result carries, in the shape this code writes it. */
 const changeProposalStoredEvidenceSchema = z.object({
   identity: z.object({
     forge: z.string(),
@@ -246,7 +138,6 @@ const changeProposalStoredEvidenceSchema = z.object({
   url: z.string().optional(),
 });
 
-/** Brands one stored document back into the evidence the pure step compares. */
 function changeProposalEvidenceOf(
   stored: unknown,
   what: string,
@@ -302,7 +193,6 @@ function changeProposalEvidenceOf(
   };
 }
 
-/** The contradiction a stored result names, refused where the row names none. */
 function changeProposalContradictionOf(
   stored: string | null,
   what: string,
@@ -317,7 +207,6 @@ function changeProposalContradictionOf(
   );
 }
 
-/** What the row says the create came to, narrowed to the closed set a row records. */
 function changeProposalCreatedOf(
   row: ChangeProposalRow & { readonly creation: string },
 ): ChangeProposalCreationStored {
@@ -350,7 +239,6 @@ function changeProposalCreatedOf(
   }
 }
 
-/** What the row says the last reading came to, narrowed the same way. */
 function changeProposalReconciledOf(
   row: ChangeProposalRow & { readonly reconciliation: string },
 ): ChangeProposalReconciliationStored {
@@ -388,7 +276,6 @@ function changeProposalReconciledOf(
   }
 }
 
-/** What the row says a concluded merge came to, narrowed to the closed set a row records. */
 function changeProposalMergedOf(
   row: ChangeProposalRow,
   merged: ChangeProposalMergeConcluded["merged"],
@@ -418,7 +305,6 @@ function changeProposalMergedOf(
   }
 }
 
-/** What the row says the last reading of the merge came to, narrowed the same way. */
 function changeProposalMergeReadOf(
   row: ChangeProposalRow & { readonly merge_reading: string },
 ): ChangeProposalMergeReconciliationStored {
@@ -457,7 +343,6 @@ function changeProposalMergeReadOf(
   }
 }
 
-/** What the row says the last reading of the merge came to, absent where none stands. */
 function changeProposalMergeReadingOf(
   row: ChangeProposalRow,
 ): ChangeProposalMergeReconciliationStored | undefined {
@@ -467,7 +352,6 @@ function changeProposalMergeReadingOf(
     : changeProposalMergeReadOf({ ...row, merge_reading: reading });
 }
 
-/** How many seconds before this read the forge was last heard about the merge, which every waiting row has been. */
 function changeProposalMergeHeardAgeOf(row: ChangeProposalRow): number {
   if (row.merge_heard_secs === null) {
     throw new Error("finalizer row: a waiting merge was never heard about");
@@ -479,7 +363,6 @@ function changeProposalMergeHeardAgeOf(row: ChangeProposalRow): number {
   return age;
 }
 
-/** The merge half of a row its merge settled, a moved head being one that waits on whoever moved it. */
 function mergingAnsweredOf(
   row: ChangeProposalRow & { readonly merge: string },
 ): ChangeProposalMerging {
@@ -497,12 +380,6 @@ function mergingAnsweredOf(
     : { merging: "Answered", merge: changeProposalMergedOf(row, merged) };
 }
 
-/**
- * Which state the merge half of the row stands in. A row nobody has asked a
- * merge of is apart from one whose merges have all been released, because the
- * second has spent something and the first has not, and a release that kept
- * its reading is a merge waiting on the forge.
- */
 function mergingOf(row: ChangeProposalRow): ChangeProposalMerging {
   const merge = row.merge;
   if (merge !== null) return mergingAnsweredOf({ ...row, merge });
@@ -546,7 +423,6 @@ function mergingOf(row: ChangeProposalRow): ChangeProposalMerging {
   };
 }
 
-/** What the row says the forge was asked for, which every later pass rebuilds its request from. */
 function changeProposalAskedOf(row: ChangeProposalRow): ChangeProposalAsked {
   return {
     request: asChangeProposalRequestIdentity(row.proposal_request),
@@ -563,7 +439,6 @@ function changeProposalAskedOf(row: ChangeProposalRow): ChangeProposalAsked {
   };
 }
 
-/** What the row says the last reading came to, absent where no reading has been taken. */
 function changeProposalReadingOf(
   row: ChangeProposalRow,
 ): ChangeProposalReconciliationStored | undefined {
@@ -573,12 +448,6 @@ function changeProposalReadingOf(
     : changeProposalReconciledOf({ ...row, reconciliation });
 }
 
-/**
- * Which of the three states the row stands in, and how many of its creates may
- * have reached the forge. An attempt no release has caught up with is a create
- * nobody heard back from, and the relation admits no row counting more of those
- * than one.
- */
 function publicationOf(
   row: ChangeProposalRow,
 ): OpenedChangeProposalPublication {
@@ -610,7 +479,6 @@ function publicationOf(
   };
 }
 
-/** How updating the row stands, the ceiling spent from the updates the forge may have taken. */
 function changeProposalUpdatingOf(
   row: ChangeProposalRow,
 ): ChangeProposalUpdating {
@@ -629,7 +497,6 @@ function changeProposalUpdatingOf(
   };
 }
 
-/** A standing read, in the shape this code writes it. */
 const changeProposalStoredStandingSchema = z.object({
   enabled: z.boolean(),
   open: z.boolean(),
@@ -648,7 +515,6 @@ const changeProposalStoredStandingSchema = z.object({
     .optional(),
 });
 
-/** Brands one stored standing read back into the shape the pure step decides over. */
 function changeProposalStandingOf(
   stored: unknown,
 ): ChangeProposalQueueStanding {
@@ -690,7 +556,6 @@ function changeProposalStandingOf(
   };
 }
 
-/** How following the row through its base's merge queue stands, every standing read aged as a wait is. */
 function changeProposalQueueingOf(
   row: ChangeProposalRow,
 ): ChangeProposalQueueing {
@@ -718,12 +583,6 @@ function changeProposalQueueingOf(
   };
 }
 
-/**
- * Everything the pure step reads of one stored proposal, absent until one is
- * attempted. The state is read from the counters, which is the whole reason the
- * attempt is written before the forge is called: what one no answer caught up
- * with authorizes is a reading, never a second create.
- */
 export async function finalizerChangeProposalRead(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -788,12 +647,6 @@ export async function finalizerChangeProposalRead(
   };
 }
 
-/**
- * Whether the claim that authorized one write still holds the request, read
- * under that row's own lock. The epoch is asked for separately because a
- * restore leaves the request row's own fences untouched, so the row alone
- * cannot say it moved.
- */
 async function finalizerChangeProposalClaimStands(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -812,15 +665,9 @@ async function finalizerChangeProposalClaimStands(
   return held.rowCount === 1;
 }
 
-/** The identity a stored document says its proposal has, read the way its evidence is. */
 const changeProposalStoredIdentitySchema =
   changeProposalStoredEvidenceSchema.shape.identity;
 
-/**
- * The identity of the newest proposal an earlier request of the claim's ticket
- * proved on this head and base, absent where none did. Only a create the forge
- * answered with it and a reading that accepted it prove one.
- */
 export async function finalizerChangeProposalTicket(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -861,15 +708,6 @@ export async function finalizerChangeProposalTicket(
   };
 }
 
-/**
- * What the attempts of the ticket's requests that recorded a merge queue's
- * checks failing say of this request's removal: how many of them sent the
- * ticket back to an agent, which is those naming no re-check commit, and
- * whether the newest of them, by its request's work cycle, named one and was
- * recorded in the cycle just before this request's. A cycle whose core fell
- * back to the agent is that re-check's cycle all the same, since a request's
- * bundle is not read here.
- */
 export async function finalizerChangeProposalQueueChecksFailures(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -906,12 +744,6 @@ export async function finalizerChangeProposalQueueChecksFailures(
   };
 }
 
-/**
- * Starts this request's row as the adoption of a proposal read open, with that
- * reading as its evidence and no create counted. A row already standing, a
- * reading no document holds, and a claim that has been retired each write
- * nothing.
- */
 export async function finalizerChangeProposalAdoption(
   client: pg.PoolClient,
   record: ChangeProposalRecord,
@@ -948,12 +780,6 @@ export async function finalizerChangeProposalAdoption(
   return { wrote: "Row" };
 }
 
-/**
- * Counts the attempt one create is about to be made under, starting the row
- * where there is none. A row already counting a create nobody heard back from,
- * one already answered, and one whose claim has been retired are each left
- * exactly as they stand.
- */
 export async function finalizerChangeProposalAttempt(
   client: pg.PoolClient,
   record: ChangeProposalRecord,
@@ -980,12 +806,6 @@ export async function finalizerChangeProposalAttempt(
   return marked.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/**
- * Releases the attempt in flight, counting it against the creates this request
- * is allowed where the forge may have taken it and not counting it where the
- * forge would not. The reading goes with it, because the next reading is about
- * whatever create comes after this one.
- */
 async function finalizerChangeProposalReleased(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1007,7 +827,6 @@ async function finalizerChangeProposalReleased(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/** Records that no reading found the create in flight, which spends it and releases the attempt. */
 export function finalizerChangeProposalRefuse(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1015,7 +834,6 @@ export function finalizerChangeProposalRefuse(
   return finalizerChangeProposalReleased(client, claim, "Refused");
 }
 
-/** Records that the forge would not take the create, which releases the attempt unspent. */
 export function finalizerChangeProposalDecline(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1023,14 +841,6 @@ export function finalizerChangeProposalDecline(
   return finalizerChangeProposalReleased(client, claim, "Declined");
 }
 
-/**
- * The document one answer's evidence is stored as, absent where no column holds
- * it: a NUL and an unpaired surrogate are characters no `jsonb` value carries,
- * and a document over the bound is one the relation refuses. Any of them is
- * discovered only after the create it is recording has already been made, so
- * the store is total against whatever an adapter brands rather than raising out
- * of the pass that must record it.
- */
 function changeProposalStoredEvidence(
   evidence: ChangeProposalEvidence,
 ): string | undefined {
@@ -1049,7 +859,6 @@ function changeProposalStoredEvidence(
     : undefined;
 }
 
-/** The kind and evidence one answer writes, one no document holds keeping neither. */
 function changeProposalEvidenceColumns(
   kind: string,
   contradiction: ChangeProposalContradiction | null,
@@ -1061,7 +870,6 @@ function changeProposalEvidenceColumns(
     : { kind, contradiction, evidence: document };
 }
 
-/** The columns one create's answer writes. */
 function changeProposalCreationColumns(
   created: ChangeProposalCreationAnswer,
 ): ChangeProposalResultColumns {
@@ -1072,7 +880,6 @@ function changeProposalCreationColumns(
   );
 }
 
-/** The columns one reading writes, a reading that found nothing carrying no evidence. */
 function changeProposalReconciliationColumns(
   reconciled: ChangeProposalReconciliationAnswer,
 ): ChangeProposalResultColumns {
@@ -1085,7 +892,6 @@ function changeProposalReconciliationColumns(
   );
 }
 
-/** Records what the create returned, over the attempt still in flight. */
 async function finalizerChangeProposalCreated(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1106,11 +912,6 @@ async function finalizerChangeProposalCreated(
   return recorded.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/**
- * Records what one reading read and counts it, over the create it was taken
- * about. A reading is only ever taken about a create nobody heard back from, so
- * a row that has since been answered or released takes none.
- */
 async function finalizerChangeProposalReconciled(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1132,7 +933,6 @@ async function finalizerChangeProposalReconciled(
   return recorded.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/** Records one answer against the row in flight, whichever of the two it is. */
 export function finalizerChangeProposalRecord(
   client: pg.PoolClient,
   record: ChangeProposalResult,
@@ -1150,13 +950,6 @@ export function finalizerChangeProposalRecord(
       );
 }
 
-/**
- * Counts the attempt one merge is about to be made under, clearing the reading
- * a wait kept because the next reading is about this merge. A row already
- * counting a merge nobody heard back from, one already answered, one holding no
- * evidence of a proposal to address, and one whose claim has been retired are
- * each left exactly as they stand.
- */
 export async function finalizerChangeProposalMergeAttempt(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1183,12 +976,6 @@ export async function finalizerChangeProposalMergeAttempt(
   return marked.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/**
- * Releases the merge attempt in flight, counting it against the merges this
- * request is allowed where the forge may have made it and not counting it where
- * the forge would not. The reading goes with it, because the next reading is
- * about whatever merge comes after this one.
- */
 async function finalizerChangeProposalMergeReleased(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1211,7 +998,6 @@ async function finalizerChangeProposalMergeReleased(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/** Records that no reading found the merge in flight, which spends it and releases the attempt. */
 export function finalizerChangeProposalMergeRefuse(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1219,7 +1005,6 @@ export function finalizerChangeProposalMergeRefuse(
   return finalizerChangeProposalMergeReleased(client, claim, "Refused");
 }
 
-/** Records that the forge would not take the merge, which releases the attempt unspent. */
 export function finalizerChangeProposalMergeDecline(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1227,11 +1012,6 @@ export function finalizerChangeProposalMergeDecline(
   return finalizerChangeProposalMergeReleased(client, claim, "Declined");
 }
 
-/**
- * Records that the merge in flight waits on the forge, which spends the attempt
- * and keeps the reading that found the proposal blocked or closed as what the
- * merge now waits on.
- */
 export async function finalizerChangeProposalMergeWait(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1251,7 +1031,6 @@ export async function finalizerChangeProposalMergeWait(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/** Records what the merge answered, over the attempt still in flight, as the moment the forge was last heard. */
 async function finalizerChangeProposalMerged(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1273,7 +1052,6 @@ async function finalizerChangeProposalMerged(
   return recorded.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/** The columns one reading of a merge writes, a reading that found nothing carrying no evidence. */
 function changeProposalMergeReadingColumns(
   reconciled: ChangeProposalMergeReconciliationAnswer,
 ): ChangeProposalResultColumns {
@@ -1286,13 +1064,6 @@ function changeProposalMergeReadingColumns(
   );
 }
 
-/**
- * Records what one reading of the merge read, over the merge it was taken
- * about, and counts it only against a merge in flight. A reading is taken about
- * a merge nobody heard back from, about one waiting on the forge and about one
- * followed through a merge queue, so a row released with nothing to wait on or
- * settled by anything but a moved head takes none.
- */
 async function finalizerChangeProposalMergeRead(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1325,7 +1096,6 @@ async function finalizerChangeProposalMergeRead(
   return recorded.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/** Records one answer about merging against the row in flight, whichever of the two it is. */
 export function finalizerChangeProposalMergeRecord(
   client: pg.PoolClient,
   record: ChangeProposalMergeResult,
@@ -1339,13 +1109,6 @@ export function finalizerChangeProposalMergeRecord(
       );
 }
 
-/**
- * Counts one update of a waiting merge's branch, under a lock on its
- * repository and base held to the end of the transaction, so no other update
- * there is counted beside it. A row with an update already unread, one not
- * waiting with a reading, one whose turn another proposal holds, and one whose
- * claim has been retired are each left exactly as they stand.
- */
 export async function finalizerChangeProposalUpdateMark(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1389,11 +1152,6 @@ export async function finalizerChangeProposalUpdateMark(
   return marked.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/**
- * Records what the update in flight came to: one the forge was asked for
- * stands unread and is the moment the forge was last heard, one it refused is
- * read and spent, and one it would not take is released unspent.
- */
 export async function finalizerChangeProposalUpdateRecord(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1416,10 +1174,8 @@ export async function finalizerChangeProposalUpdateRecord(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/** The longest document one kept forge answer may be. */
 const changeProposalAnswerCharsMax = 2048;
 
-/** One forge answer as its row keeps it, flat beside the time it was asked. */
 function finalizerChangeProposalAnswerRecordDocument(
   answer: ChangeProposalAnswer,
 ): string {
@@ -1438,11 +1194,6 @@ function finalizerChangeProposalAnswerRecordDocument(
   });
 }
 
-/**
- * Keeps what the forge answered the newest act of one kind beside when it was
- * asked. Only an act counted and not yet answered takes one, so an answer is
- * never kept for an act another pass asked, and never twice.
- */
 export async function finalizerChangeProposalAnswerRecord(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1469,13 +1220,6 @@ export async function finalizerChangeProposalAnswerRecord(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/**
- * Pins the head the kept reading found as the one this proposal is merged at.
- * A row answered as a moved head gives that answer up in the same write and
- * the merge it answered is released, so the next merge is counted afresh
- * under the same ceiling; a row with a merge in flight, one whose reading
- * found another head, and one whose claim has been retired take none.
- */
 export async function finalizerChangeProposalAdopt(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1501,7 +1245,6 @@ export async function finalizerChangeProposalAdopt(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/** Records that the merge in flight was refused for a reason a standing read decides, so one is taken next. */
 export async function finalizerChangeProposalQueueUnread(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1519,13 +1262,6 @@ export async function finalizerChangeProposalQueueUnread(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/**
- * Records one standing read as the moment the forge was last heard. Where the
- * base requires a queue, a merge in flight is released unspent; a reading is
- * kept only for a merge still in flight on a base requiring none, so a wait
- * the queue left with nothing in flight derives idle; and the pinned head is
- * entered once a read finds it queued.
- */
 export async function finalizerChangeProposalQueueRecord(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1567,11 +1303,6 @@ export async function finalizerChangeProposalQueueRecord(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/**
- * Records that an enqueue is about to be asked, so a crash before its answer
- * leaves a standing read due rather than a second enqueue. Only a row with
- * nothing in flight, a standing read to act on and nothing unread takes one.
- */
 export async function finalizerChangeProposalEnqueueMark(
   client: pg.PoolClient,
   claim: FinalizationClaim,
@@ -1595,11 +1326,6 @@ export async function finalizerChangeProposalEnqueueMark(
   return wrote.rowCount === 1 ? { wrote: "Row" } : { wrote: "Nothing" };
 }
 
-/**
- * Records what the enqueue asked came to: one the queue took enters the pinned
- * head, one refused waits on the standing read after it, and one the forge
- * would not take is released with no read due, so the next pass asks again.
- */
 export async function finalizerChangeProposalEnqueueRecord(
   client: pg.PoolClient,
   claim: FinalizationClaim,

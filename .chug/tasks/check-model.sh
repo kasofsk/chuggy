@@ -1,36 +1,4 @@
 #!/bin/sh
-# The model gate. Typechecks every Quint module, runs the unit suite, the
-# ticket package's own suite, the witness modules, the refinement suites,
-# and the randomized invariant runs over each instance.
-#
-# Quint is pinned in package.json, and the local binary wins over anything on
-# PATH: a verdict that depends on which version happens to be installed is not
-# a verdict. A version this gate does not expect is a could-not-run.
-#
-# THE RANDOMIZED RUNS ARE SEEDED FROM THE KEY WHEN A PASS CAN BE RECORDED.
-# `track-record run` hands the gate the key a pass is recorded under as
-# TRACK_RECORD_KEY, and its leading hex digits, as many as quint's simulator
-# takes for a seed, seed every run and every suite: a pass on record is the one
-# sweep that reproduces it, and a model that differs, or anything else
-# `.chug/tasks/_ci-select.sh` keys this gate on, sweeps afresh. Without a key
-# nothing is seeded and every sweep is afresh.
-#
-# A SUITE SAMPLES A RUN THAT DRAWS AT MOST `samples` TIMES, each sample
-# redrawing every choice the run makes. The only draws are the witness
-# drivers' `oneOf` over the domain's `dispatchSources` and `acceptedSources`,
-# and the bound is set from how many of those one run makes. It is passed
-# under a seed too, where quint's own default is a single sample.
-#
-# AN INTERRUPT, A TERM OR A HANGUP STOPS THE GATE, which exits 2 once the
-# calls it started have ended: it stops each but a call that may be fetching
-# quint's evaluator, which it lets finish. A signal to the gate's whole process
-# group, a Ctrl-C or a terminal hanging up, reaches quint as well, and one that
-# lands during that fetch into an empty QUINT_HOME kills the download partway. Quint takes the partial archive it leaves for a whole
-# one on every later call, so the evaluator never runs again until that
-# archive, the `.tar.gz` in the evaluator's directory under QUINT_HOME
-# (`~/.quint` unless set), is deleted.
-#
-# Exits 0 clean, 1 on a finding, 2 when it could not run. Two is not a pass.
 set -eu
 export LC_ALL=C
 
@@ -41,10 +9,6 @@ if [ -z "$root" ]; then
 fi
 cd "$root" || exit 2
 
-# Every verdict below is read out of Quint's own output — the passing count, the
-# failure line, the error marker — so a colour escape in front of a numeral is
-# a suite that ran reported as one that did not. `NO_COLOR` is the switch and a
-# caller's `FORCE_COLOR` beats it.
 unset FORCE_COLOR
 export NO_COLOR=1
 
@@ -86,13 +50,7 @@ failed=0
 errored=0
 tests=0
 
-# A COULD-NOT-RUN IS NOT A FINDING, AND THE EXIT CODE CANNOT TELL THEM APART.
-# Quint exits 1 for a violated invariant, an unknown module and a parse error
-# alike, and the crash behind #12 leaves on a signal with both streams empty.
-# So each stage is judged on the marker it prints when it reached a verdict,
-# and the output is printed either way: a failure that said nothing is exactly
-# what left that crash undiagnosable.
-verdict() { # <label> <status> <output> <marker> <finding-message>
+verdict() {
 	if printf '%s\n' "$3" | grep -Eq "$4"; then
 		echo "ERROR $5"
 		failed=$((failed + 1))
@@ -103,13 +61,8 @@ verdict() { # <label> <status> <output> <marker> <finding-message>
 	printf '%s\n' "$3" | sed 's/^/    /'
 }
 
-# A FILE A LATER STAGE TAKES IS TYPECHECKED THERE. `quint test` and `quint run`
-# parse and typecheck their file and everything it imports exactly as
-# `quint typecheck` does, before anything runs, and end on the same line when
-# that fails; so those files are not typechecked on their own as well, and a
-# stage ending on that line is a finding rather than a could-not-run.
 unread='^error: (parsing|typechecking) failed$'
-staged_verdict() { # <label> <status> <output> <marker> <finding-message>
+staged_verdict() {
 	if printf '%s\n' "$3" | grep -Eq "$unread"; then
 		verdict "$1" "$2" "$3" "$unread" "$1 does not typecheck"
 	else
@@ -135,11 +88,6 @@ $ticket_instance
 $runner_instance
 $stacking_instance"
 
-# EVERY CALL RUNS BESIDE THE OTHERS AND IS JUDGED IN THE ORDER WRITTEN. The
-# stages below are walked twice: the first walk queues each quint call,
-# `jobs` workers run the queue, and the second walk judges every call in
-# turn, so neither what the gate prints nor how it exits hangs on which call
-# ended first. A call no worker saw to its end is a could-not-run.
 jobs=4
 if ! work="$(mktemp -d)"; then
 	echo "check-model: LINTER ERROR — no temporary directory to hold the calls' output"
@@ -150,16 +98,10 @@ walk=queue
 calls=0
 fetching=""
 
-# Prints the pid of every process whose parent is one of <pid...>.
-children() { # <pid...>
+children() {
 	ps -A -o pid= -o ppid= | awk -v parents=" $* " 'index(parents, " " $2 " ") { print $1 }'
 }
 
-# On an interrupt, a TERM or a hangup the gate sends TERM to every process ps
-# lists as its child, so each worker stops the call it is running, and exits 2
-# once they have all ended. The call that may be fetching quint's evaluator is
-# left to finish rather than stopped, since a download killed partway leaves
-# an archive quint takes for whole.
 stop() {
 	trap '' INT TERM HUP
 	if [ -n "$fetching" ]; then
@@ -173,9 +115,7 @@ stop() {
 }
 trap stop INT TERM HUP
 
-# Queues a call in the first walk and answers 1; in the second, sets `rc` and
-# `out` from what the call left.
-quint_call() { # <quint args...>
+quint_call() {
 	calls=$((calls + 1))
 	if [ "$walk" = queue ]; then
 		printf '%s\n' "$@" > "$work/$calls.args"
@@ -191,21 +131,13 @@ quint_call() { # <quint args...>
 	return 0
 }
 
-# Prints each of <pid...> that ps lists as running, a zombie counting as gone.
-running() { # <pid...>
+running() {
 	ps -A -o pid= -o stat= | awk -v pids=" $* " 'index(pids, " " $1 " ") && $2 !~ /^Z/ { print $1 }'
 }
 
-# Stops <pid> and the processes under it a generation at a time, each
-# generation stopped before its children are listed so none can start another
-# unseen, then kills them all, collects <pid>, and looks again until none of
-# them is running. Quint runs its evaluator as a process of its own, which
-# would run on if only quint were killed. The walk goes down `generations` at
-# most and leaves anything deeper running, and the looking stops after
-# `looks`.
 generations=8
 looks=100
-kill_tree() { # <pid>
+kill_tree() {
 	stopped=""
 	generation="$1"
 	walked=0
@@ -224,15 +156,7 @@ kill_tree() { # <pid>
 	done
 }
 
-# A worker runs one call in <first> to <last> in every `jobs`, starting at
-# <first>, so no call is claimed and none is run twice. Before each call it
-# asks ps for its own parent. A parent other than the gate means the gate died
-# without stopping it, even if nothing has collected the gate yet, and the
-# worker removes the gate's temporary directory and runs nothing more. No
-# answer from ps, and the worker runs nothing more and removes nothing. On
-# TERM it kills the call it last started, if that is still a child of its
-# own, and everything under it.
-worker() { # <first> <last>
+worker() {
 	self=""
 	trap 'set +u; [ "$(ps -o ppid= -p "$!" 2>/dev/null | tr -d " ")" != "$self" ] || kill_tree "$!"; exit 2' TERM
 	self="$(exec sh -c 'echo "$PPID"')"
@@ -261,8 +185,7 @@ worker() { # <first> <last>
 	done
 }
 
-# Runs calls <first> to <last> on up to `jobs` workers and waits for them.
-pool() { # <first> <last>
+pool() {
 	k="$1"
 	while [ "$k" -le "$2" ] && [ "$k" -lt $(($1 + jobs)) ]; do
 		worker "$k" "$2" &
@@ -275,17 +198,11 @@ say() {
 	[ "$walk" = queue ] || echo "$@"
 }
 
-# Quint selects only run names ending in `Test`, and exits 0 when that selects
-# NOTHING: a suite whose runs were renamed passes exactly as loudly as one that
-# ran. So a call is judged on the count it reports as well as on its status,
-# and that total is what the success line accounts for.
-run_suite() { # <label> <quint test args...>
+run_suite() {
 	label="$1"
 	shift
 	quint_call test ${seed:+"--seed=$seed"} --max-samples="$samples" "$@" || return 0
 	if [ "$rc" -ne 0 ]; then
-		# A suite that ran and failed counts its failures; one that never got
-		# that far prints no such line.
 		staged_verdict "$label" "$rc" "$out" '^ *[0-9][0-9]* failed' "$label failed"
 		return 0
 	fi
@@ -317,18 +234,9 @@ stages() {
 		run_suite "$u" "$u"
 	done
 
-	# The package's text is installed rather than written here, so its own
-	# suite is what says a quint release still reads it the way the package
-	# does. A failing case is a finding like any other: the text is this
-	# tree's model now.
 	say "--- package suite"
 	run_suite "$package_suite" "$package_suite"
 
-	# The witness modules prove each named shape reachable and assert every
-	# invariant after every step.
-	#
-	# They name their runs for what they are, so the selection is named here
-	# too: quint's default takes `Test` and would take none of them.
 	say "--- witnesses"
 	for w in resume rework stage sparse gate dependency; do
 		run_suite "witness $w" --match 'Witness$' \
@@ -346,7 +254,6 @@ stages() {
 	else
 		say "--- invariants (randomized)"
 	fi
-	# A refuted invariant announces itself and carries the seed to reproduce it.
 	if quint_call run "$ticket_instance" --main=mc_chuggy ${seed:+"--seed=$seed"} \
 		--invariant=allInvariants --max-samples=2000 --max-steps=40 &&
 		[ "$rc" -ne 0 ]; then
@@ -367,11 +274,6 @@ stages() {
 	fi
 }
 
-# QUINT FETCHES ITS EVALUATOR THE FIRST TIME A CALL NEEDS IT, and nothing stops
-# two calls fetching it at once and spoiling each other's download. So before
-# any other call starts, one has the evaluator run a module of one run that
-# holds, alone, and the gate's own stop leaves that call to finish. A gate
-# whose evaluator does not run can judge no suite.
 evaluator_runs() {
 	quint_call test "$work/evaluator.qnt" || return 0
 	if [ "$rc" -ne 0 ] || ! printf '%s\n' "$out" | grep -q '^ *1 passing'; then

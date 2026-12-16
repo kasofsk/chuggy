@@ -1,13 +1,3 @@
-/**
- * NAMED CASES PIN PATHS AND A WALK PINS EVERY PATH BETWEEN THEM. The reader's
- * moves are drawn at random from those the frame offers, made by the controls
- * a reader uses, and after each one the frame is held to the trail: which
- * panels it draws, the pane's presentation and stored state, and its share as
- * the edge says it.
- *
- * Each seed is its own file, so the walks run beside one another.
- */
-
 import { cleanup, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
@@ -51,17 +41,12 @@ import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import type { ViewportFrame } from "./viewport.ts";
 import { viewportTwoColumnEm } from "../app/browser/shell/viewport.ts";
 
-/** The frame a walk starts in: a desk's width, one too narrow to divide that
- * still keeps the bar, and a desk's height. */
 export const walkFrame: ChatPaneTrailFrame = {
   wideEm: viewportDeskEm,
   narrowEm: viewportTwoColumnEm - 10,
   heightEm: frameTallEm,
 };
 
-/** The shares a walk drags the pane to along each axis: open ones, one past
- * the most, and none, which is the strip; under the pages, one just over the
- * least. */
 export const walkShares: Readonly<
   Record<ChatPaneOrientation, readonly number[]>
 > = {
@@ -69,17 +54,10 @@ export const walkShares: Readonly<
   vertical: [35, 40, 55, 60, 70, 80, 96, 0],
 };
 
-/** How short and how tall a walk draws the frame: short enough that the strip
- * under the pages is over the pane's least, and taller than a desk. */
 export const walkHeightLeastEm = 5;
 export const walkHeightMostEm = 90;
 export const walkHeightSteps = 48;
 
-/** The heights a walk draws the frame at, as many in each doubling and on
- * quarters of an `em`, so a frame a few strips tall is drawn as often as a
- * desk's. It leaves out a height at which the strip is as tall as a share the
- * walk drags the pane open to, since the library tells the strip by its size
- * alone and a reader never lands an edge on it to the pixel. */
 export const walkHeightsEm: readonly number[] = [
   ...new Set(
     Array.from({ length: walkHeightSteps + 1 }, (_, step) => {
@@ -96,7 +74,6 @@ export const walkHeightsEm: readonly number[] = [
 
 export type WalkMounted = Awaited<ReturnType<typeof mounted>>;
 
-/** The viewport a trail's frame is drawn in. */
 export function walkViewport(
   trail: ChatPaneTrail,
 ): readonly [number, ViewportFrame] {
@@ -117,7 +94,6 @@ export function walkPicked<T>(among: readonly T[], random: () => number): T {
   return picked;
 }
 
-/** The move a walk makes next, among those the frame offers. */
 export function walkMove(
   trail: ChatPaneTrail,
   random: () => number,
@@ -144,8 +120,6 @@ export function walkMove(
   return { move };
 }
 
-/** The edge dragged until the pane takes this share of the frame along its
- * axis, from the share the trail says it takes now. */
 export async function walkDragged(
   trail: ChatPaneTrail,
   share: number,
@@ -158,7 +132,6 @@ export async function walkDragged(
   await edgePulled(by * toward, vertical);
 }
 
-/** A trip to a thread's own page and back. */
 export async function walkVisited(frame: WalkMounted): Promise<void> {
   shellRouteHeld.params = { ...atlas, session: threadMineSession };
   await frame.redrawn();
@@ -166,7 +139,6 @@ export async function walkVisited(frame: WalkMounted): Promise<void> {
   await frame.redrawn();
 }
 
-/** The window resized to the frame a trail is drawn in. */
 export async function walkResized(
   trail: ChatPaneTrail,
   frame: WalkMounted,
@@ -176,7 +148,6 @@ export async function walkResized(
   return frame;
 }
 
-/** The move made on the mounted frame, by the control a reader would use. */
 export async function walkApplied(
   move: ChatPaneMove,
   trail: ChatPaneTrail,
@@ -214,9 +185,6 @@ export async function walkApplied(
   }
 }
 
-/** The frame as the trail says it is drawn: its panels and axis, the pane's
- * presentation and stored state, and the pane's share as the edge's value and
- * its text say it. */
 export function walkChecked(trail: ChatPaneTrail, where: string): void {
   const drawn = chatPaneTrailDrawn(trail);
   const axis = drawn.orientation === "vertical" ? "down" : "across";
@@ -240,8 +208,6 @@ export function walkChecked(trail: ChatPaneTrail, where: string): void {
   expect(edgeText(), where).toBe(chatPaneShareText(drawn.share));
 }
 
-/** The moves made one after another from a fresh frame, the frame checked
- * against the trail after each. */
 export async function walkReplayed(
   moves: readonly ChatPaneMove[],
   where: string,
@@ -259,12 +225,9 @@ export async function walkReplayed(
   }
 }
 
-/** How far a walk goes, and how long one may take. */
 export const walkStepsMax = 300;
 export const walkTimeoutMs = 120_000;
 
-/** The moves a seed draws, which are the whole of what its walk does, so a
- * walk that fails is taken again from its seed alone. */
 export function walkDrawn(seed: number): readonly ChatPaneMove[] {
   const random = seededRandom(seed);
   let trail = chatPaneTrailStarted(walkFrame);
@@ -277,7 +240,6 @@ export function walkDrawn(seed: number): readonly ChatPaneMove[] {
   return moves;
 }
 
-/** One seed's walk, as the case of the file that names the seed. */
 export function walkSeeded(seed: number): void {
   shellFrameEachCase(() => {
     shellRouteHeld.params = atlas;

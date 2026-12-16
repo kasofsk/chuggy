@@ -1,11 +1,3 @@
-/**
- * An `Execution` frame carries the executions list's row, which is less than
- * the execution's own read holds under its key. So the frame folds into the
- * lists and has that key read again, and the read happens only where a screen
- * has the execution mounted: a console looking at nothing to do with a run
- * reads none of its attempts or result.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -69,7 +61,6 @@ interface FrameDrawn {
   readonly reads: (path: string) => number;
 }
 
-/** What is mounted, over an execution read that answers as `served` says now. */
 async function frameDrawn(
   mounted: ReactNode,
   served: () => Record<string, unknown>,

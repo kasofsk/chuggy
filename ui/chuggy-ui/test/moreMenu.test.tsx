@@ -1,10 +1,3 @@
-/**
- * The ⋯ menu, mounted alone: a trigger named by its caller, items whose roles
- * are a menu's whatever kind each is, a destructive one told apart by more
- * than its colour, Escape handing focus back to the trigger, and an item that
- * renames itself while open keeping the focus it holds.
- */
-
 import {
   cleanup,
   fireEvent,

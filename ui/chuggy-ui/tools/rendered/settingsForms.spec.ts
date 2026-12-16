@@ -1,12 +1,3 @@
-/**
- * Two settings forms open on a phone, pressed by a finger: an agent's
- * thresholds on the Usage page and the models chats run on. In each, with the
- * section's Edit pressed, nothing scrolls the page sideways, every control in
- * the section is at least the touch height, and every box a reader types into
- * is drawn at `--text-unzoomed` or larger and leaves the page at its own scale
- * once focused.
- */
-
 import type { Page } from "@playwright/test";
 
 import {
@@ -24,8 +15,6 @@ const zodProbeViolation = { directive: "script-src", blocked: "eval" };
 
 const settingsRoot = `/${stubApiTenant}/${stubApiProject}/settings`;
 
-/** The section whose title starts `title`, before any badge beside it, its
- * Edit pressed and its form drawn. */
 async function settingsFormOpened(page: Page, title: string): Promise<void> {
   const section = page.getByRole("region", {
     name: new RegExp(`^${title}\\b`, "u"),

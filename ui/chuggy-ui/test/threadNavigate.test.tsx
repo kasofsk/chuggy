@@ -1,10 +1,3 @@
-/**
- * The console following a `navigate`: it moves to the page named, from the
- * page the message was sent from, once — a page drawn again, as a reload or a
- * second tab draws it, does not move it again — and never for a member's own
- * chat.
- */
-
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -17,7 +10,6 @@ import type * as RouterModule from "@tanstack/react-router";
 
 const navigated: { readonly href: string }[] = [];
 
-/** The route the router stands on, which a case moves. */
 let standing = {
   routeId: "/$tenant/$project/tickets/$ticket",
   params: { tenant: "acme", project: "atlas", ticket: "41" },

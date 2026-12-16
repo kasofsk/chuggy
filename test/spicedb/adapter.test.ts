@@ -1,10 +1,3 @@
-/**
- * The SpiceDB adapters against the server `check-spicedb` starts: what they
- * write is what they check and list, what SpiceDB refuses is a fault, and
- * readiness holds exactly where every question is answered as `schema.zed`
- * answers it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -44,10 +37,8 @@ import {
   spicedbHarnessWith,
 } from "./harness.ts";
 
-/** An endpoint nothing listens on, which the kernel refuses at once. */
 const spicedbUnreachable = "127.0.0.1:1";
 
-/** Every tuple one listing holds, read to its end. */
 async function spicedbListedAll(
   tuples: AccessTupleReader,
   query: AccessTupleQuery,
@@ -74,7 +65,6 @@ const spicedbPrincipalTuple = (grant: ProjectGrant): AccessTuple => {
   };
 };
 
-/** A tenant whose object is exactly the most bytes an ID encodes. */
 const spicedbTenantOfMostBytes = asTenantId(`${"€".repeat(254)}xx`);
 
 test("the widest fitting IDs, and one of the most bytes, write, check and list back equal", async () => {

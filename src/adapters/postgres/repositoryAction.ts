@@ -1,12 +1,3 @@
-/**
- * PostgreSQL store of what each bound repository's newest imported head
- * declares under its action directory.
- *
- * ONE STATEMENT IS THE IMPORT. The door replaces a repository's set and
- * decides its own refusals, so there is no transaction here to open and no
- * outcome to assemble from several calls.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 

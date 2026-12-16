@@ -1,16 +1,3 @@
-/**
- * Every thread the reader can reach — their own, then a divider, then
- * everyone else's; and in the reader's own chat, the threads projects keep of
- * theirs, each a way to its project. The reader's own chat offers it behind
- * a control of its own, and the chat pane as a dialog its menu opens.
- *
- * This is the whole of what the Threads page used to be. The listing is a way
- * to choose which thread is held rather than a screen of its own, and the
- * actions the page carried per thread are offered on the thread being read
- * instead of on every row: a control inside a menu row is a shape neither a
- * pointer nor a screen reader handles well.
- */
-
 import { Link, useRouter } from "@tanstack/react-router";
 import { DropdownMenu } from "radix-ui";
 import type { ReactNode } from "react";
@@ -42,8 +29,6 @@ import type { ChatPaneGlyphName } from "./chatPaneIcons.tsx";
 
 import "./shell.css";
 
-/** The threads the history offers, the reader's own apart from everyone
- * else's, each part open first and each standing's most recent first. */
 function chatPaneHistoryRows(threads: readonly ThreadEntryResponse[]): {
   readonly mine: readonly ThreadEntryResponse[];
   readonly others: readonly ThreadEntryResponse[];
@@ -54,8 +39,6 @@ function chatPaneHistoryRows(threads: readonly ThreadEntryResponse[]): {
   };
 }
 
-/** Each standing's glyph and tone, total so a standing the roster grows stops
- * compiling rather than drawing as another. */
 const chatPaneStandingGlyphs: Readonly<
   Record<ThreadStanding, ChatPaneGlyphName>
 > = { Open: "open", Closed: "closed", Orphaned: "orphaned" };
@@ -66,8 +49,6 @@ const chatPaneStandingTones: Readonly<Record<ThreadStanding, string>> = {
   Orphaned: "text-tone-parked",
 };
 
-/** How long ago the thread last moved, and nothing where the instant does not
- * read. */
 function chatPaneActivityAgo(stated: string, nowMs: number): Copy | undefined {
   const at = Date.parse(stated);
   return Number.isFinite(at)
@@ -75,8 +56,6 @@ function chatPaneActivityAgo(stated: string, nowMs: number): Copy | undefined {
     : undefined;
 }
 
-/** What a reader who does not see the row is told of it: its title, its
- * standing, and how long ago it last moved where that reads. */
 function chatPaneHistoryRowSpoken(
   thread: ThreadEntryResponse,
   ago: Copy | undefined,
@@ -90,8 +69,6 @@ function chatPaneHistoryRowSpoken(
     : { id: "chat-history-row", args: { ...named, ago } };
 }
 
-/** What a row of the history draws: the thread's standing, its title and how
- * long ago it last moved. */
 function ChatPaneHistoryFace(props: {
   readonly thread: ThreadEntryResponse;
   readonly ago: Copy | undefined;
@@ -116,8 +93,6 @@ function ChatPaneHistoryFace(props: {
   );
 }
 
-/** One thread in the history menu, each part of its face spoken in its name
- * for a reader who does not see them. */
 function ChatPaneHistoryRow(props: {
   readonly thread: ThreadEntryResponse;
   readonly nowMs: number;
@@ -138,8 +113,6 @@ function ChatPaneHistoryRow(props: {
 
 const chatPaneHistoryLabel: Copy = { id: "chat-history" };
 
-/** One of the reader's threads a project keeps, as a way to its own page there
- * rather than a thread this history holds. */
 function ChatPaneHistoryElsewhere(props: {
   readonly held: MemberChatProjectThread;
 }): ReactNode {
@@ -178,8 +151,6 @@ function ChatPaneHistoryElsewhere(props: {
   );
 }
 
-/** The threads projects keep of the reader's, under the history's own
- * threads where it has any. */
 function ChatPaneHistoryElsewhereGroup(props: {
   readonly elsewhere: readonly MemberChatProjectThread[];
   readonly separated: boolean;
@@ -207,12 +178,9 @@ function ChatPaneHistoryElsewhereGroup(props: {
 }
 
 export function ChatPaneHistory(props: {
-  /** Undefined while the listing is still being read. */
   readonly threads: readonly ThreadEntryResponse[] | undefined;
   readonly session: string | undefined;
   readonly onChoose: (session: string) => void;
-  /** The reader's threads that projects keep, each read on its project's own
-   * page and offered here as the way there. */
   readonly elsewhere?: readonly MemberChatProjectThread[];
 }): ReactNode {
   const text = useCopyText();
@@ -280,8 +248,6 @@ export function ChatPaneHistory(props: {
   );
 }
 
-/** One thread in the history dialog: a button that holds it, marked current
- * where it is the one held. */
 function ChatPaneHistoryChoice(props: {
   readonly thread: ThreadEntryResponse;
   readonly nowMs: number;
@@ -306,7 +272,6 @@ function ChatPaneHistoryChoice(props: {
   );
 }
 
-/** One part of the history dialog, headed under the dialog's title. */
 function ChatPaneHistoryPart(props: {
   readonly heading: Copy;
   readonly children: ReactNode;
@@ -320,11 +285,7 @@ function ChatPaneHistoryPart(props: {
   );
 }
 
-/** The history as the chat pane opens it from its menu: a dialog titled
- * History, its parts headed under that, where choosing a thread holds it and
- * closes the dialog. */
 export function ChatPaneHistoryDialog(props: {
-  /** Undefined while the listing is still being read. */
   readonly threads: readonly ThreadEntryResponse[] | undefined;
   readonly session: string | undefined;
   readonly onChoose: (session: string) => void;
@@ -375,12 +336,6 @@ export function ChatPaneHistoryDialog(props: {
   );
 }
 
-/**
- * What closing does, asked before it is done because it cannot be undone: the
- * server has no door back to open, and a turn still unanswered is abandoned
- * rather than left to finish. A thread that is not the reader's own is closed
- * for its owner too.
- */
 export function ChatPaneCloseConfirm(props: {
   readonly mine: boolean;
   readonly busy: boolean;
@@ -405,7 +360,6 @@ export function ChatPaneCloseConfirm(props: {
   );
 }
 
-/** The address of the thread's own page, wherever the thread is kept. */
 export function useThreadPageHref(
   home: ThreadHome,
   session: string,

@@ -1,32 +1,3 @@
-/**
- * The durable change log against a real server: that an append survives only a
- * commit, that its doorbell rings once for a transaction however much it
- * appended, that every writer the schema declares reaches it, and that the
- * sweep keeps it bounded and says what it left.
- *
- * THE DOORBELL IS READ ON A CONNECTION OF ITS OWN, because a notification is
- * delivered to sessions other than the one that wrote it and only once the
- * writer commits. A case reading it on the writing session would be asserting
- * that the server queued something, which is the half a rollback does anyway.
- *
- * NOTHING HERE SLEEPS FOR AN ABSENCE. A case claiming a delivery never
- * happened commits a sibling one and waits for that instead, then counts what
- * arrived: delivery on one connection is ordered, so the sibling arriving
- * alone is the absence, decided rather than waited out.
- *
- * THE SWEEP CASE IS LAST AND IT IS INSTALLATION-WIDE. The bound is over the
- * whole log rather than one project, so a sweep run before another case would
- * be deleting that case's rows; it is written where nothing follows it, and it
- * fills the log by insert rather than through the append boundary because what
- * it is about is which rows survive rather than how they arrived.
- *
- * A TRIGGERED RELATION IS DRIVEN AS THE ROLE THAT WRITES IT — the four
- * execution relations as `chuggy_scheduler` and `native_action` as
- * `chuggy_ticket_service`. Every trigger fires as whoever wrote the row, so a
- * case driving them as the migration owner would prove the trigger bodies parse
- * rather than that the deployment may run them.
- */
-
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -75,26 +46,20 @@ after(async () => {
   await rig.close();
 });
 
-/** How long a case waits for a delivery it has already committed the write for. */
 const doorbellWaitMsMax = 5_000;
 
-/** How often that wait asks the server, which is what bounds the loop asking. */
 const doorbellAskMs = 25;
 
-/** How many further asks a case makes before it claims nothing else arrived. */
 const doorbellQuiesceAsks = 4;
 
-/** How far past the bound the sweep case fills the log, which is what it then removes. */
 const projectChangeSweptExcess = 4;
 
-/** One connection listening on the change channel, and every payload it was handed. */
 interface ProjectChangeDoorbell {
   readonly rung: readonly string[];
   readonly settled: (deliveries: number) => Promise<void>;
   readonly quiesced: () => Promise<void>;
 }
 
-/** Listens on the channel for the body, and gives the connection back whatever it did. */
 async function withDoorbell(
   body: (doorbell: ProjectChangeDoorbell) => Promise<void>,
 ): Promise<void> {
@@ -134,7 +99,6 @@ async function withDoorbell(
   }
 }
 
-/** Every change this partition has appended, oldest first. */
 async function changesOf(
   partition: Partition,
 ): Promise<readonly { kind: string; resource: string }[]> {
@@ -145,12 +109,10 @@ async function changesOf(
   )) as readonly { kind: string; resource: string }[];
 }
 
-/** How many changes this partition has appended, which is what a delta is read from. */
 async function changeCount(partition: Partition): Promise<number> {
   return (await changesOf(partition)).length;
 }
 
-/** Publishes one notification and answers the change its bridge appended. */
 async function publishedChange(
   partition: Partition,
   kind: string,
@@ -249,7 +211,6 @@ test("every publication kind bridges to a change of the same kind and resource",
   );
 });
 
-/** One registration of its own project, written through the scheduler's own store. */
 async function schedulerRegistration(label: string) {
   const project = await schedulerProject(rig, label, { tasks: 1 });
   const published = await changeCount(project.partition);
@@ -278,7 +239,6 @@ async function schedulerRegistration(label: string) {
   };
 }
 
-/** Opens one attempt by hand, which writes that relation and touches no other. */
 async function schedulerAttemptRow(
   registration: Awaited<ReturnType<typeof schedulerRegistration>>,
   label: string,
@@ -433,7 +393,6 @@ test("an update assigning a watched column its own value appends nothing", async
   assert.equal(await changeCount(registration.partition), before);
 });
 
-/** The whole log's bounds, which is what the sweep moves and the retained-check reads. */
 async function projectChangeBounds(): Promise<{
   earliest: number;
   latest: number;
@@ -454,7 +413,6 @@ async function projectChangeBounds(): Promise<{
   };
 }
 
-/** The oldest sequences the log is holding, which is the end a sweep works from. */
 async function projectChangeOldest(count: number): Promise<readonly number[]> {
   return (
     (await rig.harness.query(
@@ -465,7 +423,6 @@ async function projectChangeOldest(count: number): Promise<readonly number[]> {
   ).map((row) => Number(row.held));
 }
 
-/** Runs one sweep with the bound given and answers how many rows it removed. */
 async function sweptRows(limit: number): Promise<number> {
   const [removed] = (await rig.harness.query(
     `SELECT ${projectChangeSweepFunction}($1::bigint)::text AS removed`,
@@ -477,7 +434,6 @@ async function sweptRows(limit: number): Promise<number> {
   return Number(removed.removed);
 }
 
-/** Whether the server says a consumer holding this cursor can still be replayed. */
 async function projectChangeRetains(cursor: number): Promise<boolean> {
   const [answered] = (await rig.harness.query(
     `SELECT ${projectChangeRetainedFunction}($1::bigint) AS retained`,

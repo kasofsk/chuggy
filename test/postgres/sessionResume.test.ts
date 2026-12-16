@@ -1,25 +1,3 @@
-/**
- * The resume proof, at the tier that can hold it: a real PostgreSQL, the real
- * worker-plane routes over the plane role's own pool, a real filesystem store,
- * and the provisioning command that opens the session.
- *
- * THIS IS THE ONE CLAIM NO UNIT COULD MAKE ALONE. The session is the truth and
- * the pod is a cache, and nothing under `src/` proves that until a second
- * attempt reads back what the first one wrote through the same routes a pod
- * would use. Unit by unit each half was asserted against doubles for the other,
- * which is a test of the doubles.
- *
- * THE ONLY DOUBLE IS THE AGENT. What a session pod would call `query()` for is
- * absent here, because a gate may assume neither a model credential nor the
- * public internet; `scripts/session-resume-drill.sh` is where a real runtime
- * answers a real question, and this is where the durable claims are pinned.
- *
- * A SESSION IS OPENED BY THE PROVISIONING COMMAND, run as a command, because
- * `src/roots/provisionAgentSession.ts` is a root and nothing may import one —
- * and because a boundary only the owner may execute is one no suite should
- * reach through some other identity.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -63,24 +41,20 @@ after(() => {
   rmSync(artifactRoot, { recursive: true, force: true });
 });
 
-/** The runtime session id a first attempt binds, which a second one must resume. */
 const reference = "1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
 
-/** What the first attempt writes, one batch per line-bearing body. */
 const firstBatches = [
   '{"type":"user","uuid":"u-1"}\n',
   '{"type":"assistant","uuid":"u-2"}\n{"type":"result","uuid":"u-3"}\n',
   '{"type":"system","uuid":"u-4"}\n',
 ];
 
-/** What the second attempt appends after resuming, which is what makes the store grow. */
 const secondBatches = ['{"type":"user","uuid":"u-5"}\n'];
 
 function digestOf(content: string): string {
   return createHash("sha256").update(Buffer.from(content)).digest("hex");
 }
 
-/** Opens one session through the provisioning command, as the identity that owns the boundary. */
 async function provisionedSession(
   partition: Partition,
   session: SessionId,
@@ -107,7 +81,6 @@ async function provisionedSession(
   return ran.stdout;
 }
 
-/** The plane a pod actually talks to: the session ports over the plane role, and a real store. */
 function resumePlane(rig: SessionRig): FastifyInstance {
   return createWorkerPlaneApp({
     ...inertWorkerPlane(sessionStoreBatchBytesMax),
@@ -121,12 +94,10 @@ function resumePlane(rig: SessionRig): FastifyInstance {
   });
 }
 
-/** The headers one attempt's pod speaks with, which is the only credential these routes take. */
 function held(secret: SessionBearerSecret) {
   return { authorization: `Bearer ${secret}` };
 }
 
-/** Appends one batch through the route a pod uses, and refuses anything but acceptance. */
 async function storedBatch(
   app: FastifyInstance,
   secret: SessionBearerSecret,
@@ -142,7 +113,6 @@ async function storedBatch(
   assert.equal(answered.statusCode, 204, answered.body);
 }
 
-/** One page of a stream as the route answers it, which is what a resuming pod loads. */
 interface StorePage {
   readonly batches: readonly {
     readonly batch: number;
@@ -165,7 +135,6 @@ async function storePage(
   return JSON.parse(answered.body) as StorePage;
 }
 
-/** Claims the one queued turn, refusing a mailbox that had nothing for this attempt. */
 async function claimedTurn(
   app: FastifyInstance,
   secret: SessionBearerSecret,
@@ -182,7 +151,6 @@ async function claimedTurn(
   };
 }
 
-/** Everything one drive of the loop produced, which every case below reads from. */
 interface Resumed {
   readonly rig: SessionRig;
   readonly app: FastifyInstance;
@@ -197,7 +165,6 @@ interface Resumed {
   readonly rows: readonly Record<string, unknown>[];
 }
 
-/** Places one attempt, which is what turns a queued turn into a pod that may claim it. */
 async function placedAttempt(
   rig: SessionRig,
   partition: Partition,
@@ -212,7 +179,6 @@ async function placedAttempt(
   return attempt;
 }
 
-/** The first attempt: bind the runtime session, write the store, answer the turn. */
 async function resumeFirstAttempt(
   app: FastifyInstance,
   first: SessionRigAttempt,
@@ -241,10 +207,6 @@ async function resumeFirstAttempt(
   assert.equal(answered.statusCode, 204, answered.body);
 }
 
-/**
- * One whole drive: a provisioned session, an attempt that writes and is lost,
- * and a second attempt that resumes from the store alone and appends to it.
- */
 async function resumeDrive(): Promise<Resumed> {
   const rig = await sessionRigOpen();
   const partition = await sessionRigProject(rig, "resume");

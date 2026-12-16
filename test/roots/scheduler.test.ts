@@ -1,19 +1,3 @@
-/**
- * The scheduler command: what its environment parses into, what one bounded
- * pass does against its declared ports, and what a prerequisite it has not got
- * makes it say.
- *
- * IT IS DRIVEN AS A PROCESS BECAUSE NOTHING MAY IMPORT ONE. `src/roots/` is
- * the graph's executable roots and `.dependency-cruiser.cjs` forbids an import
- * of them from anywhere, so each case here runs the modules in a child process
- * of its own — the parsing against a record it is handed, and the command
- * itself against an environment and a signal.
- *
- * A COULD-NOT-RUN IS NOT A FAILURE AND MUST NOT READ AS ONE. A database that
- * is not there and a cluster namespace that does not answer each name the
- * precondition they did not meet, and the command exits saying which.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -63,7 +47,6 @@ writeFileSync(tokenFile, "cluster-token-value\n");
 
 const workerImage = "registry.invalid/worker:1";
 
-/** The one image this deployment offers, under the label the catalog publishes. */
 const offeredWorker = {
   image: workerImage,
   name: "chuggy-worker",
@@ -72,7 +55,6 @@ const offeredWorker = {
 
 const images = [offeredWorker];
 
-/** That image as the execution policy offers it, published with no capabilities. */
 const imagesOffered = [
   { image: workerImage, operatingSystem: "Linux", architecture: "Amd64" },
 ];
@@ -119,10 +101,8 @@ const configuration = {
   review: { instructions: ["Walk the call paths."] },
 };
 
-/** The runtime every worker pod is started from, pinned as the variable requires. */
 const runtimeImage = `registry.invalid/runtime@sha256:${"c".repeat(64)}`;
 
-/** A complete environment, so a case can make one variable at a time the subject. */
 const environment: Readonly<Record<string, string>> = {
   CHUG_SCHEDULER_DATABASE_URL: "postgres://chuggy_scheduler@127.0.0.1:1/chuggy",
   CHUG_SCHEDULER_OWNER: "scheduler-one",
@@ -145,10 +125,8 @@ const environment: Readonly<Record<string, string>> = {
   CHUG_SCHEDULER_KETO_READ_URL: "http://keto-read.invalid:4466/",
 };
 
-/** Every variable the command refuses to start without. */
 const required: readonly string[] = Object.keys(environment);
 
-/** Runs one module program in a child process, which is how a root is reached at all. */
 async function schedulerProgram(source: string): Promise<string> {
   const result = await execute(
     process.execPath,
@@ -158,7 +136,6 @@ async function schedulerProgram(source: string): Promise<string> {
   return result.stdout;
 }
 
-/** The parsed configuration, with the policy's maps written as the records JSON can carry. */
 function parseProgram(named: Readonly<Record<string, string>>): string {
   return `
     const config = await import('./src/roots/schedulerConfig.ts');
@@ -188,7 +165,6 @@ function parseProgram(named: Readonly<Record<string, string>>): string {
   `;
 }
 
-/** What the complete environment above parses into, whole, so the case is one assertion. */
 const parsed = {
   database: {
     url: environment["CHUG_SCHEDULER_DATABASE_URL"],
@@ -388,7 +364,6 @@ test("a session bound a deployment states is taken and the rest stay the default
   });
 });
 
-/** One session bound as a deployment states it, through the whole real parse. */
 async function parsedSessionBound(
   bound: string,
   value: number,
@@ -504,7 +479,6 @@ test("a session bound no configuration publishes is refused rather than ignored"
   assert.match(found.refused ?? "", /SESSION_BOUNDS names an unknown bound/u);
 });
 
-/** The session policy as one case wrote it, parsed or refused. */
 async function parsedSessionPolicy(
   policy: unknown,
 ): Promise<{ readonly parsed?: unknown; readonly refused?: string }> {
@@ -518,11 +492,6 @@ async function parsedSessionPolicy(
   ) as { readonly parsed?: unknown; readonly refused?: string };
 }
 
-/**
- * The mirrors are the session's whole answer to a binding it cannot reach, and
- * they are site data like the grant beside them, so they are read from the same
- * document and refused by the same parse.
- */
 test("a session policy naming a mirror for a bound repository carries it", async () => {
   const mirrors = {
     "https://forge.invalid/chuggy.git": "http://git.invalid./chuggy.git",
@@ -559,12 +528,6 @@ test("a session policy whose mirrors are not repositories is refused", async () 
   }
 });
 
-/**
- * The session policy is the whole of what a site says about its sessions, so a
- * key it does not publish is a site saying something this build does not read.
- * A misspelling of `mirrors` accepted in silence is a lead cloning the forge it
- * holds no credential for, with the manifest reading as though it would not.
- */
 test("a key the session policy does not publish is refused rather than ignored", async () => {
   for (const extra of [
     {
@@ -647,7 +610,6 @@ test("a session route this tree does not name, or one for a kind it does not rou
   }
 });
 
-/** The execution policy as one case wrote it, parsed or refused. */
 async function parsedExecutionPolicy(written: unknown): Promise<{
   readonly parsed?: { readonly policy: { readonly routing: unknown } };
   readonly refused?: string;
@@ -699,7 +661,6 @@ test("a route this tree does not name, or a project's route for a kind it does n
   }
 });
 
-/** What one offered-images list parses into: the images offered and the catalog. */
 interface OfferedImagesParsed {
   readonly parsed?: {
     readonly policy: { readonly imagesOffered: readonly unknown[] };
@@ -846,7 +807,6 @@ test("an offered-images list that is empty, or longer than its bound, is refused
   }
 });
 
-/** What one worker-sidecars document parses into, or the refusal naming it. */
 async function parsedWorkerSidecars(written: unknown): Promise<{
   readonly parsed?: { readonly workers?: Record<string, unknown> };
   readonly refused?: string;
@@ -1089,13 +1049,6 @@ test("the wake bound is the contract's own where unset, and may be lowered to a 
     );
 });
 
-/**
- * The cluster a case answers for, reachable or not, and the site each half
- * stands on. Both halves place against that one site, so what is recorded is
- * the pod or Secret name, which carries the prefix its own launcher was
- * configured with and is therefore the only thing that says which half asked,
- * and a read of a worker's pod is answered with `workerPod`.
- */
 function processCluster(reachable: boolean, workerPod: unknown): string {
   return `
     const cluster = {
@@ -1167,7 +1120,6 @@ function processCluster(reachable: boolean, workerPod: unknown): string {
   `;
 }
 
-/** The durable rows the execution half of one pass is given to move, its attempt offered for observation when `observed`. */
 function processExecutionFakes(observed: boolean): string {
   return `
     const partition = { tenant: 'tenant', project: 'project' };
@@ -1212,11 +1164,6 @@ function processExecutionFakes(observed: boolean): string {
   `;
 }
 
-/**
- * The durable rows the session half of the same pass is given to move. A case
- * that is not about observation offers no attempt to observe, so the exchange
- * every other case asserts is the placement's alone.
- */
 function processSessionFakes(observing: boolean): string {
   return `
     const sessionGrant = { ...${JSON.stringify(grant)}, credentials: ['claude-code'] };
@@ -1253,7 +1200,6 @@ function processSessionFakes(observing: boolean): string {
   `;
 }
 
-/** Everything one driven pass calls out through, cluster, rows and stderr alike. */
 function processFakes(
   reachable: boolean,
   observing: boolean,
@@ -1269,25 +1215,19 @@ function processFakes(
   `;
 }
 
-/** A report port that answers no reports, as the program spells one for both report kinds. */
 const reportsNone =
   "{ reports: async () => ({ read: 'Reports', reports: { reports: [] } }) }";
 
-/** A landing port that answers no failed landing, as the program spells one. */
 const landingNone = "{ landing: async () => ({ read: 'Landing' }) }";
 
-/** A port that answers no other repository of the project, as the program spells one. */
 const readOnlyNone =
   "{ repositories: async () => ({ read: 'Repositories', repositories: [] }) }";
 
-/** A port that answers a project whose members wrote no North Star, as the program spells one. */
 const northStarNone = "{ northStar: async () => ({ read: 'NorthStar' }) }";
 
-/** A port that answers no dependency of the ticket, as the program spells one. */
 const deliveriesNone =
   "{ deliveries: async () => ({ read: 'Deliveries', deliveries: [] }) }";
 
-/** The session half of the driven process, over the fakes `processFakes` declares. */
 function processSessionService(
   mirrors: Readonly<Record<string, string>>,
 ): string {
@@ -1308,7 +1248,6 @@ function processSessionService(
   `;
 }
 
-/** A wake pass over a log with nothing in it, counting the cursor reads that say the tick took one. */
 const processWakes = `
     let wakeCursorReads = 0;
     const wakes = {
@@ -1323,14 +1262,6 @@ const processWakes = `
     };
 `;
 
-/**
- * One scheduler process against fakes for the two authorities it does not own:
- * a pool that answers the schema query, and a cluster that answers the probe
- * and the create. Both halves of the process are driven, because both are one
- * tick of one pacing loop, and its health is read once a started tick has
- * placed its session, which is the tick's last write and settles before a
- * timer fires.
- */
 function processProgram(
   reachable: boolean,
   mirrors: Readonly<Record<string, string>> = {},
@@ -1393,7 +1324,6 @@ function processProgram(
   `;
 }
 
-/** What one driven scheduler process reported of itself and of the cluster it asked. */
 interface ProcessRan {
   readonly started: {
     readonly started: string;
@@ -1436,12 +1366,6 @@ test("the scheduler process starts, places one worker, reports health and stops"
   ]);
 });
 
-/**
- * The session half of the same tick, and the order of the two. A pass nobody
- * calls would leave this untouched while the process reported itself healthy,
- * so the cluster is asked for the pod rather than the store merely told a
- * placement happened, and each request says which half named it.
- */
 test("the same tick places the session waiting for a pod, after the worker", async () => {
   const found = JSON.parse(
     await schedulerProgram(processProgram(true)),
@@ -1456,11 +1380,6 @@ test("the same tick places the session waiting for a pod, after the worker", asy
   ]);
 });
 
-/**
- * The binding reaches the pod, which neither tier alone can say. Which adapter
- * the real root reaches for is `test/postgres/schedulerRoot.test.ts`, since the
- * `bindings` here is this case's own fake.
- */
 test("the session pod is handed the repository its project binds", async () => {
   const found = JSON.parse(
     await schedulerProgram(processProgram(true)),
@@ -1469,10 +1388,6 @@ test("the session pod is handed the repository its project binds", async () => {
   assert.deepEqual(found.sessionTasks[0]?.repository, { reference: "chuggy" });
 });
 
-/**
- * The other half of the same claim: what the pod is handed is the binding put
- * through the site's mirrors, and the site is the only place that says so.
- */
 test("the session pod is handed the mirror the site names for the binding", async () => {
   const found = JSON.parse(
     await schedulerProgram(
@@ -1484,13 +1399,6 @@ test("the session pod is handed the mirror the site names for the binding", asyn
   });
 });
 
-/**
- * The pod's end reaches the durable row through the whole process. The cluster
- * is what says the pod finished — the case answers the read of that pod with a
- * `Failed` phase — and the evidence recorded is the refusal the last turn
- * named, which is the defect: an attempt that stood until its lease lapsed and
- * then recorded `LeaseExpired` over a store refusal (kasofsk/chuggy#509).
- */
 test("a session pod the cluster says failed ends its attempt on the turn's own reason", async () => {
   const found = JSON.parse(
     await schedulerProgram(processProgram(true, {}, true)),
@@ -1504,11 +1412,6 @@ test("a session pod the cluster says failed ends its attempt on the turn's own r
   );
 });
 
-/**
- * What the execution pass could not mend reaches an operator through the whole
- * process: the cluster's own document for a worker whose runtime copy failed is
- * read, the pod is deleted, and stderr names the attempt, the pod and the copy.
- */
 test("a worker pod whose runtime copy failed is withdrawn and told on stderr", async () => {
   const found = JSON.parse(
     await schedulerProgram(
@@ -1534,7 +1437,6 @@ test("a worker pod whose runtime copy failed is withdrawn and told on stderr", a
   );
 });
 
-/** One pod document a kubelet reported, by its fixture's name. */
 function processCapturedPod(name: string): unknown {
   return JSON.parse(
     readFileSync(
@@ -1544,12 +1446,6 @@ function processCapturedPod(name: string): unknown {
   );
 }
 
-/**
- * What happens while the worker plane does not admit the scheduler: the image
- * fault still blocks and the pod is still deleted, and the text that could not
- * be stored, the kubelet's message with it, is a line on stderr naming the
- * attempt and the fault.
- */
 test("an image fault whose text the worker plane never takes still blocks, and says so on stderr", async () => {
   const pod = processCapturedPod("pull-missing-tag") as {
     readonly status: {
@@ -1621,21 +1517,17 @@ test("a cluster that does not answer is a named could-not-run and never readines
   assert.deepEqual(found.sessionPlaced, []);
 });
 
-/** What running the command itself produced, a refusal being an exit code and a line. */
 interface CommandRan {
   readonly code: number | null;
   readonly stderr: string;
 }
 
-/** A command's run, and whether it was killed outright for never reaching the point a case signals it at. */
 interface CommandSignalledRan extends CommandRan {
   readonly unsignalled: boolean;
 }
 
-/** How long a command is given to reach the point a case signals it at, past which it is killed outright. */
 const signalledWaitMsMax = 10_000;
 
-/** Runs the command, signalling it once `signalled` settles, if a case gives one. */
 async function schedulerCommand(
   named: Readonly<Record<string, string>>,
   signalled?: Promise<unknown>,
@@ -1678,7 +1570,6 @@ test("a database that is not there is a named could-not-run and exit two", async
   );
 });
 
-/** The command is signalled once it is connecting to a database that never answers, which it does only after it has taken its signals. */
 test("a signalled command stops within the drain it was given", async () => {
   const sockets: Socket[] = [];
   const connecting = Promise.withResolvers<undefined>();
@@ -1717,10 +1608,6 @@ test("a signalled command stops within the drain it was given", async () => {
   }
 });
 
-/**
- * Runs one module program against the command's environment, signalling it the
- * moment it says it is ready, and reports how it left.
- */
 async function schedulerProgramRan(source: string): Promise<CommandRan> {
   const child = execFile(
     process.execPath,
@@ -1740,7 +1627,6 @@ async function schedulerProgramRan(source: string): Promise<CommandRan> {
   return { code, stderr };
 }
 
-/** A dead loop, put to the command's own run against a runtime that reports one. */
 const deadLoopProgram = `
   const { schedulerMain } = await import('./src/roots/scheduler.ts');
   const dead = { live: false, ready: false, failure: 'lost authority' };
@@ -1753,7 +1639,6 @@ const deadLoopProgram = `
   await schedulerMain(process.env, () => runtime);
 `;
 
-/** A run a signal ends, which settles live and must read as no failure at all. */
 const orderlyStopProgram = `
   const { schedulerMain } = await import('./src/roots/scheduler.ts');
   let end;
@@ -1775,7 +1660,6 @@ const orderlyStopProgram = `
   await schedulerMain(process.env, () => runtime);
 `;
 
-/** A precondition this deployment does not meet, put to the command's own run. */
 const refusedPreconditionProgram = `
   const { schedulerMain } = await import('./src/roots/scheduler.ts');
   const runtime = {

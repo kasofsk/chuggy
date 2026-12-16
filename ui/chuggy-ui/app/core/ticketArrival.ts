@@ -1,32 +1,7 @@
-/**
- * What a ticket arriving under the ticket page's key does to the one held
- * there, whichever writer brought it: a `Ticket` frame, which carries the
- * ticket's own read, or an action's confirmation, which carries the project's
- * row. The row is the narrower of the two, lacking every field marked below as
- * the own read's. Of those, the brief, the configuration, its overrides, the
- * program and the dependencies are set by a release or an update and by
- * nothing else, and an update moves the revision; the run totals only lag.
- * The following is answered by the own read alone, its absence included.
- *
- * So one rule serves both writers. An arrival older than what is held is
- * dropped. Over a held read of the same revision it is written with every
- * own-read field it lacks kept from what is held, but for an own read's absent
- * following. Anything else is written only where it is the own read: a row
- * with nothing to merge into is not drawn, and the ticket is read again
- * instead.
- */
-
 import type { TicketResponse } from "../../../../src/contract/responses.ts";
 
 type TicketField = keyof TicketResponse;
 
-/**
- * Whether each field is carried by the project's row as well (`false`), or by
- * the ticket's own read alone: kept from what is held when an arrival lacks it
- * (`true`), or kept only when the arrival is the row (`"Answered"`). Every
- * field of the contract is named, so a field the contract gains does not
- * compile until it is placed here.
- */
 const ticketFieldOwnReadOnly = {
   ticket: false,
   title: false,

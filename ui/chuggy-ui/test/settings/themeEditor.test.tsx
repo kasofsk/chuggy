@@ -1,14 +1,3 @@
-/**
- * The theme editor opened from Appearance: a new theme starts as a copy of
- * the theme in use and is saved as one of the reader's own without being
- * worn; a pairing that fails keeps Save from being pressed, says which
- * pairing it is, and offers the value that mends it; a colour field that
- * reads as no colour is named wherever it is; the preview draws the
- * draft and nothing else changes; Edit is offered only on a theme of the
- * reader's own and writes it whole; and deleting one asks first and leaves
- * the reader on what applies once it is gone.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -61,7 +50,6 @@ const minePath = `${ownedPath}/7`;
 const { harbour } = builtInThemes;
 const mine: ThemeDocument = { ...builtInThemes.ember, name: "Mine" };
 
-/** What the server holds for the reader. */
 interface Held {
   global: ThemeChoice | undefined;
   themes: { theme: number; document: ThemeDocument }[];
@@ -71,8 +59,6 @@ function pathOf(request: SentRequest): string {
   return new URL(request.url, "http://console.test").pathname;
 }
 
-/** The server's writes as it keeps them: a theme made, written or deleted,
- * the choice naming a deleted one taken with it. */
 function editorWritten(held: Held, request: SentRequest): Response {
   const path = pathOf(request);
   if (request.method === "POST" && path === ownedPath) {

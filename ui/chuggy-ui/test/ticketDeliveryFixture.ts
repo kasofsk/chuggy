@@ -1,9 +1,3 @@
-/**
- * What the read of a ticket's action reach answers, as the bodies the delivery
- * suites draw from: a landed ticket with an action at every mark, and the
- * failures a reporter said most and least about.
- */
-
 import type { TicketActionReachResponse } from "../../../src/contract/actionReach.ts";
 import type { ActionReach } from "../app/core/tones.ts";
 
@@ -17,14 +11,12 @@ export const deliveryLink =
   "https://grafana.example.test/d/release?var-run=x7k2p";
 export const deliveryDetail = "run chuggy-release-x7k2p";
 
-/** A report that says no more than a report must. */
 export const deliveryReportLeast: DeliveryReport = {
   outcome: "Succeeded",
   commit: deliveryReported,
   receivedAt: "2026-10-05T22:45:51.000000Z",
 };
 
-/** A report that says everything a reporter may. */
 export const deliveryReportWhole: DeliveryReport = {
   ...deliveryReportLeast,
   observedAt: "2026-10-05T22:45:50.250000Z",
@@ -32,7 +24,6 @@ export const deliveryReportWhole: DeliveryReport = {
   link: deliveryLink,
 };
 
-/** One declared action at a mark, showing `report` where the mark is read from one. */
 export function deliveryAction(
   action: string,
   name: string,
@@ -44,7 +35,6 @@ export function deliveryAction(
     : { action, name, reach, observation: report };
 }
 
-/** A landed ticket whose repository declares `actions`. */
 export function deliveryLandedWith(
   actions: readonly DeliveryAction[],
 ): TicketActionReachResponse {
@@ -55,7 +45,6 @@ export function deliveryLandedWith(
   };
 }
 
-/** A failure whose reporter said why and where to read more. */
 export const deliveryFailedWhole = deliveryAction(
   "publish",
   "Release published",
@@ -63,13 +52,11 @@ export const deliveryFailedWhole = deliveryAction(
   { ...deliveryReportWhole, outcome: "Failed" },
 );
 
-/** A failure whose reporter said neither. */
 export const deliveryFailedBare = deliveryAction("rig", "Rig", "Failed", {
   ...deliveryReportLeast,
   outcome: "Failed",
 });
 
-/** One action at each of the five marks, in an order no sort would give. */
 export const deliveryEveryMark = deliveryLandedWith([
   deliveryAction("build-api", "API image", "Reached", deliveryReportWhole),
   deliveryAction("build-console", "Console image", "NotYet"),

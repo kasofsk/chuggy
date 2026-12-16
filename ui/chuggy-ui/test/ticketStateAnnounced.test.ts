@@ -1,9 +1,3 @@
-/**
- * What the ticket page says aloud when the ticket's state changes under it:
- * the new state, once, in the word its label shows, and nothing on the page's
- * first draw.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";

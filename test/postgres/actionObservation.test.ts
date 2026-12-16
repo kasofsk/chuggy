@@ -1,21 +1,3 @@
-/**
- * What each declared action was reported to have done, against a real server
- * and as the roles that hold the doors: the importer declares, and the API
- * binds, retires and records. The API reads what was reported and not who
- * reported it, so whoever migrated is asked what the relation holds as well as
- * what the catalog says of the door.
- *
- * A REPORT IS RECORDED THROUGH THE STORE. Only the cases about what the door
- * itself refuses, and those that hold a report or an import open, call a door
- * with statements of their own.
- *
- * WHAT A SCHEME HANDS ON IS HELD TO THE RELATION AND NOT TO A PREDICATE. A
- * scheme that reads another system's events promises the door nothing it
- * refuses, and only a server says what that is, so the Flux scheme's reports
- * are recorded here: of events written in every character, and of the
- * requests Flux itself sent.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test, type TestContext } from "node:test";
 import type pg from "pg";
@@ -111,7 +93,6 @@ const second = asGitObjectId("b".repeat(40));
 const wide = asGitObjectId("c".repeat(64));
 const reporter = "rig-build";
 
-/** One repository bound through the API's door and read back as the importer reads it. */
 async function bound(
   partition: Partition,
   label: string,
@@ -127,7 +108,6 @@ async function bound(
   return binding;
 }
 
-/** One call of the import door as the importer, on the connection a case chooses. */
 function declaring(
   connection: Pick<pg.Pool, "query">,
   binding: RepositoryBinding,
@@ -146,7 +126,6 @@ function declaring(
   );
 }
 
-/** Replaces what a repository declares with the actions named, and answers the import's outcome. */
 async function declared(
   binding: RepositoryBinding,
   actions: readonly string[],
@@ -154,7 +133,6 @@ async function declared(
   return (await declaring(importerPool, binding, actions)).rows[0]?.imported;
 }
 
-/** One project with one repository declaring the actions named. */
 async function declaringProject(
   label: string,
   actions: readonly string[],
@@ -165,7 +143,6 @@ async function declaringProject(
   return binding;
 }
 
-/** Another project of the tenant and a project of the same name in another tenant, each with a repository declaring `build`. */
 async function namesakes(
   partition: Partition,
   label: string,
@@ -191,7 +168,6 @@ async function namesakes(
   return [sibling, namesake];
 }
 
-/** Records one report through a store, the API's unless a case names another, as the reporter a roster names for that action. */
 function reported(
   partition: Partition,
   action: string,
@@ -222,7 +198,6 @@ function reported(
   });
 }
 
-/** What an action's log holds, as whoever migrated reads it: one line per row, in the order recorded. */
 async function logged(
   partition: Partition,
   action: string,
@@ -495,7 +470,6 @@ test("an import replaces what a repository declares over the rows its actions we
   assert.deepEqual(await logged(partition, "test"), [`1 ${first} Failed`]);
 });
 
-/** One call of the record door as the API, on the connection a case chooses and with the values it chooses. */
 function recording(
   connection: Pick<pg.Pool, "query">,
   partition: Partition,
@@ -523,7 +497,6 @@ function recording(
   );
 }
 
-/** A transaction left open on a connection of its own once `opened` has run in it, which is what another call waits behind. */
 async function heldOpen(
   pool: pg.Pool,
   opened: (client: pg.PoolClient) => Promise<unknown>,
@@ -546,7 +519,6 @@ async function heldOpen(
   return () => ended("COMMIT");
 }
 
-/** One report recorded by a connection that waits on no lock for longer than a moment, and fails if it would. */
 async function recordedUnheld(
   partition: Partition,
   action: string,
@@ -725,7 +697,6 @@ test("the door refuses each value a row may not hold, by the bound it breaks", a
   assert.deepEqual(await logged(partition, "build"), []);
 });
 
-/** Which of the links given the relation holds, each tried as a row of its own in a transaction that is rolled back. */
 async function linksHeld(
   partition: Partition,
   links: readonly string[],
@@ -782,7 +753,6 @@ test("the relation holds every link a report may carry and none that reads as ho
 
 const fluxAtMs = Date.parse("2026-10-05T22:49:41Z");
 
-/** What the Flux scheme reads from a Kustomization's error at a commit, described by `message` and linking where a case says. */
 async function fluxRead(
   keyFile: string,
   commit: string,
@@ -809,7 +779,6 @@ async function fluxRead(
   return said.report;
 }
 
-/** Records what the Flux scheme read as the next row of an action, and answers what that row holds describing it, as whoever migrated reads it. */
 async function fluxRecorded(
   partition: Partition,
   report: ActionReport,
@@ -833,19 +802,16 @@ async function fluxRecorded(
   return row;
 }
 
-/** A commit of a case's own for each report it records, so none repeats the newest. */
 function fluxCommit(index: number): string {
   return index.toString(16).padStart(40, "0");
 }
 
-/** Text holding each UTF-16 unit from `from` up to `to`, a surrogate with no partner among them where the span has one. */
 function unitsBetween(from: number, to: number): string {
   return Array.from({ length: to - from }, (_, index) =>
     String.fromCharCode(from + index),
   ).join("");
 }
 
-/** Messages that between them hold every character JSON can spell, and several past the bound a row holds. */
 function fluxMessages(): readonly string[] {
   const bound = actionReportDetailCharsMax;
   const astral = String.fromCodePoint(0x1f680);
@@ -923,7 +889,6 @@ test("a link the Flux scheme hands on is one the relation holds, and one it leav
   assert.ok(held.includes(null) && held.some((link) => link !== null));
 });
 
-/** The report service over the Flux scheme and the API's store, its one reporter named for `rig` of a project and its clock a case's to set. */
 function fluxReports(
   t: TestContext,
   partition: Partition,
@@ -951,7 +916,6 @@ function fluxReports(
   return { clock, service };
 }
 
-/** What the rows of `rig` hold once Flux's deliveries are recorded in the order a case sends them. */
 const fluxSentRows = [
   {
     ordinal: "1",
@@ -1093,7 +1057,6 @@ test("the door runs as the boundary owner, on a search path it names", async () 
   );
 });
 
-/** Every role a deployment runs as but the one this relation is written by. */
 const bystanders = [
   configurationImporterRole,
   ticketServiceRole,

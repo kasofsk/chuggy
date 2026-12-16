@@ -1,19 +1,3 @@
-/**
- * What a ticket will run, step by step, as its configuration and its release
- * say: the work, each evaluation stage with its evaluators, and how it lands.
- *
- * THE STAGES ARE THE PROGRAM THE TICKET WAS RELEASED WITH, or the one a draft
- * never released holds, and the names are its catalog's selected plan's, laid
- * over that program by position, as the catalog initializes one, under the
- * plans and workloads the ticket overrides. A version 1 configuration names no stages, so its
- * stages and evaluators are named by their numbers; a configuration not read
- * yet is the same.
- *
- * THE LANDING IS THE BRIEF'S, and the selected finalizer's where the brief
- * names none, as the Configuration tab reads it. One whose mode is `None`
- * lands nothing, so the ticket has no landing to wait on.
- */
-
 import type { BriefFinalizationOf } from "../../../../src/contract/brief.ts";
 import type { TicketResponse } from "../../../../src/contract/responses.ts";
 import { finalizationMethodLabel } from "./codeLabels.ts";
@@ -32,7 +16,6 @@ import type { StageNames, TicketProgram } from "./ticketLedger.ts";
 import { copyOrDataText } from "./copy.ts";
 import type { Copy, CopyText } from "./copy.ts";
 
-/** One evaluator of a stage: its key, its name, and what it runs. */
 export interface TicketPlanEvaluator {
   readonly key: number;
   readonly name: string;
@@ -46,19 +29,13 @@ export interface TicketPlanStage {
 }
 
 export interface TicketPlan {
-  /** What the work runs on, where the configuration says. */
   readonly work: string | undefined;
   readonly stages: readonly TicketPlanStage[];
-  /** The plan's stage names, none where it names none. */
   readonly names: StageNames;
-  /** Whether the ticket lands anything at all. */
   readonly lands: boolean;
-  /** How it lands, where the configuration says. */
   readonly landing: Copy | undefined;
 }
 
-/** What a workload runs on: its agent and model, that it runs commands, or
- * that a person approves it. */
 function ticketPlanRuns(
   workload: CatalogWorkload,
   text: CopyText,
@@ -74,7 +51,6 @@ function ticketPlanRuns(
   return said.length === 0 ? undefined : said.join(" · ");
 }
 
-/** An evaluator the plan does not name, by its number. */
 export function ticketPlanEvaluatorNumber(key: number): Copy {
   return { id: "ticket-plan-evaluator", args: { key: String(key) } };
 }
@@ -102,8 +78,6 @@ function ticketPlanEvaluator(
   };
 }
 
-/** The program the ticket was released with, or the plan's own shape where
- * the read carries none. */
 function ticketPlanProgram(
   program: TicketProgram | undefined,
   named: readonly CatalogPlanStage[] | undefined,
@@ -119,8 +93,6 @@ function ticketPlanProgram(
   );
 }
 
-/** What a plan is read from: a released ticket's own read, or a draft's
- * authoring as it stands. */
 export type TicketPlanned = Pick<
   TicketResponse,
   "selection" | "brief" | "program" | "overrides"

@@ -1,16 +1,3 @@
-/**
- * A theme of the reader's own made or changed, in a dialog opened from
- * beside the theme picker: a name, the roles a few at a time with the rest
- * under one disclosure, the font and the text size, a preview in the theme
- * being edited, and what fails the contrast rule.
- *
- * A new theme starts as a copy of the one in use; a built-in is only ever
- * copied. Nothing outside the preview changes until a save has landed, and a
- * new theme is worn only once it is chosen. A draft any pairing fails cannot
- * be saved. Deleting asks first; the server takes the choice naming the theme
- * with it, and the reads again say what applies instead.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -78,13 +65,10 @@ import { ThemeEditorPreview } from "./ThemeEditorPreview.tsx";
 
 import "./ThemeEditor.css";
 
-/** What the editor opens on: a copy of the theme in use, or one of the
- * reader's own to change. */
 export type ThemeEditorOpening =
   | { readonly kind: "Create"; readonly from: ThemeDocument }
   | { readonly kind: "Edit"; readonly theme: OwnedThemeResponse };
 
-/** Every read a theme of the reader's own can change, read again. */
 async function themeEditorReread(
   client: QueryClient,
   partition: PartitionIdentity | undefined,
@@ -137,7 +121,6 @@ function themeEditorDeleteWrite(
   };
 }
 
-/** The scheme the page is drawn in now, which the editor opens on. */
 function themeEditorSchemeShown(): ThemeScheme {
   const chosen = document.documentElement.getAttribute("data-theme");
   if (chosen === "dark") return "Dark";
@@ -214,7 +197,6 @@ function ThemeEditorName(props: {
   );
 }
 
-/** Which scheme's values the fields edit and the preview draws. */
 function ThemeEditorScheme(props: {
   readonly scheme: ThemeScheme;
   readonly onScheme: (scheme: ThemeScheme) => void;
@@ -235,8 +217,6 @@ function ThemeEditorScheme(props: {
   );
 }
 
-/** The fields, the preview, the faults and the unread fields, over the
- * editing the dialog holds. */
 function ThemeEditorBody(props: {
   readonly editing: ThemeEditing;
   readonly onEditing: (editing: ThemeEditing) => void;
@@ -327,8 +307,6 @@ function ThemeEditorDelete(props: {
   );
 }
 
-/** Delete where the theme is the reader's own, Cancel, and Save, which only
- * a draft that may be saved can press. */
 function ThemeEditorFoot(props: {
   readonly owned: OwnedThemeResponse | undefined;
   readonly saved: ThemeEditorSaving;
@@ -369,8 +347,6 @@ function ThemeEditorFoot(props: {
   );
 }
 
-/** What the editor opens on: a copy of the theme in use, named as one, or
- * the reader's own theme as it is kept. */
 function themeEditorStartOf(
   opening: ThemeEditorOpening,
   text: CopyText,
@@ -458,7 +434,6 @@ function ThemeEditorOpen(props: {
   );
 }
 
-/** The editor while `opening` is one, fresh each time it opens. */
 export function ThemeEditor(props: {
   readonly opening: ThemeEditorOpening | undefined;
   readonly partition: PartitionIdentity | undefined;

@@ -1,23 +1,9 @@
-/**
- * Texts for the suite that holds the report to what reading one may cost.
- *
- * Three kinds, each written out as the unit it repeats: the texts that made
- * the parser look back from every mark or read a line once for everything it
- * is nested in, which is what a text built to stall a reader looks like;
- * ordinary texts of the same size, which are what the cost of those is held
- * against; and texts dear enough to come close to what `markdownGuard.ts`
- * allows and still be read.
- */
-
-/** The size every text here is made to: the most of a text that is read. */
 export const costChars = 65_536;
 
-/** A unit repeated to a size, the last one cut where the size is reached. */
 export function costFill(unit: string, chars = costChars): string {
   return unit.repeat(Math.ceil(chars / unit.length)).slice(0, chars);
 }
 
-/** Runs of one more code mark each time, so no two are a pair. */
 function ticksDistinct(): string {
   let text = "";
   for (let width = 1; text.length < costChars; width += 1)
@@ -25,14 +11,12 @@ function ticksDistinct(): string {
   return text.slice(0, costChars);
 }
 
-/** Runs of one fewer code mark each time, the widest first. */
 function ticksNarrowing(): string {
   let text = "";
   for (let width = 360; width > 0; width -= 1) text += `${"`".repeat(width)}a`;
   return text;
 }
 
-/** A list whose every item is indented under the one before it. */
 function listDeep(): string {
   let text = "";
   for (let depth = 0; text.length < costChars; depth += 1)
@@ -42,7 +26,6 @@ function listDeep(): string {
 
 const half = costChars / 2;
 
-/** Marks that make the parser look back: emphasis, code and escapes. */
 const hostileMarks: Readonly<Record<string, string>> = {
   stars: costFill("*"),
   "stars apart": costFill("* "),
@@ -74,7 +57,6 @@ const hostileMarks: Readonly<Record<string, string>> = {
   ampersands: costFill("&"),
 };
 
-/** Brackets, links and addresses. */
 const hostileLinks: Readonly<Record<string, string>> = {
   "open brackets": costFill("["),
   "close brackets": costFill("]"),
@@ -106,7 +88,6 @@ const hostileLinks: Readonly<Record<string, string>> = {
   "email halves": costFill("a@"),
 };
 
-/** Quotes, lists, tables and lines. */
 const hostileBlocks: Readonly<Record<string, string>> = {
   quotes: costFill(">"),
   "quotes apart": costFill("> "),
@@ -142,7 +123,6 @@ const hostileBlocks: Readonly<Record<string, string>> = {
 
 const mark = "\uFEFF";
 
-/** A character the parser drops where a text opens, and the marks after it. */
 const hostileOpened: Readonly<Record<string, string>> = {
   "a byte order mark then list marks": `${mark}${"- ".repeat(8_000)}a`,
   "a byte order mark then stars": `${mark}${"* ".repeat(8_000)}a`,
@@ -155,8 +135,6 @@ const hostileOpened: Readonly<Record<string, string>> = {
   "a byte order mark on every line": costFill(`${mark}- a\n`),
 };
 
-/** A word that holds an address, written or made by an escape or a
- * reference, and then what an address may be cut back over. */
 const hostileTrails: Readonly<Record<string, string>> = {
   "addresses after a colon, then braces": ` :www.a.b/${"}".repeat(16_360)}x\n\n`
     .repeat(4)
@@ -179,7 +157,6 @@ const hostileTrails: Readonly<Record<string, string>> = {
   ),
 };
 
-/** Lines that open with as many quote and list marks as a line may. */
 const hostileOpenings: Readonly<Record<string, string>> = {
   "sixteen list marks a line": costFill(`${"- ".repeat(16)}a\n`),
   "fifteen numbers a line": costFill(`${"1) ".repeat(15)}a b\n`),
@@ -204,7 +181,6 @@ const hostileOpenings: Readonly<Record<string, string>> = {
   "eight list marks a line": costFill(`${"- ".repeat(8)}a\n`),
 };
 
-/** Code fenced under a list item or in a quote, and what it is made of. */
 const hostileFenced: Readonly<Record<string, string>> = {
   "a fence under an item, of marks": `1. a\n\n   \`\`\`\n${costFill("   a* b* [c](d `e\n", 60_000)}   \`\`\`\n`,
   "a fence under an item, never closed": `- a\n  \`\`\`\n${costFill("  *a* `b` [c](\n")}`,
@@ -223,8 +199,6 @@ const hostileFenced: Readonly<Record<string, string>> = {
   ),
 };
 
-/** A list of so many items, each under the one before it, and the blank a
- * line under the last of them opens with. */
 export function costNested(depth: number, mark = "- "): string {
   let text = "";
   for (let at = 0; at < depth; at += 1)
@@ -236,8 +210,6 @@ export function costSunk(depth: number, mark = "- "): string {
   return " ".repeat(mark.length * depth);
 }
 
-/** What list items nested deep may be left holding, a count of each at a
- * depth: blank lines, blank lines of spaces, and lines a blank line apart. */
 function heldBlank(depth: number, lines: number, mark = "- "): string {
   const under = costSunk(depth, mark);
   return `${costNested(depth, mark)}${"\n".repeat(lines)}${under}b\n`;
@@ -252,7 +224,6 @@ function heldApart(depth: number, lines: number): string {
   return `${costNested(depth)}${`\n${costSunk(depth)}b\n`.repeat(lines)}`;
 }
 
-/** List items nested deep, and what they are then left holding. */
 const hostileDeep: Readonly<Record<string, string>> = {
   "items four deep, then blank lines": heldBlank(4, 14_000),
   "items sixteen deep, then blank lines": heldBlank(16, 14_000),
@@ -268,7 +239,6 @@ const hostileDeep: Readonly<Record<string, string>> = {
   "items a hundred and twenty deep": costNested(120),
 };
 
-/** The texts built to stall a reader, each by what it is made of. */
 export const costHostile: Readonly<Record<string, string>> = {
   ...hostileMarks,
   ...hostileLinks,
@@ -294,7 +264,6 @@ const codeLine =
   "  const waitMilliseconds = Math.min(retryBaseMilliseconds * 2 ** attempt, retryCeilingMilliseconds);\n";
 const step = `1. Run it, and read what it prints:\n\n   \`\`\`sh\n   npm ci --offline\n\n   just check\n   \`\`\`\n\n`;
 
-/** Ordinary texts, as a model writes them, each all of one thing. */
 export const costOrdinary: Readonly<Record<string, string>> = {
   words: costFill("word "),
   "words of a line": costFill("lorem ipsum dolor sit amet "),
@@ -326,7 +295,6 @@ export const costOrdinary: Readonly<Record<string, string>> = {
   "steps after an indented block": `1. Do it\n\n   This step needs a word more.\n${Array.from({ length: 1_200 }, (_unused, at) => `${String(at + 2)}. step with **bold** words\n`).join("")}`,
 };
 
-/** Texts whose every run is dear to read, and is read. */
 export const costDear: Readonly<Record<string, string>> = {
   "runs of emphasis": costFill(`${"*a* ".repeat(1_000).trimEnd()}\n\n`),
   "runs of links": costFill(`${"[a](https://b.c) ".repeat(120)}\n\n`),
@@ -348,15 +316,12 @@ export const costDear: Readonly<Record<string, string>> = {
   ),
 };
 
-/** Every text here, by what it is made of. */
 export const costTexts: Readonly<Record<string, string>> = {
   ...costHostile,
   ...costOrdinary,
   ...costDear,
 };
 
-/** What a paragraph, a heading or a cell may end in while it is written: the
- * words the writing scan is handed, each as the unit it repeats. */
 export const costWords: Readonly<Record<string, string>> = {
   "an address of dots": "see https://a...................................",
   commas: ",",

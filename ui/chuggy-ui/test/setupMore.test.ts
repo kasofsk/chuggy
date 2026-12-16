@@ -1,11 +1,3 @@
-/**
- * What setup offers once its last step is done: more runners, the person's
- * own configuration and image, and where else chuggy is set, offered together
- * once the first ticket is done and its merge settled, by chuggy or by the
- * person, and on every bare run after; each taken through `--more`, and none
- * of them a step.
- */
-
 import { expect, test } from "vitest";
 
 import { chuggyDocsIndex } from "../../../src/contract/sessionTools.ts";
@@ -44,14 +36,12 @@ function lines(report: SetupReport): readonly string[] {
   return setupReportLines(report, machineScript, copyTextEn, machineServing);
 }
 
-/** A site set up to a done first ticket, its pull request standing unmerged on a repository holding only the bootstrap. */
 function unmerged(): SetupSite {
   const site = setupSiteBootstrap(setupSiteAt("Landed"));
   site.projects[0]?.landings.set(1, [setupSiteOpened(pullRequest)]);
   return site;
 }
 
-/** What a run prints after its steps, and its steps. */
 async function ran(
   site: SetupSite,
   argv: readonly string[],
@@ -71,7 +61,6 @@ async function ran(
   };
 }
 
-/** A starting configuration as written, with its image filled in. */
 function filled(text: string): string {
   const envelope = JSON.parse(text) as {
     configuration: Record<string, unknown>;
@@ -80,10 +69,8 @@ function filled(text: string): string {
   return JSON.stringify(envelope, undefined, 2);
 }
 
-/** The bare command for acme/widgets taking `more`. */
 const more = (taken: string): readonly string[] => [...flags, "--more", taken];
 
-/** The rule each taken offer ends on, naming the other two and the one taken by the bare command. */
 const moreNext = `rule: Once that is done, run ${saidMoreCommand(machineScript, "runners")} where the person also wanted more runners, ${saidMoreCommand(machineScript, "configuration")} where they also wanted their configuration different, and ${saidMoreCommand(machineScript, "review")} where they also wanted to see what else they can set, each that has not been run yet, one at a time; where none is left, setup is done and nothing more is run.`;
 
 test("once chuggy has merged the first ticket's pull request on the person's yes and its configuration is imported, setup is said to be done with all three offered, each under the bare command taking it", async () => {

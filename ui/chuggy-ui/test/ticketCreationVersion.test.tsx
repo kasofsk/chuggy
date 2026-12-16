@@ -1,9 +1,3 @@
-/**
- * The revision a catalog ticket follows, chosen behind the creation and edit
- * forms' disclosure: the catalog's default is shown as the choice of
- * none, and a choice is kept as made even where it equals that default.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 

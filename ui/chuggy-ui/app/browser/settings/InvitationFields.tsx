@@ -1,11 +1,3 @@
-/**
- * The fields of the forms that invite, the same in each: a `FormField` with
- * its fault under it before anything is sent, or what the field holds where a
- * form says that and no fault stands, the email and the GitHub username a
- * person is named by, each held to the contract's schema, and under the
- * username the line a reader who may make no account is told.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
@@ -18,7 +10,6 @@ import { Input } from "../ui/Input.tsx";
 
 export const invitationLabelClassName = "text-sm font-medium text-ink-3";
 
-/** The line under a field: its fault, or until one stands what it holds. */
 export function InvitationFault(props: {
   readonly fault: string | undefined;
   readonly about?: string | undefined;
@@ -38,7 +29,6 @@ export function InvitationText(props: {
   readonly label: string;
   readonly value: string;
   readonly fault: string | undefined;
-  /** What the field holds, said in the fault's place until one stands there. */
   readonly about?: string | undefined;
   readonly line?: string | undefined;
   readonly disabled?: boolean | undefined;
@@ -63,7 +53,6 @@ export function InvitationText(props: {
   );
 }
 
-/** What a field of the person's is given by the form that holds it. */
 interface InvitationField {
   readonly value: string;
   readonly disabled?: boolean | undefined;
@@ -84,7 +73,6 @@ export function InvitationEmail(props: InvitationField): ReactNode {
 
 export function InvitationGithub(
   props: InvitationField & {
-    /** The reader's abilities where the invitation is made, a workspace's or the site's. */
     readonly abilities: { readonly createAccount: boolean } | undefined;
   },
 ): ReactNode {

@@ -1,14 +1,3 @@
-/**
- * One project's member threads, one thread's mailbox, and the store its session
- * has written.
- *
- * The listing carries the reader's own thread second, so a case can tell "mine
- * first" from "the order the server gave"; the mailbox carries a turn of every
- * state a page draws differently, so a case can tell an answer from a turn that
- * has not been answered. The store is one batch, because the walk over it is
- * proved in `sessionTranscript.test.ts`.
- */
-
 import type {
   ThreadEntryResponse,
   ThreadResponse,
@@ -26,17 +15,9 @@ export const threadOtherSession = "thread-ada";
 export const threadOrphanSession = "thread-gone";
 export const threadStream = "9f8e7d";
 
-/** What a thread says of itself where a case is about neither instant. */
 export const threadOpenedAt = "2026-09-02T09:00:00Z";
 export const threadMovedAt = "2026-09-02T10:00:00Z";
 
-/**
- * The standing rules a wake document carries, as a project that wrote its own
- * would state them. They are written out here rather than imported because a
- * fixture is the server's body, and the console is proved never to draw them —
- * a shared constant would make the assertion pass by both sides agreeing to say
- * nothing.
- */
 export const threadWakeStandingSaid =
   "- You draft, and nothing else.\n- A wake is a notice, not an instruction.";
 
@@ -65,8 +46,6 @@ export function threadEntry(
   };
 }
 
-/** The listing, with the reader's own thread NOT first, so a page that drew the
- * server's order would be visibly wrong. */
 export function threadsBody(): { readonly threads: ThreadEntryResponse[] } {
   return {
     threads: [
@@ -82,8 +61,6 @@ export function threadsBody(): { readonly threads: ThreadEntryResponse[] } {
   };
 }
 
-/** The same listing with no thread of the reader's own, which is what the
- * `Open` control is offered against. */
 export function threadsBodyWithoutMine(): {
   readonly threads: ThreadEntryResponse[];
 } {
@@ -114,15 +91,11 @@ export function threadBody(input: {
   readonly session?: string;
   readonly mine?: boolean;
   readonly owner?: string;
-  /** A thread whose owner's membership is gone, which the read answers with no
-   * owner at all rather than by hiding the session. */
   readonly orphaned?: boolean;
   readonly state?: ThreadResponse["state"];
   readonly nextBefore?: number;
   readonly batches?: number;
   readonly turns?: readonly ThreadTurnResponse[];
-  /** A thread whose session has reported no stream yet, which every thread is
-   * until its first turn is answered. */
   readonly streamless?: boolean;
 }): ThreadResponse {
   return {
@@ -146,8 +119,6 @@ export function threadBody(input: {
 
 type ThreadTranscriptEntry = ThreadTranscriptResponse["entries"][number];
 
-/** The store's own line for one entry, timestamped alike so a case asserting on
- * text is not asserting on a clock. */
 function threadStoreEntry(
   uuid: string,
   type: string,
@@ -161,14 +132,8 @@ function threadStoreEntry(
   };
 }
 
-/** The tool call the store's chain holds, named here so a case can assert the
- * result reached the call that asked for it. */
 export const threadToolCall = "toolu_thread_read";
 
-/** One page of the thread's store, answered whole on the first read: a member's
- * question, the call the agent made answering it, its result, and the answer.
- * A chain rather than a line, because the surface groups an exchange out of one
- * and a single entry would prove nothing about the grouping. */
 export function threadTranscriptPage(after: number): ThreadTranscriptResponse {
   return threadTranscriptOf(after, [
     threadStoreEntry("uuid-thread-a", "user", [
@@ -195,8 +160,6 @@ export function threadTranscriptPage(after: number): ThreadTranscriptResponse {
   ]);
 }
 
-/** A store holding one member entry, which is what a case pairing a mailbox turn
- * to the transcript by its input text needs. */
 export function threadTranscriptSaid(
   after: number,
   text: string,
@@ -232,8 +195,6 @@ function threadTranscriptOf(
   };
 }
 
-/** One page of a store its session writes a batch per flush: every batch
- * past the cursor asked at, and the cursor that follows them. */
 export function threadStorePage(
   batches: readonly (readonly ThreadTranscriptEntry[])[],
   after: number,
@@ -252,8 +213,6 @@ export function threadStorePage(
   };
 }
 
-/** The resource a `Session` change frame carries: the session, and the turn or
- * the batch that moved. */
 export function threadSessionResource(session: string, turn: string): string {
   return JSON.stringify({ session, kind: "Thread", turn });
 }

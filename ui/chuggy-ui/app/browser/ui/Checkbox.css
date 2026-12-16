@@ -1,9 +1,3 @@
-/* Checkbox: the box a press fills, the mark in it, and a box drawn but not
-   pressable, whether never or only for now. A press lands a little past the
-   box's edge, because the box is smaller than a finger; under a coarse
-   pointer the box keeps its drawn size and is pressed through a square a
-   control's height, centred on it, as a radio is. */
-
 @layer ui {
   .checkbox {
     position: relative;

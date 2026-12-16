@@ -1,9 +1,3 @@
-/**
- * What a configuration plans its program to run, and which programs run less:
- * a catalog's selected plan by stage and evaluator, a document's `evaluations`
- * by stage alone, and a document listing none planning nothing.
- */
-
 import { expect, test } from "vitest";
 
 import { configurationCatalogInitialization } from "../app/core/configurationCatalog.ts";
@@ -20,7 +14,6 @@ import {
   creationInitialization,
 } from "./ticketCreationFixture.ts";
 
-/** A program of one stage per width given, each holding evaluators keyed from one. */
 function programOf(...widths: readonly number[]): PlannedProgram {
   return widths.map((width, index) => ({
     key: index + 1,

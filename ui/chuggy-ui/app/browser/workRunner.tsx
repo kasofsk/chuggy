@@ -1,8 +1,3 @@
-/**
- * Whether the project's work has a runner to go to, as every screen that
- * leads to one reads it, and the link that leads there.
- */
-
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -34,7 +29,6 @@ export function useWorkRunner(
   );
 }
 
-/** The way to the reader's own runners, said as what a project with no runner does there. */
 export function AddRunnerLink(props: {
   readonly partition: PartitionIdentity;
 }): ReactNode {

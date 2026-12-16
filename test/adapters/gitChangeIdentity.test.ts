@@ -1,10 +1,3 @@
-/**
- * The change identity the commit ancestry adapter answers, against real
- * repositories: a ticket's change, the same change after its work merged a
- * moved target, also where the target edited a line beside the change's own,
- * and the change once a conflict was resolved or an edit added.
- */
-
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, writeFileSync } from "node:fs";
@@ -28,7 +21,6 @@ import {
   fixtureQuestion,
 } from "./gitCommitAncestryFixture.ts";
 
-/** Writes one file over whatever is checked out and commits it, pushing the branch it is on. */
 function changeCommit(
   fixture: Fixture,
   file: string,
@@ -40,7 +32,6 @@ function changeCommit(
   return changeHead(fixture);
 }
 
-/** The commit the seed's checkout is at, pushed to the remote under the branch it is on. */
 function changeHead(fixture: Fixture): GitObjectId {
   fixtureGit(fixture.seed, "push", "-q", fixture.remote, "HEAD");
   return asGitObjectId(fixtureGit(fixture.seed, "rev-parse", "HEAD"));
@@ -59,7 +50,6 @@ function changeQuestion(
   };
 }
 
-/** A ticket's work on its own branch over the remote's `main`, which is where it lands. */
 function changeOpen(t: TestContext): {
   readonly fixture: Fixture;
   readonly landed: GitObjectId;
@@ -72,7 +62,6 @@ function changeOpen(t: TestContext): {
   return { fixture, landed, work };
 }
 
-/** A ticket's branch, not yet worked on, over a `main` that has just landed one file. */
 function changeOpenOver(
   t: TestContext,
   file: string,
@@ -85,7 +74,6 @@ function changeOpenOver(
   return { fixture, landed };
 }
 
-/** Moves `main` on by one commit, and returns the seed to the ticket's branch. */
 function changeTargetMoved(
   fixture: Fixture,
   file: string,
@@ -117,12 +105,10 @@ test("a change and the same change after a clean merge of a moved target have on
   );
 });
 
-/** The lines of a file numbered one to seven, the third and fifth as given. */
 function changeNumbered(third: string, fifth: string): string {
   return ["1", "2", third, "4", fifth, "6", "7", ""].join("\n");
 }
 
-/** The stable patch-id of the diff with context between two commits, whitespace stripped. */
 function changeStrippedWithContext(
   fixture: Fixture,
   base: GitObjectId,

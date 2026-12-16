@@ -1,13 +1,3 @@
-/**
- * The rename and close actions for the thread the pane or its own page holds,
- * and the editor the rename opens into.
- *
- * The state is separate from what draws it because the header drawing them
- * swaps the title for this editor while a rename is open, and the menu
- * beside it comes and goes with the same state, over one call to
- * `useThreadEntryActions`.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -33,13 +23,8 @@ import { useConsoleWrite } from "../consoleWrite.tsx";
 export interface ThreadEntryActions {
   readonly renaming: boolean;
   readonly busy: boolean;
-  /** What the last press was refused in. */
   readonly refused: ConsoleWriteRefused | undefined;
   readonly closable: boolean;
-  /** Whether renaming this thread is the reader's to do: the door is
-   * owner-scoped and refuses `NotYourThread` otherwise, so a thread that is
-   * not the reader's own does not offer an action it can only ever be
-   * refused. */
   readonly renameable: boolean;
   readonly startRename: () => void;
   readonly submitRename: (title: string) => void;
@@ -47,8 +32,6 @@ export interface ThreadEntryActions {
   readonly close: () => void;
 }
 
-/** One change to a thread, keyed by the thread it changes, and over once a
- * thread of the reader's own chat, which no frame names, has been read again. */
 function threadEntryWrite<V>(
   named: string,
   home: ThreadHome,
@@ -66,7 +49,6 @@ function threadEntryWrite<V>(
   };
 }
 
-/** The thread renamed to the title its press typed. */
 function threadRenameWrite(
   home: ThreadHome,
   session: string,
@@ -76,7 +58,6 @@ function threadRenameWrite(
   );
 }
 
-/** The thread closed, from its entry's actions. */
 function threadCloseWrite(
   home: ThreadHome,
   session: string,
@@ -86,8 +67,6 @@ function threadCloseWrite(
   );
 }
 
-/** The rename and close state for one thread, called once and shared by the
- * title it swaps and the menu beside it. */
 export function useThreadEntryActions(
   home: ThreadHome,
   thread: Pick<ThreadEntryResponse, "session" | "mine" | "state">,
@@ -128,9 +107,6 @@ export function useThreadEntryActions(
   };
 }
 
-/** The rename editor: Enter saves, and Escape or leaving it restores the title
- * it opened with — except while a save is in flight, whose disabling the input
- * is what took the focus. */
 export function ThreadEntryRename(props: {
   readonly initial: string;
   readonly actions: ThreadEntryActions;

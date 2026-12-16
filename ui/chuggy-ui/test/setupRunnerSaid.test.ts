@@ -1,9 +1,3 @@
-/**
- * How a run of `runner` is said: every stop by what was found, the command its
- * rule names and what it exits with, every note by its word, and the redactor
- * everything another program printed passes through first.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -55,11 +49,9 @@ import {
 
 type Kind = SetupRunnerStop["stop"];
 
-/** A run of `runner` for acme/widgets, and one of `chat-host` for acme. */
 const widgets: SetupRunnerAt = { workspace: "acme", project: "widgets" };
 const acme: SetupRunnerAt = { workspace: "acme", project: undefined };
 
-/** A stop in the words the program prints it in. */
 function setupRunnerStopSaid(stop: SetupRunnerStop, at: SetupRunnerAt) {
   const { found, tell, when, again, replace } = setupRunnerStopCopy(stop, at);
   return {
@@ -71,7 +63,6 @@ function setupRunnerStopSaid(stop: SetupRunnerStop, at: SetupRunnerAt) {
   };
 }
 
-/** A note in the words the program prints it in. */
 function setupRunnerNoteSaid(note: SetupRunnerNote, at: SetupRunnerAt) {
   const [word, said] = setupRunnerNoteCopy(note, at);
   return [word, copyTextEn(said)] as const;
@@ -84,7 +75,6 @@ function said(kind: Kind): readonly (readonly [string, number, string])[] {
   });
 }
 
-/** Every stop, each way it is made, as what it says was found, what it exits with and the command its rule names. */
 const all: { readonly [K in Kind]: ReturnType<typeof said> } = {
   Unpackaged: [
     ["the runner package, chuggy-linux, is not installed here", 0, "Mcp"],
@@ -583,7 +573,6 @@ test("every stop is said by what was found, exits zero where it waits on the per
     expect(said(kind), kind).toEqual(all[kind]);
 });
 
-/** What every credential a chat host cannot be handed is told last: the services restarted onto the settings, by the command that restarts them all. */
 const restartedOnto =
   "Then restart this machine's runner services, which read the settings only as they start: systemctl --user restart 'chuggy-linux-*.service'. The old one can go once they have. Tell me once they have restarted.";
 

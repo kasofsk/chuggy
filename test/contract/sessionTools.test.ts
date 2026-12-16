@@ -1,14 +1,3 @@
-/**
- * The chuggy tool roster as the contract states it: every tool gated by exactly
- * one capability, every capability admitting something, the qualified names a
- * control plane must name derivable from a roster, and the bounds a tool call
- * is held to.
- *
- * The roster is compared against a list written out here rather than against
- * itself, because a roster that only agreed with its own derivation would
- * accept a tool silently added to it.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -89,7 +78,6 @@ import {
   dependentRelationsAdmitted,
 } from "../../src/contract/sessionTools.ts";
 
-/** What `ProjectRead` admits, which the roster reads first. */
 const projectReadTools = [
   "list_tickets",
   "read_ticket",
@@ -189,7 +177,6 @@ test("no tool re-authors a released ticket, whatever roster holds it", () => {
     );
 });
 
-/** `read_docs` reaches no route, so the one tool both reading scopes hold is it. */
 test("every capability is mapped and every tool is gated by exactly one, but the docs both reading scopes hold", () => {
   assert.deepEqual(
     Object.keys(chuggyToolCapabilities).sort(),
@@ -247,11 +234,6 @@ test("each capability admits the tools the roster gives it and no other", () => 
   ]);
 });
 
-/**
- * A thread must not make an administrator's write on a chat message's
- * strength, so the settings tools are a person's own agent's alone and no
- * session can be opened with what admits them.
- */
 test("no session can hold the capability that admits the settings tools", () => {
   assert.ok(
     !(sessionCapabilities as readonly string[]).includes("ProjectSettings"),
@@ -265,7 +247,6 @@ test("no session can hold the capability that admits the settings tools", () => 
     assert.ok(!sessionTools.has(tool), tool);
 });
 
-/** A session must not change the thresholds it runs under or retire the credential whose reading pauses it, so the account tools are a person's own agent's alone. */
 test("no session can hold the capability that admits the account tools", () => {
   assert.deepEqual(chuggyToolCapabilities.AgentAccounts, [
     "read_usage",
@@ -285,7 +266,6 @@ test("no session can hold the capability that admits the account tools", () => {
     assert.ok(!sessionTools.has(tool), tool);
 });
 
-/** A thread must not grant its own project a cloud integration on the strength of a chat message, so the connector tools are a person's own agent's alone. */
 test("no session can hold the capability that admits the connector tools, and no other capability admits them", () => {
   assert.deepEqual(chuggyToolCapabilities.ProjectConnectors, [
     "list_connectors",
@@ -338,7 +318,6 @@ test("a capability that maps built-ins alone admits no chuggy tool", () => {
     assert.deepEqual(chuggyToolCapabilities[capability], []);
 });
 
-/** A member that admitted nothing would be a control nothing could be seen obeying. */
 test("every capability admits a tool, the runtime's own or the chuggy server's", () => {
   for (const capability of [
     ...sessionCapabilities,
@@ -425,12 +404,6 @@ test("a dependent may be a follow-up and may not be a prerequisite", () => {
   assert.deepEqual(dependentRelationsAdmitted, ["FollowUp"]);
 });
 
-/**
- * A candidate pinned to the longest canonical configuration, each of its code
- * units the heaviest one UTF-8 encodes alone, is past an ordinary answer's
- * bound, so
- * `dispatch_ticket` reading its page under that bound could never dispatch it.
- */
 test("a dispatch view page of the heaviest candidate is under the bound dispatch_ticket reads it with", () => {
   const page = JSON.stringify({
     result: "Page",
@@ -461,33 +434,15 @@ test("a dispatch view page of the heaviest candidate is under the bound dispatch
   assert.ok(bytes <= chuggyToolDispatchViewResponseBytesMax);
 });
 
-/**
- * What chuggy-common's session pod reserves in a transcript entry beside the
- * copies of a tool answer it holds, `chuggyToolAnswerEnvelopeBytesMax` in its
- * `chuggyTools.mjs`.
- */
 const podAnswerEnvelopeBytesMax = 4_096;
 
-/** How many copies of a tool answer one transcript entry holds, `chuggyToolAnswerCopiesInEntry` there. */
 const podAnswerCopiesInEntry = 2;
 
-/**
- * What one tool answer of the pod may weigh, so the entry it becomes is one
- * line of one store batch: `chuggyToolAnswerBytesMax` there, derived as it is.
- */
 const podAnswerBytesMax = Math.floor(
   (sessionStoreBatchBytesMax - podAnswerEnvelopeBytesMax - 1) /
     podAnswerCopiesInEntry,
 );
 
-/**
- * A landing weighing the most one landing may, of backslashes as far as it can
- * be, since every byte of a JSON text escapes to at most two and a backslash is
- * one that does; the pod draws a landing whole or not at all, so one it cannot
- * fit in an answer of its own is a landing it can never answer. The answer is a
- * ticket's that answers no stacks, as no landing bound leaves room beside one
- * for the heaviest stacks the pod would answer with it.
- */
 test("the heaviest landing read_ticket_landings answers fits one pod tool answer whole beside no stacks, escaped as the pod escapes it", () => {
   const landing = { state: "Held", cycle: 1, held: "", pad: "" };
   const fixed = Buffer.byteLength(JSON.stringify(landing));
@@ -505,11 +460,6 @@ test("the heaviest landing read_ticket_landings answers fits one pod tool answer
   assert.ok(Buffer.byteLength(JSON.stringify(answer)) <= podAnswerBytesMax);
 });
 
-/**
- * The heaviest content the domain saves: every text of control characters,
- * which JSON escapes heaviest, the description padded to the content's byte
- * cap, and the most members at the largest numbers.
- */
 function heaviestEpicContent(): epicDomain.EpicContent {
   const escaped = "\u0001";
   const content = {
@@ -534,11 +484,6 @@ function heaviestEpicContent(): epicDomain.EpicContent {
   };
 }
 
-/**
- * An epic whose content is at its cap is past an ordinary answer's bound, so
- * `add_epic_tickets` and `remove_epic_tickets` reading the view under that
- * bound would refuse a change the server saves.
- */
 test("an epic view of the heaviest epic the domain saves is under the bound the epic tools read it with", () => {
   const content = heaviestEpicContent();
   assert.deepEqual(
@@ -590,7 +535,6 @@ test("the settings tools reach the route table's own selector-settings and place
   );
 });
 
-/** The longest member of a roster. */
 function longestOf<Member extends string>(roster: readonly Member[]): Member {
   return roster.reduce((longest, member) =>
     member.length > longest.length ? member : longest,
@@ -622,11 +566,6 @@ test("the connector tools reach the route table's own connector routes", () => {
   assert.equal(chuggyToolRoutes.connector, nativeHttpRoutes.connector);
 });
 
-/**
- * `write_connector` names the connector, its kind and that kind's settings, and
- * the revision it replaces, which a create leaves absent; `remove_connector`
- * names the connector and the revision standing.
- */
 test("the connector tools' argument shapes are the routes' own name, body and revision", () => {
   const settings = {
     organizationId: "org",
@@ -659,20 +598,16 @@ test("the connector tools' argument shapes are the routes' own name, body and re
   assert.ok(!connectorRevisionSchema.safeParse(0).success);
 });
 
-/** The longest instant the server writes, as `toISOString` writes the last instant a date holds. */
 const connectorInstantLongest = new Date(8.64e15).toISOString();
 
-/** An identity at its longest, of a character JSON escapes heaviest. */
 const connectorIdentityHeaviest = "\u0001".repeat(
   nativeHttpPathSegmentCharsMax,
 );
 
-/** An identifier of `chars` quotes, each of which JSON escapes. */
 function connectorIdentifierHeaviest(chars: number, prefix = ""): string {
   return prefix + '"'.repeat(chars - prefix.length);
 }
 
-/** Each kind's heaviest settings: every identifier at its longest, escaped wherever its pattern admits a quote, and every option present. */
 const heaviestConnectorSettings = {
   Aws: {
     roleArn: connectorIdentifierHeaviest(connectorRoleArnCharsMax, "arn:"),
@@ -696,17 +631,10 @@ const heaviestConnectorSettings = {
   },
 } as const satisfies Record<ConnectorKind, unknown>;
 
-/** What `body` weighs as the route writes it. */
 function connectorResponseBytes(body: unknown): number {
   return Buffer.byteLength(JSON.stringify(body), "utf8");
 }
 
-/**
- * A project's connectors at their heaviest, every one of `kind`, are past an
- * ordinary answer's bound for the heaviest kind, so `list_connectors` and
- * `read_connector_history` reading under that bound would refuse what the
- * server answers; each kind's heaviest fits the bound they read with.
- */
 test("the heaviest connectors and history page of every kind are under the bounds the connector tools read them with", () => {
   const listed: number[] = [];
   for (const kind of connectorKinds) {
@@ -752,24 +680,12 @@ test("the heaviest connectors and history page of every kind are under the bound
   assert.ok(Math.max(...listed) > chuggyToolResponseBytesMax);
 });
 
-/**
- * What one instant writes inside its quotes, escaping included: the server
- * writes each as `toISOString` renders one, which JSON never escapes. The
- * schema bounds none, so this is a ceiling rather than a measurement.
- */
 const agentAccountInstantBytesCeiling = 64;
 
-/**
- * What one utilization writes, a JSON number the schema bounds below and not
- * above. It is a ceiling rather than a measurement, past the longest any
- * double is written in.
- */
 const agentAccountUtilizationBytesCeiling = 32;
 
-/** The longest name a credential may have, which no character of JSON escapes. */
 const agentAccountCredentialNameCharsMax = 64;
 
-/** Each window's reading, every instant at its ceiling and the utilization written as the one character `0`. */
 function heaviestAgentAccountReadings(instant: string) {
   return runUsageWindows.map((window) => ({
     window,
@@ -779,13 +695,6 @@ function heaviestAgentAccountReadings(instant: string) {
   }));
 }
 
-/**
- * The heaviest accounts the wire admits: every agent with every credential it
- * may name, each at its longest name with every window's reading and a pause
- * of every reason, and the account's own readings, limit and pause naming every
- * credential. Instants are at their ceiling and each utilization is `0`, which
- * the bound adds the rest of its ceiling to.
- */
 function heaviestAgentAccounts(): AgentAccountsResponse {
   const instant = "9".repeat(agentAccountInstantBytesCeiling);
   const names = Array.from({ length: agentAccountCredentialsMax }, (_, index) =>
@@ -822,11 +731,6 @@ function heaviestAgentAccounts(): AgentAccountsResponse {
   } satisfies AgentAccountsResponse;
 }
 
-/**
- * `read_usage` reads every account under an ordinary answer's bound, so the
- * heaviest accounts must fit it whole, every utilization written at its
- * ceiling and every string as escaped as JSON writes it.
- */
 test("the heaviest agent accounts the wire admits are under the bound the account tools read them with", () => {
   assert.ok(
     !workerRunCredentialSchema.safeParse(

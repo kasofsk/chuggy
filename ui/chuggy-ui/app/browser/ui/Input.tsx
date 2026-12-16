@@ -1,20 +1,3 @@
-/**
- * One line a reader types into, in a box of the console's own: a label the box
- * carries, the unit it is read in as a suffix, and the refusal state as an
- * attribute.
- *
- * The unit sits beside the value rather than in the label because a number and
- * what it counts are read together, and a reader typing digits into a box has
- * to see which digits the wire will take.
- *
- * Total over a box that takes typing and one that is read only: a value a
- * reader selects and copies and cannot change, which is why that form takes
- * no `onChange`.
- *
- * The label is the box's `aria-label` where a visible one has no room, and is
- * drawn over the box by `FormField` with `labelShown`.
- */
-
 import type { ReactNode } from "react";
 
 import { FormFieldControl } from "./FormField.tsx";
@@ -22,7 +5,6 @@ import type { FormFieldBinding, FormFieldLabelling } from "./FormField.tsx";
 
 import "./Input.css";
 
-/** What a box does with typing: hands it to its caller, or takes none. */
 type InputTyping =
   | { readonly readOnly?: false; readonly onChange: (value: string) => void }
   | { readonly readOnly: true };
@@ -34,7 +16,6 @@ type InputProps = InputTyping & {
   readonly placeholder?: string;
   readonly numeric?: boolean;
   readonly invalid?: boolean;
-  /** Drawn, with what it holds, but taking nothing typed. */
   readonly disabled?: boolean | undefined;
   readonly describedBy?: string;
   readonly autoFocus?: boolean;

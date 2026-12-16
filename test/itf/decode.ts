@@ -1,16 +1,3 @@
-/**
- * Decodes the Informal Trace Format that `quint run --out-itf` writes into
- * plain JavaScript values, and encodes them back. It knows ITF's wire tagging
- * and nothing about this machine: the vocabulary a `Ticket` decodes into is
- * `src/domain/`'s, one layer up from here, so this module can be read against
- * the ITF specification alone.
- *
- * Round-tripping is the property that matters and the one the suite pins.
- * A golden is the specification's own output, so a decoder that loses a field
- * would make the replayer agree with a trace nobody emitted.
- */
-
-/** A decoded ITF value: ITF's scalars, its containers, and its variants. */
 export type ItfValue =
   | bigint
   | string
@@ -22,7 +9,6 @@ export type ItfValue =
   | ItfTuple
   | ItfRecord;
 
-/** A sum-type constructor: `tag` names the arm, `value` is its payload. */
 export interface ItfVariant {
   readonly kind: "variant";
   readonly tag: string;
@@ -49,13 +35,11 @@ export interface ItfRecord {
   readonly fields: ReadonlyMap<string, ItfValue>;
 }
 
-/** One state of a trace: its index, and every variable the run declared. */
 export interface ItfState {
   readonly index: number;
   readonly values: ReadonlyMap<string, ItfValue>;
 }
 
-/** A whole trace, as emitted for one instance under one seed. */
 export interface ItfTrace {
   readonly source: string;
   readonly vars: readonly string[];
@@ -74,11 +58,9 @@ function fail(where: string, value: unknown): never {
   );
 }
 
-/** Decodes one ITF-encoded value. Throws on anything the format does not define. */
 export function decodeValue(raw: unknown, where = "$"): ItfValue {
   if (typeof raw === "string" || typeof raw === "boolean") return raw;
   if (typeof raw === "number") {
-    /** ITF tags every integer, so a bare number is a shape this decoder has not seen and must not guess at. */
     return fail(where, raw);
   }
   if (Array.isArray(raw)) {
@@ -145,7 +127,6 @@ export function decodeValue(raw: unknown, where = "$"): ItfValue {
   return { kind: "record", fields };
 }
 
-/** Re-encodes a decoded value into the JSON shape ITF writes. */
 export function encodeValue(value: ItfValue): unknown {
   if (typeof value === "bigint") return { "#bigint": value.toString() };
   if (typeof value === "string" || typeof value === "boolean") return value;
@@ -169,7 +150,6 @@ export function encodeValue(value: ItfValue): unknown {
   }
 }
 
-/** Decodes a whole trace document. `#meta` is read for `source` and dropped. */
 export function decodeTrace(raw: unknown): ItfTrace {
   if (!isPlainObject(raw)) return fail("$", raw);
   const meta = raw["#meta"];
@@ -194,11 +174,9 @@ export function decodeTrace(raw: unknown): ItfTrace {
     return { index: i, values };
   });
 
-  /** The mbt metadata declares its variables in a second module, so `vars` repeats a name; collapsing here keeps every lookup downstream unambiguous. */
   return { source, vars: [...new Set(varsRaw)], states };
 }
 
-/** Reads one variable out of a state, failing loudly rather than returning undefined. */
 export function stateValue(state: ItfState, name: string): ItfValue {
   const found = state.values.get(name);
   if (found === undefined) {
@@ -209,7 +187,6 @@ export function stateValue(state: ItfState, name: string): ItfValue {
   return found;
 }
 
-/** Reads a field out of a decoded record, failing loudly rather than silently. */
 export function field(value: ItfValue, name: string): ItfValue {
   if (
     typeof value !== "object" ||
@@ -229,7 +206,6 @@ export function field(value: ItfValue, name: string): ItfValue {
   return found;
 }
 
-/** Names a decoded value's shape, for an error a reader can act on. */
 export function describe(value: ItfValue): string {
   if (typeof value === "bigint") return `int(${value.toString()})`;
   if (typeof value === "string") return `string(${value})`;

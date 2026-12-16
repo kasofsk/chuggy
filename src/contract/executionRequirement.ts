@@ -9,7 +9,6 @@ import {
 } from "./configurationDocument.ts";
 import type { workerPoolCapabilitySchema } from "./workerPool.ts";
 
-/** The platform rosters, surfaced where a requirement is materialized. */
 export { allArchitectures, allOperatingSystems };
 export type OperatingSystem = (typeof allOperatingSystems)[number];
 export type Architecture = (typeof allArchitectures)[number];
@@ -19,7 +18,6 @@ export interface Platform {
   readonly operatingSystem: OperatingSystem;
   readonly architecture: Architecture;
 }
-/** A token a project and its runners agree on; nothing here enumerates them. */
 export type ExecutionCapability = z.output<typeof workerPoolCapabilitySchema>;
 
 export type ContainerExecutionRequirement = Readonly<
@@ -102,13 +100,6 @@ function refines(
   return false;
 }
 
-/**
- * The requirement a configuration that names an agent runs under. A pinned
- * image is what runs, so a container requirement is returned as it stands and
- * the agent constrains the catalog entry that image names rather than replacing
- * it; a requirement authored by capability names workers rather than an image,
- * so the agent joins the capabilities it asks for.
- */
 function requirementForAgent(
   value: ExecutionRequirement,
   capability: ExecutionCapability | undefined,
@@ -120,11 +111,6 @@ function requirementForAgent(
   };
 }
 
-/**
- * The agent capability a configuration's worker needs, which is what an image
- * has to provide for the configuration to run on it. A worker that states no
- * single agent needs none.
- */
 export function executionAgentCapability(
   configuration: unknown,
 ): ExecutionCapability | undefined {
@@ -134,13 +120,6 @@ export function executionAgentCapability(
   return agent === "Claude" || agent === "Codex" ? `Agent:${agent}` : undefined;
 }
 
-/**
- * The form the two statements of the platform default are compared in when
- * they are stated in different modes and the configuration names an agent: as
- * the capability each satisfies, which is what lets a default authored by
- * capability and the legacy image field be one requirement rather than two
- * modes that can never match.
- */
 function platformDefaultComparable(
   value: ExecutionRequirement,
   capability: ExecutionCapability,
@@ -158,13 +137,6 @@ function platformDefaultComparable(
   };
 }
 
-/**
- * Whether the two statements of the platform default agree. The conversion
- * above exists only to bridge a mode mismatch, so where there is none the two
- * are compared as they stand however the worker is authored: naming an agent
- * does not make one image stand for another, and a default left behind by a
- * bumped image field is a disagreement rather than a pair to reconcile.
- */
 function platformDefaultMatchesLegacy(
   platformDefault: ExecutionRequirement,
   legacy: ExecutionRequirement,
@@ -181,11 +153,6 @@ function platformDefaultMatchesLegacy(
   );
 }
 
-/**
- * The requirements a configuration states, held to the two rules its shape
- * cannot say: the platform default is the image field's requirement, and every
- * other default refines it.
- */
 function configuredRequirements(
   configured: z.output<typeof executionRequirementsSchema>,
   legacy: ExecutionRequirement,
@@ -230,17 +197,12 @@ function parsedConfiguration(
   return { platformDefault: legacy, platformDefaultVersion: 1 };
 }
 
-/** Whether a release reads a configuration's version, its image, where its tasks run and what they run with. */
 export function executionRequirementConfigurationIsValid(
   value: unknown,
 ): boolean {
   return parsedConfiguration(value) !== undefined;
 }
 
-/**
- * The `taskKindDefaults` key one task reads: `Evaluation:N` for a stage of a
- * configuration listing its evaluations, and the kind alone otherwise.
- */
 export function executionTaskKindKey(
   configuration: unknown,
   kind: ExecutionTaskKind,
@@ -257,12 +219,6 @@ export function executionTaskKindKey(
     : `Evaluation:${stage as number}`;
 }
 
-/**
- * The requirement one catalog workload runs under: its own where it states one,
- * and otherwise the image it names or the catalog's, on the platform a bare
- * image has always meant. Nothing the catalog states reaches a workload that
- * states its own, so there is no default for it to refine.
- */
 export function materializeWorkloadExecutionRequirement(
   workload: {
     readonly image?: string | undefined;

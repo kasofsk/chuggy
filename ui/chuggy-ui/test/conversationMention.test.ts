@@ -1,14 +1,3 @@
-/**
- * What the composer's `@` list offers and what a pick writes: the query a
- * member's typing leaves once the kind is named, the matching that answers a
- * number and a title with one query, the span the popover replaces, and the
- * round trip through the contract's own form.
- *
- * The matcher is the case the library could not answer. Its own reads back to
- * the first whitespace, which would end a query at the space in `@ticket 15`
- * and never reach a title of several words at all.
- */
-
 import { describe, expect, test } from "vitest";
 
 import { ticketReferenceSplit } from "../../../src/contract/ticketReference.ts";
@@ -123,12 +112,6 @@ describe("the span the popover replaces", () => {
     expect(conversationMentionMatch("@ticket", "@", 0)).toBeNull();
   });
 
-  /**
-   * Escape is answered by the library moving the caret back onto the `@` and
-   * asking again, so a match at that position would reopen the list at once —
-   * and here it would open on an earlier address, over a query nobody typed,
-   * swallowing the Enter that was meant to send the message.
-   */
   test("the caret on an address opens nothing, which is how escape closes", () => {
     const text = "cc @dave, also @tic";
     expect(conversationMentionMatch(text, "@", text.length)).not.toBeNull();

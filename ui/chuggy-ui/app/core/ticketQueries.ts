@@ -1,10 +1,3 @@
-/**
- * A ticket's reads: the ticket and its draft, which their frames carry whole,
- * the parts under it no frame names, and the lists a ticket's frames stale or
- * fold into — its dispatch view, its landings, the project's rows and the
- * project's landing queues.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type { TicketLandingsResponse } from "../../../../src/contract/responses.ts";
 import type { ApiPorts, ApiResult } from "./apiRequest.ts";
@@ -46,13 +39,6 @@ import {
   ticketLandingsPolledMs,
 } from "./ticketLandings.ts";
 
-/**
- * Where one ticket's dispatch availability is held, and what makes it stale:
- * every `Ticket` frame, because candidacy is `isReadyIn` — this ticket's phase
- * AND every dependency being Done — so the frame that makes a ticket
- * dispatchable is its last dependency's, and a decision that leaves this
- * ticket's own row alone never names it.
- */
 export function ticketDispatchList(
   partition: PartitionIdentity,
   ticket: number,
@@ -94,8 +80,6 @@ export function draftQuery(
   );
 }
 
-/** Which native actions are open on the ticket, which the actions panel's own
- * submissions invalidate. */
 export function ticketNativeActionsQuery(
   partition: PartitionIdentity,
   ticket: number,
@@ -108,7 +92,6 @@ export function ticketNativeActionsQuery(
   );
 }
 
-/** Where the ticket's work is delivered, polled since no frame names it. */
 export function ticketDeliveryQuery(
   partition: PartitionIdentity,
   ticket: number,
@@ -131,8 +114,6 @@ export function ticketDispatchQuery(
   );
 }
 
-/** The ticket's landings, staled by a frame naming the ticket and polled for
- * what the forge moves where no frame says so. */
 export function ticketLandingsQuery(
   partition: PartitionIdentity,
   ticket: number,
@@ -149,7 +130,6 @@ export function ticketLandingsQuery(
   );
 }
 
-/** The project's landing queues, staled by every ticket frame and polled. */
 export function landingQueuesQuery(partition: PartitionIdentity) {
   return consoleListQuery(
     landingQueuesList(partition),
@@ -158,9 +138,6 @@ export function landingQueuesQuery(partition: PartitionIdentity) {
   );
 }
 
-/** The read the ticket rows run, which takes how many pages to gather from
- * the entry it is about to replace: the whole of what makes a refetch keep a
- * reader's pages. */
 function ticketRowsRead(
   held: ProjectTicketRows | undefined,
   ports: ApiPorts,
@@ -175,7 +152,6 @@ function ticketRowsRead(
   );
 }
 
-/** The project's rows for one filter, order and search. */
 export function ticketRowsQuery(
   partition: PartitionIdentity,
   ask: TicketListAsk,
@@ -186,8 +162,6 @@ export function ticketRowsQuery(
   );
 }
 
-/** The inbox, read under its one key, gathering as many pages as the entry it
- * replaces had. */
 export function inboxQuery(partition: PartitionIdentity) {
   return consoleListQuery(inboxList(partition), (ports, _signal, held) =>
     inboxRowsRead(held, (cursor) =>

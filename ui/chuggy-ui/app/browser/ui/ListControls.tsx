@@ -1,10 +1,3 @@
-/**
- * The bar over a list: what the list counts at its start, and at its end its
- * search and its pickers, each drawn as a glyph. It sticks to the top of the
- * page and goes out of the way as `useHeadroom` says, and while it is out of
- * the way nothing in it can be reached; while focus is inside it, it stays.
- */
-
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -50,11 +43,8 @@ const listSearchGlyph = (
   </ListGlyph>
 );
 
-/** How long the box takes to close, which the room it holds in the row outlasts. */
 const listSearchCloseMs = 260;
 
-/** Whether the search is open, and whether its box still holds its room in
- * the row while it closes; opening focuses the box inside `field`. */
 function useListSearchOpen(field: RefObject<HTMLSpanElement | null>): {
   readonly open: boolean;
   readonly laidOut: boolean;
@@ -88,8 +78,6 @@ function useListSearchOpen(field: RefObject<HTMLSpanElement | null>): {
   return { open, laidOut, show, close };
 }
 
-/** The search, which is a button until it is asked for and then the button
- * opened out to the box; closed over a search it holds, the button is marked. */
 export function ListSearch(props: {
   readonly label: string;
   readonly placeholder: string;
@@ -145,7 +133,6 @@ export function ListSearch(props: {
 }
 
 export function ListControls(props: {
-  /** What stands at the bar's start, opposite the search and the pickers. */
   readonly start?: ReactNode;
   readonly children: ReactNode;
 }): ReactNode {

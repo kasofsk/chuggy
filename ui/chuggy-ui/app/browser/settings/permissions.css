@@ -1,11 +1,3 @@
-/* A level's permissions as one card: its table drawn to the card's edges, a
-   permission's name on the first line of its holders, and no row lit under
-   the pointer, since a chip stands on the level a lit row takes. `Add` is
-   drawn in toward the holders by the padding it has and they have not, so it
-   adds no height to a row and starts a line of its own near where they do.
-   Where the card is narrow the table's own cards draw a row, its name above
-   its holders. */
-
 @layer page {
   .permissions .tabular {
     table-layout: fixed;

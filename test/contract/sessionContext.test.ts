@@ -1,9 +1,3 @@
-/**
- * The readings of a session's context window as a turn's answer carries them
- * and a reader is answered with them: bounded per turn, a compaction's facts
- * beside a compaction alone, and the window a run's reading holds.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

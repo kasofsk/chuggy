@@ -1,11 +1,3 @@
-/**
- * The routes, checked on the two things a caller cannot see going wrong: the
- * path a function asks for and where a paged read stops.
- *
- * A path is built from the contract's own `partitionPath`, so what is asserted
- * here is the segment and the query this console puts after it.
- */
-
 import { expect, test, vi } from "vitest";
 
 import {
@@ -98,7 +90,6 @@ function recording(bodyFor: (url: string) => unknown): {
   };
 }
 
-/** Every request as it left, for the routes whose shape is the finding. */
 function recordingRequests(
   bodyFor: (url: string, init: ApiFetchInit) => unknown,
 ): {
@@ -123,7 +114,6 @@ function recordingRequests(
   };
 }
 
-/** A server that never answers, which only a request's own deadline ends. */
 function neverAnswering(): ApiPorts {
   return {
     fetch: (_url, init) =>
@@ -192,8 +182,6 @@ test("a dispatch read can address one ticket-sized candidate page", async () => 
   );
 });
 
-/** The route reads candidates after a ticket, so one ticket's own page starts
- * at the ticket before it, and the first ticket's at the head. */
 test("one ticket's dispatch read is the page that would hold it", async () => {
   const held = recording(() => ({ result: "Reset" }));
   await apiTicketDispatchView(held.ports, partition, 12);
@@ -418,8 +406,6 @@ test("the reader's abilities hang from the partition and are read door by door",
   expect(held.urls[0]).toBe(`${partitionPath}/abilities`);
 });
 
-/** The write is a PUT of the whole override set under the revision it was read
- * at, which is what makes a concurrent write a conflict rather than a clobber. */
 test("the settings are read, written whole and paged for their revisions", async () => {
   const settings = {
     partition: { tenant: "acme", project: "at las" },
@@ -445,9 +431,6 @@ test("the settings are read, written whole and paged for their revisions", async
   );
 });
 
-/** The thread door takes only versioned JSON, and a request with no body has
- * no media type to be versioned: an open that posts nothing is refused before
- * it reaches the caller's identity. */
 test("opening a thread posts the versioned empty object", async () => {
   const held = recordingRequests(() => ({
     session: "thread-1",
@@ -471,8 +454,6 @@ test("opening a thread posts the versioned empty object", async () => {
   ).toBe(nativeHttpMediaType);
 });
 
-/** Naming a thread posts the one field it writes to the door that names it,
- * and is answered the entry as it now stands. */
 test("naming a thread posts one field to its own door", async () => {
   const entry = {
     session: "thread-1",
@@ -507,8 +488,6 @@ test("naming a thread posts one field to its own door", async () => {
   }
 });
 
-/** A member's own chat answers at its tenant's chat segment the doors a
- * project's thread answers under the partition, each by the same verb. */
 test("a member's own chat hangs from its tenant, door by door", async () => {
   const held = recordingRequests(() => ({}));
   const chatPath = `${nativeHttpBasePath}/tenants/acme/chat`;
@@ -548,11 +527,6 @@ test("a member's own chat hangs from its tenant, door by door", async () => {
 
 const boundRepository = "https://forge.test/kasofsk/scratch";
 
-/**
- * One body per forge route, chosen by the request rather than by the path: a
- * project's bindings are read and written at the same address, and the two
- * answer different shapes.
- */
 function forgeBody(url: string, init: ApiFetchInit): unknown {
   if (init.method === "POST" && url.endsWith("/repositories"))
     return { repository: boundRepository };
@@ -565,8 +539,6 @@ function forgeBody(url: string, init: ApiFetchInit): unknown {
   return { repositories: [] };
 }
 
-/** The forge routes asked for in turn, so the path each names is read against
- * the others rather than on its own. */
 async function askForgeRoutes(ports: ApiPorts): Promise<void> {
   await apiForgeApps(ports);
   await apiForgeInstallations(ports, "acme");
@@ -586,11 +558,6 @@ async function askForgeRoutes(ports: ApiPorts): Promise<void> {
   );
 }
 
-/**
- * A path naming the wrong tenant or the wrong segment reaches a route about
- * somebody else's account, and a bind is refused outright without the operation
- * identity it spends.
- */
 test("each forge route is one path, and a bind spends an identity", async () => {
   const held = recordingRequests(forgeBody);
   await askForgeRoutes(held.ports);
@@ -622,13 +589,6 @@ test("each forge route is one path, and a bind spends an identity", async () => 
   ]);
 });
 
-/** The tenant fills a template rather than being pasted into a path, so a
- * tenant that looks like a path is still one segment. */
-/**
- * A member's own runners hang from the tenant, and one project they serve and
- * one runner of theirs from those, so a project or a runner named like a path
- * is still one segment.
- */
 test("a member's runners are each asked at their own address", async () => {
   const held = recordingRequests((url) =>
     url.endsWith("/personal-runner-permit") ? { granted: true } : {},
@@ -650,8 +610,6 @@ test("a member's runners are each asked at their own address", async () => {
   ]);
 });
 
-/** The reader's agent accounts hang from no tenant and no principal: every
- * one of them is the caller's own. */
 test("the reader's agent accounts are read, set, pressed and retired from at their own addresses, each agent and credential one segment", async () => {
   const held = recordingRequests((url) =>
     url.endsWith("/agent-accounts")
@@ -702,11 +660,6 @@ test("a tenant that looks like a path stays one segment", async () => {
   );
 });
 
-/**
- * The landing is written at its own address and never at the binding list's,
- * because a PUT to the list would read as a write of the whole roster. What it
- * answers is the row inside an envelope, and the caller is handed the row.
- */
 test("a landing is written by PUT at the bindings' own landing path", async () => {
   const row = {
     repository: boundRepository,
@@ -734,7 +687,6 @@ test("a landing is written by PUT at the bindings' own landing path", async () =
   expect(answered).toStrictEqual({ outcome: "Ok", value: row });
 });
 
-/** The step is asked for again at its own address under the bindings, naming the repository by its address. */
 test("a configuration step is asked for again by PUT at the bindings' own configurations path", async () => {
   const configured = {
     repository: boundRepository,
@@ -754,8 +706,6 @@ test("a configuration step is asked for again by PUT at the bindings' own config
   expect(answered).toStrictEqual({ outcome: "Ok", value: configured });
 });
 
-/** A press reads as stopped until its door answers, so a door that never does
- * is given up on sooner than any other. */
 test("a stop gives its door less time than another request is given, and is unreachable past it", async () => {
   vi.useFakeTimers();
   const ports = neverAnswering();
@@ -771,8 +721,6 @@ test("a stop gives its door less time than another request is given, and is unre
   vi.useRealTimers();
 });
 
-/** A draft is deleted by its address and the version in its query, never by a
- * body. */
 test("a draft is deleted at its own address, fenced at the version it was read at", async () => {
   const held = recordingRequests(() => ({}));
   await apiDeleteDraft(held.ports, partition, 12, 3);

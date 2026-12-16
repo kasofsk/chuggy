@@ -1,7 +1,3 @@
-/* Skeleton: the shape of a value not yet read, on the surface tokens. Its pulse
-   runs on a duration token, which reduced motion sets to zero, so there it is
-   still. */
-
 @layer ui {
   .skeleton-shape,
   .skeleton-card {

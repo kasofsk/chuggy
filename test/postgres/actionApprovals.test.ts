@@ -1,13 +1,3 @@
-/**
- * The binding declaring an action and the tickets landed in it, as the API
- * reads them from a real server for what was approved for a commit.
- *
- * A project is brought to finalization by real decisions and its permit is
- * promoted as the finalizer, as `./actionReach.test.ts` brings its own, so a
- * ticket is listed from rows the relations admit. The reads are made as the
- * API, through the store the route is composed over.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -73,7 +63,6 @@ after(async () => {
 
 const publish = "publish" as RepositoryActionId;
 
-/** Declares `publish` in the project's repository as the importer. */
 async function declares(project: FinalizerProject): Promise<void> {
   const { partition } = project;
   const imported = await importerPool.query<{ imported: string }>(
@@ -91,7 +80,6 @@ async function declares(project: FinalizerProject): Promise<void> {
   assert.equal(imported.rows[0]?.imported, "Imported");
 }
 
-/** A project at finalization under `mode` after `reworks` reworks, its repository declaring `publish`, its permit promoted; answers the candidate it promoted. */
 async function promoted(
   label: string,
   mode: BriefFinalizationMode,
@@ -111,7 +99,6 @@ async function promoted(
   return { project, candidate: await candidateOf(project, attempt) };
 }
 
-/** The commit one attempt of the project built. */
 async function candidateOf(
   project: FinalizerProject,
   attempt: string,
@@ -124,7 +111,6 @@ async function candidateOf(
   return String(row?.["candidate_commit"]);
 }
 
-/** A failed attempt at the project's request, concluded as needing work and decided, which reworks the ticket into its next landing. */
 async function reworkedAfterFailing(
   project: FinalizerProject,
   label: string,
@@ -148,7 +134,6 @@ async function reworkedAfterFailing(
   return finalizerReworked(rig, project, drained.memory, label);
 }
 
-/** The commit `read_ticket_landed_commit` says the project's ticket landed at, as the API reads it. */
 async function ticketLandedAt(
   project: FinalizerProject,
 ): Promise<string | undefined> {
@@ -159,7 +144,6 @@ async function ticketLandedAt(
   return found.rows[0]?.repository_commit;
 }
 
-/** Writes the row a change proposal leaves over the project's promoted permit, the forge's answer to its create, and each of `then`. */
 async function proposed(
   project: FinalizerProject,
   status: string,
@@ -210,7 +194,6 @@ async function proposed(
     );
 }
 
-/** The project's work cycle its finalization request was made in, as whoever migrated reads it. */
 async function workCycleOf(project: FinalizerProject): Promise<number> {
   const [row] = await rig.harness.query(
     `SELECT work_cycle::int AS cycle FROM finalization_request

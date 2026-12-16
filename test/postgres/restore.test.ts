@@ -1,20 +1,3 @@
-/**
- * The recovery epoch as a fence: what a writer holding authority from before a
- * restore may still do.
- *
- * THIS IS THE CASE THE EPOCH EXISTS FOR, and it is the one the project row
- * cannot answer on its own. A point-in-time restore brings every project-local
- * counter back exactly as the lost interval left it, so a pre-restore owner
- * finds its own identity, its own fencing epoch and an unexpired lease waiting
- * for it. Only the global epoch has moved, so only the global epoch can tell
- * that writer it is no longer current.
- *
- * ESTABLISHING AN EPOCH HERE MOVES THE WHOLE DATABASE, which is why
- * `.chug/tasks/check-postgres.sh` runs these suites one at a time: a second
- * case holding a lease concurrently would be fenced by this one and would
- * report it as the adapter's fault.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 

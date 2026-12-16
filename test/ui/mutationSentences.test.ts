@@ -1,22 +1,3 @@
-/**
- * Every coded answer the two mutation routes can give, held against the
- * sentences `ui/chuggy-ui/` has for them.
- *
- * The responses are BUILT by the boundary's own `submissionResponse` and
- * `cancellationResponse` over every arm of their result unions, then classified
- * by the contract's own `classify`, then handed to the console. Nothing here
- * reads the server's source for a code: a roster written twice is only held
- * equal by driving the thing that emits it, and a suite that grepped for the
- * literals would pass over a code the server had stopped sending.
- *
- * THE ARMS ARE KEYED BY THEIR OWN TAG AND NOT LISTED. An array literal over a
- * union is not required to cover it, so a list of arms is a list of the ones
- * somebody remembered; a record the compiler checks against `Record<Tag, Arm>`
- * is one an arm cannot be added to the boundary without joining. The forward
- * direction rests on that and on every fallback in `codeSentences.ts` naming
- * itself as one.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -92,7 +73,6 @@ const cancellationResults = {
   Found: { result: "Found", cancellation: cancelled.Cancelled },
 } as const satisfies Record<NativeCancellation["result"], NativeCancellation>;
 
-/** Every submission arm, and every acceptance the authorized one can carry. */
 const submissions: readonly NativeSubmissionResult[] = [
   ...Object.values(submitted),
   ...nativeActionAnswerRefusalCodes.map(
@@ -117,7 +97,6 @@ function outcomeOf(built: NativeHttpResponse): ApiOutcome {
   return classify(built.status, (name) => built.headers[name], built.body);
 }
 
-/** The code the envelope carries, for the arms that carry one. */
 function codeOf(built: NativeHttpResponse): string | undefined {
   const body = built.body;
   if (body === null || typeof body !== "object" || !("error" in body))
@@ -149,7 +128,6 @@ function saysSomethingFor(
   return code;
 }
 
-/** Every coded answer either route builds, over every arm of its union. */
 function codesAnswered(): ReadonlySet<string> {
   const seen = new Set<string>();
   for (const result of submissions) {

@@ -1,22 +1,3 @@
-/**
- * What every case in this directory needs of a real PostgreSQL: a migrated
- * database, a store over it, and identities no other case is using.
- *
- * THERE IS NO MOCK HERE AND THAT IS THE POINT. 006 makes competing owners,
- * lease takeover, stale-writer commits, composite constraints and separate
- * database roles acceptance work for this boundary, and every one of them is a
- * claim about what the server does rather than about what an adapter intends.
- * A fake that answered these calls would be asserting this file's beliefs back
- * at it.
- *
- * IDENTITIES ARE UNIQUE PER CASE rather than the database being fresh per
- * case. The gate gives each suite a database of its own; within one, creating
- * another costs a connection and a template copy, and the thing being tested
- * is a partitioned store — so cases that share one database and hold different
- * partitions exercise the isolation the port claims instead of hiding it
- * behind a clean slate.
- */
-
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -56,7 +37,6 @@ import {
   type DraftBrief,
 } from "../../src/interpreter/ticketBrief.ts";
 
-/** The brief every harness draft is created with, so a case names one only when it is about one. */
 export const postgresHarnessBrief = asDraftBrief({
   title: "The one thing the harness ticket is for",
   intent: "Make the harness ticket do the one thing it is for.",
@@ -141,13 +121,6 @@ import {
   type RecoveryEpoch,
 } from "../../src/interpreter/projectStore.ts";
 
-/**
- * The repository a partition's briefs name, binding one where the case has
- * bound none. A release refuses a brief carrying no repository, so every
- * harness draft names a binding; a case that binds its own — the finalizer's,
- * which binds a real remote — is answered with that one rather than given a
- * second the project-wide read would then prefer.
- */
 export async function postgresHarnessBinding(
   harness: PostgresHarness,
   partition: Partition,
@@ -168,25 +141,20 @@ export async function postgresHarnessBinding(
   return repository;
 }
 
-/** The repository the harness binds a partition to, named by its project as well, since no two projects share one. */
 export function postgresHarnessRepository(partition: Partition): RepositoryId {
   return asRepositoryId(`repository-${partition.tenant}-${partition.project}`);
 }
 
-/** The harness brief working in one repository, which is what a releasable draft carries. */
 export function postgresHarnessBriefIn(repository: RepositoryId): DraftBrief {
   return { ...postgresHarnessBrief, repository };
 }
 
-/** The smallest authored configuration a release may pin. */
 export const postgresHarnessConfiguration = asCanonicalConfiguration(
   '{"brief":{"acceptanceCriteria":["The ticket is complete."],"constraints":[],"motivation":["The ticket should be completed."]},"image":"worker:v1","practices":[],"review":{"instructions":[]},"version":1,"work":{"instructions":[]},"worker":{"files":[],"mode":{"agent":"Claude","arguments":[],"type":"SingleAgent"},"setup":[]}}',
 );
 
-/** The environment variable `.chug/tasks/check-postgres.sh` sets, named once. */
 export const postgresHarnessUrlVar = "CHUG_PG_URL";
 
-/** The URL of the server to test against, or a failure saying which gate supplies it. */
 export function postgresHarnessUrl(): string {
   const url = process.env[postgresHarnessUrlVar];
   if (url === undefined || url === "") {
@@ -197,26 +165,16 @@ export function postgresHarnessUrl(): string {
   return url;
 }
 
-/**
- * Where a connection holding one deployment role is opened. The roles are
- * `NOLOGIN`, so the role is a startup option on a session the owner opened,
- * which is the authority a `SET ROLE` gives and survives being pooled.
- */
 export function postgresHarnessRoleUrl(role: string): URL {
   const url = new URL(postgresHarnessUrl());
   url.searchParams.set("options", `-c role=${role}`);
   return url;
 }
 
-/**
- * A pool holding one deployment role, so a case drives a trigger as whoever
- * runs it rather than as the migration owner.
- */
 export function postgresHarnessRolePool(role: string): pg.Pool {
   return postgresPool(postgresHarnessRoleUrl(role).toString());
 }
 
-/** One transaction a case drives itself, for the interleavings a port cannot be asked to produce. */
 export interface PostgresTransaction {
   readonly query: (
     sql: string,
@@ -226,15 +184,6 @@ export interface PostgresTransaction {
   readonly rollback: () => Promise<void>;
 }
 
-/**
- * One opened subject: the store, the two inbox ports, the pools beneath them,
- * and the way to give it back.
- *
- * Discovery, decisions and the lease and journal calls of `store` run as the
- * ticket service's role and the inbox as the api's, since `pool` holds every
- * grant and a port run on it answers for no privilege; provisioning, epochs,
- * fencing, `authoring` and `query` stay on `pool`.
- */
 export interface PostgresHarness {
   readonly pool: pg.Pool;
   readonly writerPool: pg.Pool;
@@ -243,11 +192,6 @@ export interface PostgresHarness {
   readonly discovery: ProjectDiscovery;
   readonly decisions: ProjectDecision;
   readonly authoring: AuthoringStore & RepositoryConfigurationStore;
-  /**
-   * The project access every door on this harness is gated by. It is held in
-   * memory rather than read from a server, because no row in this database
-   * says who may address a project any more.
-   */
   readonly access: MemoryProjectAccess;
   readonly query: (
     sql: string,
@@ -261,7 +205,6 @@ export interface PostgresHarness {
   readonly close: () => Promise<void>;
 }
 
-/** Opens a store over the schema prepared by the PostgreSQL gate, establishing its first recovery epoch. */
 export async function postgresHarnessOpen(): Promise<PostgresHarness> {
   const pool = postgresPool(postgresHarnessUrl());
   const writerPool = postgresHarnessRolePool(ticketServiceRole);
@@ -306,25 +249,10 @@ export async function postgresHarnessOpen(): Promise<PostgresHarness> {
   };
 }
 
-/**
- * The refusal a server gives when `object` is the thing the role may not reach.
- * A case matching the bare phrase would also accept a refusal about something
- * else the statement touched on the way — a function body reading a table the
- * caller cannot read is refused in exactly those words, and the grant the case
- * is about has already regressed by then.
- */
 export function postgresHarnessDenial(object: string): RegExp {
   return new RegExp(`permission denied for \\w+ ${object}\\b`);
 }
 
-/**
- * Runs one statement as `role` inside a transaction it always rolls back,
- * answering with the refusal the server gave or undefined when it allowed the
- * statement. Becoming the role is not part of that attempt — `SET LOCAL ROLE`
- * is refused in the same words a statement is, so a helper catching both would
- * answer `permission denied to set role` to every case asserting that a role
- * may not write, and each would report green with nothing attempted at all.
- */
 async function postgresHarnessAttemptAs(
   pool: pg.Pool,
   role: string,
@@ -354,7 +282,6 @@ async function postgresHarnessAttemptAs(
   }
 }
 
-/** The current epoch, establishing one first when this database has never had any. */
 export async function postgresHarnessEpoch(
   store: ProjectStore,
 ): Promise<RecoveryEpoch> {
@@ -365,12 +292,10 @@ export async function postgresHarnessEpoch(
   }
 }
 
-/** An epoch no database has issued authority under, which is what makes it a new one. */
 export function postgresHarnessNewEpoch(): RecoveryEpoch {
   return asRecoveryEpoch(`epoch-${randomUUID()}`);
 }
 
-/** A partition no other case is holding, labelled so a failure names the case that made it. */
 export function postgresHarnessPartition(label: string): Partition {
   return {
     tenant: asTenantId(`tenant-${label}-${randomUUID()}`),
@@ -378,12 +303,6 @@ export function postgresHarnessPartition(label: string): Partition {
   };
 }
 
-/**
- * Puts the partition's lease expiry into the past, which is what a lapsed
- * tenure looks like to the server and is how every case here reaches one. A
- * case that slept for a real expiry would be slow and would still be racing the
- * clock it slept against, where this is the same fact decided by the database.
- */
 export async function postgresHarnessExpire(
   harness: PostgresHarness,
   partition: Partition,
@@ -394,17 +313,14 @@ export async function postgresHarnessExpire(
   );
 }
 
-/** A registration token's digest drawn from `label`, 64 hex characters as the row requires. */
 export function postgresHarnessTokenDigest(label: string): string {
   return label.padEnd(64, "0");
 }
 
-/** A ticket-service instance identity no other case is using. */
 export function postgresHarnessOwner(label: string): OwnerId {
   return asOwnerId(`owner-${label}-${randomUUID()}`);
 }
 
-/** A provisioned, active partition with an empty journal, which is what most cases start from. */
 export async function postgresHarnessProject(
   store: ProjectStore,
   label: string,
@@ -414,16 +330,8 @@ export async function postgresHarnessProject(
   return partition;
 }
 
-/** How long a case's lease runs for: long enough that no case races its own expiry. */
 const postgresHarnessLeaseSecs = 60;
 
-/**
- * A lease on a provisioned partition, taken for an owner no other case is
- * using. Replaying a journal and deciding against one each need a lease, so a
- * case
- * that is about something else says it in one line; the submission and
- * discovery sides need none and take none.
- */
 export async function postgresHarnessHeld(
   store: ProjectStore,
   partition: Partition,
@@ -442,23 +350,15 @@ export async function postgresHarnessHeld(
   return acquired.lease;
 }
 
-/** How long a case waits for calls it did not await to reach the lock that stalls them. */
 const postgresHarnessStallWaitMsMax = 5_000;
 
-/** How often that wait asks, which is what bounds the loop asking. */
 const postgresHarnessStallAskMs = 25;
 
-/** A project row held locked: what has stalled behind it, and the way to give it back. */
 export interface PostgresRowLock {
   readonly stalled: (backends: number) => Promise<void>;
   readonly release: () => Promise<void>;
 }
 
-/**
- * Locks the partition's project row on a connection of its own, so a case can
- * stall a call that borrows from the harness pool without starving the pool
- * the rest of the case draws from.
- */
 export async function postgresHarnessRowLock(
   partition: Partition,
 ): Promise<PostgresRowLock> {
@@ -485,14 +385,6 @@ export async function postgresHarnessRowLock(
   }
 }
 
-/**
- * Resolves once that many backends are waiting on a lock, which is how a case
- * knows the calls it did not await have reached the lock a holder holds. It
- * asks on a pool connection rather than on the one holding the lock, because a
- * transaction caches its statistics snapshot and would answer with whatever it
- * saw the first time it asked, and on one that sees every backend's wait state,
- * as the harness's own does and a deployment role's does not.
- */
 export async function postgresHarnessStalled(
   blockade: pg.Pool,
   backends: number,
@@ -514,7 +406,6 @@ export async function postgresHarnessStalled(
   );
 }
 
-/** A pool whose clients announce a commit and then hold it until `gate` opens. */
 export function postgresHarnessHeldAtCommit(
   pool: pg.Pool,
   reached: () => void,
@@ -547,7 +438,6 @@ export function postgresHarnessHeldAtCommit(
   return { connect } as unknown as pg.Pool;
 }
 
-/** Whether a session of this database is waiting on an advisory lock. */
 export async function postgresHarnessAdvisoryWaiting(
   harness: PostgresHarness,
 ): Promise<boolean> {
@@ -559,11 +449,6 @@ export async function postgresHarnessAdvisoryWaiting(
   return (row?.waiting ?? 0) > 0;
 }
 
-/**
- * An open transaction a case drives statement by statement. It is how a case
- * produces an interleaving the port has no seam for — a row lock held across
- * another call, or the terminalization the decision transaction will make.
- */
 async function postgresHarnessBegin(
   pool: pg.Pool,
 ): Promise<PostgresTransaction> {
@@ -585,17 +470,10 @@ async function postgresHarnessBegin(
   };
 }
 
-/** The key version every case digests under unless it is rotating away from it. */
 export const postgresHarnessKeyVersionFirst = "keying-one";
 
-/** The version a rotating case makes current, while the first stays retained and looked up. */
 export const postgresHarnessKeyVersionLater = "keying-two";
 
-/**
- * A keying set whose current version is the one named. Cases rotate by opening
- * a second inbox on the later version, which is what proves a key accepted
- * under the earlier one is still found.
- */
 export function postgresHarnessKeying(
   current = postgresHarnessKeyVersionFirst,
 ): IdempotencyKeying {
@@ -608,12 +486,6 @@ export function postgresHarnessKeying(
   };
 }
 
-/**
- * A submission no other case is making, labelled so a failure names the case
- * that made it. The uniqueness may be supplied rather than drawn, which is how
- * the crash rig's parent and child name the same submission without a channel
- * between them.
- */
 export function postgresHarnessSubmission(
   partition: Partition,
   label: string,
@@ -638,7 +510,6 @@ export function postgresHarnessSubmission(
   };
 }
 
-/** Answers one ticket's open escalation with a resume, the way a person holding the capability does, and says what acceptance said. */
 export async function postgresHarnessResume(
   harness: PostgresHarness,
   partition: Partition,
@@ -667,14 +538,6 @@ export async function postgresHarnessResume(
   return accepted.accepted;
 }
 
-/**
- * One completion written the way `submit_task_completion` writes it: under the
- * scheduler's own authority, at the project's next ingress ordinal, with the
- * `Completion` priority no ingress classification produces, and taking the
- * project row before the readiness row as an acceptance does. The disposition
- * is dropped on the way, because the boundary does not pick one and the writer
- * stamps its own at the serialization point.
- */
 export async function postgresHarnessCompletion(
   harness: PostgresHarness,
   partition: Partition,
@@ -741,11 +604,6 @@ export async function postgresHarnessCompletion(
   await transaction.commit();
 }
 
-/**
- * A history the machine would accept: one release, then its dispatch. Cases
- * share it so a change to what the actor journals moves one fixture rather
- * than four.
- */
 export function postgresHarnessJournal(): readonly Entry[] {
   const released = journalStep(
     refinementInstance,
@@ -761,7 +619,6 @@ export function postgresHarnessJournal(): readonly Entry[] {
   ).journal;
 }
 
-/** The fixture history's entry at `index`, refusing an index the fixture is shorter than. */
 export function postgresHarnessEntry(index: number): Entry {
   const entry = postgresHarnessJournal()[index];
   if (entry === undefined) {
@@ -772,10 +629,6 @@ export function postgresHarnessEntry(index: number): Entry {
   return entry;
 }
 
-/**
- * A submission whose command is the fixture history's decision at `index`, so
- * the accepted operation is one a writer can decide rather than refuse.
- */
 export function postgresHarnessDecisionSubmission(
   partition: Partition,
   label: string,
@@ -797,11 +650,6 @@ export function postgresHarnessDecisionSubmission(
   };
 }
 
-/**
- * Creates native authoring state and returns its only valid public release
- * command. The authoring may be named, for a case about a ticket the fixture's
- * own default does not produce.
- */
 export async function postgresHarnessReleaseSubmission(
   harness: PostgresHarness,
   partition: Partition,
@@ -854,7 +702,6 @@ export async function postgresHarnessReleaseSubmission(
   };
 }
 
-/** Accepts one submission and hands back the inbox item it created, which is what a writer decides. */
 export async function postgresHarnessAccept(
   inbox: OperationInbox,
   submission: Submission,
@@ -888,7 +735,6 @@ export function postgresHarnessInputOperation(
   return input.source.operation;
 }
 
-/** An accepted item carrying the fixture history's decision at `index`, which most cases start from. */
 export function postgresHarnessAccepted(
   harness: PostgresHarness,
   partition: Partition,
@@ -924,11 +770,6 @@ export function postgresHarnessAccepted(
   })();
 }
 
-/**
- * The entries a project's writer actually committed. A RELEASE RESOLVES ITS
- * OWN DEFINITION, so the fixture history says which decisions were taken and
- * the store says what they wrote.
- */
 export async function postgresHarnessCommitted(
   harness: PostgresHarness,
   memory: ProjectMemory,
@@ -939,14 +780,6 @@ export async function postgresHarnessCommitted(
   return loaded.value.map((row) => row.entry);
 }
 
-/**
- * The report a task comes back with, at the obligation the ticket actually
- * owes it and at the source it actually ran at. A RELEASE RESOLVES ITS OWN
- * DEFINITION from the draft and the revision it pinned, so a fixture minting
- * one from the ticket id alone would answer an obligation the machine is not
- * holding open, and a work result naming a source no row records would leave
- * the next spawn nowhere to run.
- */
 export function postgresHarnessReport(
   graph: TicketGraph,
   task: TaskIdentity,
@@ -972,16 +805,10 @@ export function postgresHarnessReport(
   } as TaskTerminalReport;
 }
 
-/** The commit every harness observation answers at, which is no repository's real head. */
 export const postgresHarnessObservedCommit = asGitObjectId("a".repeat(40));
 
-/**
- * The rework cap every harness writer holds: two cycles beyond the first,
- * which is the cap the deployment configuration ships.
- */
 export const harnessReworkCap: ReworkCap = { cyclesMax: 2 };
 
-/** The writer over a harness's ports, which is what turns a loaded state and an item into a commit. */
 export function postgresHarnessWriter(
   harness: PostgresHarness,
   config: Config = refinementInstance,
@@ -992,12 +819,6 @@ export function postgresHarnessWriter(
     store: harness.store,
     decisions: harness.decisions,
     executionSources: {
-      /**
-       * THE ONE REMOTE READ A HARNESS FAKES. A brief naming a repository is
-       * answered at a fixed commit, and one naming none is dispatched at the
-       * reserved reference — which is what the real port answers too, so a
-       * fixture's ticket carries the source its own brief earns it.
-       */
       observe: (request) =>
         Promise.resolve({
           observed: "Source",
@@ -1036,11 +857,6 @@ export function postgresHarnessWriter(
         throw new Error("postgres harness: a fixture brief names no image");
       },
     },
-    /**
-     * A dependency's result and landing are read from the harness's rows, and
-     * the one remote question a dispatch asks of a dependency is answered as
-     * not found out, because the harness holds no repository to ask.
-     */
     dependencyPinning: dependencyPinning({
       results: postgresDependencyResults(harness.writerPool),
       landings: postgresTicketLandings(harness.writerPool),
@@ -1051,11 +867,6 @@ export function postgresHarnessWriter(
   };
 }
 
-/**
- * Accepts and decides the fixture history's first `count` decisions, and hands
- * back the state the last commit left. Cases that need a project with a
- * history start here rather than assembling one.
- */
 export async function postgresHarnessHistory(
   harness: PostgresHarness,
   partition: Partition,
@@ -1094,21 +905,13 @@ export async function postgresHarnessHistory(
   return memory;
 }
 
-/** The most decisions one drained queue may hold, which no fixture reaches. */
 const postgresHarnessDecisionsMax = 16;
 
-/** What draining the queue left: the state the last decision installed, and what each one was. */
 export interface PostgresHarnessDrained {
   readonly memory: ProjectMemory;
   readonly decided: readonly string[];
 }
 
-/**
- * Decides everything the project's queue currently holds, which is how an
- * answer the last commit accepted reaches the writer that must consume it.
- * A refusal is one of the answers a writer gives, so a fenced input drains and
- * is reported rather than raising.
- */
 export async function postgresHarnessDrain(
   harness: PostgresHarness,
   partition: Partition,
@@ -1134,11 +937,6 @@ export async function postgresHarnessDrain(
   );
 }
 
-/**
- * A fixture project whose ticket's first work cycle passed, with every input
- * that followed decided at `executionSources`, which is the spawn of the
- * evaluation that judges it.
- */
 export async function postgresHarnessEvaluationSpawned(
   harness: PostgresHarness,
   label: string,
@@ -1173,7 +971,6 @@ export async function postgresHarnessEvaluationSpawned(
   return partition;
 }
 
-/** The operational context a selector case supplies, which no case is about. */
 export const postgresHarnessSelectorContext = {
   version: 2,
   observedAt: "2026-08-20T12:00:00.000Z",

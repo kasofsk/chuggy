@@ -1,62 +1,3 @@
-/**
- * The terminal half of the durable execution scheduler: the one indivisible
- * transaction that pins a verified result, records the terminal outcome,
- * releases the slot and submits the completion.
- *
- * IT REACHES THE MAILBOX THROUGH `submit_task_completion` AND NO OTHER DOOR.
- * The scheduler role holds no privilege at all on `operation`,
- * `decision_input`, `journal_entry` or `ticket_projection`, so there is no
- * direct insert here to be tempted by: the function is the authenticated
- * ingress issue #180 requires, and granting
- * execute on it to one workload identity is how that rule is enforced rather
- * than an exception to it. Everything the envelope says is built by the
- * function from durable rows; what this file passes is the binding it claims to
- * hold, which the function validates and may refuse.
- *
- * ONE TRANSACTION, NOT THREE. The manifest, the outcome, the released slot and
- * the completion operation commit together or not at all, so the crash window
- * between holding a verified result and telling anyone about it does not exist
- * — a recovery query for it would be an integrity check that must return
- * nothing. Its rows are taken in `./scheduler.ts`'s order — the authorizing
- * request, the execution, the project, the attempt — and the completion
- * boundary takes the execution and then the project inside that, so neither the
- * function nor a concurrent cancellation can deadlock against it.
- *
- * ABSORPTION IS DECIDED UNDER THE LOCK AND BELOW THE JOURNAL. A redelivery of
- * the manifest already recorded yields the operation already recorded; a report
- * for cancelled or retired work makes no durable move; a second terminal claim
- * that contradicts the first leaves the first standing and raises an integrity
- * incident. None of the three submits a second completion, so no second project
- * input exists for the domain to no-op on.
- *
- * A FENCED REPORTER SETTLES NOTHING. Every durable move takes the claimed
- * generation with the identity, and the terminal transaction requires the named
- * attempt to still be the current unfenced one at the moment the row is locked.
- * A worker that checked its own generation first would be checking a value it
- * read before the takeover it is being fenced by, and the server refuses a
- * fenced attempt's manifest again underneath.
- *
- * THE EXHAUSTED-RETRY MANIFEST IS AUTHORED HERE AND IS A REAL MANIFEST. When
- * the safe retry budget is spent there is no worker text to read, so this file
- * composes the explicit empty manifest — no handoffs, no diagnostics, a failed
- * verdict — and puts it through the same acceptance and the same digest every
- * reported one goes through. Writing the row directly would be a result that
- * skipped validation, which is the one thing the sealed type exists to prevent.
- * An execution whose attempt a pool claimed and that ended unreported settles
- * the same way, under a report that says so and bound to that attempt, and so
- * does one on any route whose last attempt's run ended on a failed step, under
- * that step's own report. One whose attempt a pool refused is blocked instead,
- * under the reason the refusal's own pass blocks it with, so a pass that runs
- * between that pass's two transactions concludes it the same way.
- *
- * AND IT IS SUBMITTED UNDER ITS OWN OUTCOME, because that manifest is this
- * adapter's sentence and not a worker's. The failed verdict in it says the
- * process died with the fabric's relaunches behind it, which for an evaluator
- * is not the judgement `Failed` reports — so the boundary is told
- * `ProcessFailed`, and the door has the one fact it could not otherwise
- * recover from a manifest it only ever sees the identity of.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
@@ -99,7 +40,6 @@ import {
   workResultUnrecordedResult,
 } from "./schema.ts";
 
-/** A manifest no worker produced, composed around the report that says why none did. */
 function schedulerUnreportedManifestText(report: string): string {
   return JSON.stringify({
     version: resultManifestSchemaVersion,
@@ -111,11 +51,6 @@ function schedulerUnreportedManifestText(report: string): string {
   });
 }
 
-/**
- * The bounded evidence an incident carries. Each names the rule that was
- * reached and nothing correlatable; the subject is the execution and attempt
- * columns beside it.
- */
 export const schedulerEvidence = {
   ConflictingResult:
     "a second terminal result contradicts the one already recorded",
@@ -141,17 +76,11 @@ export const schedulerEvidence = {
   CarriedUnpassed: "a carried verdict names an execution that did not pass",
 } as const;
 
-/**
- * What the completion boundary answered. Every column of a set-returning
- * function is nullable to the query checker, so the verdict admits a null; a
- * null is no verdict this file recognizes and takes the refused-binding arm.
- */
 interface CompletionRow {
   readonly result: string | null;
   readonly operation: string | null;
 }
 
-/** Locks one registration and reads what it and the request that authorized it say. */
 export async function schedulerLockExecution(
   client: pg.PoolClient,
   partition: Partition,
@@ -194,7 +123,6 @@ export async function schedulerLockExecution(
   return row === undefined ? undefined : executionRowLogical(row);
 }
 
-/** Whether the project still admits a completion, taken under its own row lock. */
 async function schedulerProjectAdmits(
   client: pg.PoolClient,
   partition: Partition,
@@ -213,7 +141,6 @@ async function schedulerProjectAdmits(
   return row.lifecycle !== "Retention";
 }
 
-/** Records one durable integrity incident and answers with its identity. */
 export async function schedulerRecordIncident(
   client: pg.PoolClient,
   partition: Partition,
@@ -232,10 +159,6 @@ export async function schedulerRecordIncident(
   return incident;
 }
 
-/**
- * Marks every request whose registrations have all settled as owing nothing
- * further, which is the second of the two delivery moves 006 gives a request.
- */
 export async function schedulerFulfilRequest(
   client: pg.PoolClient,
   partition: Partition,
@@ -253,7 +176,6 @@ export async function schedulerFulfilRequest(
   );
 }
 
-/** Offers one completion to the boundary, which validates the binding and builds the envelope. */
 async function schedulerSubmit(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -279,7 +201,6 @@ async function schedulerSubmit(
   return row;
 }
 
-/** Allocates the project-local manifest ordinal, which reads the counter it advances. */
 async function schedulerManifestOrdinal(
   client: pg.PoolClient,
   partition: Partition,
@@ -298,7 +219,6 @@ async function schedulerManifestOrdinal(
   return ordinal;
 }
 
-/** Writes one artifact list, continuing the manifest-local ordinal the previous list left. */
 async function schedulerWriteArtifacts(
   client: pg.PoolClient,
   manifest: ResultManifest,
@@ -321,7 +241,6 @@ async function schedulerWriteArtifacts(
   return ordinal;
 }
 
-/** Retains one verified manifest and every artifact it declares, written once and never edited. */
 async function schedulerWriteManifest(
   client: pg.PoolClient,
   manifest: ResultManifest,
@@ -378,12 +297,10 @@ async function schedulerWriteManifest(
   );
 }
 
-/** The terminal outcome one verified verdict settles the logical task as. */
 function schedulerOutcomeOf(manifest: ResultManifest): ExecutionOutcome {
   return manifest.verdict === "Pass" ? "Passed" : "Failed";
 }
 
-/** Turns the boundary's answer into the outcome a caller must handle. */
 async function schedulerTerminalized(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -411,13 +328,6 @@ async function schedulerTerminalized(
       operation: asOperationId(submitted.operation),
     };
   }
-  /**
-   * A report the door would not settle although the binding was sound: a pass
-   * whose commit no source row of a repository-bound ticket records, or a
-   * verdict whose cycle records no passed work result to be judged. Each names
-   * the row that is missing rather than blaming the rows the boundary built its
-   * report from.
-   */
   return {
     terminalized: "Conflicting",
     incident: await schedulerRecordIncident(
@@ -430,7 +340,6 @@ async function schedulerTerminalized(
   };
 }
 
-/** Which missing row the door named, or a binding this file built wrong. */
 function schedulerRefusalEvidence(result: string | null): string {
   if (result === sourceUnrecordedResult)
     return schedulerEvidence.SourceUnrecorded;
@@ -439,7 +348,6 @@ function schedulerRefusalEvidence(result: string | null): string {
   return schedulerEvidence.RefusedBinding;
 }
 
-/** Whether the manifest offered is the one already recorded against a settled execution. */
 async function schedulerManifestAlreadyStands(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -455,7 +363,6 @@ async function schedulerManifestAlreadyStands(
   return stored.rows[0]?.digest === offered.digest;
 }
 
-/** What a report about an execution that has already settled is worth. */
 async function schedulerAbsorb(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -482,7 +389,6 @@ async function schedulerAbsorb(
   };
 }
 
-/** Whether the sealed manifest is bound to exactly the attempt that is reporting it. */
 function schedulerManifestBinds(report: AttemptReport): boolean {
   const binding = report.manifest.binding;
   return (
@@ -493,12 +399,6 @@ function schedulerManifestBinds(report: AttemptReport): boolean {
   );
 }
 
-/**
- * Ends the reporting attempt, which is the last thing it is permitted to do,
- * and says whether it was still entitled to. The move is the whole of the fence:
- * asking first and moving after would be two answers to one question, and the
- * one the answer was read from is not the one the row is written under.
- */
 async function schedulerReporterReported(
   client: pg.PoolClient,
   report: AttemptReport,
@@ -516,12 +416,6 @@ async function schedulerReporterReported(
   return reported.rowCount === 1;
 }
 
-/**
- * Retains the manifest and submits the completion it settles, in the
- * transaction already open. `reported` is what the boundary is told and what
- * the execution then records, which is the manifest's own outcome unless the
- * caller authored that manifest itself.
- */
 export async function schedulerSettle(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -541,24 +435,12 @@ export async function schedulerSettle(
   return schedulerTerminalized(client, execution, outcome, submitted);
 }
 
-/**
- * The state a registration is in before any terminal work is attempted against
- * it. `Retired` is this task's own end and `NotAdmitted` the project's, which
- * the completion boundary distinguishes and so does every caller here.
- */
 export type TerminalStanding =
   | { readonly standing: "Open"; readonly execution: LogicalExecution }
   | { readonly standing: "Settled"; readonly execution: LogicalExecution }
   | { readonly standing: "Retired" }
   | { readonly standing: "NotAdmitted" };
 
-/**
- * Locks the request that authorized this registration, which the settlement
- * fulfills once every task under it has ended. It is taken before the
- * registration itself because a cancellation takes its ticket's requests before
- * the registrations under them, and two transactions taking one pair of rows in
- * two orders is the deadlock neither of them can see coming.
- */
 async function schedulerLockSourceRequest(
   client: pg.PoolClient,
   partition: Partition,
@@ -574,7 +456,6 @@ async function schedulerLockSourceRequest(
   );
 }
 
-/** Locks the registration and the project, and says whether either has already ended this. */
 export async function schedulerTerminalStanding(
   client: pg.PoolClient,
   partition: Partition,
@@ -596,11 +477,6 @@ export async function schedulerTerminalStanding(
     : { standing: "NotAdmitted" };
 }
 
-/**
- * Whether the task's bundle pinned the tree it must be evaluated at and a
- * report held to it names another or none. A task whose bundle pinned none,
- * and a report held to no tree, are held to nothing.
- */
 async function schedulerTreeNotExpected(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -623,7 +499,6 @@ async function schedulerTreeNotExpected(
   return expected !== undefined && expected !== report.manifest.evaluatedTree;
 }
 
-/** Settles one logical task from a verified report, or says which absorption applied instead. */
 export async function schedulerTerminalize(
   client: pg.PoolClient,
   report: AttemptReport,
@@ -670,7 +545,6 @@ export async function schedulerTerminalize(
   return schedulerSettle(client, standing.execution, report.manifest);
 }
 
-/** The attempt an unreported execution is settled on, whether a pool refused it, the image fault the refusal named, and the evidence it ended under. */
 interface SchedulerUnreportedAttempt {
   readonly attempt: string;
   readonly refused: boolean;
@@ -678,7 +552,6 @@ interface SchedulerUnreportedAttempt {
   readonly evidence: string | null;
 }
 
-/** The highest-numbered attempt that was not fenced, which is what an exhausted budget and a failed step leave. */
 async function schedulerLastReporter(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -695,7 +568,6 @@ async function schedulerLastReporter(
   return found.rows[0];
 }
 
-/** The highest-numbered attempt a pool claimed, which is the assignment that ended. */
 async function schedulerLastAssigned(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -712,7 +584,6 @@ async function schedulerLastAssigned(
   return found.rows[0];
 }
 
-/** The explicit empty manifest an unreported execution settles under, sealed like any other. */
 function schedulerEmptyManifest(
   execution: LogicalExecution,
   attempt: string,
@@ -736,7 +607,6 @@ function schedulerEmptyManifest(
   return accepted.manifest;
 }
 
-/** What the manifest of an execution whose run ended on `step` says. */
 function schedulerStepReport(step: RunStepEvidence): string {
   switch (step) {
     case "RunCloneFailed":
@@ -758,12 +628,10 @@ function schedulerStepReport(step: RunStepEvidence): string {
   }
 }
 
-/** The step `evidence` names, where it names one. */
 function schedulerStepOf(evidence: string | null): RunStepEvidence | undefined {
   return runStepEvidences.find((step) => step === evidence);
 }
 
-/** What the manifest says of a run `evidence` has a report for: a failed step's, a usage limit's, or running out of credits. */
 function schedulerEndedReport(evidence: string | null): string | undefined {
   if (evidence === "RunRateLimited")
     return "The account's usage limit stopped the run.";
@@ -773,11 +641,6 @@ function schedulerEndedReport(evidence: string | null): string | undefined {
   return step === undefined ? undefined : schedulerStepReport(step);
 }
 
-/**
- * Why an execution is settled with no worker's report: the attempt its
- * manifest names, and what it says where that attempt's run did not end under
- * a label with a report of its own.
- */
 interface SchedulerUnreported {
   readonly reporter: (
     client: pg.PoolClient,
@@ -787,11 +650,6 @@ interface SchedulerUnreported {
   readonly report: string;
 }
 
-/**
- * Settles one logical task no worker reported for as a single failed
- * completion, the process that died, or blocks it where a pool refused the
- * attempt it is settled on.
- */
 async function schedulerSettleUnreported(
   client: pg.PoolClient,
   partition: Partition,
@@ -851,7 +709,6 @@ async function schedulerSettleUnreported(
   );
 }
 
-/** Settles one logical task whose safe retry budget is spent as a single failed completion. */
 export function schedulerRetriesExhausted(
   client: pg.PoolClient,
   partition: Partition,
@@ -865,7 +722,6 @@ export function schedulerRetriesExhausted(
   });
 }
 
-/** Settles one logical task whose attempt a pool claimed and ended unreported as a single failed completion. */
 export function schedulerAssignmentEnded(
   client: pg.PoolClient,
   partition: Partition,
@@ -878,7 +734,6 @@ export function schedulerAssignmentEnded(
   });
 }
 
-/** Settles one logical task whose last attempt's run ended on a failed step as a single failed completion. */
 export function schedulerStepFailed(
   client: pg.PoolClient,
   partition: Partition,
@@ -891,7 +746,6 @@ export function schedulerStepFailed(
   });
 }
 
-/** What a settled registration already says, for a caller that offered no manifest to compare. */
 export function schedulerSettledAlready(
   execution: LogicalExecution,
 ): Terminalized {
@@ -905,7 +759,6 @@ export function schedulerSettledAlready(
   return { terminalized: "AlreadyTerminal", outcome, operation };
 }
 
-/** Submits the block of a registration its caller found open, and what the boundary made of it. */
 async function schedulerBlockOpen(
   client: pg.PoolClient,
   execution: LogicalExecution,
@@ -921,7 +774,6 @@ async function schedulerBlockOpen(
   return schedulerTerminalized(client, execution, "Blocked", submitted);
 }
 
-/** Retires one registration that definitively cannot run, releasing its slot as it settles. */
 export async function schedulerBlockExecution(
   client: pg.PoolClient,
   partition: Partition,
@@ -960,7 +812,6 @@ export async function schedulerBlockExecution(
   );
 }
 
-/** What a settled registration says to a second denial under the same ticket. */
 function schedulerBlockedAlready(execution: LogicalExecution): Blocked {
   const settled = schedulerSettledAlready(execution);
   if (settled.terminalized !== "AlreadyTerminal") {

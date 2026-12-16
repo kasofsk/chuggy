@@ -1,9 +1,3 @@
-/**
- * What the dialogs that invite share: the choice between inviting a person
- * and making a link, and the foot under either, which is the two actions of a
- * form until a link is made and `Done` alone once one is.
- */
-
 import type { ReactNode } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
@@ -17,13 +11,10 @@ import type { InviteMode, InviteSendWords } from "../../core/inviteLinks.ts";
 import { Button } from "../ui/Button.tsx";
 import { ToggleGroup } from "../ui/ToggleGroup.tsx";
 
-/** Which of the two the dialog makes, a press taken only while nothing is
- * unanswered, each drawn and told apart by its label. */
 export function InviteModes(props: {
   readonly mode: InviteMode;
   readonly busy: boolean;
   readonly onChoose: (mode: InviteMode) => void;
-  /** What the link is called where its dialog names it for what it is for. */
   readonly linkLabel?: Copy;
 }): ReactNode {
   const text = useCopyText();
@@ -49,7 +40,6 @@ export function InviteModes(props: {
 }
 
 export function InviteFoot(props: {
-  /** Whether the dialog holds a link it made, which only `Done` puts away. */
   readonly made: boolean;
   readonly busy: boolean;
   readonly sendable: boolean;

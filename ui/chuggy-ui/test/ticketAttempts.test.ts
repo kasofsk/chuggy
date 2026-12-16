@@ -1,9 +1,3 @@
-/**
- * The record a tab keeps of each ticket's unanswered submission: one per
- * ticket, ended only by being dropped, and reached by a press wherever one
- * stands.
- */
-
 import { expect, test } from "vitest";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";

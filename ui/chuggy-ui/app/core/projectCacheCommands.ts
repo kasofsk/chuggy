@@ -1,28 +1,3 @@
-/**
- * What one stream event does to the cache, decided without touching it.
- *
- * The frame arrives already parsed by the kind's own schema — that is
- * `parseProjectStreamEvent`'s job and this module takes its word for it — so
- * every case here is a total function of a typed event. A representation the
- * wire's schema rejects never reaches this module at all: `projectStream.ts`
- * skips the frame and has the partition read again.
- *
- * A FRAME CARRYING ITS KIND'S GET BODY IS WRITTEN under its resource's key —
- * `Ticket` through `ticketArrival`, the rule the page's own confirmations are
- * written by too, so the command carries that rule as a function of whatever
- * the key holds when it is applied.
- *
- * `Project` AND `Execution` CARRY LESS THAN THEIR OWN READ, as the contract's
- * own header says, so neither is written. `Project`'s representation is the
- * inventory entry, so the partition is invalidated and what is mounted under
- * it reads again. `Execution`'s is the executions list's row, so the row is
- * folded into lists and the key is invalidated, which reads it again only where
- * a screen has it mounted.
- *
- * The commands are returned rather than performed, which is what lets every
- * case be held against the contract's own events with no cache present.
- */
-
 import type { PartitionIdentity } from "../../../../src/contract/http.ts";
 import type {
   ProjectChangeEvent,
@@ -37,7 +12,6 @@ import { ticketArrival } from "./ticketArrival.ts";
 
 export type ProjectRepresentation = unknown;
 
-/** What an arriving representation does to the one held under its key. */
 export type ProjectResourceArrival =
   | { readonly arrival: "Write"; readonly representation: unknown }
   | { readonly arrival: "Keep" }
@@ -71,10 +45,6 @@ function projectCacheInvalidation(
   ];
 }
 
-/** Every writer of a ticket's key writes a ticket, which is what lets the held
- * value be taken as one. A tombstone, and an execution's row, has its key read
- * again rather than removed, so what is mounted on it stays until that read
- * answers. */
 function projectCacheResource(
   key: ProjectQueryKey,
   event: ProjectChangeEvent,

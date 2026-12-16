@@ -1,11 +1,3 @@
-/**
- * What was approved for one commit of the repository declaring an action, over
- * doubles that record what was asked of them: the readers, the store, the port
- * ancestry is asked of, the change summaries, and the pacing its bound waits
- * on. Each guard is asked one term at a time, and a bound is proved by
- * counting what reached a double.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -98,12 +90,10 @@ const binding = {
   recoveryEpoch: asRecoveryEpoch("epoch"),
 };
 
-/** A commit named by a run of hex, so a fixture reads as the commits it weighs. */
 function commitOf(name: string): GitObjectId {
   return asGitObjectId(name.padEnd(40, "0"));
 }
 
-/** The commit asked about, and the commit of the action's newest success. */
 const asked = "e";
 const success = "5";
 
@@ -120,7 +110,6 @@ function readOf(
   };
 }
 
-/** A summary's content as a helper writes it. */
 function summary(changes: readonly (readonly [string, string])[]): string {
   return JSON.stringify({
     version: 1,
@@ -128,10 +117,8 @@ function summary(changes: readonly (readonly [string, string])[]): string {
   });
 }
 
-/** What the summary at an execution reads as: its content, or `Unavailable` where the store could not be asked. */
 type Held = string;
 
-/** One position of a landed cycle, its summary handed back by `execution`, or by none where that is `Absent`. */
 function position(
   approve: boolean,
   destructive: boolean,
@@ -157,7 +144,6 @@ function position(
   };
 }
 
-/** One landed ticket, at the commit named. */
 function landing(
   ticket: number,
   at: string,
@@ -167,7 +153,6 @@ function landing(
 }
 
 interface Case {
-  /** Who the read verifies as, nobody where absent. */
   readonly claims?: ActionReporterClaims | undefined;
   readonly readers?: ActionReaderPort;
   readonly declared?: "Undeclared" | "Failing" | { readonly success?: string };
@@ -177,7 +162,6 @@ interface Case {
     readonly ActionApprovalsPosition[]
   >;
   readonly summaries?: Readonly<Record<string, Held>>;
-  /** Each question's answer by `candidate>tip`, as the runs of hex naming them; one not named is held until released. */
   readonly answers?: Readonly<Record<string, CommitAncestry>>;
 }
 
@@ -185,16 +169,12 @@ interface Fixture {
   readonly read: (
     request?: ActionApprovalsRequest,
   ) => Promise<ActionApprovalsRead>;
-  /** Each store read and its argument, in order. */
   readonly stored: unknown[];
-  /** Each question put to the port beneath what the process keeps, as `candidate>tip`. */
   readonly questions: string[];
-  /** Each summary read, by the execution that handed it back. */
   readonly summariesRead: string[];
   readonly waits: { ms: number; signal: AbortSignal; pass: () => void }[];
 }
 
-/** The hex run a commit was named by, which is how a fixture's questions are told. */
 function nameOf(commit: GitObjectId): string {
   return commit.replace(/0+$/u, "");
 }
@@ -295,7 +275,6 @@ const destructiveSummary = summary([
   ["svc/web", "Create"],
 ]);
 
-/** One ticket landed at `1`, approved under the destructive rule over the summary above, and brought in and not reached. */
 const approvedCase: Case = {
   claims: claimsOf(build),
   declared: { success },

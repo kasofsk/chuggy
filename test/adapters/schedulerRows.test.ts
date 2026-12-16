@@ -1,13 +1,3 @@
-/**
- * The execution row's translation, where a registration's pinned configuration
- * is read for the agent its worker needs, and the attempt row's refusal fault.
- *
- * THE CAPABILITY IS NOT A COLUMN, so this is the only place a reader can get it
- * wrong: the row carries the configuration the requirement was materialized
- * out of, and a registration that names an agent has to arrive at placement
- * still asking for it while keeping the image it pins.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -19,7 +9,6 @@ import {
 import { workerImageFaults } from "../../src/contract/workerEnvironment.ts";
 import { suppliedExecutionPolicy } from "../../src/adapters/supplied/schedulerPorts.ts";
 
-/** A well-formed digest reference, which a configuration's image has to be. */
 const pinnedImage = `registry.invalid/worker@sha256:${"842a".repeat(16)}`;
 
 const pinned = {

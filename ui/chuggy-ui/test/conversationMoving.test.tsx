@@ -1,16 +1,3 @@
-/**
- * What the conversation surface holds still and what it lets move while a turn
- * is out: one indicator and never two, in one place; what is written later
- * drawn after what was written before; a member's word for where the turn
- * stands, said only where nothing else says it and only once it has lasted;
- * and what a reader who cannot see the text arriving is told.
- *
- * The surface is handed exchanges and nothing else, so each case draws the
- * moments of a turn as the exchanges a page would hand it. jsdom lays nothing
- * out, so a part keeping its place is asserted as its node being the same node
- * after; the offsets are measured in a browser.
- */
-
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -59,7 +46,6 @@ const writing = { activity: "Writing" } as const;
 const answer = "It is blocked by 40.";
 const said: ConversationStep = { step: "Text", text: answer };
 
-/** The status under each answer, which a reader who cannot see is told. */
 function word(container: HTMLElement): readonly string[] {
   return Array.from(
     container.querySelectorAll(".conversation-meta p [data-word]"),
@@ -67,8 +53,6 @@ function word(container: HTMLElement): readonly string[] {
   );
 }
 
-/** The word under each answer a reader who can see is shown, and nothing for
- * a line that shows none. */
 function shownWord(container: HTMLElement): readonly string[] {
   return Array.from(
     container.querySelectorAll(".conversation-meta p [data-word]"),
@@ -191,7 +175,6 @@ const carriedOn: readonly ConversationStep[] = [
   read,
 ];
 
-/** The moments of one turn, in the order a page hears them. */
 const throughMoments: readonly Partial<ConversationExchange>[] = [
   {},
   { activity: { activity: "Thinking" } },
@@ -204,8 +187,6 @@ const throughMoments: readonly Partial<ConversationExchange>[] = [
   { work: carriedOn, answer: "So it waits.", activity: { activity: "Whole" } },
 ];
 
-/** How long each moment of a turn drawn through is held, the window in which a
- * second thing must not start moving beside the one that is. */
 const momentHeldMs = 40;
 
 describe("a turn drawn through", () => {
@@ -414,7 +395,6 @@ describe("the line under an answer, from the turn's last word to its settling", 
   });
 });
 
-/** The clock a case holds moved on by `ms`. */
 function lasting(ms: number): void {
   act(() => {
     vi.advanceTimersByTime(ms);
@@ -425,7 +405,6 @@ const queued = {
   standing: { standing: "Running", state: "Queued" },
 } as const;
 
-/** Whether the line under the answer is one the sheet brings in slowly. */
 function slowly(container: HTMLElement): boolean {
   return found(container, ".conversation-meta").classList.contains(
     "conversation-meta-waited",

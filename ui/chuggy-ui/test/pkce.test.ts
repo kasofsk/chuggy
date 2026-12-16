@@ -1,11 +1,3 @@
-/**
- * The proof key, held to the published test vector.
- *
- * The vector is what makes this a check rather than a restatement: an
- * implementation that encodes or digests wrongly and is only compared with
- * itself agrees with itself.
- */
-
 import { expect, test } from "vitest";
 
 import {

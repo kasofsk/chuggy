@@ -1,14 +1,3 @@
-/**
- * The report route over a double of its service: what of a request reaches the
- * service, what each of its answers is sent as, and what the framework refuses
- * before the service is asked.
- *
- * THE BODY IS BYTES AND NOBODY READS THEM FIRST. A reporter may prove itself
- * by a signature over the body as sent, so a body that is not JSON, or not
- * text, must arrive whole and a body the server's own parser would refuse must
- * not be answered for it.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -26,7 +15,6 @@ import { actionReportsApp } from "./actionReportFixtures.ts";
 
 const reportsPath = "/api/v1/tenants/acme/projects/atlas/actions/build/reports";
 
-/** The app with the report route over a service answering as told, every request it was asked and every other port reached recorded. */
 function reportsApp(
   calls: string[],
   asked: ActionReportRequest[],

@@ -1,11 +1,3 @@
-/**
- * `runner` handed the path of a Claude credential, on a real disk, on a
- * machine holding none: the copy it makes is the person's alone in a
- * directory that is too, the file named is left as it was, the settings the
- * run the person then agrees to writes name the copy as the kind it is, and
- * no line holds what is in it.
- */
-
 import assert from "node:assert/strict";
 import {
   existsSync,
@@ -23,7 +15,6 @@ function mode(path: string): string {
   return (statSync(path).mode & 0o777).toString(8);
 }
 
-/** A machine whose runner has no Claude login, nor the directory it would be in, and a file of the person's beside it holding `secret`. */
 async function handed(secret: string): Promise<{ on: Stood; given: string }> {
   const on = await stood();
   rmSync(dirname(on.machine.login), { recursive: true });

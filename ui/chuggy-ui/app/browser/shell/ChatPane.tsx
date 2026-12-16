@@ -1,20 +1,3 @@
-/**
- * The console's chat pane: every thread the reader can reach, beside every page
- * rather than on one.
- *
- * The pane holds the reader's own open thread that moved last when it is first
- * read, and holds it until it closes, and its history is how any other is
- * reached, their own open ones among them.
- * Each thread also has a page of its own, which the pane links to and which
- * draws no pane, so no thread is drawn twice.
- * Collapsing it leaves the strip its own control expands, rather than nothing —
- * a pane that vanished would leave the reader hunting the bar for where it went.
- *
- * THE COLLAPSED PANE READS NOTHING. The strip mounts none of the reads, so a
- * reader who put the chat away is not paying for a thread they cannot see on
- * every frame the project sends.
- */
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -78,7 +61,6 @@ import {
 } from "./chatPaneIcons.tsx";
 import { ChatPaneHeader } from "./ChatPaneHeader.tsx";
 
-/** The listing the pane reads. */
 function useChatPaneThreads(
   partition: PartitionIdentity,
 ): readonly ThreadEntryResponse[] | undefined {
@@ -86,7 +68,6 @@ function useChatPaneThreads(
   return state.state === "Ready" ? state.value.threads : undefined;
 }
 
-/** What the door would answer a start, said under the header's row. */
 function ChatPaneStartDoor(props: {
   readonly partition: PartitionIdentity;
   readonly header: ChatPaneHeaderDoor;
@@ -110,11 +91,6 @@ function ChatPaneStartDoor(props: {
   );
 }
 
-/**
- * The offer to start a thread beside those the reader holds. It navigates
- * nowhere: the open's `Session` frame stales the listing this pane holds, and
- * the pane answers the thread.
- */
 function ChatPaneStartControl(props: {
   readonly starting: ChatPaneStarting;
 }): ReactNode {
@@ -131,12 +107,9 @@ function ChatPaneStartControl(props: {
   );
 }
 
-/** What New was answered and what the door would answer it, under the
- * header's row. */
 function ChatPaneStartSaid(props: {
   readonly partition: PartitionIdentity;
   readonly starting: ChatPaneStarting;
-  /** What the door would answer that nothing under the header says. */
   readonly header: ChatPaneHeaderDoor;
 }): ReactNode {
   const { refused } = props.starting;
@@ -154,12 +127,8 @@ function ChatPaneStartSaid(props: {
   );
 }
 
-/** What `/clear` runs in a box of the pane: the pane's start, closing the
- * thread the box sends to first, and nothing where the reader may start none. */
 type ChatPaneClear = ((session: string) => Promise<ThreadCleared>) | undefined;
 
-/** The thread the pane holds, keyed by its session so choosing another out of
- * the history mounts a read of its own rather than reusing this one's. */
 function ChatPaneThread(props: {
   readonly partition: PartitionIdentity;
   readonly session: string;
@@ -181,8 +150,6 @@ function ChatPaneThread(props: {
   );
 }
 
-/** The region the pane's conversation is drawn in, named for a reader who
- * moves by landmarks. */
 function ChatPaneConversation(props: {
   readonly className: string;
   readonly children: ReactNode;
@@ -199,8 +166,6 @@ function ChatPaneConversation(props: {
   );
 }
 
-/** The one line that stands where the composer would, for a reader no thread
- * could run for or one who may send nothing. */
 function ChatPaneUnsendable(props: {
   readonly children: ReactNode;
 }): ReactNode {
@@ -211,14 +176,6 @@ function ChatPaneUnsendable(props: {
   );
 }
 
-/**
- * The read of a thread a first message opened, which says once it has
- * answered and draws nothing: the pane draws the thread from then, in place of
- * the composer that message was typed in. A turn stopped in that composer is
- * waited for until the read lists it ended, so the thread is never drawn
- * saying a turn drawn stopped is out, and so is every press of that composer
- * still out or held, so none opens a thread of its own or loses its text.
- */
 function ChatPaneOpening(props: {
   readonly partition: PartitionIdentity;
   readonly session: string;
@@ -237,19 +194,9 @@ function ChatPaneOpening(props: {
   return null;
 }
 
-/**
- * The composer a reader with no thread types in, whose first press opens one,
- * mounted afresh in each project so its text does not cross, and drawing the
- * project's own first record, so neither does that thread. It stays drawn
- * until each message it pressed is sent and the thread they went to has been
- * read, so neither the thread arriving in the listing mid-send nor the read of
- * it takes away the text or the message drawn above it, and while it holds
- * text a door read as `unhosted` holds that text read-only.
- */
 function ChatPaneFirst(props: {
   readonly partition: PartitionIdentity;
   readonly unhosted: boolean;
-  /** The thread a first message opened, while its read is awaited. */
   readonly opening: string | undefined;
   readonly onStarted: () => void;
   readonly onRead: () => void;
@@ -314,8 +261,6 @@ function ChatPaneFirst(props: {
   );
 }
 
-/** The collapsed pane: the one control that brings it back, named on its
- * face, and nothing that reads. */
 function ChatPaneStrip(props: {
   readonly placement: ChatPanePlacement;
 }): ReactNode {
@@ -346,8 +291,6 @@ function ChatPaneStrip(props: {
   );
 }
 
-/** Whether the pane's body is a thread, rather than the composer whose first
- * press opens one or what refused opening one. */
 function chatPaneThreadDrawn(
   session: string | undefined,
   starting: boolean,
@@ -355,14 +298,11 @@ function chatPaneThreadDrawn(
   return session !== undefined && !starting;
 }
 
-/** What the pane holds under its header: the thread, the composer whose first
- * press opens one, or what refused opening one. */
 function ChatPaneBody(props: {
   readonly partition: PartitionIdentity;
   readonly session: string | undefined;
   readonly named: boolean;
   readonly starting: boolean;
-  /** The reader may open no thread, which is said before anything a door asks. */
   readonly viewOnly: boolean;
   readonly unhosted: boolean;
   readonly opening: string | undefined;
@@ -402,8 +342,6 @@ function ChatPaneBody(props: {
   );
 }
 
-/** The reader's thread door as the pane holds it: as read, and as New last
- * met it, which is newer than the read until a read after it answers. */
 function useChatPaneDoor(partition: PartitionIdentity): {
   readonly door: ThreadDoor;
   readonly refusal: ThreadSend;
@@ -414,21 +352,11 @@ function useChatPaneDoor(partition: PartitionIdentity): {
   return { door, refusal, met: setRefusal };
 }
 
-/**
- * Which thread the open pane draws: the one the reader chose or the one the
- * pane holds for them, both in the project's record, so they outlive the pane
- * and a send that answers after the project changed lands in its own. Neither
- * is drawn from a first press until the pane's start ends, which keeps a
- * refused first message's box over the thread its open answered through any
- * collapse, and what is kept for a thread the listing says takes nothing more
- * goes, drawn or not, since its box would hold it read-only.
- */
 function useChatPaneOpenHeld(partition: PartitionIdentity): {
   readonly threads: readonly ThreadEntryResponse[] | undefined;
   readonly holding: string | undefined;
   readonly named: boolean;
   readonly starting: boolean;
-  /** The thread a first message opened, while its read is awaited. */
   readonly opening: string | undefined;
   readonly chose: (session: string) => void;
   readonly stayed: () => void;
@@ -475,14 +403,10 @@ function useChatPaneOpenHeld(partition: PartitionIdentity): {
 
 interface ChatPaneOpenProps {
   readonly partition: PartitionIdentity;
-  /** Where the pane is drawn, and whether it has the whole frame and so sets
-   * its conversation as a column to read. */
   readonly chat: ChatPaneState;
   readonly page: ConsolePage | undefined;
 }
 
-/** The open pane's frame, named for a reader who moves by landmarks, and set
- * as a column to read where it has the whole frame. */
 function ChatPaneSection(props: {
   readonly reading: boolean;
   readonly children: ReactNode;
@@ -563,8 +487,6 @@ function ChatPaneOpen(props: ChatPaneOpenProps): ReactNode {
 export function ChatPane(props: {
   readonly partition: PartitionIdentity;
   readonly chat: ChatPaneState;
-  /** The page the pane is drawn with, which a message is sent from; nothing
-   * where the pane has the whole of a frame that divides. */
   readonly page?: ConsolePage | undefined;
 }): ReactNode {
   return chatPaneStripped(props.chat) ? (

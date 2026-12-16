@@ -1,20 +1,3 @@
-/**
- * The grammars code is coloured with, and the reading of a block into runs.
- *
- * This module is what `markdownSyntaxWorker.ts` runs, and nothing the page
- * loads may import it for more than a type: every grammar here is bundled with
- * it, and a grammar is patterns that can take a time out of all proportion to
- * the text they are handed. A grammar is added by importing it here and naming
- * it in `markdownSyntax.ts`'s table. It takes nothing from the rest of the
- * console, so the worker shares no module with the page.
- *
- * The highlighter's own tree is read into `MarkdownSyntaxNode` here, so that
- * no mark of it reaches the page as markup: a run is characters, or a scope
- * naming the highlighter's own class and holding runs. A scope is an element
- * the page has to draw, so a block is handed back with no more of them than
- * `markdownSyntaxScopesMax`, however dense in them its text is.
- */
-
 import bash from "highlight.js/lib/languages/bash";
 import cpp from "highlight.js/lib/languages/cpp";
 import csharp from "highlight.js/lib/languages/csharp";
@@ -39,7 +22,6 @@ import xml from "highlight.js/lib/languages/xml";
 import yaml from "highlight.js/lib/languages/yaml";
 import { createLowlight } from "lowlight";
 
-/** A run of code: its characters, or a scope holding runs. */
 export type MarkdownSyntaxNode =
   | string
   | {
@@ -47,12 +29,8 @@ export type MarkdownSyntaxNode =
       readonly children: readonly MarkdownSyntaxNode[];
     };
 
-/** How deep one coloured run may sit inside another; past it a scope is drawn
- * as its characters. */
 export const markdownSyntaxDepthMax = 8;
 
-/** How many scopes one block is coloured with; the code after them is drawn
- * as its characters. */
 export const markdownSyntaxScopesMax = 16_384;
 
 const markdownSyntaxGrammars = createLowlight({
@@ -83,11 +61,8 @@ const markdownSyntaxGrammars = createLowlight({
 type SyntaxTree = ReturnType<typeof markdownSyntaxGrammars.highlight>;
 type SyntaxTreeNode = SyntaxTree["children"][number];
 
-/** The class the highlighter's sheet names carry, which is all of a scope's
- * names this keeps. */
 const markdownSyntaxScopePrefix = "hljs-";
 
-/** Every character under a node, with no scope kept. */
 function markdownSyntaxWords(node: SyntaxTreeNode): string {
   const pending: SyntaxTreeNode[] = [node];
   const words: string[] = [];
@@ -114,7 +89,6 @@ function markdownSyntaxScope(names: unknown): string {
     .join(" ");
 }
 
-/** The scopes one block may still be coloured with. */
 interface MarkdownSyntaxLeft {
   scopes: number;
 }
@@ -135,7 +109,6 @@ function markdownSyntaxNode(
   };
 }
 
-/** Nodes as runs, with characters that stand together made one run. */
 function markdownSyntaxNodes(
   nodes: readonly SyntaxTreeNode[],
   depth: number,
@@ -157,13 +130,10 @@ function markdownSyntaxNodes(
   return runs;
 }
 
-/** The grammars this chunk carries, by the name the table reads each with. */
 export function markdownSyntaxGrammarNames(): readonly string[] {
   return markdownSyntaxGrammars.listLanguages();
 }
 
-/** A block of code as its runs, or nothing where no grammar here reads the
- * language or the grammar gave up on the text. */
 export function markdownSyntaxRead(
   code: string,
   language: string,
@@ -179,20 +149,17 @@ export function markdownSyntaxRead(
   }
 }
 
-/** What the worker is asked: one block, and the number its answer carries. */
 export interface MarkdownSyntaxAsked {
   readonly id: number;
   readonly code: string;
   readonly language: string;
 }
 
-/** What the worker answers: the block's runs, or nothing where it has none. */
 export interface MarkdownSyntaxAnswer {
   readonly id: number;
   readonly runs: readonly MarkdownSyntaxNode[] | undefined;
 }
 
-/** The answer to one message, or nothing where the message asks nothing. */
 export function markdownSyntaxAnswered(
   message: unknown,
 ): MarkdownSyntaxAnswer | undefined {

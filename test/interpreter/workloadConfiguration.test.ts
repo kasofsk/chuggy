@@ -1,8 +1,3 @@
-/**
- * A version 2 or 3 configuration: which catalogs are ready, what a ticket's
- * selection resolves to, and what a release of one resolves per evaluator.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -41,7 +36,6 @@ import {
   type TicketTaskKey,
 } from "../../src/interpreter/ticketDefinition.ts";
 
-/** The material a runner takes at one key, failing the case where it is an approval's. */
 function placedTaskAt(
   material: TicketDefinitionMaterial,
   key: TicketTaskKey,
@@ -53,7 +47,6 @@ function placedTaskAt(
 
 const claude = { type: "SingleAgent", agent: "Claude", arguments: [] };
 
-/** An agent workload told one prompt and nothing else. */
 function agent(prompt: string, extra: object = {}) {
   return {
     runner: "Agent",
@@ -63,7 +56,6 @@ function agent(prompt: string, extra: object = {}) {
   };
 }
 
-/** A catalog with two works, two plans and one finalizer. */
 const catalog = {
   version: 2,
   image: "worker:v2",
@@ -88,7 +80,6 @@ const canonical = canonicalConfigurationOf(catalog);
 const repository = asRepositoryId("repository-one");
 const brief = { checks: [], repository };
 
-/** The ticket a draft selecting `selection` releases on, which the suite asserts is ready. */
 function ticketOf(
   selection: Parameters<typeof ticketConfigurationReadiness>[3],
 ): Extract<TicketConfiguration, { readonly version: 2 }> {
@@ -161,7 +152,6 @@ test("a catalog is not ready while a workload or a prompt is still named by path
   );
 });
 
-/** The catalog with its thorough plan's stages named `names`, in order. */
 function catalogStagesNamed(...names: readonly string[]) {
   return {
     ...catalog,
@@ -408,7 +398,6 @@ test("a program drawing a stage or an evaluator past the selected plan is refuse
   assert.equal(fault([[1], [1], [1]]), "ProgramExceedsPlan");
 });
 
-/** A program whose Nth stage draws the evaluator keys at N. */
 function programOf(stages: readonly (readonly number[])[]) {
   return stages.map((evaluators, index) => ({
     key: index + 1,
@@ -537,7 +526,6 @@ test("a draft starts from the selected plan's stages and every evaluator each ho
   assert.equal(policy.choices.programStagesMax, 2);
 });
 
-/** The authoring a ticket drawing every evaluator of the thorough plan releases with. */
 const thoroughAuthoring: ReleaseAuthoring = {
   deps: new Set(),
   prog: [

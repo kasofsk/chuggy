@@ -1,22 +1,3 @@
-/**
- * Drill five: more event streams are held open than the API admits ordinary
- * requests, and an ordinary read still answers while the console keeps drawing.
- *
- * THE COUNT SITS BETWEEN TWO BOUNDS AND BOTH ARE NAMED. It must exceed what an
- * ordinary request is admitted against — `nativeHttpLimitsDefault`'s
- * `concurrentRequestsMax` in `src/adapters/http/server.ts`, which the events
- * route's `streaming` config exempts it from, and behind that the pool's
- * `postgresLimitsDefault.connectionsMax` in `src/adapters/postgres/pool.ts`,
- * which no environment overrides. It must stay under what the API will hold
- * open, and that one a deployment DOES raise, so it is read from the deployment
- * rather than assumed: a rig that lowered it fails this drill on its own
- * precondition instead of on a count nobody can explain.
- *
- * The streams are separate connections rather than one multiplexed reply,
- * because what is being asked is whether a stream occupies the counter an
- * ordinary request is admitted against.
- */
-
 import { expect } from "@playwright/test";
 
 import { projectStreamLimitsDefault } from "../../src/interpreter/projectStream.ts";
@@ -34,7 +15,6 @@ import {
   streamConnectionsMax,
 } from "./rig.ts";
 
-/** How many streams are held, and how long they are given to answer before the drill counts them. */
 const streamsHeld = 70;
 const answerWaitMsMax = 15_000;
 

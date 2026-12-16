@@ -1,11 +1,3 @@
-/**
- * What one press of Stop or of Send does, and what the page does with the
- * press after it: a second press of Stop too close behind the first stops
- * nothing, Send beside it takes its press whenever it comes, a send the door
- * refuses puts the member's words back, and a refusal is said once, in one
- * line, for as long as it is about something.
- */
-
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -33,8 +25,6 @@ import {
 } from "./threadStopStage.tsx";
 import type { Stage } from "./threadStopStage.tsx";
 
-/** The clock a press is timed by, which a case moves by hand: whole
- * milliseconds, so a beat added to it is a beat exactly. */
 const clock = { ms: 0 };
 
 beforeEach(() => {
@@ -56,8 +46,6 @@ const heard = "It is blocked by 40, and 40 is";
 
 type Ended = Parameters<typeof stageTurn>[3];
 
-/** The thread with its second turn as a read lists it, and a third behind it
- * where one is named. */
 function threadAt(second: Ended, third?: Ended): ThreadResponse {
   return threadBody({
     turns: [
@@ -68,7 +56,6 @@ function threadAt(second: Ended, third?: Ended): ThreadResponse {
   });
 }
 
-/** An answer being written, with what `third` says of a message behind it. */
 async function answering(third?: Ended): Promise<Stage> {
   const stage = stageMounted(threadAt("Claimed", third), [earlier]);
   await settled();
@@ -91,7 +78,6 @@ function stopped(stage: Stage): readonly string[] {
   return stage.stops.map((stop) => stop.turn);
 }
 
-/** Stop as a press finds it: drawn before Send, and one a press can land on. */
 function buttonTakesStop(): void {
   expect(stageButton()).toBe("Stop+Send");
   const button = screen.getByRole<HTMLButtonElement>("button", {

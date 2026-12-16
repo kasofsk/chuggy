@@ -1,10 +1,3 @@
-/**
- * The bar's trail, derived from the address: the workspace and the project by
- * the names given for them, the project linking to its tickets, the screen
- * linking to itself where it has a page of its own, and whatever the screen
- * holds named by its decoded segments.
- */
-
 import { expect, test } from "vitest";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
@@ -18,7 +11,6 @@ const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
 const params = { tenant: "acme", project: "atlas" };
 
-/** The reader's own lists, which call the workspace and the project something other than their address. */
 const names: ShellCrumbNames = {
   workspace: workspaceNames({
     state: "Ready",
@@ -42,13 +34,11 @@ const names: ShellCrumbNames = {
     ),
 };
 
-/** Lists that have not answered, which name nothing. */
 const unnamed: ShellCrumbNames = {
   workspace: workspaceNames({ state: "Pending" }),
   project: (partition) => projectNamed(undefined, partition),
 };
 
-/** The workspace and the project, which head every trail in a project. */
 const head = [
   { label: "Acme's Workspace" },
   { label: "Atlas Web", link: { to: navRoutes.overview, params } },

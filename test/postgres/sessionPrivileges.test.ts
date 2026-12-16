@@ -1,14 +1,3 @@
-/**
- * What the session migrations' grants let each role do, asked of the server
- * rather than read off the DDL. Every function here is granted to exactly one
- * role, so each case asserts the grant and every refusal beside it.
- *
- * THE NEGATIVE SPACE IS THE CONTROL. A grant nobody exercised and a revoke
- * nobody attempted are both unverified, and the shape that would go unnoticed
- * is a table privilege on a relation every move against which is supposed to be
- * a function — so each relation is attempted by every verb, as every role.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -102,11 +91,6 @@ after(async () => {
   await harness.close();
 });
 
-/**
- * Every session boundary beside the one role it is granted to. The owner-only
- * ones carry no role: they are provisioning, and no runtime credential may open
- * a session or feed one a turn.
- */
 const boundaries: readonly (readonly [string, string | undefined])[] = [
   [sessionOpenFunction, undefined],
   [sessionCloseFunction, undefined],
@@ -174,7 +158,6 @@ const boundaries: readonly (readonly [string, string | undefined])[] = [
   [chatHostFenceFunction, apiRole],
 ];
 
-/** Every runtime credential this installation deploys, none of which owns a relation here. */
 const runtimeRoles = [
   apiRole,
   schedulerRole,
@@ -186,7 +169,6 @@ const runtimeRoles = [
   configurationImporterRole,
 ] as const;
 
-/** The relations the session migrations add, none of which any role may reach directly. */
 const relations = [
   "agent_session",
   "session_attempt",
@@ -195,7 +177,6 @@ const relations = [
   "session_turn_context",
 ] as const;
 
-/** The one identity of a boundary function, read from the catalogue rather than retyped. */
 async function boundaryOid(name: string): Promise<string> {
   const found = (await harness.query(
     `SELECT p.oid::text AS oid FROM pg_proc p
@@ -319,11 +300,6 @@ test("the API may read the session an operation came through and no more of it",
   assert.deepEqual(held, [{ reads: true, writes: false }]);
 });
 
-/**
- * The grant the session pass needs. A pass that may not make the read raises
- * on it and stops, so a grant lost is not a degraded checkout but a deployment
- * whose session half never moves again.
- */
 test("the scheduler may read a project's repository binding, which its session pass needs", async () => {
   const refused = await harness.attemptAs(
     schedulerRole,

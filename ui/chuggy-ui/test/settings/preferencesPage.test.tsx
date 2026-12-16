@@ -1,21 +1,3 @@
-/**
- * The preferences page: Appearance always, Wording for a site administrator
- * alone, and Chat position in a project where the viewport divides, a titled
- * section each in that order; and the chat pane's placement, chosen on it,
- * applied to the pane the shell holds and kept for the next load; and in
- * Appearance, projects' banners shown or hidden, kept for the next load.
- *
- * In Appearance, the theme controls: the global picker everywhere, a radio
- * group of the built-ins and then the reader's own, a choice worn and marked
- * before its write answers; the project's row only inside a project, saying
- * which layer applies, with the override set and cleared; the note under the
- * global picker where the project's default covers it; the arrows moving the
- * choice; a refused write putting the picker and the page back and saying
- * why; and the last of several presses the one that stays, however their
- * answers arrive, with a press another to the same write replaced before it
- * was sent never sent.
- */
-
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -46,8 +28,6 @@ import { viewportAtEm, viewportDeskEm } from "../viewport.ts";
 import { siteAbilitiesNone, siteAbilitiesPath } from "./permissionsFixture.tsx";
 import type * as RouterModule from "@tanstack/react-router";
 
-/** The address's parameters: a project's settings, or a workspace's alone,
- * which names no project however the router's double types it. */
 let routeParams: PartitionIdentity = atlas;
 
 vi.mock("@tanstack/react-router", async (importOriginal) =>
@@ -166,7 +146,6 @@ const overridePath = `${appearancePath}/override`;
 
 const mine: ThemeDocument = { ...builtInThemes.ember, name: "Mine" };
 
-/** What the server holds for the reader, and how a write is answered. */
 interface Held {
   global: ThemeChoice | undefined;
   override: ThemeChoice | undefined;
@@ -177,7 +156,6 @@ function documentOf(choice: ThemeChoice): ThemeDocument {
   return choice.kind === "BuiltIn" ? builtInThemes[choice.theme] : mine;
 }
 
-/** The server's own resolution, written out layer by layer. */
 function appearanceOf(held: Held): ProjectAppearanceResponse {
   const layers = {
     ...(held.override === undefined ? {} : { override: held.override }),
@@ -246,7 +224,6 @@ function checkedIn(name: string): string | undefined {
     ?.textContent;
 }
 
-/** What the project's row says applies, and why, as the group it describes. */
 function appliesHere(): readonly string[] {
   const said = document.getElementById(
     group("In this project").getAttribute("aria-describedby") ?? "",
@@ -451,7 +428,6 @@ test("a refused write puts the picker and the page back and says why", async () 
   );
 });
 
-/** Each write answered by the next of `answers`, in the order sent. */
 function answeredInTurn(
   answers: readonly Promise<Response>[],
 ): () => Promise<Response> {
@@ -502,8 +478,6 @@ test("two presses whose answers are released last first leave the last press cho
   expect(rootAccent()).toBe(accentOf(builtInThemes.ember));
 });
 
-/** Harbour pressed and then Ember, outside any project, each write held
- * until its answer is released. */
 async function harbourThenEmberPressed(): Promise<{
   readonly harbour: ReturnType<typeof heldAnswer>;
   readonly ember: ReturnType<typeof heldAnswer>;

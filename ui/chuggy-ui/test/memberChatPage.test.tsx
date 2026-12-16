@@ -1,11 +1,3 @@
-/**
- * A member's own chat, mounted at its address under a real router and its own
- * frame, with no project's stream around it: a thread of it is the page and
- * the history offers the threads projects keep as ways there, a workspace that
- * withholds it says who gives it, a missing chat host is said with where one
- * is registered, and a first message opens a thread the page moves to.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -72,19 +64,13 @@ const listed = [
 ];
 
 interface ChatServed {
-  /** Whether the workspace lets the reader chat outside a project. */
   readonly opens?: boolean;
-  /** An abilities read that never answers, or one that fails. */
   readonly abilities?: "Pending" | "Failed";
-  /** The reader's chat host, or none registered. */
   readonly host?: { readonly live: boolean } | undefined;
-  /** What an open answers. */
   readonly open?: () => Response;
-  /** The standing the reader's own thread is read at. */
   readonly standing?: "Open" | "Closed";
 }
 
-/** The chat's doors as the case scripts them, every post recorded. */
 function chatServed(served: ChatServed, posts: string[]): typeof fetch {
   return ((url: string, init?: RequestInit) => {
     if (init?.method === "POST") posts.push(url);
@@ -153,7 +139,6 @@ function MemberChatAt(): ReactNode {
   );
 }
 
-/** The chat's two addresses, and the pages it links out to. */
 function routerAt(path: string) {
   const root = createRootRoute({ component: Outlet });
   const at = (route: string, component: () => ReactNode) =>
@@ -193,7 +178,6 @@ async function mountedAt(
   return router;
 }
 
-/** What the history offers, its menu opened. */
 async function historyOpened(): Promise<HTMLElement> {
   fireEvent.keyDown(screen.getByRole("button", { name: "History" }), {
     key: "ArrowDown",

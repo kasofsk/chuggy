@@ -1,11 +1,3 @@
-/**
- * One setting on or off, over Radix's switch: the track a press moves, the
- * label beside it, and the line under it saying what turning it on does.
- *
- * What is on is the caller's own state, so a press asks and the caller
- * answers, as a checkbox's does.
- */
-
 import { Switch as SwitchPrimitive } from "radix-ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -16,7 +8,6 @@ export function Switch(props: {
   readonly label: string;
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
-  /** What it does, read with its name. */
   readonly about?: ReactNode;
   readonly disabled?: boolean;
 }): ReactNode {

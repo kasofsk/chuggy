@@ -1,30 +1,3 @@
-/**
- * The scheduler command's whole runtime configuration, parsed out of a plain
- * environment record into the values its process root and its adapters take.
- *
- * IT READS NO ENVIRONMENT OF ITS OWN. The record is an argument, so the shell
- * that owns `process.env` is one file and this one is a total function from
- * text to parsed data — which is what lets a suite drive every refusal without
- * a process to set variables on.
- *
- * EVERY SITE DECISION ARRIVES AS DATA AND NONE IS DECIDED HERE. Offered worker
- * images, resource budgets, the namespace, the service account, the node
- * selector and both security contexts are read and handed on unread; what this
- * module decides is whether a deployment named them at all, whether the
- * offered-images list names one image, or one worker label, twice, and
- * whether the runtime every worker pod is started from is pinned by digest.
- *
- * A BOUND IS EITHER THE DEFAULT OR AN OVERRIDE OF ONE THAT EXISTS. The three
- * pass configurations are merged over the defaults their own modules publish,
- * and an override naming a bound those defaults do not carry is refused rather
- * than ignored — a misspelled bound that silently kept the default is the shape
- * a deployment cannot see.
- *
- * NO CREDENTIAL IS PARSED. The cluster credential is named by the file it is
- * read from per act, so no token reaches this configuration, the process
- * arguments or any diagnostic either raises.
- */
-
 import { z } from "zod";
 
 import {
@@ -111,7 +84,6 @@ import {
 } from "./accessAuthority.ts";
 import type { ProcessDatabaseConfig } from "./controlPlane.ts";
 
-/** Everything the scheduler command composes itself from, as parsed plain data. */
 export interface SchedulerCommandConfig {
   readonly database: ProcessDatabaseConfig;
   readonly runtime: ServiceRuntimeConfig;
@@ -132,30 +104,19 @@ export interface SchedulerCommandConfig {
   readonly sessionPolicy: SessionPolicy;
   readonly sessionRouting: SessionRouting;
   readonly access: SchedulerAccessSettings;
-  /** How many threads one wake pass may wake, at most the contract's ceiling. */
   readonly threadWakesPerPassMax: number;
-  /** The memory, in MiB, the pool plane runs an execution naming none with. */
   readonly poolMemoryMib: number;
 }
 
-/** The prefix every variable this command reads is spelled with, but the pool plane's own it reads. */
 const schedulerVariablePrefix = "CHUG_SCHEDULER_";
 
-/** The project authority the scheduler reads and never writes. */
 export type SchedulerAccessSettings = AccessAuthoritySettings<
   "Required",
   "Unread"
 >;
 
-/**
- * The pool plane's size for an execution naming none, read under the plane's
- * own name so one setting sizes both. A plane given its own value and a
- * scheduler not given it read two sizes, and the scheduler's verdict on which
- * runner an execution fits is then the default's rather than the plane's.
- */
 const poolPlaneMemoryVariable = "CHUG_POOL_PLANE_MEMORY_MIB";
 
-/** The operational values a deployment gets when it names none of them. */
 const schedulerCommandDefaults = {
   idleIntervalMilliseconds: 1_000,
   shutdownDrainMilliseconds: 15_000,
@@ -166,7 +127,6 @@ const schedulerCommandDefaults = {
   sessionPodNamePrefix: "chuggy-session",
 } as const;
 
-/** A record of the environment as read, so a caller supplies one rather than a process. */
 export type SchedulerEnvironment = Readonly<Record<string, string | undefined>>;
 
 const schedulerTextSchema = z.string().min(1);
@@ -200,21 +160,10 @@ const schedulerProfileSchema = z.strictObject({
   route: schedulerRouteSchema.optional(),
 });
 
-/**
- * A repository identity as this document may write one, bounded where
- * `asRepositoryId` is bounded so an over-long entry is a configuration refusal
- * naming the key rather than a raise from inside a placement.
- */
 const schedulerRepositorySchema = schedulerTextSchema.max(
   finalizerIdentityCharsMax,
 );
 
-/**
- * Which read a session takes of a bound repository, keyed by the binding. It is
- * optional and empty by default: an installation whose sessions can reach the
- * remote its projects bind owes no mirror, and writing an empty object would be
- * a second way to say nothing.
- */
 const schedulerMirrorsSchema = z.record(
   schedulerRepositorySchema,
   schedulerRepositorySchema,
@@ -224,17 +173,11 @@ const schedulerSessionRoutesShape = {
   Thread: schedulerRouteSchema.exactOptional(),
 } satisfies Record<SessionRouteKind, z.ZodType>;
 
-/**
- * Where threads run, named only where they run otherwise than in cluster.
- * `Lead` is accepted and ignored, because there is no lead to route and a
- * deployed policy may still name one.
- */
 const schedulerSessionRoutesSchema = z.strictObject({
   ...schedulerSessionRoutesShape,
   Lead: schedulerRouteSchema.exactOptional(),
 });
 
-/** The routes an override names, without the `Lead` its document may carry. */
 function schedulerSessionPolicyOverride(
   named: z.infer<typeof schedulerSessionRoutesSchema>,
 ): Partial<SessionRoutes> {
@@ -261,7 +204,6 @@ const schedulerPolicyShape = {
   Evaluation: schedulerProfileSchema.optional(),
 } satisfies Record<ExecutionTaskKind, z.ZodType>;
 
-/** One project's routes, naming only the kinds it routes otherwise. */
 const schedulerProjectRoutesSchema = z.strictObject({
   Work: schedulerRouteSchema.exactOptional(),
   Evaluation: schedulerRouteSchema.exactOptional(),
@@ -277,17 +219,10 @@ const schedulerPolicySchema = z.strictObject({
     .optional(),
 });
 
-/** Every task kind the policy above states a profile for, read off the shape that states them. */
 const schedulerTaskKinds = Object.keys(
   schedulerPolicyShape,
 ) as readonly ExecutionTaskKind[];
 
-/**
- * One image a deployment offers, under the label the catalog shows it by: what
- * a requirement stated as capabilities is resolved to, and nothing a pinned
- * image is held to. An entry that publishes no capabilities is offered on Linux
- * and Amd64 as the Claude worker every entry was before any published them.
- */
 const schedulerOfferedImageSchema = z
   .strictObject({
     image: schedulerTextSchema.max(workerImageCharsMax),
@@ -335,11 +270,6 @@ function schedulerPolicyOffered(
   };
 }
 
-/**
- * Refuses a list that offers one image twice or spells one label twice. Both
- * are settled here rather than at the catalog, because a deployment that means
- * two things by one image has no reading a later boot could recover.
- */
 function schedulerImagesAreDistinct(
   entries: readonly SchedulerOfferedImage[],
   ctx: z.RefinementCtx,
@@ -395,7 +325,6 @@ const schedulerStartupProbeSchema = z.union([
   }),
 ]);
 
-/** The containers a site runs beside every worker, and none where it names none. */
 const schedulerWorkerSidecarsSchema = z.array(
   z.strictObject({
     name: schedulerTextSchema,
@@ -408,13 +337,6 @@ const schedulerWorkerSidecarsSchema = z.array(
   }),
 );
 
-/**
- * What each session bound is parsed as, keyed over the bounds themselves the
- * way the launcher's own checks are, so a bound added there and forgotten here
- * does not compile rather than falling quietly to the whole-number default.
- * The dollar cap reads its floor from the launcher's constant, so the two tiers
- * admit one set of values rather than agreeing by coincidence.
- */
 const schedulerSessionBoundKinds: {
   readonly [Bound in keyof SessionSiteBounds]: z.ZodType<number>;
 } = {
@@ -442,7 +364,6 @@ const schedulerCredentialMountsSchema = z.record(
   }),
 );
 
-/** The value of one variable, refusing an absent or empty one by name. */
 function schedulerRequired(
   environment: SchedulerEnvironment,
   name: string,
@@ -453,7 +374,6 @@ function schedulerRequired(
   return value;
 }
 
-/** The value of one variable, or nothing where a deployment named none. */
 function schedulerOptional(
   environment: SchedulerEnvironment,
   name: string,
@@ -462,11 +382,6 @@ function schedulerOptional(
   return value === undefined || value.length === 0 ? undefined : value;
 }
 
-/**
- * The image chuggy's runtime is copied from into every worker pod, pinned by
- * digest so that every pod one deployment places runs one tree, and held to
- * the bound the contract puts on an assignment's runtime.
- */
 function schedulerRuntimeImage(environment: SchedulerEnvironment): string {
   const image = schedulerRequired(environment, "WORKER_RUNTIME");
   if (
@@ -479,7 +394,6 @@ function schedulerRuntimeImage(environment: SchedulerEnvironment): string {
   return image;
 }
 
-/** One variable as a positive integer, falling back to the operational default. */
 function schedulerPositive(
   environment: SchedulerEnvironment,
   name: string,
@@ -492,7 +406,6 @@ function schedulerPositive(
   );
 }
 
-/** One variable, named whole, as a positive integer, falling back where a deployment named none. */
 function schedulerEnvironmentPositive(
   environment: SchedulerEnvironment,
   variable: string,
@@ -508,7 +421,6 @@ function schedulerEnvironmentPositive(
   return parsed;
 }
 
-/** One variable as the document its schema accepts, naming the variable in every refusal. */
 function schedulerDocument<Parsed>(
   name: string,
   schema: z.ZodType<Parsed>,
@@ -530,7 +442,6 @@ function schedulerDocument<Parsed>(
   return parsed.data;
 }
 
-/** One required JSON variable, parsed and refused by name. */
 function schedulerJson<Parsed>(
   environment: SchedulerEnvironment,
   name: string,
@@ -539,7 +450,6 @@ function schedulerJson<Parsed>(
   return schedulerDocument(name, schema, schedulerRequired(environment, name));
 }
 
-/** One optional JSON variable, or the value a deployment that named none gets. */
 function schedulerJsonOr<Parsed>(
   environment: SchedulerEnvironment,
   name: string,
@@ -552,13 +462,6 @@ function schedulerJsonOr<Parsed>(
     : schedulerDocument(name, schema, value);
 }
 
-/**
- * A published set of bounds with this deployment's overrides applied, refusing
- * an unknown one. A bound is a positive whole number unless `kinds` gives it
- * another schema, because a bound one tier accepts and another refuses is a
- * bound with two readings and a deployment meets the stricter one as a refusal
- * to boot.
- */
 function schedulerBounds<Bounds extends Record<keyof Bounds, number>>(
   environment: SchedulerEnvironment,
   name: string,
@@ -591,7 +494,6 @@ function schedulerBounds<Bounds extends Record<keyof Bounds, number>>(
   return merged;
 }
 
-/** The label every offered entry names itself by, which a boot publishes. */
 function schedulerWorkerCatalog(
   offered: readonly SchedulerOfferedImage[],
 ): readonly OfferedWorker[] {
@@ -602,13 +504,6 @@ function schedulerWorkerCatalog(
   }));
 }
 
-/**
- * Where this deployment routes each task kind, and the projects it routes
- * otherwise, keyed by tenant and then project. A kind that names no route runs
- * in cluster, because a pool is opt-in: `runner.qnt` lets no registered runner
- * redirect Kubernetes placement, and a policy written before routes existed
- * parses to the placement it always had.
- */
 function schedulerPolicyRouting(
   parsed: z.infer<typeof schedulerPolicySchema>,
 ): ExecutionRouting {
@@ -624,7 +519,6 @@ function schedulerPolicyRouting(
   };
 }
 
-/** Per-project overrides as a policy document writes them, keyed by tenant and then project, each as `override` reads it. */
 function schedulerProjectRoutes<Named, Override>(
   named: Readonly<Record<string, Readonly<Record<string, Named>>>> | undefined,
   override: (named: Named) => Override,
@@ -642,7 +536,6 @@ function schedulerProjectRoutes<Named, Override>(
   );
 }
 
-/** The execution policy this deployment states, one profile, grant and route per task kind. */
 function schedulerPolicy(
   environment: SchedulerEnvironment,
   offered: readonly SchedulerOfferedImage[],
@@ -671,7 +564,6 @@ function schedulerPolicy(
   };
 }
 
-/** The site policy a placed pod carries, every value of it read and handed on unread. */
 function schedulerWorkerSite(
   environment: SchedulerEnvironment,
 ): Pick<
@@ -716,7 +608,6 @@ function schedulerWorkerSite(
   };
 }
 
-/** The cluster this deployment places workers in, and the bounds each placement has. */
 function schedulerWorkers(
   environment: SchedulerEnvironment,
 ): KubernetesWorkerLaunchConfig {
@@ -770,15 +661,6 @@ function schedulerWorkers(
   };
 }
 
-/**
- * The session half of this deployment, which stands on the same site the worker
- * half does — same namespace, service account, API and credential mounts, since
- * a second set of variables for those would be a second answer to what the site
- * is and the first deployment to change one would leave the other placing pods
- * the site no longer describes. What a session names for itself is what makes
- * it a session: its own pod name, budget, deadline, labels, bounds, model, and
- * the origin its tools reach this installation's own API at.
- */
 function schedulerSessions(
   environment: SchedulerEnvironment,
   site: KubernetesPodSite,
@@ -827,7 +709,6 @@ function schedulerSessions(
   };
 }
 
-/** Every mirror the document named, branded as the repository identities they are. */
 function schedulerMirrors(
   named: Readonly<Record<string, string>> | undefined,
 ): RepositoryMirrors {
@@ -839,11 +720,6 @@ function schedulerMirrors(
   );
 }
 
-/**
- * The one image, profile, grant and set of mirrors every session of this site
- * runs under, and where each kind runs. A kind that names no route runs in
- * cluster, which is where every session ran before routes existed.
- */
 function schedulerSessionPolicy(
   environment: SchedulerEnvironment,
 ): Pick<SchedulerCommandConfig, "sessionPolicy" | "sessionRouting"> {
@@ -872,7 +748,6 @@ function schedulerSessionPolicy(
   };
 }
 
-/** Only the cluster half of a worker configuration, which is the site both halves share. */
 function schedulerPodSite(
   workers: KubernetesWorkerLaunchConfig,
 ): KubernetesPodSite {
@@ -891,7 +766,6 @@ function schedulerPodSite(
   };
 }
 
-/** The database this process holds its scheduler credential against, and its pool bounds. */
 function schedulerDatabase(
   environment: SchedulerEnvironment,
 ): ProcessDatabaseConfig {
@@ -905,7 +779,6 @@ function schedulerDatabase(
   };
 }
 
-/** Where the project authority is read, and how long one read of it may take. */
 function schedulerAccess(
   environment: SchedulerEnvironment,
 ): SchedulerAccessSettings {
@@ -918,13 +791,6 @@ function schedulerAccess(
   });
 }
 
-/**
- * The wake pass's bound, which a deployment may lower and may not raise: the
- * candidate read caps what it is asked for at `threadWakesPerPassMax`, so a
- * larger number here would be a configured bound that is not the bound that
- * runs. An unset variable is the contract's own ceiling, and there is no arm in
- * which the pass is unbounded.
- */
 function schedulerThreadWakesPerPass(
   environment: SchedulerEnvironment,
 ): number {
@@ -941,11 +807,6 @@ function schedulerThreadWakesPerPass(
   return parsed;
 }
 
-/**
- * The scheduler's pass bounds as a deployment names them, which the API reads
- * under the same variable so that what it says the scheduler will do is what
- * the scheduler does.
- */
 export function schedulerPassBounds(
   environment: SchedulerEnvironment,
 ): ExecutionSchedulerConfig {
@@ -956,7 +817,6 @@ export function schedulerPassBounds(
   );
 }
 
-/** The whole scheduler command configuration, parsed out of one environment record. */
 export function schedulerCommandConfig(
   environment: SchedulerEnvironment,
 ): SchedulerCommandConfig {

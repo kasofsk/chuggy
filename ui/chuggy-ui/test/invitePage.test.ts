@@ -1,10 +1,3 @@
-/**
- * The page an invite link is opened at, decided with no renderer: what counts
- * as a token, the cookie that carries one across a sign-in, the card for every
- * combination of what the page is opened with, the card a link's summary is
- * drawn as before sign-in, and what a redemption came to.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -32,7 +25,6 @@ import type {
 } from "../app/core/invitePage.ts";
 import { copyTextEn } from "../app/copy/catalog.ts";
 
-/** What a send came to, its line in the base language's words. */
 function worded(came: InviteRedemption): object {
   if (came.outcome === "Failed")
     return { ...came, line: copyTextEn(came.line) };
@@ -246,7 +238,6 @@ test("a conflict answering the send is a failure with its own line, and keeps th
   });
 });
 
-/** A summary's card, its title and line in the base language's words. */
 function summaryWorded(
   result: Parameters<typeof inviteSummaryCard>[0],
 ): readonly string[] {

@@ -1,14 +1,3 @@
-/**
- * Two copies of the finalizer over one database: the copy holding the lease
- * promotes a change once and concludes it once, a standby does nothing while
- * the holder is mid-push even with the holder's claim lapsed under it, and
- * once the holder is killed mid-push the standby takes over, reads the push
- * the holder made, and neither pushes it again nor concludes it twice.
- *
- * THE PASS IS THE REAL ONE over the real store, under the finalizer's own
- * role; only the remote is a fake, which records every push it is asked for.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -48,10 +37,8 @@ after(async () => {
   await rig.close();
 });
 
-/** How many passes a copy is given to settle one request, past the steps it takes. */
 const settlePassesMax = 8;
 
-/** A copy of the finalizer over the rig, with an owner of its own, pushing through `git`. */
 function copyOf(
   project: FinalizerProject,
   git: FinalizerGitFake,
@@ -66,7 +53,6 @@ function copyOf(
   });
 }
 
-/** A finalizing project with one prepared attempt from `target` to `candidate`, and a remote reporting `target`. */
 async function preparedProject(label: string): Promise<{
   project: FinalizerProject;
   git: FinalizerGitFake;
@@ -84,7 +70,6 @@ async function preparedProject(label: string): Promise<{
   return { project, git, candidate };
 }
 
-/** What the project's request and conclusions stand at. */
 async function standing(project: FinalizerProject): Promise<{
   readonly state: string | undefined;
   readonly owner: string | null | undefined;
@@ -108,7 +93,6 @@ async function standing(project: FinalizerProject): Promise<{
   };
 }
 
-/** Runs `copy` until the request is fulfilled, the writer deciding each conclusion as it lands. */
 async function settled(
   project: FinalizerProject,
   copy: ServiceLeaseHarnessCopy,
@@ -123,7 +107,6 @@ async function settled(
   assert.equal((await standing(project)).state, "Fulfilled");
 }
 
-/** How many pushes the remote was asked for. */
 function pushesOf(git: FinalizerGitFake): number {
   return git.acts.filter((act) => act === "promote").length;
 }

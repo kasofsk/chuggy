@@ -1,18 +1,3 @@
-/**
- * One thing held or not, changed by a press: a box and the label beside it,
- * over Radix's checkbox.
- *
- * Total over a box with its label drawn and a bare one the label only names,
- * which is how a grid whose row and column already say what a cell is keeps
- * every box named. What is checked is the caller's own state, so a press asks
- * and the caller answers: a box that changed itself would show a change
- * nothing had made.
- *
- * Total over a box no press ever changes and one held for now. The first is
- * disabled; the second only says so and is deaf, because a disabled control
- * loses the focus, and the press that held a box is the one that focused it.
- */
-
 import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -38,11 +23,8 @@ export function Checkbox(props: {
   readonly label: string;
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
-  /** Drawn, and checked where it is, but never changed by a press. */
   readonly disabled?: boolean;
-  /** Not pressable for now, while its caller settles a change: it keeps the focus. */
   readonly held?: boolean;
-  /** The label names the box and is not drawn beside it. */
   readonly bare?: boolean;
 }): ReactNode {
   const id = useId();

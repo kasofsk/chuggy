@@ -1,10 +1,3 @@
-/**
- * The tone every state of the machine is drawn in.
- *
- * Each map is walked over its whole roster, so a member the wire gains fails
- * here at run time as well as at the compiler.
- */
-
 import { expect, test } from "vitest";
 
 import { accessInviteLinkStates } from "../../../src/contract/accessPlane.ts";
@@ -31,7 +24,6 @@ import type { Tone } from "../app/core/tones.ts";
 import { copyTextEn } from "../app/copy/catalog.ts";
 import type { Copy } from "../app/core/copy.ts";
 
-/** An arm as a badge draws it: its word in the base language, and its tone. */
 function drawn(arm: { readonly word: Copy; readonly tone: Tone }) {
   return { word: copyTextEn(arm.word), tone: arm.tone };
 }

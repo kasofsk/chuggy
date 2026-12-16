@@ -1,23 +1,3 @@
-/**
- * A writer's replay steps each row's own ticket and still decides what a
- * replay over the whole fleet decided: after every row of every journal here,
- * the same graph, ledgers, ticket versions and projection, and at every row the
- * same projection changes with or without a decision's evidence. Legality
- * answers every journal, and every journal with one row dropped, repeated or
- * swapped, as the fold over the whole prefix answers it.
- *
- * THE ORACLE IS THE WHOLE-FLEET REPLAY, KEPT HERE. Each row is stepped through
- * `replayStep` over the whole graph and the whole projection re-read against
- * the state before it; legality is folded over the whole prefix, each row
- * checked against the whole fleet's graph.
- *
- * THE JOURNALS are every golden's decided rows, the pinned journal that
- * reworks, resumes every wall and revokes mid-run, and seeded walks of the
- * machine at fleets wider than the model's instance, where releases depend on
- * one another. Together they replay every event arm, which is asserted rather
- * than assumed.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -77,13 +57,11 @@ import {
 import { journalOf, loadCorpus } from "../golden/corpus.ts";
 import { walkRecord, walkRun } from "../random/walk.ts";
 
-/** A journal under the name a failure is found by. */
 interface Journal {
   readonly name: string;
   readonly stored: readonly StoredEntry[];
 }
 
-/** One row as the whole-fleet replay took it: the state either side, the rows it changed, and every version after it. */
 interface OracleRow {
   readonly pre: Replayed;
   readonly post: Replayed;
@@ -91,7 +69,6 @@ interface OracleRow {
   readonly versions: ReadonlyMap<number, number>;
 }
 
-/** The rows the whole projection after a row holds that differ from the state before it. */
 function oracleChanges(
   pre: TicketGraph,
   post: TicketGraph,
@@ -106,7 +83,6 @@ function oracleChanges(
   });
 }
 
-/** The whole-fleet replay: every row stepped over the whole graph, its changes read off the whole projection. */
 function oracleReplay(stored: readonly StoredEntry[]): readonly OracleRow[] {
   let pre: Replayed = { graph: genesis, ledgers: genesisLedgers };
   const versions = new Map<number, number>();
@@ -120,7 +96,6 @@ function oracleReplay(stored: readonly StoredEntry[]): readonly OracleRow[] {
   });
 }
 
-/** Legality folded over the whole prefix, each row checked against the whole fleet's graph. */
 function oracleLegalOn(stored: readonly StoredEntry[]): boolean {
   return stored.reduce(
     (held, row) => {
@@ -146,7 +121,6 @@ function oracleLegalOn(stored: readonly StoredEntry[]): boolean {
   ).ok;
 }
 
-/** The pinned journal `test/actor/storedBeforeTicketState.test.ts` derives from. */
 function drivenJournal(): Journal {
   const pinned = JSON.parse(
     readFileSync(
@@ -172,10 +146,8 @@ function drivenJournal(): Journal {
   };
 }
 
-/** The steps a walk takes, past the rows it settles at. */
 const walkStepsMax = 150;
 
-/** The rows a seeded walk of the machine journals at `config`. */
 function walkJournal(config: Config, seed: number): Journal {
   const name = `walk nTickets=${String(config.nTickets)} seed=${String(seed)}`;
   const run = walkRun(config, seed, walkStepsMax);
@@ -212,12 +184,10 @@ const journals: readonly Journal[] = [
   ),
 ];
 
-/** Evidence of a wall for the ticket an event names, as a fabric would carry it. */
 function evidenceFor(event: TicketEvent): TicketEscalationEvidence {
   return { ticket: eventTicket(event), evidence: "RefUnreadable" };
 }
 
-/** What a projection call answered: its rows, or the contradiction it refused with. */
 function answered(call: () => readonly TicketProjection[]): unknown {
   try {
     return call();
@@ -321,7 +291,6 @@ test("a row's projection changes are its own ticket's, whatever else in the grap
   );
 });
 
-/** Lays a journal's rows at dense seqs from the first. */
 function renumbered(stored: readonly StoredEntry[]): readonly StoredEntry[] {
   return stored.map((row, at) => ({
     ...row,
@@ -329,7 +298,6 @@ function renumbered(stored: readonly StoredEntry[]): readonly StoredEntry[] {
   }));
 }
 
-/** The journal with one row dropped, repeated or swapped with the next, at every row, and once with a seq gap. */
 function perturbationsOf(
   stored: readonly StoredEntry[],
 ): readonly (readonly StoredEntry[])[] {
@@ -374,7 +342,6 @@ const contract: DispatchContractPin = {
   configurationCanonical: "c",
 };
 
-/** A writer whose store holds `stored`, pinning every release, and which keeps each dispatch view a load rebuilds. */
 function loadingWriter(
   stored: readonly StoredEntry[],
   rebuilt: (readonly DispatchCandidate[])[],

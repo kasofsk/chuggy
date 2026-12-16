@@ -1,12 +1,3 @@
-/**
- * What is heard of a turn, laid over what its transcript holds.
- *
- * The two arrive on separate paths in no agreed order, so each case here is a
- * moment the paths can be in, and the last is every order one scripted turn's
- * events can arrive in. What is held to throughout is what a reader would see
- * go wrong: text drawn twice, and text drawn that then goes away.
- */
-
 import { expect, test } from "vitest";
 
 import type {
@@ -96,8 +87,6 @@ function snapshot(held: ThreadLiveHeld): ThreadLiveStreamEvent {
   return { event: "snapshot", data: { version: 1, held } };
 }
 
-/** What is held once the frames are heard, each seen by a page that has read
- * everything and holds `known` messages, where one is given. */
 function heardAll(
   frames: readonly ThreadLiveStreamEvent[],
   from: ConversationLiveHeld = conversationLiveNothing,
@@ -155,8 +144,6 @@ interface Moment {
   readonly turns?: readonly ConversationTurn[];
 }
 
-/** What a page marks a message with at one moment: what it has read, where
- * it has read everything. */
 function knownAt(
   items: readonly ConversationItem[],
   reached: boolean,
@@ -164,8 +151,6 @@ function knownAt(
   return reached ? conversationStoredBlocks(items).messages.length : undefined;
 }
 
-/** The exchanges a page draws at one moment, composed as the thread page
- * composes them. */
 function drawn(moment: Moment): readonly ConversationExchange[] {
   const turns = moment.turns ?? turnsOf(moment.state ?? "Claimed");
   const reached = moment.reached ?? false;
@@ -190,9 +175,6 @@ function drawn(moment: Moment): readonly ConversationExchange[] {
   );
 }
 
-/** A page as its hook drives it over several moments: each read forgets and
- * marks, and each frame is folded with the mark and the settled turns of the
- * read before it. */
 interface Paged {
   readonly see: (
     items: readonly ConversationItem[],
@@ -239,7 +221,6 @@ function paged(): Paged {
   return page;
 }
 
-/** Every text an exchange is drawn with, its answer last. */
 function texts(exchange: ConversationExchange | undefined): string {
   if (exchange === undefined) return "<no exchange>";
   return [
@@ -250,14 +231,12 @@ function texts(exchange: ConversationExchange | undefined): string {
   ].join("|");
 }
 
-/** The texts an exchange is drawn with, in the order they were written. */
 function written(exchange: ConversationExchange): readonly string[] {
   return conversationExchangeParts(exchange).flatMap((part) =>
     part.part === "Text" ? [part.text] : [],
   );
 }
 
-/** The kinds of an exchange's parts, in the order they are drawn. */
 function kinds(exchange: ConversationExchange): readonly string[] {
   return conversationExchangeParts(exchange).map((part) => part.part);
 }
@@ -853,7 +832,6 @@ test("text a settled turn never stored is forgotten, and does not return when th
   ]);
 });
 
-/** A turn that failed and the turn sent after it, which a runner has. */
 const failedThenNext: readonly ConversationTurn[] = [
   { turn, ordinal: 1, inputKind: "UserMessage", input, state: "Failed" },
   {
@@ -865,7 +843,6 @@ const failedThenNext: readonly ConversationTurn[] = [
   },
 ];
 
-/** The failed turn's last message as the hub goes on holding it. */
 const failedHeld: ThreadLiveHeld = {
   turn,
   message: "m1",
@@ -1462,9 +1439,6 @@ function turnAsking(
   return { turn: named, ordinal, inputKind: "UserMessage", input: text, state };
 }
 
-/** A page open since the turn before, at the next turn's first opening: its
- * claim read and its snapshot heard in either order, then a message abandoned
- * part way whose replacement nobody heard. */
 function nextTurnOpened(claimReadFirst: boolean): Paged {
   const first = turnAsking(turn, 1, "one", "Claimed");
   const page = paged()
@@ -1661,7 +1635,6 @@ test("a stored message heard under the turn that is out makes its exchange that 
   expect(texts(heard.drawn()[0])).toBe("Second.");
 });
 
-/** Every order two sequences can arrive in with each kept in its own. */
 function interleavings<Step>(
   left: readonly Step[],
   right: readonly Step[],
@@ -1701,7 +1674,6 @@ const scriptStore: readonly ConversationItem[] = [
   stored("m2", { block: "Text", text: "bbbb" }),
 ];
 
-/** Every character one exchange draws as text, in the answer or in its work. */
 function textDrawn(exchanges: readonly ConversationExchange[]): string {
   return exchanges
     .flatMap((exchange) => [
@@ -1748,7 +1720,6 @@ test("in every order the two paths can arrive, no text is drawn twice and none d
   }
 });
 
-/** The turn as the mailbox lists it once a member has stopped it. */
 const stoppedTurn: ConversationTurn = {
   turn,
   ordinal: 1,
@@ -1762,15 +1733,12 @@ const sentAfter = "then this";
 
 const halfHeard = [began("m1", 0, "Text"), wrote("m1", 0, 0, "Half an ans")];
 
-/** A page that heard half a message of the turn before the mailbox said a
- * member had stopped it. */
 function stoppedHalfHeard(): Paged {
   const page = paged().see([asked], turnsOf("Claimed"));
   page.hear(...halfHeard);
   return page.see([asked], [stoppedTurn]);
 }
 
-/** The turn sent after the stopped one, heard and then stored, read by read. */
 function sentAfterStored(page: Paged): Paged {
   const out = [stoppedTurn, turnAsking("turn-2", 2, sentAfter, "Claimed")];
   page.see([asked], out);
@@ -1871,8 +1839,6 @@ test("a stopped message the store holds part of loses the rest where the store h
   expect(page.drawn().map(texts)).toEqual(["Written again"]);
 });
 
-/** What is held after these frames, each folded as a page that has read
- * everything folds it under these turns. */
 function heardUnder(
   from: ConversationLiveHeld,
   turns: readonly ConversationTurn[],
@@ -1965,7 +1931,6 @@ test("a stopped turn's exchange over what was heard of it is the same exchange w
   expect(texts(third[1])).toBe("Second");
 });
 
-/** One run of the turn still to draw, with these blocks heard of it. */
 function runOf(
   stopped: boolean,
   ...blocks: ConversationLiveRun["blocks"]
@@ -1982,7 +1947,6 @@ const halfText = { block: "Text", text: "Half" } as const;
 const worked = runOf(true, thought, callOf("Read"));
 const writing = runOf(false, halfText);
 
-/** What an exchange is drawn from: its texts, its calls and what it is doing. */
 function drawnOf(exchange: ConversationExchange | undefined): string {
   const calls = (exchange?.work ?? []).flatMap((step) =>
     step.step === "ToolCall" ? [step.name ?? ""] : [],

@@ -1,9 +1,3 @@
-/**
- * The importer's sweep over the tickets following a head: only a move writes,
- * a ticket's failure is that ticket's alone, and the run stops at its bounds
- * and its deadline and says so.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -98,7 +92,6 @@ function candidate(
   };
 }
 
-/** A port answering `pages` in turn, every canonical on the first page alone, and each move by `answer`. */
 function port(
   pages: readonly (readonly ConfigurationFollowingCandidate[])[],
   answer: (move: ConfigurationFollowingMove) => ConfigurationFollowingMoved,

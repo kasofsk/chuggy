@@ -1,16 +1,3 @@
-/**
- * The SpiceDB adapters answer as the Keto adapters do: both are handed the
- * same writes, every principal asks both every kind, and every listing and
- * claim is compared, before and after a revocation, one project's erasure,
- * and the erasure of the tenant still holding the other.
- *
- * KETO KEEPS ITS TUPLES across cases and, in a reused container, across runs,
- * so a listing is compared only in what names this case's own objects and
- * principals. SpiceDB's are under a token of this suite's own.
- *
- * A DISAGREEMENT IS A FAILURE, named by the question both were asked.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -62,7 +49,6 @@ import {
   type SpicedbHarnessAdapters,
 } from "./harness.ts";
 
-/** One authority's ports, as both adapters implement them. */
 interface ParitySide {
   readonly access: ProjectAccess;
   readonly claims: TenantClaims;
@@ -81,7 +67,6 @@ function paritySideKeto(): ParitySide {
   };
 }
 
-/** Each namespace's object in one case. */
 function parityObjects(partition: Partition): Readonly<Record<string, string>> {
   return {
     [projectAccessNamespace]: projectAccessObject(partition),
@@ -90,18 +75,12 @@ function parityObjects(partition: Partition): Readonly<Record<string, string>> {
   };
 }
 
-/** The namespace a schema definition is of. */
 const parityNamespaces: Readonly<Record<string, string>> = {
   project: projectAccessNamespace,
   tenant: projectAccessTenantNamespace,
   site: projectAccessSiteNamespace,
 };
 
-/**
- * A grant of each group's holders to every relation `schema.zed` declares it
- * on, read from the schema itself so that a group declared somewhere new is
- * written there too.
- */
 async function parityGroupGrants(
   partition: Partition,
 ): Promise<readonly ProjectGrant[]> {
@@ -140,7 +119,6 @@ async function parityGroupGrants(
   return grants;
 }
 
-/** The people one case names, each by the role it is written into. */
 interface ParityCase {
   readonly partition: Partition;
   readonly sibling: Partition;
@@ -229,7 +207,6 @@ const parityPrincipals = (named: ParityCase): readonly Principal[] => [
   named.stranger,
 ];
 
-/** Every kind one principal is granted, at every level. */
 async function parityGranted(
   side: ParitySide,
   principal: Principal,
@@ -251,7 +228,6 @@ async function parityGranted(
   return granted;
 }
 
-/** Whether a tuple names this case's own objects or principals. */
 function parityNamesCase(named: ParityCase, tuple: AccessTuple): boolean {
   const objects = parityObjects(named.partition);
   const own = new Set<string>([
@@ -268,10 +244,8 @@ function parityNamesCase(named: ParityCase, tuple: AccessTuple): boolean {
   );
 }
 
-/** The most pages one listing reads before the case says it never ends. */
 const parityPagesMax = 4_096;
 
-/** One listing, read to its end, as the set of what names this case. */
 async function parityListed(
   side: ParitySide,
   named: ParityCase,
@@ -291,7 +265,6 @@ async function parityListed(
   return [...listed].sort();
 }
 
-/** Every listing compared: each object whole and by relation, the tenant's projects, each namespace, and each principal's own. */
 function parityQueries(named: ParityCase): readonly AccessTupleQuery[] {
   const objects = parityObjects(named.partition);
   const relations = new Map<string, Set<string>>();
@@ -321,7 +294,6 @@ function parityQueries(named: ParityCase): readonly AccessTupleQuery[] {
   return queries;
 }
 
-/** Asks both sides every question and reports each one they answer differently. */
 async function parityCompared(
   keto: ParitySide,
   spicedb: ParitySide,

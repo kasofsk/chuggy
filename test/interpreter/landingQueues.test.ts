@@ -18,14 +18,12 @@ const partition = { tenant: asTenantId("acme"), project: asProjectId("atlas") };
 const other = { tenant: asTenantId("acme"), project: asProjectId("other") };
 const reader = asPrincipal("issuer reader");
 
-/** The instant a candidate ranked at `rank` holds from unless a case says otherwise, to the microsecond as the store writes one. */
 function heldAt(rank: number): string {
   return new Date(Date.UTC(2026, 0, 1, 0, 0, rank))
     .toISOString()
     .replace(/Z$/u, "000Z");
 }
 
-/** A Serialized git merge of ticket `ticket` onto `main` of `repo`, ranked at `rank`. */
 function candidate(
   ticket: number,
   rank: number,
@@ -44,7 +42,6 @@ function candidate(
   };
 }
 
-/** The reads `access` lets the reader make over a store answering `answered`, and what the store was asked. */
 function readsOver(
   answered: LandingQueueCandidates,
   access: readonly ProjectAccessKind[] = ["Read"],

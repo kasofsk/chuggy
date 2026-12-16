@@ -1,17 +1,3 @@
-/**
- * The reader's chat host in this workspace, the one machine of theirs their
- * questions run on and their threads run on first: a row saying when it
- * registered and last polled, whether it is live and what the threads it hosts
- * may do, and taking it off; and the
- * registration of a host, which replaces the one they hold: the line that has
- * their coding agent make the machine it is pasted on their host, and folded
- * under it the steps that do it by hand on the machine they choose.
- *
- * A HOST THE READER HOLDS IS DRAWN WHETHER OR NOT THEY MAY REGISTER ONE NOW, as
- * their runners are, so a member whose permission was taken away can still see
- * and remove theirs.
- */
-
 import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -70,12 +56,10 @@ import {
 import "./tenantPeople.css";
 import { Tooltip } from "../ui/Tooltip.tsx";
 
-/** Answered as absent where the reader registers none. */
 export function useChatHost(tenant: string): PanelState<ChatHostResponse> {
   return usePanelState(chatHostQuery(tenant));
 }
 
-/** The host read again, after a change to it. */
 async function chatHostReread(
   client: QueryClient,
   tenant: string,
@@ -89,8 +73,6 @@ function chatHostRefusal(failure: ApiFailure): Copy {
   return failureWords(failure).word;
 }
 
-/** The token a host registers with, for the machine it is handed over for,
- * which changes nothing a read draws until a host registers with it. */
 function chatHostMintWrite(
   tenant: string,
 ): ConsoleWrite<RunnerPackageName, WorkerPoolTokenResponse> {
@@ -104,8 +86,6 @@ function chatHostMintWrite(
   };
 }
 
-/** The host taken off, a 404 taken as done already, and read again whatever
- * the removal answered. */
 function chatHostRemovalWrite(
   tenant: string,
 ): ConsoleWrite<undefined, undefined> {
@@ -122,7 +102,6 @@ function chatHostRemovalWrite(
   };
 }
 
-/** What the threads the host runs may do, as its newest poll named it. */
 function ChatHostThreadsMay(props: {
   readonly host: ChatHostResponse;
 }): ReactNode {
@@ -238,7 +217,6 @@ function ChatHostTable(props: {
   );
 }
 
-/** The machine chosen before the token is minted, and why a mint was refused. */
 function ChatHostAsk(props: { readonly writing: ChatHostWriting }): ReactNode {
   const [chosen, setChosen] = useState<RunnerPackageName>("linux");
   const { minting } = props.writing;
@@ -271,13 +249,9 @@ function ChatHostAsk(props: { readonly writing: ChatHostWriting }): ReactNode {
   );
 }
 
-/** The panel a host is registered in: what it replaces, where the reader
- * holds one, the line, and by hand the machine chosen and then the steps its
- * token is handed over in. */
 function ChatHostRegistering(props: {
   readonly tenant: string;
   readonly writing: ChatHostWriting;
-  /** The short id of the host the reader holds, where they hold one. */
   readonly short: string | undefined;
 }): ReactNode {
   const text = useCopyText();
@@ -312,11 +286,9 @@ function ChatHostRegistering(props: {
   );
 }
 
-/** What the last change left: the panel a host is registered in, the question a removal waits on, or why it was refused. */
 function ChatHostWritten(props: {
   readonly tenant: string;
   readonly writing: ChatHostWriting;
-  /** The short id of the host the reader holds, where they hold one. */
   readonly short: string | undefined;
 }): ReactNode {
   const text = useCopyText();
@@ -354,11 +326,8 @@ function ChatHostWritten(props: {
   );
 }
 
-/** One change at a time: a token minted for the machine chosen, or the host
- * taken off once asked, and the refusal of the last pressed. */
 interface ChatHostWriting {
   readonly minting: ConsoleWriting<RunnerPackageName, WorkerPoolTokenResponse>;
-  /** Whether the panel a host is registered in is drawn. */
   readonly choosing: boolean;
   readonly asking: boolean;
   readonly refused: ConsoleWriteRefused | undefined;
@@ -411,7 +380,6 @@ function useChatHostWriting(tenant: string): ChatHostWriting {
   };
 }
 
-/** The reader's chat host, and its registration where the workspace lets them register one. */
 export function MyChatHost(props: {
   readonly tenant: string;
   readonly host: PanelState<ChatHostResponse>;

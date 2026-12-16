@@ -1,14 +1,3 @@
-/**
- * The two reads a session's transcript is drawn from, over the API's own pool.
- *
- * THEY ARE KEYED ON THE SESSION AND NOT ON A KIND, because a thread's
- * transcript is the same walk over a different session: two definers differing
- * in one predicate is where a fix lands in only one of them, and two adapters
- * over them would be the same mistake one layer up. So every route passes the
- * session it resolved, and this module is the only place either read is
- * written.
- */
-
 import { sql } from "@ts-safeql/sql-tag";
 import type pg from "pg";
 
@@ -22,7 +11,6 @@ import type {
 import { projectRowCounter } from "./rows.ts";
 import { sessionRowText, sessionStoreStreamRowsOf } from "./sessionRows.ts";
 
-/** One page of one stream's batch rows, without the bytes they point at. */
 export async function sessionStoreBatchRows(
   pool: pg.Pool,
   query: {
@@ -53,7 +41,6 @@ export async function sessionStoreBatchRows(
   }));
 }
 
-/** Every stream one session's store holds, with the batches standing under each. */
 export async function sessionStoreStreamRows(
   pool: pg.Pool,
   partition: Partition,
@@ -71,10 +58,6 @@ export async function sessionStoreStreamRows(
   return sessionStoreStreamRowsOf(found.rows);
 }
 
-/**
- * The row half of a session's transcript as one port. The read takes the
- * session it reads, so there is nothing per-kind to compose.
- */
 export function postgresSessionStoreRows(pool: pg.Pool): SessionStoreRowsRead {
   return { batches: (query) => sessionStoreBatchRows(pool, query) };
 }

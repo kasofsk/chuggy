@@ -1,21 +1,3 @@
-/**
- * The artifact store against a real filesystem: what confirms a sealed manifest,
- * what hands a preparation bytes, and where a project's own evidence is written.
- *
- * A DIRECTORY IS A STORE GOOD ENOUGH TO PROVE EVERY ANSWER, so every case here
- * runs against a temporary root and the suite needs no network and no service.
- * What is asserted is the filesystem's own behaviour rather than a description
- * of it: the absent path, the wrong size, the wrong digest, the writable object
- * and the identity that resolves nowhere.
- *
- * THE NEGATIVE SPACE IS HALF THE POINT. Bytes must not come back for an artifact
- * whose content hashes to anything but the digest that was pinned, a link must
- * not stand in for the object it points at nor anywhere in the directories that
- * lead to it — on the read paths or under a project's own write — one project
- * must not read another's objects, and an outage must not read as an artifact
- * that failed.
- */
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
@@ -68,12 +50,10 @@ import {
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
 
-/** The hash the control plane seals a manifest under, which is also the store's own. */
 function digestOf(value: string | CanonicalManifest): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-/** One project whose identity carries every character a path would otherwise take. */
 const partition: Partition = {
   tenant: asTenantId("tenant/../one"),
   project: asProjectId("project one"),
@@ -95,7 +75,6 @@ const workerAuthority: WorkerAttemptAuthority = {
   inputs: [],
 };
 
-/** One opened store and the root it was opened over. */
 interface Fixture {
   readonly root: string;
   readonly store: ArtifactStore;
@@ -109,7 +88,6 @@ function fixtureOpen(t: TestContext): Fixture {
   return { root, store: artifactStore({ root }) };
 }
 
-/** Stores one attempt-scoped object the way an uploader would, read-only and whole. */
 function fixtureStore(
   fixture: Fixture,
   path: string,
@@ -129,7 +107,6 @@ function fixtureStore(
   return file;
 }
 
-/** One sealed manifest declaring the handoffs a case named, sealed the one way there is. */
 function fixtureManifest(
   handoffs: readonly { path: string; digest: string; bytes: number }[],
 ): ResultManifest {
@@ -145,7 +122,6 @@ function fixtureManifest(
   return accepted.manifest;
 }
 
-/** One declared handoff whose digest and size really are the content's. */
 function fixtureDeclared(
   path: string,
   content: string,
@@ -153,7 +129,6 @@ function fixtureDeclared(
   return { path, digest: digestOf(content), bytes: content.length };
 }
 
-/** The one artifact a read asks for, in the shape the handoff port takes. */
 function fixtureAsked(path: string, content: string) {
   return {
     execution,
@@ -545,7 +520,6 @@ test("one project's own artifact is not reachable from another's, whatever its i
   );
 });
 
-/** The byte count refuses a shorter offer, so only a same-length one reaches the digest. */
 test("a worker upload is immutable, idempotent for the same bytes, and conflicts for different bytes", async (t) => {
   const fixture = fixtureOpen(t);
   const upload = (content: string) =>

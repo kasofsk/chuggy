@@ -1,9 +1,3 @@
-/**
- * What the page derives from a ticket's landings, without a browser: the
- * fragment each state carries, the link a pull request is offered under, the
- * join to the ledger's cycles, and the cycle a failed landing opened.
- */
-
 import { expect, test } from "vitest";
 
 import { apiTimeoutMsDefault } from "../app/core/apiRequest.ts";
@@ -41,7 +35,6 @@ import type { TicketLanding } from "../app/core/ticketLandings.ts";
 
 const nowMs = Date.parse("2026-10-07T15:00:00Z");
 
-/** A landing's fragment in the words the base language draws it in. */
 function fragmentWords(landing: TicketLanding, at: number) {
   const fragment = ticketLandingFragment(landing, at);
   const commit = fragment.commit;

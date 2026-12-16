@@ -1,18 +1,3 @@
-/**
- * The built console served on a loopback port as the image serves it: every
- * file of the document root with the headers `servedHeaders.ts` reads from
- * `images/chuggy-ui/nginx.conf`, and the index for any path with no file
- * behind it.
- *
- * WHAT THE IMAGE LEAVES TO AN INSTALLATION IS ANSWERED HERE, ON THE SAME
- * ORIGIN: the deployment's `/config.json`, with a case's own keys over it, an
- * issuer under `/issuer`, and the API and the planes the Ingress routes.
- * `stubApi.ts` is that API. The issuer answers
- * discovery and a refresh-token grant with an opaque access token, and refuses
- * anything else: the console's own session code runs, and a case signs in by
- * the refresh token it stores, which is the narrowest seam the flow has.
- */
-
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -28,7 +13,6 @@ const servedIssuerPrefix = "/issuer";
 const servedClientId = "chuggy-ui";
 const servedAudience = "https://chuggy.test/api";
 
-/** The types a build's files are sent as; `nosniff` makes them binding. */
 const servedTypes: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -42,18 +26,14 @@ const servedTypes: Readonly<Record<string, string>> = {
 
 export interface Served {
   readonly origin: string;
-  /** Every read the stub API had no route for, in the order it was asked. */
   readonly unanswered: readonly string[];
   readonly close: () => Promise<void>;
 }
 
 export interface ServedOptions {
-  /** The document root, the build's `dist` for the console's own cases. */
   readonly root: string;
-  /** Reads a case answers beyond the stub's own, checked ahead of them. */
   readonly reads?: readonly StubApiRead[];
   readonly headers?: ServedHeaders;
-  /** Keys the case's `/config.json` carries beyond the installation's. */
   readonly configuration?: Readonly<Record<string, unknown>>;
 }
 
@@ -81,8 +61,6 @@ function servedSend(
   response.end(answer.body);
 }
 
-/** JSON as an installation answers it: the image's own headers on
- * `/config.json`, and none of them on what the Ingress routes elsewhere. */
 function servedJson(
   response: ServerResponse,
   headers: ServedHeaderList,
@@ -139,8 +117,6 @@ function servedIssuer(
   return { status: 400, body: { error: "invalid_request" } };
 }
 
-/** The file a path names inside the root, none where it names a directory,
- * nothing, or a place outside it. */
 function servedFile(root: string, pathname: string): string | undefined {
   const path = normalize(join(root, decodeURIComponent(pathname)));
   if (!path.startsWith(root)) return undefined;
@@ -162,8 +138,6 @@ function servedStatic(
   });
 }
 
-/** Opened with a comment, which is a byte the console's read deadline counts,
- * and left open until the site closes. */
 function servedStream(response: ServerResponse): void {
   response.statusCode = 200;
   response.setHeader("content-type", "text/event-stream");
@@ -253,8 +227,6 @@ export async function servedOpen(options: ServedOptions): Promise<Served> {
   };
 }
 
-/** `body` run against a site served with `options`, which is closed once it
- * has run, whether or not it passed. */
 export async function servedWhile(
   options: ServedOptions,
   body: (served: Served) => Promise<void>,

@@ -1,13 +1,3 @@
-/**
- * The decoder's obligations: every ITF shape decodes, every decoded shape
- * re-encodes to what it came from, and an encoding it does not recognise
- * throws rather than being guessed at.
- *
- * The round-trip cases run over the committed corpus as well as over hand
- * fixtures, because the corpus is the only place the real shapes appear
- * together and a fixture proves only what its author already thought of.
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";

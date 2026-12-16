@@ -4,7 +4,6 @@ import test from "node:test";
 import * as workerContract from "../../src/contract/workerContract.ts";
 import * as workerPlane from "../../src/interpreter/workerPlane.ts";
 
-/** The `WorkerContractVersion` constants `workerContract.ts` may export. */
 const workerContractFrozenVersions: readonly string[] = [
   "workerContractCredentialBundles",
   "workerContractCredentialOutcome",
@@ -24,7 +23,6 @@ const workerContractFrozenVersions: readonly string[] = [
   "workerContractUnnamed",
 ];
 
-/** The `WorkerContractRange` constants `workerPlane.ts` may export. */
 const workerContractFrozenRanges: readonly string[] = [
   "workerContractAccepted",
   "workerContractChatHost",
@@ -54,7 +52,6 @@ const workerContractFrozenRanges: readonly string[] = [
 const workerContractFrozenAdvice =
   "a new gate takes a feature name in `workerContractFeatures`, not a version constant or a range";
 
-/** Whether `value` has the shape of a `WorkerContractVersion`. */
 function workerContractFrozenIsVersion(value: unknown): boolean {
   return (
     typeof value === "object" &&
@@ -64,7 +61,6 @@ function workerContractFrozenIsVersion(value: unknown): boolean {
   );
 }
 
-/** Whether `value` has the shape of a `WorkerContractRange`. */
 function workerContractFrozenIsRange(value: unknown): boolean {
   return (
     typeof value === "object" &&
@@ -74,7 +70,6 @@ function workerContractFrozenIsRange(value: unknown): boolean {
   );
 }
 
-/** The names `exports` gives a value `shaped` holds of that are not on `frozen`. */
 function workerContractFrozenUnlisted(
   exports: Readonly<Record<string, unknown>>,
   shaped: (value: unknown) => boolean,

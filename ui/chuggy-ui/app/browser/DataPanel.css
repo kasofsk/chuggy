@@ -1,6 +1,3 @@
-/* The one line a part of a page is drawn as while it has nothing else to say:
-   a note, an answer that is absent, or a failure. */
-
 @layer page {
   .panel-note,
   .panel-absent,

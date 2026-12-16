@@ -1,15 +1,3 @@
-/**
- * A tenant's invite links and the site's workspace links held in memory, for
- * the links' suites and the server's, the secrets a mint draws, the ids a
- * workspace link's use draws, and the display names its use writes.
- *
- * A LINK'S STATE IS DERIVED AS THE STORE'S STATEMENTS DERIVE IT, against a
- * clock a case moves, and a mint keeps the tenant's bounds, or the site's, as
- * the store's does. A workspace link is a row naming no tenant, and no two
- * used links hold one workspace. Whether the database's own clock and lock answer the same is
- * `test/postgres/inviteLinks.test.ts`'s to show.
- */
-
 import { randomUUID } from "node:crypto";
 
 import {
@@ -39,7 +27,6 @@ import {
   type TenantNameMemory,
 } from "./accessPlaneFixture.ts";
 
-/** What every link keeps, whatever its kind. */
 interface InviteLinkKept {
   readonly link: string;
   readonly digest: string;
@@ -57,37 +44,29 @@ interface InviteLinkKept {
   revokedAtMs?: number | undefined;
 }
 
-/** A tenant's link as the memory keeps it. */
 export interface InviteLinkTenantRow
   extends InviteLinkKept, AccessInviteLinkGrants {
   readonly tenant: TenantId;
 }
 
-/** A workspace link as the memory keeps it, naming no tenant. */
 export interface InviteLinkWorkspaceRow extends InviteLinkKept {
   readonly tenant?: undefined;
   readonly createAccounts: boolean;
   readonly note: string | undefined;
 }
 
-/** One link as the memory keeps it. */
 export type InviteLinkRow = InviteLinkTenantRow | InviteLinkWorkspaceRow;
 
 export interface InviteLinkMemory {
   readonly rows: InviteLinkRow[];
-  /** The clock every state is derived against, which each mint moves on by one. */
   nowMs: number;
-  /** Every token drawn, in order. */
   readonly drawn: string[];
-  /** How a workspace link's use draws its workspace's id, as the root draws it unless a case says otherwise. */
   workspaceDraw: () => string;
-  /** Every workspace id drawn, in order. */
   readonly workspacesDrawn: string[];
   readonly names: TenantNameMemory;
   readonly store: AccessInviteLinkStore;
 }
 
-/** When a link ended, or nothing while it is open. */
 function inviteLinkEndedAtMs(
   memory: InviteLinkMemory,
   row: InviteLinkRow,
@@ -152,7 +131,6 @@ function workspaceLinkStored(
   };
 }
 
-/** Writes `link` under the bound of the links sharing its tenant, or naming none, as the store's mint does. */
 function inviteLinkMinted(
   memory: InviteLinkMemory,
   link:
@@ -194,7 +172,6 @@ function inviteLinkOpen(memory: InviteLinkMemory, row: InviteLinkRow): boolean {
   return inviteLinkEndedAtMs(memory, row) === undefined;
 }
 
-/** The open link `digest` names, if any. */
 function inviteLinkOpenNamed(
   memory: InviteLinkMemory,
   digest: string,
@@ -204,7 +181,6 @@ function inviteLinkOpenNamed(
   );
 }
 
-/** The tenant's links, newest first. */
 function inviteLinksOf(
   memory: InviteLinkMemory,
   tenant: string,
@@ -214,14 +190,12 @@ function inviteLinksOf(
     .sort((one, other) => other.mintedAtMs - one.mintedAtMs);
 }
 
-/** The site's workspace links, newest first. */
 function workspaceLinksOf(memory: InviteLinkMemory): InviteLinkWorkspaceRow[] {
   return memory.rows
     .filter((row): row is InviteLinkWorkspaceRow => row.tenant === undefined)
     .sort((one, other) => other.mintedAtMs - one.mintedAtMs);
 }
 
-/** The site's workspace link statements over `memory`. */
 function workspaceLinkStore(
   memory: InviteLinkMemory,
 ): Pick<
@@ -274,7 +248,6 @@ function workspaceLinkStore(
   };
 }
 
-/** The used link `digest` names whose user is `subject`, whatever the clock says. */
 function inviteLinkUsedBy(
   memory: InviteLinkMemory,
   digest: string,
@@ -299,7 +272,6 @@ function inviteLinkUsedBy(
   } as const);
 }
 
-/** What a summary reads of the open link `digest` names. */
 function inviteLinkSummarized(
   memory: InviteLinkMemory,
   digest: string,
@@ -382,7 +354,6 @@ function inviteLinkStore(memory: InviteLinkMemory): AccessInviteLinkStore {
   };
 }
 
-/** No links, the clock at an hour past the epoch. */
 export function inviteLinkMemory(): InviteLinkMemory {
   const memory: Omit<InviteLinkMemory, "store"> = {
     rows: [],
@@ -396,7 +367,6 @@ export function inviteLinkMemory(): InviteLinkMemory {
   return Object.assign(full, { store: inviteLinkStore(full) });
 }
 
-/** The store of `links`, its first `presented` running `between` once it has read and before it answers, as a send overlapping another between its read and its spend. */
 export function inviteLinkOverlapped(
   links: InviteLinkMemory,
   between: () => Promise<unknown>,
@@ -418,12 +388,10 @@ export function inviteLinkOverlapped(
   };
 }
 
-/** The digest the fixture's secrets give `token`. */
 export function inviteLinkDigest(token: string): string {
   return `digest:${token}`;
 }
 
-/** Invite links over the authority `memory` and the links `links` hold, with no store where `links` is undefined, and the grants and claims `ported` names in place of the authority's. */
 export function accessMemoryInviteLinks(
   memory: AccessMemory,
   links: InviteLinkMemory | undefined,

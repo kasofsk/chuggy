@@ -1,16 +1,3 @@
-/**
- * The bounded fallback as the provider starts it, on the one state the shell's
- * banner also has to answer for.
- *
- * A connection that is opening is not carrying, so the fallback reads past it —
- * which is what keeps a reopening console from sitting still through every rung
- * of its backoff ladder, since each rung passes back through `Opening` and a
- * condition that excluded it aborted the loop before its first sleep was up.
- * `sleepMs` is instant here and the grace with it, so the interval is not
- * what is being checked; whether the loop ran at all is, and its own budget is
- * what says so — and the waits asked for, which say whether it backed off.
- */
-
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -49,14 +36,10 @@ afterEach(() => {
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 const held = projectResourceKey(atlas, "Ticket", "3");
 
-/** Whether the loop has spent its whole budget, which under an instant sleep is
- * how a loop that ran is told from one that never started. */
 function Spent(): ReactNode {
   return <p>{useProjectFallbackExhausted() ? "spent" : "unspent"}</p>;
 }
 
-/** An entry under the partition, so a partition-wide refetch is visible as a
- * state rather than as traffic. */
 async function heldEntryAfter(
   transport: StreamTransport,
   children: ReactNode = null,
@@ -91,7 +74,6 @@ test("a stream that has opened spends none of the fallback's budget", async () =
   expect(screen.getByText("unspent")).toBeDefined();
 });
 
-/** A read the fallback reaches, which fails every time it is asked. */
 function Failing(): ReactNode {
   useQuery({
     queryKey: projectResourceKey(atlas, "Ticket", "4"),

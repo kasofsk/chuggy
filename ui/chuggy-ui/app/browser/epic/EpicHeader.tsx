@@ -1,13 +1,3 @@
-/**
- * The head of every tab of the epic page, drawn through `PageHeader` as the
- * ticket page's is: the title with its number; its summary; its status and
- * whether it is archived, with what this reader may do to it; a bar of where
- * its tickets stand; and the notes that apply.
- *
- * An archive and a reactivation are each sent at the revision the page read,
- * so one made over another's is refused as stale.
- */
-
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -47,8 +37,6 @@ function useEpicHeaderWriting(partition: PartitionIdentity) {
 
 type EpicHeaderWriting = ReturnType<typeof useEpicHeaderWriting>;
 
-/** Archive, or Reactivate an archived epic, asked before it is sent at the
- * revision the page read. */
 function EpicHeaderVisibilityConfirm(props: {
   readonly view: EpicViewResponse;
   readonly writing: EpicHeaderWriting;
@@ -84,7 +72,6 @@ function EpicHeaderVisibilityConfirm(props: {
   );
 }
 
-/** The menu's Copy link, which stays open to say it copied. */
 function epicHeaderMenuCopyItem(
   held: EpicPageHeld,
   view: EpicViewResponse,
@@ -108,9 +95,6 @@ function epicHeaderMenuCopyItem(
   };
 }
 
-/** The ⋯ menu: Archive, or Reactivate an archived epic, for a reader who may
- * write epics, each asked before it is sent; and Copy link, which stays open
- * to say it copied. A menu with nothing in it is not drawn. */
 function EpicHeaderMenu(props: {
   readonly held: EpicPageHeld;
   readonly view: EpicViewResponse;
@@ -157,7 +141,6 @@ function EpicHeaderMenu(props: {
   );
 }
 
-/** New ticket on an Active epic, and Edit for a reader who may write epics. */
 function epicHeaderActions(
   held: EpicPageHeld,
   view: EpicViewResponse,
@@ -190,7 +173,6 @@ function epicHeaderActions(
   ];
 }
 
-/** A ticket named by its number and, where the graph holds it, its title. */
 function EpicHeaderTicket(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
@@ -211,7 +193,6 @@ function EpicHeaderTicket(props: {
   );
 }
 
-/** Each escalated member. */
 function EpicHeaderNotes(props: {
   readonly held: EpicPageHeld;
   readonly writing: EpicHeaderWriting;

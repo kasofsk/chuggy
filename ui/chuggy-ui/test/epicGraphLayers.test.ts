@@ -1,11 +1,3 @@
-/**
- * An epic's graph in layers: each ticket on the layer of the longest path to
- * it, each layer by standing then number, ports in placed order, the longest
- * unfinished chain, the goal, and the edges no other path implies, over a
- * graph shaped like a large epic, a cycle, a ticket with no edges, and the
- * tickets outside the epic shown and hidden.
- */
-
 import { expect, test } from "vitest";
 
 import type { EpicGraphResponse } from "../../../src/contract/responses.ts";
@@ -43,12 +35,8 @@ const largeEdges = 223;
 const largeFirst = 520;
 const largeGoal = largeFirst + largeMembers - 1;
 const largeOutside = 581;
-/** How far apart, in members, the tickets each member is waited on by. */
 const largeStrides = [7, 13, 20, 27];
 
-/** A graph shaped like a large epic: members whose numbers rise along every
- * edge, one ticket outside that the goal waits on, and a goal that waits on
- * every other ticket. */
 function largeGraph(): EpicGraphResponse {
   const nodes: EpicGraphNode[] = [];
   for (let at = 0; at < largeMembers; at += 1)

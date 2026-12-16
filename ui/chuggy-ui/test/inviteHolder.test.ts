@@ -1,11 +1,3 @@
-/**
- * What the invite page holds for the life of the page: the token leaves the
- * address as the holder is made, which listens for the next by itself, a token
- * read once is kept, the cookie is written only when asked, and one token is
- * sent once however often it is asked for, with what its answer decides
- * performed once.
- */
-
 import { expect, test } from "vitest";
 
 import type { AccessInviteLinkRedeemed } from "../../../src/contract/accessPlane.ts";

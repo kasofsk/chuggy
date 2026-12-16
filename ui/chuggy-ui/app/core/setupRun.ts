@@ -1,17 +1,3 @@
-/**
- * One run of the setup program, from its arguments to the report it prints.
- *
- * A run that uses the remembered sign-in holds the lock while it does, and
- * gives it up before it waits on a person, reads a checklist or touches the
- * machine for `runner` or `chat-host`. Before it asks a site or an issuer
- * anything it keeps room for what it may have to write, so a home that takes
- * no new file is found while the remembered sign-in is still good. Whatever
- * goes wrong on the machine ends as one report: which path it would not make,
- * write or read where a port said so, and otherwise only that something
- * unexpected stopped the run, so no message of another system's, and nothing a
- * message could carry, is ever printed.
- */
-
 import type { ApiFailure, ApiPorts } from "./apiRequest.ts";
 import { base64urlFromBytes } from "./base64url.ts";
 import { operationIdBytesCount } from "./operationFollow.ts";
@@ -125,12 +111,6 @@ type SetupBegun =
   | { readonly begun: "Session"; readonly opened: SetupSessionOpened }
   | { readonly begun: "Reported"; readonly report: SetupReport };
 
-/**
- * The session a command works under: the site it was given or the one
- * remembered, loaded, with the token the shared store holds for that site and
- * room for its renewal kept before anything is asked of either. A site is
- * remembered once it has answered as one.
- */
 async function setupBegun(
   ports: SetupPorts,
   given: string | undefined,
@@ -162,7 +142,6 @@ async function setupBegun(
   return { begun: "Session", opened };
 }
 
-/** Whether a session is signed in: with the bearer the site took, the workspaces it answered and, once asked after the lock is given up, the GitHub login it named where it named one, or the report that says why it is not. */
 type SetupSigned =
   | {
       readonly signed: "In";
@@ -173,13 +152,6 @@ type SetupSigned =
     }
   | { readonly signed: "Out"; readonly report: SetupReport };
 
-/**
- * Whether the remembered sign-in still stands: its token renews and the site
- * answers as that person, where a renewal the issuer refuses is only not
- * signed in and one it did not answer is a failure. What the store was refused
- * is thrown after each thing that could have spent a token, before anything is
- * made of how the holder took it.
- */
 async function setupSigned(
   ports: SetupPorts,
   opened: SetupSessionOpened,
@@ -216,11 +188,6 @@ async function setupSigned(
   return { signed: "In", opened, bearer, workspaces, login: undefined };
 }
 
-/**
- * Runs `body` holding the lock, or answers nothing where another run kept it
- * past the wait. What `body` threw is what is thrown, whatever giving the lock
- * up then met: the first thing the machine refused is the one a report says.
- */
 async function setupLocked<T>(
   ports: SetupPorts,
   body: () => Promise<T>,
@@ -247,7 +214,6 @@ function setupBusy(
   return { report: "Busy", asked, site, pid: setupLockHeldBy(ports) };
 }
 
-/** What ends a run once the site has asked the person's agreement, from wherever the run was: the stop that waits on it. */
 class SetupUnagreed extends Error {
   readonly site: string;
 
@@ -258,12 +224,10 @@ class SetupUnagreed extends Error {
   }
 }
 
-/** Ends the run where the site has asked the person's agreement of a request sent under `opened`. */
 function setupAgreed(opened: SetupSessionOpened): void {
   if (opened.agreement.asked) throw new SetupUnagreed(opened.site);
 }
 
-/** The ports a signed-in run reads through. */
 function setupReadsOf(
   signed: Extract<SetupSigned, { readonly signed: "In" }>,
 ): ApiPorts {
@@ -274,7 +238,6 @@ function setupReadsOf(
   );
 }
 
-/** The ports a signed-in run reads and makes `writes` through. */
 function setupWritesOf(
   signed: Extract<SetupSigned, { readonly signed: "In" }>,
   writes: readonly string[],
@@ -287,18 +250,6 @@ function setupWritesOf(
   );
 }
 
-/**
- * The checklist, read once the lock is given up: nothing from here on reads
- * or writes the session file, and no request is sent while the lock is held
- * for it. Everything goes out through ports that can only read; Claude Code's
- * list of plugins is read where the plugin step was not passed over, the agent's
- * configuration is read for the project chosen, where the MCP step or the
- * runner's is the one next the machine is looked at and not touched, where
- * the project's first ticket is, what it may be drawn under is read, where
- * that ticket is next or waits on the person's account paused, the person's
- * own usage is read, and where the merge is offered and `merged` says nothing
- * of one, the folder's history is counted.
- */
 async function setupChecklist(
   ports: SetupPorts,
   signed: Extract<SetupSigned, { readonly signed: "In" }>,
@@ -352,7 +303,6 @@ async function setupChecklist(
   };
 }
 
-/** The person's own usage as read now, where `setupUsageDue` names where it is said and it holds their work to something. */
 async function setupChecklistUsage(
   ports: SetupPorts,
   signed: Extract<SetupSigned, { readonly signed: "In" }>,
@@ -364,7 +314,6 @@ async function setupChecklistUsage(
   return usage === undefined ? undefined : { usage, nowMs };
 }
 
-/** Where the person stands, from one bundle of reads sent through ports that can only read, and never drawn where the site asked the person's agreement before or among them. */
 async function setupStandingRead(
   ports: SetupPorts,
   signed: Extract<SetupSigned, { readonly signed: "In" }>,
@@ -386,7 +335,6 @@ async function setupStandingRead(
   );
 }
 
-/** Whether the agent's configuration for this folder names chuggy's server for the project the reads chose, where they chose one. */
 async function setupChecklistNamed(
   ports: SetupPorts,
   reads: SetupReads,
@@ -398,13 +346,6 @@ async function setupChecklistNamed(
     .named;
 }
 
-/**
- * The remembered sign-in entered under the lock, for a command that opens no
- * page: signed in, or the report that says why not, which for a run not
- * signed in says how the last sign-in ended while that ending stands, and
- * signed in, named by the login the site then gives once the lock is given
- * up. Nothing is answered where another run kept the lock past the wait.
- */
 async function setupEntered(
   ports: SetupPorts,
   given: string | undefined,
@@ -425,12 +366,6 @@ async function setupEntered(
     : held;
 }
 
-/**
- * The site a bare run is about, where nothing on this machine says setup has
- * begun for it: no site is remembered in its place and the shared store holds
- * no sign-in to it. A site is remembered by the first run that works under it,
- * so a run before that is one the person has not yet said yes to.
- */
 function setupStatusUnbegun(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Status" }>,
@@ -444,14 +379,6 @@ function setupStatusUnbegun(
     : { site };
 }
 
-/**
- * The bare command opens no page and changes nothing at the site, and before
- * the person's yes to setup it takes no lock, asks no site and writes nothing:
- * it says what setup will do and names itself again with that yes. Signed in,
- * it reads where the person stands; not signed in, it says how the last
- * sign-in ended while that ending stands, leaves it as said, and names
- * `sign-in` only where none does.
- */
 async function setupStatus(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Status" }>,
@@ -472,13 +399,6 @@ async function setupStatus(
     : setupChecklist(ports, held, asked.answers, pacing);
 }
 
-/**
- * `import` works under the remembered sign-in as the bare command does. Where
- * the checklist's next thing is the repository's configuration, it asks the
- * site to import that repository, the one write its ports let through, and
- * reads the checklist again, which says what the import came to as the site
- * keeps it; where it is not, it imports nothing and says the checklist.
- */
 async function setupImport(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Import" }>,
@@ -506,7 +426,6 @@ async function setupImport(
   };
 }
 
-/** The repositories page that begins Connect GitHub, opened in a browser where connecting GitHub is the next thing and the opener took it. */
 async function setupBindConnectOpened(
   ports: SetupPorts,
   standing: SetupStanding,
@@ -516,7 +435,6 @@ async function setupBindConnectOpened(
   return (await setupBrowserOpened(ports, address)) ? address : undefined;
 }
 
-/** The one bind `bind` asks of the site, under an operation of its own, and the checklist read after it. */
 async function setupBound(
   ports: SetupPorts,
   held: Extract<SetupSigned, { readonly signed: "In" }>,
@@ -544,7 +462,6 @@ async function setupBound(
   };
 }
 
-/** Whether a look `bind` could not finish may be answered otherwise at the next: where the site did not answer, failed or was rolling out, and not where it answered with a refusal. */
 function setupBindAgain(outcome: ApiFailure["outcome"]): boolean {
   switch (outcome) {
     case "Unreachable":
@@ -560,7 +477,6 @@ function setupBindAgain(outcome: ApiFailure["outcome"]): boolean {
   }
 }
 
-/** Whether the sign-in `bind` entered failed in a way its next look may not: the site, the issuer or the workspaces read did not answer. */
 function setupBindAgainEntered(report: SetupReport): boolean {
   if (report.report === "IssuerUnanswered") return true;
   if (report.report === "SiteUnusable") return report.phase === "Unreachable";
@@ -569,7 +485,6 @@ function setupBindAgainEntered(report: SetupReport): boolean {
   return false;
 }
 
-/** Whether the first thing `bind` read lacking is a read that failed in a way its next look may not. */
 function setupBindAgainRead(standing: SetupStanding): boolean {
   const lack = standing.steps.find((step) => step.lacks !== undefined)?.lacks;
   return (
@@ -579,18 +494,6 @@ function setupBindAgainRead(standing: SetupStanding): boolean {
   );
 }
 
-/**
- * `bind` works under the remembered sign-in as `import` does, entered again at
- * each look so a wait outlasts its first bearer, and reads the checklist again
- * at `pacing.bindPollMs`, for as long as the run was given, while the next
- * thing waits on GitHub or a look failed where the next may not, opening the
- * page that connects GitHub where its first look to read the standing finds
- * that next and no `bind` before it opened one, and ending a look still
- * failing when the time is up as it would have at once. Once the next thing is
- * adding the folder's repository it binds it, the one write its ports let
- * through, and reads the checklist again; where the next thing waits on
- * neither, it binds nothing.
- */
 async function setupBind(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Bind" }>,
@@ -638,7 +541,6 @@ async function setupBind(
 
 type SetupMergeReport = Extract<SetupReport, { readonly report: "Merge" }>;
 
-/** The one merge `merge` asks of the site, where the checklist offers it, and what it looked at before. */
 async function setupMergeFirst(
   held: Extract<SetupSigned, { readonly signed: "In" }>,
   standing: SetupStanding,
@@ -673,15 +575,6 @@ async function setupMergeFirst(
   };
 }
 
-/**
- * `merge` works under the remembered sign-in as `bind` does, asking the site
- * for the merge where the checklist offers it, the one write its ports let
- * through, and ending on a refusal with setup said to be done. Once it is
- * merged, or where nothing stands unmerged and the repository still holds only
- * the bootstrap, it reads the checklist again at `pacing.mergePollMs`, entered
- * again at each look, until the repository's own configuration is imported,
- * its import is refused, or the run's wait ends.
- */
 async function setupMergeRun(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Merge" }>,
@@ -721,13 +614,6 @@ async function setupMergeRun(
   }
 }
 
-/**
- * `serve` works under the remembered sign-in as `bind` does. Where the
- * checklist's next thing is a personal runner of the person's taking the
- * project's work, it asks the site for the writes that are due, the only ones
- * its ports let through, and reads the checklist again; where it is not, it
- * writes nothing and says the checklist.
- */
 async function setupServe(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Serve" }>,
@@ -751,14 +637,6 @@ async function setupServe(
   };
 }
 
-/**
- * `ticket` works under the remembered sign-in as `import` does. Where the
- * checklist's next thing is the project's first ticket, it files one from
- * what the person said, as the console's Create ticket does, through ports
- * that let out only that creation's writes, each submission under an
- * operation of its own, and reads the checklist again; where it is not, it
- * files nothing and says the checklist.
- */
 async function setupTicket(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Ticket" }>,
@@ -789,12 +667,6 @@ async function setupTicket(
   };
 }
 
-/**
- * `usage` works under the remembered sign-in as `import` does. It writes the
- * person's own settings for the agent their runner works as with each
- * threshold it was given, the one write its ports let through, on their yes
- * to the offer the checklist made, and reads the checklist again.
- */
 async function setupUsageRun(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Usage" }>,
@@ -814,12 +686,6 @@ async function setupUsageRun(
   };
 }
 
-/**
- * `watch` works under the remembered sign-in as the bare command does, and
- * reads the checklist again at `pacing.watchPollMs`, entered again at each
- * look, while its next thing is the first ticket on its way to its landing and
- * the run's wait has not ended, then says the checklist. It writes nothing.
- */
 async function setupWatch(
   ports: SetupPorts,
   asked: Extract<SetupAsked, { readonly asked: "Watch" }>,
@@ -842,12 +708,6 @@ async function setupWatch(
   }
 }
 
-/**
- * One entry of the sign-in `project`, `runner` or `chat-host` works under. Whatever does
- * not end signed in is answered as a report, a fault of this machine's among
- * them, so a run that enters again part-way has one way out and says what it
- * had done ahead of it.
- */
 async function setupRunnerEntry(
   ports: SetupPorts,
   asked: SetupProjectAsked | SetupRunnerAsked | SetupChatHostAsked,
@@ -877,12 +737,6 @@ async function setupRunnerEntry(
   }
 }
 
-/**
- * `runner` and `chat-host` work under the remembered sign-in as the bare
- * command does, and enter it again the same way where the site stops taking
- * the bearer they held, so the lock is never held while the machine is worked
- * on.
- */
 function setupRunnerRun(
   ports: SetupPorts,
   asked: SetupRunnerAsked | SetupChatHostAsked,
@@ -955,11 +809,6 @@ async function setupSignIn(
   );
 }
 
-/**
- * `sign-out` removes the sign-in this machine holds for the site, asking the
- * site nothing, and leaves the site remembered and whatever runs from that
- * sign-in elsewhere alone.
- */
 async function setupSignOut(
   ports: SetupPorts,
   given: string | undefined,
@@ -980,21 +829,18 @@ async function setupSignOut(
   return report ?? setupBusy(ports, "SignOut", given);
 }
 
-/** What a port threw, as a member of a closed set: the machine's own word for what it would not do, or only that something unexpected happened. */
 function setupFaultOf(failure: unknown): SetupFault {
   return failure instanceof SetupMachineError
     ? failure.fault
     : { fault: "Unexpected" };
 }
 
-/** What a run is run again as: a listener is run by `sign-in` and by nobody else. */
 function setupAskedAs(
   asked: Exclude<SetupAsked, { readonly asked: "Wrongly" }>,
 ): SetupCommand {
   return asked.asked === "Listen" ? "SignIn" : asked.asked;
 }
 
-/** What a run the machine stopped reports, and is run again as. */
 function setupFaulted(
   asked: Exclude<SetupAsked, { readonly asked: "Wrongly" }>,
   failure: unknown,
@@ -1007,7 +853,6 @@ function setupFaulted(
   };
 }
 
-/** A platform the program is not served on is refused before an argument is read or anything is asked, made or written. */
 export async function setupRun(
   ports: SetupPorts,
   argv: readonly string[],

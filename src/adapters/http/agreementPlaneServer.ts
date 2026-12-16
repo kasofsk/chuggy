@@ -1,22 +1,3 @@
-/**
- * The agreement plane's two servers: its callers', which answers the current
- * policies to anyone and a signed-in caller's standing and agreement about
- * them alone, and its service listener's, which answers one named person's
- * standing to whoever can reach it.
- *
- * IT ANSWERS ITS CALLERS AS THE PUBLIC API DOES, because the console reads
- * both with the same code: the API's media type and envelope, and what a
- * handler throws mapped by `failureResponse`.
- *
- * THE SERVICE LISTENER TAKES NO BEARER, so reach is its whole control, and it
- * serves the person's standing and nothing else. The callers' server does not
- * serve that path, and answers it as it answers any path it does not serve.
- *
- * THE CLIENT ADDRESS IS THE SOCKET'S PEER unless the deployment named one
- * header to take it from. No other header is read for it, and a value that is
- * not one IP address records none rather than refusing the agreement.
- */
-
 import { isIP } from "node:net";
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -60,15 +41,12 @@ import {
 export interface AgreementPlaneService {
   readonly authentication: PrincipalAuthentication;
   readonly plane: AgreementPlane;
-  /** The one header the client address is taken from, lower-cased, or none to take the socket's peer. */
   readonly clientAddressHeader: string | undefined;
   readonly ready: () => Promise<boolean>;
 }
 
-/** What a route reading no body is sent. */
 const agreementPlaneBodyBytesMax = planeJsonObjectBytesMax();
 
-/** The most an agreement reads: the most policies, each a slug, a version and a digest. */
 export const agreementPlaneAgreementsBodyBytesMax =
   planeJsonObjectBytesMax() +
   agreementPoliciesMax *
@@ -78,7 +56,6 @@ export const agreementPlaneAgreementsBodyBytesMax =
       agreementDigestChars,
     );
 
-/** The address the deployment trusts for the request, or none where it is not one IP address. */
 function agreementPlaneClientAddress(
   request: FastifyRequest,
   header: string | undefined,
@@ -92,7 +69,6 @@ function agreementPlaneClientAddress(
   return isIP(address) === 0 || address.includes("%") ? undefined : address;
 }
 
-/** The request's user agent, cut to the bound a row keeps. */
 function agreementPlaneUserAgent(request: FastifyRequest): string | undefined {
   const value = request.headers["user-agent"];
   if (value === undefined || value.length === 0) return undefined;
@@ -123,7 +99,6 @@ function agreementPlaneAnswered(
   return reply.code(200).type(nativeHttpMediaType).send(answer);
 }
 
-/** Serves `handler` at one route for the principal its bearer names, every other caller refused before any of its body is read. */
 function agreementPlaneSignedIn(
   app: FastifyInstance,
   service: AgreementPlaneService,
@@ -206,7 +181,6 @@ function agreementPlaneCallerRoutes(
   );
 }
 
-/** The refusals every server of the plane answers: what a handler throws, and a path it does not serve. */
 function agreementPlaneRefusals(app: FastifyInstance): void {
   app.setErrorHandler((failure, _request, reply) => {
     nativeHttpSend(reply, failureResponse(failure));
@@ -216,7 +190,6 @@ function agreementPlaneRefusals(app: FastifyInstance): void {
   });
 }
 
-/** The callers' server, on the plane's first listener. */
 export function createAgreementPlaneApp(
   service: AgreementPlaneService,
 ): FastifyInstance {
@@ -228,7 +201,6 @@ export function createAgreementPlaneApp(
   return app;
 }
 
-/** The service listener's server, answering one named person's standing to a caller holding no bearer. */
 export function createAgreementPlaneServiceApp(
   plane: AgreementPlane,
 ): FastifyInstance {

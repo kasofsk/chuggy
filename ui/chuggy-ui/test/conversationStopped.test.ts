@@ -1,17 +1,3 @@
-/**
- * A turn a member stopped, with no renderer: the exchange it is given, where
- * it stands among the others, and what a page draws at each step of stopping
- * a message and sending another.
- *
- * EVERY RECORD IS TRIED BOTH WAYS. A mailbox whose oldest turn is the thread's
- * first can count its exchanges against its turns, and a long thread's cannot,
- * so each case is drawn under both.
- *
- * EVERY STEP IS DRAWN BY TWO PAGES: one open since the first turn, which
- * remembers what it held before each turn was listed, and one opened at that
- * step, which is what a reload is.
- */
-
 import { describe, expect, test } from "vitest";
 
 import {
@@ -46,9 +32,6 @@ function marked(marker: ConversationMarker): ConversationItem {
   return { item: "Marker", marker };
 }
 
-/** How a turn stands in a mailbox read: out, stopped while a runner held it or
- * while it still waited, failed as its session reported or with its attempt
- * lost, or answered in these words. */
 type Ended =
   | "Queued"
   | "Claimed"
@@ -78,8 +61,6 @@ function turnAt(
   return { ...asked, state: "Answered", result: ended.answer };
 }
 
-/** One exchange as a reader would say it: which it is, whose, where it stands
- * and the words it ends on. */
 function said(exchange: ConversationExchange): string {
   const standing = exchange.standing;
   const word =
@@ -94,8 +75,6 @@ type Page = (
   turns: readonly ConversationTurn[],
 ) => readonly ConversationExchange[];
 
-/** A page as the thread's own keeps one: what it held before each turn was
- * listed is remembered from one read to the next. */
 function pageOpened(): Page {
   let seen = conversationSeenNothing;
   return (items, turns) => {
@@ -107,7 +86,6 @@ function pageOpened(): Page {
   };
 }
 
-/** The oldest turn a mailbox lists: the thread's first, or one past it. */
 const records = [
   { record: "a record that can be counted", oldest: 1 },
   { record: "a record that cannot", oldest: 5 },
@@ -357,17 +335,13 @@ describe("a turn stopped just as a runner took it, the same words asked around i
   );
 });
 
-/** One read of a thread: what its store holds and what its mailbox lists. */
 interface Step {
   readonly step: string;
   readonly items: readonly ConversationItem[];
   readonly turns: readonly ConversationTurn[];
-  /** What a page open since the first turn draws. */
   readonly drawn: readonly string[];
 }
 
-/** A message stopped and another sent, read by read: the first stored its
- * message and half an answer or nothing, and the second says `again`. */
 function stoppedThenSent(
   stored: boolean,
   again: string,
@@ -435,8 +409,6 @@ const sequences = records.flatMap(({ record, oldest }) =>
   ),
 );
 
-/** The one step a page opened at it draws otherwise than one open throughout:
- * the same words sent again and taken, before their own message is stored. */
 const takenBeforeStored = "the second is taken";
 
 describe("a message stopped and another sent", () => {
@@ -485,8 +457,6 @@ describe("a message stopped and another sent", () => {
   );
 });
 
-/** The same turns with each one a member stopped read as one its session
- * reported failed, which these reads pair alike and nothing moves. */
 function reportedInstead(
   turns: readonly ConversationTurn[],
 ): readonly ConversationTurn[] {
@@ -497,14 +467,12 @@ function reportedInstead(
   );
 }
 
-/** Whose each exchange is, whatever order they are drawn in. */
 function pairs(exchanges: readonly ConversationExchange[]): readonly string[] {
   return exchanges
     .map((exchange) => `${exchange.id}/${exchange.turn ?? "-"}`)
     .sort();
 }
 
-/** The exchanges read from the store, in the order drawn. */
 function fromStore(
   exchanges: readonly ConversationExchange[],
 ): readonly string[] {
@@ -515,8 +483,6 @@ function fromStore(
 
 type Read = Pick<Step, "items" | "turns">;
 
-/** Two drawings of one read give each exchange the same turn, and draw the
- * exchanges read from the store in the store's own order. */
 function samePairing(
   placed: readonly ConversationExchange[],
   unplaced: readonly ConversationExchange[],
@@ -910,7 +876,6 @@ function callsDrawn(
   return [{ id: "e", turn: "t", work, answer, standing, before: [] }];
 }
 
-/** What a page that watched the turn stop over `work` reads of `later`. */
 function callsStood(
   work: readonly ConversationStep[],
   later: readonly ConversationStep[],

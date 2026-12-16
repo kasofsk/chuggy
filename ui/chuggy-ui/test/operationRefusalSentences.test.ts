@@ -1,12 +1,3 @@
-/**
- * That every refusal a settled operation carries reads as a sentence, and that
- * a refusal the machine decided names the numbers a reader needs to act on it.
- *
- * The samples are keyed by code and checked against the whole roster, so a
- * code the wire gains is a compile error here before it is a sentence nobody
- * has read.
- */
-
 import { expect, test } from "vitest";
 
 import { operationRefusalCodes } from "../../../src/contract/rosters.ts";
@@ -152,7 +143,6 @@ test("a release refused for its pairing names the brief, and one refused for its
     );
 });
 
-/** The two only an update reaches promise no edit the ticket page does not offer. */
 test("a refusal only an update reaches offers no edit", () => {
   for (const code of ["TicketIdentityMismatch", "TicketRevisionStale"] as const)
     expect(copyTextEn(operationRefusalSentence(samples[code]))).not.toMatch(

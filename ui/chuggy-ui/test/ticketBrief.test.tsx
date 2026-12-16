@@ -1,8 +1,3 @@
-/**
- * The brief's images: drawn only where the brief holds any, each from the
- * project's own read of it.
- */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -25,16 +20,11 @@ import { styleless } from "./styleless.ts";
 import { renderCopied as drawn } from "./copied.tsx";
 import { ticketInstants } from "./ticketInstants.ts";
 
-/** The runner has no globals, so the tree one case rendered is torn down here
- * rather than by the library's own hook. */
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-/** The brief says who filed it by the address the project's people read
- * names, so every case draws it under a session; a server that knows nobody
- * leaves it the principal. A case that reads more stubs its own. */
 beforeEach(() => {
   vi.stubGlobal("fetch", () =>
     Promise.resolve(answer({ error: "NotFound" }, 404)),
@@ -57,7 +47,6 @@ function render(node: ReactNode): ReturnType<typeof drawn> {
 
 const briefPartition = { tenant: "acme", project: "atlas" };
 
-/** The brief ticket 7's own read answers, as it was released. */
 function released(brief?: TicketResponse["brief"]): TicketResponse["brief"] {
   return ticketResponseSchema.parse({
     ticket: 7,
@@ -69,9 +58,6 @@ function released(brief?: TicketResponse["brief"]): TicketResponse["brief"] {
   }).brief;
 }
 
-/** Each image is read through the project's own authenticated read and drawn
- * from a `data:` URI of what it answered, the only image source the console's
- * document admits. */
 test("a brief's images are drawn as images, from the project's read of each", async () => {
   const read: string[] = [];
   vi.stubGlobal("fetch", (url: string) => {
@@ -111,8 +97,6 @@ test("a brief's images are drawn as images, from the project's read of each", as
   ).toStrictEqual(["artifact-1", "artifact-2"]);
 });
 
-/** The image opened is the one the thumbnail drew, from the bytes it already
- * held, and closing returns the reader to the thumbnail. */
 test("a brief's image opens under its alt as the same image, without another read, and Escape closes it back to the image", async () => {
   const read: string[] = [];
   vi.stubGlobal("fetch", (url: string) => {

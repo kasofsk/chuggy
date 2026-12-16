@@ -1,8 +1,3 @@
-/**
- * `ToggleGroup` mounted alone: the roles Radix's single group renders, that
- * exactly one item is checked, and that a press never clears the group.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -52,8 +47,6 @@ test("one item is checked, a press reaches onChange, and the chosen item does no
     screen.getByRole("radio", { name: "Dark" }).getAttribute("aria-checked"),
   ).toBe("true");
 
-  /** Radix's roving focus sets `outline: none` on the root through the CSSOM,
-   * which the policy admits; no item this primitive draws carries a style. */
   expect(container.querySelectorAll("button[style]")).toHaveLength(0);
   styleless();
 });

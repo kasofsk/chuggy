@@ -1,32 +1,3 @@
-/**
- * The administrative command that grants and revokes project access.
- *
- * IT WRITES A RELATION TUPLE, NOT A ROW. Access is the authority's to hold, so
- * this command connects to the authority's write side and to nothing else; the
- * database it used to write is not involved and no identity in it is.
- *
- * THE ISSUER VARIABLE IS THE SERVER'S OWN. An administrator provisions against
- * the issuer the API validates rather than a second copy of it, and the
- * principal is then derived by the function the API derives its own with.
- *
- * THERE IS NO PROJECT PRECONDITION. A tuple names an object rather than
- * referencing a row, so a grant written before its project exists is one that
- * starts answering when the project does — which is what lets an operator
- * write every member's access before the release that reads it.
- *
- * A PERSON'S PROJECT GRANT LINKS THE PROJECT TO ITS TENANT. The link is written
- * beside the grant because a project with no link does not hold its tenant,
- * which would then go to the first principal the site lets make a tenant to ask
- * for it. A revocation leaves
- * the link, which is the project's rather than the person's.
- *
- * THE SITE IS NAMED, NEVER DEFAULTED TO. A site grant is asked for by
- * `CHUG_PROVISION_LEVEL=site` and writes only the site's `admins`; beside a
- * tenant, a project or another relation it is refused before anything is
- * written, and without the level the command is a tenant's or a project's, so
- * a forgotten variable never makes anyone the site's administrator.
- */
-
 import {
   projectPrincipalGrant,
   projectTenantGrant,
@@ -74,7 +45,6 @@ function provisionAction(): "Grant" | "Revoke" {
   );
 }
 
-/** The site's `admins` for the person the variables name, refused beside anything a site grant does not read. */
 function provisionSiteGrant(): ProjectGrant {
   for (const variable of [tenantVariable, projectVariable])
     if (optionalEnvironment(variable) !== undefined)
@@ -93,12 +63,6 @@ function provisionSiteGrant(): ProjectGrant {
   });
 }
 
-/**
- * The tuples the variables name, with the project's `tenant` link beside a
- * person's project grant, written first so a grant that fails after it leaves
- * the tenant held. A project is what decides which namespace the relation is
- * looked for in, and the link is the one arm naming no person.
- */
 function provisionGrants(action: "Grant" | "Revoke"): readonly ProjectGrant[] {
   const level = optionalEnvironment(levelVariable);
   if (level !== undefined) {
@@ -130,7 +94,6 @@ function provisionGrants(action: "Grant" | "Revoke"): readonly ProjectGrant[] {
   return action === "Grant" ? [link, granted] : [granted];
 }
 
-/** What one holder is reported as, in the notation the authority's own tuples use. */
 function provisionHolderText(holder: ProjectGrantSubject): string {
   switch (holder.subject) {
     case "Principal":
@@ -142,7 +105,6 @@ function provisionHolderText(holder: ProjectGrantSubject): string {
   }
 }
 
-/** What one tuple is reported as, naming the holder the authority will answer for. */
 function provisionGrantText(grant: ProjectGrant): string {
   return `${grant.namespace}:${grant.object}#${grant.relation} for ${provisionHolderText(grant.holder)}`;
 }

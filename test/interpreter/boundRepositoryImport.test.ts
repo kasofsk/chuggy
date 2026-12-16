@@ -1,26 +1,3 @@
-/**
- * The importer's run over every binding there is.
- *
- * THE LISTING IS THE LIST AND ITS ORDER IS THE RUN'S. A binding is what says a
- * project takes its declarations from a repository, so a run that had to be
- * told its repositories would hold a second copy of that list; the outcomes
- * come back in the order the listing answered in, which is what makes a
- * truncated run readable as a prefix.
- *
- * A SKIP IS NOT A FAILURE AND A FAILURE IS NOT THE RUN'S END. A repository
- * holding no commit, and one holding no configuration directory at its head,
- * are passed over — seeding one belongs to the bind. Everything else is that
- * binding's failure alone, and every binding after it is still attempted.
- *
- * A RUN THAT FILLED ITS BOUND IS NOT A RUN THAT IMPORTED THE ESTATE, and says
- * so in what it leaves with. A clean exit from one would be the only thing
- * telling anyone the newest bindings were never reached.
- *
- * A BINDING'S ACTIONS ARE IMPORTED AT THE HEAD ITS CONFIGURATIONS ARE, AND FOR
- * THEMSELVES. The head is read once, and what either import is refused for or
- * raised with is that import's result and never the other's.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -96,7 +73,6 @@ interface Fixture {
   readonly asked: string[];
   readonly actionsAsked: string[];
   readonly maxima: number[];
-  /** Each attempt kept, as its project, its commit or `-`, and its outcome's words. */
   readonly kept: string[];
 }
 
@@ -109,7 +85,6 @@ interface FixtureActions {
   ) => RepositoryActionsImported["imported"];
 }
 
-/** The action ports of a fixture, which record what they were asked apart from the configuration ports. */
 function fixtureActionPorts(
   input: FixtureActions,
   actionsAsked: string[],
@@ -152,7 +127,6 @@ interface FixtureInput extends FixtureActions {
   readonly unbound?: readonly RepositoryId[];
 }
 
-/** The attempts port of a fixture, keeping each attempt as one line. */
 function fixtureAttempts(
   kept: string[],
 ): Pick<BoundRepositoryImportPorts, "attempts"> {
@@ -406,12 +380,6 @@ test("a port that raised is that binding's failure and not the run's", async () 
   assert.equal(imports[1]?.result.result, "Imported");
 });
 
-/**
- * Every binding whose head was asked keeps its configuration import's attempt,
- * whatever that came to; a head naming no commit, or one that could not be
- * read, keeps none. A binding gone before it was read, and a port that raised,
- * keep nothing.
- */
 test("the run keeps each binding's import attempt, a head naming no commit kept with none", async () => {
   const named = (project: string) =>
     asRepositoryId(`https://github.com/acme/${project}.git`);
@@ -485,7 +453,6 @@ test("a listing that came back at the bound is a run that did not read the estat
   assert.equal(short.truncated, false);
 });
 
-/** One binding's outcome, which is what a run reports and leaves on. */
 function reported(
   result: BoundRepositoryImportResult,
   actions: BoundRepositoryActionImportResult = {
@@ -949,7 +916,6 @@ test("a binding is reported on two lines, its configurations' and then its actio
   ]);
 });
 
-/** The two lines one binding's run prints, over the fixture's scripted ports. */
 async function linesOf(
   input: Omit<FixtureInput, "bindings">,
 ): Promise<readonly string[]> {
@@ -960,7 +926,6 @@ async function linesOf(
   return boundRepositoryImportReport(bound).map(({ line }) => line);
 }
 
-/** What a binding whose head answered this evidence prints on both of its lines. */
 async function headLinesOf(
   evidence: RepositoryReadEvidence,
 ): Promise<readonly string[]> {

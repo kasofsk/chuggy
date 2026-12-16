@@ -1,15 +1,9 @@
-/**
- * The app with the report route, or the approvals route, and nothing else
- * served, for the suites that ask the route what it makes of a request.
- */
-
 import type { FastifyInstance } from "fastify";
 
 import { createNativeHttpApp } from "../../src/adapters/http/server.ts";
 import type { ActionApprovals } from "../../src/interpreter/actionApprovals.ts";
 import type { ActionReports } from "../../src/interpreter/actionReport.ts";
 
-/** A port no case here reaches, failing whatever is asked of it and saying so. */
 function unserved(calls: string[], port: string): never {
   return new Proxy(
     {},
@@ -22,7 +16,6 @@ function unserved(calls: string[], port: string): never {
   ) as never;
 }
 
-/** The app with the action routes over the services given, every other port reached recorded. */
 function actionRoutesApp(
   calls: string[],
   reports: ActionReports | undefined,
@@ -69,7 +62,6 @@ function actionRoutesApp(
   );
 }
 
-/** The app with the report route over the service given, every other port reached recorded. */
 export function actionReportsApp(
   calls: string[],
   reports: ActionReports,
@@ -77,7 +69,6 @@ export function actionReportsApp(
   return actionRoutesApp(calls, reports, undefined);
 }
 
-/** The app with the approvals route over the service given, every other port reached recorded. */
 export function actionApprovalsApp(
   calls: string[],
   approvals: ActionApprovals,

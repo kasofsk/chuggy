@@ -1,12 +1,6 @@
-## The reader's own agent accounts and their pauses, each credential's under
-## its own name: the Usage settings page, `app/core/agentAccounts.ts`,
-## `UsageSettingsPage.tsx`, `AgentPause.tsx`.
-
 usage-title = Usage
 usage-about = Your own { -agent } accounts, the same in every { -workspace }.
 usage-agent-about = When this { -agent } pauses
-
-## A pause, and what holds it.
 
 usage-paused = Paused
 usage-pressed = Trying once
@@ -20,8 +14,6 @@ usage-try-again = Try again now
 usage-try-again-named = Try { $agent } again now
 usage-press-unheld = No limit holds it
 
-## A window's reading, and the share it pauses at.
-
 usage-no-reading = No reading
 usage-stale = Stale
 usage-stale-line = Its window has reset; it pauses nothing until the next reading
@@ -34,16 +26,12 @@ usage-threads-pause-with = Pause with it
 usage-threads-keep-running = Keep running
 usage-saved = { $agent } account settings saved
 
-## Retiring a credential the account no longer spends.
-
 usage-credentials = Credentials
 usage-retire = Retire
 usage-retire-named = Retire credential { $credential }
 usage-retire-question = Retire credential { $credential }?
 usage-retirement = Its readings and its limit are forgotten. { -runner(case: "upper", form: "a") } that reports { $credential } again brings it back.
 usage-retire-in-use = A live { -runner } still names it
-
-## Turning a credential off, which every runner of the reader's passes over, and on.
 
 usage-turn-off = Turn off
 usage-turn-off-named = Turn off credential { $credential }

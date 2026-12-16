@@ -1,10 +1,3 @@
-/**
- * A personal runner of the person's, registered by hand, made to take the
- * project's work by the setup program itself: where the runner is not given
- * the project, the checklist offers `serve`, and one yes gives it the project,
- * with nothing else written, whether or not the person administers it.
- */
-
 import { expect, test } from "vitest";
 
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -34,7 +27,6 @@ interface Held {
   readonly administer: boolean;
 }
 
-/** A site set up as far as a runner, whose chats run on the cluster, where the person holds a live personal runner, given the project or not. */
 function held(given: Held): { site: SetupSite; project: SetupSiteProject } {
   const site = setupSiteAt("Configured");
   const [project] = site.projects;

@@ -34,7 +34,6 @@ function admitted(value: unknown): boolean {
   return actionReportDocumentSchema.safeParse(value).success;
 }
 
-/** A link of exactly `chars` characters. */
 function linkOf(chars: number): string {
   return "https://example.test/".padEnd(chars, "x");
 }

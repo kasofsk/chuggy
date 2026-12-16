@@ -1,11 +1,3 @@
-/**
- * The spawn of a Stacked ticket's first evaluation reads what the finalizer
- * prepared and writes nothing of the stack: a record names the stack commit and
- * tree in the spawn's bundle, a decision to evaluate unstacked spawns unstacked,
- * a cycle with neither defers the spawn until the bound, and after the bound
- * the evaluation runs unstacked and no record is written for the cycle.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -52,7 +44,6 @@ after(async () => {
 const stackCommit = asGitObjectId("5".repeat(40));
 const stackTree = asGitObjectId("6".repeat(40));
 
-/** The harness's spawn source, applying what the ticket service reads of the cycle's stack. */
 function readingSources(): ExecutionSourceObservationPort {
   const base = postgresHarnessWriter(harness).executionSources;
   const stacks = evaluationStackSpawn({
@@ -101,7 +92,6 @@ function readingSources(): ExecutionSourceObservationPort {
   };
 }
 
-/** A Stacked ticket's work cycle 1, passed, and the carried memory its pass starts from. */
 async function workPassed(
   partition: Partition,
   label: string,
@@ -123,7 +113,6 @@ async function workPassed(
   return memory;
 }
 
-/** Decides every pending input, reporting how many passes were deferred. */
 async function decided(
   partition: Partition,
   memory: ProjectMemory,

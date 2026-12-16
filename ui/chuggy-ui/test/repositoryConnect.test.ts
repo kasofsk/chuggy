@@ -130,7 +130,6 @@ const claim = (app: string, account: string, installationId: string) => ({
   claimedAt: "2026-09-11T00:00:00Z",
 });
 
-/** The tenant's claims and each installation's listing and page, by path. */
 function forgeAnswering(
   listings: Readonly<Record<string, readonly unknown[]>>,
 ) {

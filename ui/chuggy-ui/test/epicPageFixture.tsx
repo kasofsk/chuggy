@@ -1,10 +1,3 @@
-/**
- * One epic as its page reads it: the epic, its graph, its history, the
- * project's ticket list, its landing queues and its people, each a value a case may move as
- * another's write would, and the page drawn over them with the tab a case
- * names.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { vi } from "vitest";
 import type { ReactNode } from "react";
@@ -52,7 +45,6 @@ export const epicView = {
   tickets: [4, 5],
 };
 
-/** Another epic at the same revision, whose content only its own form may send. */
 export const epicOtherView = {
   ...epicView,
   number: 8,
@@ -89,13 +81,11 @@ function epicRevision(revision: number) {
 
 export const epicHistory = { revisions: [epicRevision(3)] };
 
-/** The history's first page with an older one after it, and that older page. */
 export const epicHistoryPaged = {
   first: { revisions: [epicRevision(3), epicRevision(2)], nextAfter: 2 },
   older: { revisions: [epicRevision(1)] },
 };
 
-/** A row of the project's ticket list, with the run it last had if any. */
 export function epicRow(
   ticket: number,
   phase: string,
@@ -127,20 +117,16 @@ export function epicRow(
   };
 }
 
-/** What the API answers now; a case moves a value as another's write would. */
 export const epicServing = {
   view: epicView as unknown,
   graph: epicGraph as unknown,
   graphStatus: 200,
   history: epicHistory as unknown,
   older: { revisions: [] } as unknown,
-  /** The rows a read under the epic's filter is answered with. */
   rows: [] as readonly unknown[],
-  /** The rows a read under no epic is answered with. */
   unfiltered: [] as readonly unknown[],
   queues: { queues: [], truncated: false } as unknown,
   queuesStatus: 200,
-  /** The project's people, whose emails a revision's actor is drawn by. */
   people: [] as readonly unknown[],
 };
 
@@ -195,7 +181,6 @@ export function epicQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-/** The page under a harness, its address's tab inside it. */
 export function EpicPageHarness(props: {
   readonly client: QueryClient;
   readonly children?: ReactNode;
@@ -211,14 +196,12 @@ export function EpicPageHarness(props: {
   );
 }
 
-/** The page drawn and settled, every request it sends recorded. */
 export async function epicPageDrawn(
   abilities: AbilitiesAnswer,
   options: {
     readonly written?: (request: SentRequest) => Response;
     readonly client?: QueryClient;
     readonly tab?: ReactNode;
-    /** The viewport's width, a desk's where a case states none. */
     readonly em?: number;
   } = {},
 ): Promise<{

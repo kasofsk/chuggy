@@ -1,68 +1,3 @@
-/**
- * The deployment's role file against the migration list, without a server: a
- * group role a migration creates and this file does not is what nothing else
- * in this tree can see.
- *
- * WHY NO SUITE COULD SEE IT. Every suite migrates as a superuser, which owns
- * every object and needs no membership, so an orphaned group role is invisible
- * to all of them. A deployment's migrating identity owns some of the objects
- * and none of the SECURITY DEFINER functions, and a GRANT by a grantor that
- * neither owns the object nor holds grant option on it is a hard error only
- * where the grantor holds nothing on it at all; where it inherits any privilege
- * through a group, PostgreSQL warns instead — so the migration that needed the
- * missing membership commits its ledger row having granted nothing.
- *
- * THE EXPECTED SET IS DERIVED FROM THE MIGRATIONS AND FROM `src/roots/`, never
- * listed here. A migration that adds a group role, or a serving command that
- * asserts one, turns these red until the file names it — which is the coupling
- * the file's own header says nothing was checking.
- *
- * THE LOGIN HALF IS THE SAME PROPERTY AND NEEDS THE SAME COVER. A login role is
- * complete only when the file creates it, restates its attributes, gives it a
- * password from a variable it read, grants it CONNECT and grants it the group
- * its process asserts; drop any one of those and every other suite stays green
- * while the process cannot start. So the five places are checked against each
- * other rather than against a list, and the groups against `src/roots/`.
- *
- * IT IS THE STATEMENTS THAT ARE MATCHED, NEVER THE PROSE. Every check here is a
- * pattern over text, so a commented-out statement is text that satisfies the
- * pattern that its deletion should have broken — and what is read is written in
- * a house style whose headers quote the statements they argue about. The
- * comments are stripped first, from all three sources: a `src/roots/` block
- * comment naming a group role is a mention rather than an assertion, and a
- * migration that mentions a grant it does not make is a read no role holds. The
- * SQL strip is line-wise, so a literal `--` inside a statement would take the
- * rest of that line with it. And a role list is matched to the end of the list
- * rather than to the end of the text it was found in, because a strip cannot
- * see a second statement inside one string, and a pattern that ran on would
- * collect the roles that second statement named. No migration writes either
- * shape today; the patterns are cut to the text a migration may carry rather
- * than to the text it happens to carry, because the first one that does would
- * otherwise be a green run over a grant nobody made.
- *
- * A `format()` TEMPLATE IS MATCHED THROUGH ITS `\gexec` AND ITS ARGUMENTS,
- * because the text of a template says nothing about whether psql runs it or
- * what it names. The CONNECT block is the one where neither failure is loud:
- * without the terminator psql prints the statements and exits zero, and with a
- * literal database name in place of `current_database()` the grants land on
- * another database and every set here is unchanged.
- *
- * AND PAIRWISE WHEREVER A SET WOULD HOLD STILL. Exchange two roles' group
- * grants, or two roles' password variables, and every set below is unchanged
- * while neither process starts: one authenticates and refuses to serve as the
- * wrong group, the other cannot authenticate at all. So a role's grant, its
- * password variable and that variable's environment name are each checked
- * against the role's own name rather than against the collection.
- *
- * AND A GROUP A COMMAND ASSERTS HAS TO SATISFY THE PRECONDITIONS EVERY COMMAND
- * SHARES. The only one of those reads the migration ledger, so a group role a
- * `src/roots/` command connects as and no migration grants that read is a pool
- * that authenticates and is then refused the first statement it makes — which
- * is what the API's selector-review pool was, and the deployment could not work
- * around it. The two sides are matched rather than listed, so a group nothing
- * connects as is left without the read and a grant to one is red as well.
- */
-
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
@@ -77,13 +12,11 @@ const rolesFile = readFileSync(rolesFilePath, "utf8")
 const rootsDirectory = "src/roots";
 const schemaExports: Readonly<Record<string, unknown>> = schema;
 
-/** Every statement the declared migrations run, less the prose around it. */
 const migrationStatements: readonly string[] = migrations.flatMap(
   ({ statements }) =>
     statements.map((statement) => statement.replaceAll(/--.*$/gmu, " ")),
 );
 
-/** Every role the declared migrations create, in whatever form they create it. */
 function migrationGroupRoles(): ReadonlySet<string> {
   const found = new Set<string>();
   for (const statement of migrationStatements)
@@ -92,7 +25,6 @@ function migrationGroupRoles(): ReadonlySet<string> {
   return found;
 }
 
-/** Every role a migration hands an object to, which the receiver must be able to create. */
 function migrationReceivingRoles(): ReadonlySet<string> {
   const found = new Set<string>();
   for (const statement of migrationStatements)
@@ -101,11 +33,6 @@ function migrationReceivingRoles(): ReadonlySet<string> {
   return found;
 }
 
-/**
- * Every role the migrations leave able to read the ledger the shared
- * precondition reads, a later revoke undoing an earlier grant, whether it names
- * the ledger or every table in the schema.
- */
 function migrationLedgerReaders(): ReadonlySet<string> {
   const found = new Set<string>();
   for (const statement of migrationStatements)
@@ -118,7 +45,6 @@ function migrationLedgerReaders(): ReadonlySet<string> {
   return found;
 }
 
-/** Every group role a command under `src/roots/` names, which is the one it refuses to serve without. */
 function rootAssertedRoles(): ReadonlySet<string> {
   const found = new Set<string>();
   for (const entry of readdirSync(rootsDirectory).filter((name) =>
@@ -137,7 +63,6 @@ function rootAssertedRoles(): ReadonlySet<string> {
   return found;
 }
 
-/** Every role name one repeated statement of the file names, and the shape it names them in. */
 function rolesFileRepeated(pattern: RegExp): ReadonlySet<string> {
   const found = new Set<string>();
   for (const [, role] of rolesFile.matchAll(pattern))
@@ -146,7 +71,6 @@ function rolesFileRepeated(pattern: RegExp): ReadonlySet<string> {
   return found;
 }
 
-/** The role names one statement of the file names, matched by the shape around them. */
 function rolesFileNames(pattern: RegExp): ReadonlySet<string> {
   const found = pattern.exec(rolesFile);
   assert.notEqual(found, null, `${rolesFilePath} has no ${pattern.source}`);
@@ -155,7 +79,6 @@ function rolesFileNames(pattern: RegExp): ReadonlySet<string> {
   );
 }
 
-/** Every role the file creates with a login, which is one per process plus the owner. */
 function loginRoles(): ReadonlySet<string> {
   return rolesFileNames(
     /CREATE ROLE %I LOGIN', role_name\) FROM unnest\(ARRAY\[([^\]]*)\]/u,

@@ -1,8 +1,3 @@
-/**
- * The configuration picker of a drawn creation form, and choosing one of its
- * names as a person does, shared by the suites that drive the choice.
- */
-
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect } from "vitest";
 

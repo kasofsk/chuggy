@@ -1,10 +1,3 @@
-/**
- * What deleting erases, asked of a real authority: every tuple on a project's
- * object, and for a tenant every tuple on its object, on each project still
- * naming it and held on the site by its administrators, so its name is no
- * longer claimed — and nothing of any other tenant or project.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -51,7 +44,6 @@ function projectTuples(partition: Partition): AccessTupleQuery {
   };
 }
 
-/** A workspace made as the site's invitation makes one, account creation and all, with a project created in it. */
 async function workspaceWithProject(label: string): Promise<Partition> {
   const partition = ketoHarnessPartition(label);
   const subject = `owner-${randomUUID()}`;
@@ -80,7 +72,6 @@ test("a project's erasure removes every tuple on it and nothing of its tenant or
   assert.equal(await ketoHarnessClaims().claimed(partition.tenant), true);
 });
 
-/** The tuples the site holds for a tenant's administrators, asked of the read API by their subject set. */
 async function siteHeldBy(tenant: string): Promise<number> {
   const url = new URL("relation-tuples", ketoHarnessReadUrl());
   for (const [name, value] of Object.entries({

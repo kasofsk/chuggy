@@ -1,9 +1,3 @@
-/**
- * The refusals no screen took, and the last landing a write said, held for
- * the shell's toasts until each is let go. What keeping and letting go do is `core/consoleWrite.ts`'s,
- * and which refusals arrive is the client's watch's.
- */
-
 import { createSlice } from "@reduxjs/toolkit";
 import type { Dispatch, PayloadAction } from "@reduxjs/toolkit";
 import type { QueryClient } from "@tanstack/react-query";
@@ -46,8 +40,6 @@ export const {
 export const { consoleWriteLandedOf, consoleWriteUnseenOf } =
   consoleWriteUnseen.selectors;
 
-/** Each refusal and each landing `client`'s watch hands on, dispatched for
- * as long as the client lives. */
 export function consoleWriteUnseenHeardFrom(
   client: QueryClient,
   dispatch: Dispatch,

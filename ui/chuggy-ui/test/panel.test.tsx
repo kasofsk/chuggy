@@ -1,12 +1,3 @@
-/**
- * The panel's chrome: the heading a region is named by, the meta slot, and the
- * collapsible form.
- *
- * What is asserted is the accessible shape rather than the frame — the region
- * is labelled by its own heading, and a collapsible panel is a heading holding
- * a disclosure the keyboard already knows how to open.
- */
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
@@ -45,8 +36,6 @@ test("the level chooses the heading, and quiet drops the frame's utilities", () 
   styleless();
 });
 
-/** Radix writes the content's measured height through the CSSOM, which the
- * served policy permits; what it must never do is append a sheet. */
 test("a collapsible panel opens from its prop and its trigger toggles aria-expanded", () => {
   render(
     <Panel title="Configuration" collapsible={{ open: true }} meta="rev 11">
@@ -84,8 +73,6 @@ test("a collapsible panel starts closed when its prop says so", () => {
   styleless();
 });
 
-/** A panel is as narrow as the column it stands in, and the line about the
- * region is read before the meta is. */
 test("a panel too narrow for its names beside its meta puts the meta under them", () => {
   render(
     <Panel title="Accounts" about="The forge accounts" meta="Connect">

@@ -1,14 +1,3 @@
-/**
- * The walk and the mailbox as the surface takes them: what one entry becomes,
- * where the seam falls, what a walk that fell short says, and what a turn
- * carries into the overlay.
- *
- * The shortfall cases are the point of this suite: a walk that failed, one that
- * has not reached the stream's end and one whose oldest entries have left are
- * three different partial records, and a page that drew any of them as a whole
- * conversation would be telling a reader a session said less than it did.
- */
-
 import { expect, test } from "vitest";
 
 import { conversationExchanges } from "../app/core/conversation.ts";
@@ -58,7 +47,6 @@ function entryOf(
   return { uuid: "uuid-1", timestamp: "2026-09-02T10:00:00Z", ...entry };
 }
 
-/** The items one read makes, with the stream listed unless a case says else. */
 function itemsOf(
   held: Partial<SessionTranscriptHeld>,
 ): readonly ConversationItem[] {
@@ -132,8 +120,6 @@ test("an entry carries the id of the model message it is a block of, where the s
   ).toStrictEqual([undefined, "msg_1", undefined]);
 });
 
-/** The ordinal is a position in what the pane holds, which is what an entry the
- * store gave no uuid can be keyed by and all it can be keyed by. */
 test("an entry with no uuid is keyed by its place in the chain", () => {
   const items = itemsOf({
     entries: [entryOf({ uuid: undefined, type: "user", message: said("one") })],
@@ -173,9 +159,6 @@ test("a session that was asked something and has no store says so, and nothing e
   ]);
 });
 
-/** The store is written by the first turn, so a thread just opened names no
- * stream — and `No store` over an empty pane reads as a fault where there is
- * only a thread nobody has typed in yet. */
 test("a session nobody has asked anything says nothing at all", () => {
   expect(
     sessionConversationItems({
@@ -187,12 +170,6 @@ test("a session nobody has asked anything says nothing at all", () => {
   ).toStrictEqual([]);
 });
 
-/**
- * The listing is bounded, so a session can name a stream that is not on it. The
- * walk pages that stream anyway, and what it gathered is drawn under the word
- * rather than withheld: an empty conversation reads as a session that has said
- * nothing, which is what the word is there to prevent.
- */
 test("a stream the listing does not carry says so and still draws what was gathered", () => {
   const items = sessionConversationItems({
     held: heldOf({ entries: [entryOf({ type: "user", message: said("hi") })] }),
@@ -207,10 +184,6 @@ test("a stream the listing does not carry says so and still draws what was gathe
   });
 });
 
-/**
- * A SHORTFALL IS A FACT ABOUT THE READ WHETHER OR NOT THE STREAM IS LISTED.
- * The `Unlisted` marker withholds nothing else the walk found out.
- */
 test("an unlisted stream's shortfalls stand beside the marker and what was gathered", () => {
   const items = sessionConversationItems({
     held: heldOf({
@@ -273,12 +246,6 @@ test("a read that failed, an unreached tail, elided batches and dropped entries 
   ]);
 });
 
-/**
- * A page reports `truncated` for its own entries being cut and for nothing
- * else, so an undecided held set neither raises the word nor silences it. The
- * pane that guarded it on `holdingUnknown` swallowed a real cut on every page
- * of a stream longer than the route's held walk may read.
- */
 test("a page whose entries were cut says so, decided or not", () => {
   expect(markers(itemsOf({ truncated: true }))).toStrictEqual(["Truncated"]);
   expect(
@@ -288,12 +255,6 @@ test("a page whose entries were cut says so, decided or not", () => {
   expect(markers(itemsOf({ holdingUnknown: true }))).toStrictEqual([]);
 });
 
-/**
- * `unreached` is the whole of what the reader is told about how far this walk
- * got, and it is a fact about this pane rather than about the route. It is
- * worded as an unreached tail rather than left silent, and does not
- * double-report beside `truncated`.
- */
 test("a walk that stopped short says so, and one that reached the end says nothing for it", () => {
   expect(markers(itemsOf({ unreached: true }))).toStrictEqual(["Unreached"]);
   expect(markers(itemsOf({ unreached: false }))).toStrictEqual([]);
@@ -475,9 +436,6 @@ function called(uuid: string, call: string): readonly SessionTranscriptEntry[] {
   ];
 }
 
-/** What a store holds of a turn stopped after two calls and before a word,
- * and of the session resumed after it: the line `written` in the assistant's
- * role, then the next message and its answer. */
 function resumed(written: unknown): readonly SessionTranscriptEntry[] {
   return [
     entered("uuid-a", "run the gates"),
@@ -589,11 +547,6 @@ test("the seam still stands where the compaction cut at the note, and an entry a
   expect(ids(items)).toStrictEqual(["uuid-a", "entry-2"]);
 });
 
-/**
- * The two derivations meet in `conversationExchanges`, which is the only place
- * they are ever used together: the transcript is the spine, and the turn that
- * matches its ask by text is what carries the measures and the standing.
- */
 test("a chain and the turn that matches it make one measured exchange", () => {
   const items = itemsOf({
     entries: [
@@ -649,8 +602,6 @@ test("a turn carries every measure it was answered with and invents none", () =>
   ]);
 });
 
-/** The words an answered turn ended on are what tells its exchange from the
- * next turn's where the same thing was asked twice. */
 test("an answered thread turn carries the words it ended on", () => {
   const [turn] = sessionConversationTurns([
     threadTurn({ turn: "thread-turn-1", result: "it waits on 40" }),

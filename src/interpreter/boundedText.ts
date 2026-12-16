@@ -1,16 +1,5 @@
-/**
- * The one refusal every opaque string entering a stored row passes through.
- *
- * IT IS A LEAF SO THAT EVERY IDENTITY MODULE CAN REACH IT. The operation
- * inbox, the scheduler's identities and the finalizer's each brand text against
- * a bound of their own, and a copy per module is a copy per module to keep
- * current. `.dependency-cruiser.cjs` refuses a cycle at all, so a shared leaf is
- * the shape rather than a preference.
- */
-
 import { boundedTextRefusal } from "../contract/http.ts";
 
-/** Refuses text a bounded column cannot hold, and text that is not text. */
 export function asBoundedText(
   value: string,
   what: string,

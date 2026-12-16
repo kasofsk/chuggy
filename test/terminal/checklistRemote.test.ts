@@ -1,10 +1,3 @@
-/**
- * The folder's remote, as the bare setup program asks a real git for it and
- * proposes a project from it, run as `test/terminal/checklist.test.ts` runs the
- * program: a git that answers, fails, answers too late or with too much,
- * outlasts its wait, or cannot be started at all.
- */
-
 import assert from "node:assert/strict";
 import {
   existsSync,
@@ -90,21 +83,16 @@ test("the folder's remote proposes the one project it is added to and says so, p
   assert.ok(!machine.written.join("\n").includes("deploy"));
 });
 
-/** The wait the cases that outlast it give git, shorter than the program's own. */
 const remoteWaitMs = 1_000;
 
-/** Past the wait these cases give git and short of the program's own, so a run not given the shorter wait reads it in time. */
 const lateMs = (remoteWaitMs + setupRemoteWaitMs) / 2;
 
-/** Past the longest the case looks for the git to be gone and short of the longest a run may last, so a git the run let go of is still running when the case stops looking, and a run that waited it out ends past the case's bound rather than at the harness's deadline. */
 const stayMs = (waitMsMax + runMsMax) / 2;
 
-/** Whether a process can still run something, which one that ended and that nothing has collected cannot. */
 function running(pid: number): boolean {
   return !gone(pid);
 }
 
-/** A path for one run on which `git` is a script of the case's own, answering as `body` says. */
 function gitAnswering(machine: Home, name: string, body: string): string {
   const directory = join(machine.beside, name);
   mkdirSync(directory);
@@ -114,7 +102,6 @@ function gitAnswering(machine: Home, name: string, body: string): string {
   return `${directory}:${machine.bin}`;
 }
 
-/** A script's last line that writes nothing and stays for `ms`, as the program this suite runs under and so by no name a run would have to find. */
 function staying(ms: number): string {
   return `exec '${process.execPath}' -e 'setTimeout(() => undefined, ${String(ms)})'`;
 }

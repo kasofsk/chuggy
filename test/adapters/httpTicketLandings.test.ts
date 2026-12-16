@@ -1,13 +1,3 @@
-/**
- * The landings route over its real service and the real project access, with
- * the store and the artifact port beneath them doubled: what a reader is
- * answered, and who is answered nothing.
- *
- * EVERY BODY IS READ THROUGH THE SCHEMA THE ENDPOINT PUBLISHES, since that
- * schema is what a console is typed from, and then held whole, so a field the
- * schema would let through and the route should not send fails a case.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -43,7 +33,6 @@ const candidateCommit = asGitObjectId("b".repeat(40));
 const landedCommit = asGitObjectId("c".repeat(40));
 const preparedAt = asPublicInstant("2026-10-07T12:00:00.000000Z");
 
-/** A failed landing whose conflict manifest names one path, and a landing after it that merged. */
 const failedThenLanded: readonly TicketLandingRecord[] = [
   {
     cycle: 1,
@@ -100,7 +89,6 @@ const manifest = new TextEncoder().encode(
   }),
 );
 
-/** The app with the landings route over its real service, the caller holding the kinds of access given. */
 function appOver(
   access: readonly ProjectAccessKind[],
   records: readonly TicketLandingRecord[] | undefined,

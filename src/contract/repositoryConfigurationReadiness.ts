@@ -1,20 +1,3 @@
-/**
- * Whether the files a repository's `.chug/configurations/` holds import, judged
- * before anything is stored and wherever the files were read from: at a
- * commit by the import, or in a working tree by the setup program before the
- * tree is committed. Both call this, so a tree the program passes is one the
- * import takes.
- *
- * A FILE IS JUDGED WHOLE AND THE TREE ALL OR NOTHING. Each file is its
- * envelope, then the configuration it declares with every file it names stored
- * inline, then that configuration's canonical encoding, then its readiness; a
- * file refused at any of those is one refusal, and one refusal refuses the
- * tree.
- *
- * READINESS HERE IS A CONFIGURATION'S OWN, paired with no brief: whatever a
- * ticket's brief later asks of it is the release's to judge.
- */
-
 import type { z } from "zod";
 
 import {
@@ -51,17 +34,14 @@ import {
   type WorkloadConfigurationFault,
 } from "./workloadConfiguration.ts";
 
-/** A ready version 1 configuration: one document whose stages are its blocks. */
 export type ReleaseConfiguration = Readonly<Record<string, unknown>> & {
   readonly version: 1;
   readonly image: string;
 } & AuthoredTaskConfiguration;
 
-/** A ready configuration of either version, told apart by its own `version`. */
 export type DeclaredConfiguration =
   ReleaseConfiguration | WorkloadConfiguration;
 
-/** Why one configuration is not ready, before any brief is paired with it. */
 export type DeclaredConfigurationFault =
   | "ReleaseShapeInvalid"
   | "WorkerUndeclared"
@@ -75,7 +55,6 @@ export type DeclaredConfigurationReadiness<Configuration> =
       readonly fault: DeclaredConfigurationFault;
     };
 
-/** Whether a version 1 document is ready: its shape, where it runs, and a worker declared wherever an agent is briefed. */
 export function releaseDocumentConfigurationReadiness(
   value: unknown,
 ): DeclaredConfigurationReadiness<ReleaseConfiguration> {
@@ -91,7 +70,6 @@ export function releaseDocumentConfigurationReadiness(
   return { readiness: "Ready", configuration: value as ReleaseConfiguration };
 }
 
-/** Whether one parsed configuration of either version is ready, by its own version. */
 export function declaredConfigurationReadiness(
   value: unknown,
 ): DeclaredConfigurationReadiness<DeclaredConfiguration> {
@@ -122,7 +100,6 @@ function canonicalValue(value: unknown): unknown {
   return result;
 }
 
-/** One parsed configuration as JSON with its keys sorted and no whitespace, refusing what no configuration may hold. */
 export function canonicalJson(value: unknown): string {
   const encoded = JSON.stringify(canonicalValue(value));
   if (encoded === undefined)
@@ -130,11 +107,6 @@ export function canonicalJson(value: unknown): string {
   return encoded;
 }
 
-/**
- * A file refused, the file it names by reference where that is what was
- * refused, and a `ConfigurationTooLong` configuration's canonical length
- * against the longest one may be.
- */
 export interface RepositoryConfigurationRefusal {
   readonly path: string;
   readonly fault: RepositoryConfigurationFault;
@@ -144,18 +116,11 @@ export interface RepositoryConfigurationRefusal {
   readonly charsMax?: number;
 }
 
-/**
- * One refusal, and the fields of the file it is about, each a dotted path from
- * the file's top: the envelope's where the envelope is refused, and where the
- * configuration's shape is, each the schema refused. None where the fault
- * names no field.
- */
 export interface RepositoryConfigurationFileRefused {
   readonly refusal: RepositoryConfigurationRefusal;
   readonly fields: readonly string[];
 }
 
-/** One file ready to store: its name, its configuration canonically encoded and ready, and the file each workload named by path was read from. */
 export interface RepositoryConfigurationFileReady {
   readonly name: string;
   readonly path: string;
@@ -174,12 +139,10 @@ export type RepositoryConfigurationFilesReadiness =
       readonly faults: readonly RepositoryConfigurationFileRefused[];
     };
 
-/** Every field an envelope holds, which is every field it may. */
 const repositoryConfigurationFields = Object.keys(
   configurationDocumentSchema.shape,
 ).sort();
 
-/** `value` as an object's fields, or nothing where it is no object. */
 function repositoryConfigurationRecord(
   value: unknown,
 ): Readonly<Record<string, unknown>> | undefined {
@@ -188,7 +151,6 @@ function repositoryConfigurationRecord(
     : undefined;
 }
 
-/** The configuration a declaration file holds where it holds an envelope, read for the files it names. */
 function repositoryConfigurationDeclared(
   file: RepositoryDeclarationFile,
 ): unknown {
@@ -197,7 +159,6 @@ function repositoryConfigurationDeclared(
   return repositoryConfigurationRecord(content.document)?.["configuration"];
 }
 
-/** Every distinct path the files' configurations name, given the files read so far. */
 export function repositoryConfigurationImportReferences(
   files: readonly RepositoryDeclarationFile[],
   referenced: ReadonlyMap<string, RepositoryConfigurationReferenced>,
@@ -214,7 +175,6 @@ export function repositoryConfigurationImportReferences(
   ];
 }
 
-/** What reading the files a catalog names came to: each as found, or what stopped the read, which is the reader's own. */
 export type RepositoryConfigurationReferencesRead<Stopped> =
   | {
       readonly read: "Referenced";
@@ -222,13 +182,6 @@ export type RepositoryConfigurationReferencesRead<Stopped> =
     }
   | Stopped;
 
-/**
- * Every file the declarations name, read until what they name is read, a
- * path `read` does not answer being absent. Each round reads at least one
- * path not yet read, so one more round than an import reads paths is as many
- * as it can take, and declarations naming more than that stop reading for
- * readiness to refuse.
- */
 export async function repositoryConfigurationReferencedRead<Stopped>(
   files: readonly RepositoryDeclarationFile[],
   read: (
@@ -275,7 +228,6 @@ function repositoryConfigurationReferencesAnswered<Stopped>(
   return record?.["read"] === "Referenced" && Array.isArray(record["files"]);
 }
 
-/** Whether a declared configuration asks a person's approval at landing rather than in a plan. */
 function repositoryConfigurationAsksLandingApproval(
   configuration: unknown,
 ): boolean {
@@ -290,7 +242,6 @@ function repositoryConfigurationAsksLandingApproval(
   });
 }
 
-/** The envelope's fields that are not as they must be: each one it lacks or should not hold, and its version where that is not the one this tree reads. */
 function repositoryConfigurationEnvelopeFaults(
   record: Readonly<Record<string, unknown>>,
 ): readonly string[] {
@@ -308,10 +259,8 @@ function repositoryConfigurationEnvelopeFaults(
   return wrong.sort();
 }
 
-/** How deep into the branches of a union an issue is followed for the field it is about. */
 const repositoryConfigurationIssueDepthMax = 16;
 
-/** Whether a union branch refused its value only for being another type at its top, which is a branch the value was never written as. */
 function repositoryConfigurationIssuesOtherType(
   issues: readonly z.core.$ZodIssue[],
 ): boolean {
@@ -320,11 +269,6 @@ function repositoryConfigurationIssuesOtherType(
   );
 }
 
-/**
- * The paths an issue is about, under `path`: a union no branch took is
- * followed into the one branch the value was written as where only one was,
- * so a field is named rather than the entry holding it.
- */
 function repositoryConfigurationIssuePaths(
   issue: z.core.$ZodIssue,
   path: readonly PropertyKey[],
@@ -346,7 +290,6 @@ function repositoryConfigurationIssuePaths(
   );
 }
 
-/** The fields of a configuration the schema refuses, each once and dotted from the envelope's top, in the order it found them. */
 function repositoryConfigurationShapeFields(
   configuration: unknown,
 ): readonly string[] {
@@ -365,7 +308,6 @@ function repositoryConfigurationFileRefusal(
   return { refusal, fields };
 }
 
-/** One file's configuration, its references stored inline, canonically encoded and judged ready. */
 function repositoryConfigurationFileResolved(
   path: string,
   name: string,
@@ -419,7 +361,6 @@ function repositoryConfigurationFileResolved(
   };
 }
 
-/** One declaration file judged: ready to store, or the one refusal it earns. */
 function repositoryConfigurationFileReadiness(
   file: RepositoryDeclarationFile,
   referenced: ReadonlyMap<string, RepositoryConfigurationReferenced>,
@@ -460,11 +401,6 @@ function repositoryConfigurationFileReadiness(
   );
 }
 
-/**
- * Judges one bounded set of declaration files atomically into ready
- * declarations or refusals, with the files their catalogs name as they were
- * read.
- */
 export function repositoryConfigurationFilesReadiness(input: {
   readonly files: readonly RepositoryDeclarationFile[];
   readonly referenced?: ReadonlyMap<string, RepositoryConfigurationReferenced>;

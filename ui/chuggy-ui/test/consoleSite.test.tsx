@@ -1,9 +1,3 @@
-/**
- * What fails every case over the site, shown failing: a component's state set
- * while a different component renders, which React says once and only on the
- * console.
- */
-
 import { render } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactNode } from "react";

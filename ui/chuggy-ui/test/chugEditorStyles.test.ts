@@ -1,9 +1,3 @@
-/**
- * The ticket editor's colours: every one its own theme and its syntax
- * highlighting state is a token the tokens define, so a theme that sets the
- * tokens repaints the editor with the rest of the page.
- */
-
 import { expect, test } from "vitest";
 
 import {
@@ -23,7 +17,6 @@ const chugEditorColourProperties = new Set([
   "borderLeftColor",
 ]);
 
-/** Every colour a spec states, with the selector it is stated under. */
 function chugEditorColoursOf(
   spec: object,
   under: string,
@@ -44,7 +37,6 @@ const defined = new Set(
   ),
 );
 
-/** A colour value is a token, a border drawn in one, or a keyword that chooses no colour. */
 function chugEditorDrawnFromTokens(value: string): boolean {
   if (value === "inherit" || value === "none") return true;
   const tokens = Array.from(value.matchAll(/var\((--[a-z0-9-]+)\)/gu));

@@ -1,11 +1,3 @@
-/**
- * Ownership: competing owners, lease takeover, and the fencing epoch that
- * separates a tenure from its successor.
- *
- * TIME IS MOVED BY AGEING THE ROW, never by waiting. `postgresHarnessExpire`
- * is that move, and says why beside itself.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -30,7 +22,6 @@ after(async () => {
   await harness.close();
 });
 
-/** Acquires and asserts the grant, so a case that is about something else reads as one line. */
 function granted(partition: Partition, label: string): Promise<Lease> {
   return postgresHarnessHeld(harness.store, partition, label);
 }

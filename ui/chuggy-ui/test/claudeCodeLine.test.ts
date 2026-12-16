@@ -1,9 +1,3 @@
-/**
- * The lines a person pastes into Claude Code: each one's whole text for one
- * site, and the address in it held to the path the build emits the setup
- * program at.
- */
-
 import { expect, test } from "vitest";
 
 import {

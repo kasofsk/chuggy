@@ -1,18 +1,3 @@
-/**
- * The change log adapter against a real server, with no HTTP anywhere near it:
- * the four reads the hub makes of the log, and the doorbell's own connection.
- *
- * THE DOORBELL IS PROVED BY RINGING IT. Nothing here asserts that the adapter
- * sends the right `LISTEN`; a case that read the statement would pass on a
- * channel nothing publishes to. Every case commits an append and waits for the
- * watcher to hear about it, which is the only claim a browser depends on.
- *
- * A LOST CONNECTION IS PRODUCED, NOT SIMULATED. The listener's backend is
- * terminated from another session, because a stub that emitted `error` on
- * command would be asserting this file's belief about what `pg` does when a
- * server goes away.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -54,7 +39,6 @@ after(async () => {
   await harness.close();
 });
 
-/** How long a case waits for something it has already committed the write for. */
 const waitMsMax = 10_000;
 const askMs = 25;
 
@@ -66,7 +50,6 @@ async function reaches(reading: () => boolean, what: string): Promise<void> {
   throw new Error(`project change log: ${what} never happened`);
 }
 
-/** Publishes one notification, whose bridge appends the change this suite reads. */
 async function appended(
   partition: Partition,
   kind: string,
@@ -205,7 +188,6 @@ test("the doorbell rings as it comes to listen and each time it comes back, thou
   const name = `chuggy-rings-unasked-${String(Date.now())}`;
   const told: string[] = [];
 
-  /** What the watcher had been told by the end of the turn each `live` was said in, which no notification can reach into. */
   const toldByLive: string[][] = [];
   const doorbell = postgresProjectChangeDoorbell(doorbellUrl(name), {
     reconnectBaseMs: 50,

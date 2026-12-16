@@ -1,6 +1,3 @@
-/* Locomotive: the engine's sprite stepping through its own frames in place,
- * one repeating ground sliding under it. */
-
 @layer ui {
   .locomotive {
     position: relative;

@@ -1,76 +1,3 @@
-/**
- * The brief one ticket carries: the title a human gave it, the intent they
- * stated, the links they pointed at, the project images they named, the check
- * lines they added, the repository and branch the work happens in, and where a
- * finalization lands it.
- *
- * IT IS NOT AUTHORING. Authoring is the model's release event, and every value
- * of it decides how the machine runs the ticket. None of these do: they are
- * read by the agent, by the observation that names a target and by the
- * finalizer that lands the work, and no value of them is priced, metered or
- * decided on. The release reads two of them once, to refuse the pairings a
- * configuration makes with a finalization that proposes and with check lines it
- * commands no stage for, which are refusals to release and not ways for a brief
- * to run the ticket. So they live beside the draft rather than inside the
- * event, and nothing here reaches the domain.
- *
- * A CHECK LINE IS APPENDED AND NEVER SUBSTITUTED. The configuration's own check
- * commands run whatever a ticket says; a brief adds lines after them, at the
- * first stage the configuration runs as commands, and can neither remove nor
- * reorder what the configuration named. So a ticket widens what its work is
- * held to and cannot narrow it.
- *
- * AN INTENT IS ONE TEXT, BOUNDED AS A WHOLE. It is its author's words, and
- * whatever draws it breaks its lines at the width it draws at, so no line of it
- * is measured and its lines are not counted. A briefing holds an intent to the
- * rule it is branded under and to no other, so a stored brief is not one the
- * scheduler is later unable to render.
- *
- * AN IMAGE IS NAMED BY ITS OWN IDENTITY AND IS OPAQUE HERE. A brief names a
- * project-owned artifact by the identity its upload answered, exactly as a
- * repository is opaque to this module; that the project actually holds one is
- * the server's to enforce at release, because nothing here reaches the store.
- *
- * A REPOSITORY IS NAMED BY THE TICKET AND NOT BY THE PROJECT. A project binds
- * several repositories and privileges none of them, so the one a ticket works
- * in is the ticket's own value; that it is bound is the server's to enforce,
- * because nothing here can see a binding. It is optional on a draft and
- * required to release: a brief that arrives without one is finished during
- * authoring rather than refused at the door, and `draftReleaseReadiness` is
- * where the release refuses to take it further.
- *
- * A BRANCH IS A REFERENCE NAME AND SHARES ITS GRAMMAR. `parsedGitRefName` is
- * the one statement of what a reference name is in this tree, and a second
- * spelling of it here would be a second answer to the same question. A
- * finalization's target is a reference name too and takes the same grammar.
- *
- * WHERE THE WORK LANDS IS SAID APART FROM WHERE IT STARTS. `branch` is the
- * branch the work happens on and the ref its executions are observed at; a
- * finalization's `target` is the reference the finalizer promotes onto. A
- * brief naming no finalization takes the landing its repository is bound
- * under, and `briefFinalizationDefault` where it names no repository either,
- * so a ticket that named only a branch works and lands there. A ticket whose
- * work is not to be landed at all says so as a landing like any other, and
- * every ticket therefore resolves one.
- *
- * A PULL REQUEST NAMES BOTH SIDES AND THEY ARE NOT THE SAME SIDE. The head is
- * the branch the work happened on; the base is the reference the finalization
- * names, or the repository's default branch where it names none. A brief that
- * proposes and names no branch has no head to propose from, and one naming the
- * target as its branch proposes a change into itself. Neither is a brief: the
- * pairing is refused where the whole is branded, on the wire by the same
- * statement of it, and by the brief's own relation. A base nobody named is read
- * from the remote, so a branch that is itself the default is the finalizer's to
- * hold and the doors' to refuse where no branch is named at all.
- *
- * A TICKET PAST PENDING NO LONGER MOVES ITS BRIEF, which is what lets a retry
- * read it rather than pin it. A Pending ticket's draft takes revisions and an
- * update releases one, but past Pending the revision is refused for a draft
- * that is not one and the update as `TicketNotPending`, so the brief a
- * dispatched ticket's work reads is the last one released. Both refusals are
- * the server's, so the cases for them are `test/postgres/authoring.test.ts`'s.
- */
-
 import {
   briefBranchCharsMax,
   briefChecksMax,
@@ -122,13 +49,6 @@ export type BriefIntent = string & { readonly [briefIntentBrand]: true };
 export type BriefLinkUrl = string & { readonly [briefLinkUrlBrand]: true };
 export type BriefCheckLine = string & { readonly [briefCheckLineBrand]: true };
 
-/**
- * Landing by merging the work into the reference through git: advancing it
- * directly, or opening a change proposal and merging it, under a policy that
- * orders it against the others on that reference. A push names no reference
- * where it lands on the branch the work happened on, and a merged proposal none
- * where it lands on the repository's default.
- */
 export interface BriefGitMergeFinalization {
   readonly kind: Extract<BriefFinalizationKind, "GitMerge">;
   readonly mode: BriefGitMergeMode;
@@ -136,39 +56,26 @@ export interface BriefGitMergeFinalization {
   readonly policy: BriefGitMergePolicy;
 }
 
-/**
- * Landing by opening a change proposal a person merges, into the repository's
- * default where it names none. It names no policy, because nothing orders a
- * merge a person makes.
- */
 export interface BriefPullRequestFinalization {
   readonly kind: Extract<BriefFinalizationKind, "PullRequest">;
   readonly target?: GitRefName;
 }
 
-/**
- * Landing nothing: the finalization reports success the moment it is claimed,
- * writes to no remote and opens no proposal. It names no reference, a landing
- * that advances nothing having nothing to advance onto.
- */
 export interface BriefNoFinalization {
   readonly kind: Extract<BriefFinalizationKind, "None">;
 }
 
-/** How and where one ticket's work is landed, which is the finalizer's half of a brief. */
 export type BriefFinalization =
   | BriefGitMergeFinalization
   | BriefPullRequestFinalization
   | BriefNoFinalization;
 
-/** What a brief naming neither a finalization nor a repository to take one from lands by. */
 export const briefFinalizationDefault: BriefFinalization = {
   kind: "GitMerge",
   mode: "Push",
   policy: "Direct",
 };
 
-/** The reference a landing names, which a landing that advances nothing does not have. */
 export function briefFinalizationTarget(
   finalization: BriefFinalization | undefined,
 ): GitRefName | undefined {
@@ -177,12 +84,6 @@ export function briefFinalizationTarget(
     : finalization.target;
 }
 
-/**
- * The reference a brief's landing advances: a proposal always lands on the
- * work's own branch, and a push on the reference its finalization names or, where
- * it names none, on that branch. Absent where the brief names neither, which is
- * the repository's default.
- */
 export function briefLandsOn(
   brief: Pick<DraftBrief, "finalization" | "branch">,
 ): GitRefName | undefined {
@@ -191,12 +92,6 @@ export function briefLandsOn(
     : (briefFinalizationTarget(brief.finalization) ?? brief.branch);
 }
 
-/**
- * The reference a brief queues and stacks on, which is the one its landing
- * moves for every other ticket: a proposal's base, the reference its
- * finalization names, and a push's `briefLandsOn`. Absent where it names
- * neither, which is the repository's default.
- */
 export function briefQueuesOn(
   brief: Pick<DraftBrief, "finalization" | "branch">,
 ): GitRefName | undefined {
@@ -205,7 +100,6 @@ export function briefQueuesOn(
     : briefLandsOn(brief);
 }
 
-/** One ticket's brief, as everything but the wire holds it. */
 export interface DraftBrief {
   readonly title?: BriefTitle;
   readonly intent: BriefIntent;
@@ -217,13 +111,11 @@ export interface DraftBrief {
   readonly finalization?: BriefFinalization;
 }
 
-/** One finalization as it is stored and digested: by its mode, the reference it names beside it. */
 export interface BriefFinalizationByMode {
   readonly mode: BriefFinalizationMode;
   readonly target?: GitRefName;
 }
 
-/** One finalization by its mode, which is how storage still holds it. */
 export function briefFinalizationByMode(
   finalization: BriefFinalization,
 ): BriefFinalizationByMode {
@@ -234,11 +126,6 @@ export function briefFinalizationByMode(
   };
 }
 
-/**
- * One brief as it is stored and digested: its finalization by its mode, and its
- * policy beside it as `landing` where it is not `Direct`, so a brief released
- * before a finalization named its kind still digests to what its release stored.
- */
 export type DraftBriefByMode = Omit<DraftBrief, "finalization"> & {
   readonly finalization?: BriefFinalizationByMode;
   readonly landing?: Exclude<BriefGitMergePolicy, "Direct">;
@@ -256,33 +143,19 @@ export function draftBriefByMode(brief: DraftBrief): DraftBriefByMode {
   };
 }
 
-/**
- * What release reads of a brief: the parts a pinned configuration can
- * contradict. A brief that proposes a change contradicts a configuration that
- * hands off, one that appends check lines contradicts a configuration commanding
- * no check stage for them to join, and one naming a repository contradicts a
- * configuration imported from another.
- */
 export type ReleaseBrief = Pick<
   DraftBrief,
   "finalization" | "checks" | "repository"
 >;
 
-/** The lines a briefing prints one intent as: a line with nothing on it prints nothing. */
 export function briefIntentLines(intent: BriefIntent): readonly string[] {
   return intent.split("\n").filter((line) => line.trim().length > 0);
 }
 
-/** Normalizes line endings so a browser's newline is the one this tree bounds. */
 function briefIntentNormalized(value: string): string {
   return value.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
 
-/**
- * Brands a title. It renders as one briefing line under the shorter bound a
- * column of tickets is read down, and a title of nothing but blanks names
- * nothing, so it is refused here, the one door a blank could otherwise pass.
- */
 export function asBriefTitle(value: string): BriefTitle {
   if (
     value.trim().length === 0 ||
@@ -293,13 +166,6 @@ export function asBriefTitle(value: string): BriefTitle {
   return value as BriefTitle;
 }
 
-/**
- * Brands an intent, each refusal in words its author can act on: a statement
- * of nothing but blanks, one longer than a draft stores, and one carrying a
- * character that does not print, a newline being the one control character an
- * intent holds. Every line is read for that last one, the blank ones too,
- * because the row stores them all.
- */
 export function asBriefIntent(value: string): BriefIntent {
   const normalized = briefIntentNormalized(value);
   if (normalized.trim().length === 0)
@@ -317,11 +183,6 @@ export function asBriefIntent(value: string): BriefIntent {
   return normalized as BriefIntent;
 }
 
-/**
- * Brands a link, refusing anything this tree would not fetch or could not
- * print. A link renders as one briefing line, so the line rule is the whole of
- * what bounds it and there is no second bound here to disagree with the wire.
- */
 export function asBriefLinkUrl(value: string): BriefLinkUrl {
   if (
     !value.startsWith(briefLinkScheme) ||
@@ -331,13 +192,6 @@ export function asBriefLinkUrl(value: string): BriefLinkUrl {
   return value as BriefLinkUrl;
 }
 
-/**
- * Brands one appended check line, which renders as one briefing line and is run
- * as one shell command line, so the line rule is the whole of what bounds it
- * and there is no second bound here to disagree with the wire. A refusal names
- * the line by its position in the brief's checks, counted from zero as the
- * wire's own path to it is, and the part of the rule it breaks.
- */
 export function asBriefCheckLine(value: string, index: number): BriefCheckLine {
   const fault = taskConfigurationLineFault(value);
   if (fault !== undefined)
@@ -362,7 +216,6 @@ function asBriefCheckLineRefusal(
   }
 }
 
-/** Brands a branch through the one reference-name grammar this tree states. */
 export function asBriefBranch(value: string): GitRefName {
   const ref =
     textCodePointsCount(value) > briefBranchCharsMax
@@ -373,11 +226,6 @@ export function asBriefBranch(value: string): GitRefName {
   return ref;
 }
 
-/**
- * Brands a finalization, its target through the grammar a branch takes. The
- * kind selects the variant it is, so a kind added to the roster and to no
- * variant is refused by the compiler here.
- */
 export function asBriefFinalization(value: {
   readonly kind: string;
   readonly mode?: string | undefined;
@@ -437,11 +285,6 @@ function asBriefGitMergePolicy(value: string | undefined): BriefGitMergePolicy {
   return policy;
 }
 
-/**
- * Brands a finalization stored by its mode, and the landing stored beside it,
- * by mapping both forward to its kind. A pairing with no representation is
- * refused by the wire's own reason for it.
- */
 export function asBriefFinalizationByMode(
   value:
     { readonly mode: string; readonly target?: string | undefined } | undefined,
@@ -475,11 +318,6 @@ export function asBriefFinalizationByMode(
     : asBriefFinalization(forward.finalization);
 }
 
-/**
- * A whole brief's finalization: one naming its kind as it is, and one named by
- * its mode mapped forward with the landing beside it, a landing beside a kind
- * being refused because the kind names its own policy.
- */
 function asDraftBriefFinalization(
   value: Pick<Parameters<typeof asDraftBrief>[0], "finalization" | "landing">,
 ): BriefFinalization | undefined {
@@ -493,12 +331,6 @@ function asDraftBriefFinalization(
   return asBriefFinalization(finalization);
 }
 
-/**
- * Brands one whole brief, which is the only way an unchecked one becomes a
- * stored one. The pairing of the branch and the finalization is the wire's own
- * rule read here, so a brief reaching this tree by any other door is refused by
- * the same statement of it.
- */
 export function asDraftBrief(value: {
   readonly title?: string;
   readonly intent: string;
@@ -542,12 +374,6 @@ export function asDraftBrief(value: {
   return brief;
 }
 
-/**
- * A policy a release stored beside a finalization that is not a git merge, or
- * beside none. Every release before the kinds stored the policy with no check
- * of the mode, so such a brief exists, and a kind orders only a git merge: a
- * stored brief reads without it, and only the wire refuses the pairing.
- */
 function storedPolicyUnkinded(
   finalization: Parameters<typeof asDraftBrief>[0]["finalization"],
   landing: string | undefined,
@@ -560,17 +386,11 @@ function storedPolicyUnkinded(
   );
 }
 
-/** A brief a release stored, read forward, and the shape it was stored and digested as. */
 export interface StoredDraftBrief {
   readonly brief: DraftBrief;
   readonly stored: DraftBriefByMode;
 }
 
-/**
- * Brands a brief a release stored. A policy no kind carries is read out of the
- * brief and kept in its stored shape, so the brief digests to what its release
- * stored.
- */
 export function asStoredDraftBrief(
   value: Parameters<typeof asDraftBrief>[0],
 ): StoredDraftBrief {
@@ -593,11 +413,6 @@ export function asStoredDraftBrief(
   };
 }
 
-/**
- * The brief a ticket was last released or updated with, behind a typed port,
- * absent for a ticket released without one. It is never the draft's own brief,
- * which a Pending ticket's author may have revised since.
- */
 export interface TicketBriefPort {
   brief(partition: Partition, ticket: number): Promise<DraftBrief | undefined>;
 }

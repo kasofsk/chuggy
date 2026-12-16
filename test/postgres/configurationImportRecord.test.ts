@@ -1,17 +1,9 @@
-/**
- * The door that keeps a binding's last import attempt: one row a binding, each
- * attempt replacing the one before unless it was recorded earlier, admitting
- * only what an attempt can be and keeping refusals only on a refusal, bounded
- * and counted.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type pg from "pg";
 import { repositoryConfigurationImportRecordFunction } from "../../src/adapters/postgres/schema.ts";
 import { deletionPartition, migratedDatabase } from "./migrationHarness.ts";
 
-/** One attempt the door is asked to keep: repository, commit, result, absence, refusals and their count. */
 type ImportAttempt = readonly [
   string,
   string | null,
@@ -21,19 +13,15 @@ type ImportAttempt = readonly [
   number | null,
 ];
 
-/** A commit an attempt read. */
 const commit = "a".repeat(40);
 
-/** One refusal an attempt keeps. */
 const refusal = {
   path: ".chug/configurations/basic-coding.json",
   fault: "DocumentUnreadable",
 };
 
-/** Six refusals, one more than an attempt keeps. */
 const refusals = Array.from({ length: 6 }, () => refusal);
 
-/** One attempt written through the door, answering the refusal where it was refused. */
 function recorded(
   subject: pg.Pool | pg.PoolClient,
   attempt: ImportAttempt,
@@ -58,7 +46,6 @@ function recorded(
     );
 }
 
-/** The attempt kept of the bound repository, its time left out. */
 async function kept(subject: pg.Pool): Promise<unknown> {
   return (
     await subject.query(
@@ -69,12 +56,10 @@ async function kept(subject: pg.Pool): Promise<unknown> {
   ).rows;
 }
 
-/** A project binding one repository, with no attempt of it. */
 const bound = `${deletionPartition}
   INSERT INTO project_repository(tenant,project,repository,recovery_epoch)
   VALUES('tenant-5','project-5','repository-5','epoch-5')`;
 
-/** Every kind of attempt the door admits, each replacing the one before it. */
 const admitted: readonly ImportAttempt[] = [
   ["repository-5", commit, "Imported", null, null, null],
   [
@@ -98,7 +83,6 @@ const admitted: readonly ImportAttempt[] = [
   ["repository-5", "b".repeat(64), "Imported", null, null, null],
 ];
 
-/** Each attempt the door refuses, and the constraint it is refused by. */
 const refused: readonly (readonly [ImportAttempt, RegExp])[] = [
   [["repository-5", commit, "Refused", null, null, null], /_result_is_known/u],
   [
@@ -202,10 +186,6 @@ test("a binding keeps one attempt, each replacing the one before, and only what 
   });
 });
 
-/**
- * The door's clock is its transaction's, so of two recordings racing, the one
- * whose transaction began first is the earlier, and finds the later one kept.
- */
 test("an attempt is never replaced with one recorded before it", async () => {
   await migratedDatabase("import_attempt_order", async (subject) => {
     await subject.query(bound);

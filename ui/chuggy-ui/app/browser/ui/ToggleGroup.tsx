@@ -1,8 +1,3 @@
-/**
- * A single-choice group of buttons over Radix's toggle group: exactly one
- * item is checked, and pressing the checked item leaves it checked.
- */
-
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 import type { ReactNode } from "react";
 

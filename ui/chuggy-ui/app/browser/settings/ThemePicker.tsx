@@ -1,15 +1,3 @@
-/**
- * One theme out of a roster, each a card showing the theme's surface, ink and
- * accent in the scheme the page is drawn in now, over Radix's radio group: to
- * the keyboard and to assistive technology it is a radio group, the arrows
- * moving between cards and the theme's name naming each.
- *
- * A card is drawn in its theme by the colour tokens set on its swatch through
- * the object model, which the served policy leaves to script, so its rules
- * are the console's own; the chosen card is marked by a check as well as by
- * its edge. A card may carry no theme, as an option that clears a choice does.
- */
-
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
@@ -19,8 +7,6 @@ import { themeColourAssignmentsOf } from "../../core/themeTokens.ts";
 
 import "./ThemePicker.css";
 
-/** One card: the key it is chosen by, its name, whether that name is data,
- * as a theme's own is, rather than the catalog's, and the theme it shows. */
 export interface ThemePickerCard {
   readonly key: string;
   readonly name: string;
@@ -66,8 +52,6 @@ export function ThemePicker(props: {
   readonly label: string;
   readonly value: string;
   readonly cards: readonly ThemePickerCard[];
-  /** What describes the group as a whole, such as why its choice is not
-   * what the page shows. */
   readonly describedBy?: string | undefined;
   readonly onChoose: (key: string) => void;
 }): ReactNode {

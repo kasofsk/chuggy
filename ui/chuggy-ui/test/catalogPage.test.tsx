@@ -1,13 +1,3 @@
-/**
- * The Catalog page: one repository's configurations and the fragments they
- * hold where the address names no configuration, the repository chosen in the
- * address, the entries a configuration lists, what an entry chosen in the
- * address shows, a version 1 configuration drawn as a ticket's page draws one,
- * and the repository's head read only where the address asks for it; the
- * page's one title, the rows standing in while the listing is read, and the
- * search narrowing whichever list is drawn.
- */
-
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -124,7 +114,6 @@ const canonicals: Readonly<Record<string, string>> = {
   r5: versionOne,
 };
 
-/** The head as the repository's default branch declares chuggy-development, under a digest. */
 function headDeclaring(digest: string): unknown {
   return {
     head: {
@@ -188,7 +177,6 @@ async function drawPage(
   return sent;
 }
 
-/** A configuration imported from another repository, at another commit. */
 function listedElsewhere(revision: string, name: string): unknown {
   return {
     ...(listed(revision, name, 3, true) as Record<string, unknown>),
@@ -212,7 +200,6 @@ function drawnRepository(): string | null {
   return screen.getByRole("heading", { level: 2 }).textContent;
 }
 
-/** The row a list draws for the entry of this name, by its heading's link. */
 function rowOf(region: HTMLElement, name: string): HTMLElement {
   const row = within(region)
     .getByRole("link", { name })
@@ -221,7 +208,6 @@ function rowOf(region: HTMLElement, name: string): HTMLElement {
   return row;
 }
 
-/** The headings at one level, each with the name given, and no more. */
 function expectHeadings(level: number, names: readonly string[]): void {
   expect(screen.getAllByRole("heading", { level })).toHaveLength(names.length);
   for (const name of names)
@@ -455,7 +441,6 @@ test("while the listing is read, rows stand where its rows will be", async () =>
   );
 });
 
-/** The catalog's search, typed into. */
 function searched(typed: string): void {
   act(() => {
     fireEvent.change(

@@ -1,15 +1,3 @@
-/**
- * The finalizer's row vocabulary, which is where a column the server typed as
- * nullable stops being one: the bound check, the presence refusal and the
- * closed-set narrowing.
- *
- * A REFUSAL IS THE WHOLE POINT OF THESE, so each case drives the raising branch
- * rather than the one that returns. `finalizerRowPresent` exists because
- * `projectRowCounter` would read `null` as a valid zero and carry it into a
- * fence, so a test that only proved the pass-through would prove the half that
- * cannot go wrong.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

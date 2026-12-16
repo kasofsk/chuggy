@@ -1,16 +1,3 @@
-/**
- * The response headers `images/chuggy-ui/nginx.conf` sends, read from that
- * file each run, so what a rendered suite is served under is what the image
- * serves and cannot drift from it.
- *
- * It reads the `add_header` directives of the one `server` block and of each
- * exact-match `location` inside it, with nginx's own inheritance: a location
- * that declares any header sends only its own, and one that declares none
- * sends the server's. Nothing else of the file is interpreted. A file with no
- * server-level `content-security-policy` is refused rather than served
- * without one.
- */
-
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,17 +10,13 @@ export const servedHeadersConfigurationPath = join(
 export type ServedHeaderList = readonly (readonly [string, string])[];
 
 export interface ServedHeaders {
-  /** What every response is sent with that no location below overrides. */
   readonly server: ServedHeaderList;
-  /** An exact-match location's own, keyed by its path. */
   readonly locations: ReadonlyMap<string, ServedHeaderList>;
 }
 
 const addHeader = /^add_header\s+(\S+)\s+"([^"]*)"(?:\s+always)?$/u;
 const exactLocation = /^location\s+=\s+(\S+)$/u;
 
-/** Statements and braces, in order, with every comment dropped. A quoted
- * value is read whole, so the `;` inside a policy ends no statement. */
 function servedHeadersTokens(text: string): readonly string[] {
   const tokens: string[] = [];
   let statement = "";
@@ -96,7 +79,6 @@ export function servedHeadersRead(
   return servedHeadersParse(readFileSync(path, "utf8"));
 }
 
-/** The headers a response at `pathname` is sent with. */
 export function servedHeadersAt(
   headers: ServedHeaders,
   pathname: string,

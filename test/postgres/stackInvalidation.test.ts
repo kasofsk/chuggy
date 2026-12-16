@@ -1,10 +1,3 @@
-/**
- * A stack that stopped standing, against a real PostgreSQL: the finalizer finds
- * the evaluation over it, offers its invalidation through its own door once, and
- * marks the stack dead in the same transaction; the writer then abandons the
- * evaluation without counting a rework, and only the finalizer can offer it.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type pg from "pg";
@@ -60,7 +53,6 @@ after(async () => {
   await servicePool.end();
 });
 
-/** A Stacked ticket evaluating over a stack whose one ticket beneath is nowhere in the queue, merging a proposal from `proposing` where named. */
 async function evaluatingOverGone(
   label: string,
   proposing?: string,
@@ -335,7 +327,6 @@ test("only the finalizer opens the door, and the ticket service reads the marker
   }
 });
 
-/** The type of the last event the project journaled. */
 async function lastEvent(project: FinalizerProject): Promise<unknown> {
   const events = await rig.harness.query(
     `SELECT entry::jsonb->'event'->>'type' AS type FROM journal_entry

@@ -1,14 +1,3 @@
-/**
- * The global recovery epoch: established once, never reused, and read back as
- * the latest.
- *
- * WHY NON-REUSE IS THE CASE THAT MATTERS. The epoch's whole job is to make
- * authority issued before a restore unusable after it. An epoch that could be
- * established a second time would let a restored database re-issue the exact
- * identity a lost writer is still holding, which is the one failure the
- * mechanism exists to prevent.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 

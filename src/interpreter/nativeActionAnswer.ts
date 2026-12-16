@@ -1,26 +1,3 @@
-/**
- * Who may answer one native action, and what an answer to it must carry.
- *
- * AN ESCALATION IS ANSWERED UNDER `Mutate`, as every submission is that names
- * no permit of its own. An evaluation approval
- * is answered by whom the approvers of its rule in force name, as the ticket
- * was released with them: `Developer` is anyone holding the project's develop
- * permit, `Admin` anyone holding its administer permit, and a list exactly the
- * principals it names, each of whom must still read the project. The rule is
- * read from the approvers and the change summary alone; the action's stored
- * capability is a tag of its kind and decides nothing. Where the rule cannot be
- * known, no person is an answerer and none is refused.
- *
- * A PERSON ANSWERS AN EVALUATION APPROVAL, NEVER AN AGENT. A request a session
- * bearer or an access token carried is a session's or a script's, whichever
- * principal it is authorized as, and does not answer one, whatever permits it
- * holds.
- *
- * NOT FOUND IS WHAT A CALLER WHO MAY NOT READ IS TOLD. Every other refusal is
- * named, so a member who may write the project but is not an approver is told
- * why, rather than that the action is not there.
- */
-
 import type {
   NativeActionAnswerRefusalCode,
   NativeActionKind,
@@ -50,14 +27,12 @@ import {
   type EvaluationApprovalRuled,
 } from "./evaluationApprovalRule.ts";
 
-/** Who is asking: the principal a request authenticated as, and the session or access token that carried it where one did. */
 export interface NativeActionCaller {
   readonly principal: Principal;
   readonly viaSession?: SessionId;
   readonly viaToken?: AccessTokenVia;
 }
 
-/** What one action asks, as far as who may answer it and how: its kind, and an evaluation approval's approvers, its destructive rule where its workload has one, the document it shows where its workload shows one, and where its change summary is where its workload names one. */
 export type NativeActionAsked =
   | { readonly kind: "TicketEscalation" }
   | {
@@ -68,14 +43,12 @@ export type NativeActionAsked =
       readonly changesAt?: EvaluationApprovalChangesAt;
     };
 
-/** What one action asks as an answer to it is judged: what its change summary says in place of where it is. */
 export type NativeActionJudged =
   | { readonly kind: "TicketEscalation" }
   | EvaluationApprovalChangesRead<
       Extract<NativeActionAsked, { readonly kind: "EvaluationApproval" }>
     >;
 
-/** Whether a caller may answer an action: under the authority it acts as, not at all, not as far as it is told, or not knowably while its rule in force is unknown. */
 export type NativeActionAnswerer =
   | { readonly answerer: "Answerer"; readonly authority: Authority }
   | { readonly answerer: "NotFound" }
@@ -88,12 +61,10 @@ export type NativeActionAnswerer =
       >;
     };
 
-/** Whether a session or an access token carried the caller's request, which a person's approval is not asked of. */
 function nativeActionAnswererIsAgent(caller: NativeActionCaller): boolean {
   return caller.viaSession !== undefined || caller.viaToken !== undefined;
 }
 
-/** The authority under which a caller who reads the project is one of the approvers, or none. */
 async function nativeActionAnswererApproves(
   access: ProjectAccess,
   caller: NativeActionCaller,
@@ -108,7 +79,6 @@ async function nativeActionAnswererApproves(
   return approvers.includes(caller.principal) ? read : undefined;
 }
 
-/** Whether `caller` may answer the action `asked` describes, under the rule its change summary puts in force, asked of the project's access. */
 export async function nativeActionAnswerer(
   access: ProjectAccess,
   caller: NativeActionCaller,
@@ -143,7 +113,6 @@ export async function nativeActionAnswerer(
     : { answerer: "Answerer", authority };
 }
 
-/** What `asked` is judged as: an evaluation approval's change summary read where its workload names one. */
 export async function nativeActionJudged(
   handoffs: HandoffContentPort | undefined,
   partition: Partition,
@@ -154,7 +123,6 @@ export async function nativeActionJudged(
     : asked;
 }
 
-/** Why an answer is refused for what its approval shows: an approval showing no document it can is not approved, nor is one whose destructive rule is in force over a change chuggy could not classify. */
 export function nativeActionShownRefusal(
   asked: NativeActionJudged,
   resolution: NativeActionResolution,
@@ -168,7 +136,6 @@ export function nativeActionShownRefusal(
     : "ChangesUnclassified";
 }
 
-/** Why an answer's feedback is refused for the action it answers, or nothing where it is what that action asks for. */
 export function nativeActionFeedbackRefusal(
   kind: NativeActionKind,
   resolution: NativeActionResolution,
@@ -186,7 +153,6 @@ export function nativeActionFeedbackRefusal(
     : undefined;
 }
 
-/** The caller a request names, with the session or access token that carried it where one did. */
 export function nativeActionCallerOf(
   principal: Principal,
   viaSession: SessionId | undefined,
@@ -199,13 +165,11 @@ export function nativeActionCallerOf(
   };
 }
 
-/** An action as a read answers it: its kind, and an evaluation approval's approvers, destructive rule and what its change summary says. */
 interface NativeActionRead {
   readonly kind: NativeActionKind;
   readonly approval?: EvaluationApprovalRuled;
 }
 
-/** What a read action asks of whoever answers it, refusing an evaluation approval that names no approvers. */
 function nativeActionAskedOf(action: NativeActionRead): NativeActionJudged {
   if (action.kind !== "EvaluationApproval") return { kind: action.kind };
   const { approval } = action;
@@ -223,7 +187,6 @@ function nativeActionAskedOf(action: NativeActionRead): NativeActionJudged {
   };
 }
 
-/** `access` asking each kind at most once, which is all one caller in one project can be asked. */
 export function nativeActionAccessOnce(access: ProjectAccess): ProjectAccess {
   const asked = new Map<string, Promise<Authority | undefined>>();
   return {
@@ -238,7 +201,6 @@ export function nativeActionAccessOnce(access: ProjectAccess): ProjectAccess {
   };
 }
 
-/** An action as a caller reads it: an evaluation approval's rule in force beside what it asks, and whether the caller may answer it. */
 export type NativeActionAnswered<Action extends NativeActionRead> = Omit<
   Action,
   "approval"
@@ -249,7 +211,6 @@ export type NativeActionAnswered<Action extends NativeActionRead> = Omit<
   readonly answerable: boolean;
 };
 
-/** Each of `actions` with its approval's rule in force, and whether `caller` may answer it under that rule, beside it. */
 export async function nativeActionsAnswerable<Action extends NativeActionRead>(
   access: ProjectAccess,
   caller: NativeActionCaller,

@@ -1,18 +1,3 @@
-/**
- * Connecting one repository to a project: the repository first, then where
- * each of the two apps stands on it, then the bind once both reach it.
- *
- * The repository is named before anything is read, because nothing about the
- * person's repositories can be listed until an app is installed on the account
- * that owns it. What each app reaches is read for that account alone: its
- * claim in the tenant, the listing of that installation, and where the listing
- * lacks the repository, the installation's own page on the forge.
- *
- * AN ADDRESS CAN CARRY THE REPOSITORY, and says who sent the person: the setup
- * program gives one, and every press to the forge returns to one, so the flow
- * comes back to the repository it left with.
- */
-
 import type {
   ForgeAppResponse,
   ForgeInstallationResponse,
@@ -35,26 +20,18 @@ import {
 } from "./forgeInstallation.ts";
 import type { ForgePress } from "./forgePress.ts";
 
-/** A repository as the person names it: the account that owns it and its name there. */
 export interface RepositoryNamed {
   readonly owner: string;
   readonly name: string;
 }
 
-/** The repository as a line names it. */
 export function repositoryNamedLabel(named: RepositoryNamed): string {
   return `${named.owner}/${named.name}`;
 }
 
-/** GitHub's own rules: an account's name has no dot, a repository's may. */
 const repositoryNamedOwner = /^[A-Za-z0-9_-]+$/u;
 const repositoryNamedName = /^[A-Za-z0-9_.-]+$/u;
 
-/**
- * What the person typed, as a repository: `owner/name`, or an address of it on
- * the forge, as a browser or a clone shows it, which names its host first.
- * Nothing where it names no owner and name and no more.
- */
 export function repositoryConnectNamed(
   text: string,
 ): RepositoryNamed | undefined {
@@ -78,12 +55,10 @@ export function repositoryConnectNamed(
     : undefined;
 }
 
-/** The forge names accounts and repositories without regard to case. */
 function repositoryNamedKey(named: RepositoryNamed): string {
   return repositoryNamedLabel(named).toLowerCase();
 }
 
-/** Whether one named repository is the other. */
 export function repositoryNamedSame(
   one: RepositoryNamed,
   other: RepositoryNamed,
@@ -91,7 +66,6 @@ export function repositoryNamedSame(
   return repositoryNamedKey(one) === repositoryNamedKey(other);
 }
 
-/** The listing's own entry for the repository, where it lists it. */
 function repositoryConnectEntry(
   listed: readonly ForgeRepositoryResponse[],
   named: RepositoryNamed,
@@ -100,34 +74,28 @@ function repositoryConnectEntry(
   return listed.find((held) => held.fullName.toLowerCase() === key);
 }
 
-/** Who sent the person to the flow, which decides the way on once it is done. */
 export const repositoryConnectArrivals = ["Setup", "Console"] as const;
 
 export type RepositoryConnectArrival =
   (typeof repositoryConnectArrivals)[number];
 
-/** What an address asks of the flow: the repository, where it names one, and who sent it. */
 export interface RepositoryConnectAsked {
   readonly repository: RepositoryNamed | undefined;
   readonly arrival: RepositoryConnectArrival;
 }
 
-/** An opening the address asked nothing of: the person chooses, in the console. */
 export const repositoryConnectUnasked: RepositoryConnectAsked = {
   repository: undefined,
   arrival: "Console",
 };
 
-/** The search key the repository is carried under. */
 export const repositoryConnectKey = "repository";
 
-/** The search key, and its one value, that say the setup program sent the person. */
 export const repositoryConnectArrivalKey = "from";
 export const repositoryConnectSetup = "setup";
 
 const repositoryConnectBase = "https://console.invalid";
 
-/** What the address at `path` asks of the flow. */
 export function repositoryConnectAskedOf(path: string): RepositoryConnectAsked {
   const url = new URL(path, repositoryConnectBase);
   const named = url.searchParams.get(repositoryConnectKey);
@@ -141,7 +109,6 @@ export function repositoryConnectAskedOf(path: string): RepositoryConnectAsked {
   };
 }
 
-/** The address at `path` carrying `asked` and nothing else of the flow's, without its anchor. */
 export function repositoryConnectPath(
   path: string,
   asked: RepositoryConnectAsked,
@@ -159,10 +126,6 @@ export function repositoryConnectPath(
   return `${url.pathname}${url.search}`;
 }
 
-/**
- * The address the setup program gives: the repositories page at `page`, with
- * the picker open on `repository` where the folder names one.
- */
 export function repositoryConnectSetupAddress(
   page: string,
   repository: string | undefined,
@@ -174,25 +137,20 @@ export function repositoryConnectSetupAddress(
   return `${page}?${query.toString()}#${anchor}`;
 }
 
-/** Where one app stands on the repository. */
 export type RepositoryAppReach =
-  /** Its installation lists the repository: `entry` is how, and `accountId` the forge's number for the account where the listing names it. */
   | {
       readonly app: ForgeAppName;
       readonly reach: "Reaches";
       readonly entry: ForgeRepositoryResponse;
       readonly accountId: string | undefined;
     }
-  /** Installed on the account and not let into the repository, with its installation's page on the forge where that was read. */
   | {
       readonly app: ForgeAppName;
       readonly reach: "Ungranted";
       readonly settings: string | undefined;
     }
-  /** No claim of the tenant's names it on the account. */
   | { readonly app: ForgeAppName; readonly reach: "Uninstalled" };
 
-/** One app's claim on the account that owns the repository, where the tenant holds one. */
 function repositoryConnectClaim(
   installations: readonly ForgeInstallationResponse[],
   named: RepositoryNamed,
@@ -204,7 +162,6 @@ function repositoryConnectClaim(
   );
 }
 
-/** Where one claimed app stands, from its installation's listing and, where that lacks the repository, its page. */
 async function repositoryConnectClaimed(
   ports: ApiPorts,
   tenant: string,
@@ -244,11 +201,6 @@ async function repositoryConnectClaimed(
   };
 }
 
-/**
- * Where each app stands on the repository, in the roster's order. The first
- * read that does not answer `Ok` is the answer for them all, since an app left
- * unread could be one the flow then asks the person to install again.
- */
 export async function repositoryConnectRead(
   ports: ApiPorts,
   tenant: string,
@@ -274,7 +226,6 @@ export async function repositoryConnectRead(
   return { outcome: "Ok", value: apps };
 }
 
-/** The portal app's entry for the repository once both apps reach it, which is the address a bind names; nothing before. */
 export function repositoryConnectBindable(
   apps: readonly RepositoryAppReach[],
 ): ForgeRepositoryResponse | undefined {
@@ -285,18 +236,12 @@ export function repositoryConnectBindable(
   return portal?.reach === "Reaches" ? portal.entry : undefined;
 }
 
-/** The apps still to be let into the repository, in the roster's order. */
 export function repositoryConnectLeft(
   apps: readonly RepositoryAppReach[],
 ): readonly ForgeAppName[] {
   return apps.filter((one) => one.reach !== "Reaches").map((one) => one.app);
 }
 
-/**
- * The address an app not installed is installed from: with the account and the
- * repository already chosen where the other app's listing names both, and the
- * plain one otherwise, where the flow says what to choose.
- */
 export function repositoryConnectInstallUrl(
   held: ForgeAppResponse,
   state: string,
@@ -322,12 +267,6 @@ export function repositoryConnectInstallUrl(
   };
 }
 
-/**
- * The press a trip to the forge from the flow is stored as. The flow draws
- * each app's own press, so it counts every app as sent on to already: a
- * landing then sends the person back here rather than on to the other app's
- * install, which this page offers with the repository chosen.
- */
 export function repositoryConnectPress(
   tenant: string,
   returnPath: string,
@@ -335,13 +274,11 @@ export function repositoryConnectPress(
   return { tenant, returnPath, installs: [...forgeApps] };
 }
 
-/** What one app is for, as the setup program says it. */
 export const repositoryConnectReasons: Readonly<Record<ForgeAppName, Copy>> = {
   portal: { id: "repositories-connect-reason-portal" },
   worker: { id: "repositories-connect-reason-worker" },
 };
 
-/** Where an app stands on the repository, as its row says it. */
 export function repositoryConnectReachLine(
   reach: RepositoryAppReach,
   named: RepositoryNamed,
@@ -363,7 +300,6 @@ export function repositoryConnectReachLine(
   }
 }
 
-/** What the person chooses on the forge after the app's press, which the address cannot choose for them, or what it chose. */
 export function repositoryConnectChooseLine(
   reach: RepositoryAppReach,
   named: RepositoryNamed,

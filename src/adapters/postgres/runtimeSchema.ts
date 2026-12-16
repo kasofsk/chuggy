@@ -12,13 +12,11 @@ const declaredMigrations: readonly RuntimeSchemaMigration[] = migrations.map(
   ({ version, name }) => ({ version, name }),
 );
 
-/** The schema this source revision requires and understands without migration. */
 export const currentRuntimeSchemaContract: RuntimeSchemaContract = {
   required: declaredMigrations,
   compatible: declaredMigrations,
 };
 
-/** Declares the exact required prefix and any staged additions this image understands. */
 export function runtimeSchemaContract(
   required: readonly RuntimeSchemaMigration[],
   compatible: readonly RuntimeSchemaMigration[] = required,
@@ -26,7 +24,6 @@ export function runtimeSchemaContract(
   return { required, compatible };
 }
 
-/** Reads the migration ledger without applying it; process readiness never migrates. */
 export function postgresRuntimeSchema(
   pool: pg.Pool,
 ): RuntimeSchemaVersionSource {

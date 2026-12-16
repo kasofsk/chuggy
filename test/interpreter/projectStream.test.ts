@@ -1,13 +1,3 @@
-/**
- * The project stream hub: what a stream is told when it opens, what reaches it
- * while it is open, and every bound that ends it.
- *
- * EVERY CASE READS THE FRAMES A SOCKET WAS SENT rather than the hub's own
- * state, because the frames are the whole of what a browser can act on and a
- * hub whose bookkeeping was right and whose sockets were silent would pass any
- * case written the other way.
- */
-
 import assert from "node:assert/strict";
 import test from "node:test";
 

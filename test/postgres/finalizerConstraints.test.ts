@@ -1,11 +1,3 @@
-/**
- * Every constraint the finalizer's durable relations carry, met by the row that
- * violates it. A constraint nobody wrote a violating row against is a claim
- * about the schema and not a fact about the server, and the shapes that go
- * wrong here — a closed set that admits one more member, a wholeness rule that
- * only reads one way — look identical to the shapes that hold.
- */
-
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -49,12 +41,10 @@ after(async () => {
   await rig.close();
 });
 
-/** The partition every row in this suite belongs to, which every statement leads with. */
 function keys(...rest: readonly unknown[]): readonly unknown[] {
   return [project.partition.tenant, project.partition.project, ...rest];
 }
 
-/** Writes one attempt row whose columns a case chose, as the finalizer. */
 function attemptRow(
   identity: string,
   outcome: string,
@@ -521,7 +511,6 @@ test("a reconciliation's verdict is a closed set and its reading is whole", asyn
   assert.equal(allReconciliationVerdicts.includes("Unreadable"), true);
 });
 
-/** Writes one reading as the finalizer and rolls it back, so a case may show what is admitted without spending the permit's one reading. */
 async function readingAdmitted(values: readonly unknown[]): Promise<void> {
   const client = await rig.pool.connect();
   try {
@@ -615,14 +604,12 @@ test("a reconciliation belongs to a permit and there is one of it per permit", a
   }
 });
 
-/** The row every change-proposal case offers, whose keys and identity each one chooses. */
 const proposalOffered = `INSERT INTO finalization_change_proposal
      (tenant, project, request, permit, proposal_request, head_ref, head_commit,
       base_ref, base_commit, title, body, attempts)
    VALUES ($1,$2,$3,$4,$5,'refs/heads/brief',$6,'refs/heads/main',$7,
            'ticket 1: propose it','propose it',1)`;
 
-/** One such row's values, everything but the keys and the identity being whole. */
 function proposalValues(
   held: readonly string[],
   request: string,

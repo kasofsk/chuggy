@@ -1,11 +1,3 @@
-/**
- * A retired binding against a real server: the column, the widened
- * immutability trigger, the one-way door, the two elections that stop seeing
- * a retired row while every read that names one still answers it, the
- * repository a retirement releases to any other project, and the member mint
- * and member import that stop answering it.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -58,7 +50,6 @@ import {
   type PostgresHarness,
 } from "./harness.ts";
 
-/** UTC ISO 8601, the form a binding answers its retirement in. */
 const repositoryRetirementInstantForm =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/u;
 
@@ -73,7 +64,6 @@ after(async () => {
   await harness.close();
 });
 
-/** A project, made once, that a case binds into. */
 async function fixtureProject(
   label: string,
   partition = postgresHarnessPartition(label),
@@ -82,7 +72,6 @@ async function fixtureProject(
   return partition;
 }
 
-/** Every project's binding of one repository, oldest first, as its project and whether it is retired. */
 async function fixtureHolders(
   repository: string,
 ): Promise<readonly (readonly [string, boolean])[]> {
@@ -114,12 +103,6 @@ async function retire(partition: Partition, repository: string) {
   });
 }
 
-/**
- * The election session placement makes. The older binding is the one a caller
- * naming no repository is answered with until it is retired, and naming it
- * still answers it afterwards, because a released ticket's brief names a
- * repository by identity and does not stop being able to resolve it.
- */
 test("a caller naming no repository is answered the oldest LIVE binding", async () => {
   const partition = await fixtureProject("retire-election");
   const older = await bindAt(partition, "retire-election-older");
@@ -146,11 +129,6 @@ test("a project whose every binding is retired elects none", async () => {
   );
 });
 
-/**
- * The importer's estate listing, which is the other read that names no
- * repository. A retired binding names a remote nobody serves, so a run that
- * kept asking it would fail on that binding every pass.
- */
 test("the estate listing the importer runs over passes a retired binding over", async () => {
   const partition = await fixtureProject("retire-estate");
   const retired = await bindAt(partition, "retire-estate-retired");
@@ -209,7 +187,6 @@ test("the doors that answer a whole binding answer its retirement", async () => 
   );
 });
 
-/** A mint reads a retirement beside the allowance, so the row a retirement leaves keeps both. */
 test("a retired binding answers the pipeline definitions it allowed beside its retirement", async () => {
   const partition = await fixtureProject("retire-pipelines");
   const repository = await bindAt(partition, "retire-pipelines");
@@ -275,12 +252,6 @@ test("a repository this project does not bind is not this project's to retire", 
   assert.deepEqual(await retire(mine, held), { outcome: "NotBound" });
 });
 
-/**
- * Retirement is a column `project_repository_is_immutable` lets an update move,
- * one an administrator owns like the landing, with a door each way: the
- * retirement door sets it and a re-bind clears it. A column the trigger does not
- * name is still nobody's, and the row is still nobody's to delete.
- */
 test("a retirement is a column an update may move both ways, and the binding itself is not", async () => {
   const partition = await fixtureProject("retire-trigger");
   const repository = await bindAt(partition, "retire-trigger");
@@ -333,12 +304,6 @@ test("a retirement is a column an update may move both ways, and the binding its
   );
 });
 
-/**
- * Reinstatement, which is what makes a mistyped retirement recoverable: a bind
- * of a live binding has nothing to do and says so, and a bind of a retired one
- * clears the retirement and answers as the fresh bind it is, leaving the row
- * that stood — same identity, same instant.
- */
 test("binding a retired repository again reinstates it and answers as a bind", async () => {
   const partition = await fixtureProject("retire-reinstate");
   const repository = await bindAt(partition, "retire-reinstate");
@@ -364,11 +329,6 @@ test("binding a retired repository again reinstates it and answers as a bind", a
   assert.equal(await rebind(partition, repository), "AlreadyBound");
 });
 
-/**
- * The route's role reaches the retirement through the door, which is what every
- * other write against this table already goes through. The repository named is
- * one nothing binds, so the call proves the grant without retiring anything.
- */
 test("the API's own role holds the retirement door", async () => {
   const partition = await fixtureProject("retire-privilege");
   assert.equal(
@@ -382,12 +342,6 @@ test("the API's own role holds the retirement door", async () => {
   );
 });
 
-/**
- * Retirement releases the repository: a project binding it while another holds
- * it live is refused, and once that one retires it the bind is a fresh one.
- * Both kinds of other project are walked, a sibling in the tenant and a
- * stranger outside it, and the importer's listing names the live one alone.
- */
 test("a repository one project retired is bound by another, in its tenant or another", async () => {
   const tenant = asTenantId(`tenant-release-${randomUUID()}`);
   const first = await fixtureProject("release-first", {
@@ -458,18 +412,12 @@ test("a project reinstates its retired binding once the project that bound the r
   assert.equal(await rebind(theirs, repository), "RepositoryBoundElsewhere");
 });
 
-/** A member every question of standing is answered for, so a case turns on the binding alone. */
 const fixtureMember: ProjectAccess = {
   authorize: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeTenant: () => Promise.resolve(undefined),
   authorizeSite: projectAccessSiteRefused,
 };
 
-/**
- * The member mint as the API composes it, under the API's own role: a project
- * that retired a repository is answered as one that never bound it, and stays
- * so once another project binds it, which mints for that project alone.
- */
 test("the member mint refuses a repository its project retired, and after another binds it", async () => {
   const mine = await fixtureProject("release-mint-mine");
   const theirs = await fixtureProject("release-mint-theirs");
@@ -504,12 +452,6 @@ test("the member mint refuses a repository its project retired, and after anothe
   }
 });
 
-/**
- * The member import as the API composes it, under the API's own role and over a
- * repository holding one declaration: a project that retired the repository is
- * answered as one that never bound it, and stays so once another project binds
- * it, which imports from it.
- */
 test("the member import refuses a repository its project retired, and after another binds it", async () => {
   const mine = await fixtureProject("release-import-mine");
   const theirs = await fixtureProject("release-import-theirs");
@@ -575,12 +517,6 @@ test("the member import refuses a repository its project retired, and after anot
   }
 });
 
-/**
- * The rule the door asks is the schema's own, so a writer that skips the door
- * meets it too. A second live binding, and a retired one cleared beside a live
- * one, are refused only while the index stands; a live binding beside retired
- * ones is admitted only while it is partial.
- */
 test("the schema holds one live binding of a repository beside any number of retired ones", async () => {
   const first = await fixtureProject("release-schema-first");
   const second = await fixtureProject("release-schema-second");

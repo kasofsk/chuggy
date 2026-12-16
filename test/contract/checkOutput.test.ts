@@ -4,7 +4,6 @@ import { test } from "node:test";
 
 import { checkOutputSchema } from "../../src/contract/checkOutput.ts";
 
-/** One entry as the worker core writes it, ending as a case names. */
 function checkEntry(
   ended: { exitStatus: number } | { exitStatus: null; signal: string },
   truncated = false,
@@ -41,8 +40,6 @@ test("an entry that is not exactly one the worker core writes is refused", () =>
     );
 });
 
-/** An export of the worker contract's package moves its wire, and this
- * document is the console's to read and no worker's to send. */
 test("the worker contract's package does not export the check document", () => {
   const manifest = JSON.parse(
     readFileSync(new URL("../../src/contract/package.json", import.meta.url), {

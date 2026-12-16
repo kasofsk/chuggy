@@ -1,17 +1,3 @@
-/**
- * One level's permissions as one card: a row a permission, and in each row
- * every holder as a chip, in the order the rows give them, or `Nobody`.
- *
- * It reads nothing, sends only the writes it is given and is given no
- * workspace, so any level's page draws its list with it, ready or not: a list
- * the reader is not answered is the one line its page gives, and a cut one
- * says so under the table. Each holder a route removes from a permission the
- * reader may change ends in a remove button, and what pressing it sends is the
- * removal's write: the card only holds the one question a removal of a
- * permission manager asks first, and the one line a refusal leaves in its row. Each permission the reader may change
- * ends in `Add`, offering what the addition says the row offers.
- */
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -45,13 +31,11 @@ import {
 
 import "./permissions.css";
 
-/** Whether a row's holders may be removed, and the write that removes one. */
 export interface PermissionsRemoval<Authority extends PermissionAuthority> {
   readonly removable: (row: PermissionRow<Authority>) => boolean;
   readonly write: ConsoleWrite<PermissionHolderPressed<Authority>, undefined>;
 }
 
-/** One removal at a time in a card, from the press to the line it leaves. */
 interface PermissionsRemovalState<Authority extends PermissionAuthority> {
   readonly busy: boolean;
   readonly note:
@@ -62,8 +46,6 @@ interface PermissionsRemovalState<Authority extends PermissionAuthority> {
   readonly cancel: () => void;
 }
 
-/** Its refusal is drawn in the row of `rows` it names, so nowhere while the
- * list is unread or the row is gone. */
 function usePermissionsSectionRemoval<Authority extends PermissionAuthority>(
   removal: PermissionsRemoval<Authority>,
   rows: readonly PermissionRow<Authority>[],
@@ -114,8 +96,6 @@ function permissionHolderKey(holder: PermissionHolder): string {
   }
 }
 
-/** A holder's words as its chip draws them, a person's standing quiet after
- * their name. */
 function PermissionHolderWords(props: {
   readonly holder: PermissionHolder;
 }): ReactNode {
@@ -165,8 +145,6 @@ function PermissionHolderItem(props: {
   );
 }
 
-/** Under a permission's holders: the line a refused removal left, and the
- * question a removal asked first waits on. */
 function PermissionRowAsked<Authority extends PermissionAuthority>(props: {
   readonly row: PermissionRow<Authority>;
   readonly removing: PermissionsRemovalState<Authority>;
@@ -199,8 +177,6 @@ function PermissionRowAsked<Authority extends PermissionAuthority>(props: {
   );
 }
 
-/** A permission's holders as chips, or `Nobody`, then its `Add`, and under
- * them what a removal asked or was refused with. */
 function PermissionHolders<Authority extends PermissionAuthority>(props: {
   readonly row: PermissionRow<Authority>;
   readonly removable: boolean;
@@ -288,8 +264,6 @@ function PermissionsTable<Authority extends PermissionAuthority>(props: {
   );
 }
 
-/** What the card says besides its table, where it says anything: a list not
- * read yet, one the reader is not answered, or one cut short. */
 function permissionsLine(
   read: PanelState<{ readonly truncated: boolean }>,
   withheld: string,
@@ -312,11 +286,9 @@ export function PermissionsSection<
   Authority extends PermissionAuthority,
   Answer extends { readonly truncated: boolean },
 >(props: {
-  /** What the card and its table are named for a reader who sees neither. */
   readonly label: Copy;
   readonly read: PanelState<Answer>;
   readonly rows: (answer: Answer) => readonly PermissionRow<Authority>[];
-  /** The one line for a reader the level's list is not answered to. */
   readonly withheld: Copy;
   readonly removal: PermissionsRemoval<Authority>;
   readonly addition: PermissionsAddition<Authority>;

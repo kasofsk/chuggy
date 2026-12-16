@@ -1,16 +1,4 @@
 #!/bin/sh
-# Shell test for check-figures.sh.
-#
-# THE NEGATIVE CASES ARE THE POINT OF THIS SUITE. This gate refuses a shape
-# legitimate prose is full of, so every allowed kind of figure gets a case
-# proving it stays silent: a threshold, a version pin, a date, a run-time
-# derivation, a small enumeration, an ordered list, a fenced block.
-#
-# Fixtures are built with printf rather than a heredoc: a heredoc body carrying
-# a `#` would be a comment line in THIS file, which the gate reads, and the
-# suite would reject itself.
-#
-# Run:  .chug/tasks/check-figures.test.sh
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -21,7 +9,7 @@ trap 'rm -rf "$WORK" "$BARE"' EXIT
 
 R="$WORK/repo"
 
-run_in() { # <dir> [<file>...]
+run_in() {
 	_dir="$1"
 	shift
 	OUT="$WORK/.out"
@@ -31,7 +19,7 @@ run_in() { # <dir> [<file>...]
 	set -e
 }
 
-gate_saying() { # <comment line>...
+gate_saying() {
 	fresh_repo "$R"
 	{
 		printf '%s\n' '#!/bin/sh'
@@ -42,14 +30,12 @@ gate_saying() { # <comment line>...
 	run_in "$R"
 }
 
-doc_saying() { # <prose line>...
+doc_saying() {
 	fresh_repo "$R"
 	printf '%s\n' "$@" > "$R/NOTES.md"
 	git -C "$R" add -A
 	run_in "$R"
 }
-
-# --- The shapes it must catch ------------------------------------------------
 
 gate_saying 'the model run is ~50s, so it goes last.'
 check "a duration in a comment is a finding" 1 "$RC" "50s — a duration"
@@ -57,56 +43,37 @@ check "a duration in a comment is a finding" 1 "$RC" "50s — a duration"
 gate_saying 'this makes the convention a rule, in fifteen lines.'
 check "a spelled quantity is a finding" 1 "$RC" "fifteen — a spelled quantity"
 
-# A numeral taking a measure noun, with an adjective between them.
 gate_saying 'the scan covers 39 tracked files.'
 check "a numeral with its measure noun is a finding" 1 "$RC" "39 files — a measured count"
 
-# A DURATION IS A MEASUREMENT AT ANY SIZE. Below the floor a number is
-# enumeration everywhere else, but never in front of a time unit.
 gate_saying 'asking git per token costs three seconds on this tree.'
 check "a small spelled duration is a finding" 1 "$RC" "three seconds — a measured count"
 
-# Markdown is prose throughout — there is no comment marker to hide behind.
 doc_saying 'It enables the eight plugins listed elsewhere.'
 check "a figure in markdown is a finding" 1 "$RC" "eight — a spelled quantity"
 
-# --- The shapes it must stay silent on ---------------------------------------
-
-# A pin, a date, and a threshold the code reads.
 gate_saying 'quint 0.32.0 is pinned. jscpd v5, dash 0.5 and bash 5.2 diverge,' \
 	'measured 2026-08-08. The per-suite cap defaults to 300.'
 check "pins, dates and thresholds are silent" 0 "$RC" "0 finding(s)"
 
-# Only comment lines are read, so a figure in code is a value rather than a
-# claim — which is what makes a run-time derivation free.
 fresh_repo "$R"
 printf '%s\n' '#!/bin/sh' 'msg="took fifty seconds, about 50s"' > "$R/gate.sh"
 git -C "$R" add -A
 run_in "$R"
 check "a figure in code is not a claim" 0 "$RC" "0 finding(s)"
 
-# A small number counting what the sentence has just listed.
 gate_saying 'a check helper, a temp dir, a trap, two counters. Three checks, one pass.'
 check "a small enumeration is silent" 0 "$RC" "0 finding(s)"
 
-# THE ORDERED LIST. Its leading numeral is a label, and the noun that follows
-# belongs to the sentence rather than to the number.
 doc_saying '2. Read the files it touches in full, not just the hunks.'
 check "an ordered list marker is silent" 0 "$RC" "0 finding(s)"
 
-# A fenced block is code, wherever it is quoted from.
 doc_saying 'Before:' '```sh' '# the model run is ~50s and fifteen lines long' '```'
 check "a fenced block is silent" 0 "$RC" "0 finding(s)"
 
-# A small number in front of a countable noun describes a shape rather than
-# measuring the tree.
 gate_saying 'the two lines after it bind inside the if.'
 check "a small count of a countable noun is silent" 0 "$RC" "0 finding(s)"
 
-# --- Scope -------------------------------------------------------------------
-
-# THE MODEL IS IN THE DEFAULT CORPUS, and a Quint `///` is a comment marker
-# like any other, so its executable lines are not read at all.
 fresh_repo "$R"
 mkdir -p "$R/model"
 printf '%s\n' '#!/bin/sh' 'exit 0' > "$R/gate.sh"
@@ -121,8 +88,6 @@ git -C "$R" add -A
 run_in "$R"
 check "a model line that is not a comment is not read" 0 "$RC" "0 finding(s)"
 
-# The corpus is what git tracks; a file named on the command line is scanned
-# whether or not it is tracked.
 fresh_repo "$R"
 printf '%s\n' '#!/bin/sh' 'exit 0' > "$R/gate.sh"
 git -C "$R" add -A
@@ -132,17 +97,12 @@ check "an untracked file is out of the default corpus" 0 "$RC" "0 finding(s)"
 run_in "$R" notes.md
 check "naming a file scans it though it is untracked" 1 "$RC" "fifty — a spelled quantity"
 
-# A path with a space in it is scanned like any other. The corpus is split on
-# newlines for exactly this reason.
 fresh_repo "$R"
 printf '%s\n' 'It ran in fifteen lines.' > "$R/a note.md"
 git -C "$R" add -A
 run_in "$R"
 check "a path with a space is scanned" 1 "$RC" "a note.md"
 
-# --- Could not run -----------------------------------------------------------
-
-# A corpus that matched nothing is not a clean tree.
 fresh_repo "$R"
 printf '%s\n' '{}' > "$R/package.json"
 git -C "$R" add -A

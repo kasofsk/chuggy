@@ -1,14 +1,3 @@
-/**
- * What a run page draws of its result: the report under Summary, or the
- * commands a command stage ran under Output.
- *
- * Each reads its output only once it is mounted, which is when its sub-tab is
- * shown, and under the key the details' preview reads the same output by. The
- * page holds that read without requesting it, so a stage's commands that are
- * refused or do not parse take the Output sub-tab away once the read answers.
- * A work summary that is refused draws the result's report instead.
- */
-
 import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -45,7 +34,6 @@ import type { Copy } from "../../core/copy.ts";
 
 import "../ExecutionArtifacts.css";
 
-/** A command's end as the one word its badge says. */
 function runCommandEndLabel(end: RunCommandEnd): Copy {
   switch (end) {
     case "Passed":
@@ -57,7 +45,6 @@ function runCommandEndLabel(end: RunCommandEnd): Copy {
   }
 }
 
-/** One output of one execution, read as the details' preview reads it. */
 function useRunResultOutput(
   partition: PartitionIdentity,
   execution: string,
@@ -66,9 +53,6 @@ function useRunResultOutput(
   return usePanelState(outputContentQuery(partition, execution, ordinal));
 }
 
-/** A run's result as its listing chose it and as the read of a stage's
- * commands, where one was shown, has answered since — answered from what a
- * screen drawing that output already read, and never requested here. */
 export function useRunResultOpened(
   partition: PartitionIdentity,
   execution: string,
@@ -90,7 +74,6 @@ export function useRunResultOpened(
     : runResultOpenedSettled(opened, held);
 }
 
-/** The output's text where it was read as text, and none where it was refused. */
 function runResultText(
   state: PanelState<OutputContentResponse>,
 ): string | undefined {
@@ -180,8 +163,6 @@ function RunResultCommands(props: {
   );
 }
 
-/** A run's result as `runResultOpenedOf` chose it: its report, or the
- * commands a command stage ran. */
 export function RunResultOpenedBody(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;

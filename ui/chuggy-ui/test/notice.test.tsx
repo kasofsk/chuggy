@@ -1,11 +1,3 @@
-/**
- * The notice over its roster and its two forms, and what a reader is told when
- * one arrives.
- *
- * The block form is a word with a reason under it; the inline form is the one
- * line a panel draws in place of the data it could not get.
- */
-
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 

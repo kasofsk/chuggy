@@ -1,11 +1,3 @@
-/**
- * The one word each failed request is drawn as, and the lines built on it.
- *
- * The roster below is keyed by outcome, so an outcome the contract gains does
- * not compile here until a case for it is written, as the switch it drives
- * does not compile until it has a word.
- */
-
 import { expect, test } from "vitest";
 
 import type { ApiFailure } from "../app/core/apiRequest.ts";
@@ -45,7 +37,6 @@ const every: { readonly [O in ApiFailure["outcome"]]: ApiFailure } = {
 
 const failures = Object.values(every);
 
-/** What a failure carries that only a person reporting it should read. */
 function failureInternals(failure: ApiFailure): readonly CopyOrData[] {
   return [
     "API",
@@ -119,7 +110,6 @@ test("a throw in place of an answer is drawn in the same words as an answer the 
   });
 });
 
-/** Every write's generic fallback, as the line it leaves. */
 const writeLines: readonly (readonly [
   string,
   (failure: ApiFailure) => CopyOrData,

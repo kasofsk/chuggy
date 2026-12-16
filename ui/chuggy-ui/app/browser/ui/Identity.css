@@ -1,5 +1,3 @@
-/* Identity: what the wire minted, shortened, with the whole of it on hover. */
-
 @layer ui {
   .identity {
     font-family: var(--font-mono);
