@@ -31,7 +31,6 @@ chat-host-capabilities = On your { -chat-host }
 
 chat-capability-repository-read = Read the { -repository }
 chat-capability-repository-write = Change the { -repository }
-# spells -run: to run is a verb here
 chat-capability-run-commands = Run commands
 chat-capability-project-read = Read the { -project }
 chat-capability-draft-author = Write { -draft(form: "plural") }
@@ -122,13 +121,11 @@ chat-unhosted-granted = Granted by the operator
 
 ## What the composer's \`/\` commands say.
 
-# spells -run: to run is a verb here
 chat-command-status = This { -thread }'s standing, where it runs, and its model
 chat-command-usage = Tokens, cost and time over this { -thread }'s { -turn(form: "plural") }
 chat-command-clear = Close this { -thread } and start a new one
 chat-status-chat = { -thread(case: "upper") }
 chat-status-unopened = Not opened
-# spells -run: to run is a verb here
 chat-status-runs-on = Runs on
 chat-status-set-by = Set by
 chat-status-runner = { -runner(case: "upper") }

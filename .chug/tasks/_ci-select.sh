@@ -473,7 +473,7 @@ ci_declare() { # <gate id or suite path>
 		ci_ambient
 		ci_code deploy/rig/wipe-tickets.sql deploy/rig/postgres/postgres-roles.sql \
 			src/roots/runnerReleases.json test/fixtures/fluxDeliveries \
-			package.json tsconfig.json eslint.config.js .chug/tasks/_postgres.sh \
+			package.json tsconfig.json eslint.config.js ui/chuggy-ui/lint/houseRules.js .chug/tasks/_postgres.sh \
 			.chug/tasks/postgres-databases.ts .chug/tasks/check-postgres.sh .chug/tasks/_test-timeout.sh
 		ci_probes ':(glob)eslint.config.*' .eslintignore .eslintcache eslint-suppressions.json
 		ci_node_looks .chug/tasks .chug
@@ -483,7 +483,7 @@ ci_declare() { # <gate id or suite path>
 		ci_imports src test scripts -- src/adapters/postgres src/roots/migrate.ts \
 			.chug/tasks/postgres-databases.ts
 		ci_ambient
-		ci_code package.json tsconfig.json eslint.config.js \
+		ci_code package.json tsconfig.json eslint.config.js ui/chuggy-ui/lint/houseRules.js \
 			.chug/tasks/_postgres.sh .chug/tasks/postgres-databases.ts .chug/tasks/check-queries.sh
 		ci_probes ':(glob)eslint.config.*' .eslintignore .eslintcache eslint-suppressions.json
 		ci_node_looks .chug/tasks .chug
@@ -500,8 +500,10 @@ ci_declare() { # <gate id or suite path>
 		ci_install
 		;;
 	check-spicedb)
-		ci_code src/adapters/spicedb .chug/tasks/check-spicedb.sh .chug/tasks/check-spicedb.test.sh \
-			images/worker/Dockerfile
+		ci_code src/adapters/spicedb test/spicedb .chug/tasks/check-spicedb.sh .chug/tasks/check-spicedb.test.sh \
+			images/worker/Dockerfile .chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/keto \
+			.chug/tasks/_test-timeout.sh package.json
+		ci_packages @authzed/authzed-node
 		;;
 	check-model)
 		ci_code ':(glob)model/**/*.qnt' .chug/tasks/check-model.sh
@@ -525,7 +527,7 @@ ci_declare() { # <gate id or suite path>
 	.chug/tasks/check-source.test.sh)
 		ci_code "$1" .chug/tasks/check-source.sh .chug/tasks/_test-timeout.sh .chug/tasks/_suite.sh \
 			.chug/tasks/_unit-suites.sh scripts/unit-outcomes.ts tsconfig.json tsconfig.contract.json \
-			eslint.config.js .prettierrc.json .prettierignore package.json
+			eslint.config.js ui/chuggy-ui/lint/houseRules.js .prettierrc.json .prettierignore package.json
 		ci_install
 		;;
 	.chug/tasks/check-console.test.sh)
@@ -563,6 +565,10 @@ ci_declare() { # <gate id or suite path>
 		;;
 	.chug/tasks/check-keto.test.sh)
 		ci_code "$1" .chug/tasks/check-keto.sh .chug/tasks/_keto.sh .chug/tasks/_postgres.sh \
+			.chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh .chug/tasks/keto .chug/tasks/_test-timeout.sh
+		;;
+	.chug/tasks/check-spicedb.test.sh)
+		ci_code "$1" .chug/tasks/check-spicedb.sh .chug/tasks/_spicedb.sh .chug/tasks/_keto.sh \
 			.chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh .chug/tasks/keto .chug/tasks/_test-timeout.sh
 		;;
 	.chug/tasks/check-postgres.test.sh)

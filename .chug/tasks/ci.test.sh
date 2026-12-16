@@ -546,7 +546,9 @@ for case in \
 	".chug/tasks/check-boundaries.sh|check-boundaries" ".chug/tasks/check-roster.sh|check-roster" \
 	".claude/settings.json|check-roster" "src/adapters/spicedb/schema.zed|check-spicedb" \
 	"src/adapters/spicedb/refused/x.yaml|check-spicedb" ".chug/tasks/check-spicedb.sh|check-spicedb" \
-	".chug/tasks/check-spicedb.test.sh|check-spicedb" "images/worker/Dockerfile|check-spicedb"; do
+	".chug/tasks/check-spicedb.test.sh|check-spicedb" "images/worker/Dockerfile|check-spicedb" \
+	".chug/tasks/_spicedb.sh|check-spicedb" ".chug/tasks/_keto.sh|check-spicedb" \
+	".chug/tasks/keto/x.ts|check-spicedb" "test/spicedb/x.test.ts|check-spicedb"; do
 	path="${case%%|*}"
 	mkdir -p "$R/$(dirname "$path")"
 	printf '# changed\n' >> "$R/$path"
@@ -627,7 +629,7 @@ lock_json() { # <quint> <grpc> <zod> <left-pad> [flags | hoisted]
 	hoisted) lock_long=node_modules/@grpc/grpc-js/node_modules/long ;;
 	esac
 	printf '{\n  "lockfileVersion": 3,\n  "packages": {\n'
-	printf '    "": { "devDependencies": { "@informalsystems/quint": "%s", "zod": "%s", "prettier": "3.0.0", "left-pad": "%s", "@kasofsk/chug-ticket-domain": "github:kasofsk/chug-ticket-domain", "@fluent/syntax": "0.19.0" } },\n' "$1" "$3" "$4"
+	printf '    "": { "devDependencies": { "@informalsystems/quint": "%s", "zod": "%s", "prettier": "3.0.0", "left-pad": "%s", "@kasofsk/chug-ticket-domain": "github:kasofsk/chug-ticket-domain", "@fluent/syntax": "0.19.0" }, "dependencies": { "@authzed/authzed-node": "1.6.1" } },\n' "$1" "$3" "$4"
 	printf '    "node_modules/@kasofsk/chug-ticket-domain": { "version": "0.7.0", "resolved": "git+ssh://git@github.com/kasofsk/chug-ticket-domain.git#%s"%s },\n' "$lock_ticket" "$lock_dev"
 	printf '    "node_modules/@informalsystems/quint": { "version": "%s", "integrity": "sha512-quint-%s"%s, "dependencies": { "@grpc/grpc-js": "^%s" } },\n' "$1" "$1" "$lock_dev" "$2"
 	printf '    "node_modules/@grpc/grpc-js": { "version": "%s", "integrity": "sha512-grpc-%s"%s, "dependencies": { "long": "^5" } },\n' "$2" "$2" "$lock_dev"
@@ -638,6 +640,7 @@ lock_json() { # <quint> <grpc> <zod> <left-pad> [flags | hoisted]
 	printf '    "node_modules/zod": { "version": "%s", "integrity": "sha512-zod-%s"%s },\n' "$3" "$3" "$lock_dev"
 	printf '    "node_modules/prettier": { "version": "3.0.0", "integrity": "sha512-prettier-3"%s },\n' "$lock_dev"
 	printf '    "node_modules/@fluent/syntax": { "version": "0.19.0", "integrity": "sha512-fluent-syntax-0"%s },\n' "$lock_dev"
+	printf '    "node_modules/@authzed/authzed-node": { "version": "1.6.1", "integrity": "sha512-authzed-node-1" },\n'
 	printf '    "node_modules/left-pad": { "version": "%s", "integrity": "sha512-left-pad-%s"%s }\n' "$4" "$4" "$lock_dev"
 	printf '  }\n}\n'
 }
@@ -1448,7 +1451,7 @@ for gate in \
 	"check-model-api|packages|--|./.chug/tasks/check-model-api.sh|" \
 	"check-console-copy|packages|--|./.chug/tasks/check-console-copy.sh|" \
 	"check-console-colours|none|--|./.chug/tasks/check-console-colours.sh|" \
-	"check-spicedb|none|--|./.chug/tasks/check-spicedb.sh|" \
+	"check-spicedb|packages|--env|CHUG_KETO_READ_URL|--env|CHUG_KETO_WRITE_URL|--env|CHUG_KETO_IMAGE|--|./.chug/tasks/check-spicedb.sh|" \
 	"check-conformance|packages|--env|CHUG_GOLDEN_DIR|--|./.chug/tasks/check-conformance.sh|" \
 	"check-random|packages|--env|CHUG_WALK_SAMPLES|--env|CHUG_WALK_SEED_BASE|--env|CHUG_WALK_SEED|--env|CHUG_WALK_INSTANCE|--|./.chug/tasks/check-random.sh|" \
 	"check-console|install|--|./.chug/tasks/check-console.sh|"; do
@@ -1535,6 +1538,9 @@ pin_scope check-console-copy "$record_tool_installed '@fluent/syntax'" ui/chuggy
 	':(glob)**/package.json' -- ui/chuggy-ui/tools/node_modules ui/chuggy-ui/tools/package.json \
 	ui/chuggy-ui/node_modules ui/chuggy-ui/package.json
 pin_scope check-console-colours "" ui/chuggy-ui/app .chug/tasks/check-console-colours.sh
+pin_scope check-spicedb "$record_tool_installed '@authzed/authzed-node'" src/adapters/spicedb test/spicedb \
+	.chug/tasks/check-spicedb.sh .chug/tasks/check-spicedb.test.sh images/worker/Dockerfile \
+	.chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/keto .chug/tasks/_test-timeout.sh package.json
 pin_scope check-conformance "$record_tool_installed 'zod' '@kasofsk/chug-ticket-domain'" src/domain src/generated test/conformance \
 	test/domain test/itf test/golden model .chug/tasks/check-conformance.sh ':(glob)**/package.json' \
 	-- src/node_modules src/package.json
@@ -1622,7 +1628,7 @@ for suite in .chug/tasks/ci.test.sh .chug/tasks/check-source.test.sh \
 	.chug/tasks/check-model-api.test.sh .chug/tasks/check-shell-quoting.test.sh \
 	.chug/tasks/check-random.test.sh .chug/tasks/emit-goldens.test.sh .chug/tasks/check-keto.test.sh \
 	.chug/tasks/check-postgres.test.sh .chug/tasks/check-queries.test.sh .chug/tasks/other.test.sh \
-	.chug/tasks/check-console-colours.test.sh \
+	.chug/tasks/check-console-colours.test.sh .chug/tasks/check-spicedb.test.sh \
 	.githooks/pre-commit.test.sh images/worker/core.test.sh deploy/rig/drill.test.sh; do
 	mkdir -p "$R/${suite%/*}"
 	printf '#!/bin/sh\nexit 0\n' > "$R/$suite"
@@ -1638,7 +1644,7 @@ pin_scope .chug/tasks/ci.test.sh "$record_tool_installed 'dependency-cruiser'" .
 pin_scope .chug/tasks/check-source.test.sh "$record_tool_install" .chug/tasks/check-source.test.sh \
 	.chug/tasks/check-source.sh .chug/tasks/_test-timeout.sh .chug/tasks/_suite.sh \
 	.chug/tasks/_unit-suites.sh scripts/unit-outcomes.ts tsconfig.json tsconfig.contract.json \
-	eslint.config.js .prettierrc.json .prettierignore package.json
+	eslint.config.js ui/chuggy-ui/lint/houseRules.js .prettierrc.json .prettierignore package.json
 pin_scope .chug/tasks/check-boundaries.test.sh "$record_tool_install" \
 	.chug/tasks/check-boundaries.test.sh .chug/tasks/check-boundaries.sh .chug/tasks/_suite.sh \
 	tsconfig.json .dependency-cruiser.cjs package.json
@@ -1666,6 +1672,9 @@ pin_scope .chug/tasks/emit-goldens.test.sh "$record_tool_installed 'prettier' '@
 	.prettierignore ':(glob)model/**/*.qnt' .chug/tasks/check-model.sh
 pin_scope .chug/tasks/check-keto.test.sh "" .chug/tasks/check-keto.test.sh .chug/tasks/check-keto.sh \
 	.chug/tasks/_keto.sh .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh \
+	.chug/tasks/keto .chug/tasks/_test-timeout.sh
+pin_scope .chug/tasks/check-spicedb.test.sh "" .chug/tasks/check-spicedb.test.sh .chug/tasks/check-spicedb.sh \
+	.chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh \
 	.chug/tasks/keto .chug/tasks/_test-timeout.sh
 pin_scope .chug/tasks/check-postgres.test.sh "" .chug/tasks/check-postgres.test.sh \
 	.chug/tasks/check-postgres.sh .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh \
@@ -2741,12 +2750,12 @@ graph_pin check-postgres "$record_tool_install" "$graph_own .chug/tasks/postgres
 	src/roots/provisionAgentSession.ts src/roots/provisionProjectAccess.ts $graph_unheld \
 	test/postgres/harness.ts test/postgres/schedulerRootPorts.ts test/postgres/store.test.ts \
 	deploy/rig/wipe-tickets.sql deploy/rig/postgres/postgres-roles.sql src/roots/runnerReleases.json \
-	test/fixtures/fluxDeliveries package.json tsconfig.json eslint.config.js .chug/tasks/_postgres.sh \
+	test/fixtures/fluxDeliveries package.json tsconfig.json eslint.config.js ui/chuggy-ui/lint/houseRules.js .chug/tasks/_postgres.sh \
 	.chug/tasks/postgres-databases.ts .chug/tasks/check-postgres.sh .chug/tasks/_test-timeout.sh" "src test" \
 	":(glob)eslint.config.* .eslintignore .eslintcache eslint-suppressions.json $graph_server_looks"
 graph_pin check-queries "$record_tool_install" "$graph_own .chug/tasks/postgres-databases.ts \
 	src/adapters/postgres/pool.ts src/contract/configurationDocument.ts src/roots/migrate.ts \
-	$graph_unheld package.json tsconfig.json eslint.config.js .chug/tasks/_postgres.sh \
+	$graph_unheld package.json tsconfig.json eslint.config.js ui/chuggy-ui/lint/houseRules.js .chug/tasks/_postgres.sh \
 	.chug/tasks/postgres-databases.ts .chug/tasks/check-queries.sh" "src test scripts" \
 	":(glob)eslint.config.* .eslintignore .eslintcache eslint-suppressions.json $graph_server_looks"
 graph_pin check-keto "$record_tool_install" "$graph_own .chug/tasks/postgres-databases.ts \

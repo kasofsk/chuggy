@@ -46,6 +46,8 @@ fixture() { # [--no-modules]
 	for f in tsconfig.json tsconfig.contract.json eslint.config.js .prettierrc.json .prettierignore; do
 		cp "$ROOT/$f" "$R/$f"
 	done
+	mkdir -p "$R/ui/chuggy-ui/lint"
+	cp "$ROOT/ui/chuggy-ui/lint/houseRules.js" "$R/ui/chuggy-ui/lint/houseRules.js"
 	# Written in the formatter's own output shape, or the format stage fails in
 	# every case and each becomes a test of the fixture.
 	{
@@ -226,26 +228,27 @@ refute "so nothing there is reported" 1 "$RC" "no-debugger"
 
 # --- What the unit stage runs ------------------------------------------------
 #
-# `check-conformance.sh`, `check-random.sh`, `check-postgres.sh` and
-# `check-keto.sh` own their directories, and a suite of theirs failing here
-# would mean this stage had discovered it anyway. So every one of them is made
-# to fail and the gate is required to pass regardless. The last two also cannot
-# run here at all — they need a server — which is the second reason their
-# directories are subtracted.
+# `check-conformance.sh`, `check-random.sh`, `check-postgres.sh`,
+# `check-keto.sh` and `check-spicedb.sh` own their directories, and a suite of
+# theirs failing here would mean this stage had discovered it anyway. So every
+# one of them is made to fail and the gate is required to pass regardless. The
+# last three also cannot run here at all — they need a server — which is the
+# second reason their directories are subtracted.
 
 fixture
 clean_source
-mkdir -p "$R/test/conformance" "$R/test/random" "$R/test/postgres" "$R/test/keto"
+mkdir -p "$R/test/conformance" "$R/test/random" "$R/test/postgres" "$R/test/keto" "$R/test/spicedb"
 failing_suite "$R/test/conformance/replay.test.ts" "the corpus gate's own"
 failing_suite "$R/test/random/walk.test.ts" "the walk gate's own"
 failing_suite "$R/test/postgres/journal.test.ts" "the server gate's own"
 failing_suite "$R/test/keto/access.test.ts" "the authority gate's own"
+failing_suite "$R/test/spicedb/serve.test.ts" "the SpiceDB gate's own"
 seal
 
 check "the owning gates' suites are not this stage's" 0 "$RC" "0 stage(s) failed"
 # The split is asserted against a fixture whose suites this file wrote, so the
 # line cannot report a scope the run did not have.
-check "the clean line reports the split it ran" 0 "$RC" "unit ran 1 suite(s); 4 left to check-conformance, check-random, check-postgres, check-keto and check-console"
+check "the clean line reports the split it ran" 0 "$RC" "unit ran 1 suite(s); 5 left to check-conformance, check-random, check-postgres, check-keto, check-spicedb and check-console"
 
 # A console's own suite is written for the runner its manifest pins, so this
 # runner is not merely a second one for it - it is the wrong one, and the

@@ -10,13 +10,9 @@
 #     dropped from the bundle at run time, and its messages with it.
 #   - a message spells out a term's English instead of referencing the term,
 #     since a vernacular that renames the term would leave that word behind,
-#     or says a word the `rejects:` line beside the term lists, since that is
-#     the one thing called two names. A homonym is real ("Run now" is a verb; a
-#     run is a noun), so a message may carry `# spells -<term>: <why>` in the
-#     comment beside it, which excuses the term's English and nothing else; a
-#     rejected word needs its own, `# spells <word>: <why>`. An exemption whose
-#     message no longer says what it names, or that names no term or no
-#     rejected word, is a finding too.
+#     or says a word the term rejects, since that is the one thing called two
+#     names. Each term's rejected words and each message's exemptions are in
+#     `ui/chuggy-ui/app/copy/copySpellings.json`.
 #   - a message or term references a term or message nothing defines, in the
 #     base or in a layer over it. Fluent formats one as its own braces, and
 #     the console throws on it at render.

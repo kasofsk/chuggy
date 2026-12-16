@@ -102,7 +102,6 @@ ticket-revoke-confirm = { -revoke(case: "upper") } { -ticket }
 ticket-draft-delete-confirm-title = Delete this { -draft }?
 ticket-revoke-warning = Ends this { -ticket } and blocks its { -dependent(form: "plural") }. { ticket-cant-be-undone }
 ticket-actions-request-failed = the request failed
-# spells -attempt: one try at an action, not at a run
 ticket-actions-attempt-cancelled = this attempt was cancelled
 
 ## What a resume, a dispatch or any other action does:
@@ -174,7 +173,6 @@ ticket-overview-draft-badge = { -draft(case: "upper") }
 ## \`TicketRunTime.tsx\`.
 
 ticket-steps-in-order = in order
-# spells -run: "run" is the verb (none have run yet), not the noun
 ticket-steps-none-run-yet = None run yet
 ticket-steps-heading = Steps
 ticket-steps-phase-work = { -work-stage(case: "upper") }
@@ -243,7 +241,6 @@ ticket-queue-reference-default = { $repository }'s default branch
 ## The Runs tab, its rail and one run's own page: \`TicketRuns.tsx\`,
 ## \`TicketRunPage.tsx\`.
 
-# spells -run: "has run" is the verb, not the noun
 ticket-nothing-has-run = Nothing has run
 ticket-run-nav-label = { -run(case: "upper") }
 ticket-run-view-summary = Summary
@@ -309,11 +306,9 @@ ticket-finalization-queue-removal = Queue removal: { $removal }
 ticket-finalization-queue-removal-checks = Queue removal: { $removal } · { $checks }
 ticket-finalization-failed-checks = Failed: { $checks }
 ticket-finalization-target-paths-refused = The target changed { $paths }, which no { -run } may push: merge its branch into the target yourself, then Resume
-# spells -attempt: tries at the finalization, not at a run
 ticket-finalization-attempts = Attempts
 ticket-finalization-rechecked = Re-checked
 ticket-finalization-recheck-against = { $reason } · against { $base }
-# spells -brief-check: to re-check is to evaluate again
 ticket-finalization-recheck-required = Re-check required · { $reason }
 ticket-finalization-removal-by = { $reason } by { $actor }
 ticket-finalization-hold-removal = { $hold }: { $removal }

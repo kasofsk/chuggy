@@ -5,11 +5,8 @@
 
 sentences-escalation-work-failure = { -work-stage(case: "upper") } failed or did not finish
 sentences-escalation-evaluation-failure = Out of { -rework }
-# spells -run: to run is a verb here
 sentences-escalation-work-unavailable = { -work-stage(case: "upper") } could not be run
-# spells -run: to run is a verb here
 sentences-escalation-evaluation-blocked = { -evaluation(case: "upper") } could not run or finish
-# spells -run: to run is a verb here
 sentences-escalation-finalization-unavailable = { -finalization(case: "upper") } could not run
 sentences-native-escalation = { -escalation }
 sentences-native-evaluation-approval = awaiting your { -evaluation } { -approval }
@@ -33,7 +30,6 @@ sentences-task-evaluation = { -cycle } { $cycle } { -stage } { $stage }
 sentences-refusal-ticket-exists = { $ticket } already exists · Nothing to { -release }
 sentences-refusal-dependencies-not-found = { $ticket } depends on missing { $dependencies }
 sentences-refusal-dependencies-revoked = { $ticket } depends on { -revoke(form: "ed") } { $dependencies } · Pick open ones
-# spells -cycle: a loop of dependencies, not a work cycle
 sentences-refusal-dependency-cycle = { $ticket } cannot depend on { $dependencies } · Would form a cycle
 sentences-refusal-self-dependency = { $ticket } depends on itself · Remove that { -dependency }
 sentences-refusal-ticket-not-found = No { -ticket } { $ticket }
@@ -50,7 +46,6 @@ sentences-refusal-finalization-not-current = { -finalization(case: "upper") } re
 ## Why the actor declined a submitted mutation, and what to do about it.
 
 sentences-refusal-authoring-changed = { -draft(case: "upper") } changed since submit
-# spells -run: to run is a verb here
 sentences-refusal-configuration-invalid = { -configuration(case: "upper") } or { -override(form: "plural") } cannot run
 sentences-refusal-ticket-changed = { -ticket(case: "upper") } changed since submit
 sentences-refusal-selection-changed = { -dispatch(case: "upper") } selection out of date
