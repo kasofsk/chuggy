@@ -1,0 +1,17 @@
+{
+  "excluded": ["test/fixtures/**"],
+  "kinds": {
+    "typescript": ["*.ts", "*.tsx", "*.js", "*.cjs", "*.mjs"],
+    "shell": ["*.sh", ".githooks/*"],
+    "quint": ["*.qnt"],
+    "css": ["*.css"],
+    "fluent": ["*.ftl"],
+    "dockerfile": ["Dockerfile", "*.Dockerfile"],
+    "justfile": ["justfile", "Justfile", ".justfile"],
+    "yaml": ["*.yaml", "*.yml"],
+    "sql": ["*.sql"],
+    "conf": ["*.conf"],
+    "ignore": [".gitignore", ".dockerignore", ".prettierignore", ".npmrc"]
+  },
+  "shebang": { "kind": "shell", "interpreters": ["sh", "bash"] }
+}
