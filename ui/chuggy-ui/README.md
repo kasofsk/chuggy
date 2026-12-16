@@ -69,9 +69,9 @@ file per section, ids kebab-case under its name. No file opts out of
 `node ui/chuggy-ui/tools/copyCatalog.ts`, return it from `app/core/` as `{ id, args }`
 and format it where it is drawn with `useCopyText`; a new section's two modules
 join `app/copy/catalog.ts` and `app/core/copy.ts`. To add a term, give `terms.ftl`
-the noun, its forms as its header says, and a `rejects:` line of the words it
-replaces; messages name it as `{ -term }`, and one that must spell its English
-says why in `# spells -term: …`, or a rejected word in `# spells word: …`. A
+the noun and its forms as its header says; messages name it as `{ -term }`. The
+words a term replaces, and the spellings a message is allowed, are listed in
+`app/copy/copySpellings.json`, rejected words by term and exemptions by message id. A
 vernacular is `app/copy/en-x-<name>/` overriding what it renames, chosen under the
 gear's Wording, where Pseudo shows what is still English outside the catalog.
 

@@ -94,19 +94,15 @@ repositories-connect-listed = Or pick one { -brand-name } can see already:
 repositories-connect-title = Connecting { $repository } to { $project }
 repositories-connect-another = Choose another
 repositories-connect-apps = { -brand-name } needs two { -github } apps on { $repository }.
-# spells -work-stage: the work a ticket asks for, in general
 repositories-connect-reason-worker = Pushes { -ticket } work to branches and opens { -pull-request(form: "plural") }.
-# spells -work-stage: the work a ticket asks for, in general
 repositories-connect-reason-portal = Merges finished work into protected branches such as main.
 repositories-connect-reaches = Connected to { $repository }
 repositories-connect-ungranted = Installed on { $account }, not let into { $repository } yet
 repositories-connect-uninstalled = Not installed on { $account } yet
 repositories-connect-install = Install on { -github }
 repositories-connect-let-in = Let it in on { -github }
-# spells -repository: GitHub's own labels
 repositories-connect-choose-install = On { -github }, install it on { $account }, then choose "Only select repositories" and pick { $repository }, or choose "All repositories".
 repositories-connect-choose-chosen = { -github } opens with { $account } and { $repository } already chosen.
-# spells -repository: GitHub's own label
 repositories-connect-choose-settings = On { -github }, under "Repository access", add { $repository } and save.
 repositories-connect-left = { $count ->
         [one] Left to do: the { $app ->
@@ -125,7 +121,6 @@ repositories-connect-done-app = { $app ->
         [portal] { -portal-app(case: "upper") }
        *[worker] { -worker-app(case: "upper") }
     }: connected to { $repository }
-# spells -thread: the person's chat with their agent, where setup runs
 repositories-connect-back-setup = Go back to the chat: setup carries on there.
 repositories-connect-back-list = Show it in the list
 
@@ -170,9 +165,7 @@ repositories-finalization-title = { -finalization(case: "upper") }
 repositories-finalization-about = How a finished { -ticket } is { -finalization(form: "ed") }. { -ticket(case: "upper", form: "a") } may choose otherwise.
 repositories-workflow-files = Workflow files
 repositories-workflow-files-about = Lets { -run(form: "plural") } change workflow files · App needs Workflows
-# spells -run: a GitHub Actions run, not a stage's
 repositories-workflow-runs = Workflow runs
-# spells -run: a GitHub Actions run, not a stage's
 repositories-workflow-runs-about = Lets { -run(form: "plural") } start and read workflow runs · App needs Actions
 repositories-off = Off
 repositories-on = On
