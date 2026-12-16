@@ -12,7 +12,7 @@
  * no one field; focus moves to it as it arrives in an open section.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { ReactNode, Ref, RefObject } from "react";
 
 import { useCopyText } from "../../copy/CopyProvider.tsx";
@@ -42,14 +42,16 @@ export function useSettingsSectionRefusalFocus(
 ): void {
   const refused = refusal?.refused;
   const at = refusal?.at;
-  useEffect(() => {
+  const focusMoved = useEffectEvent(() => {
     if (refused === undefined || !editing) return;
     const target =
       at === "Field"
         ? body.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
         : line.current;
     target?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus moves once per refusal, not once per edit
+  });
+  useEffect(() => {
+    focusMoved();
   }, [refused, at]);
 }
 

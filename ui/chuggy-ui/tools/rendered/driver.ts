@@ -106,7 +106,6 @@ export const test = base.extend<
     { auto: true },
   ],
   served: [
-    // eslint-disable-next-line no-empty-pattern -- Playwright reads what a fixture depends on from this pattern, and this one depends on nothing
     async ({}, use) => {
       const served = await servedOpen({ root: renderedDist });
       await use(served);
