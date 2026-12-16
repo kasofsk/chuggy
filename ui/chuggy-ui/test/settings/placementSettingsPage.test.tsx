@@ -8,11 +8,9 @@
  * is said in the section rather than drawn as written.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
 import { ConsoleWriteToasts } from "../../app/browser/consoleWrite.tsx";
 import { PlacementSettingsPage } from "../../app/browser/settings/PlacementSettingsPage.tsx";
@@ -25,32 +23,25 @@ import {
   sectionOf,
   settled,
   turned,
+  screenCleanedEach,
 } from "../screenHarness.tsx";
 import type { SentRequest } from "../screenHarness.tsx";
 import { projectPartition } from "../projectFixture.ts";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
 import { renderCopied } from "../copied.tsx";
 import { tableCards, tableText } from "../tableText.ts";
 import { toastsDrawn } from "../toastsDrawn.ts";
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...projectPartition }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerParamsStubbed(() => ({
+    ...projectPartition,
+  })),
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+screenCleanedEach();
 
 const granted = {
   work: { route: "InCluster", source: "Project" },

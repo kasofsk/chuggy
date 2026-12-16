@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -58,14 +57,12 @@ vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof BrowserPorts>()),
   deadlineMs: () => new Promise<void>(() => undefined),
 }));
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...atlas, ticket: addressed.ticket }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(() => ({
+    ...atlas,
+    ticket: addressed.ticket,
+  })),
+);
 
 /**
  * The Delivery row on a ticket's page, over what the read of the ticket's

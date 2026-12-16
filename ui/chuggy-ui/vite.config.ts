@@ -28,7 +28,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { Connect, Plugin, ProxyOptions } from "vite";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 const upstream = process.env["CHUG_UI_UPSTREAM"];
 const issuer = process.env["CHUG_UI_ISSUER"] ?? "";
@@ -45,6 +45,23 @@ const agreements = process.env["CHUG_UI_AGREEMENTS"] === "true";
 const namedReferences = decodeURIComponent(
   new URL(import.meta.resolve("decode-named-character-reference")).pathname,
 );
+
+/**
+ * The suites that run on Node rather than in a document: the lint's, which
+ * runs where the linter does, and some of the setup program's.
+ */
+const nodeSuites = [
+  "./test/consoleQueriesRestricted.test.ts",
+  "./test/copyLint.test.ts",
+  "./test/setupAgreement.test.ts",
+  "./test/setupBind.test.ts",
+  "./test/setupCopy.test.ts",
+  "./test/setupMerge.test.ts",
+  "./test/setupMore.test.ts",
+  "./test/setupServe.test.ts",
+  "./test/setupTicket.test.ts",
+  "./test/setupUsage.test.ts",
+];
 
 const issuerPrefix = "/issuer";
 const discoveryPath = "/.well-known/openid-configuration";
@@ -153,9 +170,7 @@ export default defineConfig({
     ...(upstream === undefined ? {} : { proxy: proxy() }),
   },
   test: {
-    environment: "jsdom",
     execArgv: ["--no-experimental-webstorage"],
-    include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
     setupFiles: ["./test/timersDrained.ts"],
     /** A sheet the runner reaches by import is emptied, and one a suite asks
      * for as `?raw` is text to read rather than styles to apply. */
@@ -170,5 +185,20 @@ export default defineConfig({
      * cap is for is a test that hangs, and a hang is still caught at this one.
      */
     testTimeout: 300_000,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "jsdom",
+          environment: "jsdom",
+          include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
+          exclude: [...configDefaults.exclude, ...nodeSuites],
+        },
+      },
+      {
+        extends: true,
+        test: { name: "node", environment: "node", include: nodeSuites },
+      },
+    ],
   },
 });

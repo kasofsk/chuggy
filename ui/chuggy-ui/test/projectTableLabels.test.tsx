@@ -11,7 +11,6 @@
  * draws it.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -19,7 +18,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
   executionSummarySchema,
   ticketLatestExecutionSchema,
@@ -33,7 +31,6 @@ import {
   ScreenHarness,
   settled,
 } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import listSheet from "../app/browser/ProjectTable.css?raw";
 import filterSheet from "../app/browser/ui/ListFilter.css?raw";
 import { sheetDeclared, sheetNarrowCondition, sheetRules } from "./sheet.ts";
@@ -57,27 +54,22 @@ import {
   repositoryImportListingReachUnasked,
   repositoryImportRefusedBinding,
 } from "./repositoryImportFixture.ts";
-
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+import { projectPartition } from "./projectFixture.ts";
 
 /** Local components, because the hover clock reads in the browser's own zone. */
 const changedAt = new Date(2026, 7, 27, 0, 0);
 const fixedNowMs = changedAt.getTime() + 3_600_000 * 3;
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  nowMs: () => fixedNowMs,
-}));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(
+    importOriginal,
+    () => fixedNowMs,
   ),
-  useParams: () => atlas,
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
+
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(),
+);
 
 beforeEach(resizeObserverStubbed);
 
@@ -193,7 +185,7 @@ async function drawTableWith(
       }
       const phases = new URL(url, "http://stub").searchParams.getAll("phase");
       return answer({
-        partition: atlas,
+        partition: projectPartition,
         sequence: 8,
         tickets: carrying.filter(
           (one) =>
@@ -206,7 +198,7 @@ async function drawTableWith(
   vi.stubGlobal("fetch", over(api.fetch));
   renderCopied(
     <ScreenHarness
-      partition={atlas}
+      partition={projectPartition}
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
@@ -378,8 +370,8 @@ test("a row names its creator by the GitHub login the project's people hold for 
         url.endsWith("/people")
           ? Promise.resolve(
               answer({
-                tenant: atlas.tenant,
-                project: atlas.project,
+                tenant: projectPartition.tenant,
+                project: projectPartition.project,
                 people: [
                   {
                     subject: "alice",
@@ -698,7 +690,7 @@ test("the tickets and their notice read the project's bindings only without reac
   });
   expect(screen.getByText(/^Import refused/u)).toBeDefined();
   expect([...asked]).toStrictEqual([
-    `/api/v1/tenants/${atlas.tenant}/projects/${atlas.project}${repositoryImportListingReachUnasked}`,
+    `/api/v1/tenants/${projectPartition.tenant}/projects/${projectPartition.project}${repositoryImportListingReachUnasked}`,
   ]);
 });
 
@@ -878,7 +870,11 @@ test("the counts are the same under the Oldest sort as under the default, whatev
       const url = input instanceof Request ? input.url : String(input);
       return new URL(url, "http://stub").searchParams.get("order") === "Oldest"
         ? Promise.resolve(
-            answer({ partition: atlas, sequence: 8, tickets: [finished] }),
+            answer({
+              partition: projectPartition,
+              sequence: 8,
+              tickets: [finished],
+            }),
           )
         : served(input, init);
     },

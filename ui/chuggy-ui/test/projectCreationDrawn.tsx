@@ -12,13 +12,38 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import type { ReactNode } from "react";
-import { expect, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
 
 import type { AccessCallerTenant } from "../../../src/contract/accessPlane.ts";
 import { ConsoleWriteToasts } from "../app/browser/consoleWrite.tsx";
 import { SessionProvider } from "../app/browser/session.tsx";
 import { ConsoleStoreProvided } from "./consoleStoreProvided.tsx";
-import { answer, holderDouble, settled, turned } from "./screenHarness.tsx";
+import { portsSite } from "./portsDoubled.ts";
+import { resizeObserverStubbed } from "./resizeObserver.ts";
+import {
+  answer,
+  holderDouble,
+  screenCleanedEach,
+  settled,
+  turned,
+} from "./screenHarness.tsx";
+
+/** Each case over stubbed observers, pointer capture and an empty store, with
+ * nothing it drew, stubbed or copied left after it. */
+export function projectCreationEachCase(): void {
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = () => undefined;
+    Element.prototype.hasPointerCapture = () => false;
+  });
+  beforeEach(() => {
+    resizeObserverStubbed();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    portsSite.copied.length = 0;
+  });
+  screenCleanedEach();
+}
 
 export interface ProjectCreationPosted {
   readonly key: string | undefined;

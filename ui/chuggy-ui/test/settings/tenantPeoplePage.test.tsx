@@ -7,10 +7,8 @@
  * not answered to.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
 import {
   answer,
@@ -18,8 +16,8 @@ import {
   press,
   settled,
   turned,
+  screenCleanedEach,
 } from "../screenHarness.tsx";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
 import { styleless } from "../styleless.ts";
 import {
   abilitiesReads,
@@ -50,26 +48,17 @@ import { readFailedLines } from "../readFailedLines.ts";
 import { tableCards } from "../tableText.ts";
 import type { TableCard } from "../tableText.ts";
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
-    <a href={props.to}>{props.children}</a>
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerTenantStubbed(
+    () => peopleTenant,
   ),
-  useNavigate: () => (to: unknown) => Promise.resolve(to),
-  useParams: () => ({ tenant: peopleTenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
+screenCleanedEach(true);
 
 test("a person is a row: an account by its email and login, the reader marked, and what the list holds of them", async () => {
   await drawPeople();

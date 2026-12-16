@@ -7,7 +7,6 @@
  * whatever the dispatch met.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -19,7 +18,6 @@ import {
 } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
 
 import { CreationForm } from "../app/browser/TicketCreation.tsx";
 import type { ApiPorts } from "../app/core/apiRequest.ts";
@@ -41,7 +39,6 @@ import {
   ticketDispatching,
 } from "./ticketDispatching.ts";
 import type { TicketDispatching } from "./ticketDispatching.ts";
-import type * as RouterModule from "@tanstack/react-router";
 import { SessionProvider } from "../app/browser/session.tsx";
 import { ConsoleStoreProvided } from "./consoleStoreProvided.tsx";
 import { holderDouble } from "./screenHarness.tsx";
@@ -51,26 +48,9 @@ vi.mock(
   () => import("./ticketReleasing.tsx"),
 );
 
-/** A link's path is filled from its params, so a link into the wrong project
- * is a wrong href rather than the same one. */
-vi.mock("@tanstack/react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof RouterModule>()),
-  Link: (props: {
-    readonly to?: string;
-    readonly params?: Readonly<Record<string, string>>;
-    readonly children?: ReactNode;
-  }) => (
-    <a
-      href={(props.to ?? "/").replace(
-        /\$(\w+)/gu,
-        (named: string, key: string) => props.params?.[key] ?? named,
-      )}
-    >
-      {props.children}
-    </a>
-  ),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async (importOriginal) =>
+  (await import("./routerStubbed.tsx")).routerParamsFilled(importOriginal),
+);
 
 beforeEach(() => {
   resizeObserverStubbed();

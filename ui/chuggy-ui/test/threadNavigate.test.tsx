@@ -5,7 +5,6 @@
  * chat.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -36,7 +35,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
       matches: [standing],
     }),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 beforeEach(() => {
   navigated.length = 0;

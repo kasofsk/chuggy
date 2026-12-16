@@ -9,12 +9,10 @@
  * moved every ticket it touched to it.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
 import type { DraftResponse } from "../../../src/contract/responses.ts";
 import { ConsoleWriteToasts } from "../app/browser/consoleWrite.tsx";
@@ -22,7 +20,6 @@ import { TicketEdit } from "../app/browser/TicketEdit.tsx";
 import { operationStateSentence } from "../app/core/codeSentences.ts";
 import { configurationsPartialLabel } from "../app/core/repositoryConfigurations.ts";
 import { creationFaultSentence } from "../app/core/ticketCreation.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import {
   answer,
   openedStream,
@@ -47,51 +44,24 @@ import {
   abilitiesOver,
   draftPanelText,
 } from "./projectAbilitiesFixture.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { readFailedLines } from "./readFailedLines.ts";
 import { copyTextEn } from "../app/copy/catalog.ts";
+import { formHeld } from "./ticketFormDoubled.tsx";
+import { formEachCase } from "./ticketFormEachCase.ts";
 import { disclosed } from "./creationMore.ts";
 
-/**
- * Whether a wait ever ends. Held while the screen is drawn, so the fallback a
- * stream not yet open starts never reaches a refetch and what is counted is
- * what the screen itself read; let go for a submit, whose follow waits too.
- */
-const waiting = vi.hoisted(() => ({ held: true }));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./ticketFormDoubled.tsx")).formPortsHeld(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () =>
-    waiting.held ? new Promise<void>(() => undefined) : Promise.resolve(),
-}));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./ticketFormDoubled.tsx")).formRouterStubbed(() => ({
+    ...creationPartition,
+    ticket: "12",
+  })),
+);
 
-const left = vi.hoisted(() => ({ to: [] as string[] }));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useBlocker: () => undefined,
-  useNavigate: () => (target: { readonly to: string }) => {
-    left.to.push(target.to);
-    return Promise.resolve();
-  },
-  useParams: () => ({ ...creationPartition, ticket: "12" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  window.localStorage.clear();
-  left.to = [];
-  waiting.held = true;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+formEachCase();
 
 const chuggy = "https://forge.test/kasofsk/chuggy";
 const older = "0b5c1d0e9a7f4c3b2a1908f7e6d5c4b3a2f1e0d9";
@@ -258,7 +228,7 @@ async function retitleAndSubmit(): Promise<void> {
       target: { value: "Renamed" },
     },
   );
-  waiting.held = false;
+  formHeld.waiting = false;
   await press("revise and release");
 }
 
@@ -277,7 +247,7 @@ test("an edit opens on the name its draft holds, and a retitle pins that name's 
     configurationRevision: "n-development",
     brief: { title: "Renamed" },
   });
-  expect(left.to).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
+  expect(formHeld.left).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
 });
 
 /** The newest commit dropped this name, so nothing offered is its newest
@@ -361,7 +331,7 @@ test("a ticket moved off a name no longer offered leaves the screen once its upd
   expect(revised(sent)).toMatchObject({
     configurationRevision: "n-development",
   });
-  expect(left.to).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
+  expect(formHeld.left).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
 });
 
 test("an update that lands says so in a success toast, since the screen it was sent from is left", async () => {
@@ -387,7 +357,7 @@ test("a refused update of a ticket moved off such a name is said over what was t
   );
   expect(configurationChosen()).toContain("development");
   expect(configurationChosen()).not.toContain("opus");
-  expect(left.to).toStrictEqual([]);
+  expect(formHeld.left).toStrictEqual([]);
 });
 
 const unreadable = (): Response =>

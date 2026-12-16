@@ -6,78 +6,34 @@
  * badge counts the ticket it asks.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import type {
   InboxEntryResponse,
   ProjectNativeActionResponse,
   ProjectTicket,
 } from "../../../src/contract/responses.ts";
-import { InboxScreen } from "../app/browser/Inbox.tsx";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
-import { answer, settled, turned } from "./screenHarness.tsx";
+import { settled, turned } from "./screenHarness.tsx";
 import { frame } from "./streamDouble.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
-import { inboxAsked, inboxBody, inboxEntry } from "./inboxFixture.ts";
-import { inboxShellMounted } from "./inboxShellHarness.tsx";
+import { inboxEntry } from "./inboxFixture.ts";
+import {
+  inboxOutlet,
+  inboxShellMounted,
+  inboxShellEachCase,
+  inboxShellServed,
+} from "./inboxShellHarness.tsx";
 import { ticketInstants } from "./ticketInstants.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerShellStubbed(() => inboxOutlet()),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: {
-    readonly children?: ReactNode;
-    readonly "aria-label"?: string;
-    readonly to?: string;
-    readonly params?: { readonly ticket?: string };
-  }) => (
-    <a
-      href="/"
-      aria-label={props["aria-label"]}
-      data-to={props.to}
-      data-ticket={props.params?.ticket}
-    >
-      {props.children}
-    </a>
-  ),
-  Outlet: () => <InboxScreen partition={atlas} />,
-  useNavigate: () => () => undefined,
-  useParams: () => atlas,
-  useRouterState: (options: {
-    readonly select: (state: {
-      readonly location: {
-        readonly pathname: string;
-        readonly search: object;
-      };
-      readonly matches: readonly {
-        readonly routeId: string;
-        readonly params: object;
-      }[];
-    }) => unknown;
-  }) =>
-    options.select({
-      location: { pathname: "/acme/atlas", search: {} },
-      matches: [{ routeId: "/$tenant/$project/", params: atlas }],
-    }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(resizeObserverStubbed);
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+inboxShellEachCase();
 
 const instructions = "Check the release notes.";
 
@@ -119,13 +75,7 @@ function awaiting(answerable = true): InboxEntryResponse {
 }
 
 function mounted(inbox: () => readonly InboxEntryResponse[]) {
-  return inboxShellMounted(atlas, (url) => {
-    if (inboxAsked(url)) return answer(inboxBody(inbox()));
-    if (url.includes("/executions")) return answer({ executions: [] });
-    if (url.includes("/tenants/"))
-      return answer({ partition: atlas, sequence: 9, tickets: [] });
-    return answer({ projects: [{ ...atlas, name: atlas.project }] });
-  });
+  return inboxShellMounted(inboxShellServed(inbox));
 }
 
 function question(): HTMLElement {

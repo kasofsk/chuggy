@@ -5,46 +5,27 @@
  * line where the worker kept none.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
-import { cleanup, within, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { within, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
-import { runAttempt, runPageDrawn, runSummary } from "./runPageFixture.tsx";
+import {
+  runAttempt,
+  runPageDrawn,
+  runSummary,
+  runPageEachCase,
+  runTicket,
+} from "./runPageFixture.tsx";
 import type { RunPageServed } from "./runPageFixture.tsx";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
-import { elementScrollToStubbed } from "./scrolling.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
-import { ticketInstants } from "./ticketInstants.ts";
-import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerTicketStubbed("11"),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  elementScrollToStubbed();
-  viewportAtEm(viewportDeskEm);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+runPageEachCase();
 
 /** A refused push as git tells it, whose cause is past its first line. */
 const pushRefused = [
@@ -60,10 +41,7 @@ function pushFailed(content: string | undefined): RunPageServed {
   const kept = content === undefined ? {} : { error: { bytes: 300 } };
   const summary = runSummary({ outcome: "ProcessFailed" });
   return {
-    ticket: {
-      ticket: 11,
-      phase: "Escalated",
-      sequence: 7,
+    ticket: runTicket("Escalated", {
       escalation: {
         kind: "WorkFailureEscalated",
         resumeAt: "ResumeWork",
@@ -74,8 +52,7 @@ function pushFailed(content: string | undefined): RunPageServed {
           ...kept,
         },
       },
-      ...ticketInstants,
-    },
+    }),
     executions: [summary],
     execution: { ...summary, attempts: [runAttempt("a1")] },
     transcripts: [],
@@ -86,7 +63,7 @@ function pushFailed(content: string | undefined): RunPageServed {
 }
 
 test("a ticket parked on a failed push draws the whole of its worker's text, and no hover", async () => {
-  await runPageDrawn(atlas, pushFailed(pushRefused));
+  await runPageDrawn(pushFailed(pushRefused));
   const card = screen.getByRole("status", { name: "Needs you" });
   const line = card.querySelector(".ticket-card-reason");
   expect(line?.textContent).toBe("git push failed with exit status 1");
@@ -98,7 +75,7 @@ test("a ticket parked on a failed push draws the whole of its worker's text, and
 });
 
 test("a ticket parked on a failed push whose worker kept no text draws only the step's line", async () => {
-  const rendered = await runPageDrawn(atlas, pushFailed(undefined));
+  const rendered = await runPageDrawn(pushFailed(undefined));
   const card = screen.getByRole("status", { name: "Needs you" });
   expect(card.querySelector(".ticket-card-reason")).toBeNull();
   expect(card.querySelector(".whitespace-pre-wrap")).toBeNull();

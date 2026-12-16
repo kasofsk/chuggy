@@ -5,7 +5,6 @@
  * the header menu's entries by what the reader may do.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import {
   act,
   cleanup,
@@ -14,7 +13,7 @@ import {
   within,
 } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode, Ref } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
@@ -29,9 +28,9 @@ import {
   settled,
   queryClientUnretried,
   turned,
+  screenCleanedEach,
 } from "./screenHarness.tsx";
 import type { ApiDouble } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { CopyProvider } from "../app/browser/ui/copyHeld.tsx";
 import type { CopyWrite } from "../app/browser/ui/copyHeld.tsx";
 import { abilitiesEvery, abilitiesOver } from "./projectAbilitiesFixture.ts";
@@ -47,10 +46,9 @@ import {
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => new Promise<void>(() => undefined),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsHeld(importOriginal),
+);
 
 interface LinkStub {
   readonly ref?: Ref<HTMLAnchorElement>;
@@ -78,16 +76,12 @@ vi.mock("@tanstack/react-router", () => {
     useParams: () => ({ ...atlas, ticket: "11" }),
   };
 });
-// jscpd:ignore-end -- the case's own doubles resume here
 
 beforeEach(() => {
   viewportAtEm(viewportDeskEm);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+screenCleanedEach();
 
 function routed(
   phase: TicketPhase,

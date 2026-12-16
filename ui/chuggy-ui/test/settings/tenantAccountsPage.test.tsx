@@ -5,10 +5,8 @@
  * word a return from the forge leaves.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
 
 import { TenantAccountsPage } from "../../app/browser/settings/TenantAccountsPage.tsx";
 import { forgeAuthorizeTransactionKey } from "../../app/core/forgeAuthorization.ts";
@@ -41,15 +39,11 @@ vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
-    <a href={props.to}>{props.children}</a>
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerTenantStubbed(
+    () => projectPartition.tenant,
   ),
-  useNavigate: () => (to: unknown) => Promise.resolve(to),
-  useParams: () => ({ tenant: projectPartition.tenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
 
 const tenant = projectPartition.tenant;
 const accountsPath = `/tenants/${tenant}/settings/accounts`;

@@ -3,8 +3,6 @@
  * read from the configuration `npm run lint` runs, so a rule scoped to a path
  * that does not exist, or dropped by a preset, fails here rather than reading
  * like a rule that is working. It runs on Node, where the linter does.
- *
- * @vitest-environment node
  */
 
 import { ESLint, Linter } from "eslint";

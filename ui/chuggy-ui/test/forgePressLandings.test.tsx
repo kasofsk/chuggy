@@ -6,7 +6,6 @@
  * mounted alone can show.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -57,7 +56,6 @@ vi.mock("@tanstack/react-router", () => ({
     return Promise.resolve();
   },
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 const client = {
   clientId: "Iv1.portal",
