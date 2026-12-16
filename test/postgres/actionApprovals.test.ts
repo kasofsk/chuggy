@@ -15,17 +15,20 @@ import type pg from "pg";
 
 import { postgresActionApprovals } from "../../src/adapters/postgres/actionApprovals.ts";
 import { postgresActionObservations } from "../../src/adapters/postgres/actionObservation.ts";
+import { postgresFinalizer } from "../../src/adapters/postgres/finalizer.ts";
 import { postgresProjectRepositoryRetirement } from "../../src/adapters/postgres/repositoryBinding.ts";
 import {
   apiRole,
   configurationImporterRole,
   repositoryActionImportFunction,
+  ticketLandedCommitReadFunction,
 } from "../../src/adapters/postgres/schema.ts";
 import type { BriefFinalizationMode } from "../../src/contract/rosters.ts";
 import { asTicketId } from "../../src/domain/ids.ts";
 import type { ActionApprovalsStore } from "../../src/interpreter/actionApprovals.ts";
 import type { ActionReporterName } from "../../src/interpreter/actionReport.ts";
 import {
+  asFinalizationAttemptId,
   asGitObjectId,
   asRepositoryId,
 } from "../../src/interpreter/finalizer.ts";
@@ -37,11 +40,15 @@ import type { RepositoryActionId } from "../../src/interpreter/repositoryAction.
 import {
   finalizerBindRepository,
   finalizerBriefFinalizationTarget,
+  finalizerClaim,
   finalizerCommit,
   finalizerDigest,
+  finalizerDrain,
+  finalizerIdentity,
   finalizerPrepare,
   finalizerProject,
   finalizerPromote,
+  finalizerReworked,
   finalizerRigOpen,
   type FinalizerProject,
   type FinalizerRig,
@@ -84,13 +91,14 @@ async function declares(project: FinalizerProject): Promise<void> {
   assert.equal(imported.rows[0]?.imported, "Imported");
 }
 
-/** A project at finalization under `mode`, its repository declaring `publish`, its permit promoted; answers the candidate it promoted. */
+/** A project at finalization under `mode` after `reworks` reworks, its repository declaring `publish`, its permit promoted; answers the candidate it promoted. */
 async function promoted(
   label: string,
   mode: BriefFinalizationMode,
   named?: Partition,
+  reworks = 0,
 ): Promise<{ readonly project: FinalizerProject; readonly candidate: string }> {
-  const project = await finalizerProject(rig, label, undefined, 0, named);
+  const project = await finalizerProject(rig, label, undefined, reworks, named);
   await finalizerBriefFinalizationTarget(
     rig,
     project.partition,
@@ -100,12 +108,55 @@ async function promoted(
   );
   await declares(project);
   const attempt = await finalizerPromote(rig, project, label);
+  return { project, candidate: await candidateOf(project, attempt) };
+}
+
+/** The commit one attempt of the project built. */
+async function candidateOf(
+  project: FinalizerProject,
+  attempt: string,
+): Promise<string> {
   const [row] = await rig.harness.query(
     `SELECT candidate_commit FROM finalization_attempt
       WHERE tenant=$1 AND project=$2 AND attempt=$3`,
     [project.partition.tenant, project.partition.project, attempt],
   );
-  return { project, candidate: String(row?.["candidate_commit"]) };
+  return String(row?.["candidate_commit"]);
+}
+
+/** A failed attempt at the project's request, concluded as needing work and decided, which reworks the ticket into its next landing. */
+async function reworkedAfterFailing(
+  project: FinalizerProject,
+  label: string,
+): Promise<FinalizerProject> {
+  const failed = await finalizerPrepare(rig, project, `${label}-failed`, {
+    outcome: "Failed",
+    failureKind: "MergeConflict",
+  });
+  const submitted = await postgresFinalizer(rig.pool).submitResult({
+    claim: await finalizerClaim(rig, project, finalizerIdentity("owner")),
+    attempt: asFinalizationAttemptId(failed),
+    conclusion: { outcome: "FinalizationNeedsWork", kind: "MergeConflict" },
+  });
+  assert.equal(submitted.submitted, "Submitted");
+  const drained = await finalizerDrain(
+    rig.harness,
+    project.partition,
+    project.memory,
+  );
+  assert.deepEqual(drained.decided, ["Committed"]);
+  return finalizerReworked(rig, project, drained.memory, label);
+}
+
+/** The commit `read_ticket_landed_commit` says the project's ticket landed at, as the API reads it. */
+async function ticketLandedAt(
+  project: FinalizerProject,
+): Promise<string | undefined> {
+  const found = await apiPool.query<{ repository_commit: string }>(
+    `SELECT repository_commit FROM ${ticketLandedCommitReadFunction}($1,$2,$3)`,
+    [project.partition.tenant, project.partition.project, project.ticket],
+  );
+  return found.rows[0]?.repository_commit;
 }
 
 /** Writes the row a change proposal leaves over the project's promoted permit, the forge's answer to its create, and each of `then`. */
@@ -224,6 +275,60 @@ test("a ticket is listed for its own project alone", async () => {
   assert.equal((await landedIn(project)).length, 1);
 });
 
+test("a ticket is listed through its own project's cycle, though another project's ticket of the same number landed under a later authorization", async () => {
+  const { project, candidate } = await promoted("approvals-own-cycle", "Push");
+  const beside = await promoted(
+    "approvals-own-cycle-beside",
+    "Push",
+    {
+      tenant: project.partition.tenant,
+      project: asProjectId(`project-approvals-${randomUUID()}`),
+    },
+    1,
+  );
+  assert.equal(beside.project.ticket, project.ticket);
+  assert.ok(beside.project.authorizingSeq > project.authorizingSeq);
+  assert.equal(await workCycleOf(project), 1);
+  assert.equal(await workCycleOf(beside.project), 2);
+  assert.deepEqual(await landedIn(project), [
+    {
+      ticket: asTicketId(project.ticket),
+      commit: asGitObjectId(candidate),
+      workCycle: 1,
+    },
+  ]);
+});
+
+test("a ticket is listed through the cycle of the landing its commit was taken from, past a later one that promoted nothing, and through the later one once it does", async () => {
+  const { project, candidate } = await promoted("approvals-cycles", "Push");
+  const second = await reworkedAfterFailing(project, "approvals-cycles");
+  await finalizerPrepare(rig, second, "approvals-cycles-second-failed", {
+    outcome: "Failed",
+    failureKind: "MergeConflict",
+  });
+  assert.equal(await workCycleOf(second), 2);
+  assert.equal(await ticketLandedAt(project), candidate);
+  assert.deepEqual(await landedIn(project), [
+    {
+      ticket: asTicketId(project.ticket),
+      commit: asGitObjectId(candidate),
+      workCycle: 1,
+    },
+  ]);
+  const later = await candidateOf(
+    second,
+    await finalizerPromote(rig, second, "approvals-cycles-second"),
+  );
+  assert.equal(await ticketLandedAt(second), later);
+  assert.deepEqual(await landedIn(second), [
+    {
+      ticket: asTicketId(second.ticket),
+      commit: asGitObjectId(later),
+      workCycle: 2,
+    },
+  ]);
+});
+
 test("a ticket with attempts in two repositories is listed in the one it landed in alone", async () => {
   const { project, candidate } = await promoted("approvals-moved", "Push");
   const other = {
@@ -259,7 +364,8 @@ test("the binding declaring an action is read with the commit of its newest succ
   const reporter = "rig-build" as ActionReporterName;
   for (const [commit, outcome] of [
     ["a", "Succeeded"],
-    ["b", "Failed"],
+    ["b", "Succeeded"],
+    ["c", "Failed"],
   ] as const)
     await observations.record({
       partition: project.partition,
@@ -269,7 +375,7 @@ test("the binding declaring an action is read with the commit of its newest succ
     });
   assert.deepEqual(await store.declared(project.partition, publish), {
     repository: binding,
-    success: "a".repeat(40),
+    success: "b".repeat(40),
   });
   assert.equal(
     await store.declared(project.partition, "deploy" as RepositoryActionId),
