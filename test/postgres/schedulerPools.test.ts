@@ -205,6 +205,7 @@ function runnerClaim(
       leaseSecs: service.config.attemptLeaseSecs,
       heldMax: 1,
       memoryMibDefault: service.poolMemoryMib,
+      jobsLeft: 1,
     },
     assignment,
     bearer,

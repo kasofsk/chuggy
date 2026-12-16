@@ -11,6 +11,7 @@ import { migration224 } from "./224-worker-task-workload-personal.ts";
 import { migration225 } from "./225-connector-workload-refusals.ts";
 import { migration226 } from "./226-action-approval-doors.ts";
 import { migration227 } from "./227-thread-wake-horizon.ts";
+import { migration228 } from "./228-personal-runner-claim-hold.ts";
 import type { Migration } from "../shared.ts";
 
 /** The versions the baseline replaced, each under the name its ledger row carries. */
@@ -448,4 +449,5 @@ export const migrations: readonly Migration[] = [
   migration225,
   migration226,
   migration227,
+  migration228,
 ];

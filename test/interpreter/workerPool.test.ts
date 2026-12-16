@@ -1127,6 +1127,7 @@ test("a poll naming a memory ceiling keeps it before anything is claimed, and ev
             leaseSecs: settings.leaseSecs,
             heldMax: settings.heldMax,
             memoryMibDefault: settings.memoryMib,
+            jobsLeft: 1,
             runnerBenchesCredential: false,
           },
         ],
@@ -1260,6 +1261,41 @@ test("each job a poll claims fits what the claims before it left of the room it 
     assert.deepEqual(durable.reached, reached, label);
     assert.equal(answered.jobsWaiting, waiting, label);
   }
+});
+
+test("each claim a poll makes is told how many jobs the poll may still take, and its probe is asked as one more claim with one job left", async () => {
+  const reached: unknown[] = [];
+  let left = 3;
+  const answered = await workerPoolReconcile(
+    ports({
+      ...allowlisting,
+      claimPersonal: (_identity, { jobsLeft }) => {
+        reached.push(["claim", jobsLeft]);
+        left -= 1;
+        return Promise.resolve(claimedThere(container));
+      },
+      waitingPersonal: (_identity, { jobsLeft }) => {
+        reached.push(["waiting", jobsLeft]);
+        return Promise.resolve(left > 0);
+      },
+    }),
+    runner,
+    nothingHeld,
+    {
+      wanted: 2,
+      wantedSessions: 0,
+      memoryRoomMib: 8_192,
+      contract: workerContractPeerNaming(workerContractRelease),
+    },
+    settings,
+  );
+  assert.equal(answered.assignments.length, 2);
+  assert.deepEqual(reached, [
+    ["claim", 2],
+    ["claim", 1],
+    ["waiting", 1],
+  ]);
+  assert.equal(answered.jobsWaiting, true);
 });
 
 test("a claim that took a job larger than the room its poll named fails the poll rather than answering it", async () => {
@@ -1764,6 +1800,7 @@ const benchedTerms = {
   leaseSecs: benchedSettings.leaseSecs,
   heldMax: benchedSettings.heldMax,
   memoryMibDefault: benchedSettings.memoryMib,
+  jobsLeft: 1,
 };
 
 test("a personal runner whose release reads credential outcomes is told each beside its job's stop, and claims as one that benches its credential", async () => {

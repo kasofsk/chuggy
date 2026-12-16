@@ -217,6 +217,8 @@ function workerPoolClaimTermsChecked(terms: WorkerPoolClaimTerms): void {
     (!Number.isSafeInteger(terms.memoryRoomMib) || terms.memoryRoomMib < 0)
   )
     throw new RangeError("invalid worker pool memory room");
+  if (!Number.isSafeInteger(terms.jobsLeft) || terms.jobsLeft < 1)
+    throw new RangeError("invalid worker pool jobs left");
 }
 
 /** A chat host's execution holds, which are none: it never claims an execution, so whatever it names as one is not its own. */

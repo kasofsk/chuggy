@@ -94,6 +94,8 @@ export const executionAttemptStartedFunction = "execution_attempt_started";
 export const executionTicketRegisteredFunction = "execution_ticket_registered";
 /** The completions of a cluster whose freed slot waits for their ticket's next stage: unanswered, or answered with a stage of that ticket not yet admitted. */
 export const executionBetweenStagesFunction = "execution_between_stages";
+export const personalRunnerHoldingCompletionsFunction =
+  "personal_runner_holding_completions";
 export const configurationImporterRole = "chuggy_configuration_importer";
 export const workerRunBindingFunction = "worker_run_binding";
 export const workerRunConfigurationFunction = "record_worker_run_configuration";

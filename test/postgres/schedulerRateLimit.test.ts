@@ -89,6 +89,7 @@ const claimTerms = {
   leaseSecs: service.config.attemptLeaseSecs,
   heldMax: 1,
   memoryMibDefault: service.poolMemoryMib,
+  jobsLeft: 1,
 };
 
 /** Registers the ticket's newest spawn on the pool route and admits `tasks` of its tasks. */

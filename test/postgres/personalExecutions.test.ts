@@ -260,7 +260,7 @@ async function claimed(
   const assignment = `assignment-${randomUUID()}`;
   const taken = await assignments.claimPersonal(
     runner,
-    { leaseSecs, heldMax, memoryMibDefault },
+    { leaseSecs, heldMax, memoryMibDefault, jobsLeft: 1 },
     assignment,
     `bearer-${randomUUID()}`,
     projects.map((project) => project.project),
@@ -703,7 +703,7 @@ test("a runner's claim returns the runtime its attempt was opened under, and sta
   const runner = await runnerOf(project.partition, member);
   const taken = await assignments.claimPersonal(
     runner,
-    { leaseSecs, heldMax: 4, memoryMibDefault },
+    { leaseSecs, heldMax: 4, memoryMibDefault, jobsLeft: 1 },
     `assignment-${randomUUID()}`,
     `bearer-${randomUUID()}`,
     [project.partition.project],
@@ -730,7 +730,7 @@ test("a runner's claim returns the project of the attempt it took, across every 
     const assignment = `assignment-${randomUUID()}`;
     const taken = await assignments.claimPersonal(
       runner,
-      { leaseSecs, heldMax: 4, memoryMibDefault },
+      { leaseSecs, heldMax: 4, memoryMibDefault, jobsLeft: 1 },
       assignment,
       `bearer-${randomUUID()}`,
       [first.partition.project, second.partition.project],

@@ -598,7 +598,7 @@ test("a personal runner's bearer fetches the task of the execution it claimed, a
     assert.notEqual(
       await postgresWorkerPoolAssignments(poolPlanePool).claimPersonal(
         { ...key, principal },
-        { leaseSecs, heldMax: 1, memoryMibDefault: 4_096 },
+        { leaseSecs, heldMax: 1, memoryMibDefault: 4_096, jobsLeft: 1 },
         `assignment-${randomUUID()}`,
         bearer,
         [project.partition.project],
