@@ -25,23 +25,18 @@ import tseslint from "typescript-eslint";
 
 import { copyPlugin } from "./lint/copyText.js";
 
-// `removeQueries` and `resetQueries` take a cache entry away before anything
-// is read in its place, so every screen drawn from it unmounts, and what a
-// reader had typed into it goes with it. `invalidateQueries` reads again and
-// keeps what is drawn until the answer lands. A call that truly has no
-// screen under it carries an inline disable saying why. A later block setting
-// `no-restricted-syntax` replaces this list for the files it matches, so it
-// spreads this list into its own.
+// A later block setting `no-restricted-syntax` replaces this list for the
+// files it matches, so it spreads this list into its own.
 const consoleQueriesKept = [
   {
     selector: "MemberExpression[property.name='removeQueries']",
     message:
-      "removing an entry unmounts what is drawn from it; invalidate it instead",
+      "removing an entry unmounts what is drawn from it, and what a reader typed there with it; invalidate it instead, which keeps what is drawn until the answer lands",
   },
   {
     selector: "MemberExpression[property.name='resetQueries']",
     message:
-      "resetting an entry unmounts what is drawn from it; invalidate it instead",
+      "resetting an entry unmounts what is drawn from it, and what a reader typed there with it; invalidate it instead, which keeps what is drawn until the answer lands",
   },
 ];
 
@@ -107,8 +102,6 @@ export default tseslint.config(
     plugins: { copy: copyPlugin },
     rules: { "copy/no-literal-text": "error" },
   },
-  // A browser that refuses storage throws on the first touch of it, and the
-  // ports are what answer that.
   {
     files: ["app/**/*.ts", "app/**/*.tsx"],
     ignores: ["app/browser/ports.ts"],
@@ -118,12 +111,12 @@ export default tseslint.config(
         {
           name: "localStorage",
           message:
-            "storage is reached through `persistentStore` in `app/browser/ports.ts`",
+            "storage is reached through `persistentStore` in `app/browser/ports.ts`, because a browser that refuses storage throws on the first touch of it and the ports answer that",
         },
         {
           name: "sessionStorage",
           message:
-            "storage is reached through `transientStore` in `app/browser/ports.ts`",
+            "storage is reached through `transientStore` in `app/browser/ports.ts`, because a browser that refuses storage throws on the first touch of it and the ports answer that",
         },
       ],
       "no-restricted-properties": [
@@ -133,13 +126,13 @@ export default tseslint.config(
             object,
             property: "localStorage",
             message:
-              "storage is reached through `persistentStore` in `app/browser/ports.ts`",
+              "storage is reached through `persistentStore` in `app/browser/ports.ts`, because a browser that refuses storage throws on the first touch of it and the ports answer that",
           },
           {
             object,
             property: "sessionStorage",
             message:
-              "storage is reached through `transientStore` in `app/browser/ports.ts`",
+              "storage is reached through `transientStore` in `app/browser/ports.ts`, because a browser that refuses storage throws on the first touch of it and the ports answer that",
           },
         ]),
         {
@@ -186,6 +179,10 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ["tools/rendered/driver.ts"],
+    rules: { "no-empty-pattern": "off" },
   },
   // This file, which no program of the console's typechecks and which runs on
   // Node rather than in a browser.

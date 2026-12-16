@@ -388,7 +388,6 @@ function repositoryConfigurationFileResolved(
       fault: "ConfigurationInvalid",
     });
   }
-  // eslint-disable-next-line no-restricted-syntax -- this bound is in UTF-16 code units, as a stored configuration is measured
   if (canonical.length > configurationCanonicalCharsMax)
     return repositoryConfigurationFileRefusal({
       path,

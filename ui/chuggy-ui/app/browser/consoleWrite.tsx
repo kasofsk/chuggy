@@ -23,7 +23,13 @@ import type {
   MutationStatus,
   UseMutateFunction,
 } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -124,19 +130,22 @@ function useConsoleWriteWatched<V>(
 ): void {
   const client = useQueryClient();
   const keyed = hashKey(key);
+  const keyWatched = useEffectEvent(() => key);
   const latest = useRef(drawn);
   useEffect(() => {
     latest.current = drawn;
   });
   useEffect(
     () =>
-      consoleWriteWatchOf(client).watched(key, (refused, variables) => {
-        const standing = latest.current;
-        return typeof standing === "boolean"
-          ? standing
-          : standing(refused, variables as V);
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the key is watched by its hash, which a fresh array of the same parts keeps
+      consoleWriteWatchOf(client).watched(
+        keyWatched(),
+        (refused, variables) => {
+          const standing = latest.current;
+          return typeof standing === "boolean"
+            ? standing
+            : standing(refused, variables as V);
+        },
+      ),
     [client, keyed],
   );
 }

@@ -9,7 +9,7 @@
  * author who never opens the YAML never downloads the editor.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import { useCopyText, useCopyWording } from "../../copy/CopyProvider.tsx";
@@ -174,10 +174,12 @@ function TicketEditorWorded(props: TicketEditorProps): ReactNode {
      same ones does not redraw them. */
   const problems = props.problems;
   const said = JSON.stringify(problems);
-  useEffect(() => {
+  const problemsSet = useEffectEvent(() => {
     if (ready) handle.current?.setProblems(problems);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `said` is `problems`
-  }, [ready, handle, said]);
+  });
+  useEffect(() => {
+    problemsSet();
+  }, [ready, said]);
   useEffect(() => {
     if (ready) handle.current?.setVocabulary(props.vocabulary);
   }, [ready, handle, props.vocabulary]);
