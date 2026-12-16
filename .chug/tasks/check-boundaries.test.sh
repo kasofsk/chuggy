@@ -391,7 +391,7 @@ check "the agreement plane's root may reach its store, a pool and the issuer, an
 # src/roots/agreementPlane.ts for it and only reachability sees the second
 # shape: without `reachable: true` on the rule that tree is clean and no other
 # case notices.
-for refused in postgres/registry keto/tuples forge/forge; do
+for refused in postgres/registry keto/tuples spicedb/access forge/forge; do
 	fixture
 	mkdir -p "$R/src/roots" "$R/src/adapters/${refused%/*}"
 	printf '%s\n' 'export const refused = 1' > "$R/src/adapters/$refused.ts"
