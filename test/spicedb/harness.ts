@@ -100,6 +100,17 @@ export function spicedbHarnessSchema(): Promise<string> {
   return readFile(spicedbSchemaPath, "utf8");
 }
 
+/** `schema.zed` with one relation more on `project`, `extra`, which a principal may hold. */
+export async function spicedbHarnessExtraSchema(): Promise<string> {
+  const schema = await spicedbHarnessSchema();
+  const extended = schema.replace(
+    "definition project {",
+    "definition project {\n\trelation extra: user\n",
+  );
+  assert.notEqual(extended, schema, "schema.zed declares no project");
+  return extended;
+}
+
 /** Writes `schema` under `token`. */
 export async function spicedbHarnessSchemaWritten(
   token: string,
