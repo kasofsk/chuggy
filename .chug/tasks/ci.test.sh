@@ -737,6 +737,7 @@ for suite in .chug/tasks/ci .chug/tasks/check-source .chug/tasks/check-boundarie
 	printf '#!/bin/sh\nexit 0\n' > "$R/$suite.test.sh"
 done
 printf '#!/bin/sh\nexit 0\n' > "$R/.githooks/pre-commit"
+printf '#!/bin/sh\nexit 0\n' > "$R/.githooks/post-commit"
 printf '#!/bin/sh\nexit 0\n' > "$R/deploy/rig/drill.sh"
 printf 'model/\n' > "$R/.prettierignore"
 printf '# harness\n' > "$R/.chug/tasks/_suite.sh"
@@ -782,6 +783,10 @@ printf '#!/bin/sh\nexit 0\n# changed\n' > "$R/.githooks/pre-commit"
 commit_all hook
 run_last_commit 1
 check "the hook selects its suite" 0 "$RC" "  - .githooks/pre-commit.test.sh"
+printf '#!/bin/sh\nexit 0\n# changed\n' > "$R/.githooks/post-commit"
+commit_all post-hook
+run_last_commit 1
+check "the hook run after a commit selects the suite beside it" 0 "$RC" "  - .githooks/pre-commit.test.sh"
 printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/two words.test.sh"
 printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/two words.sh"
 commit_all spaced
@@ -1468,8 +1473,8 @@ pin_scope .chug/tasks/other.test.sh "" .chug/tasks/other.test.sh .chug/tasks/oth
 pin_scope .chug/tasks/check-console-colours.test.sh "" .chug/tasks/check-console-colours.test.sh \
 	.chug/tasks/check-console-colours.sh .chug/tasks/check-console-sheets.sh .chug/tasks/_suite.sh
 pin_scope .githooks/pre-commit.test.sh "$record_tool_installed 'typescript' 'prettier' 'sh-syntax' 'yaml' '@fluent/syntax' 'lightningcss'" \
-	.githooks/pre-commit.test.sh .githooks/pre-commit .chug/tasks/strip-comments.sh .chug/tasks/strip-comments.ts \
-	.chug/tasks/strip-comments.scope.json .chug/tasks/_suite.sh package.json
+	.githooks/pre-commit.test.sh .githooks/pre-commit .githooks/post-commit .chug/tasks/strip-comments.sh \
+	.chug/tasks/strip-comments.ts .chug/tasks/strip-comments.scope.json .chug/tasks/_suite.sh package.json
 pin_scope images/worker/core.test.sh "" images/worker/core.test.sh images/worker/core.sh \
 	.chug/tasks/_suite.sh package.json
 pin_scope deploy/rig/drill.test.sh "" deploy/rig/drill.test.sh deploy/rig/drill.sh .chug/tasks/_suite.sh
