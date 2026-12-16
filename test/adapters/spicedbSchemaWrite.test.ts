@@ -40,7 +40,6 @@ const diff = (
 ): v1.ReflectionSchemaDiff =>
   v1.ReflectionSchemaDiff.create({ diff: difference });
 
-/** Every kind written without the flag. */
 const admitted: readonly v1.ReflectionSchemaDiff[] = [
   diff({ oneofKind: "definitionAdded", definitionAdded: definition("audit") }),
   diff({
@@ -70,7 +69,6 @@ const admitted: readonly v1.ReflectionSchemaDiff[] = [
   }),
 ];
 
-/** Every kind refused without the flag. */
 const refused: readonly v1.ReflectionSchemaDiff[] = [
   diff({
     oneofKind: "definitionRemoved",
@@ -155,7 +153,6 @@ const errorInfoType = new MessageType<{
   },
 ]);
 
-/** The refusal SpiceDB answers a write removing a relation that holds a relationship, its details as it sends them. */
 function removalRefusal(): Error {
   const message =
     "cannot delete relation `extra` in object definition `project`, as at least one relationship exists under it: project:p#extra@user:u";
@@ -180,7 +177,6 @@ function removalRefusal(): Error {
       ],
     }),
   );
-  /** The part of grpc-js's `Metadata` a failure is read through. */
   const metadata = {
     get: (key: string): Buffer[] =>
       key === "grpc-status-details-bin" ? [details] : [],

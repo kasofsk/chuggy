@@ -1,8 +1,3 @@
-/**
- * The schema write against the SpiceDB `check-spicedb` starts, each case under
- * a token of its own, so the datastore it writes is the case's alone.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -23,7 +18,6 @@ import {
   spicedbHarnessWith,
 } from "./harness.ts";
 
-/** The revision a token's schema was last read at. */
 async function readAt(client: SpicedbClient): Promise<string | undefined> {
   return (await client.readSchema(v1.ReadSchemaRequest.create({}))).readAt
     ?.token;

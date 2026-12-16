@@ -1,9 +1,3 @@
-/**
- * `provision:spicedb-schema` run as a process over the SpiceDB
- * `check-spicedb` starts, each case under a token of its own held in a key
- * file.
- */
-
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -27,7 +21,6 @@ after(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-/** The command run with `token` in its key file, over `endpoint`, and `named` beside. */
 async function schemaRan(
   token: string,
   named: Readonly<Record<string, string>> = {},
