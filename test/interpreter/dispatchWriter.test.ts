@@ -1617,6 +1617,43 @@ test("a result under a closed request is FinalizationRequestClosed unless decide
   }
 });
 
+/** An approval's answer arriving under an action that is `open` or not. */
+function approvalAnswerInput(open: boolean): DecisionInput {
+  const answer = {
+    version: 1,
+    command: "ResolveNativeAction",
+    action: "action",
+    authorizingSeq: 1,
+    resolution: "Approve",
+  } as const;
+  return {
+    ...operationInput(answer),
+    source: {
+      ...operationInput(answer).source,
+      nativeAction: {
+        action: "action",
+        authorizingSeq: 1,
+        kind: "EvaluationApproval",
+        resolution: "Approve",
+        open,
+      },
+    },
+  };
+}
+
+test("an answer whose action closed between acceptance and decision is refused TicketChanged, and one still open is answered", async () => {
+  const closed = await decidedWith(
+    releasedMemory(),
+    approvalAnswerInput(false),
+  );
+  assert.deepEqual(closed.offered?.outcome, {
+    outcome: "Refused",
+    refusal: { type: "TicketChanged" },
+  });
+  const open = await decidedWith(releasedMemory(), approvalAnswerInput(true));
+  assert.equal(open.offered?.outcome.outcome, "Answered");
+});
+
 /**
  * One command resumes every wall, and the event says which of three things it
  * did: work again, the stopped evaluators asked again, or the finalization

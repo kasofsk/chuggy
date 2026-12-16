@@ -34,7 +34,54 @@ The pre-commit hook runs the fast subset. It needs that `git config` because git
 
 `.chug/tasks/ci.sh` and `just check` run only the gates affected since the merge base with `origin/main`, falling back to local `main`. Set `CHUG_CI_BASE` to override that base; an absent or unresolvable base falls back to full coverage. `just check-full` forces every gate through `CHUG_CI_FULL=1`. Changed runs print every skipped gate, and shell gate suites run only when their gate, their suite, a shared shell harness, or another file the suite reads changed.
 
-With `track-record` on PATH (`go install github.com/kasofsk/track-record/cmd/track-record@v<version>`, the version `images/worker/Dockerfile` pins as `TRACK_RECORD_VERSION`) and `TRACK_RECORD_TOKEN_FILE` naming a token, `ci.sh` reuses a pass already on record for the same tree instead of running the gate again, and `just check-full` runs every gate fresh while still recording. The rest of the knobs are in its header.
+With `track-record` on PATH (`go install github.com/kasofsk/track-record/cmd/track-record@v<version>`, the version `images/worker/Dockerfile` pins as `TRACK_RECORD_VERSION`) and `TRACK_RECORD_TOKEN_FILE` naming a token, `ci.sh` reuses a pass already on record for the same tree instead of running the gate again, and `just check-full` runs every gate fresh while still recording.
+
+| Variable | What it does | Default |
+|---|---|---|
+| `CHUG_CI_ALLOW_UNTRACKED` | `1` lets a `ci.sh` run with untracked files end clean | unset |
+| `CHUG_CI_BASE` | the ref `ci.sh` selects changed files against | `origin/main`, else `main` |
+| `CHUG_CI_FULL` | `1` runs every gate and shell suite, each fresh, as `TRACK_RECORD_FRESH=1` does | unset |
+| `CHUG_CI_QUIET` | `1` logs each gate's output instead of streaming it | unset |
+| `CHUG_CI_TAIL_LINES` | how much of a red gate's log a quiet run prints, in lines | `40` |
+| `CHUG_CI_SHELL_SUITES` | `0` skips the shell-suite stage; the suites set it, so `ci.test.sh` cannot recurse into a real run | `1` |
+| `CHUG_CI_SUITE_TIMEOUT_SECS` | the cap on one shell suite, in seconds | `900` |
+| `TRACK_RECORD_TOKEN` | a Track Record token, which turns reuse on | unset |
+| `TRACK_RECORD_TOKEN_FILE` | a file holding the token; one missing or holding none turns nothing on | unset |
+| `TRACK_RECORD_URL` | the store | `https://track-record.chug.gy` |
+| `TRACK_RECORD_NAMESPACE` | the store's namespace | `chuggy` |
+| `TRACK_RECORD_FRESH` | `1` looks nothing up, and still records each pass | unset |
+| `TRACK_RECORD_OFF` | `1` wraps nothing, though a token is set | unset |
+| `TRACK_RECORD_KEY` | set by `track-record run`: its leading hex digits seed `check-model`'s randomized runs | unset, and every sweep is afresh |
+| `QUINT_HOME` | where quint keeps its evaluator; a `.tar.gz` a killed fetch left there must be deleted by hand | `~/.quint` |
+| `NO_COLOR` | exported by `check-conformance`, `check-model` and `check-random`, whose verdicts read their runner's output | always `1` |
+| `FORCE_COLOR` | unset by the same gates, so a caller's cannot beat `NO_COLOR` | always unset |
+| `NODE_OPTIONS` | `check-source` appends its heap bound, so a caller's flags stay | unset |
+| `CHUG_GOLDEN_DIR` | the corpus `check-conformance` replays, exported to its suites | `test/golden` |
+| `CHUG_PG_URL` | a PostgreSQL to run against instead of a container; its role must be able to create and drop sibling databases | unset |
+| `CHUG_PG_IMAGE` | the image the container starts from | `postgres:18-alpine` |
+| `CHUG_PG_PORT` | the host port the container is published on | `55432` |
+| `CHUG_PG_READY_SECS` | how long to wait for the server to answer, in seconds | `30` |
+| `CHUG_PG_RUN_PID` | the suites' seam: the pid a run's database names carry | the run's own pid |
+| `CHUG_PG_WORKERS` | `check-postgres`'s worker count, from 1 through 16 | `4` |
+| `CHUG_PG_HELPER_LOG` | set by `.chug/tasks/_gate-fixture.sh`: where the suites' stand-in database helper logs each call | set by the harness |
+| `CHUG_KETO_READ_URL` | a Keto read API to run against, starting nothing; requires `CHUG_KETO_WRITE_URL` | unset |
+| `CHUG_KETO_WRITE_URL` | the write API beside it | unset |
+| `CHUG_KETO_IMAGE` | the image a container is started from | `oryd/keto:v26.2.0` |
+| `CHUG_KETO_READ_PORT` | the host port of the read API | `54466` in a container, `24466` for a `keto` on PATH |
+| `CHUG_KETO_WRITE_PORT` | the host port of the write API | `54467` in a container, `24467` for a `keto` on PATH |
+| `CHUG_KETO_READY_SECS` | how long to wait for the server to answer, in seconds | `30` |
+| `CHUG_TEST_TIMEOUT_MS` | the cap on one test in `check-source`, `check-postgres` and `check-keto`, a whole number of milliseconds above zero | `60000` |
+| `CHUG_UNIT_RESULTS` | where `check-source` keeps each unit suite's outcome and log, which `--unit-outcome` replays | unset |
+| `CHUG_SAFEQL_DATABASE_URL` | a migrated database `eslint.config.js` checks the adapter's queries against; `check-queries` sets it and `check-source` clears it | unset |
+| `CHUG_AGENT_LAG_RELEASES_MAX` | how many releases `check-agent-lag` lets a pin fall behind | `5` |
+| `CHUG_AGENT_LAG_REGISTRY` | the registry `check-agent-lag` reads | `https://registry.npmjs.org` |
+| `CHUG_AGENT_LAG_TIMEOUT_SECONDS` | the bound on each registry read, in seconds | `60` |
+| `CHUG_WALK_SAMPLES` | `check-random`'s runs per instance | `2000` |
+| `CHUG_WALK_SEED_BASE` | the sweep's first seed; run seeds count up from it | `1` |
+| `CHUG_WALK_SEED` | with `CHUG_WALK_INSTANCE`, reproduces one named run | unset |
+| `CHUG_WALK_INSTANCE` | with `CHUG_WALK_SEED`, reproduces one named run | unset |
+| `CHUG_WALK_DIR` | where a counterexample is written | a fresh temporary directory |
+| `CHUG_RANDOM_TIMEOUT_SECS` | the cap on the walk, a whole number of seconds; an overrun exits 2 | `300` |
 
 Gate scripts live in `.chug/tasks/`, each with a sibling `*.test.sh`. The
 slowest by far is `check-model.sh`, which is why it runs last and never in the

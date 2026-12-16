@@ -298,7 +298,7 @@ test("a made workspace link is gone once the dialog is closed, and opened again 
   const drawn = await made();
   await press("Done");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(tokenHeldOutside(minted.token, drawn.sent)).toStrictEqual([]);
+  expect(tokenHeldOutside(minted.token, drawn)).toStrictEqual([]);
   await press(opener);
   expect(inviteModesDrawn(dialog())).toStrictEqual(["Person+", "Signup link"]);
   expect(dialogFields(dialog())).toStrictEqual(person);

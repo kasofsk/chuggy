@@ -28,6 +28,7 @@ import {
 import {
   postgresHarnessOpen,
   postgresHarnessRolePool,
+  postgresHarnessStalled,
   type PostgresHarness,
 } from "./harness.ts";
 
@@ -321,6 +322,79 @@ test("the mint past the open bound is refused, and an ended link does not count 
   assert.equal(
     (await links.listed(tenant)).length,
     accessInviteLinksOpenMax + 1,
+  );
+});
+
+/**
+ * Two mints of one bound with room for one more: the first held at its insert
+ * behind an uncommitted row carrying its digest, the second started while it
+ * is held, and what each was answered once the row is rolled back.
+ */
+async function mintedPastHeld(
+  heldRow: string,
+  mint: (digest: string) => Promise<{ readonly written: string }>,
+): Promise<readonly string[]> {
+  const digest = digestNext();
+  const held = await harness.begin();
+  let first: Promise<{ readonly written: string }>;
+  let second: Promise<{ readonly written: string }>;
+  try {
+    await held.query(heldRow, [digest]);
+    first = mint(digest);
+    await postgresHarnessStalled(harness.pool, 1);
+    second = mint(digestNext());
+    await postgresHarnessStalled(harness.pool, 2);
+  } finally {
+    await held.rollback();
+  }
+  return [(await first).written, (await second).written];
+}
+
+test("a tenant's mint counts what a mint before it was still writing, so the two keep its open bound", async () => {
+  const tenant = asTenantId("links-open-held");
+  for (let count = 1; count < accessInviteLinksOpenMax; count += 1)
+    await minted(tenant);
+  assert.deepEqual(
+    await mintedPastHeld(
+      `INSERT INTO invite_link(tenant,token_digest,role,projects,new_accounts,minted_by,expires_at)
+       VALUES('links-open-held-other',$1,'Member','[]'::jsonb,false,'held',now()+interval '1 day')`,
+      (digest) =>
+        links.mint({
+          tenant,
+          digest,
+          role: "Member",
+          projects: [],
+          newAccounts: false,
+          mintedBy: "minter",
+        }),
+    ),
+    ["Minted", "LimitReached"],
+  );
+  assert.equal((await links.listed(tenant)).length, accessInviteLinksOpenMax);
+});
+
+test("the site's mint counts what a mint before it was still writing, so the two keep its open bound", async () => {
+  await siteCleared();
+  for (let count = 1; count < accessInviteLinksOpenMax; count += 1)
+    await workspaceMinted();
+  assert.deepEqual(
+    await mintedPastHeld(
+      `INSERT INTO invite_link(token_digest,create_accounts,new_accounts,minted_by,expires_at)
+       VALUES($1,false,false,'held',now()+interval '1 day')`,
+      (digest) =>
+        links.workspaceMint({
+          digest,
+          createAccounts: false,
+          note: undefined,
+          newAccounts: false,
+          mintedBy: "site-minter",
+        }),
+    ),
+    ["Minted", "LimitReached"],
+  );
+  assert.equal(
+    (await links.workspaceListed()).length,
+    accessInviteLinksOpenMax,
   );
 });
 

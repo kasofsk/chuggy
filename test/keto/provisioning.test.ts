@@ -232,3 +232,15 @@ test("a site grant beside another relation, a tenant or a project, or under anot
   }
   assert.equal(await ketoHarnessClaims().claimed(partition.tenant), false);
 });
+
+test("a grant of the site's `admins` without the level names no site, so it writes nothing and nobody administers the site", async () => {
+  const subject = `site-unnamed-${randomUUID()}`;
+  const refused = await provision({
+    CHUG_PROVISION_ACTION: "grant",
+    CHUG_PROVISION_SUBJECT: subject,
+    CHUG_PROVISION_RELATION: "admins",
+  });
+  assert.equal(refused.code, 1, refused.output);
+  assert.match(refused.output, /CHUG_PROVISION_TENANT is required/u);
+  assert.equal(await administersSite(subject), false);
+});

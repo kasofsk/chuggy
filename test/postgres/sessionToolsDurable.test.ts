@@ -655,3 +655,35 @@ test("an empty issuer or subject is a variable nobody set", async () => {
     [{ principal: "21:https://auth.invalidsubject" }],
   );
 });
+
+test("a provisioned session spends its own project's capacity account and cluster, never another project's", async () => {
+  const partition = await sessionToolsProject("own-account");
+  const elsewhere = await sessionToolsProject("other-account");
+  const capacity = (of: Partition) =>
+    harness.query(
+      `SELECT account,cluster FROM capacity_account
+        WHERE account=project_capacity_account($1,$2)`,
+      [of.tenant, of.project],
+    );
+  const [own] = await capacity(partition);
+  const [other] = await capacity(elsewhere);
+  assert.ok(own !== undefined && other !== undefined);
+  assert.notDeepEqual(own, other);
+  const session = `session-own-account-${randomUUID()}`;
+  const opened = await provisionSession({
+    CHUG_PROVISION_SESSION_TENANT: partition.tenant,
+    CHUG_PROVISION_SESSION_PROJECT: partition.project,
+    CHUG_PROVISION_SESSION_SESSION: session,
+    CHUG_PROVISION_SESSION_PRINCIPAL: "principal-own-account",
+    CHUG_PROVISION_SESSION_ACCOUNT: String(other["account"]),
+    CHUG_PROVISION_SESSION_CLUSTER: String(other["cluster"]),
+  });
+  assert.equal(opened.code, 0, opened.output);
+  assert.deepEqual(
+    await harness.query(
+      `SELECT account,cluster FROM agent_session WHERE session=$1`,
+      [session],
+    ),
+    [own],
+  );
+});

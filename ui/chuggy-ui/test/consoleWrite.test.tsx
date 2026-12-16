@@ -3,8 +3,10 @@
  * left is drawn once, as a toast, and one whose screen is still there is that
  * screen's own line and no toast; a screen that comes back while the write is
  * in flight draws it as pending; a write is sent once, whatever it answers;
- * and a write that says its landing says it as a success toast, whether or
- * not its screen is still drawn, while one that says none toasts nothing.
+ * a write that says its landing says it as a success toast, whether or not
+ * its screen is still drawn, while one that says none toasts nothing; and a
+ * screen drawn again watches its write's key once for as long as the key's
+ * parts stay the same.
  *
  * Drawn over the placement settings, a write of evaluation's route alone,
  * beside the toasts the shell mounts once.
@@ -376,4 +378,45 @@ test("a write that says nothing of its landing toasts nothing", async () => {
   await landedLeft(false);
 
   expect(toastLines()).toStrictEqual([]);
+});
+
+/** A write under `key` that is never sent. */
+function keyedWrite(key: readonly string[]): ConsoleWrite<undefined, number> {
+  return {
+    mutationKey: consoleWriteKey(...key),
+    write: () => Promise.resolve({ outcome: "Ok", value: 7 }),
+    refusal: () => ({ id: "api-reason-failed" }),
+  };
+}
+
+test("a screen drawn again under a fresh key of the same parts keeps its one watch, and one of other parts moves it", async () => {
+  const client = consoleQueryClient();
+  const watched = vi.spyOn(consoleWriteWatchOf(client), "watched");
+  const harnessed = (key: readonly string[]): ReactNode => (
+    <ScreenHarness
+      partition={projectPartition}
+      client={client}
+      transport={openedStream().ports.fetch}
+    >
+      <LandingPress write={keyedWrite(key)} />
+    </ScreenHarness>
+  );
+  const view = renderCopied(harnessed(["watched"]));
+  await settled();
+  await turned(() => {
+    view.rerender(harnessed(["watched"]));
+  });
+  await settled();
+
+  expect(watched).toHaveBeenCalledTimes(1);
+
+  await turned(() => {
+    view.rerender(harnessed(["watched", "elsewhere"]));
+  });
+  await settled();
+
+  expect(watched).toHaveBeenCalledTimes(2);
+  expect(watched.mock.calls[1]?.[0]).toStrictEqual(
+    consoleWriteKey("watched", "elsewhere"),
+  );
 });
