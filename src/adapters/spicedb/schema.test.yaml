@@ -1,0 +1,212 @@
+# Every way to hold each permission of `schema.zed`, held by a holder and not
+# by a neighbour. `site:main` is the site; `site:other` only lends its admins as
+# a subject set. `tenant:acme` reaches the site, and `tenant:orphan` does not.
+schemaFile: ./schema.zed
+relationships: |-
+  site:main#admins@user:site_admin
+  site:other#admins@user:other_site_admin
+  site:main#account_creators@user:account_creator
+  site:main#account_creators@site:other#admins
+  site:main#account_creators@tenant:acme#admins
+  site:main#tenant_creators@user:tenant_creator
+  site:main#tenant_creators@site:other#admins
+  site:main#tenant_creators@tenant:acme#admins
+  site:main#authority_managers@user:site_authority_manager
+  site:main#marketing_readers@user:marketer
+  site:main#marketing_readers@site:other#admins
+
+  tenant:acme#site@site:main
+  tenant:acme#admins@user:acme_admin
+  tenant:acme#members@user:acme_member
+  tenant:acme#admins@user:revoked_admin
+  tenant:acme#members@user:revoked_member
+  tenant:acme#unscoped_chat_revoked@user:revoked_admin
+  tenant:acme#unscoped_chat_revoked@user:revoked_member
+  tenant:acme#hosted_execution@user:hosted
+  tenant:acme#personal_runners@user:runner_owner
+  tenant:acme#personal_runners@user:runner_viewer
+  tenant:acme#admin_granters@user:admin_granter
+  tenant:acme#admin_granters@tenant:acme#admins
+  tenant:acme#admin_granters@site:main#admins
+  tenant:acme#member_granters@user:member_granter
+  tenant:acme#member_granters@tenant:acme#admins
+  tenant:acme#member_granters@tenant:acme#members
+  tenant:acme#member_granters@site:main#admins
+  tenant:acme#hosted_execution_granters@user:hosted_granter
+  tenant:acme#hosted_execution_granters@tenant:acme#admins
+  tenant:acme#hosted_execution_granters@site:main#admins
+  tenant:acme#personal_runners_granters@user:runners_granter
+  tenant:acme#personal_runners_granters@tenant:acme#admins
+  tenant:acme#personal_runners_granters@site:main#admins
+  tenant:acme#unscoped_chat_granters@user:chat_granter
+  tenant:acme#unscoped_chat_granters@tenant:acme#admins
+  tenant:acme#unscoped_chat_granters@site:main#admins
+  tenant:acme#authority_managers@user:tenant_authority_manager
+  tenant:acme#authority_managers@tenant:acme#admins
+
+  tenant:orphan#admins@user:orphan_admin
+  tenant:orphan#admin_granters@site:main#admins
+
+  project:app#tenant@tenant:acme
+  project:app#admins@user:project_admin
+  project:app#developers@user:developer
+  project:app#dispatchers@user:dispatcher
+  project:app#viewers@user:viewer
+  project:app#viewers@user:runner_viewer
+  project:app#agents@user:agent
+  project:app#admin_granters@user:project_admin_granter
+  project:app#admin_granters@project:app#admins
+  project:app#admin_granters@tenant:acme#admins
+  project:app#admin_granters@site:main#admins
+  project:app#developer_granters@user:developer_granter
+  project:app#developer_granters@project:app#admins
+  project:app#developer_granters@project:app#developers
+  project:app#developer_granters@tenant:acme#admins
+  project:app#developer_granters@site:main#admins
+  project:app#dispatcher_granters@user:dispatcher_granter
+  project:app#dispatcher_granters@project:app#admins
+  project:app#dispatcher_granters@tenant:acme#admins
+  project:app#dispatcher_granters@site:main#admins
+  project:app#viewer_granters@user:viewer_granter
+  project:app#viewer_granters@project:app#admins
+  project:app#viewer_granters@project:app#developers
+  project:app#viewer_granters@tenant:acme#admins
+  project:app#viewer_granters@site:main#admins
+  project:app#authority_managers@user:project_authority_manager
+  project:app#authority_managers@project:app#admins
+  project:app#authority_managers@tenant:acme#admins
+assertions:
+  assertTrue:
+    - site:main#administer@user:site_admin
+    - site:main#read_marketing@user:marketer
+    - site:main#read_marketing@user:other_site_admin
+    - site:main#read_marketing@user:site_admin
+    - site:main#create_account@user:account_creator
+    - site:main#create_account@user:other_site_admin
+    - site:main#create_account@user:acme_admin
+    - site:main#create_tenant@user:tenant_creator
+    - site:main#create_tenant@user:other_site_admin
+    - site:main#create_tenant@user:acme_admin
+    - site:main#manage_authorities@user:site_authority_manager
+    - site:main#manage_authorities@user:site_admin
+
+    - tenant:acme#administer@user:acme_admin
+    - tenant:acme#invite@user:acme_admin
+    - tenant:acme#execute_hosted@user:hosted
+    - tenant:acme#register_personal_runner@user:runner_owner
+    - tenant:acme#open_unscoped_chat@user:acme_admin
+    - tenant:acme#open_unscoped_chat@user:acme_member
+    - tenant:acme#grant_admin@user:admin_granter
+    - tenant:acme#grant_admin@user:acme_admin
+    - tenant:acme#grant_admin@user:site_admin
+    - tenant:acme#grant_member@user:member_granter
+    - tenant:acme#grant_member@user:acme_admin
+    - tenant:acme#grant_member@user:acme_member
+    - tenant:acme#grant_member@user:site_admin
+    - tenant:acme#grant_hosted_execution@user:hosted_granter
+    - tenant:acme#grant_hosted_execution@user:acme_admin
+    - tenant:acme#grant_hosted_execution@user:site_admin
+    - tenant:acme#grant_personal_runners@user:runners_granter
+    - tenant:acme#grant_personal_runners@user:acme_admin
+    - tenant:acme#grant_personal_runners@user:site_admin
+    - tenant:acme#grant_unscoped_chat@user:chat_granter
+    - tenant:acme#grant_unscoped_chat@user:acme_admin
+    - tenant:acme#grant_unscoped_chat@user:site_admin
+    - tenant:acme#manage_site_held_authorities@user:site_authority_manager
+    - tenant:acme#manage_site_held_authorities@user:site_admin
+    - tenant:acme#manage_authorities@user:tenant_authority_manager
+    - tenant:acme#manage_authorities@user:acme_admin
+    - tenant:acme#manage_authorities@user:site_authority_manager
+    - tenant:orphan#administer@user:orphan_admin
+    - tenant:orphan#grant_admin@user:site_admin
+
+    - project:app#administer@user:project_admin
+    - project:app#administer@user:acme_admin
+    - project:app#develop@user:developer
+    - project:app#develop@user:project_admin
+    - project:app#read@user:developer
+    - project:app#read@user:agent
+    - project:app#read@user:viewer
+    - project:app#dispatch@user:dispatcher
+    - project:app#dispatch@user:project_admin
+    - project:app#execute@user:developer
+    - project:app#manage_selector@user:acme_admin
+    - project:app#override_ticket_config@user:acme_admin
+    - project:app#skip_planned_evaluations@user:acme_admin
+    - project:app#merge_proposals@user:acme_admin
+    - project:app#make_access_tokens@user:project_admin
+    - project:app#make_access_tokens@user:runner_viewer
+    - project:app#chat_metadata@user:viewer
+    - project:app#grant_admin@user:project_admin_granter
+    - project:app#grant_admin@user:project_admin
+    - project:app#grant_admin@user:acme_admin
+    - project:app#grant_admin@user:site_admin
+    - project:app#grant_developer@user:developer_granter
+    - project:app#grant_developer@user:project_admin
+    - project:app#grant_developer@user:developer
+    - project:app#grant_developer@user:acme_admin
+    - project:app#grant_developer@user:site_admin
+    - project:app#grant_dispatcher@user:dispatcher_granter
+    - project:app#grant_dispatcher@user:project_admin
+    - project:app#grant_dispatcher@user:acme_admin
+    - project:app#grant_dispatcher@user:site_admin
+    - project:app#grant_viewer@user:viewer_granter
+    - project:app#grant_viewer@user:project_admin
+    - project:app#grant_viewer@user:developer
+    - project:app#grant_viewer@user:acme_admin
+    - project:app#grant_viewer@user:site_admin
+    - project:app#manage_authorities@user:project_authority_manager
+    - project:app#manage_authorities@user:project_admin
+    - project:app#manage_authorities@user:acme_admin
+    - project:app#manage_authorities@user:tenant_authority_manager
+    - project:app#manage_authorities@user:site_authority_manager
+  assertFalse:
+    - site:main#administer@user:other_site_admin
+    - site:main#read_marketing@user:account_creator
+    - site:main#create_account@user:tenant_creator
+    - site:main#create_account@user:acme_member
+    - site:main#create_tenant@user:account_creator
+    - site:main#create_tenant@user:acme_member
+    - site:main#manage_authorities@user:marketer
+    - site:main#manage_authorities@user:other_site_admin
+
+    - tenant:acme#administer@user:acme_member
+    - tenant:acme#invite@user:acme_member
+    - tenant:acme#execute_hosted@user:runner_owner
+    - tenant:acme#register_personal_runner@user:hosted
+    - tenant:acme#open_unscoped_chat@user:revoked_admin
+    - tenant:acme#open_unscoped_chat@user:revoked_member
+    - tenant:acme#open_unscoped_chat@user:hosted
+    - tenant:acme#grant_admin@user:acme_member
+    - tenant:acme#grant_admin@user:member_granter
+    - tenant:acme#grant_member@user:hosted
+    - tenant:acme#grant_hosted_execution@user:acme_member
+    - tenant:acme#grant_personal_runners@user:acme_member
+    - tenant:acme#grant_unscoped_chat@user:acme_member
+    - tenant:acme#manage_site_held_authorities@user:tenant_authority_manager
+    - tenant:acme#manage_authorities@user:acme_member
+    - tenant:orphan#manage_site_held_authorities@user:site_admin
+    - tenant:orphan#manage_authorities@user:site_admin
+    - tenant:orphan#manage_authorities@user:site_authority_manager
+    - tenant:orphan#grant_admin@user:orphan_admin
+
+    - project:app#administer@user:developer
+    - project:app#administer@user:acme_member
+    - project:app#develop@user:viewer
+    - project:app#read@user:dispatcher
+    - project:app#read@user:acme_member
+    - project:app#dispatch@user:developer
+    - project:app#execute@user:viewer
+    - project:app#manage_selector@user:developer
+    - project:app#override_ticket_config@user:developer
+    - project:app#skip_planned_evaluations@user:developer
+    - project:app#merge_proposals@user:developer
+    - project:app#make_access_tokens@user:runner_owner
+    - project:app#make_access_tokens@user:viewer
+    - project:app#chat_metadata@user:dispatcher
+    - project:app#grant_admin@user:developer
+    - project:app#grant_developer@user:viewer
+    - project:app#grant_dispatcher@user:developer
+    - project:app#grant_viewer@user:viewer
+    - project:app#manage_authorities@user:developer
+    - project:app#manage_authorities@user:acme_member
