@@ -439,7 +439,11 @@ ci_declare() {
 		ci_packages typescript prettier sh-syntax yaml @fluent/syntax lightningcss @informalsystems/quint
 		;;
 	.chug/tasks/*.test.sh) ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/_suite.sh ;;
-	.githooks/pre-commit.test.sh) ci_code "$1" .githooks/pre-commit .chug/tasks/_suite.sh ;;
+	.githooks/pre-commit.test.sh | .chug/hooks/pre-commit.test.sh)
+		ci_code "$1" "${1%.test.sh}" .chug/tasks/strip-comments.sh .chug/tasks/strip-comments.ts \
+			.chug/tasks/strip-comments.scope.json .chug/tasks/_suite.sh package.json
+		ci_packages typescript prettier sh-syntax yaml @fluent/syntax lightningcss
+		;;
 	images/worker/core.test.sh) ci_code "$1" images/worker/core.sh .chug/tasks/_suite.sh package.json ;;
 	*.test.sh) ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/_suite.sh ;;
 	*)

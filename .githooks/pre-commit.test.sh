@@ -4,6 +4,7 @@ set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/../.chug/tasks/_suite.sh"
 SUT="$HERE/pre-commit"
+STRIPPER="$HERE/../.chug/tasks/strip-comments.sh"
 
 R="$WORK/repo"
 
@@ -22,7 +23,8 @@ stub_repo() {
 		chmod +x "$R/.chug/tasks/$gate.sh"
 	done
 	printf '#!/bin/sh\necho stub doc-lint spoke\nexit %s\n' "$1" > "$R/.chug/tasks/doc-lint.sh"
-	chmod +x "$R/.chug/tasks/doc-lint.sh"
+	printf '#!/bin/sh\nexec "%s" "$@"\n' "$STRIPPER" > "$R/.chug/tasks/strip-comments.sh"
+	chmod +x "$R/.chug/tasks/doc-lint.sh" "$R/.chug/tasks/strip-comments.sh"
 	git -C "$R" add -A
 }
 
@@ -73,6 +75,79 @@ git -C "$R" add -A
 run_hook
 check "both conditions keep the stricter verdict" 2 "$RC" "1 gate(s) named but not runnable"
 check "the rejection is still reported beside it" 2 "$RC" "1 gate(s) rejected this commit"
+
+commit_hook() {
+	OUT="$WORK/.out"
+	set +e
+	git -C "$R" -c core.hooksPath="$HERE" commit -q "$@" -m change >"$OUT" 2>&1
+	RC=$?
+	set -e
+}
+
+shown() { printf '%s\n' "$2" > "$WORK/.want"; cmp -s "$1" "$WORK/.want"; }
+
+stub_repo 0
+git -C "$R" commit -q --no-verify -m baseline
+printf 'export const a = 1; // a note\n' > "$R/a.ts"
+git -C "$R" add a.ts
+commit_hook
+check "a staged comment is stripped before the commit" 0 "$RC" "1 of 1 staged file(s) in scope stripped"
+git -C "$R" show HEAD:a.ts > "$WORK/.shown"
+if shown "$WORK/.shown" "export const a = 1;"; then RC=0; else RC=1; fi
+check "the commit carries the file without its comment" 0 "$RC" "stripped"
+if shown "$R/a.ts" "export const a = 1;" && [ -z "$(git -C "$R" status --porcelain)" ]; then RC=0; else RC=1; fi
+check "a file with no unstaged changes is stripped in the working copy too" 0 "$RC" "stripped"
+
+printf '/* staged */\nexport const a = 2;\n' > "$R/a.ts"
+git -C "$R" add a.ts
+printf '/* staged */\nexport const a = 3; // unstaged\n' > "$R/a.ts"
+commit_hook
+check "a file with unstaged changes is stripped in the index only" 0 "$RC" "a.ts: stripped in the index only"
+git -C "$R" show HEAD:a.ts > "$WORK/.shown"
+if shown "$WORK/.shown" "export const a = 2;" && shown "$R/a.ts" "/* staged */
+export const a = 3; // unstaged"; then RC=0; else RC=1; fi
+check "its working copy keeps the unstaged changes and their comments" 0 "$RC" "stripped in the index only"
+git -C "$R" checkout -q -- a.ts
+
+printf 'export const a = 4; // through -a\n' > "$R/a.ts"
+commit_hook -a
+git -C "$R" show HEAD:a.ts > "$WORK/.shown"
+if shown "$WORK/.shown" "export const a = 4;" && shown "$R/a.ts" "export const a = 4;" &&
+	[ -z "$(git -C "$R" status --porcelain)" ]; then RC=0; else RC=1; fi
+check "a commit -a strips what it carries and leaves the status clean" 0 "$RC" "1 of 1 staged file(s) in scope stripped"
+
+printf '// not carried\nexport const b = 1;\n' > "$R/b.ts"
+commit_hook --allow-empty
+check "a commit with nothing staged strips nothing" 0 "$RC" "0 of 0 staged file(s) in scope stripped"
+if shown "$R/b.ts" "// not carried
+export const b = 1;"; then RC=0; else RC=1; fi
+check "a commented file the commit does not carry is left as it is" 0 "$RC" "0 of 0"
+rm -f "$R/b.ts"
+
+printf 'export const c = 1; // during a merge\n' > "$R/c.ts"
+git -C "$R" add c.ts
+: > "$R/.git/MERGE_HEAD"
+run_hook
+check "a merge in progress still strips" 0 "$RC" "1 of 1 staged file(s) in scope stripped"
+rm -f "$R/.git/MERGE_HEAD"
+git -C "$R" show :c.ts > "$WORK/.shown"
+if shown "$WORK/.shown" "export const c = 1;"; then RC=0; else RC=1; fi
+check "the merge's index carries the file stripped" 0 "$RC" "1 of 1"
+
+stub_repo 0
+printf 'if then\n' > "$R/broken.sh"
+git -C "$R" add broken.sh
+run_hook
+check "a file the stripper cannot read refuses the commit" 2 "$RC" "COULD NOT READ broken.sh"
+check "the refusal names its remedy" 2 "$RC" "make its parser accept the file and commit again"
+
+stub_repo 0
+printf '#!/bin/sh\necho "strip-comments: COULD NOT RUN — Install with npm ci."\nexit 2\n' > "$R/.chug/tasks/strip-comments.sh"
+git -C "$R" add -A
+run_hook
+check "a stripper that could not run refuses the commit" 2 "$RC" "pre-commit: REFUSED"
+check "the stripper's remedy is shown" 2 "$RC" "Install with npm ci."
+refute "a refused strip runs no gate" 2 "$RC" "pre-commit: clean"
 
 OUT="$WORK/.out"
 set +e

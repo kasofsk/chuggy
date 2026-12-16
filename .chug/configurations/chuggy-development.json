@@ -21,7 +21,8 @@
             ]
           },
           "setup": [
-            "npm ci"
+            "npm ci",
+            "git config core.hooksPath .chug/hooks"
           ],
           "files": []
         },
@@ -59,7 +60,8 @@
             ]
           },
           "setup": [
-            "npm ci"
+            "npm ci",
+            "git config core.hooksPath .chug/hooks"
           ],
           "files": []
         },
@@ -97,7 +99,8 @@
             ]
           },
           "setup": [
-            "npm ci"
+            "npm ci",
+            "git config core.hooksPath .chug/hooks"
           ],
           "files": []
         },
@@ -135,7 +138,8 @@
             ]
           },
           "setup": [
-            "npm ci"
+            "npm ci",
+            "git config core.hooksPath .chug/hooks"
           ],
           "files": []
         },
@@ -173,7 +177,8 @@
             ]
           },
           "setup": [
-            "npm ci"
+            "npm ci",
+            "git config core.hooksPath .chug/hooks"
           ],
           "files": []
         },
@@ -211,7 +216,8 @@
             ]
           },
           "setup": [
-            "npm ci"
+            "npm ci",
+            "git config core.hooksPath .chug/hooks"
           ],
           "files": []
         },
@@ -249,7 +255,8 @@
             ]
           },
           "setup": [
-            "npm ci"
+            "npm ci",
+            "git config core.hooksPath .chug/hooks"
           ],
           "files": []
         },

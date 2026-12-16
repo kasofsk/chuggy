@@ -599,11 +599,12 @@ function filesOf(args: string[]): { path: string; kind: Kind }[] {
   return scopeFilesOf(".", args.length === 0 ? trackedPaths(".") : args);
 }
 
-function readAll(files: { path: string; kind: Kind }[]): { path: string; kind: Kind; text: string; spans: Span[] }[] {
-  const read: { path: string; kind: Kind; text: string; spans: Span[] }[] = [];
+type Read = { path: string; kind: Kind; text: string; spans: Span[] };
+
+function readAll(files: { path: string; kind: Kind; text?: string }[], refusal?: string): Read[] {
+  const read: Read[] = [];
   const unreadable: string[] = [];
-  for (const { path, kind } of files) {
-    const text = readFileSync(path, "utf8");
+  for (const { path, kind, text = readFileSync(path, "utf8") } of files) {
     try {
       read.push({ path, kind, text, spans: commentsOf(path, kind, text) });
     } catch (error) {
@@ -613,6 +614,7 @@ function readAll(files: { path: string; kind: Kind }[]): { path: string; kind: K
   }
   if (unreadable.length > 0) {
     for (const line of unreadable) console.log("strip-comments: COULD NOT READ " + line);
+    if (refusal !== undefined) console.log("strip-comments: " + refusal);
     process.exit(2);
   }
   return read;
@@ -848,13 +850,87 @@ function compare(tree: string, stripped: string): number {
   return differ === 0 ? 0 : 1;
 }
 
+function git(args: string[], input?: string | Buffer): Buffer {
+  return execFileSync("git", args, { input, maxBuffer: 1 << 30, stdio: ["pipe", "pipe", "inherit"] });
+}
+
+function gitPaths(args: string[]): string[] {
+  return git(args)
+    .toString("utf8")
+    .split("\0")
+    .filter((path) => path !== "");
+}
+
+function stagedBlobs(names: string[]): string[] {
+  if (names.length === 0) return [];
+  const batch = git(["cat-file", "--batch"], names.map((name) => name + "\n").join(""));
+  const blobs: string[] = [];
+  let at = 0;
+  for (const _ of names) {
+    const headerEnd = batch.indexOf(10, at);
+    const size = Number(batch.subarray(at, headerEnd).toString("utf8").split(" ")[2]);
+    blobs.push(batch.subarray(headerEnd + 1, headerEnd + 1 + size).toString("utf8"));
+    at = headerEnd + 1 + size + 1;
+  }
+  return blobs;
+}
+
+function stagedFiles(): { path: string; kind: Kind; text: string; mode: string }[] {
+  const paths = new Set(gitPaths(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]));
+  if (paths.size === 0) return [];
+  const entries: { path: string; mode: string; name: string }[] = [];
+  for (const line of gitPaths(["ls-files", "--stage", "-z"])) {
+    const tab = line.indexOf("\t");
+    const path = line.slice(tab + 1);
+    const [mode, name, stage] = line.slice(0, tab).split(" ");
+    if (stage === "0" && (mode === "100644" || mode === "100755") && paths.has(path))
+      entries.push({ path, mode, name: name! });
+  }
+  const blobs = stagedBlobs(entries.map((entry) => entry.name));
+  return entries.flatMap(({ path, mode }, at) => {
+    const text = blobs[at]!;
+    const kind = scopeKindOf(path, () => text.slice(0, 256));
+    return kind === undefined ? [] : [{ path, kind, text, mode }];
+  });
+}
+
+async function staged(args: string[]): Promise<number> {
+  if (args.length > 0) return usage();
+  const files = stagedFiles();
+  const modes = new Map(files.map((file) => [file.path, file.mode]));
+  const read = readAll(
+    files,
+    "the commit is refused, since a comment in a file the stripper cannot read would land; make its parser accept the file and commit again",
+  );
+  const unstaged = new Set(gitPaths(["diff", "--name-only", "-z"]));
+  const index: string[] = [];
+  for (const { path, kind, text, spans } of read) {
+    if (spans.length === 0) continue;
+    const stripped = await prettierRestored(path, text, removalApplied(text, spans, continuationOf(kind)));
+    if (stripped === text) continue;
+    const name = git(["hash-object", "-w", "--no-filters", "--stdin"], stripped).toString("utf8").trim();
+    index.push(modes.get(path) + " " + name + "\t" + path + "\0");
+    if (unstaged.has(path))
+      console.log("strip-comments: " + path + ": stripped in the index only; the working copy keeps its unstaged changes");
+    else writeFileSync(path, stripped);
+  }
+  if (index.length > 0) git(["update-index", "-z", "--index-info"], index.join(""));
+  console.log("strip-comments: " + index.length + " of " + read.length + " staged file(s) in scope stripped");
+  return 0;
+}
+
+function usage(): number {
+  console.log("usage: strip-comments.sh --check [<file>...] | --write [<file>...] | --staged | --compare <tree> <stripped>");
+  return 2;
+}
+
 async function main(argv: string[]): Promise<number> {
   const [mode, ...args] = argv;
   if (mode === "--check") return check(args);
   if (mode === "--write") return write(args);
+  if (mode === "--staged") return staged(args);
   if (mode === "--compare" && args.length === 2) return compare(args[0]!, args[1]!);
-  console.log("usage: strip-comments.sh --check [<file>...] | --write [<file>...] | --compare <tree> <stripped>");
-  return 2;
+  return usage();
 }
 
 main(process.argv.slice(2)).then(

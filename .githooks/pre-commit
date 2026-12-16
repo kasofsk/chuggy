@@ -11,6 +11,11 @@ if [ -z "$root" ]; then
 fi
 cd "$root" || exit 0
 
+if ! ./.chug/tasks/strip-comments.sh --staged; then
+	echo "pre-commit: REFUSED — the stripper could not strip this commit, and nothing after it removes a comment; do what it says above and commit again"
+	exit 2
+fi
+
 for marker in MERGE_HEAD REVERT_HEAD CHERRY_PICK_HEAD; do
 	if [ -e "$(git rev-parse --git-path "$marker")" ]; then
 		echo "pre-commit: ${marker} present — skipping"

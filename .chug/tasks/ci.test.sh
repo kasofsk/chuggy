@@ -1467,8 +1467,9 @@ pin_scope .chug/tasks/check-queries.test.sh "" .chug/tasks/check-queries.test.sh
 pin_scope .chug/tasks/other.test.sh "" .chug/tasks/other.test.sh .chug/tasks/other.sh .chug/tasks/_suite.sh
 pin_scope .chug/tasks/check-console-colours.test.sh "" .chug/tasks/check-console-colours.test.sh \
 	.chug/tasks/check-console-colours.sh .chug/tasks/check-console-sheets.sh .chug/tasks/_suite.sh
-pin_scope .githooks/pre-commit.test.sh "" .githooks/pre-commit.test.sh .githooks/pre-commit \
-	.chug/tasks/_suite.sh
+pin_scope .githooks/pre-commit.test.sh "$record_tool_installed 'typescript' 'prettier' 'sh-syntax' 'yaml' '@fluent/syntax' 'lightningcss'" \
+	.githooks/pre-commit.test.sh .githooks/pre-commit .chug/tasks/strip-comments.sh .chug/tasks/strip-comments.ts \
+	.chug/tasks/strip-comments.scope.json .chug/tasks/_suite.sh package.json
 pin_scope images/worker/core.test.sh "" images/worker/core.test.sh images/worker/core.sh \
 	.chug/tasks/_suite.sh package.json
 pin_scope deploy/rig/drill.test.sh "" deploy/rig/drill.test.sh deploy/rig/drill.sh .chug/tasks/_suite.sh
