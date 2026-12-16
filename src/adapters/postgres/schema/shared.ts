@@ -200,6 +200,7 @@ export const projectThreadsReadFunction = "read_project_threads";
 export const threadStandingReadFunction = "read_thread_standing";
 export const threadWakeCandidatesFunction = "thread_wake_candidates";
 export const threadWakeCursorAdvanceFunction = "advance_thread_wake_cursor";
+export const threadWakeHorizonFunction = "thread_wake_horizon";
 export const threadLimitFunction = "member_thread_limit";
 export const threadLimitSetFunction = "set_member_thread_limit";
 export const unscopedThreadOpenFunction = "open_unscoped_thread";

@@ -47,7 +47,7 @@ test("every control-plane root reports an absent schema as could-not-run", async
     const wakes = {
       store: {
         cursor: async () => { throw new Error('a process that could not run took a wake pass'); },
-        candidates: async () => [],
+        candidates: async () => ({ page: [], through: 0 }),
         wake: async () => ({ woken: 'NoThread' }),
         advance: async (sequence) => sequence,
       },
@@ -117,7 +117,7 @@ const successfulProcessProgram = `
     const schedulerWakes = {
       store: {
         cursor: async () => 0,
-        candidates: async () => { wakePasses += 1; order.push('wake'); return []; },
+        candidates: async () => { wakePasses += 1; order.push('wake'); return { page: [], through: 0 }; },
         wake: async () => { throw new Error('an empty page offered a wake'); },
         advance: async () => { throw new Error('an empty page moved the cursor'); },
       },
@@ -388,7 +388,7 @@ const truncatedWakeProgram = `
     const wakes = {
       store: {
         cursor: async () => 0,
-        candidates: async () => [candidate('one'), candidate('two')],
+        candidates: async () => ({ page: [candidate('one'), candidate('two')], through: 7 }),
         wake: async () => ({ woken: 'Woken', ordinal: 1 }),
         advance: async (sequence) => { advanced += 1; return sequence; },
       },

@@ -110,6 +110,10 @@ type MailboxStanding = "Open" | "Closed" | "NoThread";
 
 interface ReferenceStoreOptions {
   readonly log: readonly ThreadWakeCandidate[];
+  /** The change rows that wake nobody, which the candidate read covers and answers nothing for. */
+  readonly quiet?: readonly number[];
+  /** Where each read ends, as the horizon stands at the moment of the read; the log's last row where a case names none. */
+  readonly through?: () => number;
   readonly cursor?: number;
   /** How each member's mailbox stands at the moment of the offer. */
   readonly standing?: (session: SessionId) => MailboxStanding;
@@ -125,15 +129,27 @@ interface ReferenceStoreOptions {
 }
 
 interface ReferenceStore extends ThreadWakeStore {
+  /** The log's last row, a candidate's or one that wakes nobody. */
+  readonly last: number;
   readonly offers: readonly WakeOffer[];
   readonly advances: readonly number[];
   mailbox(session: SessionId): readonly SessionTurnId[];
 }
 
+/** The log's last row, a candidate's or one that wakes nobody. */
+function referenceStoreLast(options: ReferenceStoreOptions): number {
+  return Math.max(
+    0,
+    ...options.log.map((candidate) => candidate.sequence),
+    ...(options.quiet ?? []),
+  );
+}
+
 /**
  * A mailbox and a change log, answering the way the definers do: the candidate
- * read is exclusive of the cursor, ordered by sequence, and capped at the limit
- * it was given; the wake door is idempotent on the turn identity.
+ * read is exclusive of the cursor, ends at the horizon it answers beside its
+ * page, is ordered by sequence, and is capped at the limit it was given; the
+ * wake door is idempotent on the turn identity.
  */
 function referenceStore(options: ReferenceStoreOptions): ReferenceStore {
   const mailboxes = new Map<SessionId, SessionTurnId[]>();
@@ -143,15 +159,22 @@ function referenceStore(options: ReferenceStoreOptions): ReferenceStore {
   const standing = options.standing ?? (() => "Open" as const);
   let cursor = options.cursor ?? 0;
   let raised = false;
+  const last = referenceStoreLast(options);
+  const through = options.through ?? (() => last);
   const store: ThreadWakeStore = {
     cursor: () => Promise.resolve(cursor),
     candidates: (after, limit) => {
+      const end = through();
       const page = options.log
-        .filter((candidate) => candidate.sequence > after)
+        .filter(
+          (candidate) =>
+            candidate.sequence > after && candidate.sequence <= end,
+        )
         .slice(0, limit);
-      return Promise.resolve(
-        options.page === undefined ? page : options.page(page),
-      );
+      return Promise.resolve({
+        page: options.page === undefined ? page : options.page(page),
+        through: end,
+      });
     },
     wake: (input) => {
       if (!raised && offers.length + 1 === options.raiseAtOffer) {
@@ -190,6 +213,7 @@ function referenceStore(options: ReferenceStoreOptions): ReferenceStore {
   };
   return {
     ...store,
+    last,
     offers,
     advances,
     mailbox: (session) => mailboxes.get(session) ?? [],
@@ -254,11 +278,74 @@ function serviceOf(
   return { store, access, clock, wakesPerPassMax };
 }
 
-test("an empty page costs one bounded read, writes nothing and moves nothing", async () => {
-  const store = referenceStore({ log: [], cursor: 7 });
+test("a read that covered nothing costs one bounded read, writes nothing and moves nothing", async () => {
+  for (const through of [0, 7]) {
+    const store = referenceStore({
+      log: [],
+      cursor: 7,
+      through: () => through,
+    });
+    const report = await threadWakePass(serviceOf(store));
+
+    assert.deepEqual(report, { read: 0, woken: 0, skipped: 0, cursor: 7 });
+    assert.deepEqual(store.offers, []);
+    assert.deepEqual(store.advances, []);
+  }
+});
+
+test("a read that found no candidate moves the cursor past every row it covered", async () => {
+  const store = referenceStore({ log: [], quiet: [8, 9, 12], cursor: 7 });
   const report = await threadWakePass(serviceOf(store));
 
-  assert.deepEqual(report, { read: 0, woken: 0, skipped: 0, cursor: 7 });
+  assert.deepEqual(report, { read: 0, woken: 0, skipped: 0, cursor: 12 });
+  assert.deepEqual(store.offers, []);
+  assert.deepEqual(store.advances, [12]);
+
+  const again = await threadWakePass(serviceOf(store));
+  assert.deepEqual(again, { read: 0, woken: 0, skipped: 0, cursor: 12 });
+  assert.deepEqual(store.advances, [12], "a covered row was read twice");
+});
+
+test("a row that wakes nobody after the last candidate is passed by the pass after it", async () => {
+  const store = referenceStore({
+    log: [candidateAt(2, "a")],
+    quiet: [3, 4],
+  });
+  const first = await threadWakePass(serviceOf(store));
+  const second = await threadWakePass(serviceOf(store));
+
+  assert.equal(first.cursor, 2);
+  assert.deepEqual(second, { read: 0, woken: 0, skipped: 0, cursor: 4 });
+});
+
+test("the cursor stops at the horizon its read ended at, and a candidate past it waits", async () => {
+  let horizon = 4;
+  const store = referenceStore({
+    log: [candidateAt(2, "a"), candidateAt(6, "b")],
+    quiet: [3, 5, 7],
+    through: () => horizon,
+  });
+  const short = await threadWakePass(serviceOf(store));
+  const quiet = await threadWakePass(serviceOf(store));
+  assert.equal(short.cursor, 2);
+  assert.deepEqual(quiet, { read: 0, woken: 0, skipped: 0, cursor: 4 });
+
+  horizon = 7;
+  const raised = await threadWakePass(serviceOf(store));
+  assert.equal(raised.woken, 1, "the candidate behind the horizon was dropped");
+  assert.equal(raised.cursor, 6);
+});
+
+test("a page past the horizon its read ended at is refused rather than advanced from", async () => {
+  const store = referenceStore({
+    log: [],
+    through: () => 4,
+    page: () => [candidateAt(5, "a")],
+  });
+  await assert.rejects(
+    () => threadWakePass(serviceOf(store)),
+    /a page past the 4 its read ended at/u,
+  );
   assert.deepEqual(store.offers, []);
   assert.deepEqual(store.advances, []);
 });
@@ -799,13 +886,14 @@ test("what a page read whole is derived from the page and its bound alone", () =
 function walkLog(
   random: Random,
   sessions: readonly string[],
-): ThreadWakeCandidate[] {
+): { log: ThreadWakeCandidate[]; quiet: number[] } {
   const log: ThreadWakeCandidate[] = [];
+  const quiet: number[] = [];
   let sequence = 0;
   const rows = random.below(12) + 1;
   for (let row = 0; row < rows; row += 1) {
     sequence += random.below(3) + 1;
-    const fanOut = random.below(3) + 1;
+    const fanOut = random.below(4);
     const woken = new Set<string>();
     for (let one = 0; one < fanOut; one += 1) {
       const label = sessions[random.below(sessions.length)];
@@ -821,8 +909,12 @@ function walkLog(
         ),
       );
     }
+    if (woken.size === 0) quiet.push(sequence);
   }
-  return log.sort((left, right) => left.sequence - right.sequence);
+  return {
+    log: log.sort((left, right) => left.sequence - right.sequence),
+    quiet,
+  };
 }
 
 /**
@@ -839,6 +931,8 @@ interface WalkTally {
   noThread: number;
   replayed: number;
   fullPages: number;
+  passedQuiet: number;
+  heldAtHorizon: number;
 }
 
 /** One pass of the walk, with a crash drawn inside it, and every per-pass invariant. */
@@ -848,10 +942,11 @@ async function walkPass(input: {
   readonly random: Random;
   readonly limit: number;
   readonly cursor: number;
+  readonly horizon: number;
   readonly seed: number;
   readonly tally: WalkTally;
 }): Promise<ThreadWakeReport | undefined> {
-  const { store, access, random, limit, cursor, seed, tally } = input;
+  const { store, access, random, limit, cursor, horizon, seed, tally } = input;
   const crashAt = random.coin() ? random.below(limit) + 1 : undefined;
   let offered = 0;
   const running: ThreadWakeService = {
@@ -895,6 +990,13 @@ async function walkPass(input: {
     report.cursor >= cursor,
     `seed ${String(seed)}: the cursor went backwards`,
   );
+  assert.ok(
+    report.cursor <= horizon,
+    `seed ${String(seed)}: the cursor passed the horizon its read ended at`,
+  );
+  if (report.read === 0 && report.cursor > cursor) tally.passedQuiet += 1;
+  if (report.cursor === horizon && horizon < input.store.last)
+    tally.heldAtHorizon += 1;
   return report;
 }
 
@@ -938,7 +1040,7 @@ function walkSettled(input: {
     );
   }
   assert.ok(
-    cursor <= (log.at(-1)?.sequence ?? 0),
+    cursor <= store.last,
     `seed ${String(seed)}: the cursor passed the end of the log`,
   );
 }
@@ -972,6 +1074,18 @@ function walkOffersTallied(
   }
 }
 
+/** Moves one member's mailbox to a standing drawn at random, on a coin. */
+function walkStandingDrawn(
+  random: Random,
+  standings: Map<SessionId, MailboxStanding>,
+): void {
+  if (!random.coin()) return;
+  const label = walkSessions[random.below(walkSessions.length)];
+  const held = walkStandings[random.below(walkStandings.length)];
+  if (label !== undefined && held !== undefined)
+    standings.set(member(label).session, held);
+}
+
 test("a walk of passes wakes each candidate at most once and skips none silently", async () => {
   const tally: WalkTally = {
     crashed: 0,
@@ -982,16 +1096,21 @@ test("a walk of passes wakes each candidate at most once and skips none silently
     noThread: 0,
     replayed: 0,
     fullPages: 0,
+    passedQuiet: 0,
+    heldAtHorizon: 0,
   };
   for (let seed = 0; seed < walkSeeds; seed += 1) {
     const random = randomOf(seed);
-    const log = walkLog(random, walkSessions);
+    const { log, quiet } = walkLog(random, walkSessions);
+    let horizon = 0;
     const standings = new Map<SessionId, MailboxStanding>(
       walkSessions.map((label) => [member(label).session, "Open" as const]),
     );
     const limit = random.below(4) + 1;
     const store = referenceStore({
       log,
+      quiet,
+      through: () => horizon,
       backlogMax: random.below(threadBacklogMax) + 1,
       standing: (session) => standings.get(session) ?? "NoThread",
     });
@@ -1004,18 +1123,15 @@ test("a walk of passes wakes each candidate at most once and skips none silently
     const reports: ThreadWakeReport[] = [];
     let cursor = 0;
     for (let pass = 0; pass < walkPasses; pass += 1) {
-      if (random.coin()) {
-        const label = walkSessions[random.below(walkSessions.length)];
-        const held = walkStandings[random.below(walkStandings.length)];
-        if (label !== undefined && held !== undefined)
-          standings.set(member(label).session, held);
-      }
+      horizon = Math.min(store.last, horizon + random.below(6));
+      walkStandingDrawn(random, standings);
       const report = await walkPass({
         store,
         access,
         random,
         limit,
         cursor,
+        horizon,
         seed,
         tally,
       });

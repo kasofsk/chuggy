@@ -1311,7 +1311,7 @@ const processWakes = `
     const wakes = {
       store: {
         cursor: async () => { wakeCursorReads += 1; return 0; },
-        candidates: async () => [],
+        candidates: async () => ({ page: [], through: 0 }),
         wake: async () => { throw new Error('an empty page offered a wake'); },
         advance: async () => { throw new Error('an empty page moved the cursor'); },
       },
