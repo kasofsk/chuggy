@@ -17,9 +17,8 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 ##        *[other] { $count } { -ticket(form: "plural") }
 ##     }
 ##
-## The comment beside a term says what it covers. Its \`rejects:\` line lists
-## the words it replaces, which no message spells without an exemption naming
-## that word.
+## The comment beside a term says what it covers.
+## The words each term replaces are in \`ui/chuggy-ui/app/copy/copySpellings.json\`.
 
 ## Brands, each in its one spelling.
 
@@ -128,7 +127,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 ## Who speaks, and what is said.
 
 # A member's conversation with an agent; the code says thread.
-# rejects: thread, threads
 -thread = { $case ->
     [upper] { $form ->
         [plural] Chats
@@ -187,14 +185,12 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 ## What an agent's model holds.
 
 # Everything an agent's model is handed on one call: its prompt, its tools, its files and the conversation so far.
-# rejects: context size, prompt size
 -context = { $case ->
     [upper] Context
    *[lower] context
 }
 
 # The most tokens a context holds, the noun of a context's capacity only; an account's usage window is no term.
-# rejects: context limit, context length, max tokens
 -window = { $case ->
     [upper] { $form ->
         [plural] Windows
@@ -209,7 +205,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 }
 
 # The runtime cutting a context down to a summary of itself so it fits its window; "base" is to compact.
-# rejects: summarization, summarisation, compression, compress, compressed
 -compaction = { $case ->
     [upper] { $form ->
         [plural] Compactions
@@ -230,7 +225,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 }
 
 # An agent a run's own agent starts for one of its calls, whose calls are a series of their own.
-# rejects: sub-agent, sub-agents, child agent, child agents
 -subagent = { $case ->
     [upper] { $form ->
         [plural] Subagents
@@ -247,7 +241,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 ## What runs the work.
 
 # One execution of a stage's work or check, the noun only; to run is no term.
-# rejects: execution, executions, task, tasks, job, jobs
 -run = { $case ->
     [upper] { $form ->
         [plural] Runs
@@ -304,7 +297,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 }
 
 # A runner a member registers for their own runs.
-# rejects: My runners, Your runners, own runner, own runners, runner of your own, runners of your own
 -personal-runner = { $case ->
     [upper] { $form ->
         [plural] Personal runners
@@ -333,7 +325,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 }
 
 # Runs chuggy hosts, with no runner of the project's.
-# rejects: cluster
 -hosted-runs = { $case ->
     [upper] Hosted runs
    *[lower] hosted runs
@@ -504,7 +495,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 ## What a finished ticket becomes.
 
 # Putting the accepted work onto its target, and that act's record.
-# rejects: landing, landings, land, lands, landed
 -finalization = { $case ->
     [upper] { $form ->
         [plural] Finalizations
@@ -662,7 +652,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 }
 
 # A ticket stopped until a person answers it.
-# rejects: parked
 -escalation = { $case ->
     [upper] Escalated
    *[lower] escalated
@@ -843,7 +832,6 @@ export const termsFtl = `## The product's own nouns, and the verbs done to a tic
 ## How a person joins a workspace.
 
 # What asks a person into a workspace, as a person or as a link; to invite is no term.
-# rejects: invitation, invitations
 -invite = { $case ->
     [upper] { $form ->
         [plural] Invites

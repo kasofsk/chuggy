@@ -231,6 +231,20 @@ module.exports = {
       to: { reachable: true, path: "node_modules/@chuggy/worker-core/" },
     },
     {
+      name: "only-the-spicedb-adapter-imports-its-client",
+      comment:
+        "src/adapters/spicedb/ is the one module that names @authzed, so " +
+        "what this tree asks SpiceDB has one encoding and the vendor's types " +
+        "stop at the adapter. The suites may name it too, since they test " +
+        "the server it speaks to. Stated as an import rather than as " +
+        "reachability, as chuggy-ui-conversation-owns-assistant-ui is: a " +
+        "root composes the adapter and so reaches the client through it, " +
+        "which a reachable rule would refuse.",
+      severity: "error",
+      from: { pathNot: "^(src/adapters/spicedb|test)/" },
+      to: { path: "node_modules/@authzed/" },
+    },
+    {
       name: "nothing-imports-a-process-root",
       comment:
         "src/roots/ holds the graph's executable roots: they may import " +

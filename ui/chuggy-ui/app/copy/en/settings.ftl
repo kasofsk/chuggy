@@ -274,7 +274,6 @@ settings-person-admin-line = You will no longer manage this { -workspace }.
 
 ## Inviting a person, or making an invite link.
 
-# spells -invite: to invite is a verb here
 settings-invitation-mode = Invite by
 settings-invitation-mode-person = Person
 settings-invitation-mode-link = Link
@@ -289,10 +288,8 @@ settings-invitation-projects-most = { $count ->
 }
 settings-invitation-projects-once = Each { -project } once
 settings-invitation-role = { -workspace(case: "upper") } role
-# spells -invite: to invite is a verb here
 settings-invitation-send = Invite
 settings-invitation-sending = Inviting…
-# spells -invite: to invite is a verb here
 settings-invitation-title = Invite to { $tenant }
 settings-invitation-joins = This adds them to { $tenant }. { -workspace(case: "upper", form: "a") } of their own comes from a signup link, under Settings → { -workspace(case: "upper", form: "plural") }.
 
@@ -306,14 +303,11 @@ settings-invite-links-status = Status
 settings-invite-links-used-by = Used by
 settings-invite-links-made-by = Made by
 settings-invite-links-expires = Expires
-# spells -revoke: a link is revoked, not a ticket
 settings-invite-links-revoke = Revoke
-# spells -revoke: a link is revoked, not a ticket
 settings-invite-links-revoke-question = Revoke link
 settings-invite-links-revoke-line = This link will stop working.
 settings-invite-link-open = Open
 settings-invite-link-used = Used
-# spells -revoke: a link is revoked, not a ticket
 settings-invite-link-revoked = Revoked
 settings-invite-link-expired = Expired
 
@@ -336,7 +330,6 @@ settings-access-tokens-send = Create token
 settings-access-tokens-secret = Token
 settings-access-tokens-copy = Copy token
 settings-access-tokens-shown-once = Copy it now. It is not shown again.
-# spells -brand-name: the runner packages' own command names
 settings-access-tokens-use = Use it as CHUGGY_TOKEN for chuggy-linux mcp or chuggy-darwin mcp.
 settings-access-tokens-how = How to use
 settings-access-tokens-created = Created
@@ -364,11 +357,9 @@ settings-invite-needed = This account has no { -invite } to { -brand-name }. Ask
 settings-invite-joining-title = Joining { -brand-name }
 settings-invite-reading = Reading the link…
 settings-invite-own-title = Your own { -brand-name } { -workspace }
-# spells -invite: to invite is a verb here
 settings-invite-own-from = { $inviter } invites you to make { -workspace(form: "a") } of your own, as its { -role-admin }.
 settings-invite-own = This link makes you { -workspace(form: "a") } of your own, as its { -role-admin }.
 settings-invite-join-title = Join { $workspace }
-# spells -invite: to invite is a verb here
 settings-invite-join-from = { $inviter } invites you to join as { $role ->
     [Admin] { -role-admin(form: "a") }
    *[Member] { -role-member(form: "a") }
@@ -377,7 +368,6 @@ settings-invite-join = This link makes you { $role ->
     [Admin] { -role-admin(form: "a") }
    *[Member] { -role-member(form: "a") }
 } of { $workspace }.
-# spells -revoke: a link is revoked, not a ticket
 settings-invite-ended = This link has been used or revoked, has expired, or was never made. Ask whoever sent it for a new one.
 settings-invite-sign-in-github = Sign in with { -github }
 settings-invite-joining = Joining…
@@ -421,7 +411,6 @@ settings-workspaces-unnamed-more = +{ $count } more
 settings-workspaces-workspace = { -workspace(case: "upper") }
 settings-workspaces-admins = { -role-admin(case: "upper", form: "plural") }
 settings-workspaces-invites = { -invite(case: "upper", form: "plural") }
-# spells -invite: to invite is a verb here
 settings-workspaces-create-accounts = Can invite new people
 settings-workspaces-new-people = New people
 settings-workspaces-existing-accounts = Existing accounts

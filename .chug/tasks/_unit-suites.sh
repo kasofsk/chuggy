@@ -24,4 +24,4 @@ unit_suites_list() {
 	unit_suites="$(printf '%s\n' "$unit_tracked" | grep -Ev "$unit_suites_owned" || true)"
 	unit_owned="$(printf '%s\n' "$unit_tracked" | grep -E "$unit_suites_owned" || true)"
 }
-unit_suites_owned='^test/conformance/[^/]*\.test\.ts$|^test/random/[^/]*\.test\.ts$|^test/postgres/[^/]*\.test\.ts$|^test/keto/[^/]*\.test\.ts$|^ui/'
+unit_suites_owned='^test/conformance/[^/]*\.test\.ts$|^test/random/[^/]*\.test\.ts$|^test/postgres/[^/]*\.test\.ts$|^test/keto/[^/]*\.test\.ts$|^test/spicedb/[^/]*\.test\.ts$|^ui/'

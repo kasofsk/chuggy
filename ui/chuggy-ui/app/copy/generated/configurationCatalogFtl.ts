@@ -80,7 +80,6 @@ configuration-catalog-repository-finalization = The { -repository }'s { -finaliz
 configuration-catalog-stage = { -stage(case: "upper") } { $number } · { $name }
 configuration-catalog-stage-field = { -stage } { $number } · { $name }
 configuration-catalog-field-file = File
-# spells -runner: the workload's own runner field, Agent or Commands, not a machine
 configuration-catalog-field-runner = Runner
 configuration-catalog-field-evaluator = As { -evaluator(form: "a") }
 configuration-catalog-field-reevaluate = Reevaluates

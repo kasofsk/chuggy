@@ -90,6 +90,7 @@
     "start:tool-server": "node --experimental-strip-types src/roots/toolServer.ts"
   },
   "dependencies": {
+    "@authzed/authzed-node": "^1.6.1",
     "@chuggy/worker-core": "https://github.com/kasofsk/chuggy-common/archive/8df7b9a41a94541342bec5e81089ff323c55e856.tar.gz",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@ts-safeql/sql-tag": "^0.2.2",

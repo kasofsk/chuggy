@@ -22,10 +22,17 @@ G="$WORK/generated"
 catalog() {
 	rm -rf "$C" "$G"
 	mkdir -p "$C/en" "$C/en-x-job"
-	printf '%s\n' '# rejects: issue, work item' '-ticket = { $case ->' '    [upper] Ticket' '   *[lower] ticket' '}' > "$C/en/terms.ftl"
+	printf '%s\n' '-ticket = { $case ->' '    [upper] Ticket' '   *[lower] ticket' '}' > "$C/en/terms.ftl"
 	printf '%s\n' 'shell-new = New { -ticket }' 'shell-left = { $count } left' > "$C/en/shell.ftl"
 	printf '%s\n' 'setup-done = done' > "$C/en/setup.ftl"
 	printf '%s\n' '-ticket = { $case ->' '    [upper] Job' '   *[lower] job' '}' > "$C/en-x-job/terms.ftl"
+	spellings '{}'
+}
+
+# The spellings file, holding the term's rejected words and the exemptions
+# given, as a JSON object of message id to what it may spell.
+spellings() { # <spells>
+	printf '{ "rejects": { "-ticket": ["issue", "work item"] }, "spells": %s }\n' "$1" > "$C/copySpellings.json"
 }
 
 generate() {
@@ -81,19 +88,22 @@ copy_check
 check "a term is matched as a whole word, so its plural is not its singular" 0 "$RC" "generated modules current"
 
 catalog
-printf '%s\n' '# spells -ticket: to ticket is a verb here' 'shell-new = Ticket it' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = Ticket it' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["-ticket"] }'
 generate
 copy_check
 check "an exemption beside the message lets it spell the term" 0 "$RC" "generated modules current"
 
 catalog
-printf '%s\n' '# spells -ticket: to ticket is a verb here' 'shell-new = New { -ticket }' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = New { -ticket }' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["-ticket"] }'
 generate
 copy_check
 check "an exemption whose message no longer spells the term is a finding" 1 "$RC" "shell-new: is exempt for -ticket, which it does not spell"
 
 catalog
-printf '%s\n' '# spells -job: a word that is no term' 'shell-new = New { -ticket }' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = New { -ticket }' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["-job"] }'
 generate
 copy_check
 check "an exemption for no term is a finding" 1 "$RC" "is exempt for -job, which is no term"
@@ -111,40 +121,82 @@ copy_check
 check "a rejected phrase is matched whole and in any case" 1 "$RC" 'shell-new: says "work item", which -ticket replaces'
 
 catalog
-printf '%s\n' '# spells issue: an issue of a magazine' 'shell-new = New issue' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = New issue' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["issue"] }'
 generate
 copy_check
 check "an exemption naming a rejected word lets a message say it" 0 "$RC" "generated modules current"
 
 catalog
-printf '%s\n' '# spells -ticket: an issue of a magazine' 'shell-new = New issue' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = New issue' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["-ticket"] }'
 generate
 copy_check
 check "a term's exemption does not excuse a word the term rejects" 1 "$RC" 'shell-new: says "issue", which -ticket replaces'
 
 catalog
-printf '%s\n' '# spells issue: an issue of a magazine' 'shell-new = Ticket an issue' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = Ticket an issue' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["issue"] }'
 generate
 copy_check
 check "a rejected word's exemption does not excuse the term's English" 1 "$RC" "shell-new: spells -ticket instead of referencing it"
 
 catalog
-printf '%s\n' '# spells -ticket: to ticket is a verb here' '# spells issue: an issue of a magazine' 'shell-new = Ticket an issue' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = Ticket an issue' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["-ticket", "issue"] }'
 generate
 copy_check
 check "each exemption excuses what it names, side by side" 0 "$RC" "generated modules current"
 
 catalog
-printf '%s\n' '# spells issue: an issue of a magazine' 'shell-new = New { -ticket }' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = New { -ticket }' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["issue"] }'
 generate
 copy_check
 check "an exemption for a rejected word the message no longer says is a finding" 1 "$RC" 'shell-new: is exempt for "issue", which it does not say'
 
 catalog
-printf '%s\n' '# spells problem: a word no term rejects' 'shell-new = New problem' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+printf '%s\n' 'shell-new = New problem' 'shell-left = { $count } left' > "$C/en/shell.ftl"
+spellings '{ "shell-new": ["problem"] }'
 generate
 copy_check
 check "an exemption for a word no term rejects is a finding" 1 "$RC" 'shell-new: is exempt for "problem", which no term rejects'
+
+catalog
+spellings '{ "shell-old": ["-ticket"] }'
+generate
+copy_check
+check "an exemption for a message the catalog does not define is a finding" 1 "$RC" "copySpellings.json: spells for shell-old, which is no message"
+
+catalog
+printf '%s\n' '{ "rejects": { "-tikcet": ["issue"] }, "spells": {} }' > "$C/copySpellings.json"
+generate
+copy_check
+check "a rejection for a term the catalog does not define is a finding" 1 "$RC" "copySpellings.json: rejects for -tikcet, which is no term"
+
+catalog
+printf '%s\n' '{ "rejects": {}, "spells": {' > "$C/copySpellings.json"
+generate
+copy_check
+check "a spellings file that does not parse exits 2, not 0" 2 "$RC" "copySpellings.json does not parse"
+
+catalog
+printf '%s\n' '{ "rejects": {}, "spells": { "shell-new": "-ticket" } }' > "$C/copySpellings.json"
+generate
+copy_check
+check "an exemption that is not a list of words exits 2, not 0" 2 "$RC" '"spells"."shell-new" is not a list of words'
+
+catalog
+printf '%s\n' '{ "rejects": {} }' > "$C/copySpellings.json"
+generate
+copy_check
+check "a spellings file missing a list exits 2, not 0" 2 "$RC" "holds { rejects } where it holds { rejects, spells }"
+
+catalog
+rm "$C/copySpellings.json"
+generate
+copy_check
+check "a catalog with no spellings file exits 2, not 0" 2 "$RC" "copySpellings.json is not there"
 
 catalog
 printf '%s\n' 'shell-new = New { -tikcet }' 'shell-left = { $count } left' > "$C/en/shell.ftl"
