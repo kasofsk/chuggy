@@ -3,11 +3,10 @@
  * than among the bar's controls, and nowhere in the shell around a project.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
@@ -22,16 +21,15 @@ import {
   operationAt,
   ScreenHarness,
   settled,
+  screenCleanedEach,
 } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import type * as RouterModule from "@tanstack/react-router";
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof RouterModule>()),
@@ -41,31 +39,12 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   Outlet: () => null,
   useNavigate: () => () => undefined,
   useParams: () => atlas,
-  useRouterState: (options: {
-    readonly select: (state: {
-      readonly location: {
-        readonly pathname: string;
-        readonly search: object;
-      };
-      readonly matches: readonly {
-        readonly routeId: string;
-        readonly params: object;
-      }[];
-    }) => unknown;
-  }) =>
-    options.select({
-      location: { pathname: "/acme/atlas", search: {} },
-      matches: [{ routeId: "/$tenant/$project/", params: atlas }],
-    }),
+  useRouterState: (await import("./routerStubbed.tsx")).routerStateStubbed(),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 beforeEach(resizeObserverStubbed);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+screenCleanedEach();
 
 const footerText = "Copyright 2026. chuggy";
 

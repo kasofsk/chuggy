@@ -11,17 +11,41 @@
 import { QueryClient } from "@tanstack/react-query";
 import { renderCopied } from "./copied.tsx";
 import type { ReactNode } from "react";
-import { vi } from "vitest";
+import { beforeEach, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
+import { projectPartition } from "./projectFixture.ts";
 import {
   answer,
   apiDouble,
   openedStream,
   ScreenHarness,
+  screenCleanedEach,
   settled,
 } from "./screenHarness.tsx";
+import { resizeObserverStubbed } from "./resizeObserver.ts";
+import { ticketInstants } from "./ticketInstants.ts";
+import { elementScrollToStubbed } from "./scrolling.ts";
+import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import { TicketPageEveryTab } from "./ticketPageEveryTab.tsx";
+
+/** Each case drawn at a desk's width over stubbed observers and scrolling,
+ * with nothing it drew or stubbed left after it. */
+export function runPageEachCase(): void {
+  beforeEach(() => {
+    resizeObserverStubbed();
+    elementScrollToStubbed();
+    viewportAtEm(viewportDeskEm);
+  });
+  screenCleanedEach();
+}
+
+/** Ticket 11 of the suites' project in `phase`, with what `over` adds. */
+export function runTicket(
+  phase: string,
+  over: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return { ticket: 11, phase, sequence: 7, ...over, ...ticketInstants };
+}
 
 export const runDigest = "a".repeat(64);
 
@@ -192,10 +216,7 @@ export interface RunPageDrawn {
   readonly push: (chunk: string) => void;
 }
 
-function runPageRoute(
-  partition: PartitionIdentity,
-  served: RunPageServed,
-): (url: string) => Response {
+function runPageRoute(served: RunPageServed): (url: string) => Response {
   let transcriptPage = 0;
   return (url) => {
     if (url.includes("/transcript")) {
@@ -228,17 +249,18 @@ function runPageRoute(
       return answer({ executions: served.executions });
     if (url.includes("/drafts/")) return answer({}, 404);
     if (url.includes("/tickets/")) return answer(served.ticket);
-    return answer({ partition, sequence: 8, tickets: [] });
+    return answer({ partition: projectPartition, sequence: 8, tickets: [] });
   };
 }
 
+/** The ticket page at the suites' project, over an API answering as `served`
+ * says. */
 export async function runPageDrawn(
-  partition: PartitionIdentity,
   served: RunPageServed,
   page: ReactNode = <TicketPageEveryTab />,
 ): Promise<RunPageDrawn> {
   const reads: string[] = [];
-  const route = runPageRoute(partition, served);
+  const route = runPageRoute(served);
   const api = apiDouble({
     operation: { operation: "op-one", acceptedAt: "x", state: "Pending" },
     route: (url) => {
@@ -250,7 +272,7 @@ export async function runPageDrawn(
   const server = openedStream();
   const view = renderCopied(
     <ScreenHarness
-      partition={partition}
+      partition={projectPartition}
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }

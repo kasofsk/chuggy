@@ -3,8 +3,6 @@
  * project's work by the setup program itself: where the runner is not given
  * the project, the checklist offers `serve`, and one yes gives it the project,
  * with nothing else written, whether or not the person administers it.
- *
- * @vitest-environment node
  */
 
 import { expect, test } from "vitest";

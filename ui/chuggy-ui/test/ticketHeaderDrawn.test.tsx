@@ -4,7 +4,6 @@
  * epics under the title, and the status a change of state is said in.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { act, cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, expect, test, vi } from "vitest";
@@ -22,7 +21,6 @@ vi.mock("@tanstack/react-router", () => {
   );
   return { createLink: () => stub, Link: stub };
 });
-// jscpd:ignore-end -- the case's own doubles resume here
 
 afterEach(() => {
   cleanup();

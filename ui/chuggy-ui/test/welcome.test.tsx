@@ -7,10 +7,8 @@
  * answers it.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
-import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
 import type {
   AccessCallerTenant,
@@ -23,51 +21,24 @@ import {
   claudeCodeLineAbout,
   claudeCodeLineCopy,
 } from "../app/core/claudeCodeLine.ts";
-import { administered, drawn, joined } from "./projectCreationDrawn.tsx";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
+import {
+  administered,
+  drawn,
+  joined,
+  projectCreationEachCase,
+} from "./projectCreationDrawn.tsx";
 import { answer, press } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
-import type * as RouterModule from "@tanstack/react-router";
+import { portsSite } from "./portsDoubled.ts";
 
-const site = vi.hoisted(() => ({
-  origin: "https://chuggy.test",
-  copied: [] as string[],
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsClipboarded(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  currentOrigin: () => site.origin,
-  clipboardWritten: (text: string) => {
-    site.copied.push(text);
-    return Promise.resolve(true);
-  },
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) =>
+  (await import("./routerStubbed.tsx")).routerNavigationSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof RouterModule>()),
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useNavigate: () => () => Promise.resolve(),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeAll(() => {
-  Element.prototype.scrollIntoView = () => undefined;
-  Element.prototype.hasPointerCapture = () => false;
-});
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  localStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  site.copied.length = 0;
-  vi.unstubAllGlobals();
-});
+projectCreationEachCase();
 
 function person(
   subject: string,
@@ -138,7 +109,7 @@ function welcomeDrawn(): void {
     screen.getByRole("button", { name: copyTextEn(claudeCodeLineCopy) }),
   ).toBeDefined();
   expect(document.querySelector("code")?.textContent).toBe(
-    claudeCodeLine(site.origin),
+    claudeCodeLine(portsSite.origin),
   );
   expect(
     screen.getByText(
@@ -171,7 +142,7 @@ test("an admin of a workspace with no project is told the workspace by its displ
   expect(screen.getByText("Signed in as octocat on GitHub")).toBeDefined();
   expect(screen.queryByText(/adds you to a project/u)).toBeNull();
   await press(copyTextEn(claudeCodeLineCopy));
-  expect(site.copied).toStrictEqual([claudeCodeLine(site.origin)]);
+  expect(portsSite.copied).toStrictEqual([claudeCodeLine(portsSite.origin)]);
 });
 
 test("a plain member with no project is told their workspace and role, that an admin adds them to a project, and who its admins are", async () => {

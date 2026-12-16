@@ -6,10 +6,9 @@
  * reads none of its attempts or result.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import type { QueryClient } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
@@ -17,8 +16,6 @@ import { usePanelState } from "../app/browser/api.ts";
 import { useTicketExecutions } from "../app/browser/ticket/TicketRuns.tsx";
 import { executionQuery } from "../app/core/executionQueries.ts";
 import { projectResourceKey } from "../app/core/projectQueryKeys.ts";
-import { streamReopenDelayMsMin } from "../app/core/streamConnection.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { runAttempt, runSummary } from "./runPageFixture.tsx";
 import {
   answer,
@@ -28,31 +25,16 @@ import {
   scriptedFetch,
   settled,
   turned,
+  screenCleanedEach,
 } from "./screenHarness.tsx";
 import { frame } from "./streamDouble.ts";
 import type { StreamServer } from "./streamDouble.ts";
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: (ms: number, signal?: AbortSignal) => {
-    if (ms === streamReopenDelayMsMin) return Promise.resolve();
-    return new Promise<void>((_resolve, reject) => {
-      signal?.addEventListener(
-        "abort",
-        () => {
-          reject(new Error("abandoned"));
-        },
-        { once: true },
-      );
-    });
-  },
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsReopened(importOriginal),
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+screenCleanedEach();
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 const executionKey = projectResourceKey(atlas, "Execution", "e1");

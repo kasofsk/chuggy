@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -34,7 +33,6 @@ import {
 } from "./ticketDispatchPressed.ts";
 import { workRunnerOver, workRunnerUnreadable } from "./workRunnerReads.ts";
 import type { WorkRunnerReads } from "./workRunnerReads.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import {
   TicketPageEveryTab,
@@ -48,10 +46,9 @@ beforeEach(() => {
   viewportAtEm(viewportDeskEm);
 });
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
 vi.mock("@tanstack/react-router", () => ({
   createLink: (component: unknown) => component,
@@ -65,7 +62,6 @@ vi.mock("@tanstack/react-router", () => ({
   ),
   useParams: () => ({ ...atlas, ticket: "11" }),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 afterEach(() => {
   cleanup();

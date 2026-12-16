@@ -9,7 +9,7 @@
  */
 
 import { act, cleanup, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, expectTypeOf, test, vi } from "vitest";
 import type { ComponentProps } from "react";
 
 import { PageHeader } from "../app/browser/ui/PageHeader.tsx";
@@ -179,20 +179,13 @@ test("secondaries alone draw no primary", () => {
 });
 
 test("the actions the header draws are not a shape that admits a second primary", () => {
-  const twoPrimaries: ComponentProps<typeof PageHeader> = {
-    title: "Tickets",
-    // @ts-expect-error -- the primary is one action, never a list of them.
-    primary: [merge, edit],
-  };
-  const drawnSecondary: ComponentProps<typeof PageHeader> = {
-    title: "Tickets",
-    // @ts-expect-error -- a secondary is an action the header draws, never an element drawn primary by its caller.
-    secondary: [<button key="merge">Merge</button>],
-  };
-  expect([twoPrimaries.title, drawnSecondary.title]).toEqual([
-    "Tickets",
-    "Tickets",
-  ]);
+  type Props = ComponentProps<typeof PageHeader>;
+  expectTypeOf<Props["primary"]>().toEqualTypeOf<
+    PageHeaderAction | undefined
+  >();
+  expectTypeOf<Props["secondary"]>().toEqualTypeOf<
+    readonly PageHeaderAction[] | undefined
+  >();
 });
 
 test("the bar holding the status, the title and the primary shows once the header has scrolled away, and goes when it is back", () => {

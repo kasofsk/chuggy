@@ -8,18 +8,15 @@
  * checked is the editor over the cache those frames write.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
 import type { DraftResponse } from "../../../src/contract/responses.ts";
 import { TicketEdit } from "../app/browser/TicketEdit.tsx";
 import { DraftSaveHeld } from "../app/browser/editor/draftSaveBeforeSend.tsx";
 import { creationDraftChangedSentence } from "../app/core/ticketCreationRun.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import {
   answer,
   openedStream,
@@ -39,7 +36,6 @@ import {
   creationPartition,
 } from "./ticketCreationFixture.ts";
 import { ticketInstants } from "./ticketInstants.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import {
   FollowSendProbe,
   followArrives,
@@ -48,48 +44,27 @@ import {
   followSendsAsked,
   followTitle,
 } from "./draftFollowScreen.tsx";
+import { formHeld } from "./ticketFormDoubled.tsx";
+import { formEachCase } from "./ticketFormEachCase.ts";
 import { copyTextEn } from "../app/copy/catalog.ts";
 
-const waiting = vi.hoisted(() => ({ held: true }));
-
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () =>
-    waiting.held ? new Promise<void>(() => undefined) : Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./ticketFormDoubled.tsx")).formPortsHeld(importOriginal),
+);
 
 vi.mock(
   "../app/browser/editor/TicketEditor.tsx",
   () => import("./ticketReleasing.tsx"),
 );
 
-const left = vi.hoisted(() => ({ to: [] as string[] }));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./ticketFormDoubled.tsx")).formRouterStubbed(() => ({
+    ...creationPartition,
+    ticket: "12",
+  })),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useBlocker: () => undefined,
-  useNavigate: () => (target: { readonly to: string }) => {
-    left.to.push(target.to);
-    return Promise.resolve();
-  },
-  useParams: () => ({ ...creationPartition, ticket: "12" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  window.localStorage.clear();
-  left.to = [];
-  waiting.held = true;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+formEachCase();
 
 const chuggy = "https://forge.test/kasofsk/chuggy";
 
@@ -216,7 +191,7 @@ test("an untouched edit is drawn again from each revision that arrives, and revi
   await followArrives(server, revisedBy("Revised by the agent"));
   expect(followTitle().value).toBe("Revised by the agent");
   expect(followBehind()).toBeNull();
-  waiting.held = false;
+  formHeld.waiting = false;
   await press("revise and release");
   expect(revisedAt(sent)).toMatchObject({
     expectedVersion: 4,
@@ -264,13 +239,13 @@ test("keeping one's own in an edit writes it over the revision it now stands on"
   await followArrives(server, revisedBy("Revised by the agent"));
   await press("Keep mine");
   expect(followBehind()).toBeNull();
-  waiting.held = false;
+  formHeld.waiting = false;
   await press("revise and release");
   expect(revisedAt(sent)).toMatchObject({
     expectedVersion: 4,
     brief: { title: "Mine" },
   });
-  expect(left.to).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
+  expect(formHeld.left).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
 });
 
 test("a touched edit is saved to its draft at the version it stands on before a send, and nothing is released", async () => {

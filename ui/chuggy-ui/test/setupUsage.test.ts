@@ -6,8 +6,6 @@
  * itself only where nothing else holds the work; their no is said once
  * and never asked again; and a person under both thresholds, or with no
  * reading, is told nothing.
- *
- * @vitest-environment node
  */
 
 import { expect, test } from "vitest";

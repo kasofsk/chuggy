@@ -6,8 +6,6 @@
  * console's Add makes, then saying both apps reach it in the project; and one
  * tell saying what each app is for and naming both with where each is given
  * it and whether it already is.
- *
- * @vitest-environment node
  */
 
 import { expect, test } from "vitest";

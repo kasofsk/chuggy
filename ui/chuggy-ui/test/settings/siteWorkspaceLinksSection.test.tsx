@@ -6,18 +6,20 @@
  * granted what making it asked.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
 import {
   accessInviteLinkEndedCode,
   accessNotPermittedCode,
   type AccessWorkspaceLinks,
 } from "../../../../src/contract/accessPlane.ts";
-import { answer, press, settled } from "../screenHarness.tsx";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
+import {
+  answer,
+  press,
+  settled,
+  screenCleanedEach,
+} from "../screenHarness.tsx";
 import { styleless } from "../styleless.ts";
 import {
   linkCells,
@@ -49,26 +51,17 @@ import type { WorkspacesDrawing } from "./siteWorkspacesFixture.tsx";
 import { noContent, refused } from "./tenantPeopleFixture.tsx";
 import { tableText } from "../tableText.ts";
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
-    <a href={props.to}>{props.children}</a>
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerTenantStubbed(
+    () => permissionsTenant,
   ),
-  useNavigate: () => (to: unknown) => Promise.resolve(to),
-  useParams: () => ({ tenant: permissionsTenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
+screenCleanedEach(true);
 
 const listed: WorkspacesDrawing = { links: () => answer(workspaceLinksListed) };
 

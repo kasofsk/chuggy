@@ -10,7 +10,6 @@
  * a reply the mailbox refused can be sent again.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, renderHook, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, expect, test, vi } from "vitest";
@@ -49,13 +48,10 @@ import {
 } from "./ticketCreationFixture.ts";
 import { threadBody, threadTurn } from "./threadFixture.ts";
 import { ticketInstants } from "./ticketInstants.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
 afterEach(() => {
   cleanup();

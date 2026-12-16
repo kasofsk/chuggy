@@ -14,10 +14,10 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, expectTypeOf, test, vi } from "vitest";
 
 import { Table } from "../app/browser/ui/Table.tsx";
-import type { TableColumn } from "../app/browser/ui/Table.tsx";
+import type { TableColumn, TableRow } from "../app/browser/ui/Table.tsx";
 import scrollSidesSheet from "../app/browser/ui/ScrollSides.css?raw";
 import tableSheet from "../app/browser/ui/Table.css?raw";
 import { sheetDeclared, sheetNarrowCondition, sheetRules } from "./sheet.ts";
@@ -389,16 +389,15 @@ test("a stacked table restates a table's roles on every element it draws", () =>
 });
 
 test("a row of a stacked table is typed to hold a value for every column", () => {
-  render(
-    <Table
-      stacked={{
-        columns,
-        // @ts-expect-error a row that leaves a column out
-        rows: [{ key: "opus", cells: { model: "opus", turns: "12" } }],
-      }}
-    />,
-  );
-  expect(screen.getAllByRole("cell")).toHaveLength(2);
+  type Row = TableRow<"model" | "turns" | "cost">;
+  expectTypeOf<{
+    key: "opus";
+    cells: { model: "opus"; turns: "12"; cost: "$1" };
+  }>().toExtend<Row>();
+  expectTypeOf<{
+    key: "opus";
+    cells: { model: "opus"; turns: "12" };
+  }>().not.toExtend<Row>();
 });
 
 test("a stacked table is cards with their labels on a narrow container, and columns on a wide one", () => {

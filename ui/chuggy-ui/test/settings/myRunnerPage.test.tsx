@@ -9,7 +9,6 @@
  * off.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import {
   act,
   cleanup,
@@ -18,7 +17,6 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
 
 import {
   nativeHttpBasePath,
@@ -55,14 +53,11 @@ vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
   currentOrigin: () => "https://chuggy.test",
 }));
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ tenant: projectPartition.tenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerParamsStubbed(() => ({
+    tenant: projectPartition.tenant,
+  })),
+);
 
 const tenantPath = `${nativeHttpBasePath}/tenants/${projectPartition.tenant}`;
 

@@ -7,7 +7,6 @@
  * once it is not, or left alone where the project names none.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -16,23 +15,14 @@ import { projectMarkRead } from "./projectMarkFixture.ts";
 import { mounted, shellFrameEachCase, styleless } from "./shellFrame.tsx";
 import { answer, apiDouble, operationAt, turned } from "./screenHarness.tsx";
 import { viewportDeskEm } from "./viewport.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
-import type * as RouterModule from "@tanstack/react-router";
 
 vi.mock("../app/browser/ports.ts", async (importOriginal) =>
-  (await import("./shellRouter.tsx")).portsDouble(
-    await importOriginal<typeof BrowserPorts>(),
-  ),
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
 );
 
-vi.mock("@tanstack/react-router", async (importOriginal) => {
-  const { atlas, routerDouble } = await import("./shellRouter.tsx");
-  return routerDouble(await importOriginal<typeof RouterModule>(), {
-    outlet: () => <h1>Page</h1>,
-    params: () => atlas,
-  });
-});
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async (importOriginal) =>
+  (await import("./shellRouter.tsx")).routerPaged(importOriginal),
+);
 
 shellFrameEachCase(() => undefined);
 

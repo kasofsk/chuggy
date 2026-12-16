@@ -6,12 +6,11 @@
  * the page at another ticket's address never draws the draft it drew here.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode, Ref } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
+import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import type { DraftResponse } from "../../../src/contract/responses.ts";
@@ -23,9 +22,9 @@ import {
   settled,
   heldAnswer,
   turned,
+  screenCleanedEach,
 } from "./screenHarness.tsx";
 import { ticketInstants } from "./ticketInstants.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { draftQuery } from "../app/core/ticketQueries.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import {
@@ -41,28 +40,20 @@ const navigated = vi.hoisted(() => ({ to: [] as unknown[] }));
 /** The ticket the page's address names. */
 const addressed = vi.hoisted(() => ({ ticket: "335" }));
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: {
-    readonly children?: ReactNode;
-    readonly ref?: Ref<HTMLAnchorElement>;
-  }) => (
-    <a href="/" ref={props.ref}>
-      {props.children}
-    </a>
-  ),
-  useParams: () => ({ ...atlas, ticket: addressed.ticket }),
+vi.mock("@tanstack/react-router", async () => ({
+  ...(await import("./routerStubbed.tsx")).routerParamsStubbed(() => ({
+    ...atlas,
+    ticket: addressed.ticket,
+  })),
   useNavigate: () => (to: unknown) => {
     navigated.to.push(to);
     return Promise.resolve();
   },
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 beforeEach(() => {
   viewportAtEm(viewportDeskEm);
@@ -70,10 +61,7 @@ beforeEach(() => {
   addressed.ticket = "335";
 });
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+screenCleanedEach();
 
 const intent = "Lock the worker contract";
 
