@@ -1,8 +1,8 @@
 # Model
 
 - This Quint model is the authoritative behavioral specification.
-- For machine changes, preserve the standing rules named in the model
-  headers.
+- For machine changes, preserve the standing rules
+  `.chug/tasks/review-change.md` states.
 - Change model tests with behavior and run `.chug/tasks/check-model.sh`.
 - Regenerate derived artifacts with their repository scripts; do not hand-edit
   generated APIs or golden traces.

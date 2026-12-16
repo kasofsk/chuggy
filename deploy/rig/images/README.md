@@ -2,7 +2,7 @@
 
 Two images. `images/api/Dockerfile` is the native HTTP API;
 `images/chuggy-ui/Dockerfile` bundles the console and serves the bundle from an
-nginx that does nothing else. Each argues itself in its own header.
+nginx that does nothing else.
 
 A release is not made here. The fabric's trigger starts one, which is built
 from these Dockerfiles and applied by Flux; the README of

@@ -3,8 +3,8 @@
 Two files and the order to apply them in. `postgres-roles.sql` creates the
 identities a deployment owns and the migration cannot create for itself;
 `postgres-network-policy.yaml` decides who on the cluster network may open a
-connection to the server, and where the server may open one. Each argues itself
-in its own header, and this is the procedure.
+connection to the server, and where the server may open one. This is the
+procedure.
 
 The migration is a command now: `npm run migrate` applies the schema this
 checkout declares to the database `CHUG_MIGRATE_DATABASE_URL` names, and what
@@ -59,8 +59,8 @@ asserts at start-up that `current_user` is its own group role and refuses to
 serve otherwise. A shared credential does not widen one process's reach; it
 stops every process the credential does not belong to from starting. The
 administrative commands — the migration and `provision:project-access` — are
-outside that rule, and `postgres-roles.sql`'s header says what each asserts
-instead.
+outside that rule: the migration asserts nothing about the role it connected
+as, and `provision:project-access` connects to no database at all.
 
 ## Create the roles
 
@@ -208,9 +208,9 @@ Two of them. A workload that needs the server carries
 pod-network client may connect, and the server opens no connection to anywhere.
 What still reaches it without the ingress policy being touched is what that
 policy never gets to decide — a shell in its own containers, a forwarded port,
-the node and anything sharing the node's network namespace — which its header
-sets out in full and no NetworkPolicy on this CNI can change. Who can remove
-the policy outright is in that header too.
+the node and anything sharing the node's network namespace — which no
+NetworkPolicy on this CNI can change. Who can remove the policy outright is in
+**The grant that removes the policy** below.
 
 ## Prove it
 
@@ -327,8 +327,9 @@ as chuggy_ticket_service_login CHUG_PG_TICKET_SERVICE_PASSWORD chuggy_ticket_ser
 
 ### The grant that removes the policy
 
-The ingress policy's header ends on a bypass that is another repo's to change,
-so it is the one claim in these two files that can go stale without this tree
+The ingress policy has a bypass that is another repo's to change: chuggy-fabric
+binds a ServiceAccount `dev2` in this namespace to the built-in `edit` role. So
+it is the one claim in these two files that can go stale without this tree
 moving. `auth can-i` asks the API server and applies nothing:
 
 ```sh
@@ -348,7 +349,7 @@ The first says an identity the rig declares can delete
 ingress and every pod-network client is admitted — `postgres-denies-egress`
 names Egress alone, so it does not isolate the pod in this direction. The second
 says the same identity reads both Secrets beside the server. A `no` on either
-means chuggy-fabric moved the binding, and the header is what to re-read.
+means chuggy-fabric moved the binding, and this section is what to re-read.
 
 ### The credentials
 
@@ -456,8 +457,8 @@ accepts an established flow before it consults either.
 Two gates read `CHUG_PG_URL`, and neither can be given the control plane's own
 identity. `.chug/tasks/check-queries.sh` migrates the database it names and
 leaves the schema behind; `.chug/tasks/check-postgres.sh` migrates a template
-database beside it and clones one per suite, which is why its header requires
-the role to be able to create and drop sibling databases. `chuggy_owner` can do
+database beside it and clones one per suite, which is why the role must be able
+to create and drop sibling databases. `chuggy_owner` can do
 neither: it is `NOCREATEDB`, and the rig's `chuggy` — the other database this
 file names — is at migration 2, which the top of this file says that identity
 cannot advance. So the gates get the superuser and a database made for the run,

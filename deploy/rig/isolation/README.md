@@ -5,9 +5,9 @@ work pool expressed as a node label and a `nodeSelector`, default-deny ingress
 and egress on the namespace agent-authored work runs in, and the cloud metadata
 endpoint refused by that policy rather than by the rig's not having one.
 
-Each manifest argues itself in its own header. This is the procedure, and the
-part of it that matters is not standing it up — it is the sequence that tells a
-control working from a control that was never tested.
+This is the procedure, and the part of it that matters is not standing it up —
+it is the sequence that tells a control working from a control that was never
+tested.
 
 ## Stand it up
 

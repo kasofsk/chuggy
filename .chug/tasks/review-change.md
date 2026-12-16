@@ -24,12 +24,12 @@ disagree, the code is wrong — including when the code looks more sensible. A
 change that needs the model to be different is a change to the model first, in
 its own commit, with the suites re-run.
 
-**Each gate states its own rule in its own header.** Cite the header: name the
-gate and the sentence in it that the change violates. Where no gate covers it,
-cite a house rule by its number, a standing rule by its number and the model
-header that states it, a commitment by its name, a line of **Secrets and
-authority** by the module it binds, or a practice by its skill name and only if
-you invoked it. A rule you cannot point at in one of those places is
+**A gate's rule is its finding message and the names of its suite's cases**,
+and the argument for it is in the commit that made it. Cite the gate by name
+and the finding or case the change violates. Where no gate covers it, cite a
+house rule by its number, a standing rule by its number, a commitment by its
+name, a line of **Secrets and authority** by the module it binds, or a practice
+by its skill name and only if you invoked it. A rule you cannot point at in one of those places is
 not a rule you can reject over — say it as an opinion instead, and let the author
 take it or leave it.
 
@@ -58,18 +58,16 @@ with a different numbering.** Calling both "rule 3" in one review is how a
 finding stops being answerable.
 
 **The numbering starts at 7, and that is not a gap.** House rules 1 through 6
-are the mechanical ones, each stated in the thing that enforces it. What
-follows is a routing table, not a copy: read each rule at its home, and where
-this table and a home disagree, the home is right.
+are the mechanical ones, each enforced by a tool rather than by you:
 
-| # | The rule, in short | Stated and enforced at |
+| # | The rule | Enforced by |
 |---|---|---|
-| 1 | comment quantity | `.chug/tasks/check-comments.sh` |
-| 2 | the domain reaches no I/O and no ambient capability | `.chug/tasks/check-boundaries.sh` for the graph half, `eslint.config.js` for the ambient half |
-| 3 | exhaustive switching | `eslint.config.js` |
-| 4 | no floating promises | `eslint.config.js` |
-| 5 | the function length cap | `eslint.config.js` |
-| 6 | the formatter's defaults, never argued | `.prettierrc.json`, whose emptiness is the rule, and `.prettierignore` for what counts as code |
+| 1 | No comments. One may be written while working; none is committed. | `.chug/tasks/strip-comments.sh`, which removes them at every commit: a person's through `.githooks/pre-commit`, a worker's through `.chug/hooks/pre-commit` |
+| 2 | The domain reaches no I/O and no ambient capability: `src/domain/` imports nothing outside itself and no platform module, and reads no clock, global or random source. | `.chug/tasks/check-boundaries.sh` for the graph half, `eslint.config.js` for the ambient half |
+| 3 | A `switch` over a union handles every member. | `ui/chuggy-ui/lint/houseRules.js`, which `eslint.config.js` applies |
+| 4 | No promise floats: each is awaited, returned or handled. | `eslint.config.js` |
+| 5 | A function stays within the length cap. | `ui/chuggy-ui/lint/houseRules.js` |
+| 6 | The formatter's defaults, never argued. | `.prettierrc.json`, whose emptiness is the rule, and `.prettierignore` for what counts as code |
 
 Rules 2 through 6 are proved to bite in `.chug/tasks/check-source.test.sh` and
 `.chug/tasks/check-boundaries.test.sh`, against fixture trees carrying the
@@ -126,9 +124,9 @@ a preset reads exactly like a rule that is working.
 16. **A change states no lesson.** A new standard, convention or piece of
     meta-commentary lands only in a change whose stated scope is that rule;
     stating one as a side effect of other work is a finding, wherever it
-    appears — a comment, a doc, a header. What was learned en route belongs to
-    the change's own record — session, report, review verdict, commit
-    message — and an outer loop decides across tickets what becomes practice
+    appears — a doc, a finding message, a test's name. What was learned en
+    route belongs to the change's own record — session, report, review verdict,
+    commit message — and an outer loop decides across tickets what becomes practice
     (kasofsk/chuggy#58). The reviewer checks a change's additions against its
     stated scope.
 17. **A variable a root comes to require is named for the deployment.** A root
@@ -143,14 +141,13 @@ a preset reads exactly like a rule that is working.
 
 ## The standing rules — the model's
 
-**This is an index, not a copy.** The model states these in its own headers, at
-the definitions they govern, and cites them by number throughout. Read them
-there; where this list and a model header disagree, the model is right. The
-number is the citation's, so the list is numbered by what the model says rather
-than by its own length.
+The number is the citation's, so the list is numbered by the model's own
+numbering rather than by its length.
 
-3. **Derive, don't store** — a stored duplicate of a derivable fact is a
-   finding. The most-cited of them.
+3. **Derive, don't store** — a fact that is a function of the state is
+   computed from it and stored nowhere: readiness and blocking are predicates
+   over dependencies, not states, and lease occupancy is a predicate over
+   state. A stored duplicate of a derivable fact is a finding.
 4. **Golden traces from day one, direction reversed** — the model emits them and
    the implementation grows up against them.
 

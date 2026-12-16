@@ -52,8 +52,10 @@ precondition.
   whose stream requests are refused reads on its bounded fallback: the change is
   drawn while the banner is still up, inside a bound derived from the fallback's
   own interval. The two halves induce the same `degraded` state through its two
-  different causes, and the spec's header says why the second cannot be built on
-  the first.
+  different causes. The second cannot be built on the first: the fallback sleeps
+  its interval before its first refetch and restarts on every transition out of
+  `degraded`, so a source degraded only between reconnections never completes a
+  sleep, and holding it degraded longer would lock out a live role.
 - `restart.spec.ts` — the API deployment is restarted under an open stream and a
   draft is revised across the rollout; the console reconnects and ends up drawing
   it.
