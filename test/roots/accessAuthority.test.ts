@@ -513,7 +513,6 @@ test("a plane's stopping and the API's each close the authority once the app has
   }
 });
 
-/** What `root`'s Keto variables, as `ketoNamed` holds them, are read as. */
 function ketoSettings(root: Root): Readonly<Record<string, unknown>> {
   const readTimeoutMs = root.timeout === "Unread" ? timeoutMsDefault : 250;
   const writeTimeoutMs =
@@ -539,7 +538,6 @@ function ketoSettings(root: Root): Readonly<Record<string, unknown>> {
   };
 }
 
-/** What `root`'s SpiceDB variables, as `spicedbNamed` holds them, are read as. */
 function spicedbSettings(root: Root): Readonly<Record<string, unknown>> {
   const named = {
     endpoint: "127.0.0.1:1",
@@ -554,7 +552,6 @@ function spicedbSettings(root: Root): Readonly<Record<string, unknown>> {
   };
 }
 
-/** Each authority's selector, its settings, and the shadow's beside it. */
 const shadowed = [
   {
     authority: "keto",
@@ -592,7 +589,6 @@ for (const root of roots)
       });
     });
 
-/** Every refusal a shadow selection may meet in `root`, each with the refusal it must give. */
 function shadowRefusals(
   root: Root,
 ): readonly (readonly [Record<string, string>, string])[] {
@@ -663,11 +659,6 @@ test("a worker plane composing no authority refuses a shadow, under either selec
     );
 });
 
-/**
- * A program composing the API's authority under `authority` with the other
- * server as its shadow, nothing listening at either, and a sink recording what
- * it observes and when it is closed into `happened`; then `body`.
- */
 function shadowProgram(
   authority: string,
   shadow: string,

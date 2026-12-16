@@ -171,7 +171,6 @@ function poolPlaneSettings(
   };
 }
 
-/** The project authority the plane asks, its shadow logged on stderr. */
 function poolPlaneAccessAuthority(): AccessAuthority<"Required", "Unread"> {
   return accessAuthority(
     "CHUG_POOL_PLANE_",

@@ -307,7 +307,6 @@ function planeCredentialResolver(
   );
 }
 
-/** The project authority a wake asks, its shadow logged on stderr. */
 function workerPlaneAccessAuthority(): AccessAuthority<"Optional", "Unread"> {
   return accessAuthority(
     "CHUG_WORKER_PLANE_",
