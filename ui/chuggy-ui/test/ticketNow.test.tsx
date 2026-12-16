@@ -1,9 +1,7 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
-import { act, cleanup, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { act, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
   assistantLine,
   configurationReads,
@@ -15,35 +13,27 @@ import {
   runSummary,
   runTranscriptPage,
   transcriptReads,
+  runPageEachCase,
 } from "./runPageFixture.tsx";
 import type { RunPageServed } from "./runPageFixture.tsx";
-import { elementScrollToStubbed } from "./scrolling.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { sessionPlacementPolledMs } from "../app/core/sessionRunners.ts";
 import { settled } from "./screenHarness.tsx";
 import { ticketInstants } from "./ticketInstants.ts";
 import { ticketHeader } from "./ticketPageEveryTab.tsx";
-import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
+import { portsClock } from "./portsDoubled.ts";
+import { projectPartition } from "./projectFixture.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
-
-const pageClock = vi.hoisted(() => ({ atMs: undefined as number | undefined }));
-
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  nowMs: () => pageClock.atMs ?? Date.now(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsClocked(importOriginal),
+);
 
 vi.mock("@tanstack/react-router", () => ({
   createLink: (component: unknown) => component,
   Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
     <a href={props.to ?? "/"}>{props.children}</a>
   ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
+  useParams: () => ({ ...projectPartition, ticket: "11" }),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 /**
  * The Now card over a ticket whose work is running.
@@ -54,16 +44,10 @@ vi.mock("@tanstack/react-router", () => ({
  * the card links to and never reads the prompt for.
  */
 
-beforeEach(() => {
-  resizeObserverStubbed();
-  elementScrollToStubbed();
-  viewportAtEm(viewportDeskEm);
-});
+runPageEachCase();
 
 afterEach(() => {
-  pageClock.atMs = undefined;
-  cleanup();
-  vi.unstubAllGlobals();
+  portsClock.atMs = undefined;
 });
 
 const runningTicket = {
@@ -157,7 +141,7 @@ function executionReads(reads: readonly string[]): number {
 }
 
 test("the card names the step running and its cycle, the call it waits on, and links to watch it", async () => {
-  const drawn = await runPageDrawn(atlas, runningRun(transcribed));
+  const drawn = await runPageDrawn(runningRun(transcribed));
   const card = nowCard();
   expect(card.querySelector(".ticket-card-title")?.textContent).toBe(
     "Running Work",
@@ -175,7 +159,6 @@ test("the card names the step running and its cycle, the call it waits on, and l
 
 test("a run with no call out says the newest thing it said", async () => {
   await runPageDrawn(
-    atlas,
     runningRun(runEvidenceOf(7, { configuration: runConfigurationRef }), {
       transcripts: [
         runTranscriptPage([1, 2, 3, 4, 5, 6, 7], false, (batch) =>
@@ -193,7 +176,6 @@ test("a run with no call out says the newest thing it said", async () => {
  * — only that it is running. */
 test("a stage with no transcript says it is running, and reads none", async () => {
   const drawn = await runPageDrawn(
-    atlas,
     runningRun(runEvidenceOf(0, { transcript: undefined })),
   );
   const card = nowCard();
@@ -213,9 +195,9 @@ function runTimeIn(part: Element | null): readonly unknown[] {
 }
 
 test("the card and the header count the step's time from when its run was taken, the image pull included", async () => {
-  pageClock.atMs = Date.parse("2026-08-27T00:25:00Z");
+  portsClock.atMs = Date.parse("2026-08-27T00:25:00Z");
   const taken = { ...running, takenAt: "2026-08-27T00:20:00Z" };
-  await runPageDrawn(atlas, {
+  await runPageDrawn({
     ...runningRun(
       runEvidenceOf(8, {
         configuration: runConfigurationRef,
@@ -246,13 +228,13 @@ test("the card and the header count the step's time from when its run was taken,
 });
 
 test("a step whose run nothing has taken says it waits, and for how long", async () => {
-  pageClock.atMs = Date.parse("2026-08-27T00:25:00Z");
+  portsClock.atMs = Date.parse("2026-08-27T00:25:00Z");
   const waiting = runSummary({
     status: "Launching",
     outcome: undefined,
     runTotals: undefined,
   });
-  await runPageDrawn(atlas, {
+  await runPageDrawn({
     ...runningRun(undefined),
     executions: [waiting],
     execution: {
@@ -309,7 +291,7 @@ test.each([
 ] as const)(
   "the reader's own run the server says waits on their runners as %s says so once, as the link to where they are managed, with its state after it",
   async (wait, state) => {
-    await runPageDrawn(atlas, ownRunAnswered({ personalRunnerWait: wait }));
+    await runPageDrawn(ownRunAnswered({ personalRunnerWait: wait }));
     const sentence = "Waiting on your personal runners";
     expect(nowLineParts()).toStrictEqual([sentence, ...state]);
     const links = within(nowCard()).getAllByRole("link");
@@ -322,7 +304,6 @@ test.each([
 
 test("the reader's own run waiting on live runners short of memory says how much they have free and it needs, beside the link to where they are managed", async () => {
   await runPageDrawn(
-    atlas,
     ownRunAnswered({
       personalRunnerWait: "Live",
       personalRunnerRoom: { freeMib: 1_434, neededMib: 4_096 },
@@ -354,7 +335,7 @@ function otherRunAnswered(over: Record<string, unknown>): RunPageServed {
 test("another member's run that has not begun is not read again on the clock", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
-    const drawn = await runPageDrawn(atlas, otherRunAnswered({}));
+    const drawn = await runPageDrawn(otherRunAnswered({}));
     const reads = executionReads(drawn.reads);
     await act(() => vi.advanceTimersByTimeAsync(sessionPlacementPolledMs));
     await settled();
@@ -365,7 +346,7 @@ test("another member's run that has not begun is not read again on the clock", a
 });
 
 test("the reader's own run the server answers no wait for says nothing of a runner", async () => {
-  await runPageDrawn(atlas, ownRunAnswered({}));
+  await runPageDrawn(ownRunAnswered({}));
   expect(nowCard().textContent).not.toContain("Waiting on your");
 });
 
@@ -375,7 +356,6 @@ test("the reader's own run that has not begun is read again on the clock, and sa
   try {
     let wait = "Offline";
     const drawn = await runPageDrawn(
-      atlas,
       ownRunStarting(() => ownRunSummary({ personalRunnerWait: wait })),
     );
     expect(nowCard().textContent).toContain("· offline");
@@ -395,7 +375,6 @@ test("a run that has begun is not read again on the clock", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     const drawn = await runPageDrawn(
-      atlas,
       runningRun(transcribed, {
         executions: [{ ...running, mine: true }],
       }),
@@ -419,7 +398,6 @@ const pause = {
 
 test("the reader's own run waiting on live runners their account holds paused says so, why, until when, and where it is set", async () => {
   await runPageDrawn(
-    atlas,
     ownRunAnswered({ personalRunnerWait: "Live", paused: pause }),
   );
   const card = nowCard();
@@ -437,7 +415,6 @@ test("the reader's own run waiting on live runners their account holds paused sa
 
 test("the reader's own run held only by credentials turned off says so, and neither until when nor a press", async () => {
   await runPageDrawn(
-    atlas,
     ownRunAnswered({
       personalRunnerWait: "Live",
       paused: { off: true, reasons: ["off"], pressed: false },
@@ -451,7 +428,6 @@ test("the reader's own run held only by credentials turned off says so, and neit
 
 test("another member's waiting run says nothing of a pause", async () => {
   await runPageDrawn(
-    atlas,
     ownRunAnswered({ mine: false, personalRunnerWait: "Live", paused: pause }),
   );
   const card = nowCard();
@@ -461,7 +437,6 @@ test("another member's waiting run says nothing of a pause", async () => {
 
 test("the reader's own run waiting on offline runners says so and nothing of a pause", async () => {
   await runPageDrawn(
-    atlas,
     ownRunAnswered({ personalRunnerWait: "Offline", paused: pause }),
   );
   const card = nowCard();
@@ -491,7 +466,6 @@ test("a card opened while a long command runs reads back to what the run last sa
       said ? (batch) => String(recorded[batch - 8]) : stillRunning,
     );
   const drawn = await runPageDrawn(
-    atlas,
     runningRun(runEvidenceOf(40, { configuration: runConfigurationRef }), {
       transcripts: [
         page(25, false),

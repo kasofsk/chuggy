@@ -4,14 +4,11 @@
  * last execution where one ran, with no read of the ticket on its own.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, within } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import { ticketLatestExecutionSchema } from "../../../src/contract/responses.ts";
 import type {
   InboxEntryResponse,
@@ -30,32 +27,22 @@ import {
   openedStream,
   ScreenHarness,
   settled,
+  screenCleanedEach,
 } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { ticketInstants } from "./ticketInstants.ts";
+import { projectPartition } from "./projectFixture.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => atlas,
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(),
+);
 
 beforeEach(resizeObserverStubbed);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+screenCleanedEach();
 
 /** The run a ticket last held, which ended in a failure. */
 const failedRun = ticketLatestExecutionSchema.parse({
@@ -120,18 +107,18 @@ function drawInbox(entries: readonly InboxEntryResponse[]): {
     return Promise.resolve(
       abilitiesAnswered(url, abilitiesEvery) ??
         inboxAnswered(url, entries) ??
-        answer({ partition: atlas, sequence: 9, tickets: [] }),
+        answer({ partition: projectPartition, sequence: 9, tickets: [] }),
     );
   });
   renderCopied(
     <ScreenHarness
-      partition={atlas}
+      partition={projectPartition}
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
       transport={openedStream().ports.fetch}
     >
-      <InboxScreen partition={atlas} />
+      <InboxScreen partition={projectPartition} />
     </ScreenHarness>,
   );
   return { read };

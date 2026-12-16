@@ -4,8 +4,6 @@
  * person to the site to agree, after what `runner` and `chat-host` had found
  * and done, sends nothing after it, and asks nothing of the agreement plane.
  * A 403 that carries another code, or none, is a refusal like any other.
- *
- * @vitest-environment node
  */
 
 import { expect, test } from "vitest";

@@ -7,21 +7,13 @@
  * would draw something the server never said.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
-import {
-  cleanup,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import { ProjectTable } from "../app/browser/ProjectTable.tsx";
 import type { TicketListQuery } from "../app/core/ticketListView.ts";
 import {
@@ -30,43 +22,29 @@ import {
   openedStream,
   press,
   ScreenHarness,
+  screenTableEachCase,
   settled,
   turned,
 } from "./screenHarness.tsx";
 import { frame } from "./streamDouble.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { ticketInstants } from "./ticketInstants.ts";
 import { readFailedLines } from "./readFailedLines.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import {
   ticketListFilterChosen,
   ticketListFilterHeld,
   ticketListFilterOpened,
 } from "./ticketListFilter.ts";
+import { projectPartition } from "./projectFixture.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => atlas,
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(resizeObserverStubbed);
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  localStorage.clear();
-});
+screenTableEachCase();
 
 /** One ticket the served project holds, titled by its number. */
 function held(
@@ -91,7 +69,12 @@ function served(
   tickets: readonly unknown[],
   over: Readonly<Record<string, unknown>> = {},
 ): Response {
-  return answer({ partition: atlas, sequence: 900, tickets, ...over });
+  return answer({
+    partition: projectPartition,
+    sequence: 900,
+    tickets,
+    ...over,
+  });
 }
 
 /** What a project read asked for, or undefined for a request to any other route. */
@@ -138,7 +121,7 @@ async function drawnAt(
   const server = openedStream();
   renderCopied(
     <ScreenHarness
-      partition={atlas}
+      partition={projectPartition}
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }

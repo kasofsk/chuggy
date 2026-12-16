@@ -5,20 +5,11 @@
  * asks the ticket page's question, and only its confirm sends.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { onlineManager, QueryClient } from "@tanstack/react-query";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  screen,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import { ProjectTable } from "../app/browser/ProjectTable.tsx";
 import { ticketDispatchList } from "../app/core/ticketQueries.ts";
 import {
@@ -26,37 +17,23 @@ import {
   apiDouble,
   openedStream,
   ScreenHarness,
+  screenTableEachCase,
   settled,
   turned,
 } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { dispatchAskTitle } from "./ticketDispatchPressed.ts";
 import { ticketInstants } from "./ticketInstants.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
+import { projectPartition } from "./projectFixture.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => atlas,
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(resizeObserverStubbed);
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  localStorage.clear();
-});
+screenTableEachCase();
 
 /** A ready ticket whose own row last moved at `sequence`. */
 function ready(ticket: number, sequence: number): unknown {
@@ -95,7 +72,7 @@ async function drawnReady(
       if (url.includes("/executions")) return answer({ executions: [] });
       if (url.includes("/appearance/images"))
         return answer({ administers: false });
-      return answer({ partition: atlas, sequence: 900, tickets });
+      return answer({ partition: projectPartition, sequence: 900, tickets });
     },
   });
   const urls: string[] = [];
@@ -106,7 +83,7 @@ async function drawnReady(
   const client = new QueryClient();
   renderCopied(
     <ScreenHarness
-      partition={atlas}
+      partition={projectPartition}
       client={client}
       transport={openedStream().ports.fetch}
     >
@@ -153,9 +130,10 @@ test("a screen of ready rows draws each one, reading and registering nothing per
     [],
   );
   expect(
-    drawn.client
-      .getQueryCache()
-      .find({ queryKey: ticketDispatchList(atlas, 1).key, exact: true }),
+    drawn.client.getQueryCache().find({
+      queryKey: ticketDispatchList(projectPartition, 1).key,
+      exact: true,
+    }),
   ).toBeUndefined();
 });
 

@@ -23,12 +23,10 @@ import { execFileSync, spawnSync } from "node:child_process";
 import {
   chmodSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
@@ -51,6 +49,7 @@ import {
   scratchRemoteArguments,
 } from "../../src/adapters/git/gitScratch.ts";
 import { asTicketId } from "../../src/domain/ids.ts";
+import { fixtureRepositoriesOpened } from "./gitCommitAncestryFixture.ts";
 import {
   asCommitPermitId,
   asGitObjectId,
@@ -116,17 +115,7 @@ function fixtureCommit(
 }
 
 function fixtureOpen(t: TestContext): Fixture {
-  const directory = mkdtempSync(join(tmpdir(), "chuggy-git-"));
-  t.after(() => {
-    rmSync(directory, { recursive: true, force: true });
-  });
-  const remote = join(directory, "origin.git");
-  const seed = join(directory, "seed");
-  execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote]);
-  execFileSync("git", ["init", "-q", "-b", "main", seed]);
-  fixtureGit(seed, "config", "user.name", "fixture");
-  fixtureGit(seed, "config", "user.email", "fixture@example.test");
-  const fixture = { directory, remote, seed };
+  const fixture = fixtureRepositoriesOpened(t, "chuggy-git-");
   fixtureCommit(fixture, "base.txt", "base\n", "base");
   fixtureCommit(fixture, "keep.txt", "keep\n", "keep");
   return fixture;

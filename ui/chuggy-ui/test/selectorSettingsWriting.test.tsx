@@ -3,7 +3,6 @@
  * the page is gone is the shell's toast rather than a line nobody draws.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import type { RenderResult } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -28,14 +27,11 @@ import {
   settled,
   turned,
 } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { renderCopied } from "./copied.tsx";
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
 afterEach(() => {
   cleanup();

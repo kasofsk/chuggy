@@ -9,7 +9,7 @@
  */
 
 import { cleanup, screen } from "@testing-library/react";
-import { expect } from "vitest";
+import { expect, test } from "vitest";
 
 import {
   chatPanePanels,
@@ -23,7 +23,6 @@ import {
   chatPaneTrailOffered,
   chatPaneTrailStarted,
 } from "../app/core/chatPane.ts";
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import type {
   ChatPaneMove,
   ChatPaneOrientation,
@@ -42,9 +41,11 @@ import {
   mounted,
   panePlaced,
   pressed,
+  shellFrameEachCase,
   stripShare,
+  styleless,
 } from "./shellFrame.tsx";
-import { atlas } from "./shellRouter.tsx";
+import { atlas, shellRouteHeld } from "./shellRouter.tsx";
 import { threadMineSession } from "./threadFixture.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import type { ViewportFrame } from "./viewport.ts";
@@ -157,22 +158,11 @@ export async function walkDragged(
   await edgePulled(by * toward, vertical);
 }
 
-/** Where a walk's route is set, which is the file's own double of the router. */
-let routeSet: (
-  params: PartitionIdentity & { readonly session?: string },
-) => void = () => {
-  throw new Error("a walk's file registers its router with walkRouted");
-};
-
-export function walkRouted(set: typeof routeSet): void {
-  routeSet = set;
-}
-
 /** A trip to a thread's own page and back. */
 export async function walkVisited(frame: WalkMounted): Promise<void> {
-  routeSet({ ...atlas, session: threadMineSession });
+  shellRouteHeld.params = { ...atlas, session: threadMineSession };
   await frame.redrawn();
-  routeSet(atlas);
+  shellRouteHeld.params = atlas;
   await frame.redrawn();
 }
 
@@ -285,4 +275,19 @@ export function walkDrawn(seed: number): readonly ChatPaneMove[] {
     trail = chatPaneTrailMoved(trail, move);
   }
   return moves;
+}
+
+/** One seed's walk, as the case of the file that names the seed. */
+export function walkSeeded(seed: number): void {
+  shellFrameEachCase(() => {
+    shellRouteHeld.params = atlas;
+  });
+  test.each([seed])(
+    "the frame is drawn as the trail says after every move of a walk, seed %i",
+    async (drawnSeed) => {
+      await walkReplayed(walkDrawn(drawnSeed), `seed ${String(drawnSeed)}`);
+      styleless();
+    },
+    walkTimeoutMs,
+  );
 }

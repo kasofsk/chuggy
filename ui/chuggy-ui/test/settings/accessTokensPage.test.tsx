@@ -6,10 +6,8 @@
  * Confirm, and Maker only in an administrator's list.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
 
 import {
   accessTokenLimitReachedCode,
@@ -37,25 +35,22 @@ import {
   turned,
 } from "../screenHarness.tsx";
 import type { DrawnStrict, SentRequest } from "../screenHarness.tsx";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
 import { tokenHeldOutside } from "./inviteDialogDrawn.ts";
 
 const clock = { nowMs: Date.parse("2026-11-19T12:00:00Z") };
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  nowMs: () => clock.nowMs,
-}));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(
+    importOriginal,
+    () => clock.nowMs,
   ),
-  useParams: () => ({ ...projectPartition }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
+
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerParamsStubbed(() => ({
+    ...projectPartition,
+  })),
+);
 
 beforeEach(() => {
   resizeObserverStubbed();

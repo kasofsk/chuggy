@@ -3,8 +3,6 @@
  * language's catalog with the variables its section's generated type declares:
  * an id the catalog holds no message for fails, and so does a variable the
  * type declares that the message does not take.
- *
- * @vitest-environment node
  */
 
 import { expect, test } from "vitest";

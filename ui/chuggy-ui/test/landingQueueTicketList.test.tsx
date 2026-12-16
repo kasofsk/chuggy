@@ -4,46 +4,32 @@
  * read that fails leaves every row drawn.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { screen, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import { ProjectTable } from "../app/browser/ProjectTable.tsx";
 import type { TicketListQuery } from "../app/core/ticketListView.ts";
 import { landingQueuesQuery } from "../app/core/ticketQueries.ts";
 import { renderCopied } from "./copied.tsx";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import {
   answer,
   apiDouble,
   openedStream,
   ScreenHarness,
+  screenTableEachCase,
   settled,
 } from "./screenHarness.tsx";
 import { ticketInstants } from "./ticketInstants.ts";
+import { projectPartition } from "./projectFixture.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => atlas,
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(resizeObserverStubbed);
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  localStorage.clear();
-});
+screenTableEachCase();
 
 const repository = "https://github.com/acme/widgets.git";
 
@@ -80,7 +66,7 @@ const queued = {
 async function listDrawn(queues: () => Response): Promise<QueryClient> {
   const api = apiDouble({
     operation: { operation: "op-one", state: "Pending" },
-    route: () => answer({ partition: atlas, sequence: 8, tickets }),
+    route: () => answer({ partition: projectPartition, sequence: 8, tickets }),
     queues,
   });
   vi.stubGlobal("fetch", api.fetch);
@@ -93,7 +79,7 @@ async function listDrawn(queues: () => Response): Promise<QueryClient> {
   });
   renderCopied(
     <ScreenHarness
-      partition={atlas}
+      partition={projectPartition}
       client={client}
       transport={openedStream().ports.fetch}
     >
@@ -139,7 +125,8 @@ test("a queue read that fails draws no chip and leaves every row drawn", async (
   );
   await vi.waitFor(() => {
     expect(
-      client.getQueryState(landingQueuesQuery(atlas).queryKey)?.status,
+      client.getQueryState(landingQueuesQuery(projectPartition).queryKey)
+        ?.status,
     ).toBe("error");
   });
   await settled();

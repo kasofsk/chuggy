@@ -3,7 +3,6 @@
  * is asserted is the traffic and the redirect, not only the words.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -48,15 +47,9 @@ vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@tanstack/react-router", async () => ({
-  ...(await import("./routerLinkStubbed.tsx")),
-  useSearch: () => held.arrived,
-  useNavigate: () => (to: unknown) => {
-    held.navigated.push(to);
-    return Promise.resolve();
-  },
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerSearchHeld(held),
+);
 
 const transaction = {
   state: "a-state",
