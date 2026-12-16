@@ -143,6 +143,13 @@ function typescriptComments(path: string, text: string): Span[] {
   return [...spans.values()].filter((span) => !text.startsWith("#!", span.start));
 }
 
+/** The spans, unless removing them would change the JSX text a reader sees, which a person must then resolve. */
+function jsxTextKept(path: string, text: string, spans: Span[]): Span[] {
+  if (spans.every((span) => span.glue)) return spans;
+  if (compareTypescript(path, text) === compareTypescript(path, removalApplied(text, spans, "none"))) return spans;
+  throw new Unreadable("removing a JSX comment would change the text either side of it");
+}
+
 /** The character offsets of a UTF-8 text's byte offsets, which the shell parser reports. */
 function byteOffsetsToChars(text: string): (offset: number) => number {
   if (Buffer.byteLength(text) === text.length) return (offset) => offset;
@@ -469,7 +476,7 @@ function justfileComments(text: string): Span[] {
 function commentsOf(path: string, kind: Kind, text: string): Span[] {
   switch (kind) {
     case "typescript":
-      return typescriptComments(path, text);
+      return jsxTextKept(path, text, typescriptComments(path, text));
     case "shell":
       return shellComments(text);
     case "quint":
@@ -681,27 +688,32 @@ async function write(args: string[]): Promise<number> {
   return 0;
 }
 
-/** JSX children as a reader sees them: no empty expression, and each run of text as the whitespace rule reads it. */
+/** A JSX text as TypeScript's emit reads it: each line trimmed where it meets another, blank lines dropped, the rest joined by a space. */
+function compareJsxText(raw: string): string {
+  const lines = raw.split(/\r\n|[\n\r\u2028\u2029]/);
+  const kept: string[] = [];
+  lines.forEach((line, index) => {
+    const first = index === 0;
+    const last = index === lines.length - 1;
+    if (!/\S/.test(line) && !(first && last)) return;
+    let read = line;
+    if (!first) read = read.trimStart();
+    if (!last) read = read.trimEnd();
+    kept.push(read);
+  });
+  return kept.join(" ");
+}
+
+/** JSX children as a reader sees them: each text read on its own, no empty expression, and adjacent texts one string. */
 function compareJsxChildren(children: readonly ts.JsxChild[]): ts.JsxChild[] {
   const out: ts.JsxChild[] = [];
-  let text = "";
+  let text: string | undefined;
   const flush = (): void => {
-    const lines = text.split(/\r\n|\n|\r/);
-    const read = lines
-      .map((line, index) => {
-        let kept = line.replace(/\t/g, " ");
-        if (index !== 0) kept = kept.trimStart();
-        if (index !== lines.length - 1) kept = kept.trimEnd();
-        return kept;
-      })
-      .filter((line) => line !== "")
-      .join(" ")
-      .replace(/ +/g, " ");
-    if (read !== "") out.push(ts.factory.createJsxText(read));
-    text = "";
+    if (text !== undefined && text !== "") out.push(ts.factory.createJsxText(text));
+    text = undefined;
   };
   for (const child of children) {
-    if (ts.isJsxText(child)) text += child.text;
+    if (ts.isJsxText(child)) text = (text ?? "") + compareJsxText(child.text);
     else if (ts.isJsxExpression(child) && child.expression === undefined) continue;
     else {
       flush();

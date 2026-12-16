@@ -506,6 +506,41 @@ check "--compare names a deleted css declaration" 1 "$RC" "st.css: differs"
 check "--compare names a deleted fluent message" 1 "$RC" "f.ftl: differs"
 check "--compare names a deleted yaml entry" 1 "$RC" "y.yaml: differs"
 
+# --- JSX text either side of a lone comment ------------------------------------
+
+J="$WORK/jsx"
+fresh_repo "$J"
+cat >"$J/b.tsx" <<'FIXTURE'
+export const A = () => (
+  <p>
+    text one
+    {/* alone on its line, between two texts */}
+    text two
+  </p>
+);
+FIXTURE
+git -C "$J" add -A
+cp "$J/b.tsx" "$WORK/jsx-before.tsx"
+run_in "$J" --write
+check "JSX text either side of a removed comment renders as it did: a removal that would join them could not be made" 2 "$RC" "COULD NOT READ b.tsx: removing a JSX comment would change the text either side of it"
+if cmp -s "$WORK/jsx-before.tsx" "$J/b.tsx"; then RC=0; else RC=1; fi
+echo "compared b.tsx" >"$OUT"
+check "JSX text either side of a removed comment renders as it did: the file is left as it was" 0 "$RC" "compared b.tsx"
+
+JS="$WORK/jsx-joined"
+cp "$WORK/jsx-before.tsx" "$J/b.tsx"
+cp -R "$J" "$JS"
+cat >"$JS/b.tsx" <<'FIXTURE'
+export const A = () => (
+  <p>
+    text one
+    text two
+  </p>
+);
+FIXTURE
+run_in "$WORK" --compare "$J" "$JS"
+check "--compare names two JSX texts joined into one" 1 "$RC" "b.tsx: differs"
+
 # --- could not run -------------------------------------------------------------
 
 printf '%s\n' 'echo "unterminated' >"$S/broken.sh"
