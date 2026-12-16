@@ -576,6 +576,11 @@ ci_declare() { # <gate id or suite path>
 	.chug/tasks/check-console-colours.test.sh)
 		ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/check-console-sheets.sh .chug/tasks/_suite.sh
 		;;
+	.chug/tasks/strip-comments.test.sh)
+		ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/strip-comments.ts .chug/tasks/strip-comments.scope.json \
+			.chug/tasks/_suite.sh package.json
+		ci_packages typescript prettier sh-syntax yaml @fluent/syntax lightningcss @informalsystems/quint
+		;;
 	.chug/tasks/*.test.sh) ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/_suite.sh ;;
 	.githooks/pre-commit.test.sh) ci_code "$1" .githooks/pre-commit .chug/tasks/_suite.sh ;;
 	images/worker/core.test.sh) ci_code "$1" images/worker/core.sh .chug/tasks/_suite.sh package.json ;;
