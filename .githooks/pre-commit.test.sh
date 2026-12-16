@@ -62,10 +62,10 @@ check "a missing named gate stops the commit" 2 "$RC" "check-gates.sh is missing
 check "the count of unrunnable gates is reported" 2 "$RC" "1 gate(s) named but not runnable"
 
 stub_repo 0
-chmod -x "$R/.chug/tasks/check-comments.sh"
+chmod -x "$R/.chug/tasks/check-figures.sh"
 git -C "$R" add -A
 run_hook
-check "a non-executable named gate stops the commit" 2 "$RC" "check-comments.sh is not executable"
+check "a non-executable named gate stops the commit" 2 "$RC" "check-figures.sh is not executable"
 
 stub_repo 1
 rm -f "$R/.chug/tasks/check-gates.sh"

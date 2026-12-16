@@ -88,7 +88,6 @@ BEGIN {
 	unsigned = "0123456789abcdefghijklmnopqrstuvwxyz_."
 }
 FNR == 1 {
-	open_comment = 0
 	depth = 0
 	# The name as the corpus lists it, so naming the token file on the command
 	# line reaches the same verdict as the default scan does.
@@ -97,25 +96,7 @@ FNR == 1 {
 	values = (named != tokens)
 }
 {
-	# The comments come out first, and an unterminated one carries to the next
-	# line: a colour named in prose is prose.
-	rest = $0
-	code = ""
-	while (length(rest) > 0) {
-		if (open_comment) {
-			at = index(rest, "*/")
-			if (at == 0) { rest = ""; break }
-			rest = substr(rest, at + 2)
-			open_comment = 0
-			continue
-		}
-		at = index(rest, "/*")
-		if (at == 0) { code = code rest; rest = ""; break }
-		code = code substr(rest, 1, at - 1)
-		rest = substr(rest, at + 2)
-		open_comment = 1
-	}
-	low = tolower(code)
+	low = tolower($0)
 
 	# CLAUSE 2, decided on the depth this line opens at, before its own braces
 	# move it.

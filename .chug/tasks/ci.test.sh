@@ -612,7 +612,7 @@ commit_all served-headers
 run_last_commit
 refute "the image's served headers select the console, whose rendered cases read them" 0 "$RC" "check-console: SKIPPED"
 
-text_gates="doc-lint check-figures check-paths check-shell-quoting check-console-sheets check-gates check-comments"
+text_gates="doc-lint check-figures check-paths check-shell-quoting check-console-sheets check-gates"
 stub_repo 0
 mkdir -p "$R/notes"
 commit_all baseline
@@ -733,7 +733,7 @@ check "a gate selects its suite of fixtures" 0 "$RC" "  - .chug/tasks/check-post
 stub_repo 0
 mkdir -p "$R/.githooks" "$R/deploy/rig"
 for suite in .chug/tasks/ci .chug/tasks/check-source .chug/tasks/check-boundaries \
-	.chug/tasks/check-duplication .chug/tasks/check-comments .githooks/pre-commit deploy/rig/drill; do
+	.chug/tasks/check-duplication .githooks/pre-commit deploy/rig/drill; do
 	printf '#!/bin/sh\nexit 0\n' > "$R/$suite.test.sh"
 done
 printf '#!/bin/sh\nexit 0\n' > "$R/.githooks/pre-commit"
@@ -750,7 +750,7 @@ commit_all baseline
 printf '{ "lockfileVersion": 3, "packages": {} }\n' > "$R/package-lock.json"
 commit_all parser
 run_last_commit 1
-check "the toolchain selects the suite that runs its parser" 0 "$RC" "  - .chug/tasks/check-comments.test.sh"
+check "the toolchain selects a suite that runs it" 0 "$RC" "  - .chug/tasks/check-duplication.test.sh"
 printf 'module.exports = { forbidden: [] };\n' > "$R/.dependency-cruiser.cjs"
 commit_all boundaries
 run_last_commit 1
@@ -1365,7 +1365,7 @@ recorded_log
 refute "TRACK_RECORD_FRESH=1 reaches every gate" 0 "$RC" "FRESH=unset"
 
 stub_repo 0
-awk '{ print } /^run_selected_gate check-comments / {
+awk '{ print } /^run_selected_gate check-gates / {
 	print "run_selected_gate undeclared \"undeclared\" ./.chug/tasks/undeclared.sh" }' \
 	"$R/.chug/tasks/ci.sh" > "$WORK/.undeclared"
 cat "$WORK/.undeclared" > "$R/.chug/tasks/ci.sh"
@@ -1408,7 +1408,7 @@ stub_repo 0
 commit_all baseline
 for suite in .chug/tasks/ci.test.sh .chug/tasks/check-source.test.sh \
 	.chug/tasks/check-boundaries.test.sh .chug/tasks/check-duplication.test.sh \
-	.chug/tasks/check-comments.test.sh .chug/tasks/check-conformance.test.sh \
+	.chug/tasks/check-conformance.test.sh \
 	.chug/tasks/check-model-api.test.sh .chug/tasks/check-shell-quoting.test.sh \
 	.chug/tasks/check-random.test.sh .chug/tasks/emit-goldens.test.sh .chug/tasks/check-keto.test.sh \
 	.chug/tasks/check-postgres.test.sh .chug/tasks/check-queries.test.sh .chug/tasks/other.test.sh \
@@ -1435,8 +1435,6 @@ pin_scope .chug/tasks/check-boundaries.test.sh "$record_tool_install" \
 pin_scope .chug/tasks/check-duplication.test.sh "$record_tool_install" \
 	.chug/tasks/check-duplication.test.sh .chug/tasks/check-duplication.sh .chug/tasks/_suite.sh \
 	.jscpd.json package.json
-pin_scope .chug/tasks/check-comments.test.sh "$record_tool_install" .chug/tasks/check-comments.test.sh \
-	.chug/tasks/check-comments.sh .chug/tasks/_suite.sh package.json
 pin_scope .chug/tasks/check-conformance.test.sh "$record_tool_installed 'zod' '@kasofsk/chug-ticket-domain'" \
 	.chug/tasks/check-conformance.test.sh .chug/tasks/_suite.sh src/domain src/generated \
 	test/conformance test/domain test/itf test/golden model .chug/tasks/check-conformance.sh \
@@ -2643,7 +2641,7 @@ unit_stored() {
 	unit_stored "a first run under a token" $unit_open $unit_closed
 	unit_stored "the same tree again"
 	check "which reuses every suite" 0 "$RC" "5 selected, 5 reused, 0 ran"
-	check "and counts each reused suite in the run's total" 0 "$RC" "ci: all gates clean (25 reused)"
+	check "and counts each reused suite in the run's total" 0 "$RC" "ci: all gates clean (24 reused)"
 	printf 'export type Other = "b";\n' >> "$R/src/kinds.ts"
 	unit_stored "a module one closed suite reaches" test/unit/typed.test.ts $unit_open
 	check "which reuses the other closed suites" 0 "$RC" "5 selected, 2 reused, 3 ran"

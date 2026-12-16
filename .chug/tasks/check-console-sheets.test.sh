@@ -94,13 +94,6 @@ sheet_saying '.pill { color: var(--ink-1); padding: var(--space-2); }' \
 	'@media (min-width: 60em) { .pill { padding: 0; } }'
 check "a token and a named width are silent" 0 "$RC" "0 finding(s)"
 
-sheet_saying '/* the wall is drawn in #b3261e until a token names it */' \
-	'.pill { color: var(--ink-1); }'
-check "a colour named in a comment is prose" 0 "$RC" "0 finding(s)"
-
-sheet_saying '/* red, and' 'still 12px of comment */' '.pill { color: var(--ink-1); }'
-check "a comment carries to the line after it" 0 "$RC" "0 finding(s)"
-
 sheet_verbatim '@layer ui {' '  .pill {' '    color: var(--ink-1);' '  }' '}'
 check "a sheet whose rules are inside its layer is clean" 0 "$RC" "0 finding(s)"
 

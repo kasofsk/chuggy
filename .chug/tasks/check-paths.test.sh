@@ -99,13 +99,9 @@ seeded_repo
 printf '%s\n' 'run .chug/tasks/fixture-only.sh' > "$R/.chug/tasks/real.test.sh"
 git -C "$R" add -A
 run_in "$R"
-check "a suite's fixture paths are not claims" 0 "$RC" "0 finding(s)"
-
-printf '%s\n' '# It replaces `.chug/tasks/vanished.sh`.' 'run docs/fixture/x.md' \
-	> "$R/.chug/tasks/real.test.sh"
-git -C "$R" add -A
-run_in "$R"
-check "a suite's comment IS a claim" 1 "$RC" "real.test.sh:1: .chug/tasks/vanished.sh"
+check "a suite is not read, so its fixture paths are not claims" 0 "$RC" "0 finding(s)"
+run_in "$R" .chug/tasks/real.test.sh
+check "a suite named as an argument is not read either" 0 "$RC" "no readable files to scan"
 
 seeded_repo
 cite 'A finding lives here: `.chug/tasks/missing.sh`.'

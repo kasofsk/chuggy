@@ -238,8 +238,7 @@ ci_inputs() {
 
 ci_declare() {
 	case "$1" in
-	doc-lint | check-figures | check-paths | check-shell-quoting | check-console-sheets | \
-		check-gates | check-comments)
+	doc-lint | check-figures | check-paths | check-shell-quoting | check-console-sheets | check-gates)
 		ci_tree
 		ci_text .
 		;;
@@ -397,10 +396,6 @@ ci_declare() {
 		;;
 	.chug/tasks/check-duplication.test.sh)
 		ci_code "$1" .chug/tasks/check-duplication.sh .chug/tasks/_suite.sh .jscpd.json package.json
-		ci_install
-		;;
-	.chug/tasks/check-comments.test.sh)
-		ci_code "$1" .chug/tasks/check-comments.sh .chug/tasks/_suite.sh package.json
 		ci_install
 		;;
 	.chug/tasks/check-conformance.test.sh | .chug/tasks/check-model-api.test.sh | \

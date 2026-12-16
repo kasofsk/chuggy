@@ -11,9 +11,9 @@ cd "$root" || exit 2
 
 set -f
 if [ "$#" -eq 0 ]; then
-	corpus="$(git ls-files '*.md' '*.sh' '*.qnt' '.githooks/pre-commit' 'justfile' 2>/dev/null || true)"
+	corpus="$(git ls-files '*.md' 2>/dev/null || true)"
 	if [ -z "$corpus" ]; then
-		echo "check-figures: LINTER ERROR — no prose files tracked; the glob matched nothing"
+		echo "check-figures: LINTER ERROR — no Markdown tracked; the glob matched nothing"
 		exit 2
 	fi
 	IFS='
@@ -23,6 +23,7 @@ if [ "$#" -eq 0 ]; then
 fi
 files=""
 for f in "$@"; do
+	case "$f" in *.md) ;; *) continue ;; esac
 	[ -f "$f" ] || continue
 	files="$files$f
 "
@@ -58,10 +59,9 @@ BEGIN {
 	for (i in low_word) small[low_word[i]] = 1
 	alnum = "0123456789abcdefghijklmnopqrstuvwxyz_"
 }
-FNR == 1 { md = (FILENAME ~ /\.md$/); fence = 0 }
-md && /^[ \t]*(```|~~~)/ { fence = !fence; next }
-md && fence { next }
-!md && $0 !~ /^[ \t]*(#|\/\/)/ { next }
+FNR == 1 { fence = 0 }
+/^[ \t]*(```|~~~)/ { fence = !fence; next }
+fence { next }
 {
 	low = tolower($0)
 
@@ -79,12 +79,11 @@ md && fence { next }
 		print "ERROR " FILENAME ":" FNR ": " tok " — a duration a reader has to trust"
 	}
 
-	# The rest of the line reads as words. The leading whitespace and comment
-	# marker go first, so an ordered list item is recognizable and its leading
-	# numeral can be read as the label it is rather than as a count.
+	# The rest of the line reads as words. The leading whitespace goes first,
+	# so an ordered list item is recognizable and its leading numeral can be
+	# read as the label it is rather than as a count.
 	body = low
 	sub(/^[ \t]+/, "", body)
-	sub(/^(#|\/\/)+[ \t]*/, "", body)
 	marker = (body ~ /^[0-9]+[.)][ \t]/)
 	n = split(body, w, /[ \t]+/)
 	for (i = 1; i <= n; i++) {

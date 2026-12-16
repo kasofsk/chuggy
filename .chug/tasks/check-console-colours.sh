@@ -114,7 +114,7 @@ function report(tok) {
 }
 
 FNR == 1 {
-	# code, block (comment), template; a quoted string never outlives its line.
+	# code, template; a quoted string never outlives its line.
 	state = "code"
 	depth = 0
 	held = 0
@@ -129,11 +129,6 @@ FNR == 1 {
 	while (i <= len) {
 		c = substr(line, i, 1)
 		d = substr(line, i + 1, 1)
-		if (state == "block") {
-			if (c == "*" && d == "/") { state = "code"; i += 2; continue }
-			i++
-			continue
-		}
 		if (state == "template") {
 			if (c == "\\") { text = text substr(line, i, 2); i += 2; continue }
 			if (c == "`") { state = "code"; prev = "`"; word = ""; i++; continue }
@@ -155,8 +150,6 @@ FNR == 1 {
 			continue
 		}
 		# code
-		if (c == "/" && d == "/") break
-		if (c == "/" && d == "*") { state = "block"; i += 2; continue }
 		if (c == "\"" || c == apostrophe) {
 			j = i + 1
 			while (j <= len) {

@@ -35,7 +35,8 @@ check "no clones exits 0" 0 "$RC" "no clones (7 files)"
 stub_repo 1 "Found 2 clones."
 run_in_repo
 check "clones exit 1" 1 "$RC" "clones found"
-check "the finding names the ignore directive" 1 "$RC" "jscpd:ignore-start"
+check "the finding's remedy is to extract the shared part" 1 "$RC" "Extract the shared part and call it from each place."
+refute "the finding offers no way to mark a clone instead" 1 "$RC" "jscpd:ignore"
 
 stub_repo 1 "npm ERR! network request failed"
 run_in_repo

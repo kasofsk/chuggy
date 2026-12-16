@@ -28,6 +28,7 @@ if [ "$#" -eq 0 ]; then
 fi
 files=""
 for f in "$@"; do
+	case "$f" in *.test.sh) continue ;; esac
 	[ -f "$f" ] || continue
 	files="$files$f
 "
@@ -56,13 +57,9 @@ function junk(t,   i, c) {
 	c = substr(t, 1, 1)
 	return (c == "~" || c == "-")
 }
-FNR == 1 {
-	comments_only = (FILENAME ~ /\.test\.sh$/)
-}
 {
 	# A line with no slash cannot carry a path, and most lines have none.
 	if (index($0, "/") == 0) next
-	if (comments_only && $0 !~ /^[ \t]*#/) next
 	s = $0
 	while (match(s, "[A-Za-z0-9_.@-]+/[A-Za-z0-9_.@/-]*")) {
 		t = substr(s, RSTART, RLENGTH)

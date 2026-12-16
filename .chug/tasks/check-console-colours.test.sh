@@ -87,10 +87,9 @@ module_saying 'export class Pill {' '  #face = 0xfade;' '  #add() { return this.
 	'export const deadbeef = 1;' 'export const anchor = "/tickets#add-ticket";'
 check "a hex-looking identifier is silent" 0 "$RC" "0 finding(s)"
 
-module_saying '// drawn in "#b3261e" until a token names it' '/* "red", and' '   still "white" */' \
-	'export const pill = { color: "currentColor", background: "transparent" };' \
+module_saying 'export const pill = { color: "currentColor", background: "transparent" };' \
 	'export const red = (n: number) => n / 2;' "export const tan = /\"#fff\"|'red'/;"
-check "comments, code names, keywords and regex literals are silent" 0 "$RC" "0 finding(s)"
+check "code names, keywords and regex literals are silent" 0 "$RC" "0 finding(s)"
 
 module_saying 'export const pill = (tone: string) => `var(--tone-${tone})`;' \
 	'export const issue = (n: number) => `#${n}fff`;'

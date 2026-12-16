@@ -31,8 +31,7 @@ fi
 
 if [ "$rc" -ne 0 ]; then
 	sed 's/^/    /' "$out"
-	echo "check-duplication: clones found. Extract the shared part, or mark the"
-	echo "    region with \`jscpd:ignore-start\` AND a reason on that line."
+	echo "check-duplication: clones found. Extract the shared part and call it from each place."
 	exit 1
 fi
 

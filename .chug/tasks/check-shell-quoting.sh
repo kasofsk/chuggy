@@ -51,7 +51,6 @@ FOUND="$(
 			}
 			next
 		}
-		/^[[:space:]]*#/ { next }
 		{
 			single = 0; double = 0; depth = 0; i = 1
 			while (i <= n) {
