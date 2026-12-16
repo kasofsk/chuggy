@@ -6,8 +6,6 @@
  * configuration, released and sent to start, with the console's New ticket
  * page left as the way where what a ticket may use could not be read. Once it
  * is on its way, `watch` waits on it.
- *
- * @vitest-environment node
  */
 
 import { expect, test } from "vitest";

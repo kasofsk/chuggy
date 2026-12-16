@@ -11,7 +11,6 @@
  * what says so — and the waits asked for, which say whether it backed off.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -41,7 +40,6 @@ vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
     return Promise.resolve();
   },
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 afterEach(() => {
   cleanup();

@@ -168,11 +168,12 @@ function fixtureHistory(
   return { base, candidate, stray, tip };
 }
 
-// jscpd:ignore-start -- this suite owns its real repository lifecycle
-function fixtureRepositories(
+/** A bare origin and a seed with an author, in a directory the test removes. */
+export function fixtureRepositoriesOpened(
   t: TestContext,
+  prefix: string,
 ): Pick<Fixture, "directory" | "remote" | "seed"> {
-  const directory = mkdtempSync(join(tmpdir(), "chuggy-ancestry-git-"));
+  const directory = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => {
     rmSync(directory, { recursive: true, force: true });
   });
@@ -184,7 +185,6 @@ function fixtureRepositories(
   fixtureGit(seed, "config", "user.email", "fixture@example.test");
   return { directory, remote, seed };
 }
-// jscpd:ignore-end -- fixture lifecycle region ends
 
 /**
  * What the remote's git is configured with. Its packs go through the serving
@@ -203,7 +203,10 @@ function fixtureConfigurationText(directory: string): string {
 }
 
 export function fixtureOpen(t: TestContext): Fixture {
-  const { directory, remote, seed } = fixtureRepositories(t);
+  const { directory, remote, seed } = fixtureRepositoriesOpened(
+    t,
+    "chuggy-ancestry-git-",
+  );
   writeFileSync(join(directory, "serve"), fixtureServeText, { mode: 0o755 });
   writeFileSync(join(directory, "serving"), "Whole\n");
   writeFileSync(

@@ -1,9 +1,6 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import ticketSheet from "../app/browser/ticket/ticket.css?raw";
 import {
   runAttempt,
@@ -14,44 +11,24 @@ import {
   runTranscriptPage,
   transcriptReads,
   runSettledLost,
+  runPageEachCase,
 } from "./runPageFixture.tsx";
 import type { RunPageDrawn, RunPageServed } from "./runPageFixture.tsx";
 import { settled, turned } from "./screenHarness.tsx";
-import { elementScrollToStubbed } from "./scrolling.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import { frame } from "./streamDouble.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { ticketInstants } from "./ticketInstants.ts";
-import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import { TicketRunPageAt } from "./ticketPageEveryTab.tsx";
 import type { TicketRunView } from "../app/core/ticketRuns.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerTicketStubbed("11"),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  elementScrollToStubbed();
-  viewportAtEm(viewportDeskEm);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+runPageEachCase();
 
 /**
  * One run's own page and the Runs tab that lists it: its transcript, read as
@@ -65,7 +42,6 @@ function runPage(
   view?: TicketRunView,
 ): Promise<RunPageDrawn> {
   return runPageDrawn(
-    atlas,
     served,
     <TicketRunPageAt task={1} {...(view === undefined ? {} : { view })} />,
   );
@@ -251,7 +227,7 @@ test("a result with no report says the run has no summary", async () => {
 /** The server's sum is over every attempt of every execution, including the
  * ones past the page this screen holds; a client sum would be quietly short. */
 test("the ticket's total is the figure the ticket read answered with", async () => {
-  await runPageDrawn(atlas, {
+  await runPageDrawn({
     ticket,
     executions: [runSummary(), runSummary({ execution: "e2", task: 2 })],
     execution: { ...runSummary(), attempts: [runAttempt("a1")] },
@@ -344,7 +320,7 @@ function errorReads(reads: readonly string[]): readonly string[] {
 }
 
 test("a run whose worker said why it ended shows the reason on its row", async () => {
-  const rendered = await runPageDrawn(atlas, lostRun(killed));
+  const rendered = await runPageDrawn(lostRun(killed));
   expect(rowLine(rendered)?.textContent).toBe(killed);
   expect(errorReads(rendered.reads)).toHaveLength(1);
 });
@@ -352,7 +328,7 @@ test("a run whose worker said why it ended shows the reason on its row", async (
 /** The fabric's own words are the result's report, so a run that left none
  * draws those, and the worker's text is never asked for. */
 test("a run whose worker left no reason shows the settled result's line, and asks for none", async () => {
-  const rendered = await runPageDrawn(atlas, lostRun(undefined));
+  const rendered = await runPageDrawn(lostRun(undefined));
   expect(rowLine(rendered)?.textContent).toBe(
     "The attempt a pool claimed ended before it reported a result.",
   );
@@ -362,7 +338,7 @@ test("a run whose worker left no reason shows the settled result's line, and ask
 /** The text is the worker's, so a reason is drawn as what it says. */
 test("a reason that reads as markup is drawn as text", async () => {
   const written = '<img src="x" onerror="alert(1)"><b>killed</b>';
-  const rendered = await runPageDrawn(atlas, lostRun(written));
+  const rendered = await runPageDrawn(lostRun(written));
   const line = rowLine(rendered);
   expect(line?.textContent).toBe(written);
   expect(line?.querySelector("img, b")).toBeNull();
@@ -375,7 +351,7 @@ const pullFailed =
 
 /** A phone cannot hover, so the run's own page is where a long reason is read. */
 test("a reason longer than a row's line is drawn whole on the run's page", async () => {
-  const listed = await runPageDrawn(atlas, lostRun(pullFailed));
+  const listed = await runPageDrawn(lostRun(pullFailed));
   expect(rowLine(listed)?.textContent).not.toContain("manifest unknown");
   cleanup();
   const rendered = await runPage({
@@ -425,7 +401,7 @@ const refusedRun: RunPageServed = (() => {
 })();
 
 test("a run no runner could size says the runner's refusal on its row and its page, asking for no worker's text", async () => {
-  const listed = await runPageDrawn(atlas, refusedRun);
+  const listed = await runPageDrawn(refusedRun);
   expect(rowLine(listed)?.textContent).toBe(tooLarge);
   cleanup();
   const rendered = await runPage(refusedRun);
@@ -488,7 +464,7 @@ function ticketDeclared(element: Element, property: string): readonly string[] {
 /** The row is a glance and the run's page is where the whole is read, so a
  * line is clipped rather than wrapped at every width. */
 test("a row's line is held to one line and clipped", async () => {
-  const rendered = await runPageDrawn(atlas, lostRun(killed));
+  const rendered = await runPageDrawn(lostRun(killed));
   const line = rowLine(rendered);
   if (line === null) throw new Error("no row line drawn");
   expect(ticketDeclared(line, "white-space")).toEqual(["nowrap"]);

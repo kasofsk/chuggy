@@ -12,13 +12,12 @@
  * guess at what the actor admits.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import type { RenderResult } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
@@ -98,19 +97,12 @@ vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: {
-    readonly children?: ReactNode;
-    readonly ref?: Ref<HTMLAnchorElement>;
-  }) => (
-    <a href="/" ref={props.ref}>
-      {props.children}
-    </a>
-  ),
-  useParams: () => ({ ...atlas, ticket: viewing.ticket }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(() => ({
+    ...atlas,
+    ticket: viewing.ticket,
+  })),
+);
 
 afterEach(() => {
   cleanup();

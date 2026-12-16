@@ -1,9 +1,8 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
@@ -31,9 +30,9 @@ import {
 import type { ExecutionShape } from "./ticketLedgerFixture.ts";
 import { ticketInstants } from "./ticketInstants.ts";
 import type { TicketProgram } from "../app/core/ticketLedger.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { resizeObserverStubbed } from "./resizeObserver.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
+import { portsClock } from "./portsDoubled.ts";
 import {
   TicketPageEveryTab,
   ticketHeader,
@@ -42,27 +41,13 @@ import {
 
 const atlas: PartitionIdentity = { tenant: "vteng", project: "chuggy" };
 
-const pageClock = vi.hoisted(() => ({ atMs: undefined as number | undefined }));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsClocked(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  nowMs: () => pageClock.atMs ?? Date.now(),
-}));
-
-vi.mock("@tanstack/react-router", async () => ({
-  ...(await import("./routerLinkStubbed.tsx")),
-  Link: (props: {
-    readonly ref?: Ref<HTMLAnchorElement>;
-    readonly children?: ReactNode;
-  }) => (
-    <a href="/" ref={props.ref}>
-      {props.children}
-    </a>
-  ),
-  useParams: () => ({ ...atlas, ticket: "21" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerTicketLinked("21", () => atlas),
+);
 
 /**
  * The ticket page over the journal of ticket 21, in the two states the operator
@@ -84,7 +69,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  pageClock.atMs = undefined;
+  portsClock.atMs = undefined;
   cleanup();
   history.replaceState(null, "", "/");
   document.documentElement.removeAttribute("data-theme");
@@ -868,7 +853,7 @@ function runTimeSaid(cell: Element | null | undefined): readonly unknown[] {
 }
 
 test("a run taken long after it registered draws its run time and its wait apart, and the sidebar sums each", async () => {
-  pageClock.atMs = Date.parse("2026-11-07T12:00:00Z");
+  portsClock.atMs = Date.parse("2026-11-07T12:00:00Z");
   const { container } = await drawTicket({
     shapes: waitedLong,
     ticket: parkedTicket,
@@ -904,7 +889,7 @@ function usageStepTimes(row: Element | null | undefined): readonly unknown[] {
 }
 
 test("each step's run time and wait are its runs' on Runs, and the Total's are the sidebar's", async () => {
-  pageClock.atMs = Date.parse("2026-11-07T12:00:00Z");
+  portsClock.atMs = Date.parse("2026-11-07T12:00:00Z");
   const { container } = await drawTicket({
     shapes: [...waitedLong, evaluatedAfterWaiting],
     ticket: parkedTicket,
@@ -942,7 +927,7 @@ test("each step's run time and wait are its runs' on Runs, and the Total's are t
 test("a run nothing has taken reads as waiting, its wait growing with now, and adds no run time", async () => {
   const shapes = [...waitedLong, untakenRun];
   const drawnAt = async (at: string) => {
-    pageClock.atMs = Date.parse(at);
+    portsClock.atMs = Date.parse(at);
     const { container } = await drawTicket({ shapes, ticket: resumedTicket });
     const row = stageRows(groups(container)[0])[0];
     const said = {

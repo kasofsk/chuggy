@@ -1,15 +1,13 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import { runReasonCharsMax } from "../app/core/runReason.ts";
 import {
   runAttempt,
   runPageDrawn,
   runSummary,
   runTotals,
+  runPageEachCase,
 } from "./runPageFixture.tsx";
 import type { RunPageDrawn, RunPageServed } from "./runPageFixture.tsx";
 import {
@@ -25,38 +23,17 @@ import {
 import { settled } from "./screenHarness.tsx";
 import { TicketRunPageAt } from "./ticketPageEveryTab.tsx";
 import type { TicketRunView } from "../app/core/ticketRuns.ts";
-import { elementScrollToStubbed } from "./scrolling.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { ticketInstants } from "./ticketInstants.ts";
-import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerTicketLinked("11"),
+);
 
-vi.mock("@tanstack/react-router", async () => ({
-  ...(await import("./routerLinkStubbed.tsx")),
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  elementScrollToStubbed();
-  viewportAtEm(viewportDeskEm);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+runPageEachCase();
 
 const ticket = {
   ticket: 11,
@@ -100,7 +77,6 @@ async function runPage(
   view?: TicketRunView,
 ): Promise<RunPageDrawn> {
   const drawn = await runPageDrawn(
-    atlas,
     served,
     <TicketRunPageAt task={1} {...(view === undefined ? {} : { view })} />,
   );
@@ -127,7 +103,7 @@ const checkContent = runResultContent(
 
 test("a failed review's row carries its report's opening, and its Summary draws the whole", async () => {
   const served = failedRun(runResultFailed(runResultReviewReport), "Agent");
-  const listed = await runPageDrawn(atlas, served);
+  const listed = await runPageDrawn(served);
   expect(Array.from(rowLine(listed)?.textContent ?? "")).toHaveLength(
     runReasonCharsMax,
   );
@@ -164,7 +140,7 @@ test("a failed check's row carries its report's opening, and Output lists every 
     "Commands",
     { artifactContent: checkContent },
   );
-  const listed = await runPageDrawn(atlas, served);
+  const listed = await runPageDrawn(served);
   expect(rowLine(listed)?.textContent).toBe(
     Array.from(runResultCheckReport)
       .slice(0, runReasonCharsMax - 1)
@@ -254,7 +230,7 @@ test("a run with no carrier is read as an agent's, whatever its result lists", a
 
 test("a row whose worker left a reason draws that reason and no report line", async () => {
   const reason = "Worker exited before reporting: its container exited";
-  const drawn = await runPageDrawn(atlas, {
+  const drawn = await runPageDrawn({
     ...failedRun(runResultFailed(runResultCheckReport), "Agent"),
     execution: {
       ...runSummary({ outcome: "ProcessFailed" }),
@@ -275,7 +251,7 @@ test("a row whose worker left a reason draws that reason and no report line", as
 
 test("a result with no report draws no line, and its Summary says it has none", async () => {
   const served = failedRun(runResultFailed(undefined), "Agent");
-  const listed = await runPageDrawn(atlas, served);
+  const listed = await runPageDrawn(served);
   expect(rowLine(listed)?.textContent).toBe("");
   cleanup();
   const drawn = await runPage(served);

@@ -9,10 +9,8 @@
  * moved, a landing said in a success toast and a refusal where focus moves.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
 
 import { nativeHttpBasePath } from "../../../../src/contract/http.ts";
 import { ConsoleWriteToasts } from "../../app/browser/consoleWrite.tsx";
@@ -33,24 +31,21 @@ import type { SentRequest } from "../screenHarness.tsx";
 import { projectPartition } from "../projectFixture.ts";
 import { resizeObserverStubbed } from "../resizeObserver.ts";
 import { toastsDrawn } from "../toastsDrawn.ts";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
 
 const readAtMs = Date.parse("2026-10-03T10:00:00Z");
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  nowMs: () => readAtMs,
-}));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(
+    importOriginal,
+    () => readAtMs,
   ),
-  useParams: () => ({ tenant: projectPartition.tenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
+
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerParamsStubbed(() => ({
+    tenant: projectPartition.tenant,
+  })),
+);
 
 const accountsPath = `${nativeHttpBasePath}/agent-accounts`;
 

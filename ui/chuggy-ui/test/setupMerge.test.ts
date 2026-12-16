@@ -5,8 +5,6 @@
  * merged through the one write the site's merge takes, and waited on until the
  * repository's own configuration is imported; and every refusal said in one
  * line with the pull request's link, after which setup still ends.
- *
- * @vitest-environment node
  */
 
 import { expect, test } from "vitest";

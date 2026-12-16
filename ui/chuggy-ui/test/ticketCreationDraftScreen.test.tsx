@@ -9,12 +9,10 @@
  * checked is the editor over the cache those frames write.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
 import type { DraftResponse } from "../../../src/contract/responses.ts";
 import { ticketYamlStoreKey } from "../app/browser/editor/authoringGuards.tsx";
@@ -22,7 +20,6 @@ import { TicketCreationFrom } from "../app/browser/TicketCreationStart.tsx";
 import { DraftSaveHeld } from "../app/browser/editor/draftSaveBeforeSend.tsx";
 import { copyTextEn } from "../app/copy/catalog.ts";
 import { draftFollowClosedSentence } from "../app/core/draftFollow.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import {
   answer,
   openedStream,
@@ -43,7 +40,8 @@ import {
   creationPartition,
 } from "./ticketCreationFixture.ts";
 import { ticketInstants } from "./ticketInstants.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
+import { formHeld } from "./ticketFormDoubled.tsx";
+import { formEachCase } from "./ticketFormEachCase.ts";
 import {
   FollowSendProbe,
   followArrives,
@@ -53,47 +51,23 @@ import {
   followTitle,
 } from "./draftFollowScreen.tsx";
 
-const waiting = vi.hoisted(() => ({ held: true }));
-
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () =>
-    waiting.held ? new Promise<void>(() => undefined) : Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./ticketFormDoubled.tsx")).formPortsHeld(importOriginal),
+);
 
 vi.mock(
   "../app/browser/editor/TicketEditor.tsx",
   () => import("./ticketReleasing.tsx"),
 );
 
-const left = vi.hoisted(() => ({ to: [] as string[] }));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./ticketFormDoubled.tsx")).formRouterStubbed(
+    () => creationPartition,
+    true,
+  ),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: {
-    readonly children?: ReactNode;
-    readonly params?: { readonly ticket?: string };
-  }) => <a href={`/tickets/${props.params?.ticket ?? ""}`}>{props.children}</a>,
-  useBlocker: () => undefined,
-  useNavigate: () => (target: { readonly to: string }) => {
-    left.to.push(target.to);
-    return Promise.resolve();
-  },
-  useParams: () => ({ ...creationPartition }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  window.localStorage.clear();
-  left.to = [];
-  waiting.held = true;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+formEachCase();
 
 const chuggy = "https://forge.test/kasofsk/chuggy";
 
@@ -236,7 +210,7 @@ test("a draft opens in the creation form, and its submit revises and releases th
   const { sent } = await drawDraft();
   expect(followTitle().value).toBe("Ship it");
   followRetitled("Ship it now");
-  waiting.held = false;
+  formHeld.waiting = false;
   await press("Create ticket");
   const written = writes(sent);
   expect(written.map((one) => `${one.method} ${one.url}`)).toStrictEqual([
@@ -251,7 +225,7 @@ test("a draft opens in the creation form, and its submit revises and releases th
   expect(written[1]?.body).toMatchObject({
     mutation: { ticket: 12, authoringVersion: 4 },
   });
-  expect(left.to).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
+  expect(formHeld.left).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
 });
 
 test("an untouched form is drawn again from each revision that arrives", async () => {
@@ -297,13 +271,13 @@ test("keeping one's own writes it over the revision rather than being refused be
   await press("Keep mine");
   expect(followBehind()).toBeNull();
   expect(followTitle().value).toBe("Mine");
-  waiting.held = false;
+  formHeld.waiting = false;
   await press("Create ticket");
   expect(writes(sent)[0]?.body).toMatchObject({
     expectedVersion: 4,
     brief: { title: "Mine" },
   });
-  expect(left.to).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
+  expect(formHeld.left).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
 });
 
 test("YAML typed over is kept under a revision, and taking theirs writes it again", async () => {
@@ -362,14 +336,14 @@ test("a draft deleted before a submit reads it is said as nothing here being rel
   const { sent, held } = await drawDraft();
   followRetitled("Mine");
   held.draft = { ...held.draft, state: "Deleted" };
-  waiting.held = false;
+  formHeld.waiting = false;
   await press("Create ticket");
   expect(
     screen.getByText(/^Draft 12 deleted · Nothing here will be released/u),
   ).toBeTruthy();
   expect(screen.queryByText(/Submit again for a new one/u)).toBeNull();
   expect(writes(sent)).toStrictEqual([]);
-  expect(left.to).toStrictEqual([]);
+  expect(formHeld.left).toStrictEqual([]);
 });
 
 test("a draft deleted while the form is open says so, and offers no submit", async () => {

@@ -13,7 +13,6 @@
  * stays there. The banner speaks only where a case lets the grace run out.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import {
   QueryClient,
   QueryClientProvider,
@@ -98,7 +97,6 @@ vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
     });
   },
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 const beta: PartitionIdentity = { tenant: "acme", project: "beta" };

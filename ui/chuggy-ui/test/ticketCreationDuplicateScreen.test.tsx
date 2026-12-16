@@ -5,16 +5,14 @@
  * where it started, and a fresh form for each ticket it starts from.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import type { DraftResponse } from "../../../src/contract/responses.ts";
 import { TicketCreationFrom } from "../app/browser/TicketCreationStart.tsx";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import {
   answer,
   openedStream,
@@ -39,45 +37,22 @@ import {
   abilitiesOver,
   draftPanelText,
 } from "./projectAbilitiesFixture.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
+import { formHeld } from "./ticketFormDoubled.tsx";
+import { formEachCase } from "./ticketFormEachCase.ts";
 import { creationMoreOpened, disclosed } from "./creationMore.ts";
 
-const waiting = vi.hoisted(() => ({ held: true }));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./ticketFormDoubled.tsx")).formPortsHeld(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () =>
-    waiting.held ? new Promise<void>(() => undefined) : Promise.resolve(),
-}));
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./ticketFormDoubled.tsx")).formRouterStubbed(
+    () => creationPartition,
+    true,
+  ),
+);
 
-const left = vi.hoisted(() => ({ to: [] as string[] }));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: {
-    readonly children?: ReactNode;
-    readonly params?: { readonly ticket?: string };
-  }) => <a href={`/tickets/${props.params?.ticket ?? ""}`}>{props.children}</a>,
-  useBlocker: () => undefined,
-  useNavigate: () => (target: { readonly to: string }) => {
-    left.to.push(target.to);
-    return Promise.resolve();
-  },
-  useParams: () => ({ ...creationPartition }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  window.localStorage.clear();
-  left.to = [];
-  waiting.held = true;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+formEachCase();
 
 const chuggy = "https://forge.test/kasofsk/chuggy";
 const other = "https://forge.test/kasofsk/other";
@@ -246,7 +221,7 @@ test("a duplicate opens holding its original's draft, less a revoked dependency,
     screen.getByText("Not carried · dependency on ticket 7, revoked"),
   ).toBeTruthy();
   expect(configurationChosen()).toContain("development");
-  waiting.held = false;
+  formHeld.waiting = false;
   await press("Create ticket");
   expect(created(sent)).toStrictEqual({
     configurationRevision: "n-development",
@@ -255,7 +230,7 @@ test("a duplicate opens holding its original's draft, less a revoked dependency,
     authoring: { dependencies: [40], program: eleven.authoring.program },
     brief,
   });
-  expect(left.to).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
+  expect(formHeld.left).toStrictEqual(["/$tenant/$project/tickets/$ticket"]);
 });
 
 test("an original that carried everything draws no line about it", async () => {
@@ -388,7 +363,7 @@ test("an original whose configuration is gone asks for one and keeps what it car
   expect(
     screen.getByRole<HTMLInputElement>("textbox", { name: "Check 1" }).value,
   ).toBe("npm test");
-  waiting.held = false;
+  formHeld.waiting = false;
   await press("Create ticket");
   expect(created(sent)).toMatchObject({
     configurationRevision: "n-development",

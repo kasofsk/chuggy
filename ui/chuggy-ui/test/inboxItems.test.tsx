@@ -6,7 +6,6 @@
  * item leaves.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -30,17 +29,15 @@ import {
   settled,
   turned,
 } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { frame } from "./streamDouble.ts";
 import { resizeObserverStubbed } from "./resizeObserver.ts";
 import { ticketInstants } from "./ticketInstants.ts";
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => new Promise<void>(() => undefined),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsHeld(importOriginal),
+);
 
 vi.mock("@tanstack/react-router", () => ({
   createLink: () => (props: { readonly children?: ReactNode }) => (
@@ -51,7 +48,6 @@ vi.mock("@tanstack/react-router", () => ({
   ),
   useParams: () => atlas,
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 beforeEach(resizeObserverStubbed);
 

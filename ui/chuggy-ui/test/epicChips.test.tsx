@@ -5,7 +5,6 @@
  * nothing for a ticket in none.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, expect, test, vi } from "vitest";
@@ -39,7 +38,6 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 afterEach(cleanup);
 

@@ -44,7 +44,6 @@ import {
   sheetRules,
 } from "./sheet.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { copyTextEn } from "../app/copy/catalog.ts";
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
@@ -65,11 +64,9 @@ const canonical = JSON.stringify(
   (declared as { readonly configuration: unknown }).configuration,
 );
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
 vi.mock("@tanstack/react-router", () => ({
   useParams: () => ({ ...atlas, ticket: "9" }),
@@ -78,7 +75,6 @@ vi.mock("@tanstack/react-router", () => ({
     <a href="/">{props.children}</a>
   ),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 beforeEach(() => {
   resizeObserverStubbed();

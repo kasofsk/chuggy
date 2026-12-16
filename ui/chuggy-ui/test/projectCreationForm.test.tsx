@@ -9,7 +9,6 @@
  * goes under the identity the first one spent.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
@@ -45,7 +44,6 @@ import { resizeObserverStubbed } from "./resizeObserver.ts";
 import { textSaid } from "./textSaid.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import { answer, heldAnswer, settled, turned } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import type * as RouterModule from "@tanstack/react-router";
 
 const held = vi.hoisted(
@@ -64,10 +62,9 @@ const held = vi.hoisted(
   },
 );
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof RouterModule>()),
@@ -91,7 +88,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ),
   useNavigate: () => held.navigate,
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 const partition = { tenant: "vteng", project: "chuggy" };
 /** The project as the api answers it, called what its form typed. */

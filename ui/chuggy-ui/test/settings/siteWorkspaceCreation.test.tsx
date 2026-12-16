@@ -7,10 +7,8 @@
  * table until the dialog is opened again.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
 import {
   accessInvitationCodes,
@@ -23,9 +21,9 @@ import {
   press,
   settled,
   turned,
+  screenCleanedEach,
 } from "../screenHarness.tsx";
 import type { DrawnStrict } from "../screenHarness.tsx";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
 import { styleless } from "../styleless.ts";
 import { dialogFields } from "./inviteDialogDrawn.ts";
 import { permissionsTenant } from "./permissionsFixture.tsx";
@@ -34,36 +32,27 @@ import {
   drawWorkspaces,
   siteWorkspacesPath,
   workspaceCreated,
+  workspaceDialog,
   workspaceListReads,
+  workspaceOpener,
   workspacesAbilitiesCreator,
+  type WorkspacesDrawing,
   workspacesDrawn,
   workspacesListed,
 } from "./siteWorkspacesFixture.tsx";
-import type { WorkspacesDrawing } from "./siteWorkspacesFixture.tsx";
 import { boxStill, refused } from "./tenantPeopleFixture.tsx";
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
-    <a href={props.to}>{props.children}</a>
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerTenantStubbed(
+    () => permissionsTenant,
   ),
-  useNavigate: () => (to: unknown) => Promise.resolve(to),
-  useParams: () => ({ tenant: permissionsTenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
-const opener = "New workspace";
+screenCleanedEach(true);
 
 const createdLine = "northwind-co created · octocat signs in with GitHub";
 
@@ -73,24 +62,22 @@ const owner = {
   Email: "owner@example.com",
 };
 
-function dialog(): HTMLElement {
-  return screen.getByRole("dialog", { name: opener });
-}
-
 function field(label: string): HTMLInputElement {
-  return within(dialog()).getByRole<HTMLInputElement>("textbox", {
+  return within(workspaceDialog()).getByRole<HTMLInputElement>("textbox", {
     name: label,
   });
 }
 
 function checkbox(): HTMLButtonElement {
-  return within(dialog()).getByRole<HTMLButtonElement>("checkbox", {
+  return within(workspaceDialog()).getByRole<HTMLButtonElement>("checkbox", {
     name: "Can invite new people",
   });
 }
 
 function action(name: RegExp): HTMLButtonElement {
-  return within(dialog()).getByRole<HTMLButtonElement>("button", { name });
+  return within(workspaceDialog()).getByRole<HTMLButtonElement>("button", {
+    name,
+  });
 }
 
 function create(): HTMLButtonElement {
@@ -99,12 +86,12 @@ function create(): HTMLButtonElement {
 
 /** What the dialog's foot draws: a refusal's line, then its actions. */
 function foot(): Element | null {
-  return dialog().lastElementChild;
+  return workspaceDialog().lastElementChild;
 }
 
 /** The line a refusal left, which stands nowhere but in the foot. */
 function refusal(): HTMLElement | null {
-  const said = within(dialog()).queryByRole("status");
+  const said = within(workspaceDialog()).queryByRole("status");
   if (said !== null && foot()?.contains(said) !== true)
     throw new Error("a refusal's line is drawn outside the foot");
   return said;
@@ -126,7 +113,7 @@ async function typed(fields: Readonly<Record<string, string>>): Promise<void> {
 
 async function opened(drawing: WorkspacesDrawing = {}): Promise<DrawnStrict> {
   const drawn = await drawWorkspaces(drawing);
-  await press(opener);
+  await press(workspaceOpener);
   return drawn;
 }
 
@@ -144,14 +131,14 @@ function pressedOutside(): void {
 
 test("New workspace opens a dialog of that name at a form's width: the name, the owner's fields under their word, the box, and Cancel then Create", async () => {
   await opened();
-  expect(dialog().classList.contains("max-w-measure")).toBe(true);
-  expect(dialogFields(dialog())).toStrictEqual(Object.keys(owner));
-  const owned = within(dialog()).getByRole("group", { name: "Owner" });
+  expect(workspaceDialog().classList.contains("max-w-measure")).toBe(true);
+  expect(dialogFields(workspaceDialog())).toStrictEqual(Object.keys(owner));
+  const owned = within(workspaceDialog()).getByRole("group", { name: "Owner" });
   expect(dialogFields(owned)).toStrictEqual(["GitHub username", "Email"]);
   expect(owned.contains(checkbox())).toBe(true);
   expect(formDrawn()).toStrictEqual(["", "", "", true]);
   expect(
-    within(dialog())
+    within(workspaceDialog())
       .getAllByRole("button")
       .map((button) => button.textContent),
   ).toStrictEqual(["Cancel", "Create"]);
@@ -246,7 +233,7 @@ test("a creation's line stands until the dialog is opened again, which starts as
   await press("Create");
   drawn.redraw();
   expect(screen.getByRole("status").textContent).toBe(createdLine);
-  await press(opener);
+  await press(workspaceOpener);
   expect(screen.queryByRole("status")).toBeNull();
   expect(formDrawn()).toStrictEqual(["", "", "", true]);
   expect(create().disabled).toBe(true);
@@ -329,7 +316,7 @@ test("a dialog opened again starts from nothing typed and nothing said", async (
   expect(refusal()?.textContent).toBe("Name taken");
   expect(formDrawn()).toStrictEqual([...Object.values(owner), false]);
   await press("Cancel");
-  await press(opener);
+  await press(workspaceOpener);
   expect(formDrawn()).toStrictEqual(["", "", "", true]);
   expect(refusal()).toBeNull();
 });
@@ -342,7 +329,7 @@ test.each([
   async (name, fault) => {
     const drawn = await filled();
     await typed({ Name: name });
-    expect(within(dialog()).getByText(fault)).toBeTruthy();
+    expect(within(workspaceDialog()).getByText(fault)).toBeTruthy();
     expect(field("Name").getAttribute("aria-invalid")).toBe("true");
     expect(create().disabled).toBe(true);
     fireEvent.click(create());
@@ -354,8 +341,10 @@ test.each([
 test("a username or an email the schema refuses draws the invitation's own fault and sends nothing", async () => {
   const drawn = await filled();
   await typed({ "GitHub username": "-octocat", Email: "owner@" });
-  expect(within(dialog()).getByText("Not a GitHub username")).toBeTruthy();
-  expect(within(dialog()).getByText("Not an email")).toBeTruthy();
+  expect(
+    within(workspaceDialog()).getByText("Not a GitHub username"),
+  ).toBeTruthy();
+  expect(within(workspaceDialog()).getByText("Not an email")).toBeTruthy();
   expect(create().disabled).toBe(true);
   fireEvent.click(create());
   await settled();
@@ -396,17 +385,21 @@ test("a reader who does not manage the site's permissions has the box unchecked,
 
 test("a reader who may make no account is told so under the username, and one who may is not", async () => {
   await opened();
-  expect(within(dialog()).queryByText("Existing accounts only")).toBeNull();
+  expect(
+    within(workspaceDialog()).queryByText("Existing accounts only"),
+  ).toBeNull();
   cleanup();
   await opened({ abilities: () => answer(workspacesAbilitiesCreator) });
-  expect(within(dialog()).getByText("Existing accounts only")).toBeTruthy();
+  expect(
+    within(workspaceDialog()).getByText("Existing accounts only"),
+  ).toBeTruthy();
 });
 
 test("a creation unanswered, no field, box or action takes a press and nothing closes the dialog, and its answer gives them back", async () => {
   const held = heldAnswer();
   const drawn = await filled({ sent: () => held.answered });
   await press("Create");
-  const shown = dialog();
+  const shown = workspaceDialog();
   expect(create().textContent).toBe("Creating…");
   expect(create().disabled).toBe(true);
   expect(action(/^Cancel$/u).disabled).toBe(true);
@@ -419,10 +412,12 @@ test("a creation unanswered, no field, box or action takes a press and nothing c
     fireEvent.click(create());
     pressedOutside();
     fireEvent.keyDown(shown, { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: opener, hidden: true }));
+    fireEvent.click(
+      screen.getByRole("button", { name: workspaceOpener, hidden: true }),
+    );
   });
   await settled();
-  expect(dialog()).toBe(shown);
+  expect(workspaceDialog()).toBe(shown);
   expect(formDrawn()).toStrictEqual([...Object.values(owner), true]);
   expect(creationsSent(drawn)).toHaveLength(1);
   await turned(() => {

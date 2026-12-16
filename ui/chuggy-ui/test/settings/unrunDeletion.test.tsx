@@ -4,7 +4,6 @@
  * with a way back to the start, and one refused naming what holds it.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -29,7 +28,6 @@ vi.mock("@tanstack/react-router", () => ({
     <a href={props.to}>{props.children}</a>
   ),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 afterEach(() => {
   cleanup();
