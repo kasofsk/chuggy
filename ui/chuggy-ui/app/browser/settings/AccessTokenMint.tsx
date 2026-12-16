@@ -14,7 +14,7 @@
  */
 
 import { useQueryClient } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import type { MutationKey, QueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -56,17 +56,18 @@ import {
 } from "./InvitationFields.tsx";
 import { InviteFoot } from "./InviteDialog.tsx";
 
+/** The key every mint in one project's dialog is written under. */
+function accessTokenMintKey(tenant: string, project: string): MutationKey {
+  return consoleWriteKey("access-token-mint", tenant, project);
+}
+
 /** One token made, over once the list has answered again. */
 function accessTokenMintWrite(
   partition: PartitionIdentity,
   text: CopyText,
 ): ConsoleWrite<AccessTokenForm, AccessTokenMintedResponse> {
   return {
-    mutationKey: consoleWriteKey(
-      "access-token-mint",
-      partition.tenant,
-      partition.project,
-    ),
+    mutationKey: accessTokenMintKey(partition.tenant, partition.project),
     write: (ports, form) =>
       apiMintAccessToken(ports, partition, accessTokenMintBody(form)),
     refusal: (failure) => text(accessTokenMintRefusal(failure)),
@@ -75,17 +76,14 @@ function accessTokenMintWrite(
   };
 }
 
-/** Every answered mint under `write`'s key taken out of the cache, so the
+/** Every answered mint under `mutationKey` taken out of the cache, so the
  * secret one answered is held by nothing. */
 function accessTokenMintForgotten(
   client: QueryClient,
-  write: ConsoleWrite<AccessTokenForm, AccessTokenMintedResponse>,
+  mutationKey: MutationKey,
 ): void {
   const cache = client.getMutationCache();
-  for (const mutation of cache.findAll({
-    mutationKey: write.mutationKey,
-    exact: true,
-  }))
+  for (const mutation of cache.findAll({ mutationKey, exact: true }))
     if (mutation.state.status !== "pending") cache.remove(mutation);
 }
 
@@ -109,12 +107,12 @@ function useAccessTokenMint(
   const write = accessTokenMintWrite(partition, text);
   const [form, setForm] = useState(accessTokenFormBlank);
   const minting = useConsoleWrite(write, { drawn: open });
+  const { tenant, project } = partition;
   useEffect(
     () => () => {
-      accessTokenMintForgotten(client, write);
+      accessTokenMintForgotten(client, accessTokenMintKey(tenant, project));
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the write is forgotten by its key, which a fresh write of the same partition keeps
-    [client, partition.tenant, partition.project],
+    [client, tenant, project],
   );
   return {
     form,
@@ -125,7 +123,7 @@ function useAccessTokenMint(
     begin: () => {
       setForm(accessTokenFormBlank);
       minting.reset();
-      accessTokenMintForgotten(client, write);
+      accessTokenMintForgotten(client, write.mutationKey);
     },
     mint: () => {
       minting.mutate(form);
