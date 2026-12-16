@@ -154,7 +154,6 @@ export type ConfigurationContentFault =
  * does in a validator that reads code points.
  */
 export const configurationLinePattern =
-  // eslint-disable-next-line no-control-regex
   /^[^\u0000-\u001f\u007f-\u009f\ud800-\udfff]*$/u;
 
 /**
@@ -633,7 +632,6 @@ const evaluationPlanStageNameCodeUnitsMax = outputNameCodeUnitsMax;
  * character.
  */
 export const configurationReferencePathPattern =
-  // eslint-disable-next-line no-control-regex
   /^\.chug(?:\/(?!\.\.?(?:\/|$))[^/\\\u0000-\u001f\u007f-\u009f]+)+$/u;
 
 /** A path naming one repository file, read at the commit a configuration is imported from. */
@@ -647,7 +645,6 @@ export const configurationReferencePathSchema = z
 
 /** Text a prompt may hold: lines broken by newlines, tabs, and no other control character or lone surrogate. */
 export const configurationPromptTextPattern =
-  // eslint-disable-next-line no-control-regex
   /^[^\u0000-\u0008\u000b-\u001f\u007f-\u009f\ud800-\udfff]*$/u;
 
 /** The words an agent workload is briefed with, as written. */
@@ -900,7 +897,6 @@ export const evaluationPlanStageNameSchema = z
     error: "StageNameTooLong",
   })
   .regex(/^(?:\S(?:[\s\S]*\S)?)?$/u, { error: "StageNamePadded" })
-  // eslint-disable-next-line no-control-regex
   .regex(/^[^\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]*$/u, {
     error: "StageNameUnreadable",
   })

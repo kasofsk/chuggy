@@ -90,39 +90,42 @@ const ambientCapabilities = [
   { name: "structuredClone", why: "builds its own values" },
 ];
 
-const noAmbientGlobals = (subject) => [
+const noAmbientGlobals = (subject, because = "") => [
   "error",
   ...ambientCapabilities.map(({ name, why }) => ({
     name,
-    message: `${subject} ${why}.`,
+    message: `${subject} ${why}${because}.`,
   })),
 ];
 
-const noAmbientDraws = (subject) => [
+const noAmbientDraws = (subject, because = "") => [
   "error",
   {
     object: "Math",
     property: "random",
-    message: `${subject} takes its draws as arguments.`,
+    message: `${subject} takes its draws as arguments${because}.`,
   },
 ];
 
-// A `*CharsMax` bound is a count of code points, the way zod's `.max()` and
-// PostgreSQL's `length()` both count it; `String.length` counts UTF-16 units,
-// so a comparison against one is always a different measure than the name
-// promises, whichever side of the operator it sits on.
+const actorDeterministic =
+  ": every step is a function of its state and named picks, which is what makes crashing at every observable seam exhaustive";
+const interpreterPortsOnly =
+  ": its ports are its capabilities, and one reached past them is one no port declares and no adapter answers";
+const contractDeterministic =
+  ": its parsers run in the browser and on the server, and both must read the same answer";
+
 const charsMaxComparedByLength = [
   {
     selector:
       "BinaryExpression[operator=/^(<|<=|>|>=)$/][left.type='MemberExpression'][left.property.name='length'][right.type='Identifier'][right.name=/[cC]harsMax$/]",
     message:
-      "a *CharsMax bound counts code points: compare textCodePointsCount(value), not .length.",
+      "a *CharsMax bound counts code points, as zod's .max() and PostgreSQL's length() do, and .length counts UTF-16 units: compare textCodePointsCount(value), not .length.",
   },
   {
     selector:
       "BinaryExpression[operator=/^(<|<=|>|>=)$/][right.type='MemberExpression'][right.property.name='length'][left.type='Identifier'][left.name=/[cC]harsMax$/]",
     message:
-      "a *CharsMax bound counts code points: compare textCodePointsCount(value), not .length.",
+      "a *CharsMax bound counts code points, as zod's .max() and PostgreSQL's length() do, and .length counts UTF-16 units: compare textCodePointsCount(value), not .length.",
   },
 ];
 
@@ -286,22 +289,40 @@ export default tseslint.config(
   {
     files: ["src/actor/**/*.ts"],
     rules: {
-      "no-restricted-globals": noAmbientGlobals("the journaled actor"),
-      "no-restricted-properties": noAmbientDraws("the journaled actor"),
+      "no-restricted-globals": noAmbientGlobals(
+        "the journaled actor",
+        actorDeterministic,
+      ),
+      "no-restricted-properties": noAmbientDraws(
+        "the journaled actor",
+        actorDeterministic,
+      ),
     },
   },
   {
     files: ["src/interpreter/**/*.ts"],
     rules: {
-      "no-restricted-globals": noAmbientGlobals("the interpreter"),
-      "no-restricted-properties": noAmbientDraws("the interpreter"),
+      "no-restricted-globals": noAmbientGlobals(
+        "the interpreter",
+        interpreterPortsOnly,
+      ),
+      "no-restricted-properties": noAmbientDraws(
+        "the interpreter",
+        interpreterPortsOnly,
+      ),
     },
   },
   {
     files: ["src/contract/**/*.ts"],
     rules: {
-      "no-restricted-globals": noAmbientGlobals("the public contract"),
-      "no-restricted-properties": noAmbientDraws("the public contract"),
+      "no-restricted-globals": noAmbientGlobals(
+        "the public contract",
+        contractDeterministic,
+      ),
+      "no-restricted-properties": noAmbientDraws(
+        "the public contract",
+        contractDeterministic,
+      ),
     },
   },
   // The one measure, everywhere under src/ a bound of this shape could be
@@ -335,6 +356,14 @@ export default tseslint.config(
         ...charsMaxComparedByLength,
       ],
     },
+  },
+  {
+    files: ["src/contract/configurationDocument.ts"],
+    rules: { "no-control-regex": "off" },
+  },
+  {
+    files: ["src/contract/repositoryConfigurationReadiness.ts"],
+    rules: { "no-restricted-syntax": "off" },
   },
   // The adapter's queries, verified against the database the variable names.
   // The untaken branch never evaluates, so the plugin and its SQL parser
