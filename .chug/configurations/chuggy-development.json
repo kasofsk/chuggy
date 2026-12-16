@@ -3,7 +3,7 @@
   "name": "chuggy-development",
   "configuration": {
     "version": 3,
-    "image": "registry.chuggy.internal/chuggy/worker@sha256:699b15513fb39f8b199b72f7251a581309e4c54448c38723ca49d68351ed77cd",
+    "image": "registry.chuggy.internal/chuggy/worker@sha256:63198ed86e406701a75ca721f76d7c3f2d0acc50cd4cc1a367915b0067c6660f",
     "workloads": {
       "build": {
         "runner": "Agent",
