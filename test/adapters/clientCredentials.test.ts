@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
+import { inspect } from "node:util";
 
 import {
   presentedAccessToken,
@@ -659,4 +660,199 @@ test("a failed attempt still waits the whole configured cooldown", async () => {
   elapsedMs += 1_000;
   await assert.rejects(source.token(bounded()), /returned 503/u);
   assert.equal(minted.length, 2);
+});
+
+const scriptedClientSecret = "scripted-client-secret";
+
+interface ScriptedTokenSource {
+  readonly source: AccessTokenSource;
+  readonly minted: MintedRequest[];
+  advance(milliseconds: number): void;
+}
+
+/** A source whose issuer answers each attempt as `answer` says and whose clock only moves when a test moves it. */
+function scriptedTokenSource(
+  answer: (attempt: number) => Response,
+  bounds: { readonly responseBytesMax?: number } = {},
+): ScriptedTokenSource {
+  const minted: MintedRequest[] = [];
+  let nowEpochMs = 1_000_000;
+  let elapsedMs = 0;
+  const source = clientCredentialsTokenSource({
+    tokenUrl,
+    clientId: "selector",
+    clientSecret: scriptedClientSecret,
+    ...noAudienceOrScope,
+    requestTimeoutMs: 1_000,
+    responseBytesMax: bounds.responseBytesMax ?? 10_000,
+    responseReadsMax: 100,
+    refreshMarginMs: 1_000,
+    mintCooldownMs: 500,
+    refusalConfirmMs: 60_000,
+    fetch: mintingTransport(minted, answer),
+    currentTimeEpochMs: () => nowEpochMs,
+    monotonicMs: () => elapsedMs,
+  });
+  return {
+    source,
+    minted,
+    advance: (milliseconds) => {
+      nowEpochMs += milliseconds;
+      elapsedMs += milliseconds;
+    },
+  };
+}
+
+function refusalResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+/** What one read of `source` failed with, by name and message. */
+async function failureOf(
+  source: AccessTokenSource,
+): Promise<{ readonly name: string; readonly message: string }> {
+  try {
+    await source.token(bounded());
+  } catch (failure) {
+    assert.ok(failure instanceof Error);
+    return { name: failure.name, message: failure.message };
+  }
+  assert.fail("the read was answered with a token");
+}
+
+test("only a 400 or 401 naming an RFC 6749 refusal code is raised as a refusal", async () => {
+  const refused = (status: number, code: string) => ({
+    name: "ClientCredentialsRefused",
+    message: `client credentials grant returned ${String(status)} ${code}`,
+  });
+  const ordinary = (status: number) => ({
+    name: "Error",
+    message: `client credentials grant returned ${String(status)}`,
+  });
+  for (const [response, expected] of [
+    [
+      refusalResponse(400, { error: "invalid_request", extra: true }),
+      refused(400, "invalid_request"),
+    ],
+    [
+      refusalResponse(401, { error: "unauthorized_client" }),
+      refused(401, "unauthorized_client"),
+    ],
+    [
+      refusalResponse(400, { error: "invalid_scope" }),
+      refused(400, "invalid_scope"),
+    ],
+    [refusalResponse(403, { error: "invalid_request" }), ordinary(403)],
+    [refusalResponse(502, { error: "invalid_grant" }), ordinary(502)],
+    [refusalResponse(400, { error: "temporarily_unavailable" }), ordinary(400)],
+    [refusalResponse(400, ["invalid_request"]), ordinary(400)],
+    [refusalResponse(400, "invalid_request"), ordinary(400)],
+    [
+      new Response("<html>invalid_request</html>", { status: 401 }),
+      ordinary(401),
+    ],
+  ] as const)
+    assert.deepEqual(
+      await failureOf(scriptedTokenSource(() => response).source),
+      expected,
+    );
+});
+
+test("a refusal longer than the byte bound is read as no refusal", async () => {
+  const scripted = scriptedTokenSource(
+    () =>
+      new Response(
+        JSON.stringify({ error: "invalid_request", padding: "x".repeat(200) }),
+        { status: 400 },
+      ),
+    { responseBytesMax: 100 },
+  );
+  assert.deepEqual(await failureOf(scripted.source), {
+    name: "Error",
+    message: "client credentials grant returned 400",
+  });
+});
+
+test("an invalid_client refusal is an ordinary error until every grant across the confirmation interval was refused so", async () => {
+  const scripted = scriptedTokenSource(() =>
+    refusalResponse(401, { error: "invalid_client" }),
+  );
+  const confirming = (seconds: number) => ({
+    name: "Error",
+    message: `client credentials grant returned 401 invalid_client, a refusal being confirmed: ${String(seconds)}s of 60s`,
+  });
+  assert.deepEqual(await failureOf(scripted.source), confirming(0));
+  scripted.advance(30_000);
+  assert.deepEqual(await failureOf(scripted.source), confirming(30));
+  scripted.advance(29_500);
+  assert.deepEqual(await failureOf(scripted.source), confirming(59));
+  scripted.advance(500);
+  assert.deepEqual(await failureOf(scripted.source), {
+    name: "ClientCredentialsRefused",
+    message: "client credentials grant returned 401 invalid_client",
+  });
+  assert.equal(scripted.minted.length, 4);
+});
+
+test("a grant, any other answer or another status starts the confirmation interval again", async () => {
+  const lookupRefused = refusalResponse(401, { error: "invalid_client" });
+  for (const interrupting of [
+    grantResponse("token", 900),
+    new Response("{}", { status: 503 }),
+    refusalResponse(401, { error: "unauthorized_client" }),
+    refusalResponse(400, { error: "invalid_client" }),
+  ]) {
+    const scripted = scriptedTokenSource((attempt) =>
+      attempt === 2 ? interrupting : lookupRefused.clone(),
+    );
+    await failureOf(scripted.source);
+    scripted.advance(30_000);
+    await scripted.source.token(bounded()).catch(() => undefined);
+    scripted.source.invalidate("token");
+    scripted.advance(30_000);
+    assert.deepEqual(
+      await failureOf(scripted.source),
+      {
+        name: "Error",
+        message:
+          "client credentials grant returned 401 invalid_client, a refusal being confirmed: 0s of 60s",
+      },
+      String(interrupting.status),
+    );
+    assert.equal(scripted.minted.length, 3);
+  }
+});
+
+test("no failed grant names the client's secret or the token it was answered with", async () => {
+  const secret = scriptedClientSecret;
+  const token = "granted-token-value";
+  const basic = Buffer.from(`selector:${secret}`, "utf8").toString("base64");
+  const echoing = { access_token: token, client_secret: secret, basic };
+  for (const response of [
+    refusalResponse(401, {
+      error: "invalid_client",
+      error_description: `${secret} ${token}`,
+      ...echoing,
+    }),
+    refusalResponse(400, { error: "invalid_request", ...echoing }),
+    refusalResponse(503, echoing),
+    grantResponse(token, 900, { token_type: "mac" }),
+    grantResponse(token, 0),
+    grantResponse(token, 900, { expires_in: "soon" }),
+    grantResponse(`${token}\n`, 900),
+  ]) {
+    const scripted = scriptedTokenSource(() => response);
+    try {
+      await scripted.source.token(bounded());
+      assert.fail("the read was answered with a token");
+    } catch (failure) {
+      const reported = inspect(failure, { depth: Infinity });
+      assert.equal(reported.includes(token), false, reported);
+      assert.equal(reported.includes(secret), false, reported);
+      assert.equal(reported.includes(basic), false, reported);
+    }
+  }
 });

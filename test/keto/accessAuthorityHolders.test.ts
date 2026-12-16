@@ -622,3 +622,113 @@ test("a tenant member, a project developer and a stranger are absent on every ch
     unnamed: 0,
   });
 });
+
+test("an authority whose managers are all removed is still managed from the level above: a project's by its tenant's administrator, a tenant's and the site's by the site's administrator", async () => {
+  const holding = await tenantOf("holders-unmanaged");
+  const { admin, projectAdmin, member } = holding;
+  for (const named of ["ProjectAdmins", "TenantAdmins"] as const)
+    assert.equal(
+      await holders.holderRemoved(
+        admin.principal,
+        onProject(holding, "AuthorityManagers", group(named)),
+      ),
+      "Changed",
+      named,
+    );
+  const delegated = onProject(
+    holding,
+    "DispatcherGranters",
+    person(member.subject),
+  );
+  assert.equal(
+    await holders.holderAdded(projectAdmin.principal, delegated),
+    "Absent",
+  );
+  assert.equal(
+    await holders.holderAdded(admin.principal, delegated),
+    "Changed",
+  );
+  const tenantManagers = onTenant(
+    holding,
+    "AuthorityManagers",
+    group("TenantAdmins"),
+  );
+  assert.equal(
+    await holders.holderRemoved(admin.principal, tenantManagers),
+    "Changed",
+  );
+  assert.equal(
+    await tenantKindHeld(admin.principal, holding, "ManageTenantAuthorities"),
+    false,
+  );
+  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+    assert.notEqual(
+      await access.authorizeSite(administrator, "ManageSiteAuthorities"),
+      undefined,
+    );
+    assert.equal(
+      await holders.holderRemoved(administrator, delegated),
+      "Changed",
+    );
+    assert.equal(
+      await holders.holderAdded(administrator, tenantManagers),
+      "Changed",
+    );
+  });
+  assert.equal(
+    await tenantKindHeld(admin.principal, holding, "ManageTenantAuthorities"),
+    true,
+  );
+});
+
+test("a project's developers made granters of `Viewer` or `Developer` are answered its people list and remove that role from another developer", async () => {
+  const holding = await tenantOf("holders-developers-open");
+  const { admin, developer, web } = holding;
+  const other = someone("other-developer");
+  await grants.write(
+    projectPrincipalGrant({
+      issuer: ketoHarnessIssuer,
+      subject: other.subject,
+      ...web,
+      relation: "developers",
+    }),
+  );
+  assert.equal(await plane.projectPeople(developer.principal, web), undefined);
+  for (const [authority, role] of [
+    ["ViewerGranters", "Viewer"],
+    ["DeveloperGranters", "Developer"],
+  ] as const) {
+    const developers = onProject(
+      holding,
+      authority,
+      group("ProjectDevelopers"),
+    );
+    assert.equal(
+      await holders.holderAdded(admin.principal, developers),
+      "Changed",
+      authority,
+    );
+    await plane.projectRoleGranted(admin.principal, web, other.subject, role);
+    const rolesOfOther = async () =>
+      (await plane.projectPeople(developer.principal, web))?.people.find(
+        (one) => one.subject === other.subject,
+      )?.roles;
+    assert.ok((await rolesOfOther())?.includes(role), authority);
+    assert.equal(
+      await plane.projectRoleRemoved(
+        developer.principal,
+        web,
+        other.subject,
+        role,
+      ),
+      "Changed",
+      authority,
+    );
+    assert.ok(!(await rolesOfOther())?.includes(role), authority);
+    assert.equal(
+      await holders.holderRemoved(admin.principal, developers),
+      "Changed",
+      authority,
+    );
+  }
+});

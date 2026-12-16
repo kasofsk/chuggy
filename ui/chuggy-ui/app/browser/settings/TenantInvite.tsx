@@ -163,6 +163,7 @@ function tenantInviteLinkWrite(
     },
     refusal: (failure) => text(accessFailureLabel(failure)),
     landed: (client) => tenantInviteLinksReread(client, tenant),
+    gcTime: 0,
   };
 }
 

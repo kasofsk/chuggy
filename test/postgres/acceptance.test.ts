@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { createHash } from "node:crypto";
+import { idempotencyKeyDigestCurrent } from "../../src/adapters/postgres/keying.ts";
 import { postgresOperationInbox } from "../../src/adapters/postgres/operationInbox.ts";
 import { postgresPool } from "../../src/adapters/postgres/pool.ts";
 import { asOperationId } from "../../src/interpreter/operationInbox.ts";
@@ -7,6 +9,8 @@ import { createTicketCommand } from "../../src/actor/command.ts";
 import { encodeTicketCommand } from "../../src/generated/model-api.ts";
 import { plainDefinitionOf } from "../actor/harness.ts";
 import {
+  postgresHarnessKeyVersionFirst,
+  postgresHarnessKeyVersionLater,
   postgresHarnessKeying,
   postgresHarnessOpen,
   postgresHarnessProject,
@@ -71,6 +75,89 @@ test("one key with a different typed command conflicts without allocating", asyn
     ),
     [{ count: "1" }],
   );
+});
+
+test("a key accepted before a rotation is found by its retry after it: the same command is its original and another a conflict", async () => {
+  const partition = await postgresHarnessProject(
+    harness.store,
+    "accept-rotated",
+  );
+  const submission = postgresHarnessSubmission(partition, "accept-rotated");
+  const accepted = await harness.inbox.accept(submission);
+  assert.equal(accepted.accepted, "Accepted");
+  const pool = postgresPool(postgresHarnessUrl());
+  const rotated = postgresOperationInbox(
+    pool,
+    postgresHarnessKeying(postgresHarnessKeyVersionLater),
+  );
+  try {
+    const retried = await rotated.accept(submission);
+    assert.equal(retried.accepted, "Original");
+    assert.equal(
+      retried.accepted === "Original" ? retried.operation.operation : undefined,
+      submission.operation,
+    );
+    assert.deepEqual(
+      await rotated.accept({
+        ...submission,
+        command: {
+          version: 1,
+          command: "Decide",
+          ticketCommand: { type: "RevokeTicket", value: 1 },
+        },
+      }),
+      { accepted: "IdempotencyConflict" },
+    );
+  } finally {
+    await pool.end();
+  }
+  assert.deepEqual(
+    await harness.query(
+      `SELECT key_version FROM operation WHERE tenant=$1 AND project=$2`,
+      [partition.tenant, partition.project],
+    ),
+    [{ key_version: postgresHarnessKeyVersionFirst }],
+  );
+});
+
+test("an operation keeps its key as a keyed digest alone, and no answer carries the key back", async () => {
+  const partition = await postgresHarnessProject(
+    harness.store,
+    "accept-key-kept",
+  );
+  const submission = postgresHarnessSubmission(partition, "accept-key-kept");
+  const unkeyed = createHash("sha256").update(submission.key).digest("hex");
+  const answers = [
+    await harness.inbox.accept(submission),
+    await harness.inbox.accept(submission),
+    await harness.inbox.operation(partition, submission.operation),
+  ];
+  for (const answer of answers)
+    assert.doesNotMatch(JSON.stringify(answer), new RegExp(submission.key));
+  const rows = await harness.query(
+    `SELECT o.key_digest, row_to_json(o)::text AS operation,
+            row_to_json(i)::text AS input
+       FROM operation o JOIN decision_input i
+         ON i.tenant=o.tenant AND i.project=o.project
+        AND i.input_kind='Operation' AND i.input_id=o.operation
+      WHERE o.tenant=$1 AND o.project=$2`,
+    [partition.tenant, partition.project],
+  );
+  assert.equal(rows.length, 1);
+  for (const row of rows) {
+    assert.equal(
+      row["key_digest"],
+      idempotencyKeyDigestCurrent(
+        postgresHarnessKeying(),
+        { partition, authorityKind: submission.authority.kind },
+        submission.key,
+      ),
+    );
+    for (const kept of [row["operation"], row["input"]]) {
+      assert.doesNotMatch(String(kept), new RegExp(submission.key));
+      assert.doesNotMatch(String(kept), new RegExp(unkeyed));
+    }
+  }
 });
 
 test("a fenced revocation is accepted as a revocation is, and stored with its fence", async () => {

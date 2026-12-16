@@ -1467,6 +1467,26 @@ test("a launched worker holds no authority to complete its own task", async () =
   assert.equal(taskAuthorityGrant(authority).mayCompleteTask, false);
 });
 
+test("a launched worker's authority descends from the grant policy answered beside its profile", async () => {
+  const least: PolicyAuthorityGrant = {
+    tools: [],
+    credentials: [],
+    network: false,
+    filesystem: "None",
+    mayCompleteTask: false,
+  };
+  const placements: AttemptPlacement[] = [];
+  const service = placingService([], placements);
+  const policy: ExecutionPolicy = {
+    ...service.policy,
+    profileFor: () => Promise.resolve({ ...runnable, grant: least }),
+  };
+  await executionSchedulerLaunch({ ...service, policy }, epoch);
+  const authority = placements[0]?.invocation.authority;
+  assert.ok(authority !== undefined);
+  assert.deepEqual(taskAuthorityGrant(authority), least);
+});
+
 test("the configuration is asked for by the revision the execution pinned", async () => {
   const asked: ConfigurationPin[] = [];
   const service = serviceWith([], runnable, placedOk);

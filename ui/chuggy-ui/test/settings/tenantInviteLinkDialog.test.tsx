@@ -240,7 +240,7 @@ test("a made link is gone once the dialog is closed and opened again, and nothin
   const drawn = await made();
   await press("Done");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(tokenHeldOutside(minted.token, drawn.sent)).toStrictEqual([]);
+  expect(tokenHeldOutside(minted.token, drawn)).toStrictEqual([]);
   await press("Invite");
   expect(modes()).toStrictEqual(["Person+", "Link"]);
   expect(fields()).toStrictEqual(["Email", "GitHub username"]);

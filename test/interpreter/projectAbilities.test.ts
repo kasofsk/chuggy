@@ -113,3 +113,24 @@ test("one kind the authority cannot answer is an outage, never a false", async (
     ProjectAccessUnavailable,
   );
 });
+
+test("a Write token opens only what its maker holds, and never making tokens or merging", async () => {
+  for (const [field, kind] of asked) {
+    const { web } = boundary(["Read", kind]);
+
+    assert.deepEqual(
+      await web.abilities(member, partition, "Write"),
+      {
+        result: "Authorized",
+        value: {
+          ...none,
+          ...(kind === "MakeAccessTokens" || kind === "MergeProposals"
+            ? {}
+            : { [field]: true }),
+          ...(kind === "Mutate" ? { writeEpic: true } : {}),
+        },
+      },
+      kind,
+    );
+  }
+});

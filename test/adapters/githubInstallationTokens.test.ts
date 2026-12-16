@@ -1236,6 +1236,50 @@ test("a mint naming no repository is refused rather than asking for the installa
   assert.equal(recorder.calls.length, 0);
 });
 
+test("a mint naming no repository asks for every repository the installation grants", async (t) => {
+  const recorder = fixtureForge([fixtureMinted()]);
+  const minted = await fixtureAdapter(t, recorder).mint({
+    installation: fixtureRequest().installation,
+    permissions: "read",
+  });
+  assert.equal(fixtureTokenOf(minted), fixtureToken);
+  assert.deepEqual(JSON.parse(recorder.calls[0]?.body ?? ""), {
+    permissions: { contents: "read" },
+  });
+});
+
+test("the app's key is read for every mint, so a key replaced between mints signs the next", async (t) => {
+  const path = fixtureKeyFile(t, "pkcs1");
+  const replacement = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const recorder = fixtureForge([fixtureMinted(), fixtureMinted()]);
+  const tokens = githubInstallationTokens({
+    fetch: recorder.requestFetch,
+    appId: fixtureAppId,
+    privateKeyPath: path,
+    apiUrl: fixtureApiUrl,
+  });
+  await tokens.mint(fixtureRequest({ unheld: true }));
+  writeFileSync(
+    path,
+    replacement.privateKey.export({ type: "pkcs1", format: "pem" }).toString(),
+  );
+  await tokens.mint(fixtureRequest({ unheld: true }));
+  assert.equal(
+    (await fixtureClaims(fixtureBearer(recorder, 0))).iss,
+    fixtureAppId,
+  );
+  assert.equal(
+    (
+      await fixtureClaims(
+        fixtureBearer(recorder, 1),
+        Date.now(),
+        replacement.publicKey,
+      )
+    ).iss,
+    fixtureAppId,
+  );
+});
+
 test("the startup precondition refuses the key every mint would fail on", async (t) => {
   const recorder = fixtureForge([]);
   const signal = new AbortController().signal;
