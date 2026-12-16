@@ -8,11 +8,9 @@
  * and cleared, each write confirmed in the shell's toast.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
 
 import { builtInThemes } from "../../../../src/contract/appearance.ts";
 import type { ThemeDocument } from "../../../../src/contract/appearance.ts";
@@ -28,23 +26,18 @@ import {
   turned,
 } from "../screenHarness.tsx";
 import { toastsDrawn } from "../toastsDrawn.ts";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
 
 const partition = vi.hoisted(() => ({ tenant: "acme", project: "atlas" }));
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...partition }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerParamsStubbed(() => ({
+    ...partition,
+  })),
+);
 
 afterEach(() => {
   cleanup();

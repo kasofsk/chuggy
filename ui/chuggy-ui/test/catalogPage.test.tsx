@@ -8,7 +8,6 @@
  * search narrowing whichever list is drawn.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -29,14 +28,12 @@ import {
   creationCatalogCanonical,
   creationCatalogStagesNamedCanonical,
 } from "./ticketCreationFixture.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 
 const navigated = vi.hoisted((): unknown[] => []);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
 vi.mock("@tanstack/react-router", () => ({
   createLink:
@@ -74,7 +71,6 @@ vi.mock("@tanstack/react-router", () => ({
     return Promise.resolve();
   },
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 afterEach(() => {
   cleanup();

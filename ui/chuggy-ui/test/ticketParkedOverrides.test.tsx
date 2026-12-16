@@ -10,7 +10,6 @@
  * press is what it read back rather than what it was told.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
@@ -33,7 +32,6 @@ import {
   turned,
 } from "./screenHarness.tsx";
 import { resizeObserverStubbed } from "./resizeObserver.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import {
   abilitiesEvery,
   abilitiesFetch,
@@ -46,17 +44,15 @@ import { TicketPageEveryTab, ticketHeader } from "./ticketPageEveryTab.tsx";
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
 vi.mock("@tanstack/react-router", () => ({
   createLink: (component: unknown) => component,
   Link: (props: { readonly children?: ReactNode }) => props.children,
   useParams: () => ({ ...atlas, ticket: "11" }),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 beforeEach(() => {
   resizeObserverStubbed();

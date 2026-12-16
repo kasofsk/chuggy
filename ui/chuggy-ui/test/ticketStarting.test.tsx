@@ -1,37 +1,23 @@
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
-import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
   runAttempt,
   runEvidenceOf,
   runPageDrawn,
   runSummary,
+  runPageEachCase,
+  runTicket,
 } from "./runPageFixture.tsx";
 import type { RunPageServed } from "./runPageFixture.tsx";
-import { elementScrollToStubbed } from "./scrolling.ts";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
-import { ticketInstants } from "./ticketInstants.ts";
-import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 
-const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerTicketStubbed("11"),
+);
 
 /**
  * One agent run on the ticket page from its registration to its worker's run.
@@ -40,16 +26,7 @@ vi.mock("@tanstack/react-router", () => ({
  * run itself has started.
  */
 
-beforeEach(() => {
-  resizeObserverStubbed();
-  elementScrollToStubbed();
-  viewportAtEm(viewportDeskEm);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+runPageEachCase();
 
 interface LaunchStep {
   readonly route: string;
@@ -129,13 +106,7 @@ function launchServed(step: LaunchStep): RunPageServed {
     transcript: undefined,
   });
   return {
-    ticket: {
-      ticket: 11,
-      phase: "Work",
-      sequence: 7,
-      program: [],
-      ...ticketInstants,
-    },
+    ticket: runTicket("Work", { program: [] }),
     executions: [summary],
     execution: {
       ...summary,
@@ -157,7 +128,7 @@ function launchServed(step: LaunchStep): RunPageServed {
 test.each(launchSteps)(
   "a $route run $step reads $word on its row's mark, its cycle and the Now card",
   async (step) => {
-    const drawn = await runPageDrawn(atlas, launchServed(step));
+    const drawn = await runPageDrawn(launchServed(step));
     const mark = drawn.container.querySelector(
       ".ticket-runs-rows .ticket-run-mark",
     );

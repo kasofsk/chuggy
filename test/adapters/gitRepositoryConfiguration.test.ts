@@ -6,14 +6,11 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   readdirSync,
-  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 
@@ -59,6 +56,7 @@ import {
   gitStandInOpen,
   type GitStandInFault,
 } from "./gitStandIn.ts";
+import { fixtureRepositoriesOpened } from "./gitCommitAncestryFixture.ts";
 
 interface Fixture {
   readonly directory: string;
@@ -72,21 +70,9 @@ function fixtureGit(directory: string, ...args: string[]): string {
   }).trim();
 }
 
-// jscpd:ignore-start -- this suite owns its real repository lifecycle
 function fixtureOpen(t: TestContext): Fixture {
-  const directory = mkdtempSync(join(tmpdir(), "chuggy-config-git-"));
-  t.after(() => {
-    rmSync(directory, { recursive: true, force: true });
-  });
-  const remote = join(directory, "origin.git");
-  const seed = join(directory, "seed");
-  execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote]);
-  execFileSync("git", ["init", "-q", "-b", "main", seed]);
-  fixtureGit(seed, "config", "user.name", "fixture");
-  fixtureGit(seed, "config", "user.email", "fixture@example.test");
-  return { directory, remote, seed };
+  return fixtureRepositoriesOpened(t, "chuggy-config-git-");
 }
-// jscpd:ignore-end -- fixture lifecycle region ends
 
 function fixtureWrite(fixture: Fixture, path: string, content: string): void {
   mkdirSync(dirname(join(fixture.seed, path)), { recursive: true });

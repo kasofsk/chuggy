@@ -5,10 +5,8 @@
  * made it, and a revocation offered only on an open link the reader may end.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
 import {
   accessInviteLinkEndedCode,
@@ -21,8 +19,8 @@ import {
   press,
   settled,
   turned,
+  screenCleanedEach,
 } from "../screenHarness.tsx";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
 import { styleless } from "../styleless.ts";
 import {
   linkCells as cells,
@@ -57,26 +55,17 @@ import {
 } from "./tenantPeopleFixture.tsx";
 import { tableCards, tableText } from "../tableText.ts";
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
-    <a href={props.to}>{props.children}</a>
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerTenantStubbed(
+    () => peopleTenant,
   ),
-  useNavigate: () => (to: unknown) => Promise.resolve(to),
-  useParams: () => ({ tenant: peopleTenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
+screenCleanedEach(true);
 
 const [opened, used, revoked, expired] = linksListed.links;
 

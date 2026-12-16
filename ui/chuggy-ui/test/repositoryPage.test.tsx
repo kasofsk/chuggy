@@ -9,7 +9,6 @@
  * against what this page read before somebody else wrote.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import type { FinalizationChoice } from "../app/core/finalizationChoice.ts";
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
@@ -34,13 +33,12 @@ import {
 } from "./projectAbilitiesFixture.ts";
 import { styleless } from "./styleless.ts";
 import { toastsDrawn } from "./toastsDrawn.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-  nowMs: () => Date.parse("2026-10-17T12:00:00Z"),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal, () =>
+    Date.parse("2026-10-17T12:00:00Z"),
+  ),
+);
 
 const chuggy = "https://forge.test/kasofsk/chuggy";
 
@@ -59,7 +57,6 @@ vi.mock("@tanstack/react-router", () => ({
   ),
   useParams: () => ({ ...projectPartition, repository: routed.repository }),
 }));
-// jscpd:ignore-end -- the case's own doubles resume here
 
 afterEach(() => {
   cleanup();

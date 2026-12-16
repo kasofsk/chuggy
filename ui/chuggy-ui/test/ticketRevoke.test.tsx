@@ -4,11 +4,9 @@
  * press, and a revoke the actor refuses reads as any refusal does.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode, Ref } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import {
@@ -22,7 +20,6 @@ import {
   queryClientUnretried,
 } from "./screenHarness.tsx";
 import type { ApiDouble } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import {
   abilitiesEvery,
   abilitiesOver,
@@ -41,25 +38,19 @@ const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 /** Whether the wait between polls ever ends: held, a follow stays in flight. */
 const waiting = vi.hoisted(() => ({ held: true }));
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () =>
-    waiting.held ? new Promise<void>(() => undefined) : Promise.resolve(),
-}));
-
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: {
-    readonly children?: ReactNode;
-    readonly ref?: Ref<HTMLAnchorElement>;
-  }) => (
-    <a href="/" ref={props.ref}>
-      {props.children}
-    </a>
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsHeld(
+    importOriginal,
+    () => waiting.held,
   ),
-  useParams: () => ({ ...atlas, ticket: "11" }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
+
+vi.mock("@tanstack/react-router", async () =>
+  (await import("./routerStubbed.tsx")).routerParamsStubbed(() => ({
+    ...atlas,
+    ticket: "11",
+  })),
+);
 
 beforeEach(() => {
   viewportAtEm(viewportDeskEm);

@@ -15,11 +15,9 @@
  * never the start an untouched form would have.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
 import { ProjectCreationPage } from "../app/browser/ProjectCreation.tsx";
 import { copyTextEn } from "../app/copy/catalog.ts";
@@ -42,45 +40,24 @@ import {
   workspaceChoice,
   workspaceChosen,
   workspaceEntries,
+  projectCreationEachCase,
 } from "./projectCreationDrawn.tsx";
 import type {
   ProjectCreationAccess,
   ProjectCreationPosted,
 } from "./projectCreationDrawn.tsx";
-import { resizeObserverStubbed } from "./resizeObserver.ts";
 import { answer, heldAnswer, settled } from "./screenHarness.tsx";
 import type { AccessCallerTenant } from "../../../src/contract/accessPlane.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
-import type * as RouterModule from "@tanstack/react-router";
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof RouterModule>()),
-  Link: (props: { readonly children?: ReactNode }) => (
-    <a href="/">{props.children}</a>
-  ),
-  useNavigate: () => () => Promise.resolve(),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async (importOriginal) =>
+  (await import("./routerStubbed.tsx")).routerNavigationSettled(importOriginal),
+);
 
-beforeAll(() => {
-  Element.prototype.scrollIntoView = () => undefined;
-  Element.prototype.hasPointerCapture = () => false;
-});
-
-beforeEach(() => {
-  resizeObserverStubbed();
-  localStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+projectCreationEachCase();
 
 function created(): Promise<Response> {
   return Promise.resolve(

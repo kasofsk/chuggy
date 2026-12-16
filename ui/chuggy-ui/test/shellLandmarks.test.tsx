@@ -8,34 +8,26 @@
  * of the chat pane.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
 import { viewportNarrowEm } from "../app/browser/shell/viewport.ts";
 import { chatDrawn, mounted, shellFrameEachCase } from "./shellFrame.tsx";
 import { viewportDeskEm } from "./viewport.ts";
-import type * as BrowserPorts from "../app/browser/ports.ts";
-import type * as RouterModule from "@tanstack/react-router";
 
 /** The address the router is at, which a case moves between pages. */
 let pathname = "/acme/atlas";
 
 vi.mock("../app/browser/ports.ts", async (importOriginal) =>
-  (await import("./shellRouter.tsx")).portsDouble(
-    await importOriginal<typeof BrowserPorts>(),
-  ),
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
 );
 
-vi.mock("@tanstack/react-router", async (importOriginal) => {
-  const { atlas, routerDouble } = await import("./shellRouter.tsx");
-  return routerDouble(await importOriginal<typeof RouterModule>(), {
-    outlet: () => <h1>Page</h1>,
-    params: () => atlas,
-    pathname: () => pathname,
-  });
-});
-// jscpd:ignore-end -- the case's own doubles resume here
+vi.mock("@tanstack/react-router", async (importOriginal) =>
+  (await import("./shellRouter.tsx")).routerPaged(
+    importOriginal,
+    () => pathname,
+  ),
+);
 
 shellFrameEachCase(() => {
   pathname = "/acme/atlas";

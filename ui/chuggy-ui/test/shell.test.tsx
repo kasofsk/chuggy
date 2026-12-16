@@ -8,7 +8,6 @@
  * assertion here and is refused by the browser.
  */
 
-// jscpd:ignore-start -- the imports and vi.mock factories a case cannot hoist out
 import { QueryClient } from "@tanstack/react-query";
 import {
   act,
@@ -20,7 +19,6 @@ import {
 import { expect, test, vi } from "vitest";
 import type { ComponentProps, ReactNode } from "react";
 
-import type { PartitionIdentity } from "../../../src/contract/http.ts";
 import { conversationWaitWordAfterMs } from "../app/browser/conversation/ConversationLines.tsx";
 import { DetailsSlot, TopBarSlot } from "../app/browser/shell/slots.tsx";
 import shellSheet from "../app/browser/shell/shell.css?raw";
@@ -57,7 +55,6 @@ import {
 import { sheetConditioned, sheetDeclared, sheetRules } from "./sheet.ts";
 import { viewportAtEm, viewportDeskEm } from "./viewport.ts";
 import { answer, settled, turned } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import {
   chatDrawn,
   edgeDrawn,
@@ -86,8 +83,8 @@ import {
   chatPaneMenuChosen,
   chatPaneMenuOffers,
 } from "./chatPaneMenu.tsx";
-import { atlas } from "./shellRouter.tsx";
-import { walkHeightMostEm, walkReplayed, walkRouted } from "./shellWalk.tsx";
+import { atlas, shellRouteHeld } from "./shellRouter.tsx";
+import { walkHeightMostEm, walkReplayed } from "./shellWalk.tsx";
 import type * as ChatPaneModule from "../app/browser/shell/ChatPane.tsx";
 import type * as RouterModule from "@tanstack/react-router";
 
@@ -96,13 +93,8 @@ let pageDrawn: () => ReactNode = () => null;
 /** Called each time the chat pane is drawn, so a case can count its draws. */
 let paneDrawn: () => void = () => undefined;
 
-/** The route's parameters, which name a session only on a thread's own page. */
-let routeParams: PartitionIdentity & { readonly session?: string } = atlas;
-
 vi.mock("../app/browser/ports.ts", async (importOriginal) =>
-  (await import("./shellRouter.tsx")).portsDouble(
-    await importOriginal<typeof BrowserPorts>(),
-  ),
+  (await import("./portsDoubled.ts")).portsSettled(importOriginal),
 );
 
 vi.mock("../app/browser/shell/ChatPane.tsx", async (importOriginal) => {
@@ -119,18 +111,14 @@ vi.mock("../app/browser/shell/ChatPane.tsx", async (importOriginal) => {
 vi.mock("@tanstack/react-router", async (importOriginal) =>
   (await import("./shellRouter.tsx")).routerDouble(
     await importOriginal<typeof RouterModule>(),
-    { outlet: () => pageDrawn(), params: () => routeParams },
+    { outlet: () => pageDrawn(), params: () => shellRouteHeld.params },
   ),
 );
-// jscpd:ignore-end -- the case's own doubles resume here
 
-walkRouted((params) => {
-  routeParams = params;
-});
 shellFrameEachCase(() => {
   pageDrawn = () => null;
   paneDrawn = () => undefined;
-  routeParams = atlas;
+  shellRouteHeld.params = atlas;
 });
 
 async function tooltipNamed(name: string): Promise<void> {
@@ -1262,12 +1250,12 @@ test("a viewport widened on a thread's own page lays the pane beside the pages o
     heightEm: frameTallEm,
   });
   expect(frameDivided()).toBe("down pages | chat-bottom");
-  routeParams = { ...atlas, session: threadMineSession };
+  shellRouteHeld.params = { ...atlas, session: threadMineSession };
   await frame.redrawn();
   expect(frameDivided()).toBe("across pages");
   viewportAtEm(viewportDeskEm, { heightEm: frameTallEm });
   await frame.redrawn();
-  routeParams = atlas;
+  shellRouteHeld.params = atlas;
   await frame.redrawn();
   expect(frameDivided()).toBe("across pages | chat-right");
   expect(edgeShare()).toBeCloseTo(
@@ -1484,7 +1472,7 @@ test.each(["Docked", "Collapsed", "Full"] as const)(
       chatPaneStoreKey,
       JSON.stringify({ placement: "Right", presentation }),
     );
-    routeParams = { ...atlas, session: threadMineSession };
+    shellRouteHeld.params = { ...atlas, session: threadMineSession };
     pageDrawn = () => <p>the thread's page</p>;
     await mounted(viewportNarrowEm - 1);
     expect(chatDrawn()).toBeNull();
@@ -1554,10 +1542,10 @@ test("a thread picked in History is held again after a trip to a thread's own pa
   expect(held()).toBe("mine");
   await chatPaneHistoryChosen(/^theirs,/);
   expect(held()).toBe("theirs");
-  routeParams = { ...atlas, session: threadOtherSession };
+  shellRouteHeld.params = { ...atlas, session: threadOtherSession };
   await frame.redrawn();
   expect(chatDrawn()).toBeNull();
-  routeParams = atlas;
+  shellRouteHeld.params = atlas;
   await frame.redrawn();
   expect(held()).toBe("theirs");
   expect(

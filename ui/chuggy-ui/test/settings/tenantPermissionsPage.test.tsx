@@ -4,14 +4,16 @@
  * holder removed where the reader may change its permission.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
 
-import { answer, press, sectionOf } from "../screenHarness.tsx";
-import type * as BrowserPorts from "../../app/browser/ports.ts";
+import {
+  answer,
+  press,
+  sectionOf,
+  screenCleanedEach,
+} from "../screenHarness.tsx";
 import {
   drawPermissions,
   expectPermissionsReread,
@@ -35,26 +37,17 @@ import {
 import { readFailedLines } from "../readFailedLines.ts";
 import { tableCards } from "../tableText.ts";
 
-vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => Promise.resolve(),
-}));
+vi.mock("../../app/browser/ports.ts", async (importOriginal) =>
+  (await import("../portsDoubled.ts")).portsSettled(importOriginal),
+);
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
-    <a href={props.to}>{props.children}</a>
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerTenantStubbed(
+    () => permissionsTenant,
   ),
-  useNavigate: () => (to: unknown) => Promise.resolve(to),
-  useParams: () => ({ tenant: permissionsTenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
+screenCleanedEach(true);
 
 const [adminGranters, memberGranters, hostedRunsGranters, authorityManagers] =
   tenantAuthoritiesStarting.authorities;

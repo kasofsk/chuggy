@@ -5,10 +5,9 @@
  * refused the permit, and a press names nobody but the reader.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, screen, within } from "@testing-library/react";
 import { renderCopied } from "./copied.tsx";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode, Ref } from "react";
 
 import type { PartitionIdentity } from "../../../src/contract/http.ts";
@@ -20,9 +19,9 @@ import {
   scriptedFetch,
   settled,
   queryClientUnretried,
+  screenCleanedEach,
 } from "./screenHarness.tsx";
 import type { SentRequest } from "./screenHarness.tsx";
-import type * as BrowserPorts from "../app/browser/ports.ts";
 import { abilitiesEvery } from "./projectAbilitiesFixture.ts";
 import { creatorLabel } from "../app/core/labels.ts";
 import type { ProjectAbilitiesResponse } from "../../../src/contract/responses.ts";
@@ -36,10 +35,9 @@ import {
 
 const atlas: PartitionIdentity = { tenant: "acme", project: "atlas" };
 
-vi.mock("../app/browser/ports.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof BrowserPorts>()),
-  sleepMs: () => new Promise<void>(() => undefined),
-}));
+vi.mock("../app/browser/ports.ts", async (importOriginal) =>
+  (await import("./portsDoubled.ts")).portsHeld(importOriginal),
+);
 
 interface LinkStub {
   readonly ref?: Ref<HTMLAnchorElement>;
@@ -58,16 +56,12 @@ vi.mock("@tanstack/react-router", () => {
     useParams: () => ({ ...atlas, ticket: "11" }),
   };
 });
-// jscpd:ignore-end -- the case's own doubles resume here
 
 beforeEach(() => {
   viewportAtEm(viewportDeskEm);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+screenCleanedEach();
 
 const reader = abilitiesEvery.principal;
 const other = "issuer other";

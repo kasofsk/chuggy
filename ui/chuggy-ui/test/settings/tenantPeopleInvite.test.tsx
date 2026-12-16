@@ -7,10 +7,8 @@
  * or found person closing it.
  */
 
-// jscpd:ignore-start -- renderer tests must declare their own hoisted mock factories
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
 
 import {
   accessInvitationCodes,
@@ -50,15 +48,11 @@ vi.mock("../../app/browser/ports.ts", async (importOriginal) => ({
   sleepMs: () => held.slept(),
 }));
 
-vi.mock("@tanstack/react-router", () => ({
-  createLink: (component: unknown) => component,
-  Link: (props: { readonly to?: string; readonly children?: ReactNode }) => (
-    <a href={props.to}>{props.children}</a>
+vi.mock("@tanstack/react-router", async () =>
+  (await import("../routerStubbed.tsx")).routerTenantStubbed(
+    () => peopleTenant,
   ),
-  useNavigate: () => (to: unknown) => Promise.resolve(to),
-  useParams: () => ({ tenant: peopleTenant }),
-}));
-// jscpd:ignore-end -- the case's own doubles resume here
+);
 
 afterEach(() => {
   cleanup();

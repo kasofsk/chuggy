@@ -37,6 +37,14 @@ export function siteWorkspaceLinkPath(link: string): string {
 
 export const workspacesWithheld = "A site admin creates workspaces";
 
+/** The button that opens the New workspace dialog, and the dialog's name. */
+export const workspaceOpener = "New workspace";
+
+/** The New workspace dialog, open. */
+export function workspaceDialog(): HTMLElement {
+  return screen.getByRole("dialog", { name: workspaceOpener });
+}
+
 /** A reader who may make a workspace and hand account creation on with it. */
 export const workspacesAbilitiesEvery: AccessSiteAbilities = {
   administer: true,
