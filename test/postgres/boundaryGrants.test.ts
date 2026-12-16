@@ -18,6 +18,7 @@ import {
   agentAccountFunction,
   executionAttemptStartedFunction,
   executionBetweenStagesFunction,
+  personalRunnerHoldingCompletionsFunction,
   executionTicketRegisteredFunction,
   agentAccountNamedCredentialPausesFunction,
   agentAccountNamedPauseFunction,
@@ -766,6 +767,11 @@ const boundaryGrantsDoors: readonly DoorDeclared[] = [
     `${executionBetweenStagesFunction}(text)`,
     [schedulerRole],
     [apiRole, workerPlaneRole, ticketServiceRole],
+  ),
+  boundaryGrantsDoor(
+    `${personalRunnerHoldingCompletionsFunction}(text,text,text,text[],bigint,bigint)`,
+    [poolPlaneRole],
+    [apiRole, workerPlaneRole, schedulerRole],
   ),
   {
     signature: `${agentAccountFunction}(text,text,text,text)`,

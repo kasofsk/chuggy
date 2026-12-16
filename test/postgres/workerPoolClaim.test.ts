@@ -67,7 +67,10 @@ import {
 } from "../../src/adapters/postgres/workerPool.ts";
 import { postgresWorkerPoolSessions } from "../../src/adapters/postgres/workerPoolSessions.ts";
 import type { ExecutionRequirement } from "../../src/contract/executionRequirement.ts";
-import type { WorkTaskInvocation } from "../../src/interpreter/executionScheduler.ts";
+import {
+  asAttemptId,
+  type WorkTaskInvocation,
+} from "../../src/interpreter/executionScheduler.ts";
 import {
   asPrincipal,
   type Principal,
@@ -131,6 +134,7 @@ import {
   schedulerInvocation,
   schedulerOwner,
   schedulerProject,
+  schedulerReport,
   schedulerRigOpen,
   schedulerInCluster,
   schedulerRuntime,
@@ -622,6 +626,7 @@ async function takesAmong(
     heldMax: Number.MAX_SAFE_INTEGER,
     memoryMibDefault,
     ...(memoryRoomMib === undefined ? {} : { memoryRoomMib }),
+    jobsLeft: 1,
   };
   const asked = await assignments.waitingPersonal(identity, terms, projects);
   const counting = memoryRoomMib === undefined;
@@ -766,7 +771,7 @@ async function claimAsked(
   assignment: string,
   home: Partition,
 ): Promise<unknown> {
-  const terms = { leaseSecs, heldMax, memoryMibDefault };
+  const terms = { leaseSecs, heldMax, memoryMibDefault, jobsLeft: 1 };
   try {
     return await assignments.claimPersonal(
       identity,
@@ -790,7 +795,12 @@ async function waitingCountedProbed(
     ((await waitingCounted(runner, [home.project])).get(home.project) ?? 0) > 0,
     await assignments.waitingPersonal(
       runner,
-      { leaseSecs, heldMax: Number.MAX_SAFE_INTEGER, memoryMibDefault },
+      {
+        leaseSecs,
+        heldMax: Number.MAX_SAFE_INTEGER,
+        memoryMibDefault,
+        jobsLeft: 1,
+      },
       [home.project],
     ),
     "the owner counts waiting what their runner's registration could take with its slots aside",
@@ -871,7 +881,7 @@ async function claimTook(
   const identity = { ...runner, principal: named.principal(session.principal) };
   const asked = await waiting(
     identity,
-    { leaseSecs, heldMax: session.heldMax, memoryMibDefault },
+    { leaseSecs, heldMax: session.heldMax, memoryMibDefault, jobsLeft: 1 },
     home,
   );
   const claimed = await claimAsked(
@@ -1009,6 +1019,50 @@ test("a runner that reports holding nothing is held to what the database says it
   );
 });
 
+test("a probe and a claim answer alike for an unstarted attempt while a completion its runner reported holds the room it freed", async () => {
+  const project = await releasedUnder("claim-held", pinned, 2);
+  const runner = await ownersRunner(project, "held");
+  const home = project.partition;
+  const strict = { owner: runner.owner };
+  const first = await opened(project, false, strict);
+  await opened(project, false, strict);
+  assert.notEqual(
+    await claimAsked(runner, 4, `held-${randomUUID()}`, home),
+    undefined,
+  );
+  const [reported] = (await rig.harness.query(
+    `SELECT generation::int AS generation FROM execution_attempt
+      WHERE tenant=$1 AND project=$2 AND attempt=$3 AND pool=$4`,
+    [home.tenant, home.project, first.attempt, runner.owner],
+  )) as readonly { generation: number }[];
+  assert.ok(reported !== undefined);
+  const settled = await rig.store.terminalize(
+    schedulerReport(
+      {
+        partition: home,
+        execution: asExecutionId(first.execution),
+        attempt: asAttemptId(first.attempt),
+        generation: reported.generation,
+      },
+      "Pass",
+    ),
+  );
+  assert.equal(settled.terminalized, "Terminalized");
+  for (const jobsLeft of [1, 2]) {
+    const terms = { leaseSecs, heldMax: 4, memoryMibDefault, jobsLeft };
+    const asked = await waiting(runner, terms, home);
+    const claimed = await assignments.claimPersonal(
+      runner,
+      terms,
+      `held-${randomUUID()}`,
+      `bearer-${randomUUID()}`,
+      [home.project],
+    );
+    assert.equal(asked, claimed !== undefined, `${String(jobsLeft)} left`);
+    assert.equal(asked, jobsLeft > 1, `${String(jobsLeft)} left`);
+  }
+});
+
 /**
  * The first claim is held open at its commit, so the second is made while the
  * first's attempt is claimed and not yet committed: it waits on the owner's
@@ -1021,7 +1075,7 @@ test("a claim made while the same runner's last is still open waits for it and c
   const strict = { owner: runner.owner };
   await opened(project, false, strict);
   await opened(project, false, strict);
-  const terms = { leaseSecs, heldMax: 1, memoryMibDefault };
+  const terms = { leaseSecs, heldMax: 1, memoryMibDefault, jobsLeft: 1 };
   const projects = [project.partition.project];
   let reach = (): void => undefined;
   const reached = new Promise<void>((resolve) => (reach = resolve));
@@ -1204,8 +1258,15 @@ test("a claim or a probe whose size is no positive count, or whose room is no co
     [{ memoryMibDefault: 0 }, /invalid worker pool memory default/u],
     [{ memoryRoomMib: -1 }, /invalid worker pool memory room/u],
     [{ memoryRoomMib: 1.5 }, /invalid worker pool memory room/u],
+    [{ jobsLeft: 0 }, /invalid worker pool jobs left/u],
   ] as const) {
-    const terms = { leaseSecs, heldMax: 1, memoryMibDefault, ...over };
+    const terms = {
+      leaseSecs,
+      heldMax: 1,
+      memoryMibDefault,
+      jobsLeft: 1,
+      ...over,
+    };
     for (const asked of [
       () =>
         assignments.claimPersonal(runner, terms, "terms", "terms", [

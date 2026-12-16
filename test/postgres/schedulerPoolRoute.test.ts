@@ -270,7 +270,12 @@ async function claimed(runner: Runner): Promise<string | undefined> {
   const bearer = `bearer-${randomUUID()}`;
   const claim = await assignments.claimPersonal(
     runner,
-    { leaseSecs: claimLeaseSecs, heldMax: 1, memoryMibDefault: 4_096 },
+    {
+      leaseSecs: claimLeaseSecs,
+      heldMax: 1,
+      memoryMibDefault: 4_096,
+      jobsLeft: 1,
+    },
     `assignment-${randomUUID()}`,
     bearer,
     [runner.partition.project],
