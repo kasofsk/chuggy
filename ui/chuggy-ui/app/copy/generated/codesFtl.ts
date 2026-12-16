@@ -24,11 +24,8 @@ codes-blocked-policy-denied = { -run(case: "upper") } denied by policy
 codes-blocked-configuration-incompatible = { -configuration(case: "upper") } incompatible
 codes-blocked-profile-unavailable = No matching { -run } profile
 codes-blocked-runtime-unsupported = Runtime version unsupported
-# spells -run: to run is a verb here
-# spells -work-stage: the work in general
 codes-blocked-capability-unavailable = Nowhere to run this work
 codes-blocked-memory-unavailable = Too large for every { -runner }
-# spells -work-stage: the work in general
 codes-blocked-tree-unexpected = Evaluated a different tree than the work produced
 
 ## Which git act failed.
@@ -59,12 +56,9 @@ codes-hold-creations-exhausted = { -pull-request(case: "upper") } creations exha
 codes-hold-merges-exhausted = { -pull-request(case: "upper") } merges exhausted
 codes-hold-push-declined = Push declined
 codes-hold-workflows-refused = Workflow files refused
-# spells -brief-check: the forge's checks
 codes-hold-queue-checks-failed = Merge queue checks failed again
-# spells -brief-check: the forge's checks
 codes-hold-queue-timed-out = Merge queue checks timed out again
 codes-hold-dequeued = Removed from merge queue
-# spells -brief-check: to re-check is to evaluate again
 codes-hold-rechecks-exhausted = Re-checks exhausted
 codes-hold-target-paths-refused = Target changed files no { -run } may push
 
@@ -83,9 +77,7 @@ codes-finalization-invalidated = Invalidated
 
 codes-finalization-failure-conflict = Merge conflict
 codes-finalization-failure-preparation = Preparation failed
-# spells -brief-check: the forge's checks
 codes-finalization-failure-queue-checks = Merge queue checks failed
-# spells -brief-check: to re-check is to evaluate again
 codes-finalization-failure-recheck = Target moved, re-check required
 codes-finalization-failure-restack = Sent back to stack on the queue ahead
 
@@ -153,9 +145,7 @@ codes-step-credential-not-held-line = Have { $credential } held or issued here, 
 codes-step-credential-not-enabled-line = Enable { $credential } for its { -project } or { -repository }
 codes-step-credential-issuer-refused-line = See why { $credential }'s issuer refused it, then Resume
 codes-step-credential-worker-too-old-line = Update its worker to take { $credential }, then Resume
-# spells -turn: to turn on is a verb here
 codes-evidence-workflows-line = Turn on Workflow files and the App's Workflows, then Resume
-# spells -brief-check: to check is a verb here
 codes-evidence-declined-line = Check the branch's rules and hooks, then Resume
 codes-evidence-unreadable-line = Restore the branch or the App's access, then Resume
 codes-evidence-target-paths-line = Merge its branch into the target yourself, then Resume
@@ -178,7 +168,6 @@ codes-revoked-dependencies = Blocked by { -revoke(form: "ed") } { $count ->
 codes-finalization-kind-git-merge = Git merge
 codes-finalization-kind-pull-request = { -pull-request(case: "upper") }
 codes-finalization-kind-none = None
-# spells -work-stage: the work in general
 codes-finalization-kind-git-merge-effect = Merges the work into the target branch
 codes-finalization-kind-pull-request-effect = Opens { -pull-request(form: "a") } a person merges
 codes-finalization-kind-none-effect = { -finalization(case: "upper", form: "s") } onto nothing
@@ -204,14 +193,9 @@ codes-action-revoke = { -revoke(case: "upper") }
 codes-action-approve = Approve
 codes-action-reject = Reject
 codes-action-release = { -release(case: "upper") }
-# spells -run: to re-run is a verb here
-# spells -work-stage: the work in general
 codes-resume-work = Re-runs the work · new { -artifact }
-# spells -rework: to rework is a verb here
 codes-resume-rework = Reworks · new { -artifact }
-# spells -run: to re-run is a verb here
 codes-resume-evaluation = Re-runs { -evaluation } from { -stage } 1
-# spells -run: to re-run is a verb here
 codes-resume-finalization = Re-runs { -finalization }
 codes-resume-nothing = Nothing to resume
 codes-wall-exit-one = only { $action } exits this wall
@@ -232,7 +216,6 @@ codes-state-cancelled = Cancelled
 codes-refusal-ticket-exists = { -ticket(case: "upper") } already exists
 codes-refusal-dependencies-not-found = { -dependency(case: "upper", form: "plural") } not found
 codes-refusal-dependencies-revoked = { -dependency(case: "upper", form: "plural") } { -revoke(form: "ed") }
-# spells -cycle: a loop of dependencies, not a work cycle
 codes-refusal-dependency-cycle = { -dependency(case: "upper") } cycle
 codes-refusal-self-dependency = Depends on itself
 codes-refusal-ticket-not-found = { -ticket(case: "upper") } not found

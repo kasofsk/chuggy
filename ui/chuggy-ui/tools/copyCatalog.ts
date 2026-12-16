@@ -51,12 +51,16 @@ const copyFormatterWidth = 80;
 /** The file that holds the terms, and the only one that does. */
 const copyTermsFile = "terms.ftl";
 
-/** The line beside a message that lets it spell what it names: a term's
- * English, as `-<term>`, or one word a term rejects. */
-const copyExemptionPattern = /^spells ([^:]*[^\s:]): \S/u;
+/** The file beside the base language holding, by term, the words each term
+ * replaces, and by message id, what each message may spell: a term's English,
+ * as `-<term>`, or one word a term rejects. */
+const copySpellingsFile = "copySpellings.json";
 
-/** The line beside a term that lists the words it replaces. */
-const copyRejectionPattern = /^rejects: (\S.*)$/u;
+interface CopySpellings {
+  readonly path: string;
+  readonly rejects: ReadonlyMap<string, readonly string[]>;
+  readonly spells: ReadonlyMap<string, readonly string[]>;
+}
 
 interface CopyFile {
   readonly path: string;
@@ -184,17 +188,6 @@ function copyTermWords(term: Term): readonly string[] {
   return [...new Set(words)];
 }
 
-/** The words a term replaces, as the `rejects:` line beside it lists them. */
-function copyTermRejected(term: Term): readonly string[] {
-  const lines = term.comment?.content.split("\n") ?? [];
-  return lines.flatMap((line) => {
-    const listed = copyRejectionPattern.exec(line.trim());
-    return listed?.[1] === undefined
-      ? []
-      : listed[1].split(",").map((word) => word.trim());
-  });
-}
-
 /** The words a message says itself, outside every placeable it references. */
 function copyMessageText(message: Message): string {
   return copyOfType<{ readonly value: string }>(message, "TextElement")
@@ -210,23 +203,90 @@ function copySpelled(text: string, word: string): boolean {
   ).test(text);
 }
 
-function copyExemptions(message: Message): readonly string[] {
-  const lines = message.comment?.content.split("\n") ?? [];
-  return lines.flatMap((line) => {
-    const named = copyExemptionPattern.exec(line.trim());
-    return named?.[1] === undefined ? [] : [named[1]];
-  });
+/** One list of the spellings file: an object of non-empty lists of
+ * non-empty words, anything else unreadable. */
+function copySpellingsList(
+  value: unknown,
+  key: string,
+  path: string,
+): ReadonlyMap<string, readonly string[]> {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw new CopyUnreadable(`${path}: "${key}" is not an object`);
+  const lists = new Map<string, readonly string[]>();
+  for (const [id, words] of Object.entries(value)) {
+    if (
+      !Array.isArray(words) ||
+      words.length === 0 ||
+      !words.every((word) => typeof word === "string" && word.trim() !== "")
+    )
+      throw new CopyUnreadable(
+        `${path}: "${key}"."${id}" is not a list of words`,
+      );
+    lists.set(id, words as string[]);
+  }
+  return lists;
+}
+
+function copySpellingsRead(catalog: string): CopySpellings {
+  const path = join(catalog, copySpellingsFile);
+  const shown = copyShown(path);
+  if (!existsSync(path)) throw new CopyUnreadable(`${shown} is not there`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new CopyUnreadable(
+      `${shown} does not parse: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+    throw new CopyUnreadable(`${shown} is not an object`);
+  const keys = Object.keys(parsed).sort().join(", ");
+  if (keys !== "rejects, spells")
+    throw new CopyUnreadable(
+      `${shown} holds { ${keys} } where it holds { rejects, spells }`,
+    );
+  const { rejects, spells } = parsed as Record<string, unknown>;
+  return {
+    path,
+    rejects: copySpellingsList(rejects, "rejects", shown),
+    spells: copySpellingsList(spells, "spells", shown),
+  };
+}
+
+/** Each term and message id the spellings file names, which the base must
+ * define. */
+function copySpellingsDefined(
+  files: readonly CopyFile[],
+  spellings: CopySpellings,
+  findings: string[],
+): void {
+  const entries = files.flatMap((file) => file.entries);
+  const terms = new Set(
+    entries.filter((entry) => entry.type === "Term").map(copyEntryKey),
+  );
+  const messages = new Set(
+    entries.filter((entry) => entry.type === "Message").map(copyEntryKey),
+  );
+  const at = copyShown(spellings.path);
+  for (const term of spellings.rejects.keys())
+    if (!terms.has(term))
+      findings.push(`${at}: rejects for ${term}, which is no term`);
+  for (const id of spellings.spells.keys())
+    if (!messages.has(id))
+      findings.push(`${at}: spells for ${id}, which is no message`);
 }
 
 /**
  * A message that spells a term's English instead of referencing it, or says a
- * word a term replaces, unless a line beside it names that term or that word
- * and why; and such a line naming what the message no longer says, which
- * outlives what it excused. A term's exemption excuses its English alone, and
- * each rejected word needs its own.
+ * word a term replaces, unless its exemptions name that term or that word; and
+ * an exemption naming what the message no longer says, which outlives what it
+ * excused. A term's exemption excuses its English alone, and each rejected
+ * word needs its own.
  */
 function copyTermsSpelled(
   files: readonly CopyFile[],
+  spellings: CopySpellings,
   findings: string[],
 ): void {
   const terms = new Map(
@@ -235,7 +295,10 @@ function copyTermsSpelled(
       .filter((entry): entry is Term => entry.type === "Term")
       .map((term) => [
         `-${term.id.name}`,
-        { words: copyTermWords(term), rejected: copyTermRejected(term) },
+        {
+          words: copyTermWords(term),
+          rejected: spellings.rejects.get(`-${term.id.name}`) ?? [],
+        },
       ]),
   );
   const rejectedAll = new Set(
@@ -247,7 +310,7 @@ function copyTermsSpelled(
     for (const entry of file.entries) {
       if (entry.type !== "Message") continue;
       const text = copyMessageText(entry);
-      const exempt = copyExemptions(entry);
+      const exempt = spellings.spells.get(entry.id.name) ?? [];
       const exemptWords = new Set(
         exempt
           .filter((named) => !named.startsWith("-"))
@@ -566,9 +629,11 @@ function copyCatalogRun(argv: readonly string[]): 0 | 1 {
     throw new CopyUnreadable(`${copyShown(baseDir)} is not there`);
   const findings: string[] = [];
   const base = copyDirectoryRead(baseDir, findings);
+  const spellings = copySpellingsRead(catalog);
   const layers = copyLayersRead(catalog, findings);
   copyIdsPlaced(base, findings);
-  copyTermsSpelled(base, findings);
+  copySpellingsDefined(base, spellings, findings);
+  copyTermsSpelled(base, spellings, findings);
   const defined = new Set(
     base.flatMap((file) => file.entries).map(copyEntryKey),
   );
