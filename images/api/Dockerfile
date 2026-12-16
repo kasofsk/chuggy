@@ -17,7 +17,7 @@
 
 FROM node:26.7.0-trixie-slim@sha256:4ebb5ace66f15a24c14c492e01a8beeed4fddf970a856109f5126e703e5fe503 AS dependencies
 WORKDIR /srv/chuggy
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 # Production dependencies only, and none of their install scripts: this tree's
 # runtime dependencies are all pure JavaScript, so a script running here would
 # be one nothing needs.
