@@ -344,7 +344,13 @@ awaiting reads for theirs.
 log. It is a single row, keyed `singleton` and held to it by a CHECK, because
 the pass is installation-wide like the log it reads. The wake pass reads it and
 moves it forward through `advance_thread_wake_cursor`, which never moves it
-back.
+back, past the rows a read covered whether or not any woke a thread. `horizon`
+is how far a read may reach: no row at or below it can still commit.
+`thread_wake_horizon` raises it without waiting, to the log's head when no
+transaction holds `project_change` open for writing, or else to the head named
+by the fence, `fence_sequence`, once every transaction in `fence_holders` has
+ended; `thread_wake_candidates` reads no further than the horizon it is
+given.
 
 `session_attempt` — one physical run of a session, its lease, its bearer digest
 and how it ended. It is a sibling of `execution_attempt` rather than a widening

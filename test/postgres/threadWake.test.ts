@@ -1,8 +1,8 @@
 /**
- * The wake pass over a real PostgreSQL, driven by the role its three definers
+ * The wake pass over a real PostgreSQL, driven by the role its definers
  * are granted to: an escalation of a ticket a member's draft revision
  * authored, one pass, one `Wake` turn in that member's mailbox, and a second
- * pass that writes nothing.
+ * pass that wakes nobody again.
  *
  * THE CURSOR AND THE CANDIDATE READ ARE INSTALLATION-WIDE, so every case here
  * moves the cursor to the change log's head before it makes its own rows. A
@@ -18,8 +18,8 @@
  * WHERE A MAILBOX STARTS IS THIS SUITE'S TOO, because the cursor and the
  * session row are two facts only a real candidate read distinguishes: the
  * cursor says how far the pass has read, and the row's `opened_after_sequence`
- * says what the thread was opened after. The case that separates them runs its
- * pass over a window holding a change from each side of the opening.
+ * says what the thread was opened after. The case that separates them reads a
+ * change from before the opening while the cursor is still behind it.
  */
 
 import assert from "node:assert/strict";
@@ -120,12 +120,17 @@ function service(wakesPerPassMax: number): ThreadWakeService {
   };
 }
 
-/** Moves the installation's cursor to the log's head, so a case reads its own rows alone. */
-async function fromTheHead(): Promise<number> {
+/** The change log's last row. */
+async function changeLogHead(): Promise<number> {
   const rows = await rig.sessions.harness.query(
     "SELECT coalesce(max(sequence),0)::text AS head FROM project_change",
   );
-  return rig.wakes.advance(Number(rows[0]?.["head"]));
+  return Number(rows[0]?.["head"]);
+}
+
+/** Moves the installation's cursor to the log's head, so a case reads its own rows alone. */
+async function fromTheHead(): Promise<number> {
+  return rig.wakes.advance(await changeLogHead());
 }
 
 async function configuration(
@@ -232,7 +237,7 @@ test("an escalation of a member's own ticket becomes one Wake turn, once", async
     read: 0,
     woken: 0,
     skipped: 0,
-    cursor: report.cursor,
+    cursor: await changeLogHead(),
   });
   const settled = await rig.threads.standing({
     partition,
@@ -317,7 +322,7 @@ test("a pass whose cursor was not moved re-offers the same turn and is told so",
   );
 });
 
-test("a change for a closed thread is read by nobody and moves the cursor by itself", async () => {
+test("a change for a closed thread is read by nobody, and the pass moves past it", async () => {
   const partition = await threadRigProject(rig, "wakeclosed");
   const member = threadRigMember(rig, partition, "wakeclosed");
   const thread = await threadRigThread(rig, partition, member);
@@ -328,11 +333,161 @@ test("a change for a closed thread is read by nobody and moves the cursor by its
   await escalate(partition, ticket);
 
   const report = await threadWakePass(service(threadWakesPerPassMax));
+  assert.ok(report.cursor > started);
   assert.deepEqual(
     report,
-    { read: 0, woken: 0, skipped: 0, cursor: started },
-    "a closed thread is no candidate, so the pass has nothing to move past",
+    { read: 0, woken: 0, skipped: 0, cursor: await changeLogHead() },
+    "a closed thread is no candidate, and the row that names it wakes nobody",
   );
+});
+
+test("rows that wake nobody are passed by one pass", async () => {
+  const partition = await threadRigProject(rig, "wakequiet");
+  const started = await fromTheHead();
+  for (const resource of ["1", "2", "not-a-ticket"])
+    await rig.sessions.harness.query(
+      "SELECT append_project_change($1,$2,'Ticket',$3)",
+      [partition.tenant, partition.project, resource],
+    );
+  const head = await changeLogHead();
+  assert.ok(head > started);
+
+  const report = await threadWakePass(service(threadWakesPerPassMax));
+  assert.deepEqual(report, { read: 0, woken: 0, skipped: 0, cursor: head });
+});
+
+/** A ticket of the member's own thread whose escalation is appended inside a transaction the case holds open. */
+async function escalationHeldOpen(label: string): Promise<{
+  readonly partition: Partition;
+  readonly session: SessionId;
+  readonly started: number;
+  readonly held: number;
+  readonly holding: Awaited<ReturnType<typeof rig.sessions.harness.begin>>;
+}> {
+  const partition = await threadRigProject(rig, label);
+  const member = threadRigMember(rig, partition, label);
+  const thread = await threadRigThread(rig, partition, member);
+  await threadRigTicketWakes(rig, thread.session, "On");
+  const revision = await configuration(partition);
+  const ticket = await draft(partition, revision, member, thread.session);
+  const started = await fromTheHead();
+  const holding = await rig.sessions.harness.begin();
+  await holding.query(
+    `INSERT INTO ticket_projection (tenant,project,ticket,phase,seq)
+     VALUES ($1,$2,$3,'Escalated',1)
+     ON CONFLICT (tenant,project,ticket)
+       DO UPDATE SET phase=EXCLUDED.phase,seq=ticket_projection.seq+1`,
+    [partition.tenant, partition.project, ticket],
+  );
+  const held = Number(
+    (
+      await holding.query(
+        "SELECT append_project_change($1,$2,'Ticket',$3)::text AS sequence",
+        [partition.tenant, partition.project, String(ticket)],
+      )
+    )[0]?.["sequence"],
+  );
+  await rig.sessions.harness.query(
+    "SELECT append_project_change($1,$2,'Operation','after')",
+    [partition.tenant, partition.project],
+  );
+  assert.ok(
+    (await changeLogHead()) > held,
+    "no committed row is above the held one, so this case is not the race it names",
+  );
+  return { partition, session: thread.session, started, held, holding };
+}
+
+test("a change appended below a committed one is read by a later pass once its transaction commits", async () => {
+  const { partition, session, started, held, holding } =
+    await escalationHeldOpen("wakeheld");
+  let finished = false;
+  try {
+    const during = await threadWakePass(service(threadWakesPerPassMax));
+    assert.equal(during.read, 0);
+    assert.ok(
+      during.cursor >= started && during.cursor < held,
+      `the cursor moved to ${String(during.cursor)}, past ${String(held)}, which had not committed`,
+    );
+    await holding.commit();
+    finished = true;
+  } finally {
+    if (!finished) await holding.rollback();
+  }
+
+  const report = await threadWakePass(service(threadWakesPerPassMax));
+  assert.equal(report.read, 1);
+  assert.equal(report.woken, 1);
+  const standing = await rig.threads.standing({
+    partition,
+    session,
+    query: { limit: threadTurnsAnsweredMax },
+  });
+  assert.deepEqual(
+    standing?.turns.map((turn) => parseThreadWake(turn.input).wake),
+    ["TicketEscalated"],
+  );
+  const after = await threadWakePass(service(threadWakesPerPassMax));
+  assert.equal(after.cursor, await changeLogHead());
+});
+
+test("appends that keep overlapping hold the horizon only until the writers a pass saw have ended", async () => {
+  const { partition, session, held, holding } =
+    await escalationHeldOpen("wakeoverlap");
+  let finished = false;
+  const later = await rig.sessions.harness.begin();
+  try {
+    const during = await threadWakePass(service(threadWakesPerPassMax));
+    assert.ok(during.cursor < held);
+    await holding.commit();
+    finished = true;
+    const pending = Number(
+      (
+        await later.query(
+          "SELECT append_project_change($1,$2,'Operation','later')::text AS sequence",
+          [partition.tenant, partition.project],
+        )
+      )[0]?.["sequence"],
+    );
+
+    const report = await threadWakePass(service(threadWakesPerPassMax));
+    assert.equal(
+      report.woken,
+      1,
+      "a writer that began after the first pass held back what it had settled",
+    );
+    assert.ok(report.cursor >= held && report.cursor < pending);
+    const standing = await rig.threads.standing({
+      partition,
+      session,
+      query: { limit: threadTurnsAnsweredMax },
+    });
+    assert.equal(standing?.turns.length, 1);
+  } finally {
+    if (!finished) await holding.rollback();
+    await later.rollback();
+  }
+});
+
+test("a gap a rolled-back append left does not hold the cursor", async () => {
+  const { held, holding } = await escalationHeldOpen("wakegap");
+  let finished = false;
+  try {
+    const during = await threadWakePass(service(threadWakesPerPassMax));
+    assert.ok(during.cursor < held);
+    await holding.rollback();
+    finished = true;
+  } finally {
+    if (!finished) await holding.rollback();
+  }
+
+  const report = await threadWakePass(service(threadWakesPerPassMax));
+  assert.deepEqual(report, {
+    read: 0,
+    woken: 0,
+    skipped: 0,
+    cursor: await changeLogHead(),
+  });
 });
 
 /**
@@ -388,9 +543,10 @@ test("a thread is woken by a change after it opened, and by none the log held be
   );
 
   const quiet = await threadWakePass(service(threadWakesPerPassMax));
+  assert.ok(quiet.cursor > started);
   assert.deepEqual(
     quiet,
-    { read: 0, woken: 0, skipped: 0, cursor: started },
+    { read: 0, woken: 0, skipped: 0, cursor: await changeLogHead() },
     "a change from before the thread was opened is a candidate for it",
   );
   const opened = await rig.threads.standing({
@@ -406,7 +562,7 @@ test("a thread is woken by a change after it opened, and by none the log held be
 
   await threadRigTicketPhase(rig, partition, ticket, "Done");
   const report = await threadWakePass(service(threadWakesPerPassMax));
-  assert.equal(report.read, 1, "the window holds both changes and read both");
+  assert.equal(report.read, 1, "the change after the opening was not read");
   assert.equal(report.woken, 1);
   const standing = await rig.threads.standing({
     partition,

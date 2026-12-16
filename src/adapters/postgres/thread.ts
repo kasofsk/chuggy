@@ -63,6 +63,7 @@ import type {
   ThreadJobWakeView,
   ThreadWakeCandidate,
   ThreadWakeOffered,
+  ThreadWakeRead,
   ThreadWakeStore,
 } from "../../interpreter/threadWake.ts";
 import type {
@@ -811,17 +812,25 @@ function threadWakeCandidateOf(row: {
 }
 
 /**
- * One page of candidates, with the thread route, the member's runners, the
- * thread's ticket wake settings and the
- * standing rules of the project each names hung off it: each is keyed by what
- * the candidate already carries, so none adds one. It restates the definer's
+ * One page of candidates through the horizon the definer raised first, with
+ * the thread route, the member's runners, the thread's ticket wake settings
+ * and the standing rules of the project each names hung off it: each is keyed
+ * by what the candidate already carries, so none adds one. The page is read by
+ * a statement of its own, after the horizon's, and restates the definer's
  * order, which a join over a function's rows does not preserve.
  */
 async function threadWakeCandidates(
   pool: pg.Pool,
   after: number,
   limit: number,
-): Promise<readonly ThreadWakeCandidate[]> {
+): Promise<ThreadWakeRead> {
+  const horizon = await pool.query<{ through: string | null }>(
+    sql`SELECT thread_wake_horizon()::text AS through`,
+  );
+  const through = projectRowCounter(
+    sessionRowText(horizon.rows[0]?.through ?? null, "wake horizon"),
+    "wake horizon",
+  );
   const found = await pool.query<{
     sequence: string | null;
     tenant: string | null;
@@ -843,7 +852,7 @@ async function threadWakeCandidates(
                settings.thread_standing_rules,
                wakes.thread AS ticket_wakes_thread,
                wakes.host AS ticket_wakes_host
-          FROM thread_wake_candidates(${after},${limit}) candidate
+          FROM thread_wake_candidates(${after},${through},${limit}) candidate
           CROSS JOIN LATERAL session_route(candidate.tenant,candidate.project,
                                            'Thread') routed
           CROSS JOIN LATERAL session_runner_standing(
@@ -856,7 +865,7 @@ async function threadWakeCandidates(
             candidate.project,candidate.session) wakes ON true
          ORDER BY candidate.sequence,candidate.session`,
   );
-  return found.rows.map(threadWakeCandidateOf);
+  return { page: found.rows.map(threadWakeCandidateOf), through };
 }
 
 async function threadWake(

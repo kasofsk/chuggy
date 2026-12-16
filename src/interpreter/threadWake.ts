@@ -60,6 +60,20 @@
  * is not in sequence order, or that is wider than the bound it was asked for,
  * raises rather than deriving a cursor from an order it does not have.
  *
+ * A CHANGE ROW THAT WAKES NOBODY IS PASSED LIKE A WAKE THAT LANDS NOWHERE.
+ * A read that finds no candidate still covered every row it read, so the
+ * cursor moves to the end of that read, and a pass costs what was appended
+ * since the last one rather than every row after the last candidate.
+ *
+ * THE CURSOR NEVER PASSES A ROW THAT MAY STILL COMMIT. A sequence is drawn at
+ * insert inside its caller's transaction, so a lower one can become visible
+ * after a higher one has. The candidate read therefore ends at a horizon,
+ * which `thread_wake_horizon` raises in SQL without waiting on anyone: to the
+ * head once no transaction holds the change log open for writing, or to the
+ * head an earlier pass saw once every transaction then holding it has ended,
+ * committed or rolled back. Every move this pass makes is to a sequence at or
+ * below the end of the read, and a page past that end is refused.
+ *
  * A THREAD'S OWN ATTEMPT WAKES IT THROUGH THE SAME DOOR. `threadJobWake` is
  * one candidate offered by a thread's attempt on its member's chat host rather
  * than read off the log: a job that exited, a watch that matched, a timer that
@@ -143,17 +157,21 @@ export type ThreadWakeOffered =
   | { readonly woken: "Woken" | "AlreadyWoken"; readonly ordinal: number }
   | { readonly woken: "NoThread" | "Closed" | "Backlogged" };
 
+/** One candidate read: the page it found after the cursor, and `through`, the horizon it read to, at or below which no change row can still commit. */
+export interface ThreadWakeRead {
+  readonly page: readonly ThreadWakeCandidate[];
+  readonly through: number;
+}
+
 /**
- * The durable side of one pass. `candidates` answers in sequence order and
- * within the limit it was given; `advance` answers the sequence the cursor
- * holds afterwards, which is what lets the pass assert it moved.
+ * The durable side of one pass. `candidates` answers the candidates of the
+ * change rows after `after` through the horizon it read to, in sequence order
+ * and within its limit, beside that horizon; `advance` answers the sequence
+ * the cursor holds afterwards, which is what lets the pass assert it moved.
  */
 export interface ThreadWakeStore {
   cursor(): Promise<number>;
-  candidates(
-    after: number,
-    limit: number,
-  ): Promise<readonly ThreadWakeCandidate[]>;
+  candidates(after: number, limit: number): Promise<ThreadWakeRead>;
   wake(input: {
     readonly partition: Partition;
     readonly session: SessionId;
@@ -225,12 +243,17 @@ export function threadWakeAdvanced(
 
 /** Refuses a page no ordering makes a prefix of the window, which is what the cursor rests on. */
 function orderedPage(
-  page: readonly ThreadWakeCandidate[],
+  read: ThreadWakeRead,
   limit: number,
 ): readonly ThreadWakeCandidate[] {
+  const { page, through } = read;
   if (page.length > limit)
     throw new RangeError(
       `thread wake: a page of ${String(page.length)} answers a bound of ${String(limit)}`,
+    );
+  if (page.some((candidate) => candidate.sequence > through))
+    throw new RangeError(
+      `thread wake: a page past the ${String(through)} its read ended at`,
     );
   for (let index = 1; index < page.length; index += 1) {
     const previous = page[index - 1];
@@ -340,12 +363,18 @@ export async function threadWakePass(
       `thread wake: a bound of ${String(limit)} is above the ${String(threadWakesPerPassMax)} the candidate read caps itself at`,
     );
   const started = await service.store.cursor();
-  const page = orderedPage(
-    await service.store.candidates(started, limit),
-    limit,
-  );
+  const read = await service.store.candidates(started, limit);
+  const page = orderedPage(read, limit);
   if (page.length === 0)
-    return { read: 0, woken: 0, skipped: 0, cursor: started };
+    return {
+      read: 0,
+      woken: 0,
+      skipped: 0,
+      cursor:
+        read.through > started
+          ? await threadWakeCursorMoved(service, read.through)
+          : started,
+    };
   const { woken, undecidedAt } = await threadWakesOffered(service, page);
   const decided =
     undecidedAt === undefined

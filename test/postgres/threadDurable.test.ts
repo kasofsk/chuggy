@@ -6,7 +6,7 @@
  * a check, a trigger and a filter are each a claim about what the server
  * refuses, and the only way to hold one is to attempt the thing it refuses as
  * the identity that would attempt it. So the six thread doors are driven
- * through the API's role, the three wake doors through the scheduler's, the
+ * through the API's role, the wake doors through the scheduler's, the
  * roster door through the identity that owns the boundary, and every other role
  * is asked for each and refused.
  *
@@ -45,6 +45,7 @@ import {
   threadWakeCandidatesFunction,
   threadWakeCursorAdvanceFunction,
   threadWakeFunction,
+  threadWakeHorizonFunction,
   workerPlaneRole,
 } from "../../src/adapters/postgres/schema.ts";
 import {
@@ -1889,10 +1890,9 @@ const wakeReasonsRetired: readonly ThreadWakeReason[] = [
 
 test("every reason a change still carries is a reason the join derives", async () => {
   const fixture = await wakeFixture("reasons");
-  const candidates = await rig.wakes.candidates(
-    fixture.after,
-    threadWakesPerPassMax,
-  );
+  const candidates = (
+    await rig.wakes.candidates(fixture.after, threadWakesPerPassMax)
+  ).page;
   const mine = candidates.filter(
     (candidate) => candidate.partition.project === fixture.partition.project,
   );
@@ -1935,7 +1935,9 @@ test("a ticket's earlier moves keep their own reasons after it is revoked", asyn
 
   const mine = (
     await rig.wakes.candidates(after, threadWakesPerPassMax)
-  ).filter((candidate) => candidate.partition.project === partition.project);
+  ).page.filter(
+    (candidate) => candidate.partition.project === partition.project,
+  );
   assert.deepEqual(
     mine.map((candidate) => candidate.reason),
     ["TicketEscalated", "TicketCompleted", "TicketAbandoned"],
@@ -1973,7 +1975,9 @@ test("a deleted draft's earlier changes are not deletions", async () => {
 
   const mine = (
     await rig.wakes.candidates(after, threadWakesPerPassMax)
-  ).filter((candidate) => candidate.partition.project === partition.project);
+  ).page.filter(
+    (candidate) => candidate.partition.project === partition.project,
+  );
   assert.deepEqual(
     mine.map((candidate) => candidate.reason),
     ["DraftDeleted"],
@@ -2009,7 +2013,9 @@ test("a wake follows the thread the draft was filed from, once, and no other", a
 
   const mine = (
     await rig.wakes.candidates(after, threadWakesPerPassMax)
-  ).filter((candidate) => candidate.partition.project === partition.project);
+  ).page.filter(
+    (candidate) => candidate.partition.project === partition.project,
+  );
   assert.deepEqual(
     mine.map((candidate) => [candidate.session, candidate.reason]),
     [[origin.session, "TicketCompleted"]],
@@ -2029,7 +2035,9 @@ test("a draft created through no session wakes nobody", async () => {
 
   const mine = (
     await rig.wakes.candidates(after, threadWakesPerPassMax)
-  ).filter((candidate) => candidate.partition.project === partition.project);
+  ).page.filter(
+    (candidate) => candidate.partition.project === partition.project,
+  );
   assert.deepEqual(mine, []);
 });
 
@@ -2074,7 +2082,9 @@ test("a closed thread is a thread nothing wakes, nor any sibling in its place", 
 
   const before = (
     await rig.wakes.candidates(after, threadWakesPerPassMax)
-  ).filter((candidate) => candidate.partition.project === partition.project);
+  ).page.filter(
+    (candidate) => candidate.partition.project === partition.project,
+  );
   assert.deepEqual(
     before.map((candidate) => candidate.session),
     [thread.session],
@@ -2083,7 +2093,9 @@ test("a closed thread is a thread nothing wakes, nor any sibling in its place", 
   await rig.sessions.sessions.close(partition, thread.session);
   const closed = (
     await rig.wakes.candidates(after, threadWakesPerPassMax)
-  ).filter((candidate) => candidate.partition.project === partition.project);
+  ).page.filter(
+    (candidate) => candidate.partition.project === partition.project,
+  );
   assert.deepEqual(closed, []);
 });
 
@@ -2101,28 +2113,173 @@ test("a change whose resource is not a ticket number is no candidate and no erro
   );
   const mine = (
     await rig.wakes.candidates(after, threadWakesPerPassMax)
-  ).filter((candidate) => candidate.partition.project === partition.project);
+  ).page.filter(
+    (candidate) => candidate.partition.project === partition.project,
+  );
   assert.deepEqual(mine, []);
+});
+
+test("an append whose resource is not a ticket number derives no reason and raises nothing", async () => {
+  const partition = await project("appendnonnumeric");
+  const member = threadRigMember(rig, partition, "appendnonnumeric");
+  const thread = await threadRigThread(rig, partition, member);
+  const revision = await threadConfiguration(partition);
+  const ticket = await threadDraft(partition, revision, member, thread.session);
+  await wakeTicketPhase(partition, ticket, "Escalated");
+
+  for (const kind of ["Draft", "Ticket"])
+    for (const resource of [
+      "not-a-ticket",
+      `0${String(ticket)}`,
+      `${String(ticket)} `,
+      "9223372036854775808",
+      "99999999999999999999",
+    ]) {
+      const [sequence] = await rig.sessions.harness.query(
+        "SELECT append_project_change($1,$2,$3,$4)::text AS appended",
+        [partition.tenant, partition.project, kind, resource],
+      );
+      const [appended] = await rig.sessions.harness.query(
+        "SELECT wake_reason FROM project_change WHERE sequence=$1",
+        [sequence?.["appended"]],
+      );
+      assert.deepEqual(appended, { wake_reason: null }, `${kind} ${resource}`);
+    }
+});
+
+/**
+ * How often one statement entered the index named and how many entries it
+ * read out of it, counted by the server on the connection it ran on alone, so
+ * no other connection's statistics flushed meanwhile are counted with it.
+ * The transaction plans as a production-sized change log is planned, by keyed
+ * lookups from each change row in the order the read joins them, because a
+ * fixture this small is cheaper read whole or from its few threads; it is
+ * rolled back, so the statement leaves nothing behind.
+ */
+async function wakeIndexCost(
+  index: string,
+  statement: string,
+  values: readonly unknown[],
+): Promise<{ scans: number; tuples: number }> {
+  const client = await rig.sessions.harness.pool.connect();
+  try {
+    await client.query("BEGIN");
+    for (const plan of ["seqscan", "hashjoin", "mergejoin"])
+      await client.query(`SET LOCAL enable_${plan}=off`);
+    await client.query("SET LOCAL join_collapse_limit=1");
+    const counted = async (): Promise<{ scans: number; tuples: number }> => {
+      const found = await client.query<{ scans: string; tuples: string }>(
+        `SELECT pg_stat_get_xact_numscans(i.oid)::text AS scans,
+                pg_stat_get_xact_tuples_returned(i.oid)::text AS tuples
+           FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace
+          WHERE n.nspname='public' AND i.relname=$1 AND i.relkind='i'`,
+        [index],
+      );
+      const row = found.rows[0];
+      if (row === undefined)
+        throw new Error(`thread durable: there is no index ${index}`);
+      return { scans: Number(row.scans), tuples: Number(row.tuples) };
+    };
+    const before = await counted();
+    await client.query(statement, [...values]);
+    const after = await counted();
+    return {
+      scans: after.scans - before.scans,
+      tuples: after.tuples - before.tuples,
+    };
+  } finally {
+    await client.query("ROLLBACK");
+    client.release();
+  }
+}
+
+/** A project holding many drafts filed from one thread, each ticket standing in a phase, so a read keyed by the project alone would read all of them. */
+async function wakeCrowdedProject(label: string): Promise<{
+  readonly partition: Partition;
+  readonly tickets: readonly TicketId[];
+}> {
+  const partition = await project(label);
+  const member = threadRigMember(rig, partition, label);
+  const thread = await threadRigThread(rig, partition, member);
+  const revision = await threadConfiguration(partition);
+  const tickets: TicketId[] = [];
+  for (let filed = 0; filed < 12; filed += 1)
+    tickets.push(
+      await threadDraft(partition, revision, member, thread.session),
+    );
+  for (const ticket of tickets)
+    await wakeTicketPhase(partition, ticket, "Pending");
+  await rig.sessions.harness.query("ANALYZE draft");
+  await rig.sessions.harness.query("ANALYZE ticket_projection");
+  return { partition, tickets };
+}
+
+test("the candidate read finds each change's draft by its whole key", async () => {
+  const { partition, tickets } = await wakeCrowdedProject("draftkey");
+  const after = await changeLogHead();
+  for (const ticket of tickets.slice(0, 3))
+    await wakeTicketPhase(partition, ticket, "Escalated");
+  const head = await changeLogHead();
+  const [reasoned] = await rig.sessions.harness.query(
+    `SELECT count(*)::int AS rows FROM project_change
+      WHERE sequence>$1 AND sequence<=$2 AND wake_reason IS NOT NULL`,
+    [after, head],
+  );
+  const rows = Number(reasoned?.["rows"]);
+  assert.equal(rows, 3);
+
+  const cost = await wakeIndexCost(
+    "draft_pkey",
+    "SELECT * FROM thread_wake_candidates($1,$2,$3)",
+    [after, head, threadWakesPerPassMax],
+  );
+  assert.ok(cost.scans >= 1, "the read found no draft through its key");
+  assert.ok(
+    cost.tuples <= rows,
+    `${String(rows)} changes read ${String(cost.tuples)} drafts out of the key, so each read its project's`,
+  );
+});
+
+test("an append finds the draft or ticket its reason is derived from by its whole key", async () => {
+  const { partition, tickets } = await wakeCrowdedProject("appendkey");
+  const ticket = String(tickets[0]);
+  for (const [kind, index] of [
+    ["Draft", "draft_pkey"],
+    ["Ticket", "ticket_projection_pkey"],
+  ] as const) {
+    const cost = await wakeIndexCost(
+      index,
+      "SELECT append_project_change($1,$2,$3,$4)",
+      [partition.tenant, partition.project, kind, ticket],
+    );
+    assert.ok(
+      cost.scans >= 1,
+      `the ${kind} reason found no row through its key`,
+    );
+    assert.ok(
+      cost.tuples <= 1,
+      `the ${kind} reason read ${String(cost.tuples)} rows out of the key, so it read its project's`,
+    );
+  }
 });
 
 test("a candidate page is the page it was asked for, from the cursor it was given", async () => {
   const fixture = await wakeFixture("paged");
   const all = (
     await rig.wakes.candidates(fixture.after, threadWakesPerPassMax)
-  ).filter(
+  ).page.filter(
     (candidate) => candidate.partition.project === fixture.partition.project,
   );
   assert.ok(all.length >= 2);
 
   const first = all[0];
   assert.ok(first !== undefined);
-  const page = await rig.wakes.candidates(fixture.after, 1);
+  const page = (await rig.wakes.candidates(fixture.after, 1)).page;
   assert.equal(page.length, 1);
 
-  const past = await rig.wakes.candidates(
-    first.sequence,
-    threadWakesPerPassMax,
-  );
+  const past = (
+    await rig.wakes.candidates(first.sequence, threadWakesPerPassMax)
+  ).page;
   assert.ok(
     past.every((candidate) => candidate.sequence > first.sequence),
     "a cursor is exclusive, or a pass re-offers what it has already offered",
@@ -2291,7 +2448,7 @@ test("each door a thread passes through is the role's it was granted to and no o
   await onlyTheseRolesMay(
     [schedulerRole],
     threadWakeCandidatesFunction,
-    `SELECT ${threadWakeCandidatesFunction}(0,1)`,
+    `SELECT ${threadWakeCandidatesFunction}(0,0,1)`,
   );
   await onlyTheseRolesMay(
     [schedulerRole],
@@ -2312,6 +2469,14 @@ test("each door a thread passes through is the role's it was granted to and no o
     [],
     "agent_session",
     "UPDATE agent_session SET capabilities=ARRAY['ProjectRead']::text[] WHERE false",
+  );
+});
+
+test("the wake horizon is raised by the scheduler's role and no other", async () => {
+  await onlyTheseRolesMay(
+    [schedulerRole],
+    threadWakeHorizonFunction,
+    `SELECT ${threadWakeHorizonFunction}()`,
   );
 });
 
