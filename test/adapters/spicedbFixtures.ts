@@ -30,6 +30,7 @@ export interface SpicedbRecorded {
   readonly deletes: v1.DeleteRelationshipsRequest[];
   readonly reads: v1.ReadRelationshipsRequest[];
   readonly diffs: v1.DiffSchemaRequest[];
+  readonly reflections: v1.ReflectSchemaRequest[];
 }
 
 /** How a recording client answers each call; one a case leaves out answers empty. */
@@ -39,6 +40,7 @@ export interface SpicedbAnswers {
     request: v1.ReadRelationshipsRequest,
   ) => readonly v1.ReadRelationshipsResponse[];
   readonly diffs?: readonly v1.ReflectionSchemaDiff[];
+  readonly reflection?: v1.ReflectSchemaResponse;
   readonly failure?: Error;
 }
 
@@ -52,6 +54,7 @@ export function spicedbRecordingClient(answers: SpicedbAnswers = {}): {
     deletes: [],
     reads: [],
     diffs: [],
+    reflections: [],
   };
   const answered = <Answer>(answer: Answer): Promise<Answer> =>
     answers.failure === undefined
@@ -86,6 +89,12 @@ export function spicedbRecordingClient(answers: SpicedbAnswers = {}): {
         recorded.diffs.push(request);
         return answered(
           v1.DiffSchemaResponse.create({ diffs: [...(answers.diffs ?? [])] }),
+        );
+      },
+      reflectSchema: (request) => {
+        recorded.reflections.push(request);
+        return answered(
+          answers.reflection ?? v1.ReflectSchemaResponse.create(),
         );
       },
       close: () => undefined,

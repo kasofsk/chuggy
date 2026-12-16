@@ -501,7 +501,7 @@ ci_declare() { # <gate id or suite path>
 		;;
 	check-spicedb)
 		ci_imports src test -- 'test/spicedb/*.test.ts' src/roots/provisionAccessDefaults.ts \
-			src/roots/provisionProjectAccess.ts src/roots/accessPlane.ts
+			src/roots/provisionProjectAccess.ts src/roots/accessPlane.ts src/roots/provisionSpicedbCopy.ts
 		ci_code src/adapters/spicedb test/spicedb .chug/tasks/check-spicedb.sh .chug/tasks/check-spicedb.test.sh \
 			images/worker/Dockerfile .chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/keto \
 			.chug/tasks/_test-timeout.sh package.json

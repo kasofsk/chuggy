@@ -88,6 +88,7 @@
     "provision:forge-installation": "node --experimental-strip-types src/roots/provisionForgeInstallation.ts",
     "provision:project-access": "node --experimental-strip-types src/roots/provisionProjectAccess.ts",
     "provision:access-defaults": "node --experimental-strip-types src/roots/provisionAccessDefaults.ts",
+    "provision:spicedb-copy": "node --experimental-strip-types src/roots/provisionSpicedbCopy.ts",
     "provision:session": "node --experimental-strip-types src/roots/provisionAgentSession.ts",
     "bind:project-repository": "node --experimental-strip-types src/roots/bindProjectRepository.ts",
     "import:repository-configurations": "node --experimental-strip-types src/roots/configurationImporter.ts",
