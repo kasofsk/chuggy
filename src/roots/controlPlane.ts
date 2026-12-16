@@ -13,7 +13,7 @@ import {
   finalizerPass,
   type FinalizerService,
 } from "../interpreter/finalizerRun.ts";
-import type { ProjectAccessSettings } from "../interpreter/projectAccess.ts";
+import type { ProjectAccess } from "../interpreter/projectAccess.ts";
 import type { Partition, RecoveryEpoch } from "../interpreter/projectStore.ts";
 import {
   sessionSchedulerPass,
@@ -56,7 +56,6 @@ import {
   githubInstallationTokensPrecondition,
 } from "../adapters/forge/githubInstallationTokens.ts";
 import type { ForgeAppKey } from "../interpreter/forgeInstallation.ts";
-import { ketoProjectAccess } from "../adapters/keto/projectAccess.ts";
 import { systemPacing } from "../adapters/runtime/systemPacing.ts";
 import type pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -123,6 +122,10 @@ import { checkedReworkCap, type ReworkCap } from "../interpreter/reworkCap.ts";
 import { asOwnerId } from "../interpreter/projectStore.ts";
 import type { TicketServiceConfig } from "../interpreter/ticketService.ts";
 import type { FinalizerConfig } from "../interpreter/finalizer.ts";
+import {
+  accessAuthorityComposed,
+  type AccessAuthoritySettings,
+} from "./accessAuthority.ts";
 
 /** The database preconditions shared by every control-plane process. */
 export function controlPlanePreconditions(
@@ -146,7 +149,11 @@ export interface ProcessDatabaseConfig {
   readonly limits?: PostgresLimits;
 }
 
-function ownedProcess(pool: pg.Pool, runtime: ServiceRuntime): ServiceRuntime {
+function ownedProcess(
+  pool: pg.Pool,
+  runtime: ServiceRuntime,
+  authority?: { close(): void },
+): ServiceRuntime {
   let closed = false;
   return {
     start: () => {
@@ -160,6 +167,7 @@ function ownedProcess(pool: pg.Pool, runtime: ServiceRuntime): ServiceRuntime {
       if (closed) return { stopped: "Stopped" };
       const stopped = await runtime.stop();
       await pool.end();
+      authority?.close();
       closed = true;
       return stopped;
     },
@@ -539,7 +547,7 @@ export interface SchedulerProcessRootConfig {
    * thread's principal may still read the project, which no row in this
    * database says.
    */
-  readonly access: ProjectAccessSettings;
+  readonly access: AccessAuthoritySettings<"Required", "Unread">;
   /**
    * The wake pass's bound. It is required rather than defaulted here, because a
    * root that supplied its own default would be a second place the default
@@ -566,11 +574,11 @@ export interface SchedulerProcessRootConfig {
 export function schedulerProcessRootService(
   pool: pg.Pool,
   service: SchedulerProcessRootConfig["service"],
-  access: ProjectAccessSettings,
+  access: ProjectAccess,
 ): ExecutionSchedulerService {
   return {
     ...service,
-    access: ketoProjectAccess(access),
+    access,
     store: postgresExecutionScheduler(pool),
     ...composeSchedulerBriefingReads(pool),
     workerPools: postgresWorkerPoolRoster(pool),
@@ -599,11 +607,12 @@ export function schedulerProcessRootSessions(
 export function schedulerProcessRoot(
   config: SchedulerProcessRootConfig,
 ): ServiceRuntime {
+  const authority = accessAuthorityComposed(config.access);
   const pool = processPool(config.database);
   const service = schedulerProcessRootService(
     pool,
     config.service,
-    config.access,
+    authority.reading.access,
   );
   return ownedProcess(
     pool,
@@ -612,7 +621,7 @@ export function schedulerProcessRoot(
       schedulerProcessRootSessions(pool, config.sessions),
       {
         store: postgresThreadWakes(pool),
-        access: ketoProjectAccess(config.access),
+        access: authority.reading.access,
         clock: { nowIso: () => new Date().toISOString() },
         wakesPerPassMax: config.wakes.wakesPerPassMax,
       },
@@ -641,6 +650,7 @@ export function schedulerProcessRoot(
       config.runtime,
       controlPlaneLease(pool, config.database, "Scheduler"),
     ),
+    authority,
   );
 }
 

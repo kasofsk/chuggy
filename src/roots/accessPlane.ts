@@ -32,13 +32,6 @@ import {
 } from "../adapters/http/oidc.ts";
 import type { PrincipalAuthentication } from "../adapters/http/server.ts";
 import { githubUserLookup } from "../adapters/forge/githubUserLookup.ts";
-import { ketoAccessTuples } from "../adapters/keto/accessTuples.ts";
-import {
-  ketoProjectAccess,
-  ketoReadiness,
-  ketoTenantClaims,
-} from "../adapters/keto/projectAccess.ts";
-import { ketoProjectGrants } from "../adapters/keto/projectGrants.ts";
 import { kratosAccessDirectory } from "../adapters/kratos/identities.ts";
 import { postgresInviteLinks } from "../adapters/postgres/inviteLinks.ts";
 import { postgresPool } from "../adapters/postgres/pool.ts";
@@ -62,26 +55,22 @@ import {
   accessPlane,
   accessPlaneBoundsDefault,
 } from "../interpreter/accessPlane.ts";
+import { projectAccessTimeoutMsDefault } from "../interpreter/projectAccess.ts";
 import {
-  checkedProjectAccessSettings,
-  projectAccessTimeoutMsDefault,
-  type ProjectAccessSettings,
-} from "../interpreter/projectAccess.ts";
-import {
-  checkedProjectGrantSettings,
-  type ProjectGrantSettings,
-} from "../interpreter/projectGrant.ts";
+  accessAuthorityComposed,
+  accessAuthoritySettings,
+  type AccessAuthoritySettings,
+} from "./accessAuthority.ts";
 import {
   planeEnvironmentPositive,
   planeEnvironmentRequired,
 } from "./planeEnvironment.ts";
-import { planeStopping } from "./planeStopping.ts";
+import { planeAuthorityClosing, planeStopping } from "./planeStopping.ts";
 
 /** Everything the plane is composed from, read before anything is reached. */
 export interface AccessPlaneEnvironment {
   readonly oidc: OidcAuthenticationConfig;
-  readonly read: ProjectAccessSettings;
-  readonly write: ProjectGrantSettings;
+  readonly authority: AccessAuthoritySettings<"Required", "Required">;
   readonly directory: AccessDirectorySettings | undefined;
   readonly databaseUrl: string | undefined;
   readonly host: string;
@@ -134,10 +123,12 @@ function accessPlaneLinks(url: string) {
 }
 
 export function accessPlaneEnvironment(): AccessPlaneEnvironment {
-  const requestTimeoutMs = planeEnvironmentPositive(
-    "CHUG_ACCESS_PLANE_KETO_TIMEOUT_MS",
-    projectAccessTimeoutMsDefault,
-  );
+  const authority = accessAuthoritySettings("CHUG_ACCESS_PLANE_", process.env, {
+    read: "Required",
+    write: "Required",
+    timeout: "ReadAndWrite",
+    bound: planeEnvironmentPositive,
+  });
   return {
     oidc: {
       issuer: planeEnvironmentRequired("CHUG_ACCESS_PLANE_OIDC_ISSUER"),
@@ -154,14 +145,7 @@ export function accessPlaneEnvironment(): AccessPlaneEnvironment {
         5_000,
       ),
     },
-    read: checkedProjectAccessSettings({
-      readUrl: planeEnvironmentRequired("CHUG_ACCESS_PLANE_KETO_READ_URL"),
-      requestTimeoutMs,
-    }),
-    write: checkedProjectGrantSettings({
-      writeUrl: planeEnvironmentRequired("CHUG_ACCESS_PLANE_KETO_WRITE_URL"),
-      requestTimeoutMs,
-    }),
+    authority,
     directory: accessPlaneDirectory(),
     databaseUrl: accessPlaneDatabaseUrl(),
     host: process.env["CHUG_ACCESS_PLANE_HOST"] ?? "127.0.0.1",
@@ -174,11 +158,12 @@ export function accessPlaneComposed(
   environment: AccessPlaneEnvironment,
   authentication: PrincipalAuthentication,
 ): FastifyInstance {
-  const readiness = ketoReadiness(environment.read);
+  const authority = accessAuthorityComposed(environment.authority);
+  const { readiness, claims } = authority.reading;
   const ports = {
-    access: ketoProjectAccess(environment.read),
-    tuples: ketoAccessTuples(environment.read),
-    grants: ketoProjectGrants(environment.write),
+    access: authority.reading.access,
+    tuples: authority.reading.tuples,
+    grants: authority.grants,
     directory:
       environment.directory === undefined
         ? undefined
@@ -187,7 +172,6 @@ export function accessPlaneComposed(
   const issuer = environment.oidc.issuer;
   const github =
     ports.directory === undefined ? undefined : githubUserLookup({ fetch });
-  const claims = ketoTenantClaims(environment.read);
   const links =
     environment.databaseUrl === undefined
       ? undefined
@@ -229,6 +213,7 @@ export function accessPlaneComposed(
       (links === undefined || (await links.ready())),
   });
   if (links !== undefined) app.addHook("onClose", () => links.pool.end());
+  planeAuthorityClosing(app, authority);
   return app;
 }
 

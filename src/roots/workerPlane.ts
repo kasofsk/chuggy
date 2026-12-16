@@ -19,7 +19,6 @@ import {
   createWorkerPlaneApp,
   type SessionPlaneService,
 } from "../adapters/http/workerPlaneServer.ts";
-import { ketoProjectAccess } from "../adapters/keto/projectAccess.ts";
 import { postgresForgeInstallations } from "../adapters/postgres/forgeInstallation.ts";
 import { postgresPool } from "../adapters/postgres/pool.ts";
 import { postgresProjectConnectors } from "../adapters/postgres/projectConnectors.ts";
@@ -56,10 +55,7 @@ import {
   jobIdentityIssuerSettings,
   type JobIdentityIssuing,
 } from "../interpreter/jobIdentityIssuerSettings.ts";
-import {
-  checkedProjectAccessSettings,
-  projectAccessTimeoutMsDefault,
-} from "../interpreter/projectAccess.ts";
+import type { ProjectAccess } from "../interpreter/projectAccess.ts";
 import { silentSchedulerTelemetry } from "../interpreter/executionScheduler.ts";
 import { executionSchedulerIngest } from "../interpreter/executionSchedulerReport.ts";
 import {
@@ -84,6 +80,7 @@ import {
   heldCredentialRoster,
   heldCredentialSecret,
 } from "../interpreter/workerPlaneHeldCredentials.ts";
+import { accessAuthority } from "./accessAuthority.ts";
 import {
   planeEnvironmentPositive as positive,
   planeEnvironmentRequired as required,
@@ -97,20 +94,12 @@ import { planeStopping } from "./planeStopping.ts";
  */
 function planeSessionWakes(
   pool: ReturnType<typeof postgresPool>,
+  access: ProjectAccess | undefined,
 ): ThreadJobWakeService | undefined {
-  const readUrl = process.env["CHUG_WORKER_PLANE_KETO_READ_URL"];
-  if (readUrl === undefined || readUrl.length === 0) return undefined;
+  if (access === undefined) return undefined;
   return {
     store: postgresThreadJobWakes(pool),
-    access: ketoProjectAccess(
-      checkedProjectAccessSettings({
-        readUrl,
-        requestTimeoutMs: positive(
-          "CHUG_WORKER_PLANE_KETO_TIMEOUT_MS",
-          projectAccessTimeoutMsDefault,
-        ),
-      }),
-    ),
+    access,
     clock: { nowIso: () => new Date().toISOString() },
   };
 }
@@ -125,9 +114,10 @@ function planeSessionWakes(
 function planeSessions(
   pool: ReturnType<typeof postgresPool>,
   artifacts: ArtifactStore,
+  access: ProjectAccess | undefined,
 ): SessionPlaneService {
   const sessions = postgresSessionPlane(pool);
-  const wakes = planeSessionWakes(pool);
+  const wakes = planeSessionWakes(pool, access);
   return {
     authority: sessions,
     heartbeats: sessions,
@@ -391,6 +381,12 @@ async function main(): Promise<void> {
     writeBytesMax: uploadBytesMax,
   });
   const forge = await planeCredentials(pool);
+  const authority = accessAuthority("CHUG_WORKER_PLANE_", process.env, {
+    read: "Optional",
+    write: "Unread",
+    timeout: "Read",
+    bound: positive,
+  });
   const app = createWorkerPlaneApp({
     authority: postgresWorkerPlaneAuthority(pool),
     tasks: postgresWorkerTasks(pool),
@@ -420,7 +416,7 @@ async function main(): Promise<void> {
           submission,
         ),
     },
-    sessions: planeSessions(pool, artifacts),
+    sessions: planeSessions(pool, artifacts, authority.reading?.access),
     ...(forge === undefined ? {} : { credentials: forge.minting }),
     heldCredentials: planeCredentialResolver(pool, held, forge, identity),
     ...(identity === undefined ? {} : { identity }),
@@ -436,7 +432,7 @@ async function main(): Promise<void> {
       }
     },
   });
-  planeStopping(app, "worker plane", pool);
+  planeStopping(app, "worker plane", pool, authority);
   await app.listen({
     host: process.env["CHUG_WORKER_PLANE_HOST"] ?? "127.0.0.1",
     port: positive("CHUG_WORKER_PLANE_PORT", 3_001),

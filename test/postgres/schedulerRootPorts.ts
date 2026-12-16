@@ -119,11 +119,14 @@ export const schedulerRootSessionLaunch: Pick<
   deadlineSecs: 600,
 };
 
-/** A project authority nothing listens at, which is what the root's own access adapter is asked of. */
-export const schedulerRootAccess: ProjectAccessSettings = {
-  readUrl: "http://127.0.0.1:1/",
-  requestTimeoutMs: 1_000,
-};
+/** A Keto authority nothing listens at, which is what the root's own access adapter is asked of. */
+export const schedulerRootAccess = {
+  authority: "Keto",
+  read: {
+    readUrl: "http://127.0.0.1:1/",
+    requestTimeoutMs: 1_000,
+  } satisfies ProjectAccessSettings,
+} as const;
 
 /** The wake pass's bound the root is handed, which a deployment names rather than the root. */
 export const schedulerRootWakes: { readonly wakesPerPassMax: number } = {

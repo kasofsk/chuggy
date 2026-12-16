@@ -276,8 +276,11 @@ const parsed = {
     projectRoutes: {},
   },
   access: {
-    readUrl: "http://keto-read.invalid:4466/",
-    requestTimeoutMs: projectAccessTimeoutMsDefault,
+    authority: "Keto",
+    read: {
+      readUrl: "http://keto-read.invalid:4466/",
+      requestTimeoutMs: projectAccessTimeoutMsDefault,
+    },
   },
   threadWakesPerPassMax,
   poolMemoryMib: workerPoolMemoryMibDefault,
@@ -1015,8 +1018,8 @@ test("a stated project authority timeout is taken", async () => {
     ),
   ) as { readonly parsed: { readonly access: unknown } };
   assert.deepEqual(found.parsed.access, {
-    readUrl: "http://keto-read.invalid:4466/",
-    requestTimeoutMs: 250,
+    authority: "Keto",
+    read: { readUrl: "http://keto-read.invalid:4466/", requestTimeoutMs: 250 },
   });
 });
 

@@ -9,7 +9,9 @@
  * THE EXPECTED SET IS DERIVED FROM THE ROOT, never listed here, and the table
  * is read from its own section so that a name mentioned in the prose around it
  * neither adds to nor covers for a row. Only the root's own file is read, so a
- * variable named in a helper it imports is not seen.
+ * variable named in a helper it imports is not seen, but for the access
+ * authority's: a prefix the root names stands for every variable
+ * `src/roots/accessAuthority.ts` reads under it.
  */
 
 import assert from "node:assert/strict";
@@ -31,13 +33,23 @@ const tables = [
   },
 ] as const;
 
+/** Every variable the access authority reads, less the prefix it is handed. */
+const authoritySuffixes = [
+  ...readFileSync("src/roots/accessAuthority.ts", "utf8").matchAll(
+    /`\$\{prefix\}([A-Z0-9_]+)`/gu,
+  ),
+].flatMap(([, suffix]) => (suffix === undefined ? [] : [suffix]));
+
 /** Every environment variable the root names, which is every one it can read. */
 function rootVariables(rootPath: string): ReadonlySet<string> {
   const found = new Set<string>();
   for (const [, name] of readFileSync(rootPath, "utf8").matchAll(
     /"(CHUG_[A-Z0-9_]+)"/gu,
   ))
-    if (name !== undefined) found.add(name);
+    if (name === undefined) continue;
+    else if (name.endsWith("_"))
+      for (const suffix of authoritySuffixes) found.add(`${name}${suffix}`);
+    else found.add(name);
   assert.notEqual(found.size, 0, `${rootPath} names no environment variable`);
   return found;
 }

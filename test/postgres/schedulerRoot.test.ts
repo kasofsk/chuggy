@@ -109,7 +109,8 @@ function schedulerRootPoolsProgram(
     const pools = await import('./src/adapters/postgres/pool.ts');
     const ports = await import('./test/postgres/schedulerRootPorts.ts');
     const pool = pools.postgresPool(${JSON.stringify(schedulerRootUrl())});
-    const service = roots.schedulerProcessRootService(pool, ports.schedulerRootService, ports.schedulerRootAccess);
+    const { accessAuthorityComposed } = await import('./src/roots/accessAuthority.ts');
+    const service = roots.schedulerProcessRootService(pool, ports.schedulerRootService, accessAuthorityComposed(ports.schedulerRootAccess).reading.access);
     const runners = await service.workerPools
       .personal(${JSON.stringify(partition)}, ${JSON.stringify(owner)})
       .finally(() => pool.end());
@@ -126,7 +127,8 @@ function schedulerRootConfigurationProgram(): string {
     const pools = await import('./src/adapters/postgres/pool.ts');
     const ports = await import('./test/postgres/schedulerRootPorts.ts');
     const pool = pools.postgresPool(${JSON.stringify(schedulerRootUrl())});
-    const service = roots.schedulerProcessRootService(pool, ports.schedulerRootService, ports.schedulerRootAccess);
+    const { accessAuthorityComposed } = await import('./src/roots/accessAuthority.ts');
+    const service = roots.schedulerProcessRootService(pool, ports.schedulerRootService, accessAuthorityComposed(ports.schedulerRootAccess).reading.access);
     const read = await service.configurations.configuration(
       ${JSON.stringify(configurationPartition)},
       {

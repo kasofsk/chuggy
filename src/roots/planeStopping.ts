@@ -4,7 +4,7 @@
  * A PLANE STOPS ACCEPTING AND FINISHES WHAT IT HOLDS. Closing the app refuses
  * new connections and waits for every request in flight, and a plane's pool,
  * where it has one, ends once the last of them has answered, so nothing a
- * caller was already owed is cut off.
+ * caller was already owed is cut off. Its access authority closes after them.
  *
  * A CONNECTION IS CLOSED AS IT FALLS IDLE, because closing the app closes only
  * the ones idle at that moment. A caller that kept its connection after its
@@ -32,13 +32,26 @@ async function planeClosed(app: FastifyInstance): Promise<void> {
   }
 }
 
-/** Closes the app on either signal a supervisor stops a process with, ending `pool` as it closes where the plane has one. */
+/** Closes `authority` once `app` has closed, so no request it was answering loses the authority mid-answer. */
+export function planeAuthorityClosing(
+  app: FastifyInstance,
+  authority: { close(): void },
+): void {
+  app.addHook("onClose", (_closed, done) => {
+    authority.close();
+    done();
+  });
+}
+
+/** Closes the app on either signal a supervisor stops a process with, ending `pool` and closing `authority` as it closes where the plane has them. */
 export function planeStopping(
   app: FastifyInstance,
   plane: string,
   pool?: { end(): Promise<void> },
+  authority?: { close(): void },
 ): void {
   if (pool !== undefined) app.addHook("onClose", () => pool.end());
+  if (authority !== undefined) planeAuthorityClosing(app, authority);
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.once(signal, () => {
       void planeClosed(app).catch((failure: unknown) => {

@@ -76,11 +76,6 @@ import {
   type SessionSchedulerConfig,
 } from "../interpreter/sessionScheduler.ts";
 import {
-  checkedProjectAccessSettings,
-  projectAccessTimeoutMsDefault,
-  type ProjectAccessSettings,
-} from "../interpreter/projectAccess.ts";
-import {
   asProjectId,
   asRecoveryEpoch,
   asTenantId,
@@ -110,6 +105,10 @@ import {
   ticketServiceDefaults,
   type TicketServiceConfig,
 } from "../interpreter/ticketService.ts";
+import {
+  accessAuthoritySettings,
+  type AccessAuthoritySettings,
+} from "./accessAuthority.ts";
 import type { ProcessDatabaseConfig } from "./controlPlane.ts";
 
 /** Everything the scheduler command composes itself from, as parsed plain data. */
@@ -132,7 +131,7 @@ export interface SchedulerCommandConfig {
   readonly sessionScheduler: SessionSchedulerConfig;
   readonly sessionPolicy: SessionPolicy;
   readonly sessionRouting: SessionRouting;
-  readonly access: ProjectAccessSettings;
+  readonly access: SchedulerAccessSettings;
   /** How many threads one wake pass may wake, at most the contract's ceiling. */
   readonly threadWakesPerPassMax: number;
   /** The memory, in MiB, the pool plane runs an execution naming none with. */
@@ -141,6 +140,12 @@ export interface SchedulerCommandConfig {
 
 /** The prefix every variable this command reads is spelled with, but the pool plane's own it reads. */
 const schedulerVariablePrefix = "CHUG_SCHEDULER_";
+
+/** The project authority the scheduler reads and never writes. */
+export type SchedulerAccessSettings = AccessAuthoritySettings<
+  "Required",
+  "Unread"
+>;
 
 /**
  * The pool plane's size for an execution naming none, read under the plane's
@@ -903,14 +908,13 @@ function schedulerDatabase(
 /** Where the project authority is read, and how long one read of it may take. */
 function schedulerAccess(
   environment: SchedulerEnvironment,
-): ProjectAccessSettings {
-  return checkedProjectAccessSettings({
-    readUrl: schedulerRequired(environment, "KETO_READ_URL"),
-    requestTimeoutMs: schedulerPositive(
-      environment,
-      "KETO_TIMEOUT_MS",
-      projectAccessTimeoutMsDefault,
-    ),
+): SchedulerAccessSettings {
+  return accessAuthoritySettings(schedulerVariablePrefix, environment, {
+    read: "Required",
+    write: "Unread",
+    timeout: "Read",
+    bound: (name, fallback) =>
+      schedulerEnvironmentPositive(environment, name, fallback),
   });
 }
 

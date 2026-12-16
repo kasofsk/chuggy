@@ -27,9 +27,7 @@
  * a forgotten variable never makes anyone the site's administrator.
  */
 
-import { ketoProjectGrants } from "../adapters/keto/projectGrants.ts";
 import {
-  checkedProjectGrantSettings,
   projectPrincipalGrant,
   projectTenantGrant,
   projectTenantRelation,
@@ -38,8 +36,9 @@ import {
   type ProjectGrant,
   type ProjectGrantSubject,
 } from "../interpreter/projectGrant.ts";
+import { accessAuthority } from "./accessAuthority.ts";
+import { planeEnvironmentPositive } from "./planeEnvironment.ts";
 
-const writeUrlVariable = "CHUG_PROVISION_KETO_WRITE_URL";
 const actionVariable = "CHUG_PROVISION_ACTION";
 const issuerVariable = "CHUG_API_OIDC_ISSUER";
 const subjectVariable = "CHUG_PROVISION_SUBJECT";
@@ -151,19 +150,24 @@ function provisionGrantText(grant: ProjectGrant): string {
 async function main(): Promise<void> {
   const action = provisionAction();
   const named = provisionGrants(action);
-  const grants = ketoProjectGrants(
-    checkedProjectGrantSettings({
-      writeUrl: requiredEnvironment(writeUrlVariable),
-    }),
-  );
-  for (const grant of named) {
-    if (action === "Grant") {
-      await grants.write(grant);
-      process.stdout.write(`granted ${provisionGrantText(grant)}\n`);
-    } else {
-      await grants.remove(grant);
-      process.stdout.write(`revoked ${provisionGrantText(grant)}\n`);
+  const authority = accessAuthority("CHUG_PROVISION_", process.env, {
+    read: "Unread",
+    write: "Required",
+    timeout: "Unread",
+    bound: planeEnvironmentPositive,
+  });
+  try {
+    for (const grant of named) {
+      if (action === "Grant") {
+        await authority.grants.write(grant);
+        process.stdout.write(`granted ${provisionGrantText(grant)}\n`);
+      } else {
+        await authority.grants.remove(grant);
+        process.stdout.write(`revoked ${provisionGrantText(grant)}\n`);
+      }
     }
+  } finally {
+    authority.close();
   }
 }
 

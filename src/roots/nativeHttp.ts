@@ -2,11 +2,6 @@ import { apiRole } from "../adapters/postgres/schema.ts";
 import { postgresApiReady } from "../adapters/postgres/apiReadiness.ts";
 import { postgresPool } from "../adapters/postgres/pool.ts";
 import { postgresInstallationAuthority } from "../adapters/postgres/installationAuthority.ts";
-import {
-  ketoProjectAccess,
-  ketoReadiness,
-  ketoTenantClaims,
-} from "../adapters/keto/projectAccess.ts";
 import { postgresExecutionBacklogGuard } from "../adapters/postgres/schedulerContext.ts";
 import {
   createNativeHttpApp,
@@ -92,10 +87,8 @@ import {
   type RuntimePreconditionVerdict,
 } from "../interpreter/serviceRuntime.ts";
 import {
-  checkedProjectAccessSettings,
   checkedProjectAccessUrl,
   projectAccessTimeoutMsDefault,
-  type ProjectAccessSettings,
 } from "../interpreter/projectAccess.ts";
 import type { AgreementStandings } from "../interpreter/agreementStanding.ts";
 import { agreementPlaneStandings } from "../adapters/agreements/standings.ts";
@@ -171,14 +164,9 @@ import {
   type WorkerPoolClients,
 } from "../interpreter/workerPool.ts";
 import { runnerReleasesPinned } from "./runnerReleases.ts";
-import { ketoProjectGrants } from "../adapters/keto/projectGrants.ts";
-import { ketoAccessErasure } from "../adapters/keto/accessErasure.ts";
 import type { AccessErasure } from "../interpreter/unrunDeletion.ts";
 import type { ProjectCreation } from "../interpreter/projectCreation.ts";
-import {
-  checkedProjectGrantSettings,
-  type ProjectGrantWriter,
-} from "../interpreter/projectGrant.ts";
+import { accessAuthority, type AccessAuthority } from "./accessAuthority.ts";
 import type { WorkerPoolSite } from "../interpreter/chatHostRegistration.ts";
 import {
   workerPoolEndpointSchema,
@@ -239,13 +227,10 @@ const oidcIssuerVariable = "CHUG_API_OIDC_ISSUER";
 const oidcAudienceVariable = "CHUG_API_OIDC_AUDIENCE";
 const oidcAlgorithmsVariable = "CHUG_API_OIDC_ALGORITHMS";
 const artifactRootVariable = "CHUG_API_ARTIFACT_ROOT";
-const ketoReadUrlVariable = "CHUG_API_KETO_READ_URL";
 /**
- * The only two addresses this process names that write rather than read: the
- * authority's write port, which creating a project needs, and the issuer's
- * admin port, which a runner's registration needs.
+ * The issuer's admin port, which a runner's registration needs, and the bound
+ * its calls run under, which the authority's Keto timeout has always been.
  */
-const ketoWriteUrlVariable = "CHUG_API_KETO_WRITE_URL";
 const hydraAdminUrlVariable = "CHUG_API_HYDRA_ADMIN_URL";
 const ketoTimeoutVariable = "CHUG_API_KETO_TIMEOUT_MS";
 /**
@@ -376,16 +361,21 @@ const nativeRegistrationTokenDrawing = {
   nowMs: () => Date.now(),
 };
 
-/** The issuer's client registration every runner's and chat host's client is made through. */
-function nativeRunnerClients(): WorkerPoolClients {
-  return hydraWorkerPoolClients({
+/** Where the issuer's client registration is, and how long one of its calls may take. */
+export function nativeRunnerClientSettings() {
+  return {
     adminUrl: requiredEnvironment(hydraAdminUrlVariable),
     audience: requiredEnvironment(oidcAudienceVariable),
     requestTimeoutMs: positiveEnvironment(
       ketoTimeoutVariable,
       projectAccessTimeoutMsDefault,
     ),
-  });
+  };
+}
+
+/** The issuer's client registration every runner's and chat host's client is made through. */
+function nativeRunnerClients(): WorkerPoolClients {
+  return hydraWorkerPoolClients(nativeRunnerClientSettings());
 }
 
 /**
@@ -469,37 +459,32 @@ function nativeHttpLimitsUploading(uploadBytesMax: number): NativeHttpLimits {
   };
 }
 
-/** What writes the authority's tuples, or nothing where this deployment names no write port. */
-function nativeProjectGrants(): ProjectGrantWriter | undefined {
-  const writeUrl = process.env[ketoWriteUrlVariable];
-  if (writeUrl === undefined) return undefined;
-  return ketoProjectGrants(checkedProjectGrantSettings({ writeUrl }));
+/** The project authority as this process composes it. */
+type NativeAccessAuthority = AccessAuthority<"Required", "Optional">;
+
+/**
+ * The project authority this process reads, and writes where it is SpiceDB or
+ * this deployment names Keto's write port.
+ */
+export function nativeAccessAuthority(): NativeAccessAuthority {
+  return accessAuthority("CHUG_API_", process.env, {
+    read: "Required",
+    write: "Optional",
+    timeout: "Read",
+    bound: positiveEnvironment,
+  });
 }
 
-/** What erases the authority's tuples, or nothing where this deployment names no write port. */
-function nativeAccessErasure(
-  accessSettings: ProjectAccessSettings,
-): AccessErasure | undefined {
-  const writeUrl = process.env[ketoWriteUrlVariable];
-  if (writeUrl === undefined) return undefined;
-  return ketoAccessErasure(
-    accessSettings,
-    checkedProjectGrantSettings({ writeUrl }),
-  );
-}
-
-/** Creating a project, its tuples granted and erased through the write port where this deployment names one. */
+/** Creating a project, its tuples granted and erased where the authority is written. */
 function nativeProjectCreation(
   pool: pg.Pool,
-  access: ProjectAccess,
-  accessSettings: ProjectAccessSettings,
-  grants: ProjectGrantWriter | undefined,
-  erasure: AccessErasure | undefined,
+  authority: NativeAccessAuthority,
 ): ProjectCreation {
+  const { grants, erasure } = authority;
   return composeProjectCreation(
     pool,
-    access,
-    ketoTenantClaims(accessSettings),
+    authority.reading.access,
+    authority.reading.claims,
     grants === undefined || erasure === undefined
       ? undefined
       : { grants, erasure },
@@ -569,17 +554,6 @@ function idempotencyKeying(): IdempotencyKeying {
   if (!versions.some((entry) => entry.version === value["current"]))
     throw new Error(`${idempotencyKeyingVariable} omits its current version`);
   return { current: value["current"], versions };
-}
-
-/** Where the project authority is, and how long this server waits on one question. */
-function ketoConfig(): ProjectAccessSettings {
-  return checkedProjectAccessSettings({
-    readUrl: requiredEnvironment(ketoReadUrlVariable),
-    requestTimeoutMs: positiveEnvironment(
-      ketoTimeoutVariable,
-      projectAccessTimeoutMsDefault,
-    ),
-  });
 }
 
 /**
@@ -653,12 +627,11 @@ function apiDatabaseReady(
  */
 function nativeReadiness(
   pool: ReturnType<typeof postgresPool>,
-  access: ProjectAccessSettings,
+  access: { ready(): Promise<boolean> },
 ) {
   return {
     ready: async () =>
-      (await apiDatabaseReady(pool)).met === "Met" &&
-      (await ketoReadiness(access).ready()),
+      (await apiDatabaseReady(pool)).met === "Met" && (await access.ready()),
   };
 }
 
@@ -1419,6 +1392,7 @@ export function nativeStopping(
   app: ReturnType<typeof createNativeHttpApp>,
   pools: NativePools,
   hubs: readonly Pick<ProjectStreamHub, "close">[],
+  authority?: Pick<NativeAccessAuthority, "close">,
 ): void {
   const streamsClosed = async (): Promise<void> => {
     for (const hub of hubs) await hub.close();
@@ -1426,6 +1400,7 @@ export function nativeStopping(
   app.addHook("onClose", async () => {
     await streamsClosed();
     await pools.pool.end();
+    authority?.close();
   });
   nativeShutdownSignals(
     nativeShutdown(
@@ -1585,10 +1560,8 @@ async function main(): Promise<void> {
     authenticationConfig,
     pools,
   );
-  const accessSettings = ketoConfig();
-  const access = ketoProjectAccess(accessSettings);
-  const grants = nativeProjectGrants();
-  const erasure = nativeAccessErasure(accessSettings);
+  const authority = nativeAccessAuthority();
+  const access = authority.reading.access;
   const { artifacts, uploadBytesMax } = nativeArtifacts();
   const forge = await nativeForge(pools, access);
   const threads = nativeThreadPorts(pools, artifacts);
@@ -1604,14 +1577,14 @@ async function main(): Promise<void> {
   const app = createNativeHttpApp(
     web,
     authentication,
-    nativeReadiness(pool, accessSettings),
+    nativeReadiness(pool, authority.reading.readiness),
     postgresInstallationAuthority(pool),
     nativeHttpLimitsUploading(uploadBytesMax),
     hub,
     composeSelectorProjectSettings(pool, access),
     forge.minting,
     forge.onboarding,
-    nativeProjectCreation(pool, access, accessSettings, grants, erasure),
+    nativeProjectCreation(pool, authority),
     composeExecutionPlacement(pool, access),
     composeSessionPlacement(pool, access),
     threadLive,
@@ -1625,7 +1598,7 @@ async function main(): Promise<void> {
     postgresAgentAccounts(pool),
     runnerReleasesPinned(),
     nativeLandingQueues(pools, access),
-    nativeUnrunDeletions(pool, access, erasure),
+    nativeUnrunDeletions(pool, access, authority.erasure),
     composeTicketTakes(pool, access),
     forge.proposalMerges,
     composeAccessTokens(pool, access),
@@ -1635,7 +1608,7 @@ async function main(): Promise<void> {
     agreements,
     nativeActionApprovals(pools, reporters, artifacts, ancestry),
   );
-  nativeStopping(app, pools, [hub, threadLive]);
+  nativeStopping(app, pools, [hub, threadLive], authority);
   await nativeListening(app);
 }
 
