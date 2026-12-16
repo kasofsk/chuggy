@@ -140,7 +140,7 @@ module stacking {
 
   /// Whether the entry at position `k` of `line` is a member of a stack
   /// standing over the entries before it.
-  pure def memberAt(s: State, line: List[int], k: int): bool =
+  pure def memberAt(s: State, line: List[int], k: int): bool = {
     val t = s.tickets.get(line[k])
     val before = line.slice(0, k).foldl(List(), (acc, j) => acc.append(pairOf(s, j)))
     and {
@@ -150,6 +150,7 @@ module stacking {
         | Unstacked => false
       }
     }
+  }
 
   /// What `me` evaluates over: a stack when it may stack, else nothing.
   pure def stackFor(s: State, me: int): Stacking =
