@@ -342,24 +342,17 @@ ci_declare() {
 		ci_node_looks .chug/tasks .chug
 		ci_install
 		;;
-	check-keto)
-		ci_imports src test -- 'test/keto/*.test.ts' .chug/tasks/postgres-databases.ts \
-			src/roots/provisionAccessDefaults.ts src/roots/provisionProjectAccess.ts \
-			src/roots/provisionAgentSession.ts
-		ci_code .chug/tasks/keto package.json .chug/tasks/_keto.sh \
-			.chug/tasks/_postgres.sh .chug/tasks/postgres-databases.ts .chug/tasks/check-keto.sh \
-			.chug/tasks/_test-timeout.sh
-		ci_node_looks .chug/tasks .chug
-		ci_install
-		;;
 	check-spicedb)
-		ci_imports src test -- 'test/spicedb/*.test.ts' src/roots/provisionAccessDefaults.ts \
-			src/roots/provisionProjectAccess.ts src/roots/accessPlane.ts src/roots/provisionSpicedbCopy.ts \
+		ci_imports src test -- 'test/spicedb/*.test.ts' .chug/tasks/postgres-databases.ts \
+			src/roots/provisionAccessDefaults.ts src/roots/provisionProjectAccess.ts \
+			src/roots/provisionAgentSession.ts src/roots/accessPlane.ts src/roots/provisionSpicedbCopy.ts \
 			src/roots/provisionSpicedbSchema.ts
 		ci_code src/adapters/spicedb test/spicedb .chug/tasks/check-spicedb.sh .chug/tasks/check-spicedb.test.sh \
 			images/worker/Dockerfile .chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/keto \
-			.chug/tasks/_test-timeout.sh package.json
+			.chug/tasks/_postgres.sh .chug/tasks/postgres-databases.ts .chug/tasks/_test-timeout.sh package.json
 		ci_packages @authzed/authzed-node
+		ci_node_looks .chug/tasks .chug
+		ci_install
 		;;
 	check-model)
 		ci_code ':(glob)model/**/*.qnt' .chug/tasks/check-model.sh
@@ -415,13 +408,10 @@ ci_declare() {
 		ci_packages prettier
 		ci_declare check-model
 		;;
-	.chug/tasks/check-keto.test.sh)
-		ci_code "$1" .chug/tasks/check-keto.sh .chug/tasks/_keto.sh .chug/tasks/_postgres.sh \
-			.chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh .chug/tasks/keto .chug/tasks/_test-timeout.sh
-		;;
 	.chug/tasks/check-spicedb.test.sh)
 		ci_code "$1" .chug/tasks/check-spicedb.sh .chug/tasks/_spicedb.sh .chug/tasks/_keto.sh \
-			.chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh .chug/tasks/keto .chug/tasks/_test-timeout.sh
+			.chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh .chug/tasks/keto \
+			.chug/tasks/_test-timeout.sh
 		;;
 	.chug/tasks/check-postgres.test.sh)
 		ci_code "$1" "${1%.test.sh}.sh" .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh \

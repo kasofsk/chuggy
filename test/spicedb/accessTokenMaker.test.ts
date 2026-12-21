@@ -15,12 +15,15 @@ import type { Submission } from "../../src/interpreter/operationInbox.ts";
 import { oidcPrincipalSubject } from "../../src/interpreter/principal.ts";
 import { projectPrincipalGrant } from "../../src/interpreter/projectGrant.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessSomeone,
+  spicedbHarnessAccess,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessPartition,
+  spicedbHarnessSomeone,
+  spicedbHarnessSuite,
 } from "./harness.ts";
+
+spicedbHarnessSuite();
 
 const secret = `${accessTokenPrefix}${"m".repeat(43)}`;
 const expiresAt = "2027-02-03T04:05:06.000Z";
@@ -37,7 +40,7 @@ function unserved(port: string): never {
 function tokenApp(partition: Partition, maker: Principal) {
   const accepted: Submission[] = [];
   const web = nativeWeb(
-    ketoHarnessAccess(),
+    spicedbHarnessAccess(),
     unserved("reads"),
     {
       accept: (submission: Submission) => {
@@ -97,18 +100,18 @@ function submissionOf(partition: Partition, key: string) {
 }
 
 test("a maker who loses the role is refused the write their token made before", async () => {
-  const partition = ketoHarnessPartition("token-maker");
-  const maker = ketoHarnessSomeone("token-maker");
-  const subject = oidcPrincipalSubject(ketoHarnessIssuer, maker);
+  const partition = spicedbHarnessPartition("token-maker");
+  const maker = spicedbHarnessSomeone("token-maker");
+  const subject = oidcPrincipalSubject(spicedbHarnessIssuer, maker);
   assert.ok(subject !== undefined);
   const developer = projectPrincipalGrant({
-    issuer: ketoHarnessIssuer,
+    issuer: spicedbHarnessIssuer,
     subject,
     tenant: partition.tenant,
     project: partition.project,
     relation: "developers",
   });
-  const grants = ketoHarnessGrants();
+  const grants = spicedbHarnessGrants();
   await grants.write(developer);
   const { app, accepted } = tokenApp(partition, maker);
   await using served = app;

@@ -85,6 +85,7 @@ test("each endpoint is handed under its own name", () => {
   assert.equal(process.env.CHUG_SPICEDB_READONLY_ENDPOINT, process.env.EXPECT_READONLY_ENDPOINT);
   assert.equal(process.env.CHUG_KETO_READ_URL, process.env.EXPECT_KETO_READ_URL);
   assert.equal(process.env.CHUG_KETO_WRITE_URL, process.env.EXPECT_KETO_WRITE_URL);
+  assert.match(process.env.CHUG_PG_URL ?? "", /\/chuggy_spicedb_[0-9]+_[0-9a-f]{12}$/);
 });
 TS
 }
@@ -98,6 +99,7 @@ fixture_repo() {
 	printf 'schemaFile: ../schema.zed\nrelationships: user:c#y@user:d#z\n' >"$R/src/adapters/spicedb/refused/two.yaml"
 	printf 'FROM scratch\nARG ZED_VERSION=9.8.7\nARG SPICEDB_VERSION=1.2.3\n' >"$R/images/worker/Dockerfile"
 	endpoints_suite "$R/test/spicedb/endpoints.test.ts"
+	database_helper_double "$R"
 	echo serving >"$SPICEDB_BIN/mode"
 	: >"$SPICEDB_STARTED"
 	SPICEDB_PORT="$(free_port)"
@@ -117,6 +119,7 @@ run_on() {
 		"CHUG_SPICEDB_PORT=$SPICEDB_PORT" "CHUG_SPICEDB_READONLY_PORT=$SPICEDB_READONLY_PORT" \
 		CHUG_SPICEDB_READY_SECS=5 \
 		"CHUG_KETO_READ_URL=$KETO_ANSWERS" "CHUG_KETO_WRITE_URL=$KETO_WRITE" \
+		"CHUG_PG_URL=$ANSWERS" "CHUG_PG_HELPER_LOG=$CHUG_PG_HELPER_LOG" \
 		"EXPECT_ENDPOINT=127.0.0.1:$SPICEDB_PORT" "EXPECT_READONLY_ENDPOINT=127.0.0.1:$SPICEDB_READONLY_PORT" \
 		"EXPECT_KETO_READ_URL=$KETO_ANSWERS" "EXPECT_KETO_WRITE_URL=$KETO_WRITE" \
 		"$@" "$SUT") >"$OUT" 2>&1
@@ -144,8 +147,8 @@ fixture_repo
 run
 check "a schema that validates and refuses every fixture is clean" 0 "$RC" \
 	"check-spicedb: clean — src/adapters/spicedb/schema.test.yaml validated, the schema refused each of 2 fixture(s)"
-check "the clean line names the suites it ran and both servers" 0 "$RC" \
-	"and 1 suite(s) ran clean against spicedb v0.0.0-fixture from PATH and the server CHUG_KETO_READ_URL names"
+check "the clean line names the suites it ran and every server" 0 "$RC" \
+	"and 1 suite(s) ran clean against spicedb v0.0.0-fixture from PATH, the server CHUG_KETO_READ_URL names and the server CHUG_PG_URL names"
 OUT="$LOG"
 check "the validation file is validated with warnings as errors" 0 "$RC" \
 	"validate --fail-on-warn src/adapters/spicedb/schema.test.yaml"
@@ -217,21 +220,72 @@ refute "a malformed fixture asks zed nothing" 2 "$RC" "validate"
 
 fixture_repo
 run SPICEDB_LOG_LEVEL=debug
-check "a green run against both servers is clean" 0 "$RC" "1 suite(s) ran clean"
+check "a green run against every server is clean" 0 "$RC" "1 suite(s) ran clean"
 OUT="$SPICEDB_STARTED"
 check "the spicedb is started as serve-testing, each endpoint on loopback at its own port" 0 0 \
 	"arguments serve-testing --skip-release-check --grpc-addr 127.0.0.1:$SPICEDB_PORT --readonly-grpc-addr 127.0.0.1:$SPICEDB_READONLY_PORT"
 check "nothing the caller's environment names reaches the spicedb" 0 0 "log level the default"
 spicedb_left
 check "a spicedb started for a run is stopped when the run ends" 0 0 "the spicedb was stopped"
+OUT="$CHUG_PG_HELPER_LOG"
+check "a green run prepares one database" 0 0 "prepare chuggy_spicedb_"
+check "a green run removes its database" 0 0 "drop chuggy_spicedb_"
 
 fixture_repo
 failing_suite "$R/test/spicedb/red.test.ts"
 run
 check "a red suite is a finding" 1 "$RC" \
-	"check-spicedb: FAILED — a suite went red against spicedb v0.0.0-fixture from PATH and the server CHUG_KETO_READ_URL names"
+	"check-spicedb: FAILED — a suite went red against spicedb v0.0.0-fixture from PATH, the server CHUG_KETO_READ_URL names and the server CHUG_PG_URL names"
 spicedb_left
 check "a red run stops its spicedb" 0 0 "the spicedb was stopped"
+OUT="$CHUG_PG_HELPER_LOG"
+check "a red run still removes its database" 0 0 "drop chuggy_spicedb_"
+
+fixture_repo
+run CHUG_PG_URL=
+check "no PostgreSQL could not run" 2 "$RC" "check-spicedb: LINTER ERROR — no docker, so no server can be started."
+spicedb_left
+check "a spicedb started before no PostgreSQL is stopped" 0 0 "the spicedb was stopped"
+
+fixture_repo
+run CHUG_PG_HELPER_FAIL=prepare
+check "a database that cannot be prepared could not run" 2 "$RC" \
+	"check-spicedb: LINTER ERROR — could not prepare the database"
+OUT="$CHUG_PG_HELPER_LOG"
+check "a partial preparation still removes its database" 0 0 "drop chuggy_spicedb_"
+
+fixture_repo
+run "CHUG_PG_URL=postgres://fixture@$SILENT/ignored" CHUG_PG_READY_SECS=0
+check "a database nothing answers could not run" 2 "$RC" "nothing answered at $SILENT"
+spicedb_left
+check "a spicedb started before a database nothing answers is stopped" 0 0 "the spicedb was stopped"
+
+fixture_repo
+FIRST_LOG="$WORK/.helper-first"
+SECOND_LOG="$WORK/.helper-second"
+: >"$FIRST_LOG"
+: >"$SECOND_LOG"
+run "CHUG_PG_HELPER_LOG=$FIRST_LOG" CHUG_PG_RUN_PID=4242
+FIRST_RC="$RC"
+run "CHUG_PG_HELPER_LOG=$SECOND_LOG" CHUG_PG_RUN_PID=4242
+check "the second of two runs holding one pid is clean" 0 "$RC" "1 suite(s) ran clean"
+OUT="$FIRST_LOG"
+check "the first of two runs holding one pid prepares under it" 0 "$FIRST_RC" "prepare chuggy_spicedb_4242_"
+names_shared "$FIRST_LOG" "$SECOND_LOG"
+check "two runs holding one pid prepare and drop no database in common" 0 0 "the runs share no name"
+names_unfit "$FIRST_LOG"
+refute "and the database is one PostgreSQL keeps whole" 0 0 "truncated:"
+
+: >"$FIRST_LOG"
+: >"$SECOND_LOG"
+run "CHUG_PG_HELPER_LOG=$FIRST_LOG" CHUG_PG_RUN_PID=4242
+FIRST_RC="$RC"
+run "CHUG_PG_HELPER_LOG=$SECOND_LOG" CHUG_PG_RUN_PID=4343
+check "a run of another pid is clean" 0 "$RC" "1 suite(s) ran clean"
+OUT="$FIRST_LOG"
+check "a run of one pid prepares under it" 0 "$FIRST_RC" "prepare chuggy_spicedb_4242_"
+names_shared "$FIRST_LOG" "$SECOND_LOG"
+check "two runs of different pids prepare and drop no database in common" 0 0 "the runs share no name"
 
 fixture_repo
 run STANDIN_VALIDATION_RC=1

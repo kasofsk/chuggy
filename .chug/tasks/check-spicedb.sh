@@ -75,8 +75,15 @@ findings=0
 out="$(mktemp)"
 . "$here/_spicedb.sh"
 . "$here/_keto.sh"
+. "$here/_postgres.sh"
+made=0
 cleanup() {
 	rm -f "$out"
+	if [ "$made" -eq 1 ]; then
+		node --experimental-strip-types "$database_helper" drop "$base_url" "$database" || true
+		made=0
+	fi
+	postgres_drop_scratch
 	spicedb_release
 	keto_release
 }
@@ -139,6 +146,18 @@ EOF
 
 spicedb_acquire "check-spicedb"
 keto_acquire "check-spicedb"
+postgres_acquire "check-spicedb"
+
+database="chuggy_spicedb_${run_id}"
+postgres_name_check "$database"
+database_helper="$root/.chug/tasks/postgres-databases.ts"
+
+made=1
+if ! node --experimental-strip-types "$database_helper" prepare "$base_url" "$database"; then
+	echo "check-spicedb: LINTER ERROR — could not prepare the database"
+	exit 2
+fi
+suite_url="$(node -e 'const u=new URL(process.argv[1]);u.pathname=`/${process.argv[2]}`;process.stdout.write(u.toString())' "$base_url" "$database")"
 
 unset FORCE_COLOR
 export NO_COLOR=1
@@ -149,7 +168,8 @@ set -- $suites
 unset IFS
 set +f
 suites_red=0
-CHUG_SPICEDB_ENDPOINT="$spicedb_endpoint" \
+CHUG_PG_URL="$suite_url" \
+	CHUG_SPICEDB_ENDPOINT="$spicedb_endpoint" \
 	CHUG_SPICEDB_READONLY_ENDPOINT="$spicedb_readonly_endpoint" \
 	CHUG_KETO_READ_URL="$keto_read_url" \
 	CHUG_KETO_WRITE_URL="$keto_write_url" \
@@ -158,7 +178,7 @@ CHUG_SPICEDB_ENDPOINT="$spicedb_endpoint" \
 cleanup
 trap - EXIT INT TERM HUP
 if [ "$suites_red" -ne 0 ]; then
-	echo "check-spicedb: FAILED — a suite went red against $spicedb_subject and $keto_subject"
+	echo "check-spicedb: FAILED — a suite went red against $spicedb_subject, $keto_subject and $subject"
 	findings=$((findings + 1))
 fi
 
@@ -167,4 +187,4 @@ if [ "$findings" -gt 0 ]; then
 	exit 1
 fi
 echo "check-spicedb: clean — $validation validated, the schema refused each of $refused fixture(s) under $dir/refused," \
-	"and $suite_count suite(s) ran clean against $spicedb_subject and $keto_subject"
+	"and $suite_count suite(s) ran clean against $spicedb_subject, $keto_subject and $subject"

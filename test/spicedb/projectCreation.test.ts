@@ -38,30 +38,33 @@ import {
 } from "../../src/interpreter/projectStore.ts";
 import { postgresHarnessRolePool } from "../postgres/harness.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessAsTenantCreator,
-  ketoHarnessAuthorityHeld,
-  ketoHarnessClaims,
-  ketoHarnessErasure,
-  ketoHarnessGrants,
-  ketoHarnessHeldNothing,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessProjectAuthorities,
-  ketoHarnessSiteDefaults,
-  ketoHarnessSomeone,
-  ketoHarnessWithSiteAdministrator,
+  spicedbHarnessAccess,
+  spicedbHarnessAsTenantCreator,
+  spicedbHarnessAuthorityHeld,
+  spicedbHarnessClaims,
+  spicedbHarnessErasure,
+  spicedbHarnessGrants,
+  spicedbHarnessHeldNothing,
+  spicedbHarnessIssuer,
+  spicedbHarnessPartition,
+  spicedbHarnessProjectAuthorities,
+  spicedbHarnessSiteDefaults,
+  spicedbHarnessSomeone,
+  spicedbHarnessSuite,
+  spicedbHarnessWithSiteAdministrator,
 } from "./harness.ts";
 
-const access = ketoHarnessAccess();
-const grants = ketoHarnessGrants();
+spicedbHarnessSuite();
+
+const access = spicedbHarnessAccess();
+const grants = spicedbHarnessGrants();
 const apiPool = postgresHarnessRolePool(apiRole);
 after(() => apiPool.end());
 const store = postgresProjectCreation(apiPool);
-const erasure = ketoHarnessErasure();
+const erasure = spicedbHarnessErasure();
 const service = projectCreation({
   access,
-  claims: ketoHarnessClaims(),
+  claims: spicedbHarnessClaims(),
   store,
   authority: { grants, erasure },
 });
@@ -74,7 +77,7 @@ function permittedCreate(
   creator: Principal,
   request: ReturnType<typeof namedCreation>,
 ) {
-  return ketoHarnessAsTenantCreator(creator, () =>
+  return spicedbHarnessAsTenantCreator(creator, () =>
     service.create(creator, request),
   );
 }
@@ -140,9 +143,15 @@ async function created(
 }
 
 test("a new tenant's creator holds every kind on its project and administers the tenant, and nobody else does", async () => {
-  const partition = ketoHarnessPartition("created");
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
-  const stranger = oidcPrincipal(ketoHarnessIssuer, `stranger-${randomUUID()}`);
+  const partition = spicedbHarnessPartition("created");
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
+  const stranger = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `stranger-${randomUUID()}`,
+  );
   await created(creator, partition, true);
   assert.deepEqual(await held(creator, partition), allProjectAccessKinds);
   assert.notEqual(
@@ -161,16 +170,22 @@ test("a new tenant's creator holds every kind on its project and administers the
 });
 
 test("a project added to a tenant that stands is reached through the tenant's administrators", async () => {
-  const first = ketoHarnessPartition("added");
+  const first = spicedbHarnessPartition("added");
   const second = { ...first, project: asProjectId(`second-${randomUUID()}`) };
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
   await created(creator, first, true);
   await created(creator, second, false);
   assert.deepEqual(await held(creator, second), allProjectAccessKinds);
 });
 
 test("a replay of a creation whose grants were never written writes them", async () => {
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
   const request = namedCreation("unwritten");
   await committedOnly(creator, request, "Unclaimed");
   assert.equal(await administers(creator, request), false);
@@ -187,7 +202,10 @@ test("a replay of a creation whose grants were never written writes them", async
 });
 
 test("a replay after the grants are recorded restores no grant an operator revoked", async () => {
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
   const request = namedCreation("revoked");
   assert.equal((await permittedCreate(creator, request)).result, "Created");
   await grants.remove(tenantAdministratorGrant(creator, request.tenant));
@@ -201,8 +219,11 @@ test("a replay after the grants are recorded restores no grant an operator revok
 });
 
 test("a tenant an operator granted before its rows exist is not a stranger's to make", async () => {
-  const alice = oidcPrincipal(ketoHarnessIssuer, `alice-${randomUUID()}`);
-  const mallory = oidcPrincipal(ketoHarnessIssuer, `mallory-${randomUUID()}`);
+  const alice = oidcPrincipal(spicedbHarnessIssuer, `alice-${randomUUID()}`);
+  const mallory = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `mallory-${randomUUID()}`,
+  );
   const request = namedCreation("granted");
   await grants.write(tenantAdministratorGrant(alice, request.tenant));
   assert.equal((await service.create(mallory, request)).result, "TenantTaken");
@@ -217,12 +238,15 @@ test("a tenant an operator granted before its rows exist is not a stranger's to 
 test("a project a person was provisioned on holds its tenant against a stranger asking for it or any other project in it", async () => {
   for (const relation of ["developers", "admins"]) {
     const subject = `bob-${randomUUID()}`;
-    const bob = oidcPrincipal(ketoHarnessIssuer, subject);
-    const mallory = oidcPrincipal(ketoHarnessIssuer, `mallory-${randomUUID()}`);
+    const bob = oidcPrincipal(spicedbHarnessIssuer, subject);
+    const mallory = oidcPrincipal(
+      spicedbHarnessIssuer,
+      `mallory-${randomUUID()}`,
+    );
     const provisioned = namedCreation(relation);
     for (const grant of [
       projectPrincipalGrant({
-        issuer: ketoHarnessIssuer,
+        issuer: spicedbHarnessIssuer,
         subject,
         tenant: provisioned.tenant,
         project: provisioned.project,
@@ -250,7 +274,10 @@ test("a project a person was provisioned on holds its tenant against a stranger 
 });
 
 test("a creator whose grants never landed is answered its own tenant under a new identity, and granted it", async () => {
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
   const request = namedCreation("reloaded");
   await committedOnly(creator, request, "Unclaimed");
   const again = {
@@ -275,7 +302,10 @@ test("a creator whose grants never landed is answered its own tenant under a new
 });
 
 test("a creator whose project in a standing tenant never reached it is answered that project under a new identity, and granted it", async () => {
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
   const first = namedCreation("standing");
   assert.equal((await permittedCreate(creator, first)).result, "Created");
   const second = {
@@ -294,8 +324,14 @@ test("a creator whose project in a standing tenant never reached it is answered 
 });
 
 test("anyone else asking for a creation whose grants never landed is refused it and granted nothing", async () => {
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
-  const mallory = oidcPrincipal(ketoHarnessIssuer, `mallory-${randomUUID()}`);
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
+  const mallory = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `mallory-${randomUUID()}`,
+  );
   const request = namedCreation("unlanded");
   await committedOnly(creator, request, "Unclaimed");
   const taken = {
@@ -326,11 +362,11 @@ async function tenantHeld(
 }
 
 test("a created tenant and project give their creator and the site's administrators their authority, and nobody else any", async () => {
-  const creator = ketoHarnessSomeone("authority-creator");
-  const stranger = ketoHarnessSomeone("authority-stranger");
+  const creator = spicedbHarnessSomeone("authority-creator");
+  const stranger = spicedbHarnessSomeone("authority-stranger");
   const request = namedCreation("authority");
   assert.equal((await permittedCreate(creator, request)).result, "Created");
-  assert.deepEqual(await ketoHarnessAuthorityHeld(creator, request), {
+  assert.deepEqual(await spicedbHarnessAuthorityHeld(creator, request), {
     site: [],
     tenant: [
       "GrantTenantAdmin",
@@ -339,14 +375,14 @@ test("a created tenant and project give their creator and the site's administrat
       "GrantUnscopedChat",
       "ManageTenantAuthorities",
     ],
-    project: ketoHarnessProjectAuthorities,
+    project: spicedbHarnessProjectAuthorities,
   });
   assert.deepEqual(
-    await ketoHarnessAuthorityHeld(stranger, request),
-    ketoHarnessHeldNothing,
+    await spicedbHarnessAuthorityHeld(stranger, request),
+    spicedbHarnessHeldNothing,
   );
-  await ketoHarnessWithSiteAdministrator(async (siteAdministrator) => {
-    const held = await ketoHarnessAuthorityHeld(siteAdministrator, request);
+  await spicedbHarnessWithSiteAdministrator(async (siteAdministrator) => {
+    const held = await spicedbHarnessAuthorityHeld(siteAdministrator, request);
     assert.deepEqual(held.tenant, [
       "GrantHostedExecution",
       "ManageTenantAuthorities",
@@ -357,9 +393,9 @@ test("a created tenant and project give their creator and the site's administrat
 });
 
 test("a project created in a tenant that stands gets the project's defaults, and nothing on the tenant answers differently", async () => {
-  await ketoHarnessWithSiteAdministrator(async (siteAdministrator) => {
-    const creator = ketoHarnessSomeone("standing-creator");
-    const stranger = ketoHarnessSomeone("standing-stranger");
+  await spicedbHarnessWithSiteAdministrator(async (siteAdministrator) => {
+    const creator = spicedbHarnessSomeone("standing-creator");
+    const stranger = spicedbHarnessSomeone("standing-stranger");
     const first = namedCreation("first");
     assert.equal((await permittedCreate(creator, first)).result, "Created");
     const people = [creator, stranger, siteAdministrator];
@@ -377,18 +413,18 @@ test("a project created in a tenant that stands gets the project's defaults, and
       before,
     );
     assert.deepEqual(
-      (await ketoHarnessAuthorityHeld(creator, second)).project,
-      ketoHarnessProjectAuthorities,
+      (await spicedbHarnessAuthorityHeld(creator, second)).project,
+      spicedbHarnessProjectAuthorities,
     );
     assert.deepEqual(
-      (await ketoHarnessAuthorityHeld(siteAdministrator, second)).project,
+      (await spicedbHarnessAuthorityHeld(siteAdministrator, second)).project,
       ["ManageProjectAuthorities"],
     );
   });
 });
 
 test("a repeat after the grants are recorded restores no default removed in between", async () => {
-  const creator = ketoHarnessSomeone("defaults-removed");
+  const creator = spicedbHarnessSomeone("defaults-removed");
   const request = namedCreation("unrestored");
   assert.equal((await permittedCreate(creator, request)).result, "Created");
   for (const grant of [
@@ -413,47 +449,59 @@ test("a repeat after the grants are recorded restores no default removed in betw
       "ManageProjectAuthorities",
     ],
   };
-  assert.deepEqual(await ketoHarnessAuthorityHeld(creator, request), removed);
+  assert.deepEqual(
+    await spicedbHarnessAuthorityHeld(creator, request),
+    removed,
+  );
   assert.equal(
     (await service.create(creator, request)).result,
     "AlreadyCreated",
   );
-  assert.deepEqual(await ketoHarnessAuthorityHeld(creator, request), removed);
+  assert.deepEqual(
+    await spicedbHarnessAuthorityHeld(creator, request),
+    removed,
+  );
 });
 
 test("a principal the site does not permit to create a tenant is refused a free name, and nothing is written for it", async () => {
-  const stranger = ketoHarnessSomeone("unpermitted");
+  const stranger = spicedbHarnessSomeone("unpermitted");
   const request = namedCreation("unpermitted");
   assert.equal(
     (await service.create(stranger, request)).result,
     "TenantCreationNotPermitted",
   );
-  assert.equal(await ketoHarnessClaims().claimed(request.tenant), false);
+  assert.equal(await spicedbHarnessClaims().claimed(request.tenant), false);
   assert.equal(await administers(stranger, request), false);
   assert.equal((await permittedCreate(stranger, request)).result, "Created");
   assert.equal(await administers(stranger, request), true);
 });
 
 test("a principal holding the site's tenant creators directly is permitted `CreateTenant` until it is taken back, as the site's administrators are, and nobody else is", async () => {
-  await ketoHarnessSiteDefaults();
-  const holder = ketoHarnessSomeone("tenant-creator");
-  const stranger = ketoHarnessSomeone("tenant-creator-stranger");
+  await spicedbHarnessSiteDefaults();
+  const holder = spicedbHarnessSomeone("tenant-creator");
+  const stranger = spicedbHarnessSomeone("tenant-creator-stranger");
   const permitted = async (principal: Principal) =>
     (await access.authorizeSite(principal, "CreateTenant")) !== undefined;
   assert.equal(
-    await ketoHarnessAsTenantCreator(holder, () => permitted(holder)),
+    await spicedbHarnessAsTenantCreator(holder, () => permitted(holder)),
     true,
   );
   assert.equal(await permitted(holder), false);
   assert.equal(await permitted(stranger), false);
-  await ketoHarnessWithSiteAdministrator(async (siteAdministrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (siteAdministrator) => {
     assert.equal(await permitted(siteAdministrator), true);
   });
 });
 
 test("a project made under a deleted one's name holds no grant that landed on its predecessor after the deletion", async () => {
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
-  const invitee = oidcPrincipal(ketoHarnessIssuer, `invitee-${randomUUID()}`);
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
+  const invitee = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `invitee-${randomUUID()}`,
+  );
   const request = namedCreation("vacated");
   assert.equal((await permittedCreate(creator, request)).result, "Created");
   assert.deepEqual(await deletion.delete(creator, request), {
@@ -472,8 +520,14 @@ test("a project made under a deleted one's name holds no grant that landed on it
 });
 
 test("a project granted on before it was ever made keeps that grant when it is made", async () => {
-  const creator = oidcPrincipal(ketoHarnessIssuer, `creator-${randomUUID()}`);
-  const invitee = oidcPrincipal(ketoHarnessIssuer, `invitee-${randomUUID()}`);
+  const creator = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `creator-${randomUUID()}`,
+  );
+  const invitee = oidcPrincipal(
+    spicedbHarnessIssuer,
+    `invitee-${randomUUID()}`,
+  );
   const first = namedCreation("advance");
   assert.equal((await permittedCreate(creator, first)).result, "Created");
   const second = {

@@ -249,7 +249,7 @@ set +e
 	./.chug/tasks/ci.sh) >"$OUT" 2>&1
 RC=$?
 set -e
-check "a postgres harness change selects the authority gate" 0 "$RC" "stub check-keto"
+check "a postgres harness change selects the authority gate" 0 "$RC" "stub check-spicedb"
 
 stub_repo 0
 mkdir -p "$R/model"
@@ -292,7 +292,7 @@ check "a page under the model skips model API generation" 0 "$RC" "check-model-a
 check "a page under the sources skips the suites" 0 "$RC" "check-source unit: SKIPPED"
 check "a page under the sources skips the database" 0 "$RC" "check-postgres: SKIPPED"
 check "a page under the sources skips the query check" 0 "$RC" "check-queries: SKIPPED"
-check "a page under the sources skips the authority" 0 "$RC" "check-keto: SKIPPED"
+check "a page under the sources skips the authority" 0 "$RC" "check-spicedb: SKIPPED"
 refute "a page under the console selects the console, whose build reads it" 0 "$RC" "check-console: SKIPPED"
 check "a page beside the code still runs doc-lint" 0 "$RC" "stub doc-lint"
 
@@ -518,7 +518,7 @@ printf 'export const harness = 2;\n' > "$R/test/actor/harness.ts"
 commit_all helper
 run_last_commit
 check "a helper the database suites import selects them" 0 "$RC" "stub check-postgres"
-check "a helper the authority's suites import selects them" 0 "$RC" "stub check-keto"
+check "a helper the authority's suites import selects them" 0 "$RC" "stub check-spicedb"
 printf 'module directed { val changed = 1 }\n' > "$R/model/mc/mc_chuggy_directed.qnt"
 commit_all directed
 run_last_commit
@@ -1250,8 +1250,7 @@ for gate in \
 	"source-unit|${common}--env|CHUG_SETUP_PROGRAM|--|./.chug/tasks/check-source.sh|--unit|" \
 	"check-postgres|${common}--env|CHUG_PG_URL|--env|CHUG_PG_IMAGE|--|./.chug/tasks/check-postgres.sh|" \
 	"check-queries|${common}--env|CHUG_PG_URL|--env|CHUG_PG_IMAGE|--|./.chug/tasks/check-queries.sh|" \
-	"check-keto|${common}--env|CHUG_KETO_READ_URL|--env|CHUG_KETO_WRITE_URL|--env|CHUG_KETO_IMAGE|--env|CHUG_PG_URL|--env|CHUG_PG_IMAGE|--|./.chug/tasks/check-keto.sh|" \
-	"check-spicedb|${common}--env|CHUG_KETO_READ_URL|--env|CHUG_KETO_WRITE_URL|--env|CHUG_KETO_IMAGE|--|./.chug/tasks/check-spicedb.sh|"; do
+	"check-spicedb|${common}--env|CHUG_KETO_READ_URL|--env|CHUG_KETO_WRITE_URL|--env|CHUG_KETO_IMAGE|--env|CHUG_PG_URL|--env|CHUG_PG_IMAGE|--|./.chug/tasks/check-spicedb.sh|"; do
 	id="${gate%%|*}"
 	shape="${gate#*|}"
 	case "$shape" in --\|*) shape="$common$shape" ;; esac
@@ -1415,7 +1414,7 @@ for suite in .chug/tasks/ci.test.sh .chug/tasks/check-source.test.sh \
 	.chug/tasks/check-boundaries.test.sh .chug/tasks/check-duplication.test.sh \
 	.chug/tasks/check-conformance.test.sh \
 	.chug/tasks/check-model-api.test.sh .chug/tasks/check-shell-quoting.test.sh \
-	.chug/tasks/check-random.test.sh .chug/tasks/emit-goldens.test.sh .chug/tasks/check-keto.test.sh \
+	.chug/tasks/check-random.test.sh .chug/tasks/emit-goldens.test.sh \
 	.chug/tasks/check-postgres.test.sh .chug/tasks/check-queries.test.sh .chug/tasks/other.test.sh \
 	.chug/tasks/check-console-colours.test.sh .chug/tasks/check-spicedb.test.sh \
 	.githooks/pre-commit.test.sh images/worker/core.test.sh deploy/rig/drill.test.sh; do
@@ -1457,12 +1456,9 @@ OUT="$WORK/.log"
 pin_scope .chug/tasks/emit-goldens.test.sh "$record_tool_installed 'prettier' '@informalsystems/quint' '@kasofsk/chug-ticket-domain'" \
 	.chug/tasks/emit-goldens.test.sh .chug/tasks/emit-goldens.sh .chug/tasks/_suite.sh .gitignore \
 	.prettierignore ':(glob)model/**/*.qnt' .chug/tasks/check-model.sh
-pin_scope .chug/tasks/check-keto.test.sh "" .chug/tasks/check-keto.test.sh .chug/tasks/check-keto.sh \
-	.chug/tasks/_keto.sh .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh \
-	.chug/tasks/keto .chug/tasks/_test-timeout.sh
 pin_scope .chug/tasks/check-spicedb.test.sh "" .chug/tasks/check-spicedb.test.sh .chug/tasks/check-spicedb.sh \
-	.chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh \
-	.chug/tasks/keto .chug/tasks/_test-timeout.sh
+	.chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh \
+	.chug/tasks/_suite.sh .chug/tasks/keto .chug/tasks/_test-timeout.sh
 pin_scope .chug/tasks/check-postgres.test.sh "" .chug/tasks/check-postgres.test.sh \
 	.chug/tasks/check-postgres.sh .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh \
 	.chug/tasks/_suite.sh .chug/tasks/_test-timeout.sh
@@ -1762,7 +1758,7 @@ OUT="$WORK/.stored"
 check "a console change reruns the server's gate, whose graph no depcruise here can build" 0 "$RC" \
 	"ran check-postgres|"
 printf 'export const a = 1\n' > "$R/src/a.ts"
-stored_change "a source change" check-postgres check-keto
+stored_change "a source change" check-postgres check-spicedb
 printf '# the model, read\n' > "$R/model/README.md"
 stored_change "a page under the model" check-conformance
 OUT="$WORK/.stored"
@@ -2081,10 +2077,9 @@ check "a lock whose holder is not yet readable could not run" 2 "$RC" "names no 
 check "a lock whose holder is not yet readable is not taken over" 0 "$([ -d "$lock" ]; echo $?)" ""
 rmdir "$lock"
 
-sleep 30 &
+sleep 0 &
 holder=$!
-kill "$holder"
-wait "$holder" 2>/dev/null || true
+wait "$holder"
 ln -s "$holder" "$lock"
 mkdir -p "$WORK/rmbin"
 cat > "$WORK/rmbin/rm" <<STUB
@@ -2200,7 +2195,7 @@ STUB
 		'import type { Kind } from "../../src/kinds.ts";' \
 		'import { ports } from "./schedulerRootPorts.ts";' \
 		'export const kind: Kind = "a";' 'export const stored = pool + ports;'
-	graph_module test/keto/access.test.ts \
+	graph_module test/spicedb/access.test.ts \
 		'import { document } from "../../src/contract/configurationDocument.ts";' \
 		'import type { Shape } from "../../src/shapes.ts";' \
 		'export const square: Shape = { side: document };'
@@ -2223,7 +2218,7 @@ graph_run() {
 graph_selected() {
 	graph_label="$1"
 	shift
-	for graph_reader in check-postgres check-queries check-keto check-random.test.sh; do
+	for graph_reader in check-postgres check-queries check-spicedb check-random.test.sh; do
 		graph_named=0
 		for graph_given do [ "$graph_given" != "$graph_reader" ] || graph_named=1; done
 		if [ "$graph_reader" = check-random.test.sh ]; then
@@ -2254,25 +2249,25 @@ graph_change "a test outside every server suite's graph"
 printf 'export const shown2 = 2;\n' >> "$R/ui/chuggy-ui/app/shown.ts"
 graph_change "a module under the console"
 printf 'export const document2 = 2;\n' >> "$R/src/contract/configurationDocument.ts"
-graph_change "a source every server suite reaches" check-postgres check-queries check-keto
+graph_change "a source every server suite reaches" check-postgres check-queries check-spicedb
 printf 'export const harness2 = 2;\n' >> "$R/test/postgres/harness.ts"
 graph_change "a helper under the database suites" check-postgres
 printf 'export type Other = "b";\n' >> "$R/src/kinds.ts"
 graph_change "a module reached only through an import of a type" check-postgres
 printf 'export type Side = number;\n' >> "$R/src/shape.ts"
-graph_change "a module reached only through a re-export of a type" check-keto
+graph_change "a module reached only through a re-export of a type" check-spicedb
 printf 'export const decide2 = 2;\n' >> "$R/src/domain/deciders.ts"
 graph_change "a decider the walk imports" check-random.test.sh
 printf '{"changed": 1}\n' > "$R/test/interpreter.json"
-graph_change "a file under the tests that is no module" check-postgres check-queries check-keto \
+graph_change "a file under the tests that is no module" check-postgres check-queries check-spicedb \
 	check-random.test.sh
 printf '{}\n' > "$R/test/interpreter/brief.json"
-graph_change "a new file under the tests that no import names" check-postgres check-queries check-keto \
+graph_change "a new file under the tests that no import names" check-postgres check-queries check-spicedb \
 	check-random.test.sh
 git -C "$R" rm -q test/interpreter/brief.json
-graph_change "a file deleted from the tests" check-postgres check-queries check-keto check-random.test.sh
+graph_change "a file deleted from the tests" check-postgres check-queries check-spicedb check-random.test.sh
 git -C "$R" rm -q test/interpreter/taskBriefing.test.ts
-graph_change "a module deleted from the tests" check-postgres check-queries check-keto check-random.test.sh
+graph_change "a module deleted from the tests" check-postgres check-queries check-spicedb check-random.test.sh
 printf '# notes\n' > "$R/test/postgres/NOTES.md"
 graph_change "a page among the database suites"
 OUT="$GRAPH_CALLS"
@@ -2287,7 +2282,7 @@ printf 'export const harness2 = 2;\n' >> "$R/test/postgres/harness.ts"
 graph_change "a helper the SpiceDB suites do not import" check-postgres
 check "a helper the SpiceDB suites do not import leaves them out" 0 "$RC" "check-spicedb: SKIPPED"
 printf 'export const document2 = 2;\n' >> "$R/src/contract/configurationDocument.ts"
-graph_change "a source the SpiceDB suites reach" check-postgres check-queries check-keto
+graph_change "a source the SpiceDB suites reach" check-postgres check-queries check-spicedb
 check "a source the SpiceDB suites reach selects them" 0 "$RC" "stub check-spicedb"
 
 graph_repo
@@ -2305,20 +2300,20 @@ graph_repo
 for case in \
 	"deploy/rig/wipe-tickets.sql|check-postgres" "deploy/rig/postgres/postgres-roles.sql|check-postgres" \
 	"test/fixtures/fluxDeliveries/push.http|check-postgres" \
-	"src/roots/runnerReleases.json|check-postgres" ".chug/tasks/keto/keto.yml|check-keto" \
-	".chug/tasks/_postgres.sh|check-postgres|check-queries|check-keto" ".chug/tasks/_keto.sh|check-keto" \
-	".chug/tasks/_test-timeout.sh|check-postgres|check-keto" \
-	".chug/tasks/postgres-databases.ts|check-postgres|check-queries|check-keto" \
-	"package.json|check-postgres|check-queries|check-keto" "tsconfig.json|check-postgres|check-queries" \
-	"eslint.config.js|check-postgres|check-queries" ".dependency-cruiser.cjs|check-postgres|check-keto" \
+	"src/roots/runnerReleases.json|check-postgres" ".chug/tasks/keto/keto.yml|check-spicedb" \
+	".chug/tasks/_postgres.sh|check-postgres|check-queries|check-spicedb" ".chug/tasks/_keto.sh|check-spicedb" \
+	".chug/tasks/_test-timeout.sh|check-postgres|check-spicedb" \
+	".chug/tasks/postgres-databases.ts|check-postgres|check-queries|check-spicedb" \
+	"package.json|check-postgres|check-queries|check-spicedb" "tsconfig.json|check-postgres|check-queries" \
+	"eslint.config.js|check-postgres|check-queries" ".dependency-cruiser.cjs|check-postgres|check-spicedb" \
 	"src/roots/migrate.ts|check-postgres|check-queries" "src/roots/nativeHttp.ts|check-postgres" \
-	"src/roots/controlPlane.ts|check-postgres" "src/roots/provisionAgentSession.ts|check-postgres|check-keto" \
-	"src/roots/provisionProjectAccess.ts|check-postgres|check-keto|check-spicedb" \
-	"src/roots/provisionAccessDefaults.ts|check-keto|check-spicedb" "src/roots/accessPlane.ts|check-spicedb" \
+	"src/roots/controlPlane.ts|check-postgres" "src/roots/provisionAgentSession.ts|check-postgres|check-spicedb" \
+	"src/roots/provisionProjectAccess.ts|check-postgres|check-spicedb" \
+	"src/roots/provisionAccessDefaults.ts|check-spicedb" "src/roots/accessPlane.ts|check-spicedb" \
 	"src/roots/provisionSpicedbCopy.ts|check-spicedb" "src/roots/provisionSpicedbSchema.ts|check-spicedb" \
 	"test/postgres/schedulerRootPorts.ts|check-postgres" \
 	".chug/tasks/check-postgres.sh|check-postgres" ".chug/tasks/check-queries.sh|check-queries" \
-	".chug/tasks/check-keto.sh|check-keto" ".chug/tasks/check-conformance.sh|check-random.test.sh"; do
+	".chug/tasks/check-conformance.sh|check-random.test.sh"; do
 	path="${case%%|*}"
 	case "$path" in
 	*.ts) printf 'export const changed = 1;\n' >> "$R/$path" ;;
@@ -2349,13 +2344,13 @@ for case in "no depcruise|STUB_DEPCRUISE=" "a depcruise that fails|STUB_DEPCRUIS
 	printf 'export const shown2 = 2;\n' >> "$R/ui/chuggy-ui/app/shown.ts"
 	commit_all console
 	graph_run "${case#*|}"
-	graph_selected "$label" check-postgres check-queries check-keto check-random.test.sh
+	graph_selected "$label" check-postgres check-queries check-spicedb check-random.test.sh
 done
 graph_repo
 graph_module test/interpreter/taskBriefing.test.ts \
 	'import { decide } from "../../src/domain/deciders.ts";' 'import { z } from "zod";' \
 	'export const briefed = decide + String(z);'
-graph_change "a package that does not resolve" check-postgres check-queries check-keto \
+graph_change "a package that does not resolve" check-postgres check-queries check-spicedb \
 	check-random.test.sh
 
 graph_repo
@@ -2364,7 +2359,7 @@ printf 'export const walked2 = 2;\n' >> "$R/test/random/walk.test.ts"
 commit_all several
 : > "$TRLOG"
 graph_run PATH="$TRBIN:$PATH" STUB_TR_LOG="$TRLOG" TRACK_RECORD_TOKEN=t
-graph_selected "a change several graphs reach" check-postgres check-queries check-keto check-random.test.sh
+graph_selected "a change several graphs reach" check-postgres check-queries check-spicedb check-random.test.sh
 OUT="$GRAPH_CALLS"
 printf 'calls %s\n' "$(grep -c . "$GRAPH_CALLS")" >> "$GRAPH_CALLS"
 check "depcruise ran once for every selection and key of a run" 0 0 "calls 1"
@@ -2450,13 +2445,15 @@ graph_pin check-queries "$record_tool_install" "$graph_own .chug/tasks/postgres-
 	$graph_unheld package.json tsconfig.json eslint.config.js ui/chuggy-ui/lint/houseRules.js .chug/tasks/_postgres.sh \
 	.chug/tasks/postgres-databases.ts .chug/tasks/check-queries.sh" "src test scripts" \
 	":(glob)eslint.config.* .eslintignore .eslintcache eslint-suppressions.json $graph_server_looks"
-graph_pin check-keto "$record_tool_install" "$graph_own .chug/tasks/postgres-databases.ts \
-	src/adapters/postgres/pool.ts src/contract/configurationDocument.ts \
+graph_pin check-spicedb "$record_tool_install" "$graph_own .chug/tasks/postgres-databases.ts \
+	src/adapters/postgres/pool.ts src/contract/configurationDocument.ts src/roots/accessPlane.ts \
 	src/roots/provisionAccessDefaults.ts src/roots/provisionAgentSession.ts \
-	src/roots/provisionProjectAccess.ts src/roots/runnerReleases.json src/shape.ts src/shapes.ts \
-	test/fixtures/fluxDeliveries/push.http test/interpreter.json test/keto/access.test.ts \
-	.chug/tasks/keto package.json .chug/tasks/_keto.sh .chug/tasks/_postgres.sh \
-	.chug/tasks/postgres-databases.ts .chug/tasks/check-keto.sh .chug/tasks/_test-timeout.sh" \
+	src/roots/provisionProjectAccess.ts src/roots/provisionSpicedbCopy.ts \
+	src/roots/provisionSpicedbSchema.ts src/roots/runnerReleases.json src/shape.ts src/shapes.ts \
+	test/fixtures/fluxDeliveries/push.http test/interpreter.json test/spicedb/access.test.ts \
+	src/adapters/spicedb test/spicedb .chug/tasks/check-spicedb.sh .chug/tasks/check-spicedb.test.sh \
+	images/worker/Dockerfile .chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/keto \
+	.chug/tasks/_postgres.sh .chug/tasks/postgres-databases.ts .chug/tasks/_test-timeout.sh package.json" \
 	"src test" "$graph_server_looks"
 graph_pin .chug/tasks/check-random.test.sh \
 	"$record_tool_installed 'dependency-cruiser' 'zod' '@kasofsk/chug-ticket-domain'" \
@@ -2648,7 +2645,7 @@ unit_stored() {
 	unit_stored "a first run under a token" $unit_open $unit_closed
 	unit_stored "the same tree again"
 	check "which reuses every suite" 0 "$RC" "5 selected, 5 reused, 0 ran"
-	check "and counts each reused suite in the run's total" 0 "$RC" "ci: all gates clean (24 reused)"
+	check "and counts each reused suite in the run's total" 0 "$RC" "ci: all gates clean (23 reused)"
 	printf 'export type Other = "b";\n' >> "$R/src/kinds.ts"
 	unit_stored "a module one closed suite reaches" test/unit/typed.test.ts $unit_open
 	check "which reuses the other closed suites" 0 "$RC" "5 selected, 2 reused, 3 ran"

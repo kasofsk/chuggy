@@ -18,19 +18,22 @@ import {
 } from "../../src/interpreter/projectStore.ts";
 import type { AccessTupleQuery } from "../../src/interpreter/accessPlane.ts";
 import {
-  ketoHarnessClaims,
-  ketoHarnessErasure,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessReadUrl,
-  ketoHarnessSomeone,
-  ketoHarnessTuples,
+  spicedbHarnessClaims,
+  spicedbHarnessErasure,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessListed,
+  spicedbHarnessPartition,
+  spicedbHarnessSomeone,
+  spicedbHarnessSuite,
+  spicedbHarnessTuples,
 } from "./harness.ts";
 
-const erasure = ketoHarnessErasure();
-const grants = ketoHarnessGrants();
-const tuples = ketoHarnessTuples();
+spicedbHarnessSuite();
+
+const erasure = spicedbHarnessErasure();
+const grants = spicedbHarnessGrants();
+const tuples = spicedbHarnessTuples();
 
 async function listed(query: AccessTupleQuery): Promise<number> {
   return (await tuples.page(query, undefined)).tuples.length;
@@ -45,16 +48,20 @@ function projectTuples(partition: Partition): AccessTupleQuery {
 }
 
 async function workspaceWithProject(label: string): Promise<Partition> {
-  const partition = ketoHarnessPartition(label);
+  const partition = spicedbHarnessPartition(label);
   const subject = `owner-${randomUUID()}`;
   await grants.writeAll([
     ...accessOwnerInvitationGrants(
-      ketoHarnessIssuer,
+      spicedbHarnessIssuer,
       partition.tenant,
       subject,
       true,
     ),
-    ...projectCreationGrants(ketoHarnessSomeone("creator"), partition, false),
+    ...projectCreationGrants(
+      spicedbHarnessSomeone("creator"),
+      partition,
+      false,
+    ),
   ]);
   return partition;
 }
@@ -63,40 +70,36 @@ test("a project's erasure removes every tuple on it and nothing of its tenant or
   const partition = await workspaceWithProject("project-erased");
   const sibling = { ...partition, project: asProjectId("sibling") };
   await grants.writeAll(
-    projectCreationGrants(ketoHarnessSomeone("creator"), sibling, false),
+    projectCreationGrants(spicedbHarnessSomeone("creator"), sibling, false),
   );
   assert.ok((await listed(projectTuples(partition))) > 0);
   await erasure.projectErased(partition);
   assert.equal(await listed(projectTuples(partition)), 0);
   assert.ok((await listed(projectTuples(sibling))) > 0);
-  assert.equal(await ketoHarnessClaims().claimed(partition.tenant), true);
+  assert.equal(await spicedbHarnessClaims().claimed(partition.tenant), true);
 });
 
-async function siteHeldBy(tenant: string): Promise<number> {
-  const url = new URL("relation-tuples", ketoHarnessReadUrl());
-  for (const [name, value] of Object.entries({
+function siteHeldBy(tenant: string): Promise<number> {
+  return spicedbHarnessListed({
     namespace: projectAccessSiteNamespace,
     object: projectAccessSiteObject,
-    "subject_set.namespace": projectAccessTenantNamespace,
-    "subject_set.object": projectAccessTenantObject(tenant),
-    "subject_set.relation": "admins",
-  }))
-    url.searchParams.set(name, value);
-  const answered = (await (await fetch(url)).json()) as {
-    relation_tuples: unknown[];
-  };
-  return answered.relation_tuples.length;
+    holders: {
+      namespace: projectAccessTenantNamespace,
+      object: projectAccessTenantObject(tenant),
+      relation: "admins",
+    },
+  });
 }
 
 test("a tenant's erasure removes its tuples, its projects' and its administrators' on the site, so its name is unclaimed, and leaves another tenant's", async () => {
   const partition = await workspaceWithProject("tenant-erased");
   const other = await workspaceWithProject("tenant-kept");
   assert.equal(await siteHeldBy(partition.tenant), 1);
-  assert.equal(await ketoHarnessClaims().claimed(partition.tenant), true);
+  assert.equal(await spicedbHarnessClaims().claimed(partition.tenant), true);
 
   await erasure.tenantErased(partition.tenant);
 
-  assert.equal(await ketoHarnessClaims().claimed(partition.tenant), false);
+  assert.equal(await spicedbHarnessClaims().claimed(partition.tenant), false);
   assert.equal(
     await listed({
       query: "Object",
@@ -108,8 +111,8 @@ test("a tenant's erasure removes its tuples, its projects' and its administrator
   assert.equal(await listed(projectTuples(partition)), 0);
   assert.equal(await siteHeldBy(partition.tenant), 0);
   assert.equal(await siteHeldBy(other.tenant), 1);
-  assert.equal(await ketoHarnessClaims().claimed(other.tenant), true);
+  assert.equal(await spicedbHarnessClaims().claimed(other.tenant), true);
   assert.ok((await listed(projectTuples(other))) > 0);
   await erasure.tenantErased(partition.tenant);
-  assert.equal(await ketoHarnessClaims().claimed(partition.tenant), false);
+  assert.equal(await spicedbHarnessClaims().claimed(partition.tenant), false);
 });

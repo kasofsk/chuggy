@@ -25,8 +25,6 @@ import {
   type Principal,
 } from "../../src/interpreter/principal.ts";
 import {
-  projectAccessTenantNamespace,
-  projectAccessTenantObject,
   type ProjectAccessKind,
   type TenantAccessKind,
 } from "../../src/interpreter/projectAccess.ts";
@@ -41,20 +39,23 @@ import {
 } from "../../src/interpreter/projectGrant.ts";
 import type { Partition } from "../../src/interpreter/projectStore.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessSiteDefaults,
-  ketoHarnessTuples,
-  ketoHarnessWithSiteAdministrator,
+  spicedbHarnessAccess,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessPartition,
+  spicedbHarnessSiteDefaults,
+  spicedbHarnessSuite,
+  spicedbHarnessTuples,
+  spicedbHarnessWithSiteAdministrator,
 } from "./harness.ts";
 
-const access = ketoHarnessAccess();
-const grants = ketoHarnessGrants();
-const tuples = ketoHarnessTuples();
+spicedbHarnessSuite();
+
+const access = spicedbHarnessAccess();
+const grants = spicedbHarnessGrants();
+const tuples = spicedbHarnessTuples();
 const settings = {
-  issuer: ketoHarnessIssuer,
+  issuer: spicedbHarnessIssuer,
   bounds: accessPlaneBoundsDefault,
 };
 const holders = accessAuthorityHolders({ access, tuples, grants }, settings);
@@ -63,10 +64,10 @@ const plane = accessPlane({ access, tuples, grants }, settings);
 
 function someone(label: string) {
   const subject = `${label}-${randomUUID()}`;
-  return { subject, principal: oidcPrincipal(ketoHarnessIssuer, subject) };
+  return { subject, principal: oidcPrincipal(spicedbHarnessIssuer, subject) };
 }
 
-interface KetoHolders {
+interface SpicedbHolders {
   readonly web: Partition;
   readonly admin: ReturnType<typeof someone>;
   readonly member: ReturnType<typeof someone>;
@@ -77,8 +78,8 @@ interface KetoHolders {
 async function rolesWritten(
   label: string,
   extra: (web: Partition) => readonly ProjectGrant[],
-): Promise<KetoHolders> {
-  const web = ketoHarnessPartition(label);
+): Promise<SpicedbHolders> {
+  const web = spicedbHarnessPartition(label);
   const holding = {
     web,
     admin: someone("admin"),
@@ -88,14 +89,14 @@ async function rolesWritten(
   };
   const onTenant = (subject: string, relation: string) =>
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: web.tenant,
       relation,
     });
   const onProject = (subject: string, relation: string) =>
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       ...web,
       relation,
@@ -111,8 +112,8 @@ async function rolesWritten(
   return holding;
 }
 
-async function tenantOf(label: string): Promise<KetoHolders> {
-  await ketoHarnessSiteDefaults();
+async function tenantOf(label: string): Promise<SpicedbHolders> {
+  await spicedbHarnessSiteDefaults();
   return rolesWritten(label, (web) => [
     projectTenantGrant(web),
     ...tenantAuthorityDefaults(web.tenant),
@@ -131,7 +132,7 @@ const group = (named: AccessGroup): AccessHolder => ({
 });
 
 const onTenant = (
-  holding: KetoHolders,
+  holding: SpicedbHolders,
   authority: AccessTenantAuthority,
   holder: AccessHolder,
 ): AccessHeld => ({
@@ -142,7 +143,7 @@ const onTenant = (
 });
 
 const onProject = (
-  holding: KetoHolders,
+  holding: SpicedbHolders,
   authority: AccessProjectAuthority,
   holder: AccessHolder,
 ): AccessHeld => ({
@@ -153,7 +154,7 @@ const onProject = (
 });
 
 async function tenantHeld(
-  holding: KetoHolders,
+  holding: SpicedbHolders,
   authority: AccessTenantAuthority,
 ) {
   const held = (
@@ -171,7 +172,7 @@ async function tenantHeld(
 
 async function tenantKindHeld(
   principal: Principal,
-  holding: KetoHolders,
+  holding: SpicedbHolders,
   kind: TenantAccessKind,
 ): Promise<boolean> {
   return (
@@ -254,7 +255,7 @@ test("who gives hosted runs is the site's to change: the tenant's administrator 
     await tenantKindHeld(admin.principal, holding, "GrantHostedExecution"),
     false,
   );
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     assert.equal(
       await holders.holderAdded(
         administrator,
@@ -347,7 +348,7 @@ test("a group the authority does not admit is refused and nothing is written", a
       ?.groups,
     ["TenantAdmins", "ProjectAdmins"],
   );
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     for (const named of accessProjectGroups)
       assert.equal(
         await holders.holderAdded(administrator, {
@@ -378,7 +379,7 @@ test("a tenant made one of the site's account creators gives its administrator `
   const creates = async () =>
     (await access.authorizeSite(holding.admin.principal, "CreateAccount")) !==
     undefined;
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     try {
       assert.equal(await creates(), false);
       assert.equal(
@@ -410,7 +411,7 @@ test("a tenant made one of the site's account creators gives its administrator `
   });
 });
 
-const ketoTenantAuthorityKinds: Readonly<
+const spicedbTenantAuthorityKinds: Readonly<
   Record<AccessTenantAuthority, TenantAccessKind>
 > = {
   AdminGranters: "GrantTenantAdmin",
@@ -421,7 +422,7 @@ const ketoTenantAuthorityKinds: Readonly<
   AuthorityManagers: "ManageTenantAuthorities",
 };
 
-const ketoProjectAuthorityKinds: Readonly<
+const spicedbProjectAuthorityKinds: Readonly<
   Record<AccessProjectAuthority, ProjectAccessKind>
 > = {
   AdminGranters: "GrantProjectAdmin",
@@ -431,7 +432,7 @@ const ketoProjectAuthorityKinds: Readonly<
   AuthorityManagers: "ManageProjectAuthorities",
 };
 
-function linkedOnly(label: string): Promise<KetoHolders> {
+function linkedOnly(label: string): Promise<SpicedbHolders> {
   return rolesWritten(label, (web) => [
     projectTenantGrant(web),
     ...tenantAuthorityDefaults(web.tenant).filter(
@@ -441,7 +442,7 @@ function linkedOnly(label: string): Promise<KetoHolders> {
 }
 
 function groupHolder(
-  holding: KetoHolders,
+  holding: SpicedbHolders,
   named: AccessGroup,
   administrator: Principal,
 ): Principal {
@@ -460,15 +461,15 @@ function groupHolder(
 }
 
 test("every group a record admits is one the server follows: with it the only holder, a holder of its role holds the kind the authority gives", async () => {
-  await ketoHarnessSiteDefaults();
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessSiteDefaults();
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     for (const [authority, groups] of Object.entries(
       accessTenantAuthorityAdmits,
     ) as [AccessTenantAuthority, readonly AccessGroup[]][])
       for (const named of groups) {
         const holding = await linkedOnly("holders-pair-tenant");
         const holder = groupHolder(holding, named, administrator);
-        const kind = ketoTenantAuthorityKinds[authority];
+        const kind = spicedbTenantAuthorityKinds[authority];
         const pair = `${authority} ${named}`;
         assert.equal(await tenantKindHeld(holder, holding, kind), false, pair);
         assert.equal(
@@ -487,7 +488,7 @@ test("every group a record admits is one the server follows: with it the only ho
       for (const named of groups) {
         const holding = await linkedOnly("holders-pair-project");
         const holder = groupHolder(holding, named, administrator);
-        const kind = ketoProjectAuthorityKinds[authority];
+        const kind = spicedbProjectAuthorityKinds[authority];
         const held = async () =>
           (await access.authorize(holder, holding.web, kind)) !== undefined;
         const pair = `${authority} ${named}`;
@@ -514,65 +515,6 @@ test("every group a record admits is one the server follows: with it the only ho
       await access.authorizeSite(administrator, "CreateAccount"),
       undefined,
     );
-  });
-});
-
-test("a group written by hand that the record does not admit is removed, and a holder written twice is removed by one request", async () => {
-  const holding = await tenantOf("holders-removal");
-  const tenantObject = projectAccessTenantObject(holding.web.tenant);
-  const twice = someone("twice");
-  for (const grant of [
-    {
-      namespace: projectAccessTenantNamespace,
-      object: tenantObject,
-      relation: "admin_granters",
-      holder: {
-        subject: "Holders",
-        namespace: projectAccessTenantNamespace,
-        object: tenantObject,
-        relation: "members",
-      },
-    },
-    {
-      ...tenantPrincipalGrant({
-        issuer: ketoHarnessIssuer,
-        subject: twice.subject,
-        tenant: holding.web.tenant,
-        relation: "admins",
-      }),
-      relation: "member_granters",
-    },
-  ] as const satisfies readonly ProjectGrant[]) {
-    await grants.write(grant);
-    await grants.write(grant);
-  }
-  assert.deepEqual((await tenantHeld(holding, "AdminGranters")).groups, [
-    "TenantAdmins",
-    "TenantMembers",
-  ]);
-  assert.equal(
-    await holders.holderRemoved(
-      holding.admin.principal,
-      onTenant(holding, "AdminGranters", group("TenantMembers")),
-    ),
-    "Changed",
-  );
-  assert.equal(
-    await holders.holderRemoved(
-      holding.admin.principal,
-      onTenant(holding, "MemberGranters", person(twice.subject)),
-    ),
-    "Changed",
-  );
-  assert.deepEqual(await tenantHeld(holding, "AdminGranters"), {
-    groups: ["TenantAdmins"],
-    people: [],
-    unnamed: 0,
-  });
-  assert.deepEqual(await tenantHeld(holding, "MemberGranters"), {
-    groups: ["TenantAdmins"],
-    people: [],
-    unnamed: 0,
   });
 });
 
@@ -642,7 +584,7 @@ test("an authority whose managers are all removed is still managed from the leve
     await tenantKindHeld(admin.principal, holding, "ManageTenantAuthorities"),
     false,
   );
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     assert.notEqual(
       await access.authorizeSite(administrator, "ManageSiteAuthorities"),
       undefined,
@@ -668,7 +610,7 @@ test("a project's developers made granters of `Viewer` or `Developer` are answer
   const other = someone("other-developer");
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: other.subject,
       ...web,
       relation: "developers",

@@ -8,22 +8,25 @@ import {
 } from "../../src/interpreter/projectAccess.ts";
 import { oidcPrincipal } from "../../src/interpreter/principal.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessClaims,
-  ketoHarnessCommand,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessReadUrl,
-  ketoHarnessRoleKinds,
+  spicedbHarnessAccess,
+  spicedbHarnessClaims,
+  spicedbHarnessCommand,
+  spicedbHarnessIssuer,
+  spicedbHarnessListed,
+  spicedbHarnessPartition,
+  spicedbHarnessRoleKinds,
+  spicedbHarnessSuite,
 } from "./harness.ts";
 
-const access = ketoHarnessAccess();
+spicedbHarnessSuite();
+
+const access = spicedbHarnessAccess();
 
 const provision = (environment: Readonly<Record<string, string>>) =>
-  ketoHarnessCommand("src/roots/provisionProjectAccess.ts", environment);
+  spicedbHarnessCommand("src/roots/provisionProjectAccess.ts", environment);
 
 test("a granted relation is one the API's own port then answers for", async () => {
-  const partition = ketoHarnessPartition("provision");
+  const partition = spicedbHarnessPartition("provision");
   const granted = await provision({
     CHUG_PROVISION_ACTION: "grant",
     CHUG_PROVISION_SUBJECT: "provisioned",
@@ -32,7 +35,7 @@ test("a granted relation is one the API's own port then answers for", async () =
     CHUG_PROVISION_RELATION: "developers",
   });
   assert.equal(granted.code, 0, granted.output);
-  const principal = oidcPrincipal(ketoHarnessIssuer, "provisioned");
+  const principal = oidcPrincipal(spicedbHarnessIssuer, "provisioned");
   assert.notEqual(
     await access.authorize(principal, partition, "Mutate"),
     undefined,
@@ -53,7 +56,7 @@ test("a granted relation is one the API's own port then answers for", async () =
 });
 
 test("a tenant grant and the project's tenant relation compose to project access", async () => {
-  const partition = ketoHarnessPartition("provision-tenant");
+  const partition = spicedbHarnessPartition("provision-tenant");
   const onTenant = await provision({
     CHUG_PROVISION_ACTION: "grant",
     CHUG_PROVISION_SUBJECT: "tenant-provisioned",
@@ -68,24 +71,24 @@ test("a tenant grant and the project's tenant relation compose to project access
     CHUG_PROVISION_RELATION: "tenant",
   });
   assert.equal(inherited.code, 0, inherited.output);
-  const principal = oidcPrincipal(ketoHarnessIssuer, "tenant-provisioned");
+  const principal = oidcPrincipal(spicedbHarnessIssuer, "tenant-provisioned");
   for (const kind of allProjectAccessKinds)
     assert.equal(
       (await access.authorize(principal, partition, kind)) !== undefined,
-      ketoHarnessRoleKinds.includes(kind),
+      spicedbHarnessRoleKinds.includes(kind),
       kind,
     );
 });
 
 test("a person's project grant links the project to its tenant, which then holds the tenant, and a revocation leaves the link", async () => {
-  const partition = ketoHarnessPartition("provision-link");
+  const partition = spicedbHarnessPartition("provision-link");
   const person = {
     CHUG_PROVISION_SUBJECT: "linked",
     CHUG_PROVISION_TENANT: partition.tenant,
     CHUG_PROVISION_PROJECT: partition.project,
     CHUG_PROVISION_RELATION: "developers",
   };
-  const claims = ketoHarnessClaims();
+  const claims = spicedbHarnessClaims();
   assert.equal(await claims.claimed(partition.tenant), false);
   const granted = await provision({
     ...person,
@@ -100,7 +103,7 @@ test("a person's project grant links the project to its tenant, which then holds
     CHUG_PROVISION_RELATION: "admins",
   });
   assert.equal(onTenant.code, 0, onTenant.output);
-  const tenantAdmin = oidcPrincipal(ketoHarnessIssuer, "linked-admin");
+  const tenantAdmin = oidcPrincipal(spicedbHarnessIssuer, "linked-admin");
   assert.notEqual(
     await access.authorize(tenantAdmin, partition, "ManageProjectSelector"),
     undefined,
@@ -118,7 +121,7 @@ test("a person's project grant links the project to its tenant, which then holds
 });
 
 test("a project nothing created is granted access anyway", async () => {
-  const partition = ketoHarnessPartition("provision-absent");
+  const partition = spicedbHarnessPartition("provision-absent");
   const granted = await provision({
     CHUG_PROVISION_ACTION: "grant",
     CHUG_PROVISION_SUBJECT: "early",
@@ -129,7 +132,7 @@ test("a project nothing created is granted access anyway", async () => {
   assert.equal(granted.code, 0, granted.output);
   assert.notEqual(
     await access.authorize(
-      oidcPrincipal(ketoHarnessIssuer, "early"),
+      oidcPrincipal(spicedbHarnessIssuer, "early"),
       partition,
       "ManageProjectSelector",
     ),
@@ -138,7 +141,7 @@ test("a project nothing created is granted access anyway", async () => {
 });
 
 test("a relation the model does not declare is refused before anything is written", async () => {
-  const partition = ketoHarnessPartition("provision-relation");
+  const partition = spicedbHarnessPartition("provision-relation");
   const refused = await provision({
     CHUG_PROVISION_ACTION: "grant",
     CHUG_PROVISION_SUBJECT: "typo",
@@ -148,20 +151,20 @@ test("a relation the model does not declare is refused before anything is writte
   });
   assert.equal(refused.code, 1);
   assert.match(refused.output, /is not a project relation/u);
-  const listing = new URL("relation-tuples", ketoHarnessReadUrl());
-  listing.searchParams.set("namespace", "Project");
-  listing.searchParams.set("object", projectAccessObject(partition));
-  const onProject = (await (await fetch(listing)).json()) as {
-    relation_tuples: unknown[];
-  };
-  assert.deepEqual(onProject.relation_tuples, []);
-  assert.equal(await ketoHarnessClaims().claimed(partition.tenant), false);
+  assert.equal(
+    await spicedbHarnessListed({
+      namespace: "Project",
+      object: projectAccessObject(partition),
+    }),
+    0,
+  );
+  assert.equal(await spicedbHarnessClaims().claimed(partition.tenant), false);
 });
 
 async function administersSite(subject: string): Promise<boolean> {
   return (
     (await access.authorizeSite(
-      oidcPrincipal(ketoHarnessIssuer, subject),
+      oidcPrincipal(spicedbHarnessIssuer, subject),
       "AdministerSite",
     )) !== undefined
   );
@@ -191,7 +194,7 @@ test("a site grant makes a person the site's administrator, and its revocation t
 });
 
 test("a site grant beside another relation, a tenant or a project, or under another level, writes nothing and says why", async () => {
-  const partition = ketoHarnessPartition("provision-site");
+  const partition = spicedbHarnessPartition("provision-site");
   for (const [refusal, environment] of [
     [
       /writes only CHUG_PROVISION_RELATION=admins/u,
@@ -222,7 +225,7 @@ test("a site grant beside another relation, a tenant or a project, or under anot
     assert.match(refused.output, refusal);
     assert.equal(await administersSite(subject), false);
   }
-  assert.equal(await ketoHarnessClaims().claimed(partition.tenant), false);
+  assert.equal(await spicedbHarnessClaims().claimed(partition.tenant), false);
 });
 
 test("a grant of the site's `admins` without the level names no site, so it writes nothing and nobody administers the site", async () => {

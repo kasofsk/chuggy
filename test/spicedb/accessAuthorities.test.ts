@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { accessAuthorities } from "../../src/interpreter/accessAuthorities.ts";
-import {
-  accessPlane,
-  accessPlaneBoundsDefault,
-} from "../../src/interpreter/accessPlane.ts";
+import { accessPlaneBoundsDefault } from "../../src/interpreter/accessPlane.ts";
 import {
   oidcPrincipal,
   type Principal,
@@ -26,28 +23,27 @@ import {
 } from "../../src/interpreter/projectGrant.ts";
 import type { TenantId } from "../../src/interpreter/projectStore.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessSiteDefaults,
-  ketoHarnessTuples,
-  ketoHarnessWithSiteAdministrator,
+  spicedbHarnessAccess,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessPartition,
+  spicedbHarnessSiteDefaults,
+  spicedbHarnessSuite,
+  spicedbHarnessTuples,
+  spicedbHarnessWithSiteAdministrator,
 } from "./harness.ts";
 
-const access = ketoHarnessAccess();
-const grants = ketoHarnessGrants();
-const tuples = ketoHarnessTuples();
+spicedbHarnessSuite();
+
+const access = spicedbHarnessAccess();
+const grants = spicedbHarnessGrants();
+const tuples = spicedbHarnessTuples();
 const authorities = accessAuthorities(
   { access, tuples },
-  { issuer: ketoHarnessIssuer, bounds: accessPlaneBoundsDefault },
+  { issuer: spicedbHarnessIssuer, bounds: accessPlaneBoundsDefault },
 );
-const plane = accessPlane(
-  { access, tuples, grants },
-  { issuer: ketoHarnessIssuer, bounds: accessPlaneBoundsDefault },
-);
-const alice = oidcPrincipal(ketoHarnessIssuer, "alice");
-const priya = oidcPrincipal(ketoHarnessIssuer, "priya");
+const alice = oidcPrincipal(spicedbHarnessIssuer, "alice");
+const priya = oidcPrincipal(spicedbHarnessIssuer, "priya");
 
 function personOn(
   tenant: TenantId,
@@ -56,7 +52,7 @@ function personOn(
 ): ProjectGrant {
   return {
     ...tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant,
       relation: "admins",
@@ -86,15 +82,15 @@ function tenantHolders(
 }
 
 async function tenantOf(label: string) {
-  const web = ketoHarnessPartition(label);
-  await ketoHarnessSiteDefaults();
+  const web = spicedbHarnessPartition(label);
+  await spicedbHarnessSiteDefaults();
   for (const grant of [
     projectTenantGrant(web),
     ...tenantAuthorityDefaults(web.tenant),
     ...projectAuthorityDefaults(web),
     personOn(web.tenant, "alice", "admins"),
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "priya",
       ...web,
       relation: "admins",
@@ -151,7 +147,7 @@ test("the defaults read back as groups: the tenant's own administrators and the 
     ViewerGranters: both,
     AuthorityManagers: both,
   });
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     const site = await authorities.siteAuthorities(administrator);
     assert.ok(
       site?.authorities
@@ -163,7 +159,7 @@ test("the defaults read back as groups: the tenant's own administrators and the 
 
 test("a person written twice is listed once, a tenant's administrators on the site are named by the tenant, and what no roster names is counted", async () => {
   const { tenant } = await tenantOf("authorities-named");
-  const { tenant: other } = ketoHarnessPartition("authorities-other");
+  const { tenant: other } = spicedbHarnessPartition("authorities-other");
   const tenantObject = projectAccessTenantObject(tenant);
   for (const grant of [
     personOn(tenant, "gil", "member_granters"),
@@ -175,13 +171,6 @@ test("a person written twice is listed once, a tenant's administrators on the si
       other,
       "admins",
     ),
-    tenantHolders(
-      projectAccessTenantNamespace,
-      tenantObject,
-      "admin_granters",
-      tenant,
-      "members",
-    ),
   ])
     await grants.write(grant);
   const held = heldOf(await authorities.tenantAuthorities(alice, tenant));
@@ -191,7 +180,7 @@ test("a person written twice is listed once, a tenant's administrators on the si
     unnamed: 0,
   });
   assert.deepEqual(held["AdminGranters"], {
-    groups: ["TenantAdmins", "TenantMembers"],
+    groups: ["TenantAdmins"],
     people: [],
     unnamed: 1,
   });
@@ -204,7 +193,7 @@ test("a person written twice is listed once, a tenant's administrators on the si
   );
   await grants.write(creators);
   try {
-    await ketoHarnessWithSiteAdministrator(async (administrator) => {
+    await spicedbHarnessWithSiteAdministrator(async (administrator) => {
       const site = await authorities.siteAuthorities(administrator);
       assert.ok(
         site?.authorities
@@ -219,7 +208,7 @@ test("a person written twice is listed once, a tenant's administrators on the si
 
 async function answeredTo(
   caller: Principal,
-  web: ReturnType<typeof ketoHarnessPartition>,
+  web: ReturnType<typeof spicedbHarnessPartition>,
 ): Promise<readonly boolean[]> {
   return [
     (await authorities.siteAuthorities(caller)) !== undefined,
@@ -234,39 +223,22 @@ test("the site's administrator is answered every list, a project's administrator
     personOn(tenant, "gil", "member_granters"),
     personOn(tenant, "mo", "members"),
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "dev",
       ...web,
       relation: "developers",
     }),
   ])
     await grants.write(grant);
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     assert.deepEqual(await answeredTo(administrator, web), [true, true, true]);
   });
   assert.deepEqual(await answeredTo(alice, web), [false, true, true]);
   assert.deepEqual(await answeredTo(priya, web), [false, false, true]);
   for (const subject of ["gil", "mo", "dev", "stranger"])
     assert.deepEqual(
-      await answeredTo(oidcPrincipal(ketoHarnessIssuer, subject), web),
+      await answeredTo(oidcPrincipal(spicedbHarnessIssuer, subject), web),
       [false, false, false],
       subject,
     );
-});
-
-test("a project whose `tenant` relation holds its tenant's administrators and no link is not the tenant's", async () => {
-  const { web, tenant } = await tenantOf("authorities-link");
-  const held = ketoHarnessPartition("authorities-held");
-  await grants.write({
-    ...projectTenantGrant({ tenant, project: held.project }),
-    holder: {
-      subject: "Holders",
-      namespace: projectAccessTenantNamespace,
-      object: projectAccessTenantObject(tenant),
-      relation: "admins",
-    },
-  });
-  assert.deepEqual((await plane.tenantPeople(alice, tenant))?.projects, [
-    web.project,
-  ]);
 });

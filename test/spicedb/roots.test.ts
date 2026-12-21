@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { after, test } from "node:test";
+import { test } from "node:test";
 
 import { oidcPrincipal } from "../../src/interpreter/principal.ts";
 import { projectAccessTenantObject } from "../../src/interpreter/projectAccess.ts";
@@ -13,38 +9,15 @@ import {
   tenantAuthorityDefaults,
 } from "../../src/interpreter/projectGrant.ts";
 import {
-  asProjectId,
-  asTenantId,
-  type Partition,
-} from "../../src/interpreter/projectStore.ts";
-import {
   spicedbHarnessAdapters,
   spicedbHarnessEndpoint,
+  spicedbHarnessIssuer,
+  spicedbHarnessKeyFile,
+  spicedbHarnessPartition,
   spicedbHarnessToken,
   spicedbHarnessWith,
 } from "./harness.ts";
 import { planeRootRan, type PlaneRootRun } from "../roots/harness.ts";
-
-const directory = mkdtempSync(join(tmpdir(), "spicedb-roots-"));
-after(() => {
-  rmSync(directory, { recursive: true, force: true });
-});
-
-const issuer = "https://accounts.spicedb.test";
-
-function rootsKeyFile(token: string): string {
-  const path = join(directory, token);
-  writeFileSync(path, `${token}\n`);
-  return path;
-}
-
-function rootsPartition(label: string): Partition {
-  const suffix = randomUUID();
-  return {
-    tenant: asTenantId(`spicedb/${label}-${suffix}`),
-    project: asProjectId(`web/${label}-${suffix}`),
-  };
-}
 
 function rootsRan(
   prefix: string,
@@ -52,26 +25,28 @@ function rootsRan(
   token: string,
   named: Readonly<Record<string, string>>,
 ): Promise<PlaneRootRun> {
-  return planeRootRan(prefix, argv, {
-    [`${prefix}ACCESS_AUTHORITY`]: "spicedb",
-    [`${prefix}SPICEDB_ENDPOINT`]: spicedbHarnessEndpoint(),
-    [`${prefix}SPICEDB_KEY_FILE`]: rootsKeyFile(token),
-    ...named,
-  });
+  return spicedbHarnessKeyFile(token, (keyFile) =>
+    planeRootRan(prefix, argv, {
+      [`${prefix}ACCESS_AUTHORITY`]: "spicedb",
+      [`${prefix}SPICEDB_ENDPOINT`]: spicedbHarnessEndpoint(),
+      [`${prefix}SPICEDB_KEY_FILE`]: keyFile,
+      ...named,
+    }),
+  );
 }
 
 test("the project access command under spicedb grants a relation the adapter then answers for, and revokes it", async () => {
   const opened = await spicedbHarnessAdapters();
   await spicedbHarnessWith(opened, async (adapters) => {
-    const partition = rootsPartition("provision");
+    const partition = spicedbHarnessPartition("provision");
     const named = {
-      CHUG_API_OIDC_ISSUER: issuer,
+      CHUG_API_OIDC_ISSUER: spicedbHarnessIssuer,
       CHUG_PROVISION_SUBJECT: "provisioned",
       CHUG_PROVISION_TENANT: partition.tenant,
       CHUG_PROVISION_PROJECT: partition.project,
       CHUG_PROVISION_RELATION: "developers",
     };
-    const principal = oidcPrincipal(issuer, "provisioned");
+    const principal = oidcPrincipal(spicedbHarnessIssuer, "provisioned");
     const granted = await rootsRan(
       "CHUG_PROVISION_",
       ["src/roots/provisionProjectAccess.ts"],
@@ -100,10 +75,10 @@ test("the project access command under spicedb grants a relation the adapter the
 test("the access defaults command under spicedb writes a tenant's defaults, which the adapter then lists", async () => {
   const opened = await spicedbHarnessAdapters();
   await spicedbHarnessWith(opened, async (adapters) => {
-    const partition = rootsPartition("defaults");
+    const partition = spicedbHarnessPartition("defaults");
     await adapters.grants.writeAll([
       tenantAdministratorGrant(
-        oidcPrincipal(issuer, "administrator"),
+        oidcPrincipal(spicedbHarnessIssuer, "administrator"),
         partition.tenant,
       ),
       projectTenantGrant(partition),
@@ -141,7 +116,7 @@ const readyProgram = `
 `;
 
 const accessPlaneNamed = {
-  CHUG_ACCESS_PLANE_OIDC_ISSUER: issuer,
+  CHUG_ACCESS_PLANE_OIDC_ISSUER: spicedbHarnessIssuer,
   CHUG_ACCESS_PLANE_OIDC_AUDIENCE: "chuggy",
   CHUG_ACCESS_PLANE_OIDC_ALGORITHMS: "RS256",
 };

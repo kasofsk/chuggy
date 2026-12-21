@@ -35,14 +35,15 @@ import {
   type TenantId,
 } from "../../src/interpreter/projectStore.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessClaims,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
-  ketoHarnessSiteDefaults,
-  ketoHarnessSomeone,
-  ketoHarnessTuples,
-  ketoHarnessWithSiteAdministrator,
+  spicedbHarnessAccess,
+  spicedbHarnessClaims,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessSiteDefaults,
+  spicedbHarnessSomeone,
+  spicedbHarnessSuite,
+  spicedbHarnessTuples,
+  spicedbHarnessWithSiteAdministrator,
 } from "./harness.ts";
 import {
   directoryMemory,
@@ -51,10 +52,12 @@ import {
   githubUser,
 } from "../interpreter/accessInvitationFixture.ts";
 
-const access = ketoHarnessAccess();
-const grants = ketoHarnessGrants();
-const claims = ketoHarnessClaims();
-const person = oidcPrincipal(ketoHarnessIssuer, directorySubject(0));
+spicedbHarnessSuite();
+
+const access = spicedbHarnessAccess();
+const grants = spicedbHarnessGrants();
+const claims = spicedbHarnessClaims();
+const person = oidcPrincipal(spicedbHarnessIssuer, directorySubject(0));
 
 function namedTenant(label: string): TenantId {
   return asTenantId(
@@ -93,8 +96,8 @@ async function invitedInto(
   createAccounts: boolean,
   run: (inviter: TenantId) => Promise<void>,
 ): Promise<void> {
-  await ketoHarnessSiteDefaults();
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessSiteDefaults();
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     const inviter = namedTenant("inviter");
     for (const grant of [
       tenantAdministratorGrant(administrator, inviter),
@@ -111,7 +114,7 @@ async function invitedInto(
           "octo-cat": githubUser("990000001", "Octo-Cat"),
         }),
       },
-      { issuer: ketoHarnessIssuer },
+      { issuer: spicedbHarnessIssuer },
     );
     try {
       assert.equal(await creates(), false);
@@ -165,7 +168,7 @@ const walkedPagesMax = 100_000;
 async function walked(
   query: AccessTupleQuery,
 ): Promise<readonly AccessTuple[]> {
-  const reader = ketoHarnessTuples();
+  const reader = spicedbHarnessTuples();
   const tuples: AccessTuple[] = [];
   let token: string | undefined;
   for (let pages = 0; pages < walkedPagesMax; pages += 1) {
@@ -181,14 +184,14 @@ test("each relation the site's tenant list reads across the tenants lists that r
   const created = namedTenant("listed-created");
   await grants.writeAll(
     projectCreationGrants(
-      ketoHarnessSomeone("creator"),
+      spicedbHarnessSomeone("creator"),
       { tenant: created, project: asProjectId("chuggy") },
       true,
     ),
   );
   await grants.write(
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: `member-${randomUUID()}`,
       tenant: created,
       relation: "members",
@@ -244,7 +247,7 @@ test("each relation the site's tenant list reads across the tenants lists that r
 });
 
 test("a principal read across the tenants lists that principal's own tuples there in every relation, and none of another subject, a set or another namespace", async () => {
-  const caller = ketoHarnessSomeone("caller");
+  const caller = spicedbHarnessSomeone("caller");
   const held = namedTenant("caller-held");
   const membered = namedTenant("caller-membered");
   const own: readonly ProjectGrant[] = [
@@ -254,9 +257,10 @@ test("a principal read across the tenants lists that principal's own tuples ther
   ];
   for (const grant of [
     ...own,
-    tenantAdministratorGrant(ketoHarnessSomeone("other"), held),
+    tenantAdministratorGrant(spicedbHarnessSomeone("other"), held),
     {
       ...tenantAdministratorGrant(caller, held),
+      relation: "member_granters",
       holder: {
         subject: "Holders",
         namespace: projectAccessTenantNamespace,
