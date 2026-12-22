@@ -1,6 +1,4 @@
 import {
-  checkedProjectAccessTimeoutMs,
-  checkedProjectAccessUrl,
   projectAccessNamespace,
   projectAccessObject,
   projectAccessSiteNamespace,
@@ -329,27 +327,6 @@ export function projectAuthorityDefaults(
       holder,
     })),
   );
-}
-
-export interface ProjectGrantSettings {
-  readonly writeUrl: string;
-  readonly requestTimeoutMs: number;
-}
-
-export function checkedProjectGrantSettings(input: {
-  readonly writeUrl: string;
-  readonly requestTimeoutMs?: number | undefined;
-}): ProjectGrantSettings {
-  return {
-    writeUrl: checkedProjectAccessUrl(
-      input.writeUrl,
-      "project grant write URL",
-    ),
-    requestTimeoutMs: checkedProjectAccessTimeoutMs(
-      input.requestTimeoutMs,
-      "project grant timeout",
-    ),
-  };
 }
 
 export interface ProjectGrantWriter {

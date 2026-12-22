@@ -231,15 +231,15 @@ seal
 check "the plane's root may not REACH the issuer's admin adapter through a composition helper" 1 "$RC" "pool-plane-mints-no-credential:"
 
 fixture
-mkdir -p "$R/src/roots" "$R/src/adapters/keto" "$R/src/adapters/postgres/schema"
-printf '%s\n' 'export const tuples = 1' > "$R/src/adapters/keto/tuples.ts"
+mkdir -p "$R/src/roots" "$R/src/adapters/spicedb" "$R/src/adapters/postgres/schema"
+printf '%s\n' 'export const tuples = 1' > "$R/src/adapters/spicedb/tuples.ts"
 printf '%s\n' 'export const role = 1' > "$R/src/adapters/postgres/schema/shared.ts"
 printf '%s\n' 'import { role } from "./schema/shared.ts"' 'export const schema = role' > "$R/src/adapters/postgres/schema.ts"
 printf '%s\n' 'import { schema } from "./schema.ts"' 'export const pool = schema' > "$R/src/adapters/postgres/pool.ts"
 printf '%s\n' 'import { pool } from "./pool.ts"' 'export const links = pool' > "$R/src/adapters/postgres/inviteLinks.ts"
 printf '%s\n' 'import { pool } from "./pool.ts"' 'export const names = pool' > "$R/src/adapters/postgres/tenantNames.ts"
 printf '%s\n' 'export const registry = 1' > "$R/src/adapters/postgres/registry.ts"
-printf '%s\n' 'import { tuples } from "../adapters/keto/tuples.ts"' 'import { links } from "../adapters/postgres/inviteLinks.ts"' 'import { names } from "../adapters/postgres/tenantNames.ts"' 'import { pool } from "../adapters/postgres/pool.ts"' 'import { role } from "../adapters/postgres/schema/shared.ts"' 'export const plane = tuples + links + names + pool + role' > "$R/src/roots/accessPlane.ts"
+printf '%s\n' 'import { tuples } from "../adapters/spicedb/tuples.ts"' 'import { links } from "../adapters/postgres/inviteLinks.ts"' 'import { names } from "../adapters/postgres/tenantNames.ts"' 'import { pool } from "../adapters/postgres/pool.ts"' 'import { role } from "../adapters/postgres/schema/shared.ts"' 'export const plane = tuples + links + names + pool + role' > "$R/src/roots/accessPlane.ts"
 printf '%s\n' 'import { registry } from "../adapters/postgres/registry.ts"' 'export const plane = registry' > "$R/src/roots/poolPlane.ts"
 seal
 check "the access plane's root may reach the authority, its link and name stores and a pool, and another root a database" 0 "$RC" "graph clean"
@@ -260,20 +260,20 @@ seal
 check "the access plane's root may not REACH a database adapter but its link and name stores through a composition helper" 1 "$RC" "access-plane-reaches-only-its-link-and-name-stores:"
 
 fixture
-mkdir -p "$R/src/roots" "$R/src/adapters/http" "$R/src/adapters/keto" "$R/src/adapters/postgres/schema"
+mkdir -p "$R/src/roots" "$R/src/adapters/http" "$R/src/adapters/spicedb" "$R/src/adapters/postgres/schema"
 printf '%s\n' 'export const oidc = 1' > "$R/src/adapters/http/oidc.ts"
-printf '%s\n' 'export const tuples = 1' > "$R/src/adapters/keto/tuples.ts"
+printf '%s\n' 'export const tuples = 1' > "$R/src/adapters/spicedb/tuples.ts"
 printf '%s\n' 'export const role = 1' > "$R/src/adapters/postgres/schema/shared.ts"
 printf '%s\n' 'import { role } from "./schema/shared.ts"' 'export const schema = role' > "$R/src/adapters/postgres/schema.ts"
 printf '%s\n' 'import { schema } from "./schema.ts"' 'export const pool = schema' > "$R/src/adapters/postgres/pool.ts"
 printf '%s\n' 'import { pool } from "./pool.ts"' 'export const agreements = pool' > "$R/src/adapters/postgres/policyAgreements.ts"
 printf '%s\n' 'export const registry = 1' > "$R/src/adapters/postgres/registry.ts"
 printf '%s\n' 'import { oidc } from "../adapters/http/oidc.ts"' 'import { agreements } from "../adapters/postgres/policyAgreements.ts"' 'import { pool } from "../adapters/postgres/pool.ts"' 'import { role } from "../adapters/postgres/schema/shared.ts"' 'export const plane = oidc + agreements + pool + role' > "$R/src/roots/agreementPlane.ts"
-printf '%s\n' 'import { registry } from "../adapters/postgres/registry.ts"' 'import { tuples } from "../adapters/keto/tuples.ts"' 'export const plane = registry + tuples' > "$R/src/roots/poolPlane.ts"
+printf '%s\n' 'import { registry } from "../adapters/postgres/registry.ts"' 'import { tuples } from "../adapters/spicedb/tuples.ts"' 'export const plane = registry + tuples' > "$R/src/roots/poolPlane.ts"
 seal
 check "the agreement plane's root may reach its store, a pool and the issuer, and another root a database and the authority" 0 "$RC" "graph clean"
 
-for refused in postgres/registry keto/tuples spicedb/access forge/forge; do
+for refused in postgres/registry spicedb/access forge/forge; do
 	fixture
 	mkdir -p "$R/src/roots" "$R/src/adapters/${refused%/*}"
 	printf '%s\n' 'export const refused = 1' > "$R/src/adapters/$refused.ts"

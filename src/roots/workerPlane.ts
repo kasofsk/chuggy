@@ -45,7 +45,6 @@ import {
   postgresWorkerTasks,
 } from "../adapters/postgres/workerPlane.ts";
 import { workerPlaneUploadBytesMax } from "../contract/http.ts";
-import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import { connectorCredentialIssuers } from "../interpreter/connectorCredential.ts";
 import {
   credentialResolver,
@@ -308,19 +307,12 @@ function planeCredentialResolver(
 }
 
 function workerPlaneAccessAuthority(): AccessAuthority<"Optional", "Unread"> {
-  return accessAuthority(
-    "CHUG_WORKER_PLANE_",
-    process.env,
-    {
-      read: "Optional",
-      write: "Unread",
-      timeout: "Read",
-      bound: positive,
-    },
-    accessShadowProcessLog((line) => {
-      process.stderr.write(line);
-    }),
-  );
+  return accessAuthority("CHUG_WORKER_PLANE_", process.env, {
+    read: "Optional",
+    write: "Unread",
+    timeout: "Read",
+    bound: positive,
+  });
 }
 
 async function main(): Promise<void> {

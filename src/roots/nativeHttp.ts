@@ -20,7 +20,6 @@ import {
 } from "../adapters/postgres/projectChangeLog.ts";
 import { postgresSessionLiveLane } from "../adapters/postgres/sessionLive.ts";
 import { systemStreamTimers } from "../adapters/runtime/systemStreamTimers.ts";
-import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import {
   projectStreamHub,
   projectStreamLimitsDefault,
@@ -229,7 +228,7 @@ const oidcAudienceVariable = "CHUG_API_OIDC_AUDIENCE";
 const oidcAlgorithmsVariable = "CHUG_API_OIDC_ALGORITHMS";
 const artifactRootVariable = "CHUG_API_ARTIFACT_ROOT";
 const hydraAdminUrlVariable = "CHUG_API_HYDRA_ADMIN_URL";
-const ketoTimeoutVariable = "CHUG_API_KETO_TIMEOUT_MS";
+const hydraTimeoutVariable = "CHUG_API_HYDRA_TIMEOUT_MS";
 const poolTokenUrlVariable = "CHUG_API_POOL_TOKEN_URL";
 const poolPlaneUrlVariable = "CHUG_API_POOL_PLANE_URL";
 const poolRegistryHostVariable = "CHUG_API_POOL_REGISTRY_HOST";
@@ -292,7 +291,7 @@ export function nativeRunnerClientSettings() {
     adminUrl: requiredEnvironment(hydraAdminUrlVariable),
     audience: requiredEnvironment(oidcAudienceVariable),
     requestTimeoutMs: positiveEnvironment(
-      ketoTimeoutVariable,
+      hydraTimeoutVariable,
       projectAccessTimeoutMsDefault,
     ),
   };
@@ -368,19 +367,12 @@ function nativeHttpLimitsUploading(uploadBytesMax: number): NativeHttpLimits {
 type NativeAccessAuthority = AccessAuthority<"Required", "Optional">;
 
 export function nativeAccessAuthority(): NativeAccessAuthority {
-  return accessAuthority(
-    "CHUG_API_",
-    process.env,
-    {
-      read: "Required",
-      write: "Optional",
-      timeout: "Read",
-      bound: positiveEnvironment,
-    },
-    accessShadowProcessLog((line) => {
-      process.stderr.write(line);
-    }),
-  );
+  return accessAuthority("CHUG_API_", process.env, {
+    read: "Required",
+    write: "Optional",
+    timeout: "Read",
+    bound: positiveEnvironment,
+  });
 }
 
 function nativeProjectCreation(

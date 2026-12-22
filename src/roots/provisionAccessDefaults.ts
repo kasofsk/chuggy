@@ -4,7 +4,6 @@ import {
   accessDefaultsProvisioned,
   type AccessDefaultsSettings,
 } from "../interpreter/accessDefaults.ts";
-import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import { asTenantId } from "../interpreter/projectStore.ts";
 import { accessAuthority } from "./accessAuthority.ts";
 import {
@@ -31,19 +30,12 @@ function provisionDefaultsSettings(): AccessDefaultsSettings {
 
 async function main(): Promise<void> {
   const settings = provisionDefaultsSettings();
-  const authority = accessAuthority(
-    "CHUG_PROVISION_",
-    process.env,
-    {
-      read: "Required",
-      write: "Required",
-      timeout: "Unread",
-      bound: planeEnvironmentPositive,
-    },
-    accessShadowProcessLog((line) => {
-      process.stderr.write(line);
-    }),
-  );
+  const authority = accessAuthority("CHUG_PROVISION_", process.env, {
+    read: "Required",
+    write: "Required",
+    timeout: "Unread",
+    bound: planeEnvironmentPositive,
+  });
   try {
     await accessDefaultsProvisioned(
       { tuples: authority.reading.tuples, grants: authority.grants },

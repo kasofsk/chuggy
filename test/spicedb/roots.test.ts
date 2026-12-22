@@ -27,7 +27,6 @@ function rootsRan(
 ): Promise<PlaneRootRun> {
   return spicedbHarnessKeyFile(token, (keyFile) =>
     planeRootRan(prefix, argv, {
-      [`${prefix}ACCESS_AUTHORITY`]: "spicedb",
       [`${prefix}SPICEDB_ENDPOINT`]: spicedbHarnessEndpoint(),
       [`${prefix}SPICEDB_KEY_FILE`]: keyFile,
       ...named,

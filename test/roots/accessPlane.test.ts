@@ -1,14 +1,24 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
 
 import { planeRootRan } from "./harness.ts";
+
+const keyDirectory = mkdtempSync(join(tmpdir(), "access-plane-key-"));
+after(() => {
+  rmSync(keyDirectory, { recursive: true, force: true });
+});
+const keyFile = join(keyDirectory, "key");
+writeFileSync(keyFile, "access-plane-key\n");
 
 const required: Readonly<Record<string, string>> = {
   CHUG_ACCESS_PLANE_OIDC_ISSUER: "https://issuer.invalid",
   CHUG_ACCESS_PLANE_OIDC_AUDIENCE: "chuggy",
   CHUG_ACCESS_PLANE_OIDC_ALGORITHMS: "RS256",
-  CHUG_ACCESS_PLANE_KETO_READ_URL: "http://127.0.0.1:1/",
-  CHUG_ACCESS_PLANE_KETO_WRITE_URL: "http://127.0.0.1:2/",
+  CHUG_ACCESS_PLANE_SPICEDB_ENDPOINT: "127.0.0.1:1",
+  CHUG_ACCESS_PLANE_SPICEDB_KEY_FILE: keyFile,
 };
 
 function ran(argv: readonly string[], named: Readonly<Record<string, string>>) {

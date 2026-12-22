@@ -87,10 +87,8 @@ const roots: readonly Root[] = [
 
 interface Composed {
   readonly settings?: {
-    readonly authority: string;
     readonly read?: Readonly<Record<string, unknown>>;
     readonly write?: Readonly<Record<string, unknown>>;
-    readonly shadow?: Readonly<Record<string, unknown>>;
   };
   readonly composed?: {
     readonly reading: boolean;
@@ -123,7 +121,7 @@ async function composed(
     let reported;
     try {
       const settings = accessAuthoritySettings(${JSON.stringify(root.prefix)}, environment, { ...${JSON.stringify(reads)}, bound });
-      const authority = accessAuthorityComposed(settings, { observed: () => undefined, close: () => undefined });
+      const authority = accessAuthorityComposed(settings);
       reported = {
         settings,
         composed: {
@@ -146,20 +144,6 @@ async function composed(
   return JSON.parse(ran.stdout) as Composed;
 }
 
-function ketoNamed(root: Root): Record<string, string> {
-  return {
-    ...(root.read === "Unread"
-      ? {}
-      : { [`${root.prefix}KETO_READ_URL`]: "http://127.0.0.1:1/" }),
-    ...(root.write === "Unread"
-      ? {}
-      : { [`${root.prefix}KETO_WRITE_URL`]: "http://127.0.0.1:2/" }),
-    ...(root.timeout === "Unread"
-      ? {}
-      : { [`${root.prefix}KETO_TIMEOUT_MS`]: "250" }),
-  };
-}
-
 function spicedbNamed(root: Root): Record<string, string> {
   return {
     [`${root.prefix}SPICEDB_ENDPOINT`]: "127.0.0.1:1",
@@ -168,8 +152,10 @@ function spicedbNamed(root: Root): Record<string, string> {
   };
 }
 
-function ketoRefused(root: Root): Record<string, string> {
+function leftovers(root: Root): Record<string, string> {
   return {
+    [`${root.prefix}ACCESS_AUTHORITY`]: "keto",
+    [`${root.prefix}ACCESS_SHADOW`]: "keto",
     [`${root.prefix}KETO_READ_URL`]: "ftp://keto.invalid",
     [`${root.prefix}KETO_WRITE_URL`]: "ftp://keto.invalid",
     [`${root.prefix}KETO_TIMEOUT_MS`]: "never",
@@ -187,122 +173,61 @@ function without(
   );
 }
 
+const [api] = roots;
+assert.ok(api !== undefined);
+
 for (const root of roots)
-  for (const selector of [undefined, "keto"] as const)
-    test(`${root.root} composes Keto from today's variables alone, and no shadow, where its selector is ${selector ?? "unset"}`, async () => {
-      const today = ketoNamed(root);
+  for (const selector of ["spicedb", "keto"])
+    test(`${root.root} composes SpiceDB beside a retired selector of ${selector} and Keto's variables, reading none of them`, async () => {
       const found = await composed(root, {
-        ...today,
+        ...leftovers(root),
+        [`${root.prefix}ACCESS_AUTHORITY`]: selector,
         ...spicedbNamed(root),
-        ...(selector === undefined
-          ? {}
-          : { [`${root.prefix}ACCESS_AUTHORITY`]: selector }),
       });
       assert.equal(found.refused, undefined);
-      const readTimeoutMs = root.timeout === "Unread" ? timeoutMsDefault : 250;
-      const writeTimeoutMs =
-        root.timeout === "ReadAndWrite" ? 250 : timeoutMsDefault;
+      const named = {
+        endpoint: "127.0.0.1:1",
+        keyFile,
+        keyFileVariable: `${root.prefix}SPICEDB_KEY_FILE`,
+        requestTimeoutMs: root.timeout === "Unread" ? timeoutMsDefault : 350,
+      };
       assert.deepEqual(found.settings, {
-        authority: "Keto",
-        ...(root.read === "Unread"
-          ? {}
-          : {
-              read: {
-                readUrl: "http://127.0.0.1:1/",
-                requestTimeoutMs: readTimeoutMs,
-              },
-            }),
-        ...(root.write === "Unread"
-          ? {}
-          : {
-              write: {
-                writeUrl: "http://127.0.0.1:2/",
-                requestTimeoutMs: writeTimeoutMs,
-              },
-            }),
+        ...(root.read === "Unread" ? {} : { read: named }),
+        ...(root.write === "Unread" ? {} : { write: named }),
+      });
+      assert.deepEqual(found.composed, {
+        reading: root.read !== "Unread",
+        grants: root.write !== "Unread",
+        erasure: root.read !== "Unread" && root.write !== "Unread",
       });
       assert.deepEqual(
-        [...found.asked].sort(),
-        [
-          `${root.prefix}ACCESS_AUTHORITY`,
-          `${root.prefix}ACCESS_SHADOW`,
-          ...Object.keys(today),
-        ].sort(),
+        found.asked.filter((name) => !name.includes("SPICEDB_")),
+        [],
       );
     });
 
-test("the API under Keto writes only where its write address is named, as it always has", async () => {
-  const [api] = roots;
-  assert.ok(api !== undefined);
-  const named = ketoNamed(api);
-  const found = await composed(api, without(named, "CHUG_API_KETO_WRITE_URL"));
-  assert.deepEqual(found.composed, {
-    reading: true,
-    grants: false,
-    erasure: false,
-  });
-  assert.deepEqual((await composed(api, named)).composed, {
-    reading: true,
-    grants: true,
-    erasure: true,
-  });
-});
-
-test("a worker plane naming no read address composes no authority, under either selector", async () => {
+test("a worker plane naming no endpoint composes no authority", async () => {
   const worker = roots.find((root) => root.root === "workerPlane");
   assert.ok(worker !== undefined);
-  for (const selector of ["keto", "spicedb"])
-    assert.deepEqual(
-      (
-        await composed(worker, {
-          CHUG_WORKER_PLANE_ACCESS_AUTHORITY: selector,
-          CHUG_WORKER_PLANE_SPICEDB_KEY_FILE: keyFile,
-        })
-      ).composed,
-      { reading: false, grants: false, erasure: false },
-      selector,
-    );
+  assert.deepEqual(
+    (
+      await composed(worker, {
+        ...leftovers(worker),
+        CHUG_WORKER_PLANE_SPICEDB_KEY_FILE: keyFile,
+      })
+    ).composed,
+    { reading: false, grants: false, erasure: false },
+  );
 });
 
 for (const root of roots)
-  test(`${root.root} under spicedb reads no Keto variable and composes every side it reads`, async () => {
-    const found = await composed(root, {
-      ...ketoRefused(root),
-      ...spicedbNamed(root),
-      [`${root.prefix}ACCESS_AUTHORITY`]: "spicedb",
-    });
-    assert.equal(found.refused, undefined);
-    assert.deepEqual(
-      found.asked.filter((name) => name.includes("KETO_")),
-      [],
-    );
-    const named = {
-      endpoint: "127.0.0.1:1",
-      keyFile,
-      keyFileVariable: `${root.prefix}SPICEDB_KEY_FILE`,
-      requestTimeoutMs: root.timeout === "Unread" ? timeoutMsDefault : 350,
-    };
-    assert.deepEqual(found.settings, {
-      authority: "Spicedb",
-      ...(root.read === "Unread" ? {} : { read: named }),
-      ...(root.write === "Unread" ? {} : { write: named }),
-    });
-    assert.deepEqual(found.composed, {
-      reading: root.read !== "Unread",
-      grants: root.write !== "Unread",
-      erasure: root.read !== "Unread" && root.write !== "Unread",
-    });
-  });
-
-for (const root of roots)
-  test(`${root.root} under spicedb refuses to start without its endpoint or its key file, naming the one missing`, async () => {
-    const selected = { [`${root.prefix}ACCESS_AUTHORITY`]: "spicedb" };
+  test(`${root.root} refuses to start without its endpoint or its key file, naming the one missing`, async () => {
     const keyless = without(
       spicedbNamed(root),
       `${root.prefix}SPICEDB_KEY_FILE`,
     );
     assert.equal(
-      (await composed(root, { ...selected, ...keyless })).refused,
+      (await composed(root, { ...leftovers(root), ...keyless })).refused,
       `${root.prefix}SPICEDB_KEY_FILE is required`,
     );
     if (root.read === "Optional") return;
@@ -311,18 +236,15 @@ for (const root of roots)
       `${root.prefix}SPICEDB_ENDPOINT`,
     );
     assert.equal(
-      (await composed(root, { ...selected, ...unaddressed })).refused,
+      (await composed(root, { ...leftovers(root), ...unaddressed })).refused,
       `${root.prefix}SPICEDB_ENDPOINT is required`,
     );
   });
 
-test("an empty key file, an unreadable one and an unknown selector each refuse by name, quoting no key", async () => {
+test("an empty key file, an unreadable one and an unusable timeout each refuse by name, quoting no key", async () => {
   const pool = roots.find((root) => root.root === "poolPlane");
   assert.ok(pool !== undefined);
-  const spicedb = {
-    ...spicedbNamed(pool),
-    CHUG_POOL_PLANE_ACCESS_AUTHORITY: "spicedb",
-  };
+  const spicedb = spicedbNamed(pool);
   const cases: readonly (readonly [Record<string, string>, string])[] = [
     [
       {
@@ -350,18 +272,6 @@ test("an empty key file, an unreadable one and an unknown selector each refuse b
       "CHUG_POOL_PLANE_SPICEDB_KEY_FILE could not be read",
     ],
     [
-      { ...spicedb, CHUG_POOL_PLANE_ACCESS_AUTHORITY: key },
-      "CHUG_POOL_PLANE_ACCESS_AUTHORITY must be keto or spicedb",
-    ],
-    [
-      { ...spicedb, CHUG_POOL_PLANE_ACCESS_AUTHORITY: "SpiceDB" },
-      "CHUG_POOL_PLANE_ACCESS_AUTHORITY must be keto or spicedb",
-    ],
-    [
-      { ...spicedb, CHUG_POOL_PLANE_ACCESS_AUTHORITY: "" },
-      "CHUG_POOL_PLANE_ACCESS_AUTHORITY must be keto or spicedb",
-    ],
-    [
       { ...spicedb, CHUG_POOL_PLANE_SPICEDB_TIMEOUT_MS: key },
       "CHUG_POOL_PLANE_SPICEDB_TIMEOUT_MS must be a positive integer",
     ],
@@ -373,13 +283,10 @@ test("an empty key file, an unreadable one and an unknown selector each refuse b
   }
 });
 
-function closedProgram(selector: string): string {
+function closedProgram(): string {
   return `
     const { accessAuthority } = await import('./src/roots/accessAuthority.ts');
     const authority = accessAuthority('CHUG_API_', {
-      CHUG_API_ACCESS_AUTHORITY: ${JSON.stringify(selector)},
-      CHUG_API_KETO_READ_URL: 'http://127.0.0.1:1/',
-      CHUG_API_KETO_WRITE_URL: 'http://127.0.0.1:1/',
       CHUG_API_SPICEDB_ENDPOINT: '127.0.0.1:1',
       CHUG_API_SPICEDB_KEY_FILE: ${JSON.stringify(keyFile)},
     }, { read: 'Required', write: 'Optional', timeout: 'Read', bound: (_, fallback) => fallback });
@@ -401,28 +308,25 @@ function closedProgram(selector: string): string {
   `;
 }
 
-for (const selector of ["keto", "spicedb"])
-  test(`after close, every port of a ${selector} authority refuses as closed, quoting no key`, async () => {
-    const ran = await executed(
-      process.execPath,
-      [
-        "--experimental-strip-types",
-        "--input-type=module",
-        "--eval",
-        closedProgram(selector),
-      ],
-      { cwd: process.cwd() },
-    );
-    const answered = JSON.parse(ran.stdout) as Readonly<
-      Record<string, unknown>
-    >;
-    assert.equal(answered["readiness"], false);
-    for (const port of ["access", "claims", "tuples", "grants", "erasure"]) {
-      const refusal = String(answered[port]);
-      assert.match(refusal, /^ProjectAccessUnavailable: .*closed/u, port);
-      assert.ok(!refusal.includes(key), port);
-    }
-  });
+test("after close, every port of the authority refuses as closed, quoting no key", async () => {
+  const ran = await executed(
+    process.execPath,
+    [
+      "--experimental-strip-types",
+      "--input-type=module",
+      "--eval",
+      closedProgram(),
+    ],
+    { cwd: process.cwd() },
+  );
+  const answered = JSON.parse(ran.stdout) as Readonly<Record<string, unknown>>;
+  assert.equal(answered["readiness"], false);
+  for (const port of ["access", "claims", "tuples", "grants", "erasure"]) {
+    const refusal = String(answered[port]);
+    assert.match(refusal, /^ProjectAccessUnavailable: .*closed/u, port);
+    assert.ok(!refusal.includes(key), port);
+  }
+});
 
 async function apiComposed(
   named: Readonly<Record<string, string>>,
@@ -458,9 +362,9 @@ async function apiComposed(
   return JSON.parse(ran.stdout) as unknown;
 }
 
-test("the API under spicedb composes grants and erasure, and its Keto timeout still bounds the issuer's calls", async () => {
+test("the API composes grants and erasure, and its Hydra timeout bounds the issuer's calls", async () => {
   const spicedb = {
-    CHUG_API_ACCESS_AUTHORITY: "spicedb",
+    ...leftovers(api),
     CHUG_API_SPICEDB_ENDPOINT: "127.0.0.1:1",
     CHUG_API_SPICEDB_KEY_FILE: keyFile,
   };
@@ -471,7 +375,7 @@ test("the API under spicedb composes grants and erasure, and its Keto timeout st
     issuerTimeoutMs: timeoutMsDefault,
   });
   assert.deepEqual(
-    await apiComposed({ ...spicedb, CHUG_API_KETO_TIMEOUT_MS: "750" }),
+    await apiComposed({ ...spicedb, CHUG_API_HYDRA_TIMEOUT_MS: "750" }),
     { reading: true, grants: true, erasure: true, issuerTimeoutMs: 750 },
   );
 });
@@ -511,220 +415,4 @@ test("a plane's stopping and the API's each close the authority once the app has
       stopping,
     );
   }
-});
-
-function ketoSettings(root: Root): Readonly<Record<string, unknown>> {
-  const readTimeoutMs = root.timeout === "Unread" ? timeoutMsDefault : 250;
-  const writeTimeoutMs =
-    root.timeout === "ReadAndWrite" ? 250 : timeoutMsDefault;
-  return {
-    authority: "Keto",
-    ...(root.read === "Unread"
-      ? {}
-      : {
-          read: {
-            readUrl: "http://127.0.0.1:1/",
-            requestTimeoutMs: readTimeoutMs,
-          },
-        }),
-    ...(root.write === "Unread"
-      ? {}
-      : {
-          write: {
-            writeUrl: "http://127.0.0.1:2/",
-            requestTimeoutMs: writeTimeoutMs,
-          },
-        }),
-  };
-}
-
-function spicedbSettings(root: Root): Readonly<Record<string, unknown>> {
-  const named = {
-    endpoint: "127.0.0.1:1",
-    keyFile,
-    keyFileVariable: `${root.prefix}SPICEDB_KEY_FILE`,
-    requestTimeoutMs: root.timeout === "Unread" ? timeoutMsDefault : 350,
-  };
-  return {
-    authority: "Spicedb",
-    ...(root.read === "Unread" ? {} : { read: named }),
-    ...(root.write === "Unread" ? {} : { write: named }),
-  };
-}
-
-const shadowed = [
-  {
-    authority: "keto",
-    shadow: "spicedb",
-    settings: (root: Root) => ({
-      ...ketoSettings(root),
-      shadow: spicedbSettings(root),
-    }),
-  },
-  {
-    authority: "spicedb",
-    shadow: "keto",
-    settings: (root: Root) => ({
-      ...spicedbSettings(root),
-      shadow: ketoSettings(root),
-    }),
-  },
-] as const;
-
-for (const root of roots)
-  for (const { authority, shadow, settings } of shadowed)
-    test(`${root.root} under ${authority} composes a ${shadow} shadow beside every side the authority composes`, async () => {
-      const found = await composed(root, {
-        ...ketoNamed(root),
-        ...spicedbNamed(root),
-        [`${root.prefix}ACCESS_AUTHORITY`]: authority,
-        [`${root.prefix}ACCESS_SHADOW`]: shadow,
-      });
-      assert.equal(found.refused, undefined);
-      assert.deepEqual(found.settings, settings(root));
-      assert.deepEqual(found.composed, {
-        reading: root.read !== "Unread",
-        grants: root.write !== "Unread",
-        erasure: root.read !== "Unread" && root.write !== "Unread",
-      });
-    });
-
-function shadowRefusals(
-  root: Root,
-): readonly (readonly [Record<string, string>, string])[] {
-  const named = { ...ketoNamed(root), ...spicedbNamed(root) };
-  const authority = `${root.prefix}ACCESS_AUTHORITY`;
-  const selector = `${root.prefix}ACCESS_SHADOW`;
-  const underKeto = { ...named, [selector]: "spicedb" };
-  const underSpicedb = { ...named, [authority]: "spicedb", [selector]: "keto" };
-  const ketoMissing = [
-    ...(root.read === "Unread" ? [] : [`${root.prefix}KETO_READ_URL`]),
-    ...(root.write === "Unread" ? [] : [`${root.prefix}KETO_WRITE_URL`]),
-  ];
-  return [
-    [
-      { ...named, [selector]: "keto" },
-      `${selector} must not name the authority's own server`,
-    ],
-    [
-      { ...named, [authority]: "spicedb", [selector]: "spicedb" },
-      `${selector} must not name the authority's own server`,
-    ],
-    [
-      { ...named, [selector]: "SpiceDB" },
-      `${selector} must be keto or spicedb`,
-    ],
-    [{ ...named, [selector]: "" }, `${selector} must be keto or spicedb`],
-    [
-      without(underKeto, `${root.prefix}SPICEDB_ENDPOINT`),
-      `${root.prefix}SPICEDB_ENDPOINT is required`,
-    ],
-    [
-      without(underKeto, `${root.prefix}SPICEDB_KEY_FILE`),
-      `${root.prefix}SPICEDB_KEY_FILE is required`,
-    ],
-    ...ketoMissing.map(
-      (variable) =>
-        [without(underSpicedb, variable), `${variable} is required`] as const,
-    ),
-  ];
-}
-
-for (const root of roots)
-  test(`${root.root} refuses a shadow that is the authority, unknown, or missing a variable a side needs, naming it`, async () => {
-    for (const [named, refused] of shadowRefusals(root)) {
-      const found = await composed(root, named);
-      assert.equal(found.refused, refused, JSON.stringify(named));
-      assert.ok(!refused.includes(key));
-    }
-  });
-
-test("a worker plane composing no authority refuses a shadow, under either selector", async () => {
-  const worker = roots.find((root) => root.root === "workerPlane");
-  assert.ok(worker !== undefined);
-  for (const [authority, shadow] of [
-    ["keto", "spicedb"],
-    ["spicedb", "keto"],
-  ] as const)
-    assert.equal(
-      (
-        await composed(worker, {
-          CHUG_WORKER_PLANE_ACCESS_AUTHORITY: authority,
-          CHUG_WORKER_PLANE_ACCESS_SHADOW: shadow,
-          CHUG_WORKER_PLANE_SPICEDB_KEY_FILE: keyFile,
-        })
-      ).refused,
-      "CHUG_WORKER_PLANE_ACCESS_SHADOW names a shadow where no authority is composed",
-      authority,
-    );
-});
-
-function shadowProgram(
-  authority: string,
-  shadow: string,
-  body: string,
-): string {
-  return `
-    const grpc = await import('@grpc/grpc-js');
-    const happened = [];
-    const original = grpc.Client.prototype.close;
-    grpc.Client.prototype.close = function () { happened.push('client closed'); return original.call(this); };
-    const { accessAuthority } = await import('./src/roots/accessAuthority.ts');
-    let observedOnce;
-    const observation = new Promise((done) => { observedOnce = done; });
-    const authority = accessAuthority('CHUG_API_', {
-      CHUG_API_ACCESS_AUTHORITY: ${JSON.stringify(authority)},
-      CHUG_API_ACCESS_SHADOW: ${JSON.stringify(shadow)},
-      CHUG_API_KETO_READ_URL: 'http://127.0.0.1:1/',
-      CHUG_API_KETO_WRITE_URL: 'http://127.0.0.1:1/',
-      CHUG_API_SPICEDB_ENDPOINT: '127.0.0.1:1',
-      CHUG_API_SPICEDB_KEY_FILE: ${JSON.stringify(keyFile)},
-    }, { read: 'Required', write: 'Optional', timeout: 'Read', bound: (_, fallback) => fallback }, {
-      observed: (observed) => { happened.push(observed); observedOnce(); },
-      close: () => { happened.push('sink closed'); },
-    });
-    ${body}
-    process.stdout.write(JSON.stringify(happened));
-  `;
-}
-
-async function shadowRan(program: string): Promise<unknown> {
-  const ran = await executed(
-    process.execPath,
-    ["--experimental-strip-types", "--input-type=module", "--eval", program],
-    { cwd: process.cwd() },
-  );
-  return JSON.parse(ran.stdout) as unknown;
-}
-
-for (const { authority, shadow } of shadowed)
-  test(`a ${shadow} shadow selected beside ${authority} is asked through the composed ports`, async () => {
-    const happened = await shadowRan(
-      shadowProgram(
-        authority,
-        shadow,
-        `
-          await authority.reading.access.authorize('someone', { tenant: 'acme', project: 'web' }, 'Read').catch(() => undefined);
-          await observation;
-          authority.close();
-        `,
-      ),
-    );
-    assert.deepEqual(happened, [
-      {
-        observed: "Faulted",
-        server: shadow === "keto" ? "Keto" : "Spicedb",
-        call: "Check",
-      },
-      "sink closed",
-      "client closed",
-      "client closed",
-    ]);
-  });
-
-test("closing a shadowed authority writes the sink's totals, then closes the shadow's client", async () => {
-  const happened = await shadowRan(
-    shadowProgram("keto", "spicedb", "authority.close();"),
-  );
-  assert.deepEqual(happened, ["sink closed", "client closed", "client closed"]);
 });

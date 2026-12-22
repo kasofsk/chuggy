@@ -170,11 +170,6 @@ export class ProjectAccessUnavailable extends Error {
   }
 }
 
-export interface ProjectAccessSettings {
-  readonly readUrl: string;
-  readonly requestTimeoutMs: number;
-}
-
 export const projectAccessTimeoutMsDefault = 5_000;
 
 export function checkedProjectAccessUrl(value: string, what: string): string {
@@ -194,19 +189,6 @@ export function checkedProjectAccessTimeoutMs(
   if (!Number.isSafeInteger(timeout) || timeout < 1)
     throw new RangeError(`${what} must be a positive integer`);
   return timeout;
-}
-
-export function checkedProjectAccessSettings(input: {
-  readonly readUrl: string;
-  readonly requestTimeoutMs?: number | undefined;
-}): ProjectAccessSettings {
-  return {
-    readUrl: checkedProjectAccessUrl(input.readUrl, "project access read URL"),
-    requestTimeoutMs: checkedProjectAccessTimeoutMs(
-      input.requestTimeoutMs,
-      "project access timeout",
-    ),
-  };
 }
 
 export interface ProjectAccess {

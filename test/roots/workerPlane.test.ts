@@ -218,11 +218,15 @@ test("a key file the plane cannot mint with refuses to start rather than minting
   assert.match(refused.stderr, /CHUG_WORKER_PLANE_FORGE_APP_KEY_FILE:/u);
 });
 
+const spicedbKeyFile = join(root, "spicedb-key");
+writeFileSync(spicedbKeyFile, "spicedb-key-value\n");
+
 test("a plane told its project access starts, and its wake route asks for a session bearer before anything else", async () => {
   const port = await freePort();
   const child = planeProcess({
     ...planeEnvironment(port),
-    CHUG_WORKER_PLANE_KETO_READ_URL: "http://127.0.0.1:1",
+    CHUG_WORKER_PLANE_SPICEDB_ENDPOINT: "127.0.0.1:1",
+    CHUG_WORKER_PLANE_SPICEDB_KEY_FILE: spicedbKeyFile,
   });
   try {
     await planeListening(port, child);
@@ -236,16 +240,16 @@ test("a plane told its project access starts, and its wake route asks for a sess
   }
 });
 
-test("a project access URL the plane cannot ask refuses to start rather than waking unchecked", async () => {
+test("a project access endpoint named without its key file refuses to start rather than waking unchecked", async () => {
   const port = await freePort();
   const refused = await planeRefusal({
     ...planeEnvironment(port),
-    CHUG_WORKER_PLANE_KETO_READ_URL: "ftp://keto.invalid",
+    CHUG_WORKER_PLANE_SPICEDB_ENDPOINT: "127.0.0.1:1",
   });
   assert.equal(refused.code, 1);
   assert.match(
     refused.stderr,
-    /project access read URL must be HTTP or HTTPS/u,
+    /CHUG_WORKER_PLANE_SPICEDB_KEY_FILE is required/u,
   );
 });
 

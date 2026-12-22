@@ -106,13 +106,9 @@ to start without the required ones.
 | `CHUG_API_OIDC_ISSUER` | required | an HTTPS URL with no credentials, query or fragment |
 | `CHUG_API_OIDC_AUDIENCE` | required | |
 | `CHUG_API_OIDC_ALGORITHMS` | required | comma-separated, surrounding spaces trimmed; every entry must be one `oidcVerifiableAlgorithms` in `src/adapters/http/oidc.ts` admits, and anything else — a shared-secret algorithm, `none`, an empty entry, a name with a typo — refuses to start, naming what it refused |
-| `CHUG_API_ACCESS_AUTHORITY` | `keto` | `keto` or `spicedb`, the authority that answers project access and where a created project's grants are written, or the process refuses to start naming the variable; under `spicedb` no `CHUG_API_KETO_` variable below is read but `CHUG_API_KETO_TIMEOUT_MS`, which still bounds the issuer's admin calls |
-| `CHUG_API_ACCESS_SHADOW` | unset | `keto` or `spicedb`, the server the authority is not, written after it and asked beside it, each disagreement and shadow fault logged on stderr and none reaching a caller; it is read from the variables its own selection reads, on every side the authority composes, and anything else, or a shadow where no authority is composed, refuses to start naming the variable |
-| `CHUG_API_SPICEDB_ENDPOINT` | with `spicedb` | the SpiceDB that authority is, as a host and port reached in plaintext, answering reads and writes alike |
-| `CHUG_API_SPICEDB_KEY_FILE` | with `spicedb` | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
+| `CHUG_API_SPICEDB_ENDPOINT` | required | the SpiceDB that answers project access and where a created project's grants are written, as a host and port reached in plaintext, answering reads and writes alike |
+| `CHUG_API_SPICEDB_KEY_FILE` | required | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
 | `CHUG_API_SPICEDB_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one question of it may take before it is undecided |
-| `CHUG_API_KETO_READ_URL` | required | the read API of the authority that answers project access, HTTP or HTTPS and carrying no credentials |
-| `CHUG_API_KETO_WRITE_URL` | optional | the write API of that authority, where a created project's grants are written; without it, creating a project answers `ProjectCreationNotConfigured` |
 | `CHUG_API_AGREEMENT_PLANE_URL` | optional | the agreement plane's second listener, the one `CHUG_AGREEMENT_PLANE_SERVICE_PORT` opens, HTTP or HTTPS and carrying no credentials, or the API refuses to start naming the variable; that listener takes no bearer, so the deployment admits the API to it and nothing else. Named, every request under the issuer's bearer asks it whether its person has agreed to every current policy and is answered 403 `AgreementRequired` where they have not; while the plane does not answer, such a request is answered 503 `AuthorityUnavailable` with `retry-after` and the API stays ready. Unset or empty, nobody is asked |
 | `CHUG_API_HYDRA_ADMIN_URL` | optional | the issuer's admin API, where a registered runner's OAuth2 client, a member's personal runner's or chat host's, is minted; without it no runner registers |
 | `CHUG_API_POOL_TOKEN_URL` | with the admin URL | the token endpoint a registered runner's client asks for its bearer, written into the file a redemption answers; https, or http on the loopback, with no credentials in it, or the API refuses to start |
@@ -140,7 +136,7 @@ to start without the required ones.
 | `CHUG_API_SHUTDOWN_DRAIN_MS` | | how long a drain runs before open connections are closed |
 | `CHUG_API_OIDC_DISCOVERY_TIMEOUT_MS` | | |
 | `CHUG_API_OIDC_JWKS_TIMEOUT_MS` | | |
-| `CHUG_API_KETO_TIMEOUT_MS` | | how long one project access question may take before it is undecided |
+| `CHUG_API_HYDRA_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one call of the issuer's admin API may take |
 | `CHUG_API_AGREEMENT_PLANE_TIMEOUT_MS` | | how long one ask of the agreement plane may take before it is undecided |
 | `CHUG_API_STREAM_CONNECTIONS_MAX` | | how many project event streams one process holds open at once |
 | `CHUG_API_STREAM_MAX_AGE_MS` | | how long one stream lives before the client is made to reconnect |
@@ -196,14 +192,9 @@ credential.
 | `CHUG_ACCESS_PLANE_OIDC_ISSUER` | required | the issuer the API verifies tokens of; every subject a request names is derived as a principal under it |
 | `CHUG_ACCESS_PLANE_OIDC_AUDIENCE` | required | |
 | `CHUG_ACCESS_PLANE_OIDC_ALGORITHMS` | required | comma-separated, read as `CHUG_API_OIDC_ALGORITHMS` is |
-| `CHUG_ACCESS_PLANE_ACCESS_AUTHORITY` | `keto` | `keto` or `spicedb`, the authority every permit is asked of and every role written to, or the process refuses to start naming the variable; under `spicedb` no `CHUG_ACCESS_PLANE_KETO_` variable below is read |
-| `CHUG_ACCESS_PLANE_ACCESS_SHADOW` | unset | `keto` or `spicedb`, the server the authority is not, written after it and asked beside it, each disagreement and shadow fault logged on stderr and none reaching a caller; it is read from the variables its own selection reads, on every side the authority composes, and anything else, or a shadow where no authority is composed, refuses to start naming the variable |
-| `CHUG_ACCESS_PLANE_SPICEDB_ENDPOINT` | with `spicedb` | the SpiceDB that authority is, as a host and port reached in plaintext, answering reads and writes alike |
-| `CHUG_ACCESS_PLANE_SPICEDB_KEY_FILE` | with `spicedb` | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
+| `CHUG_ACCESS_PLANE_SPICEDB_ENDPOINT` | required | the SpiceDB every permit is asked of and every role written to, as a host and port reached in plaintext, answering reads and writes alike |
+| `CHUG_ACCESS_PLANE_SPICEDB_KEY_FILE` | required | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
 | `CHUG_ACCESS_PLANE_SPICEDB_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one question of it may take before it is undecided |
-| `CHUG_ACCESS_PLANE_KETO_READ_URL` | required | the read API of the authority, which every permit is asked of and every list read from |
-| `CHUG_ACCESS_PLANE_KETO_WRITE_URL` | required | the write API beside it, where a role granted or removed is written |
-| `CHUG_ACCESS_PLANE_KETO_TIMEOUT_MS` | | how long one question of either API may take before it is undecided |
 | `CHUG_ACCESS_PLANE_KRATOS_ADMIN_URL` | | the admin API of the directory, where an invited person's account is found or created and every listed subject is named; unset, every invitation answers `InvitationNotConfigured` and a list names subjects alone |
 | `CHUG_ACCESS_PLANE_KRATOS_TIMEOUT_MS` | | how long one question of the directory may take before it is undecided |
 | `CHUG_ACCESS_PLANE_DATABASE_URL` | | the PostgreSQL where invite links are kept, connecting as a login of `chuggy_access_plane`; the plane is ready only when it is that role. Unset, every invite link route answers `InviteLinksNotConfigured` and everything else is served as before |
@@ -314,13 +305,9 @@ positive whole number.
 | `CHUG_WORKER_PLANE_ARTIFACT_ROOT` | required | the artifact store's root, which every upload is written under |
 | `CHUG_WORKER_PLANE_UPLOAD_BYTES_MAX` | `workerPlaneUploadBytesMax` in `src/contract/http.ts` | the largest body one upload carries, which the artifact store's own write ceiling is set to as well |
 | `CHUG_WORKER_PLANE_HEARTBEAT_LEASE_SECS` | 300 | how long one work attempt's heartbeat holds its lease |
-| `CHUG_WORKER_PLANE_ACCESS_AUTHORITY` | `keto` | `keto` or `spicedb`, the authority a wake's project access is asked of, or the process refuses to start naming the variable; under `spicedb` no `CHUG_WORKER_PLANE_KETO_` variable below is read; without the endpoint, wakes answer as without the read URL |
-| `CHUG_WORKER_PLANE_ACCESS_SHADOW` | unset | `keto` or `spicedb`, the server the authority is not, written after it and asked beside it, each disagreement and shadow fault logged on stderr and none reaching a caller; it is read from the variables its own selection reads, on every side the authority composes, and anything else, or a shadow where no authority is composed, refuses to start naming the variable |
-| `CHUG_WORKER_PLANE_SPICEDB_ENDPOINT` | optional | the SpiceDB that authority is, as a host and port reached in plaintext, answering the reads a wake asks |
+| `CHUG_WORKER_PLANE_SPICEDB_ENDPOINT` | optional | the SpiceDB a wake's project access is asked of, as a host and port reached in plaintext; without it, every wake a chat host offers for one of its threads — a job exited, a watch matched, a timer due, an attempt ended — is answered 404 `NotConfigured` and becomes no turn |
 | `CHUG_WORKER_PLANE_SPICEDB_KEY_FILE` | with the endpoint | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
 | `CHUG_WORKER_PLANE_SPICEDB_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one question of it may take before it is undecided |
-| `CHUG_WORKER_PLANE_KETO_READ_URL` | optional | the read API of the authority that answers project access, HTTP or HTTPS and carrying no credentials, or the plane refuses to start; without it, every wake a chat host offers for one of its threads — a job exited, a watch matched, a timer due, an attempt ended — is answered 404 `NotConfigured` and becomes no turn |
-| `CHUG_WORKER_PLANE_KETO_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one project access question a wake asks may take before it is undecided, which the wake is answered 503 to retry; read only where the read URL is named |
 | `CHUG_WORKER_PLANE_SESSION_HEARTBEAT_LEASE_SECS` | `sessionSchedulerDefaults.attemptLeaseSecs` in `src/interpreter/sessionScheduler.ts` | how long one session's heartbeat holds its lease; the default is what the scheduler opens a session attempt's lease under, so a deployment that moves one moves both |
 | `CHUG_WORKER_PLANE_SESSION_TURN_POLL_INTERVAL_MS` | 1000 | how often a waiting mailbox or a watch on a turn asks again |
 | `CHUG_WORKER_PLANE_SESSION_TURN_POLL_SECS_MAX` | 25 | how long one such request waits |

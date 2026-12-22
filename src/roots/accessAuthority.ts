@@ -1,13 +1,5 @@
 import { readFileSync } from "node:fs";
 
-import { ketoAccessErasure } from "../adapters/keto/accessErasure.ts";
-import { ketoAccessTuples } from "../adapters/keto/accessTuples.ts";
-import {
-  ketoProjectAccess,
-  ketoReadiness,
-  ketoTenantClaims,
-} from "../adapters/keto/projectAccess.ts";
-import { ketoProjectGrants } from "../adapters/keto/projectGrants.ts";
 import { spicedbAccessErasure } from "../adapters/spicedb/accessErasure.ts";
 import { spicedbAccessTuples } from "../adapters/spicedb/accessTuples.ts";
 import {
@@ -22,22 +14,11 @@ import {
 import { spicedbProjectGrants } from "../adapters/spicedb/projectGrants.ts";
 import type { AccessTupleReader } from "../interpreter/accessPlane.ts";
 import {
-  accessShadow,
-  type AccessShadowSink,
-} from "../interpreter/accessShadow.ts";
-import {
-  checkedProjectAccessSettings,
   projectAccessTimeoutMsDefault,
   type ProjectAccess,
-  type ProjectAccessSettings,
 } from "../interpreter/projectAccess.ts";
 import type { TenantClaims } from "../interpreter/projectCreation.ts";
-import {
-  checkedProjectGrantSettings,
-  type ProjectGrantSettings,
-  type ProjectGrantWriter,
-} from "../interpreter/projectGrant.ts";
-import { observe } from "../interpreter/ticketService.ts";
+import type { ProjectGrantWriter } from "../interpreter/projectGrant.ts";
 import type { AccessErasure } from "../interpreter/unrunDeletion.ts";
 
 export type AccessAuthorityPrefix =
@@ -80,27 +61,13 @@ export interface AccessAuthoritySpicedb {
   readonly requestTimeoutMs: number;
 }
 
-export type AccessAuthoritySide<
+export interface AccessAuthoritySettings<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
-> =
-  | {
-      readonly authority: "Keto";
-      readonly read: AccessAuthorityHeld<Read, ProjectAccessSettings>;
-      readonly write: AccessAuthorityHeld<Write, ProjectGrantSettings>;
-    }
-  | {
-      readonly authority: "Spicedb";
-      readonly read: AccessAuthorityHeld<Read, AccessAuthoritySpicedb>;
-      readonly write: AccessAuthorityHeld<Write, AccessAuthoritySpicedb>;
-    };
-
-export type AccessAuthoritySettings<
-  Read extends AccessAuthorityNeed,
-  Write extends AccessAuthorityNeed,
-> = AccessAuthoritySide<Read, Write> & {
-  readonly shadow?: AccessAuthoritySide<"Optional", "Optional">;
-};
+> {
+  readonly read: AccessAuthorityHeld<Read, AccessAuthoritySpicedb>;
+  readonly write: AccessAuthorityHeld<Write, AccessAuthoritySpicedb>;
+}
 
 export interface AccessAuthorityReading {
   readonly access: ProjectAccess;
@@ -127,72 +94,6 @@ function accessAuthorityRequired(
   if (value === undefined || value.length === 0)
     throw new Error(`${name} is required`);
   return value;
-}
-
-function accessAuthorityKetoAddress(
-  environment: AccessAuthorityEnvironment,
-  name: string,
-  need: AccessAuthorityNeed,
-  emptyIsUnset: boolean,
-): string | undefined {
-  switch (need) {
-    case "Required":
-      return accessAuthorityRequired(environment, name);
-    case "Optional": {
-      const value = environment[name];
-      return value === undefined || (emptyIsUnset && value.length === 0)
-        ? undefined
-        : value;
-    }
-    case "Unread":
-      return undefined;
-  }
-}
-
-function accessAuthorityKetoSettings<
-  Read extends AccessAuthorityNeed,
-  Write extends AccessAuthorityNeed,
->(
-  prefix: AccessAuthorityPrefix,
-  environment: AccessAuthorityEnvironment,
-  reads: AccessAuthorityReads<Read, Write>,
-): AccessAuthoritySide<Read, Write> {
-  const readUrl = accessAuthorityKetoAddress(
-    environment,
-    `${prefix}KETO_READ_URL`,
-    reads.read,
-    true,
-  );
-  const writeUrl = accessAuthorityKetoAddress(
-    environment,
-    `${prefix}KETO_WRITE_URL`,
-    reads.write,
-    false,
-  );
-  const timed =
-    (reads.timeout !== "Unread" && readUrl !== undefined) ||
-    (reads.timeout === "ReadAndWrite" && writeUrl !== undefined);
-  const timeoutMs = timed
-    ? reads.bound(`${prefix}KETO_TIMEOUT_MS`, projectAccessTimeoutMsDefault)
-    : undefined;
-  return {
-    authority: "Keto",
-    read:
-      readUrl === undefined
-        ? undefined
-        : checkedProjectAccessSettings({
-            readUrl,
-            requestTimeoutMs: timeoutMs,
-          }),
-    write:
-      writeUrl === undefined
-        ? undefined
-        : checkedProjectGrantSettings({
-            writeUrl,
-            requestTimeoutMs:
-              reads.timeout === "ReadAndWrite" ? timeoutMs : undefined,
-          }),
-  } as AccessAuthoritySide<Read, Write>;
 }
 
 function accessAuthoritySpicedbNamed<
@@ -224,73 +125,6 @@ function accessAuthoritySpicedbNamed<
   };
 }
 
-function accessAuthoritySpicedbSettings<
-  Read extends AccessAuthorityNeed,
-  Write extends AccessAuthorityNeed,
->(
-  prefix: AccessAuthorityPrefix,
-  environment: AccessAuthorityEnvironment,
-  reads: AccessAuthorityReads<Read, Write>,
-): AccessAuthoritySide<Read, Write> {
-  const named = accessAuthoritySpicedbNamed(prefix, environment, reads);
-  return {
-    authority: "Spicedb",
-    read: reads.read === "Unread" ? undefined : named,
-    write: reads.write === "Unread" ? undefined : named,
-  } as AccessAuthoritySide<Read, Write>;
-}
-
-function accessAuthorityServer(value: string): "Keto" | "Spicedb" | undefined {
-  switch (value) {
-    case "keto":
-      return "Keto";
-    case "spicedb":
-      return "Spicedb";
-    default:
-      return undefined;
-  }
-}
-
-function accessAuthoritySideSettings<
-  Read extends AccessAuthorityNeed,
-  Write extends AccessAuthorityNeed,
->(
-  server: "Keto" | "Spicedb",
-  prefix: AccessAuthorityPrefix,
-  environment: AccessAuthorityEnvironment,
-  reads: AccessAuthorityReads<Read, Write>,
-): AccessAuthoritySide<Read, Write> {
-  return server === "Keto"
-    ? accessAuthorityKetoSettings(prefix, environment, reads)
-    : accessAuthoritySpicedbSettings(prefix, environment, reads);
-}
-
-function accessAuthorityShadowSettings(
-  prefix: AccessAuthorityPrefix,
-  environment: AccessAuthorityEnvironment,
-  reads: AccessAuthorityReads<AccessAuthorityNeed, AccessAuthorityNeed>,
-  authority: AccessAuthoritySide<"Optional", "Optional">,
-): AccessAuthoritySide<"Optional", "Optional"> | undefined {
-  const selector = `${prefix}ACCESS_SHADOW`;
-  const selected = environment[selector];
-  if (selected === undefined) return undefined;
-  const server = accessAuthorityServer(selected);
-  if (server === undefined)
-    throw new Error(`${selector} must be keto or spicedb`);
-  if (server === authority.authority)
-    throw new Error(`${selector} must not name the authority's own server`);
-  if (authority.read === undefined && authority.write === undefined)
-    throw new Error(
-      `${selector} names a shadow where no authority is composed`,
-    );
-  return accessAuthoritySideSettings(server, prefix, environment, {
-    read: authority.read === undefined ? "Unread" : "Required",
-    write: authority.write === undefined ? "Unread" : "Required",
-    timeout: reads.timeout,
-    bound: reads.bound,
-  });
-}
-
 export function accessAuthoritySettings<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
@@ -299,25 +133,11 @@ export function accessAuthoritySettings<
   environment: AccessAuthorityEnvironment,
   reads: AccessAuthorityReads<Read, Write>,
 ): AccessAuthoritySettings<Read, Write> {
-  const selector = `${prefix}ACCESS_AUTHORITY`;
-  const selected = environment[selector];
-  const server =
-    selected === undefined ? "Keto" : accessAuthorityServer(selected);
-  if (server === undefined)
-    throw new Error(`${selector} must be keto or spicedb`);
-  const authority = accessAuthoritySideSettings(
-    server,
-    prefix,
-    environment,
-    reads,
-  );
-  const shadow = accessAuthorityShadowSettings(
-    prefix,
-    environment,
-    reads,
-    authority,
-  );
-  return shadow === undefined ? authority : { ...authority, shadow };
+  const named = accessAuthoritySpicedbNamed(prefix, environment, reads);
+  return {
+    read: reads.read === "Unread" ? undefined : named,
+    write: reads.write === "Unread" ? undefined : named,
+  } as AccessAuthoritySettings<Read, Write>;
 }
 
 function accessAuthorityKey(named: AccessAuthoritySpicedb): string {
@@ -358,36 +178,6 @@ export function accessAuthoritySpicedbRequired(
   return named;
 }
 
-function accessAuthorityKeto(
-  read: ProjectAccessSettings | undefined,
-  write: ProjectGrantSettings | undefined,
-): AccessAuthority<"Optional", "Optional"> {
-  let closed = false;
-  const fetcher: typeof fetch = (input, init) =>
-    closed
-      ? Promise.reject(new Error("the access authority is closed"))
-      : fetch(input, init);
-  return {
-    reading:
-      read === undefined
-        ? undefined
-        : {
-            access: ketoProjectAccess(read, fetcher),
-            claims: ketoTenantClaims(read, fetcher),
-            readiness: ketoReadiness(read, fetcher),
-            tuples: ketoAccessTuples(read, fetcher),
-          },
-    grants: write === undefined ? undefined : ketoProjectGrants(write, fetcher),
-    erasure:
-      read === undefined || write === undefined
-        ? undefined
-        : ketoAccessErasure(read, write, fetcher),
-    close: () => {
-      closed = true;
-    },
-  };
-}
-
 function accessAuthoritySpicedb(
   read: AccessAuthoritySpicedb | undefined,
   write: AccessAuthoritySpicedb | undefined,
@@ -422,47 +212,17 @@ function accessAuthoritySpicedb(
   };
 }
 
-function accessAuthoritySide(
-  settings: AccessAuthoritySide<"Optional", "Optional">,
-): AccessAuthority<"Optional", "Optional"> {
-  return settings.authority === "Keto"
-    ? accessAuthorityKeto(settings.read, settings.write)
-    : accessAuthoritySpicedb(settings.read, settings.write);
-}
-
 export function accessAuthorityComposed<
   Read extends AccessAuthorityNeed,
   Write extends AccessAuthorityNeed,
 >(
   settings: AccessAuthoritySettings<Read, Write>,
-  sink: AccessShadowSink,
 ): AccessAuthority<Read, Write> {
   const sides = settings as AccessAuthoritySettings<"Optional", "Optional">;
-  const authority = accessAuthoritySide(sides);
-  if (sides.shadow === undefined)
-    return authority as AccessAuthority<Read, Write>;
-  let shadow: AccessAuthority<"Optional", "Optional">;
-  try {
-    shadow = accessAuthoritySide(sides.shadow);
-  } catch (failure) {
-    authority.close();
-    throw failure;
-  }
-  const ports = accessShadow(
-    { server: sides.authority, ...authority },
-    { server: sides.shadow.authority, ...shadow },
-    sink,
-  );
-  return {
-    ...ports,
-    close: () => {
-      observe(() => {
-        sink.close();
-      });
-      authority.close();
-      shadow.close();
-    },
-  } as AccessAuthority<Read, Write>;
+  return accessAuthoritySpicedb(sides.read, sides.write) as AccessAuthority<
+    Read,
+    Write
+  >;
 }
 
 export function accessAuthority<
@@ -472,10 +232,8 @@ export function accessAuthority<
   prefix: AccessAuthorityPrefix,
   environment: AccessAuthorityEnvironment,
   reads: AccessAuthorityReads<Read, Write>,
-  sink: AccessShadowSink,
 ): AccessAuthority<Read, Write> {
   return accessAuthorityComposed(
     accessAuthoritySettings(prefix, environment, reads),
-    sink,
   );
 }

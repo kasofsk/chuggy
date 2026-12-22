@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { promisify } from "node:util";
 
@@ -28,6 +31,12 @@ import {
 } from "./schedulerRootPorts.ts";
 
 const execute = promisify(execFile);
+
+const schedulerRootKeyDirectory = mkdtempSync(
+  join(tmpdir(), "scheduler-root-key-"),
+);
+const schedulerRootKeyFile = join(schedulerRootKeyDirectory, "key");
+writeFileSync(schedulerRootKeyFile, "scheduler-root-key\n");
 
 let harness: PostgresHarness;
 let epoch: RecoveryEpoch;
@@ -84,13 +93,13 @@ function schedulerRootPoolsProgram(
     const ports = await import('./test/postgres/schedulerRootPorts.ts');
     const pool = pools.postgresPool(${JSON.stringify(schedulerRootUrl())});
     const { accessAuthorityComposed } = await import('./src/roots/accessAuthority.ts');
-    const service = roots.schedulerProcessRootService(pool, ports.schedulerRootService, accessAuthorityComposed(ports.schedulerRootAccess).reading.access);
+    const service = roots.schedulerProcessRootService(pool, ports.schedulerRootService, accessAuthorityComposed(ports.schedulerRootAccess(${JSON.stringify(schedulerRootKeyFile)})).reading.access);
     const runners = await service.workerPools
       .personal(${JSON.stringify(partition)}, ${JSON.stringify(owner)})
       .finally(() => pool.end());
     const asked = await service.access
       .authorize(${JSON.stringify(owner)}, ${JSON.stringify(partition)}, 'Read')
-      .then(() => 'answered', (failure) => failure.name);
+      .then(() => 'answered', (failure) => failure.name + ': ' + failure.message);
     process.stdout.write(JSON.stringify({ runners, asked }));
   `;
 }
@@ -102,7 +111,7 @@ function schedulerRootConfigurationProgram(): string {
     const ports = await import('./test/postgres/schedulerRootPorts.ts');
     const pool = pools.postgresPool(${JSON.stringify(schedulerRootUrl())});
     const { accessAuthorityComposed } = await import('./src/roots/accessAuthority.ts');
-    const service = roots.schedulerProcessRootService(pool, ports.schedulerRootService, accessAuthorityComposed(ports.schedulerRootAccess).reading.access);
+    const service = roots.schedulerProcessRootService(pool, ports.schedulerRootService, accessAuthorityComposed(ports.schedulerRootAccess(${JSON.stringify(schedulerRootKeyFile)})).reading.access);
     const read = await service.configurations.configuration(
       ${JSON.stringify(configurationPartition)},
       {
@@ -116,6 +125,7 @@ function schedulerRootConfigurationProgram(): string {
 }
 after(async () => {
   await harness.close();
+  rmSync(schedulerRootKeyDirectory, { recursive: true, force: true });
 });
 
 function schedulerRootUrl(): string {
@@ -148,7 +158,7 @@ function schedulerRootProgram(): string {
         cluster: 'cluster',
       },
       service: ports.schedulerRootService,
-      access: ports.schedulerRootAccess,
+      access: ports.schedulerRootAccess(${JSON.stringify(schedulerRootKeyFile)}),
       wakes: ports.schedulerRootWakes,
       sessions: ports.schedulerRootSessions,
       sessionRouting: { routes: { Thread: 'InCluster' }, projectRoutes: new Map() },
@@ -262,7 +272,7 @@ test("the scheduler root reads the binding its session pass places on", async ()
   assert.equal(read.binding?.repository, repository);
 });
 
-test("the scheduler root reads an owner's personal runners, and asks a Keto adapter rather than a stand-in about the owner", async () => {
+test("the scheduler root reads an owner's personal runners, and asks a SpiceDB adapter rather than a stand-in about the owner", async () => {
   const partition = await postgresHarnessProject(
     harness.store,
     "scheduler-root-pools",
@@ -296,15 +306,17 @@ test("the scheduler root reads an owner's personal runners, and asks a Keto adap
     { cwd: process.cwd() },
   );
 
-  assert.deepEqual(JSON.parse(result.stdout), {
-    runners: [
-      {
-        owner,
-        principal,
-        capabilities: ["Platform:Linux:Amd64"],
-        allowlist: [partition],
-      },
-    ],
-    asked: "ProjectAccessUnavailable",
-  });
+  const read = JSON.parse(result.stdout) as {
+    readonly runners: unknown;
+    readonly asked: string;
+  };
+  assert.deepEqual(read.runners, [
+    {
+      owner,
+      principal,
+      capabilities: ["Platform:Linux:Amd64"],
+      allowlist: [partition],
+    },
+  ]);
+  assert.match(read.asked, /^ProjectAccessUnavailable: .*gRPC status/u);
 });
