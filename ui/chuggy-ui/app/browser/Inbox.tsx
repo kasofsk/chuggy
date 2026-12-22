@@ -65,6 +65,7 @@ import {
 } from "../core/inboxList.ts";
 import type { InboxRows } from "../core/inboxList.ts";
 import {
+  approvalApproversInForce,
   approvalApproversOf,
   evaluationApprovalsAsked,
 } from "../core/evaluationApprovals.ts";
@@ -389,7 +390,7 @@ function InboxAsked(props: {
       </span>{" "}
       <ApprovalApproversDrawn
         partition={props.partition}
-        approvers={approvalApproversOf(asks.approvers)}
+        approvers={approvalApproversOf(approvalApproversInForce(asks))}
       />
     </p>
   );

@@ -1,6 +1,7 @@
 import {
   approvalFeedbackCharsMax,
   isApprovalFeedback,
+  outputPreviewBytesMax,
 } from "../../../../src/contract/http.ts";
 import { nativeActionKindResolutions } from "../../../../src/contract/rosters.ts";
 import type { NativeActionResolution } from "../../../../src/contract/rosters.ts";
@@ -45,6 +46,26 @@ export function nativeActionAnswerApproval(action: TicketActionName): boolean {
   }
 }
 
+export type NativeActionApproveWithheld =
+  "ShownDocumentUnavailable" | "ChangesUnclassified";
+
+export function nativeActionApproveWithheld(
+  action: NativeActionResponse,
+): NativeActionApproveWithheld | undefined {
+  const asks = action.approval;
+  if (asks === undefined) return undefined;
+  const shown = asks.shown;
+  if (
+    shown !== undefined &&
+    (shown.shown === "Absent" || shown.bytes > outputPreviewBytesMax)
+  )
+    return "ShownDocumentUnavailable";
+  return asks.rule.inForce === "Destructive" &&
+    asks.rule.because !== "SummaryDestructive"
+    ? "ChangesUnclassified"
+    : undefined;
+}
+
 export function nativeActionAnswers(
   action: NativeActionResponse,
 ): readonly TicketAction[] {
@@ -52,8 +73,13 @@ export function nativeActionAnswers(
   const kind = action.kind;
   const resolutions: readonly NativeActionResolution[] =
     nativeActionKindResolutions[kind];
+  const withheld = nativeActionApproveWithheld(action) !== undefined;
   return resolutions
-    .filter((resolution) => action.admits.includes(resolution))
+    .filter(
+      (resolution) =>
+        action.admits.includes(resolution) &&
+        !(withheld && resolution === "Approve"),
+    )
     .map((resolution) => ({
       action: nativeActionAnswerName(resolution),
       mutation: {

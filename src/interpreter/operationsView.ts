@@ -260,8 +260,6 @@ export interface ExecutionResultResource {
   readonly report?: string;
 }
 
-export const outputPreviewBytesMax = 1_048_576;
-
 export type OutputContentRead =
   | {
       readonly read: "Content";

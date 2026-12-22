@@ -198,6 +198,27 @@ export interface TicketCopy {
   readonly "ticket-approval-rejected-by": Record<never, never>;
   readonly "ticket-approval-waiting": Record<never, never>;
   readonly "ticket-approval-withdrawn": Record<never, never>;
+  readonly "ticket-approval-because-destructive": Record<never, never>;
+  readonly "ticket-approval-because-unread": Record<never, never>;
+  readonly "ticket-approval-changes": Record<never, never>;
+  readonly "ticket-approval-changes-none": Record<never, never>;
+  readonly "ticket-approval-changes-unread": Record<never, never>;
+  readonly "ticket-approval-changes-unavailable": Record<never, never>;
+  readonly "ticket-approval-changes-more": {
+    readonly count: unknown;
+  };
+  readonly "ticket-approval-effect-replace": Record<never, never>;
+  readonly "ticket-approval-effect-delete": Record<never, never>;
+  readonly "ticket-approval-effect-update": Record<never, never>;
+  readonly "ticket-approval-effect-create": Record<never, never>;
+  readonly "ticket-approval-plan": Record<never, never>;
+  readonly "ticket-approval-document": Record<never, never>;
+  readonly "ticket-approval-shown-open": Record<never, never>;
+  readonly "ticket-approval-shown-absent": Record<never, never>;
+  readonly "ticket-approval-withheld-plan": Record<never, never>;
+  readonly "ticket-approval-withheld-document": Record<never, never>;
+  readonly "ticket-approval-withheld-changes": Record<never, never>;
+  readonly "ticket-approval-answers-waiting": Record<never, never>;
   readonly "ticket-dispatch-aria-label": {
     readonly number: unknown;
   };

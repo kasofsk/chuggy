@@ -63,7 +63,7 @@ function ArtifactPreviewContent(props: {
   }
 }
 
-function ArtifactPreview(props: {
+export function ArtifactPreview(props: {
   readonly partition: PartitionIdentity;
   readonly execution: string;
   readonly ordinal: number;

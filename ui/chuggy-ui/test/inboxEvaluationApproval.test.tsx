@@ -169,3 +169,101 @@ test("a frame settling the approval takes its row and its offer away", async () 
   expect(screen.getByText("Inbox is clear")).toBeDefined();
   expect(badge()).toBeUndefined();
 });
+
+function askingWith(
+  answerable: boolean,
+  approval: Partial<NonNullable<ProjectNativeActionResponse["approval"]>>,
+): InboxEntryResponse {
+  const base = asking(answerable);
+  if (base.approval === undefined) throw new Error("no approval");
+  return inboxEntry(evaluating, {
+    actions: [{ ...base, approval: { ...base.approval, ...approval } }],
+  });
+}
+
+test("a row its reader may not answer names the approvers of the rule in force, not the workload's own", async () => {
+  mounted(() => [
+    askingWith(false, {
+      destructive: { approvers: "Admin" },
+      changes: { read: "Absent" },
+      rule: {
+        inForce: "Destructive",
+        because: "SummaryAbsent",
+        approvers: "Admin",
+      },
+    }),
+  ]);
+  await settled();
+  expect(
+    screen.getByText("Any admin of this project", { exact: false }),
+  ).toBeDefined();
+  expect(
+    screen.queryByText("Any developer of this project", { exact: false }),
+  ).toBeNull();
+});
+
+test("a row asking its reader draws the card's changes and plan", async () => {
+  mounted(() => [
+    askingWith(true, {
+      shown: {
+        shown: "Document",
+        execution: "e-plan",
+        ordinal: 1,
+        bytes: 512,
+        output: "plan",
+      },
+      changes: {
+        read: "Read",
+        changes: [{ subject: "aws_instance.web", effect: "Replace" }],
+        counts: { Create: 0, Update: 0, Delete: 0, Replace: 1 },
+      },
+      rule: {
+        inForce: "Destructive",
+        because: "SummaryDestructive",
+        approvers: "Developer",
+      },
+    }),
+  ]);
+  await settled();
+  const row = question();
+  expect(row.textContent).toContain("Replace 1");
+  expect(row.querySelector("li.text-tone-fail")?.textContent).toBe(
+    "±Replaceaws_instance.web",
+  );
+  expect(row.textContent).toContain("· the plan deletes or replaces");
+  expect(within(row).getByRole("button", { name: "Open" })).toBeDefined();
+  expect(within(row).getByRole("button", { name: "Approve" })).toBeDefined();
+});
+
+test.each([
+  [
+    "an absent plan",
+    {
+      shown: { shown: "Absent", absence: "EvaluatorNotRun" },
+      changes: { read: "Unavailable" },
+    },
+    "No plan, so no Approve.",
+  ],
+  [
+    "unread changes",
+    {
+      changes: { read: "Unreadable", rule: "NotJson" },
+      rule: {
+        inForce: "Destructive",
+        because: "SummaryUnreadable",
+        approvers: "Developer",
+      },
+    },
+    "The changes are unread, so no Approve.",
+  ],
+] as const)(
+  "a row asking its reader withholds Approve for %s and keeps Reject",
+  async (_, approval, said) => {
+    mounted(() => [askingWith(true, approval)]);
+    await settled();
+    const row = question();
+    expect(row.textContent).toContain(said);
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(within(row).getByRole("button", { name: "Reject" })).toBeDefined();
+  },
+);

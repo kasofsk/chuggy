@@ -1,4 +1,7 @@
-import { inboxResponseSchema } from "../../../../src/contract/responses.ts";
+import {
+  inboxResponseSchema,
+  outputContentResponseSchema,
+} from "../../../../src/contract/responses.ts";
 
 import {
   expect,
@@ -20,6 +23,19 @@ const inboxViewports: readonly RenderedViewport[] = ["phone", "desk"];
 const inboxPath = `/${stubApiTenant}/${stubApiProject}/inbox`;
 
 const inboxReadPath = `/api/v1/tenants/${stubApiTenant}/projects/${stubApiProject}/inbox`;
+
+const inboxPlanReadPath = `/api/v1/tenants/${stubApiTenant}/projects/${stubApiProject}/executions/execution-plan/artifacts/1`;
+
+const inboxPlanSubject = `module.release_notes_storage.aws_s3_bucket_lifecycle_configuration.${"archived_release_notes_".repeat(4)}rule`;
+
+const inboxPlanChanges = [
+  { subject: inboxPlanSubject, effect: "Replace" },
+  { subject: "aws_s3_bucket.release_notes_previous", effect: "Delete" },
+  ...Array.from({ length: 7 }, (_, index) => ({
+    subject: `aws_s3_object.release_note_page_${String(index)}`,
+    effect: "Create",
+  })),
+];
 
 function inboxTicket(
   ticket: number,
@@ -67,9 +83,22 @@ const inboxEntries = [
           instructions:
             "Read every changed page of the release notes against the tickets it names before passing it",
           approvers: "Developer",
+          destructive: { approvers: "Developer" },
+          shown: {
+            shown: "Document",
+            execution: "execution-plan",
+            ordinal: 1,
+            bytes: 4_096,
+            output: "plan",
+          },
+          changes: {
+            read: "Read",
+            changes: inboxPlanChanges,
+            counts: { Create: 7, Update: 0, Delete: 1, Replace: 1 },
+          },
           rule: {
-            inForce: "Workload",
-            because: "NoDestructiveRule",
+            inForce: "Destructive",
+            because: "SummaryDestructive",
             approvers: "Developer",
           },
         },
@@ -90,7 +119,7 @@ const inboxEntries = [
 ];
 
 for (const viewport of inboxViewports)
-  test(`the inbox and Revoke's dialog do not scroll sideways on the ${viewport}, and nothing else is refused`, async ({
+  test(`the inbox, an approval's opened plan and Revoke's dialog do not scroll sideways on the ${viewport}, and nothing else is refused`, async ({
     browser,
   }) => {
     const served = await servedOpen({
@@ -100,6 +129,13 @@ for (const viewport of inboxViewports)
           entries: inboxEntries,
           count: inboxEntries.length,
           more: false,
+        }),
+        stubApiRead(inboxPlanReadPath, outputContentResponseSchema, {
+          read: "Content",
+          mediaType: "text/plain",
+          renderer: "Text",
+          encoding: "Utf8",
+          content: `-/+ resource "${inboxPlanSubject}" {${" ".repeat(4)}${"id = ".repeat(40)}}`,
         }),
       ],
     });
@@ -120,6 +156,10 @@ for (const viewport of inboxViewports)
       await expect(inbox.getByRole("heading", { level: 3 })).toHaveCount(3);
       await renderedNoOverflow(page);
       if (viewport === "phone") await renderedTouchTargets(page, inbox);
+      await page.getByRole("button", { name: "Open" }).click();
+      await expect(page.locator("pre.preview")).toBeVisible();
+      await page.getByRole("button", { name: "2 more" }).click();
+      await renderedNoOverflow(page);
       await page.getByRole("button", { name: "revoke" }).click();
       const dialog = page.getByRole("dialog", { name: "Revoke this ticket?" });
       await expect(dialog).toBeVisible();
