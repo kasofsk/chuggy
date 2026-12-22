@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { spicedbAccessPageRelationshipsMax } from "../../src/adapters/spicedb/accessTuples.ts";
 import { accessAbilities } from "../../src/interpreter/accessAbilities.ts";
+import { accessCallerTenants } from "../../src/interpreter/accessCallerTenants.ts";
 import { accessInvitations } from "../../src/interpreter/accessInvitation.ts";
 import {
   accessPlane,
@@ -66,6 +67,10 @@ const plane = accessPlane(
   { issuer: spicedbHarnessIssuer, bounds: accessPlaneBoundsDefault },
 );
 const abilities = accessAbilities(
+  { access, tuples },
+  { bounds: accessPlaneBoundsDefault },
+);
+const callerTenants = accessCallerTenants(
   { access, tuples },
   { bounds: accessPlaneBoundsDefault },
 );
@@ -617,6 +622,39 @@ test("the site's administrator, holding no role in the tenant, is answered every
       createAccount: true,
       createTenant: true,
       manageAuthorities: true,
+    });
+  });
+});
+
+async function memberedTenant(label: string, principal: Principal) {
+  const { tenant } = spicedbHarnessPartition(label);
+  await spicedbHarnessSiteDefaults();
+  for (const grant of [
+    ...tenantAuthorityDefaults(tenant),
+    {
+      namespace: projectAccessTenantNamespace,
+      object: projectAccessTenantObject(tenant),
+      relation: "members",
+      holder: { subject: "Principal", principal },
+    } satisfies ProjectGrant,
+  ])
+    await grants.write(grant);
+  return tenant;
+}
+
+test("the site's administrator holding `Member` in a tenant reads the role `Member` and not `administer`", async () => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
+    const linked = await memberedTenant("caller-site", administrator);
+    assert.deepEqual(await callerTenants.callerTenants(administrator), {
+      tenants: [
+        {
+          tenant: linked,
+          displayName: linked,
+          roles: ["Member"],
+          administer: false,
+        },
+      ],
+      truncated: false,
     });
   });
 });
