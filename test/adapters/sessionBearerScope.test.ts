@@ -291,6 +291,7 @@ const chuggyToolCalls = {
     ["dispatchView", "GET"],
     ["operations", "POST"],
   ],
+  resume_ticket: [["operations", "POST"]],
   read_my_abilities: [["chatAbilities", "GET"]],
   list_projects: [["chatProjects", "GET"]],
   list_my_threads: [["chatThreads", "GET"]],

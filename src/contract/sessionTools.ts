@@ -315,7 +315,7 @@ const chuggyToolRoster = {
     "add_epic_tickets",
     "remove_epic_tickets",
   ],
-  TicketDispatch: ["dispatch_ticket"],
+  TicketDispatch: ["dispatch_ticket", "resume_ticket"],
   MemberRead: [...chuggyToolMemberReads, "read_docs"],
   ThreadOffer: ["navigate", "offer_release", "offer_revoke"],
   ProjectSettings: [
