@@ -123,6 +123,7 @@ test("the roster names every tool the plan gives it, in roster order", () => {
     "add_epic_tickets",
     "remove_epic_tickets",
     "dispatch_ticket",
+    "resume_ticket",
     "read_my_abilities",
     "list_projects",
     "list_my_threads",
@@ -220,7 +221,10 @@ test("each capability admits the tools the roster gives it and no other", () => 
     "add_epic_tickets",
     "remove_epic_tickets",
   ]);
-  assert.deepEqual(chuggyToolCapabilities.TicketDispatch, ["dispatch_ticket"]);
+  assert.deepEqual(chuggyToolCapabilities.TicketDispatch, [
+    "dispatch_ticket",
+    "resume_ticket",
+  ]);
   assert.deepEqual(chuggyToolCapabilities.ThreadOffer, [
     "navigate",
     "offer_release",
