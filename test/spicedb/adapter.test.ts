@@ -26,18 +26,18 @@ import {
   spicedbWidestPartition,
   spicedbWidestPrincipal,
 } from "../adapters/spicedbFixtures.ts";
-import { ketoHarnessPartition, ketoHarnessSomeone } from "../keto/harness.ts";
 import {
   spicedbHarnessAdapters,
   spicedbHarnessAdaptersAt,
   spicedbHarnessEndpoint,
+  spicedbHarnessPartition,
   spicedbHarnessReadonlyEndpointVar,
   spicedbHarnessSchema,
+  spicedbHarnessSomeone,
   spicedbHarnessToken,
+  spicedbHarnessUnreachable,
   spicedbHarnessWith,
 } from "./harness.ts";
-
-const spicedbUnreachable = "127.0.0.1:1";
 
 async function spicedbListedAll(
   tuples: AccessTupleReader,
@@ -116,8 +116,8 @@ test("a permit the running schema does not declare is a fault, not a refusal", a
   await spicedbHarnessWith(spicedbHarnessAdapters(schema), async (spicedb) => {
     await assert.rejects(
       spicedb.access.authorize(
-        ketoHarnessSomeone("undeclared"),
-        ketoHarnessPartition("undeclared"),
+        spicedbHarnessSomeone("undeclared"),
+        spicedbHarnessPartition("undeclared"),
         "MergeProposals",
       ),
       ProjectAccessUnavailable,
@@ -127,10 +127,10 @@ test("a permit the running schema does not declare is a fault, not a refusal", a
 
 test("an unreachable server is a fault on every call, and readiness does not hold", async () => {
   await spicedbHarnessWith(
-    spicedbHarnessAdaptersAt(spicedbHarnessToken(), spicedbUnreachable),
+    spicedbHarnessAdaptersAt(spicedbHarnessToken(), spicedbHarnessUnreachable),
     async (spicedb) => {
-      const partition = ketoHarnessPartition("unreachable");
-      const principal = ketoHarnessSomeone("unreachable");
+      const partition = spicedbHarnessPartition("unreachable");
+      const principal = spicedbHarnessSomeone("unreachable");
       await assert.rejects(
         spicedb.access.authorize(principal, partition, "Read"),
         ProjectAccessUnavailable,
@@ -153,8 +153,8 @@ test("an unreachable server is a fault on every call, and readiness does not hol
 
 test("a list with one relationship SpiceDB refuses writes none of it", async () => {
   await spicedbHarnessWith(spicedbHarnessAdapters(), async (spicedb) => {
-    const partition = ketoHarnessPartition("refused");
-    const principal = ketoHarnessSomeone("refused");
+    const partition = spicedbHarnessPartition("refused");
+    const principal = spicedbHarnessSomeone("refused");
     const accepted = projectRelationGrant(principal, partition, "viewers");
     const refused: ProjectGrant = {
       ...projectTenantGrant(partition),
@@ -183,9 +183,9 @@ test("a list with one relationship SpiceDB refuses writes none of it", async () 
 
 test("a list naming one relationship twice writes it once", async () => {
   await spicedbHarnessWith(spicedbHarnessAdapters(), async (spicedb) => {
-    const partition = ketoHarnessPartition("repeated");
+    const partition = spicedbHarnessPartition("repeated");
     const grant = projectRelationGrant(
-      ketoHarnessSomeone("repeated"),
+      spicedbHarnessSomeone("repeated"),
       partition,
       "viewers",
     );
@@ -206,7 +206,7 @@ test("a list naming one relationship twice writes it once", async () => {
 
 test("a listing longer than a page is read whole across pages", async () => {
   await spicedbHarnessWith(spicedbHarnessAdapters(), async (spicedb) => {
-    const partition = ketoHarnessPartition("pages");
+    const partition = spicedbHarnessPartition("pages");
     const grants = Array.from(
       { length: spicedbAccessPageRelationshipsMax + 1 },
       (_, at) =>
@@ -274,8 +274,8 @@ for (const [why, schema, ready] of [
 
 test("the read-only endpoint answers reads and faults a write", async () => {
   const writing = await spicedbHarnessAdapters();
-  const partition = ketoHarnessPartition("read-only");
-  const principal = ketoHarnessSomeone("read-only");
+  const partition = spicedbHarnessPartition("read-only");
+  const principal = spicedbHarnessSomeone("read-only");
   const grant = projectRelationGrant(principal, partition, "viewers");
   try {
     await writing.grants.write(grant);

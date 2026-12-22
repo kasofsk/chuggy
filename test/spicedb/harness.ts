@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before } from "node:test";
+import { promisify } from "node:util";
 
 import { v1 } from "@authzed/authzed-node";
 
@@ -8,6 +13,9 @@ import { spicedbAccessErasure } from "../../src/adapters/spicedb/accessErasure.t
 import { spicedbAccessTuples } from "../../src/adapters/spicedb/accessTuples.ts";
 import {
   spicedbClient,
+  spicedbFullyConsistent,
+  spicedbObject,
+  spicedbObjectType,
   type SpicedbClient,
 } from "../../src/adapters/spicedb/client.ts";
 import {
@@ -23,6 +31,9 @@ import type {
   AccessTupleReader,
 } from "../../src/interpreter/accessPlane.ts";
 import {
+  allProjectAccessKinds,
+  allSiteAccessKinds,
+  allTenantAccessKinds,
   projectAccessNamespace,
   projectAccessObject,
   projectAccessSiteNamespace,
@@ -30,6 +41,9 @@ import {
   projectAccessTenantNamespace,
   projectAccessTenantObject,
   type ProjectAccess,
+  type ProjectAccessKind,
+  type SiteAccessKind,
+  type TenantAccessKind,
 } from "../../src/interpreter/projectAccess.ts";
 import type { TenantClaims } from "../../src/interpreter/projectCreation.ts";
 import {
@@ -43,16 +57,26 @@ import {
   type ProjectGrant,
   type ProjectGrantWriter,
 } from "../../src/interpreter/projectGrant.ts";
-import type { Principal } from "../../src/interpreter/principal.ts";
-import type { Partition } from "../../src/interpreter/projectStore.ts";
+import {
+  oidcPrincipal,
+  type Principal,
+} from "../../src/interpreter/principal.ts";
+import {
+  asProjectId,
+  asTenantId,
+  type Partition,
+} from "../../src/interpreter/projectStore.ts";
 import type { AccessErasure } from "../../src/interpreter/unrunDeletion.ts";
-import { ketoHarnessPartition, ketoHarnessSomeone } from "../keto/harness.ts";
 
 export const spicedbHarnessEndpointVar = "CHUG_SPICEDB_ENDPOINT";
 export const spicedbHarnessReadonlyEndpointVar =
   "CHUG_SPICEDB_READONLY_ENDPOINT";
 
 export const spicedbHarnessTimeoutMs = 2_000;
+
+export const spicedbHarnessUnreachable = "127.0.0.1:1";
+
+export const spicedbHarnessIssuer = "https://accounts.spicedb.test";
 
 export function spicedbHarnessEndpoint(
   variable: string = spicedbHarnessEndpointVar,
@@ -244,14 +268,14 @@ const spicedbHarnessHolderGrant = (
 export async function spicedbHarnessCase(
   label: string,
 ): Promise<SpicedbHarnessCase> {
-  const partition = ketoHarnessPartition(label);
+  const partition = spicedbHarnessPartition(label);
   const sibling = {
     ...partition,
-    project: ketoHarnessPartition(`${label}-sibling`).project,
+    project: spicedbHarnessPartition(`${label}-sibling`).project,
   };
   const objects = spicedbHarnessObjects(partition);
-  const maker = ketoHarnessSomeone(`${label}-maker`);
-  const member = ketoHarnessSomeone(`${label}-member`);
+  const maker = spicedbHarnessSomeone(`${label}-maker`);
+  const member = spicedbHarnessSomeone(`${label}-member`);
   const holders = new Map<string, Principal>();
   const grants: ProjectGrant[] = [
     ...siteAuthorityDefaults(),
@@ -270,7 +294,7 @@ export async function spicedbHarnessCase(
       const holder =
         namespace === projectAccessTenantNamespace && relation === "members"
           ? member
-          : ketoHarnessSomeone(`${label}-${namespace}-${relation}`);
+          : spicedbHarnessSomeone(`${label}-${namespace}-${relation}`);
       holders.set(`${namespace}#${relation}`, holder);
       grants.push(
         spicedbHarnessHolderGrant(
@@ -297,7 +321,7 @@ export async function spicedbHarnessCase(
     maker,
     member,
     holders,
-    stranger: ketoHarnessSomeone(`${label}-stranger`),
+    stranger: spicedbHarnessSomeone(`${label}-stranger`),
     grants,
   };
 }
@@ -421,4 +445,303 @@ export function spicedbHarnessSiteGrants(
       grant.namespace === projectAccessSiteNamespace &&
       grant.holder.subject === "Principal",
   );
+}
+
+export function spicedbHarnessPartition(label: string): Partition {
+  const suffix = randomUUID();
+  return {
+    tenant: asTenantId(`spicedb/${label}-${suffix}`),
+    project: asProjectId(`web/${label}-${suffix}`),
+  };
+}
+
+export function spicedbHarnessSomeone(label: string): Principal {
+  return oidcPrincipal(spicedbHarnessIssuer, `${label}-${randomUUID()}`);
+}
+
+const spicedbHarnessSuiteToken = spicedbHarnessToken();
+
+const spicedbHarnessSuiteOpened = new Map<string, SpicedbHarnessAdapters>();
+
+export function spicedbHarnessSuite(): void {
+  before(async () => {
+    await spicedbHarnessSchemaWritten(
+      spicedbHarnessSuiteToken,
+      await spicedbHarnessSchema(),
+    );
+  });
+  after(() => {
+    for (const opened of spicedbHarnessSuiteOpened.values())
+      opened.client.close();
+    spicedbHarnessSuiteOpened.clear();
+  });
+}
+
+function spicedbHarnessSuiteAt(endpoint: string): SpicedbHarnessAdapters {
+  const known = spicedbHarnessSuiteOpened.get(endpoint);
+  if (known !== undefined) return known;
+  const opened = spicedbHarnessAdaptersAt(spicedbHarnessSuiteToken, endpoint);
+  spicedbHarnessSuiteOpened.set(endpoint, opened);
+  return opened;
+}
+
+export function spicedbHarnessAccessAt(endpoint: string): ProjectAccess {
+  return spicedbHarnessSuiteAt(endpoint).access;
+}
+
+export function spicedbHarnessAccess(): ProjectAccess {
+  return spicedbHarnessAccessAt(spicedbHarnessEndpoint());
+}
+
+export function spicedbHarnessClaims(): TenantClaims {
+  return spicedbHarnessSuiteAt(spicedbHarnessEndpoint()).claims;
+}
+
+export function spicedbHarnessTuples(): AccessTupleReader {
+  return spicedbHarnessSuiteAt(spicedbHarnessEndpoint()).tuples;
+}
+
+export function spicedbHarnessReadinessAt(endpoint: string): {
+  ready(): Promise<boolean>;
+} {
+  return spicedbHarnessSuiteAt(endpoint).readiness;
+}
+
+export function spicedbHarnessGrants(): ProjectGrantWriter {
+  return spicedbHarnessSuiteAt(spicedbHarnessEndpoint()).grants;
+}
+
+export function spicedbHarnessErasure(): AccessErasure {
+  return spicedbHarnessSuiteAt(spicedbHarnessEndpoint()).erasure;
+}
+
+export async function spicedbHarnessVendorAsked<Answer>(
+  ask: (vendor: v1.ZedPromiseClientInterface) => Promise<Answer>,
+): Promise<Answer> {
+  const vendor = spicedbHarnessVendorClient(spicedbHarnessSuiteToken);
+  try {
+    return await ask(vendor.promises);
+  } finally {
+    vendor.close();
+  }
+}
+
+export interface SpicedbHarnessListing {
+  readonly namespace: string;
+  readonly object: string;
+  readonly relation?: string;
+  readonly holders?: {
+    readonly namespace: string;
+    readonly object: string;
+    readonly relation: string;
+  };
+}
+
+export const spicedbHarnessListedMax = 1_000;
+
+export async function spicedbHarnessListed(
+  listing: SpicedbHarnessListing,
+): Promise<number> {
+  const resource = spicedbObject(listing.namespace, listing.object);
+  const holders =
+    listing.holders === undefined
+      ? undefined
+      : spicedbObject(listing.holders.namespace, listing.holders.object);
+  const answered = await spicedbHarnessVendorAsked((vendor) =>
+    vendor.readRelationships(
+      v1.ReadRelationshipsRequest.create({
+        relationshipFilter: v1.RelationshipFilter.create({
+          resourceType: resource.objectType,
+          optionalResourceId: resource.objectId,
+          optionalRelation: listing.relation ?? "",
+          ...(holders === undefined || listing.holders === undefined
+            ? {}
+            : {
+                optionalSubjectFilter: {
+                  subjectType: holders.objectType,
+                  optionalSubjectId: holders.objectId,
+                  optionalRelation: { relation: listing.holders.relation },
+                },
+              }),
+        }),
+        consistency: spicedbFullyConsistent,
+        optionalLimit: spicedbHarnessListedMax,
+      }),
+    ),
+  );
+  assert.ok(
+    answered.length < spicedbHarnessListedMax,
+    `the listing of ${spicedbObjectType(listing.namespace)} reached its bound`,
+  );
+  return answered.length;
+}
+
+export const spicedbHarnessRoleKinds: readonly ProjectAccessKind[] = [
+  "Read",
+  "Mutate",
+  "DispatchTicket",
+  "ManageProjectSelector",
+  "OverrideTicketConfig",
+  "SkipPlannedEvaluations",
+  "MergeProposals",
+  "MakeAccessTokens",
+  "ChatMetadata",
+  "Execute",
+  "Administer",
+];
+
+export async function spicedbHarnessSiteDefaults(): Promise<void> {
+  await spicedbHarnessGrants().writeAll(siteAuthorityDefaults());
+}
+
+const spicedbHarnessTenantRoleKinds: readonly TenantAccessKind[] = [
+  "AdministerTenant",
+  "ExecuteHosted",
+  "RegisterPersonalRunner",
+  "OpenUnscopedChat",
+];
+
+export interface SpicedbHarnessAuthority {
+  readonly site: readonly SiteAccessKind[];
+  readonly tenant: readonly TenantAccessKind[];
+  readonly project: readonly ProjectAccessKind[];
+}
+
+export const spicedbHarnessHeldNothing: SpicedbHarnessAuthority = {
+  site: [],
+  tenant: [],
+  project: [],
+};
+
+export const spicedbHarnessProjectAuthorities: readonly ProjectAccessKind[] = [
+  "GrantProjectAdmin",
+  "GrantDeveloper",
+  "GrantDispatcher",
+  "GrantViewer",
+  "ManageProjectAuthorities",
+];
+
+export async function spicedbHarnessAuthorityHeld(
+  principal: Principal,
+  partition: Partition,
+): Promise<SpicedbHarnessAuthority> {
+  const access = spicedbHarnessAccess();
+  const site: SiteAccessKind[] = [];
+  for (const kind of allSiteAccessKinds)
+    if ((await access.authorizeSite(principal, kind)) !== undefined)
+      site.push(kind);
+  const tenant: TenantAccessKind[] = [];
+  for (const kind of allTenantAccessKinds)
+    if (
+      !spicedbHarnessTenantRoleKinds.includes(kind) &&
+      (await access.authorizeTenant(principal, partition.tenant, kind)) !==
+        undefined
+    )
+      tenant.push(kind);
+  const project: ProjectAccessKind[] = [];
+  for (const kind of allProjectAccessKinds)
+    if (
+      !spicedbHarnessRoleKinds.includes(kind) &&
+      (await access.authorize(principal, partition, kind)) !== undefined
+    )
+      project.push(kind);
+  return { site, tenant, project };
+}
+
+export function spicedbHarnessSiteAdministratorGrant(
+  principal: Principal,
+): ProjectGrant {
+  return {
+    namespace: projectAccessSiteNamespace,
+    object: projectAccessSiteObject,
+    relation: "admins",
+    holder: { subject: "Principal", principal },
+  };
+}
+
+export async function spicedbHarnessWithSiteAdministrator(
+  run: (administrator: Principal) => Promise<void>,
+): Promise<void> {
+  const grants = spicedbHarnessGrants();
+  const administrator = spicedbHarnessSomeone("site-admin");
+  await grants.write(spicedbHarnessSiteAdministratorGrant(administrator));
+  try {
+    await run(administrator);
+  } finally {
+    await grants.remove(spicedbHarnessSiteAdministratorGrant(administrator));
+  }
+}
+
+export function spicedbHarnessTenantCreatorGrant(
+  principal: Principal,
+): ProjectGrant {
+  return {
+    namespace: projectAccessSiteNamespace,
+    object: projectAccessSiteObject,
+    relation: "tenant_creators",
+    holder: { subject: "Principal", principal },
+  };
+}
+
+export async function spicedbHarnessAsTenantCreator<Answer>(
+  principal: Principal,
+  run: () => Promise<Answer>,
+): Promise<Answer> {
+  const grants = spicedbHarnessGrants();
+  await grants.write(spicedbHarnessTenantCreatorGrant(principal));
+  try {
+    return await run();
+  } finally {
+    await grants.remove(spicedbHarnessTenantCreatorGrant(principal));
+  }
+}
+
+export async function spicedbHarnessKeyFile<Answer>(
+  token: string,
+  run: (keyFile: string) => Promise<Answer>,
+): Promise<Answer> {
+  const directory = await mkdtemp(join(tmpdir(), "spicedb-key-"));
+  try {
+    const keyFile = join(directory, "key");
+    await writeFile(keyFile, `${token}\n`);
+    return await run(keyFile);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+const spicedbHarnessExecute = promisify(execFile);
+
+export interface SpicedbHarnessCommandRun {
+  readonly code: number;
+  readonly output: string;
+}
+
+export function spicedbHarnessCommand(
+  root: string,
+  environment: Readonly<Record<string, string>>,
+): Promise<SpicedbHarnessCommandRun> {
+  return spicedbHarnessKeyFile(spicedbHarnessSuiteToken, async (keyFile) => {
+    try {
+      const ran = await spicedbHarnessExecute(
+        process.execPath,
+        ["--experimental-strip-types", root],
+        {
+          cwd: process.cwd(),
+          env: {
+            ...process.env,
+            CHUG_PROVISION_ACCESS_AUTHORITY: "spicedb",
+            CHUG_PROVISION_SPICEDB_ENDPOINT: spicedbHarnessEndpoint(),
+            CHUG_PROVISION_SPICEDB_KEY_FILE: keyFile,
+            CHUG_API_OIDC_ISSUER: spicedbHarnessIssuer,
+            ...environment,
+          },
+        },
+      );
+      return { code: 0, output: ran.stdout };
+    } catch (failure) {
+      const ran = failure as { code?: number; stderr?: string };
+      return { code: ran.code ?? 1, output: ran.stderr ?? "" };
+    }
+  });
 }

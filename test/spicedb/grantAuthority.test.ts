@@ -28,19 +28,22 @@ import {
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessAuthorityHeld,
-  ketoHarnessGrants,
-  ketoHarnessHeldNothing,
-  ketoHarnessPartition,
-  ketoHarnessProjectAuthorities,
-  ketoHarnessSiteDefaults,
-  ketoHarnessSomeone,
-  ketoHarnessWithSiteAdministrator,
+  spicedbHarnessAccess,
+  spicedbHarnessAuthorityHeld,
+  spicedbHarnessGrants,
+  spicedbHarnessHeldNothing,
+  spicedbHarnessPartition,
+  spicedbHarnessProjectAuthorities,
+  spicedbHarnessSiteDefaults,
+  spicedbHarnessSomeone,
+  spicedbHarnessSuite,
+  spicedbHarnessWithSiteAdministrator,
 } from "./harness.ts";
 
-const access = ketoHarnessAccess();
-const grants = ketoHarnessGrants();
+spicedbHarnessSuite();
+
+const access = spicedbHarnessAccess();
+const grants = spicedbHarnessGrants();
 
 const tenantGrant = (
   partition: Partition,
@@ -68,7 +71,7 @@ async function written(named: readonly ProjectGrant[]): Promise<void> {
 }
 
 async function defaulted(partition: Partition): Promise<void> {
-  await ketoHarnessSiteDefaults();
+  await spicedbHarnessSiteDefaults();
   await written([
     projectTenantGrant(partition),
     ...tenantAuthorityDefaults(partition.tenant),
@@ -87,10 +90,10 @@ async function neighbours(
     projectTenantGrant(sibling),
     ...projectAuthorityDefaults(sibling),
   ]);
-  const elsewhere = ketoHarnessPartition("authority-elsewhere");
+  const elsewhere = spicedbHarnessPartition("authority-elsewhere");
   await defaulted(elsewhere);
-  const otherTenantAdministrator = ketoHarnessSomeone("other-tenant-admin");
-  const siblingAdministrator = ketoHarnessSomeone("sibling-admin");
+  const otherTenantAdministrator = spicedbHarnessSomeone("other-tenant-admin");
+  const siblingAdministrator = spicedbHarnessSomeone("sibling-admin");
   await written([
     tenantAdministratorGrant(otherTenantAdministrator, elsewhere.tenant),
     projectRelationGrant(siblingAdministrator, sibling, "admins"),
@@ -114,14 +117,14 @@ const tenantAdministratorKinds: readonly TenantAccessKind[] = [
 ];
 
 test("the defaults give each role exactly the authority they say, and nobody else any", async () => {
-  const partition = ketoHarnessPartition("authority-defaults");
+  const partition = spicedbHarnessPartition("authority-defaults");
   await defaulted(partition);
-  const tenantAdministrator = ketoHarnessSomeone("tenant-admin");
-  const projectAdministrator = ketoHarnessSomeone("project-admin");
-  const member = ketoHarnessSomeone("member");
-  const developer = ketoHarnessSomeone("developer");
-  const stranger = ketoHarnessSomeone("stranger");
-  const memberGranter = ketoHarnessSomeone("member-granter");
+  const tenantAdministrator = spicedbHarnessSomeone("tenant-admin");
+  const projectAdministrator = spicedbHarnessSomeone("project-admin");
+  const member = spicedbHarnessSomeone("member");
+  const developer = spicedbHarnessSomeone("developer");
+  const stranger = spicedbHarnessSomeone("stranger");
+  const memberGranter = spicedbHarnessSomeone("member-granter");
   await written([
     tenantAdministratorGrant(tenantAdministrator, partition.tenant),
     projectRelationGrant(projectAdministrator, partition, "admins"),
@@ -136,9 +139,9 @@ test("the defaults give each role exactly the authority they say, and nobody els
     }),
   ]);
 
-  await ketoHarnessWithSiteAdministrator(async (siteAdministrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (siteAdministrator) => {
     assert.deepEqual(
-      await ketoHarnessAuthorityHeld(siteAdministrator, partition),
+      await spicedbHarnessAuthorityHeld(siteAdministrator, partition),
       {
         site: siteAdministratorKinds,
         tenant: [
@@ -151,24 +154,27 @@ test("the defaults give each role exactly the authority they say, and nobody els
     );
   });
   assert.deepEqual(
-    await ketoHarnessAuthorityHeld(tenantAdministrator, partition),
+    await spicedbHarnessAuthorityHeld(tenantAdministrator, partition),
     {
       site: [],
       tenant: tenantAdministratorKinds,
-      project: ketoHarnessProjectAuthorities,
+      project: spicedbHarnessProjectAuthorities,
     },
   );
   assert.deepEqual(
-    await ketoHarnessAuthorityHeld(projectAdministrator, partition),
+    await spicedbHarnessAuthorityHeld(projectAdministrator, partition),
     {
-      ...ketoHarnessHeldNothing,
-      project: ketoHarnessProjectAuthorities,
+      ...spicedbHarnessHeldNothing,
+      project: spicedbHarnessProjectAuthorities,
     },
   );
-  assert.deepEqual(await ketoHarnessAuthorityHeld(memberGranter, partition), {
-    ...ketoHarnessHeldNothing,
-    tenant: ["GrantMember"],
-  });
+  assert.deepEqual(
+    await spicedbHarnessAuthorityHeld(memberGranter, partition),
+    {
+      ...spicedbHarnessHeldNothing,
+      tenant: ["GrantMember"],
+    },
+  );
   for (const [who, principal] of Object.entries({
     member,
     developer,
@@ -176,15 +182,15 @@ test("the defaults give each role exactly the authority they say, and nobody els
     ...(await neighbours(partition)),
   }))
     assert.deepEqual(
-      await ketoHarnessAuthorityHeld(principal, partition),
-      ketoHarnessHeldNothing,
+      await spicedbHarnessAuthorityHeld(principal, partition),
+      spicedbHarnessHeldNothing,
       who,
     );
 });
 
 test("a tenant with no site tuple is not managed from the site, and the site's administrators still grant hosted runs there", async () => {
-  await ketoHarnessSiteDefaults();
-  const partition = ketoHarnessPartition("authority-unsited");
+  await spicedbHarnessSiteDefaults();
+  const partition = spicedbHarnessPartition("authority-unsited");
   await written([
     projectTenantGrant(partition),
     ...tenantAuthorityDefaults(partition.tenant).filter(
@@ -192,29 +198,32 @@ test("a tenant with no site tuple is not managed from the site, and the site's a
     ),
     ...projectAuthorityDefaults(partition),
   ]);
-  const tenantAdministrator = ketoHarnessSomeone("unsited-admin");
+  const tenantAdministrator = spicedbHarnessSomeone("unsited-admin");
   await grants.write(
     tenantAdministratorGrant(tenantAdministrator, partition.tenant),
   );
   assert.deepEqual(
-    await ketoHarnessAuthorityHeld(tenantAdministrator, partition),
+    await spicedbHarnessAuthorityHeld(tenantAdministrator, partition),
     {
       site: [],
       tenant: tenantAdministratorKinds,
-      project: ketoHarnessProjectAuthorities,
+      project: spicedbHarnessProjectAuthorities,
     },
   );
-  await ketoHarnessWithSiteAdministrator(async (siteAdministrator) => {
-    const held = await ketoHarnessAuthorityHeld(siteAdministrator, partition);
+  await spicedbHarnessWithSiteAdministrator(async (siteAdministrator) => {
+    const held = await spicedbHarnessAuthorityHeld(
+      siteAdministrator,
+      partition,
+    );
     assert.deepEqual(held.tenant, ["GrantHostedExecution"]);
     assert.deepEqual(held.project, []);
   });
 });
 
 test("with no tuple of the new relations nobody holds any authority, a person holding every role included", async () => {
-  const partition = ketoHarnessPartition("authority-none");
+  const partition = spicedbHarnessPartition("authority-none");
   await grants.write(projectTenantGrant(partition));
-  const everything = ketoHarnessSomeone("every-role");
+  const everything = spicedbHarnessSomeone("every-role");
   await written([
     ...allTenantGrantRelations.map((relation) =>
       tenantGrant(partition, relation, {
@@ -227,21 +236,24 @@ test("with no tuple of the new relations nobody holds any authority, a person ho
     ),
   ]);
   assert.deepEqual(
-    await ketoHarnessAuthorityHeld(everything, partition),
-    ketoHarnessHeldNothing,
+    await spicedbHarnessAuthorityHeld(everything, partition),
+    spicedbHarnessHeldNothing,
   );
-  await ketoHarnessWithSiteAdministrator(async (siteAdministrator) => {
-    const held = await ketoHarnessAuthorityHeld(siteAdministrator, partition);
+  await spicedbHarnessWithSiteAdministrator(async (siteAdministrator) => {
+    const held = await spicedbHarnessAuthorityHeld(
+      siteAdministrator,
+      partition,
+    );
     assert.deepEqual(held.tenant, []);
     assert.deepEqual(held.project, []);
   });
 });
 
 test("one role's holders are added and removed alone, leaving a person and another role's holders", async () => {
-  const partition = ketoHarnessPartition("authority-holders");
-  const administrator = ketoHarnessSomeone("holders-admin");
-  const member = ketoHarnessSomeone("holders-member");
-  const direct = ketoHarnessSomeone("holders-direct");
+  const partition = spicedbHarnessPartition("authority-holders");
+  const administrator = spicedbHarnessSomeone("holders-admin");
+  const member = spicedbHarnessSomeone("holders-member");
+  const direct = spicedbHarnessSomeone("holders-direct");
   await written([
     tenantAdministratorGrant(administrator, partition.tenant),
     tenantGrant(partition, "members", {
@@ -287,10 +299,10 @@ test("one role's holders are added and removed alone, leaving a person and anoth
 });
 
 test("on a project given its defaults a developer and a viewer may not grant `Viewer`, and a developer may while the project's developers hold `viewer_granters`", async () => {
-  const partition = ketoHarnessPartition("authority-viewers");
+  const partition = spicedbHarnessPartition("authority-viewers");
   await defaulted(partition);
-  const developer = ketoHarnessSomeone("viewers-developer");
-  const viewer = ketoHarnessSomeone("viewers-viewer");
+  const developer = spicedbHarnessSomeone("viewers-developer");
+  const viewer = spicedbHarnessSomeone("viewers-viewer");
   await written([
     projectRelationGrant(developer, partition, "developers"),
     projectRelationGrant(viewer, partition, "viewers"),

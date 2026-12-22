@@ -13,26 +13,29 @@ import {
 import { projectPrincipalGrant } from "../../src/interpreter/projectGrant.ts";
 import type { Partition } from "../../src/interpreter/projectStore.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessSomeone,
+  spicedbHarnessAccess,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessPartition,
+  spicedbHarnessSomeone,
+  spicedbHarnessSuite,
 } from "./harness.ts";
 
-const grants = ketoHarnessGrants();
+spicedbHarnessSuite();
+
+const grants = spicedbHarnessGrants();
 
 async function granted(
   partition: Partition,
   label: string,
   relation: string,
 ): Promise<Principal> {
-  const principal = ketoHarnessSomeone(label);
-  const subject = oidcPrincipalSubject(ketoHarnessIssuer, principal);
+  const principal = spicedbHarnessSomeone(label);
+  const subject = oidcPrincipalSubject(spicedbHarnessIssuer, principal);
   assert.ok(subject !== undefined);
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: partition.tenant,
       project: partition.project,
@@ -43,13 +46,13 @@ async function granted(
 }
 
 async function staffed(label: string) {
-  const partition = ketoHarnessPartition(label);
+  const partition = spicedbHarnessPartition(label);
   return {
     partition,
     admin: await granted(partition, `${label}-admin`, "admins"),
     developer: await granted(partition, `${label}-developer`, "developers"),
     viewer: await granted(partition, `${label}-viewer`, "viewers"),
-    stranger: ketoHarnessSomeone(`${label}-stranger`),
+    stranger: spicedbHarnessSomeone(`${label}-stranger`),
   };
 }
 
@@ -60,7 +63,7 @@ async function answersTo(
   asked: NativeActionAsked,
   callers: readonly (readonly [Principal, SessionId?])[],
 ): Promise<readonly string[]> {
-  const access = ketoHarnessAccess();
+  const access = spicedbHarnessAccess();
   const answers: string[] = [];
   for (const [principal, viaSession] of callers) {
     const answer = await nativeActionAnswerer(

@@ -174,16 +174,15 @@ refute "so nothing there is reported" 1 "$RC" "no-debugger"
 
 fixture
 clean_source
-mkdir -p "$R/test/conformance" "$R/test/random" "$R/test/postgres" "$R/test/keto" "$R/test/spicedb"
+mkdir -p "$R/test/conformance" "$R/test/random" "$R/test/postgres" "$R/test/spicedb"
 failing_suite "$R/test/conformance/replay.test.ts" "the corpus gate's own"
 failing_suite "$R/test/random/walk.test.ts" "the walk gate's own"
 failing_suite "$R/test/postgres/journal.test.ts" "the server gate's own"
-failing_suite "$R/test/keto/access.test.ts" "the authority gate's own"
 failing_suite "$R/test/spicedb/serve.test.ts" "the SpiceDB gate's own"
 seal
 
 check "the owning gates' suites are not this stage's" 0 "$RC" "0 stage(s) failed"
-check "the clean line reports the split it ran" 0 "$RC" "unit ran 1 suite(s); 5 left to check-conformance, check-random, check-postgres, check-keto, check-spicedb and check-console"
+check "the clean line reports the split it ran" 0 "$RC" "unit ran 1 suite(s); 4 left to check-conformance, check-random, check-postgres, check-spicedb and check-console"
 
 fixture
 clean_source

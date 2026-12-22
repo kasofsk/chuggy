@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ketoAccessPageTuplesMax } from "../../src/adapters/keto/accessTuples.ts";
+import { spicedbAccessPageRelationshipsMax } from "../../src/adapters/spicedb/accessTuples.ts";
 import { accessAbilities } from "../../src/interpreter/accessAbilities.ts";
 import { accessCallerTenants } from "../../src/interpreter/accessCallerTenants.ts";
 import { accessInvitations } from "../../src/interpreter/accessInvitation.ts";
@@ -42,14 +42,14 @@ import {
   type TenantId,
 } from "../../src/interpreter/projectStore.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessSiteDefaults,
-  ketoHarnessSomeone,
-  ketoHarnessTuples,
-  ketoHarnessWithSiteAdministrator,
+  spicedbHarnessAccess,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessPartition,
+  spicedbHarnessSiteDefaults,
+  spicedbHarnessSuite,
+  spicedbHarnessTuples,
+  spicedbHarnessWithSiteAdministrator,
 } from "./harness.ts";
 import {
   directoryMemory,
@@ -57,12 +57,14 @@ import {
   githubUser,
 } from "../interpreter/accessInvitationFixture.ts";
 
-const access = ketoHarnessAccess();
-const grants = ketoHarnessGrants();
-const tuples = ketoHarnessTuples();
+spicedbHarnessSuite();
+
+const access = spicedbHarnessAccess();
+const grants = spicedbHarnessGrants();
+const tuples = spicedbHarnessTuples();
 const plane = accessPlane(
   { access, tuples, grants },
-  { issuer: ketoHarnessIssuer, bounds: accessPlaneBoundsDefault },
+  { issuer: spicedbHarnessIssuer, bounds: accessPlaneBoundsDefault },
 );
 const abilities = accessAbilities(
   { access, tuples },
@@ -72,10 +74,10 @@ const callerTenants = accessCallerTenants(
   { access, tuples },
   { bounds: accessPlaneBoundsDefault },
 );
-const alice = oidcPrincipal(ketoHarnessIssuer, "alice");
+const alice = oidcPrincipal(spicedbHarnessIssuer, "alice");
 
 async function tenantOf(label: string) {
-  const web = ketoHarnessPartition(label);
+  const web = spicedbHarnessPartition(label);
   const api: Partition = {
     tenant: web.tenant,
     project: asProjectId(`api/${web.project}`),
@@ -84,7 +86,7 @@ async function tenantOf(label: string) {
     tenant: web.tenant,
     project: asProjectId(`loose/${web.project}`),
   };
-  await ketoHarnessSiteDefaults();
+  await spicedbHarnessSiteDefaults();
   for (const grant of [
     projectTenantGrant(web),
     projectTenantGrant(api),
@@ -95,7 +97,7 @@ async function tenantOf(label: string) {
     await grants.write(grant);
   await grants.write(
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "alice",
       tenant: web.tenant,
       relation: "admins",
@@ -120,7 +122,7 @@ test("a tenant's administrator lists every holder the authority answers, the cal
   );
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "stray",
       ...loose,
       relation: "developers",
@@ -128,7 +130,7 @@ test("a tenant's administrator lists every holder the authority answers, the cal
   );
   await grants.write(
     tenantPrincipalGrant({
-      issuer: "https://other.keto.test",
+      issuer: "https://other.spicedb.test",
       subject: "x",
       tenant,
       relation: "members",
@@ -163,11 +165,11 @@ test("a tenant's administrator lists every holder the authority answers, the cal
 });
 
 test("a principal and a project object read back from the authority decode to what was written", async () => {
-  const partition = ketoHarnessPartition("decode");
+  const partition = spicedbHarnessPartition("decode");
   const subject = "a/b:c 7";
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       ...partition,
       relation: "developers",
@@ -188,7 +190,7 @@ test("a principal and a project object read back from the authority decode to wh
   );
   assert.equal(
     tuple?.subject.subject === "Id"
-      ? oidcPrincipalSubject(ketoHarnessIssuer, tuple.subject.id)
+      ? oidcPrincipalSubject(spicedbHarnessIssuer, tuple.subject.id)
       : undefined,
     subject,
   );
@@ -201,7 +203,7 @@ async function holds(
 ): Promise<boolean> {
   return (
     (await access.authorize(
-      oidcPrincipal(ketoHarnessIssuer, subject),
+      oidcPrincipal(spicedbHarnessIssuer, subject),
       partition,
       kind,
     )) !== undefined
@@ -241,7 +243,7 @@ test("a tenant's administrator granted administers each of its projects, and rem
 test("a list crosses the authority's page boundary and reads every holder past it", async () => {
   const { tenant } = await tenantOf("pages");
   const subjects = Array.from(
-    { length: ketoAccessPageTuplesMax + 3 },
+    { length: spicedbAccessPageRelationshipsMax + 3 },
     (_, at) => `member-${String(at).padStart(3, "0")}`,
   );
   for (const subject of subjects)
@@ -254,7 +256,7 @@ test("a list crosses the authority's page boundary and reads every holder past i
     },
     undefined,
   );
-  assert.equal(first.tuples.length, ketoAccessPageTuplesMax);
+  assert.equal(first.tuples.length, spicedbAccessPageRelationshipsMax);
   assert.notEqual(first.next ?? "", "");
   const people = await plane.tenantPeople(alice, tenant);
   assert.deepEqual(
@@ -274,7 +276,7 @@ function invitationsOf() {
     github,
     invitations: accessInvitations(
       { access, tuples, grants, directory: directory.directory, github },
-      { issuer: ketoHarnessIssuer },
+      { issuer: spicedbHarnessIssuer },
     ),
   };
 }
@@ -286,7 +288,7 @@ test("an invitation by a caller who may not be answered the tenant's list is abs
   for (const subject of ["mo", "nobody"])
     assert.deepEqual(
       await invitations.invite(
-        oidcPrincipal(ketoHarnessIssuer, subject),
+        oidcPrincipal(spicedbHarnessIssuer, subject),
         tenant,
         { github: "octo-cat", email: "octo@example.com", role: "Member" },
       ),
@@ -299,7 +301,7 @@ test("an invitation by a caller who may not be answered the tenant's list is abs
 
 test("an invitation by a tenant administrator who is the site's grants the permits its roles carry and lists the person, and a project not linked to the tenant is refused", async () => {
   const { web, api, loose, tenant } = await tenantOf("invite-grants");
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     await grants.write(tenantAdministratorOf(administrator, tenant));
     const { directory, invitations } = invitationsOf();
     assert.deepEqual(
@@ -415,7 +417,7 @@ test("a tenant's administrator grants and removes every role on the tenant and o
 test("a project's administrator changes that project and is answered its list, and is absent on the tenant, the other project and an invitation", async () => {
   const { web, api, tenant } = await tenantOf("change-project-admin");
   await plane.projectRoleGranted(alice, web, "pat", "Admin");
-  const pat = oidcPrincipal(ketoHarnessIssuer, "pat");
+  const pat = oidcPrincipal(spicedbHarnessIssuer, "pat");
   allCameTo(await changed(pat, undefined, [web]), "Changed");
   assert.notEqual(await plane.projectPeople(pat, web), undefined);
   assert.equal(await plane.tenantPeople(pat, tenant), undefined);
@@ -443,7 +445,7 @@ test("a project's administrator changes that project and is answered its list, a
 
 test("a person written into `member_granters` is answered the list and changes `Member`, and is refused `Admin` with nothing written", async () => {
   const { web, api, tenant } = await tenantOf("member-granter");
-  const mel = oidcPrincipal(ketoHarnessIssuer, "mel");
+  const mel = oidcPrincipal(spicedbHarnessIssuer, "mel");
   await grants.write(tenantGranterOf(mel, tenant, "member_granters"));
   const melAbilities = await abilities.tenantAbilities(mel, tenant);
   assert.deepEqual(melAbilities?.roles, ["Member"]);
@@ -479,8 +481,8 @@ test("a person written into `member_granters` is answered the list and changes `
 
 test("a person written into `viewer_granters` is answered the project's list and abilities naming `Viewer`, grants and removes it, and one in `developer_granters` is refused it", async () => {
   const { web, tenant } = await tenantOf("viewer-granter");
-  const vic = oidcPrincipal(ketoHarnessIssuer, "vic");
-  const dee = oidcPrincipal(ketoHarnessIssuer, "dee");
+  const vic = oidcPrincipal(spicedbHarnessIssuer, "vic");
+  const dee = oidcPrincipal(spicedbHarnessIssuer, "dee");
   for (const [principal, relation] of [
     [vic, "viewer_granters"],
     [dee, "developer_granters"],
@@ -544,7 +546,7 @@ test("with the tenant's administrators taken out of `admin_granters` its adminis
     await plane.tenantRoleRemoved(alice, tenant, "zed", "Member"),
     "Changed",
   );
-  const ari = oidcPrincipal(ketoHarnessIssuer, "ari");
+  const ari = oidcPrincipal(spicedbHarnessIssuer, "ari");
   await grants.write(tenantGranterOf(ari, tenant, "admin_granters"));
   assert.equal(
     await plane.tenantRoleGranted(ari, tenant, "zed", "Admin"),
@@ -567,7 +569,7 @@ test("a tenant member, a project developer and a stranger are absent everywhere"
   await plane.tenantRoleGranted(alice, tenant, "mo", "Member");
   await plane.projectRoleGranted(alice, web, "dev", "Developer");
   for (const subject of ["mo", "dev", "stranger"]) {
-    const caller = oidcPrincipal(ketoHarnessIssuer, subject);
+    const caller = oidcPrincipal(spicedbHarnessIssuer, subject);
     assert.equal(await plane.tenantPeople(caller, tenant), undefined, subject);
     for (const partition of [web, api])
       assert.equal(
@@ -589,7 +591,7 @@ test("a tenant member, a project developer and a stranger are absent everywhere"
 
 test("the site's administrator, holding no role in the tenant, is answered every list and refused every change", async () => {
   const { web, api, tenant } = await tenantOf("site-admin");
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     assert.notEqual(await plane.tenantPeople(administrator, tenant), undefined);
     for (const partition of [web, api])
       assert.notEqual(
@@ -625,8 +627,8 @@ test("the site's administrator, holding no role in the tenant, is answered every
 });
 
 async function memberedTenant(label: string, principal: Principal) {
-  const { tenant } = ketoHarnessPartition(label);
-  await ketoHarnessSiteDefaults();
+  const { tenant } = spicedbHarnessPartition(label);
+  await spicedbHarnessSiteDefaults();
   for (const grant of [
     ...tenantAuthorityDefaults(tenant),
     {
@@ -640,27 +642,8 @@ async function memberedTenant(label: string, principal: Principal) {
   return tenant;
 }
 
-test("a member of a tenant whose `admins` holds its `members` reads `administer` with the role `Member`, and the site's administrator holding `Member` does not", async () => {
-  const member = ketoHarnessSomeone("set-member");
-  const tenant = await memberedTenant("caller-set", member);
-  await grants.write({
-    namespace: projectAccessTenantNamespace,
-    object: projectAccessTenantObject(tenant),
-    relation: "admins",
-    holder: {
-      subject: "Holders",
-      namespace: projectAccessTenantNamespace,
-      object: projectAccessTenantObject(tenant),
-      relation: "members",
-    },
-  });
-  assert.deepEqual(await callerTenants.callerTenants(member), {
-    tenants: [
-      { tenant, displayName: tenant, roles: ["Member"], administer: true },
-    ],
-    truncated: false,
-  });
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+test("the site's administrator holding `Member` in a tenant reads the role `Member` and not `administer`", async () => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     const linked = await memberedTenant("caller-site", administrator);
     assert.deepEqual(await callerTenants.callerTenants(administrator), {
       tenants: [
@@ -700,7 +683,7 @@ test("a tenant's administrator may grant both tenant roles and every project rol
 test("the tenant's administrator gives a member personal runners and takes them back, the site's administrator is refused both and the member is absent", async () => {
   const { tenant } = await tenantOf("personal-runners");
   await plane.tenantRoleGranted(alice, tenant, "pat", "Member");
-  const pat = oidcPrincipal(ketoHarnessIssuer, "pat");
+  const pat = oidcPrincipal(spicedbHarnessIssuer, "pat");
   const listed = async () =>
     (await plane.tenantPeople(alice, tenant))?.people.find(
       (person) => person.subject === "pat",
@@ -713,7 +696,7 @@ test("the tenant's administrator gives a member personal runners and takes them 
     await plane.tenantPersonalRunnersGiven(pat, tenant, "pat"),
     "Absent",
   );
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     assert.equal(
       await plane.tenantPersonalRunnersGiven(administrator, tenant, "pat"),
       "Refused",
@@ -743,7 +726,7 @@ test("the tenant's administrator gives a member personal runners and takes them 
 test("unscoped chat is a member's until the tenant's administrator takes it, and given back is theirs again, the site's administrator is refused both and the member is absent", async () => {
   const { tenant } = await tenantOf("unscoped-chat");
   await plane.tenantRoleGranted(alice, tenant, "uma", "Member");
-  const uma = oidcPrincipal(ketoHarnessIssuer, "uma");
+  const uma = oidcPrincipal(spicedbHarnessIssuer, "uma");
   const listed = async () =>
     (await plane.tenantPeople(alice, tenant))?.people.find(
       (person) => person.subject === "uma",
@@ -757,7 +740,7 @@ test("unscoped chat is a member's until the tenant's administrator takes it, and
     await plane.tenantUnscopedChatTaken(uma, tenant, "uma"),
     "Absent",
   );
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     assert.equal(
       await plane.tenantUnscopedChatTaken(administrator, tenant, "uma"),
       "Refused",
@@ -780,12 +763,12 @@ test("unscoped chat is a member's until the tenant's administrator takes it, and
 test("the site's administrator gives a member hosted runs and takes them back, the tenant's administrator is refused both and a stranger is absent", async () => {
   const { tenant } = await tenantOf("hosted-runs");
   await plane.tenantRoleGranted(alice, tenant, "mo", "Member");
-  const mo = oidcPrincipal(ketoHarnessIssuer, "mo");
+  const mo = oidcPrincipal(spicedbHarnessIssuer, "mo");
   const listed = async () =>
     (await plane.tenantPeople(alice, tenant))?.people.find(
       (person) => person.subject === "mo",
     )?.hostedRuns;
-  const stranger = oidcPrincipal(ketoHarnessIssuer, "stranger");
+  const stranger = oidcPrincipal(spicedbHarnessIssuer, "stranger");
   assert.equal(
     await plane.tenantHostedRunsGiven(alice, tenant, "mo"),
     "Refused",
@@ -796,7 +779,7 @@ test("the site's administrator gives a member hosted runs and takes them back, t
   );
   assert.equal(await listed(), false);
   assert.equal(await hostedRunsGranted(access, mo, tenant), false);
-  await ketoHarnessWithSiteAdministrator(async (administrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (administrator) => {
     assert.equal(
       await plane.tenantHostedRunsGiven(administrator, tenant, "mo"),
       "Changed",

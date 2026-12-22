@@ -25,24 +25,27 @@ import {
   type Principal,
 } from "../../src/interpreter/principal.ts";
 import {
-  ketoHarnessAuthorityHeld,
-  ketoHarnessClaims,
-  ketoHarnessCommand,
-  ketoHarnessGrants,
-  ketoHarnessHeldNothing,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessProjectAuthorities,
-  ketoHarnessReadUrl,
-  ketoHarnessSomeone,
-  ketoHarnessWithSiteAdministrator,
-  type KetoHarnessAuthority,
+  type SpicedbHarnessAuthority,
+  spicedbHarnessAuthorityHeld,
+  spicedbHarnessClaims,
+  spicedbHarnessCommand,
+  spicedbHarnessGrants,
+  spicedbHarnessHeldNothing,
+  spicedbHarnessIssuer,
+  spicedbHarnessListed,
+  spicedbHarnessPartition,
+  spicedbHarnessProjectAuthorities,
+  spicedbHarnessSomeone,
+  spicedbHarnessSuite,
+  spicedbHarnessWithSiteAdministrator,
 } from "./harness.ts";
 
-const grants = ketoHarnessGrants();
+spicedbHarnessSuite();
+
+const grants = spicedbHarnessGrants();
 
 const provisioned = (partition: Partition, apply: boolean) =>
-  ketoHarnessCommand("src/roots/provisionAccessDefaults.ts", {
+  spicedbHarnessCommand("src/roots/provisionAccessDefaults.ts", {
     CHUG_PROVISION_TENANT: partition.tenant,
     CHUG_PROVISION_APPLY: apply ? "1" : "",
   });
@@ -54,19 +57,19 @@ interface Existing {
 }
 
 async function existing(label: string): Promise<Existing> {
-  const web = ketoHarnessPartition(label);
+  const web = spicedbHarnessPartition(label);
   const api = { ...web, project: asProjectId(`api-${randomUUID()}`) };
   const memberSubject = `existing-member-${randomUUID()}`;
   const people = {
-    administrator: ketoHarnessSomeone("existing-admin"),
-    member: oidcPrincipal(ketoHarnessIssuer, memberSubject),
-    developer: ketoHarnessSomeone("existing-developer"),
-    projectAdministrator: ketoHarnessSomeone("existing-project-admin"),
+    administrator: spicedbHarnessSomeone("existing-admin"),
+    member: oidcPrincipal(spicedbHarnessIssuer, memberSubject),
+    developer: spicedbHarnessSomeone("existing-developer"),
+    projectAdministrator: spicedbHarnessSomeone("existing-project-admin"),
   };
   await grants.writeAll([
     tenantAdministratorGrant(people.administrator, web.tenant),
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: memberSubject,
       tenant: web.tenant,
       relation: "members",
@@ -81,19 +84,19 @@ async function existing(label: string): Promise<Existing> {
 
 async function heldBy(
   tenant: Existing,
-): Promise<Readonly<Record<string, readonly KetoHarnessAuthority[]>>> {
-  const held: Record<string, KetoHarnessAuthority[]> = {};
+): Promise<Readonly<Record<string, readonly SpicedbHarnessAuthority[]>>> {
+  const held: Record<string, SpicedbHarnessAuthority[]> = {};
   for (const [who, principal] of Object.entries(tenant.people)) {
     held[who] = [];
     for (const partition of [tenant.web, tenant.api]) {
-      const one = await ketoHarnessAuthorityHeld(principal, partition);
+      const one = await spicedbHarnessAuthorityHeld(principal, partition);
       held[who].push({ ...one, site: [] });
     }
   }
   return held;
 }
 
-const tenantAdministration: KetoHarnessAuthority = {
+const tenantAdministration: SpicedbHarnessAuthority = {
   site: [],
   tenant: [
     "GrantTenantAdmin",
@@ -102,12 +105,12 @@ const tenantAdministration: KetoHarnessAuthority = {
     "GrantUnscopedChat",
     "ManageTenantAuthorities",
   ],
-  project: ketoHarnessProjectAuthorities,
+  project: spicedbHarnessProjectAuthorities,
 };
 
-const projectAdministration: KetoHarnessAuthority = {
-  ...ketoHarnessHeldNothing,
-  project: ketoHarnessProjectAuthorities,
+const projectAdministration: SpicedbHarnessAuthority = {
+  ...spicedbHarnessHeldNothing,
+  project: spicedbHarnessProjectAuthorities,
 };
 
 function linesOf(output: string, tenant: Existing): readonly string[] {
@@ -135,7 +138,7 @@ test("a run without the variable reports what it would give and gives nothing", 
   for (const [who, held] of Object.entries(await heldBy(tenant)))
     assert.deepEqual(
       held,
-      [ketoHarnessHeldNothing, ketoHarnessHeldNothing],
+      [spicedbHarnessHeldNothing, spicedbHarnessHeldNothing],
       who,
     );
   for (const principal of Object.values(tenant.people))
@@ -148,14 +151,17 @@ test("a run with it gives every person the authority the defaults say, and a sec
   assert.equal(first.code, 0, first.output);
   const expected = {
     administrator: [tenantAdministration, tenantAdministration],
-    member: [ketoHarnessHeldNothing, ketoHarnessHeldNothing],
-    developer: [ketoHarnessHeldNothing, ketoHarnessHeldNothing],
-    projectAdministrator: [ketoHarnessHeldNothing, projectAdministration],
+    member: [spicedbHarnessHeldNothing, spicedbHarnessHeldNothing],
+    developer: [spicedbHarnessHeldNothing, spicedbHarnessHeldNothing],
+    projectAdministrator: [spicedbHarnessHeldNothing, projectAdministration],
   };
   assert.deepEqual(await heldBy(tenant), expected);
-  await ketoHarnessWithSiteAdministrator(async (siteAdministrator) => {
+  await spicedbHarnessWithSiteAdministrator(async (siteAdministrator) => {
     for (const partition of [tenant.web, tenant.api]) {
-      const held = await ketoHarnessAuthorityHeld(siteAdministrator, partition);
+      const held = await spicedbHarnessAuthorityHeld(
+        siteAdministrator,
+        partition,
+      );
       assert.deepEqual(held.tenant, [
         "GrantHostedExecution",
         "ManageTenantAuthorities",
@@ -201,30 +207,28 @@ test("a default holder removed after a run is left removed by the next", async (
 
 async function tenantWritten(partition: Partition): Promise<boolean> {
   for (const relation of [tenantSiteRelation, ...allTenantAuthorityRelations]) {
-    const url = new URL("relation-tuples", ketoHarnessReadUrl());
-    url.searchParams.set("namespace", projectAccessTenantNamespace);
-    url.searchParams.set("object", projectAccessTenantObject(partition.tenant));
-    url.searchParams.set("relation", relation);
-    const listed = (await (await fetch(url)).json()) as {
-      relation_tuples: unknown[];
-    };
-    if (listed.relation_tuples.length > 0) return true;
+    const listed = await spicedbHarnessListed({
+      namespace: projectAccessTenantNamespace,
+      object: projectAccessTenantObject(partition.tenant),
+      relation,
+    });
+    if (listed > 0) return true;
   }
   return false;
 }
 
 test("a tenant with no administrator is reported, written nothing, and held exactly as before", async () => {
-  const claims = ketoHarnessClaims();
-  const membered = ketoHarnessPartition("defaults-unadministered");
+  const claims = spicedbHarnessClaims();
+  const membered = spicedbHarnessPartition("defaults-unadministered");
   await grants.write(
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: `member-${randomUUID()}`,
       tenant: membered.tenant,
       relation: "members",
     }),
   );
-  const untouched = ketoHarnessPartition("defaults-untouched");
+  const untouched = spicedbHarnessPartition("defaults-untouched");
   for (const [partition, claimed] of [
     [membered, true],
     [untouched, false],

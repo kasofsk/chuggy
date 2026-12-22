@@ -26,11 +26,15 @@ import {
   type ThreadRig,
 } from "../postgres/threadHarness.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessAccessAt,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
+  spicedbHarnessAccess,
+  spicedbHarnessAccessAt,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessSuite,
+  spicedbHarnessUnreachable,
 } from "./harness.ts";
+
+spicedbHarnessSuite();
 
 let rig: ThreadRig;
 
@@ -42,7 +46,7 @@ after(async () => {
   await rig.close();
 });
 
-const grants = ketoHarnessGrants();
+const grants = spicedbHarnessGrants();
 const storeReads = sessionStoreDouble();
 const authorized = { authorization: "Bearer valid" };
 const versioned = { ...authorized, "content-type": nativeHttpMediaType };
@@ -58,11 +62,11 @@ function pathOf(partition: Partition): string {
 async function admittedMember(
   label: string,
 ): Promise<{ partition: Partition; principal: Principal; subject: string }> {
-  const partition = await threadRigProject(rig, `keto-${label}`);
+  const partition = await threadRigProject(rig, `spicedb-${label}`);
   const subject = `member-${label}-${randomUUID()}`;
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: partition.tenant,
       project: partition.project,
@@ -71,7 +75,7 @@ async function admittedMember(
   );
   await grants.write(
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: partition.tenant,
       relation: "hosted_execution",
@@ -79,14 +83,14 @@ async function admittedMember(
   );
   return {
     partition,
-    principal: oidcPrincipal(ketoHarnessIssuer, subject),
+    principal: oidcPrincipal(spicedbHarnessIssuer, subject),
     subject,
   };
 }
 
 test("a thread's owner is the principal a tuple in the authority admits", async () => {
   const { partition, principal } = await admittedMember("owner");
-  await using app = threadApp(principal, ketoHarnessAccess());
+  await using app = threadApp(principal, spicedbHarnessAccess());
   const opened = await app.inject({
     method: "POST",
     url: pathOf(partition),
@@ -104,14 +108,14 @@ test("a thread whose principal the authority no longer admits stands orphaned", 
   const reader = await admittedMember("orphan-reader");
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: reader.subject,
       tenant: partition.tenant,
       project: partition.project,
       relation: "developers",
     }),
   );
-  await using owning = threadApp(principal, ketoHarnessAccess());
+  await using owning = threadApp(principal, spicedbHarnessAccess());
   const opened = await owning.inject({
     method: "POST",
     url: pathOf(partition),
@@ -123,14 +127,14 @@ test("a thread whose principal the authority no longer admits stands orphaned", 
 
   await grants.remove(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: partition.tenant,
       project: partition.project,
       relation: "developers",
     }),
   );
-  await using reading = threadApp(reader.principal, ketoHarnessAccess());
+  await using reading = threadApp(reader.principal, spicedbHarnessAccess());
   const listed = await reading.inject({
     url: pathOf(partition),
     headers: authorized,
@@ -152,14 +156,14 @@ test("a viewer reads the project's threads and is answered on opening one what a
   const viewer = `viewer-${randomUUID()}`;
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: viewer,
       tenant: partition.tenant,
       project: partition.project,
       relation: "viewers",
     }),
   );
-  await using owning = threadApp(principal, ketoHarnessAccess());
+  await using owning = threadApp(principal, spicedbHarnessAccess());
   const opened = await owning.inject({
     method: "POST",
     url: pathOf(partition),
@@ -169,8 +173,8 @@ test("a viewer reads the project's threads and is answered on opening one what a
   assert.equal(opened.statusCode, 201, opened.body);
   const { session } = threadEntryResponseSchema.parse(opened.json());
   await using viewing = threadApp(
-    oidcPrincipal(ketoHarnessIssuer, viewer),
-    ketoHarnessAccess(),
+    oidcPrincipal(spicedbHarnessIssuer, viewer),
+    spicedbHarnessAccess(),
   );
   const listed = await viewing.inject({
     url: pathOf(partition),
@@ -184,8 +188,8 @@ test("a viewer reads the project's threads and is answered on opening one what a
     [session],
   );
   await using outside = threadApp(
-    oidcPrincipal(ketoHarnessIssuer, `outside-${randomUUID()}`),
-    ketoHarnessAccess(),
+    oidcPrincipal(spicedbHarnessIssuer, `outside-${randomUUID()}`),
+    spicedbHarnessAccess(),
   );
   const refusals = [];
   for (const app of [viewing, outside]) {
@@ -205,7 +209,7 @@ test("an authority that cannot be reached answers 503 and never falls open", asy
   const { partition, principal } = await admittedMember("outage");
   await using app = threadApp(
     principal,
-    ketoHarnessAccessAt("http://127.0.0.1:1/"),
+    spicedbHarnessAccessAt(spicedbHarnessUnreachable),
   );
   const asked = await app.inject({
     url: pathOf(partition),

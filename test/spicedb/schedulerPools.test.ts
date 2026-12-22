@@ -23,11 +23,15 @@ import {
   type PoolRouted,
 } from "../postgres/schedulerPoolsHarness.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessAccessAt,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
+  spicedbHarnessAccess,
+  spicedbHarnessAccessAt,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessSuite,
+  spicedbHarnessUnreachable,
 } from "./harness.ts";
+
+spicedbHarnessSuite();
 
 const rig = await schedulerRigOpen();
 const apiPool = postgresHarnessRolePool(apiRole);
@@ -38,14 +42,14 @@ after(async () => {
 });
 
 const personalRegistry = postgresPersonalRunnerRegistry(apiPool);
-const grants = ketoHarnessGrants();
+const grants = spicedbHarnessGrants();
 
 async function ownerMade(routed: PoolRouted): Promise<string> {
   const subject = `member-${randomUUID()}`;
   await rig.harness.query(
     `UPDATE execution SET owner=$4
       WHERE tenant=$1 AND project=$2 AND execution=$3`,
-    [...poolRoutedKey(routed), oidcPrincipal(ketoHarnessIssuer, subject)],
+    [...poolRoutedKey(routed), oidcPrincipal(spicedbHarnessIssuer, subject)],
   );
   return subject;
 }
@@ -57,13 +61,13 @@ function ownerGrants(
   const { partition } = routed.project;
   return [
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: partition.tenant,
       relation: "personal_runners",
     }),
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: partition.tenant,
       project: partition.project,
@@ -77,14 +81,14 @@ async function runnerOwning(
 ): Promise<readonly [ProjectGrant, ProjectGrant]> {
   const { partition } = routed.project;
   const subject = await ownerMade(routed);
-  const owner = oidcPrincipal(ketoHarnessIssuer, subject);
+  const owner = oidcPrincipal(spicedbHarnessIssuer, subject);
   assert.equal(
     await personalRegistry.register({
       tenant: partition.tenant,
       owner,
       capabilities: ["Platform:Linux:Amd64"],
       clientId: `chuggy-personal-${randomUUID()}`,
-      principal: oidcPrincipal(ketoHarnessIssuer, `runner-${randomUUID()}`),
+      principal: oidcPrincipal(spicedbHarnessIssuer, `runner-${randomUUID()}`),
     }),
     "Registered",
   );
@@ -129,37 +133,37 @@ const waiting = {
 };
 
 test("work whose owner's tuples stand but who has no runner for it is blocked", async () => {
-  const routed = await poolRoutedExecution(rig, "keto-pools-refused");
+  const routed = await poolRoutedExecution(rig, "spicedb-pools-refused");
   for (const grant of ownerGrants(routed, await ownerMade(routed)))
     await grants.write(grant);
-  assert.deepEqual(await launched(routed, ketoHarnessAccess()), blocked);
+  assert.deepEqual(await launched(routed, spicedbHarnessAccess()), blocked);
 });
 
 test("an execution with no owner is blocked", async () => {
-  const routed = await poolRoutedExecution(rig, "keto-pools-ownerless");
-  assert.deepEqual(await launched(routed, ketoHarnessAccess()), blocked);
+  const routed = await poolRoutedExecution(rig, "spicedb-pools-ownerless");
+  assert.deepEqual(await launched(routed, spicedbHarnessAccess()), blocked);
 });
 
 test("an owner's runner whose tuples stand leaves work it could run waiting on its attempt while it does not poll", async () => {
-  const routed = await poolRoutedExecution(rig, "keto-pools-permitted");
+  const routed = await poolRoutedExecution(rig, "spicedb-pools-permitted");
   for (const grant of await runnerOwning(routed)) await grants.write(grant);
-  assert.deepEqual(await launched(routed, ketoHarnessAccess()), waiting);
+  assert.deepEqual(await launched(routed, spicedbHarnessAccess()), waiting);
 });
 
 test("an owner's runner whose owner's tuple was taken away is revoked, so work only it would run is blocked", async () => {
-  const routed = await poolRoutedExecution(rig, "keto-pools-revoked");
+  const routed = await poolRoutedExecution(rig, "spicedb-pools-revoked");
   const [permit, member] = await runnerOwning(routed);
   await grants.write(member);
   await grants.write(permit);
   await grants.remove(permit);
-  assert.deepEqual(await launched(routed, ketoHarnessAccess()), blocked);
+  assert.deepEqual(await launched(routed, spicedbHarnessAccess()), blocked);
 });
 
 test("an authority that cannot be reached decides nothing, so work an owner's runner might run still waits", async () => {
-  const routed = await poolRoutedExecution(rig, "keto-pools-outage");
+  const routed = await poolRoutedExecution(rig, "spicedb-pools-outage");
   await runnerOwning(routed);
   assert.deepEqual(
-    await launched(routed, ketoHarnessAccessAt("http://127.0.0.1:1/")),
+    await launched(routed, spicedbHarnessAccessAt(spicedbHarnessUnreachable)),
     waiting,
   );
 });

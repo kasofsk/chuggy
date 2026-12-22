@@ -258,12 +258,9 @@ record_gate() {
 			--env CHUG_WALK_SEED --env CHUG_WALK_INSTANCE -- "$@"
 		;;
 	check-postgres | check-queries) set -- --env CHUG_PG_URL --env CHUG_PG_IMAGE -- "$@" ;;
-	check-keto)
+	check-spicedb)
 		set -- --env CHUG_KETO_READ_URL --env CHUG_KETO_WRITE_URL --env CHUG_KETO_IMAGE \
 			--env CHUG_PG_URL --env CHUG_PG_IMAGE -- "$@"
-		;;
-	check-spicedb)
-		set -- --env CHUG_KETO_READ_URL --env CHUG_KETO_WRITE_URL --env CHUG_KETO_IMAGE -- "$@"
 		;;
 	*) set -- -- "$@" ;;
 	esac
@@ -658,7 +655,6 @@ run_selected_gate check-random "check-random" ./.chug/tasks/check-random.sh
 
 run_selected_gate check-postgres "check-postgres" ./.chug/tasks/check-postgres.sh
 run_selected_gate check-queries "check-queries" ./.chug/tasks/check-queries.sh
-run_selected_gate check-keto "check-keto" ./.chug/tasks/check-keto.sh
 run_selected_gate check-spicedb "check-spicedb" ./.chug/tasks/check-spicedb.sh
 
 run_selected_gate check-model "check-model" ./.chug/tasks/check-model.sh

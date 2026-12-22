@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 
+import { v1 } from "@authzed/authzed-node";
+
+import {
+  spicedbFullyConsistent,
+  spicedbObject,
+  spicedbPrincipal,
+} from "../../src/adapters/spicedb/client.ts";
 import {
   allProjectAccessKinds,
   memberAuthority,
@@ -22,18 +29,23 @@ import {
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
 import {
-  ketoHarnessAccess,
-  ketoHarnessAccessAt,
-  ketoHarnessGrants,
-  ketoHarnessIssuer,
-  ketoHarnessPartition,
-  ketoHarnessReadinessAt,
-  ketoHarnessReadUrl,
-  ketoHarnessRoleKinds,
+  spicedbHarnessAccess,
+  spicedbHarnessAccessAt,
+  spicedbHarnessEndpoint,
+  spicedbHarnessGrants,
+  spicedbHarnessIssuer,
+  spicedbHarnessPartition,
+  spicedbHarnessReadinessAt,
+  spicedbHarnessRoleKinds,
+  spicedbHarnessSuite,
+  spicedbHarnessUnreachable,
+  spicedbHarnessVendorAsked,
 } from "./harness.ts";
 
-const access = ketoHarnessAccess();
-const grants = ketoHarnessGrants();
+spicedbHarnessSuite();
+
+const access = spicedbHarnessAccess();
+const grants = spicedbHarnessGrants();
 
 async function held(
   principal: ReturnType<typeof oidcPrincipal>,
@@ -53,18 +65,18 @@ async function granted(
 ): Promise<ReturnType<typeof oidcPrincipal>> {
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: partition.tenant,
       project: partition.project,
       relation,
     }),
   );
-  return oidcPrincipal(ketoHarnessIssuer, subject);
+  return oidcPrincipal(spicedbHarnessIssuer, subject);
 }
 
 test("each project relation carries exactly the kinds the model follows from it", async () => {
-  const partition = ketoHarnessPartition("relations");
+  const partition = spicedbHarnessPartition("relations");
   assert.deepEqual(
     await held(await granted(partition, "reader", "agents"), partition),
     ["Read", "ChatMetadata"],
@@ -86,12 +98,12 @@ test("each project relation carries exactly the kinds the model follows from it"
   );
   assert.deepEqual(
     await held(await granted(partition, "administrator", "admins"), partition),
-    ketoHarnessRoleKinds,
+    spicedbHarnessRoleKinds,
   );
 });
 
 test("a permitted subject answers the authority derived from the principal", async () => {
-  const partition = ketoHarnessPartition("authority");
+  const partition = spicedbHarnessPartition("authority");
   const principal = await granted(partition, "audited", "developers");
   assert.deepEqual(
     await access.authorize(principal, partition, "Mutate"),
@@ -100,10 +112,10 @@ test("a permitted subject answers the authority derived from the principal", asy
 });
 
 test("an unheard-of principal and an unheard-of project are indistinguishable", async () => {
-  const partition = ketoHarnessPartition("absent");
+  const partition = spicedbHarnessPartition("absent");
   assert.equal(
     await access.authorize(
-      oidcPrincipal(ketoHarnessIssuer, "nobody"),
+      oidcPrincipal(spicedbHarnessIssuer, "nobody"),
       partition,
       "Read",
     ),
@@ -111,17 +123,21 @@ test("an unheard-of principal and an unheard-of project are indistinguishable", 
   );
   const stranger = await granted(partition, "somebody", "developers");
   assert.equal(
-    await access.authorize(stranger, ketoHarnessPartition("elsewhere"), "Read"),
+    await access.authorize(
+      stranger,
+      spicedbHarnessPartition("elsewhere"),
+      "Read",
+    ),
     undefined,
   );
 });
 
 test("a revocation takes back the one relation it names and is idempotent", async () => {
-  const partition = ketoHarnessPartition("revoke");
+  const partition = spicedbHarnessPartition("revoke");
   const principal = await granted(partition, "leaving", "developers");
   await granted(partition, "leaving", "dispatchers");
   const grant = projectPrincipalGrant({
-    issuer: ketoHarnessIssuer,
+    issuer: spicedbHarnessIssuer,
     subject: "leaving",
     tenant: partition.tenant,
     project: partition.project,
@@ -134,9 +150,9 @@ test("a revocation takes back the one relation it names and is idempotent", asyn
 });
 
 test("a list of grants the authority refuses one entry of is written none of", async () => {
-  const partition = ketoHarnessPartition("refused-list");
+  const partition = spicedbHarnessPartition("refused-list");
   const granted = projectPrincipalGrant({
-    issuer: ketoHarnessIssuer,
+    issuer: spicedbHarnessIssuer,
     subject: "listed",
     tenant: partition.tenant,
     project: partition.project,
@@ -147,21 +163,21 @@ test("a list of grants the authority refuses one entry of is written none of", a
     ProjectAccessUnavailable,
   );
   assert.deepEqual(
-    await held(oidcPrincipal(ketoHarnessIssuer, "listed"), partition),
+    await held(oidcPrincipal(spicedbHarnessIssuer, "listed"), partition),
     [],
   );
 });
 
 test("a viewer reads its own project alone, and removed from `viewers` reads nothing", async () => {
-  const partition = ketoHarnessPartition("viewing");
+  const partition = spicedbHarnessPartition("viewing");
   const viewer = await granted(partition, "watching", "viewers");
   assert.deepEqual(
-    await held(viewer, ketoHarnessPartition("viewing-elsewhere")),
+    await held(viewer, spicedbHarnessPartition("viewing-elsewhere")),
     [],
   );
   await grants.remove(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "watching",
       tenant: partition.tenant,
       project: partition.project,
@@ -172,11 +188,11 @@ test("a viewer reads its own project alone, and removed from `viewers` reads not
 });
 
 test("a tenant administrator reaches every project the tenant relation names", async () => {
-  const partition = ketoHarnessPartition("tenant");
-  const principal = oidcPrincipal(ketoHarnessIssuer, "tenant-admin");
+  const partition = spicedbHarnessPartition("tenant");
+  const principal = oidcPrincipal(spicedbHarnessIssuer, "tenant-admin");
   await grants.write(
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "tenant-admin",
       tenant: partition.tenant,
       relation: "admins",
@@ -188,12 +204,12 @@ test("a tenant administrator reaches every project the tenant relation names", a
     "a tenant grant reached a project no tuple put under that tenant",
   );
   await grants.write(projectTenantGrant(partition));
-  assert.deepEqual(await held(principal, partition), ketoHarnessRoleKinds);
+  assert.deepEqual(await held(principal, partition), spicedbHarnessRoleKinds);
 });
 
 test("administering a tenant is the tenant's own relation and not a project's", async () => {
-  const partition = ketoHarnessPartition("tenant-administer");
-  const administrator = oidcPrincipal(ketoHarnessIssuer, "tenant-onboarder");
+  const partition = spicedbHarnessPartition("tenant-administer");
+  const administrator = oidcPrincipal(spicedbHarnessIssuer, "tenant-onboarder");
   assert.equal(
     await access.authorizeTenant(
       administrator,
@@ -215,7 +231,7 @@ test("administering a tenant is the tenant's own relation and not a project's", 
   );
   await grants.write(
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "tenant-onboarder",
       tenant: partition.tenant,
       relation: "admins",
@@ -232,13 +248,13 @@ test("administering a tenant is the tenant's own relation and not a project's", 
 });
 
 test("hosted runs are the tenant's own grant, which administering the tenant does not carry", async () => {
-  const partition = ketoHarnessPartition("tenant-hosted");
-  const principal = oidcPrincipal(ketoHarnessIssuer, "tenant-hosted-admin");
+  const partition = spicedbHarnessPartition("tenant-hosted");
+  const principal = oidcPrincipal(spicedbHarnessIssuer, "tenant-hosted-admin");
   const hosted = () =>
     access.authorizeTenant(principal, partition.tenant, "ExecuteHosted");
   await grants.write(
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "tenant-hosted-admin",
       tenant: partition.tenant,
       relation: "admins",
@@ -251,7 +267,7 @@ test("hosted runs are the tenant's own grant, which administering the tenant doe
   );
   await grants.write(
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: "tenant-hosted-admin",
       tenant: partition.tenant,
       relation: "hosted_execution",
@@ -261,11 +277,11 @@ test("hosted runs are the tenant's own grant, which administering the tenant doe
 });
 
 test("registering a personal runner is the tenant's own grant, which no role, `Execute` nor hosted runs carries", async () => {
-  const partition = ketoHarnessPartition("tenant-personal");
+  const partition = spicedbHarnessPartition("tenant-personal");
   const tenantOf = (subject: string, relation: string) =>
     grants.write(
       tenantPrincipalGrant({
-        issuer: ketoHarnessIssuer,
+        issuer: spicedbHarnessIssuer,
         subject,
         tenant: partition.tenant,
         relation,
@@ -279,7 +295,7 @@ test("registering a personal runner is the tenant's own grant, which no role, `E
     );
   await grants.write(projectTenantGrant(partition));
   await tenantOf("personal-member", "members");
-  const member = oidcPrincipal(ketoHarnessIssuer, "personal-member");
+  const member = oidcPrincipal(spicedbHarnessIssuer, "personal-member");
   const everything = await granted(partition, "personal-every", "developers");
   for (const relation of ["admins", "members", "hosted_execution"])
     await tenantOf("personal-every", relation);
@@ -315,10 +331,10 @@ test("registering a personal runner is the tenant's own grant, which no role, `E
 });
 
 test("unscoped chat is every tenant role holder's with no tuple written, until the tenant revokes it, and a project role alone carries none", async () => {
-  const partition = ketoHarnessPartition("tenant-unscoped");
+  const partition = spicedbHarnessPartition("tenant-unscoped");
   const tenantOf = (subject: string, relation: string) =>
     tenantPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject,
       tenant: partition.tenant,
       relation,
@@ -332,8 +348,8 @@ test("unscoped chat is every tenant role holder's with no tuple written, until t
   await grants.write(projectTenantGrant(partition));
   await grants.write(tenantOf("unscoped-member", "members"));
   await grants.write(tenantOf("unscoped-admin", "admins"));
-  const member = oidcPrincipal(ketoHarnessIssuer, "unscoped-member");
-  const admin = oidcPrincipal(ketoHarnessIssuer, "unscoped-admin");
+  const member = oidcPrincipal(spicedbHarnessIssuer, "unscoped-member");
+  const admin = oidcPrincipal(spicedbHarnessIssuer, "unscoped-admin");
   const developer = await granted(partition, "unscoped-dev", "developers");
   assert.equal(await opens(member), true, "a member");
   assert.equal(await opens(admin), true, "an administrator");
@@ -355,17 +371,17 @@ test("unscoped chat is every tenant role holder's with no tuple written, until t
 });
 
 test("making access tokens is an administrator's, or a reader's whom the tenant lets register a personal runner", async () => {
-  const partition = ketoHarnessPartition("make-tokens");
+  const partition = spicedbHarnessPartition("make-tokens");
   const tenantOf = async (subject: string, relation: string) => {
     await grants.write(
       tenantPrincipalGrant({
-        issuer: ketoHarnessIssuer,
+        issuer: spicedbHarnessIssuer,
         subject,
         tenant: partition.tenant,
         relation,
       }),
     );
-    return oidcPrincipal(ketoHarnessIssuer, subject);
+    return oidcPrincipal(spicedbHarnessIssuer, subject);
   };
   await grants.write(projectTenantGrant(partition));
   const developer = await granted(partition, "tokens-developer", "developers");
@@ -397,7 +413,7 @@ test("making access tokens is an administrator's, or a reader's whom the tenant 
 });
 
 test("a project's chat metadata is its readers', and nobody's beside them", async () => {
-  const partition = ketoHarnessPartition("chat-metadata");
+  const partition = spicedbHarnessPartition("chat-metadata");
   const viewer = await granted(partition, "metadata-viewer", "viewers");
   const dispatcher = await granted(
     partition,
@@ -420,11 +436,11 @@ test("two partitions whose halves join to one string are two objects", async () 
   const grantee = "ambiguous";
   const shared = randomUUID();
   const left = {
-    tenant: asTenantId(`keto/split-${shared}`),
+    tenant: asTenantId(`spicedb/split-${shared}`),
     project: asProjectId(`/web-${shared}`),
   };
   const right = {
-    tenant: asTenantId(`keto/split-${shared}/`),
+    tenant: asTenantId(`spicedb/split-${shared}/`),
     project: asProjectId(`web-${shared}`),
   };
   assert.equal(
@@ -436,36 +452,47 @@ test("two partitions whose halves join to one string are two objects", async () 
   const principal = await granted(left, grantee, "admins");
   await grants.write(
     projectPrincipalGrant({
-      issuer: ketoHarnessIssuer,
+      issuer: spicedbHarnessIssuer,
       subject: grantee,
       tenant: right.tenant,
       project: right.project,
       relation: "agents",
     }),
   );
-  assert.deepEqual(await held(principal, left), ketoHarnessRoleKinds);
+  assert.deepEqual(await held(principal, left), spicedbHarnessRoleKinds);
   assert.deepEqual(await held(principal, right), ["Read", "ChatMetadata"]);
 });
 
+const spicedbFailedPrecondition = 9;
+
 test("a relation the model does not declare is a fault, never a refusal", async () => {
-  const partition = ketoHarnessPartition("unknown");
-  const url = new URL("relation-tuples/check/openapi", ketoHarnessReadUrl());
-  url.searchParams.set("namespace", projectAccessNamespace);
-  url.searchParams.set("object", projectAccessObject(partition));
-  url.searchParams.set("relation", "administer_everything");
-  url.searchParams.set(
-    "subject_id",
-    oidcPrincipal(ketoHarnessIssuer, "asking"),
+  const partition = spicedbHarnessPartition("unknown");
+  await assert.rejects(
+    spicedbHarnessVendorAsked((vendor) =>
+      vendor.checkPermission(
+        v1.CheckPermissionRequest.create({
+          resource: spicedbObject(
+            projectAccessNamespace,
+            projectAccessObject(partition),
+          ),
+          permission: "administer_everything",
+          subject: spicedbPrincipal(
+            oidcPrincipal(spicedbHarnessIssuer, "asking"),
+          ),
+          consistency: spicedbFullyConsistent,
+        }),
+      ),
+    ),
+    { code: spicedbFailedPrecondition },
   );
-  assert.equal((await fetch(url)).status, 400);
 });
 
 test("an authority that is not there leaves the question undecided", async () => {
   await assert.rejects(
     () =>
-      ketoHarnessAccessAt("http://127.0.0.1:1/").authorize(
-        oidcPrincipal(ketoHarnessIssuer, "asking"),
-        ketoHarnessPartition("outage"),
+      spicedbHarnessAccessAt(spicedbHarnessUnreachable).authorize(
+        oidcPrincipal(spicedbHarnessIssuer, "asking"),
+        spicedbHarnessPartition("outage"),
         "Read",
       ),
     ProjectAccessUnavailable,
@@ -474,11 +501,11 @@ test("an authority that is not there leaves the question undecided", async () =>
 
 test("readiness holds only against a server carrying this model", async () => {
   assert.equal(
-    await ketoHarnessReadinessAt(ketoHarnessReadUrl()).ready(),
+    await spicedbHarnessReadinessAt(spicedbHarnessEndpoint()).ready(),
     true,
   );
   assert.equal(
-    await ketoHarnessReadinessAt("http://127.0.0.1:1/").ready(),
+    await spicedbHarnessReadinessAt(spicedbHarnessUnreachable).ready(),
     false,
   );
 });
