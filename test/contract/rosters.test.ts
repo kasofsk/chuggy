@@ -96,6 +96,7 @@ import {
 import {
   imageMediaTypes,
   nativeHttpPageItemsMax,
+  outputPreviewBytesMax,
   projectArtifactUploadBytesMax,
   repositoryIdentityCharsMax,
   runConfigurationBytesMax,
@@ -212,7 +213,6 @@ import {
 } from "../../src/interpreter/nativeWeb.ts";
 import {
   executionPageLimitMax,
-  outputPreviewBytesMax,
   type ExecutionResultResource,
   type OutputContentEncoding,
   type OutputRenderer,
