@@ -39,10 +39,10 @@ import {
   asExecutionId,
 } from "../../src/interpreter/schedulerIdentity.ts";
 import type { WorkerAttemptAuthority } from "../../src/interpreter/workerPlane.ts";
+import { outputPreviewBytesMax } from "../../src/contract/http.ts";
 import {
   branchDiffOutput,
   checkOutputOutput,
-  outputPreviewBytesMax,
 } from "../../src/interpreter/operationsView.ts";
 import {
   asProjectId,

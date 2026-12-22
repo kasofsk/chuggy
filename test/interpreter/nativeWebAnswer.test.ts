@@ -16,7 +16,7 @@ import {
 import { asPrincipal } from "../../src/interpreter/principal.ts";
 import type { NativeActionResolution } from "../../src/interpreter/projectCommand.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
-import { outputPreviewBytesMax } from "../../src/interpreter/operationsView.ts";
+import { outputPreviewBytesMax } from "../../src/contract/http.ts";
 import { asExecutionId } from "../../src/interpreter/schedulerIdentity.ts";
 import { memoryProjectAccess } from "../postgres/projectAccessMemory.ts";
 import { unaskedNativeWebPorts } from "./nativeWebFixtures.ts";

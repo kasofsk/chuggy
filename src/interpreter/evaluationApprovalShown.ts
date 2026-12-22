@@ -1,5 +1,5 @@
 import type { EvaluationApprovalShownAbsence } from "../contract/rosters.ts";
-import { outputPreviewBytesMax } from "./operationsView.ts";
+import { outputPreviewBytesMax } from "../contract/http.ts";
 import type { ExecutionId } from "./schedulerIdentity.ts";
 import type { HandoffArtifact } from "./finalizerPreparation.ts";
 import type { EvaluationApprovalChangesAt } from "./evaluationApprovalChanges.ts";

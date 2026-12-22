@@ -28,10 +28,10 @@ import type {
   ProjectArtifactWrite,
   ProjectArtifactWritten,
 } from "../../interpreter/finalizerPreparation.ts";
-import {
-  outputPreviewBytesMax,
-  type OutputContentPort,
-  type OutputContentRead,
+import { outputPreviewBytesMax } from "../../contract/http.ts";
+import type {
+  OutputContentPort,
+  OutputContentRead,
 } from "../../interpreter/operationsView.ts";
 import {
   asArtifactDigest,

@@ -19,7 +19,7 @@ import {
 } from "../../src/interpreter/evaluationApprovalShown.ts";
 import { asRepositoryId } from "../../src/interpreter/finalizer.ts";
 import { nativeActionShownRefusal } from "../../src/interpreter/nativeActionAnswer.ts";
-import { outputPreviewBytesMax } from "../../src/interpreter/operationsView.ts";
+import { outputPreviewBytesMax } from "../../src/contract/http.ts";
 import { asExecutionId } from "../../src/interpreter/schedulerIdentity.ts";
 
 const planPath = "plan/plan.txt";

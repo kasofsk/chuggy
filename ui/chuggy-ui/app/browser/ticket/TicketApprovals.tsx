@@ -8,6 +8,8 @@ import type { CopyText } from "../../core/copy.ts";
 import type {
   ApprovalApprovers,
   ApprovalAsked,
+  ApprovalChangeDrawn,
+  ApprovalChangesDrawn,
 } from "../../core/evaluationApprovals.ts";
 import { creatorLabel } from "../../core/labels.ts";
 import {
@@ -20,6 +22,8 @@ import { ticketActionLabel } from "../../core/codeLabels.ts";
 import { ticketActionSentence } from "../../core/ticketActions.ts";
 import type { TicketAction } from "../../core/ticketActions.ts";
 import { useCreatorNames } from "../creatorNames.ts";
+import { ArtifactPreview } from "../ExecutionArtifacts.tsx";
+import { Disclosure } from "../ui/Disclosure.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Confirm } from "../ui/Confirm.tsx";
 import { Dialog } from "../ui/Dialog.tsx";
@@ -289,6 +293,121 @@ function ApprovalWork(props: {
   );
 }
 
+function ApprovalChangeRows(props: {
+  readonly changes: readonly ApprovalChangeDrawn[];
+}): ReactNode {
+  const text = useCopyText();
+  return (
+    <ul className="grid gap-1 min-w-0">
+      {props.changes.map((change) => (
+        <li
+          key={`${change.effect}/${change.subject}`}
+          className={`flex gap-2 items-baseline min-w-0${change.destructive ? " text-tone-fail" : ""}`}
+        >
+          <span aria-hidden="true" className="shrink-0">
+            {change.sign}
+          </span>
+          <span className="shrink-0">{text(change.word)}</span>
+          <code className="min-w-0">{change.subject}</code>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ApprovalChanges(props: {
+  readonly changes: ApprovalChangesDrawn;
+}): ReactNode {
+  const text = useCopyText();
+  const [unfolded, setUnfolded] = useState(false);
+  const changes = props.changes;
+  if (changes.read === "Said") return text(changes.said);
+  return (
+    <div className="grid gap-1 min-w-0">
+      <span className="flex flex-wrap gap-3">
+        {changes.counts.map((count) => (
+          <span key={count.word.id}>
+            {text(count.word)} {String(count.count)}
+          </span>
+        ))}
+      </span>
+      <ApprovalChangeRows changes={changes.shown} />
+      {changes.folded.length === 0 ? null : (
+        <Disclosure
+          open={unfolded}
+          onOpenChange={setUnfolded}
+          label={text({
+            id: "ticket-approval-changes-more",
+            args: { count: String(changes.folded.length) },
+          })}
+          look={{ variant: "quiet", size: "sm" }}
+          chevron
+        >
+          <div>
+            <ApprovalChangeRows changes={changes.folded} />
+          </div>
+        </Disclosure>
+      )}
+    </div>
+  );
+}
+
+function ApprovalShown(props: {
+  readonly partition: PartitionIdentity;
+  readonly shown: NonNullable<ApprovalAsked["shown"]>;
+}): ReactNode {
+  const text = useCopyText();
+  const [open, setOpen] = useState(false);
+  const shown = props.shown;
+  if (shown.shown === "Absent")
+    return text({ id: "ticket-approval-shown-absent" });
+  return (
+    <Disclosure
+      open={open}
+      onOpenChange={setOpen}
+      label={text({ id: "ticket-approval-shown-open" })}
+      look={{ variant: "quiet", size: "sm" }}
+      chevron
+    >
+      <div className="min-w-0 max-w-full overflow-x-auto">
+        <ArtifactPreview
+          partition={props.partition}
+          execution={shown.execution}
+          ordinal={shown.ordinal}
+          name={shown.output}
+        />
+      </div>
+    </Disclosure>
+  );
+}
+
+function ApprovalQuestionAnswers(props: {
+  readonly asked: ApprovalAsked;
+  readonly busy: boolean;
+  readonly onAnswer: (answer: TicketAction) => void;
+}): ReactNode {
+  const text = useCopyText();
+  const { asked } = props;
+  if (asked.answers.length === 0)
+    return (
+      <p className="text-ink-3">
+        {text({ id: "ticket-approval-answers-waiting" })}
+      </p>
+    );
+  return (
+    <>
+      {asked.withheld === undefined ? null : (
+        <p className="text-ink-3">{text(asked.withheld)}</p>
+      )}
+      <ApprovalAnswers
+        answers={asked.answers}
+        busy={props.busy}
+        onAnswer={props.onAnswer}
+      />
+    </>
+  );
+}
+
 export function TicketApprovalQuestion(props: {
   readonly partition: PartitionIdentity;
   readonly ticket: number;
@@ -300,14 +419,21 @@ export function TicketApprovalQuestion(props: {
   const text = useCopyText();
   const name = approvalQuestionName(asked, text);
   return (
-    <div role="group" aria-label={name} className="grid gap-2">
+    <div role="group" aria-label={name} className="grid gap-2 min-w-0">
       <strong>{name}</strong>
       <Fields>
         <Field name={text({ id: "ticket-approval-who" })}>
-          <ApprovalApproversDrawn
-            partition={props.partition}
-            approvers={asked.approvers}
-          />
+          <span className="flex flex-wrap gap-x-2 items-baseline">
+            <ApprovalApproversDrawn
+              partition={props.partition}
+              approvers={asked.approvers}
+            />
+            {asked.approversBecause === undefined ? null : (
+              <span className="text-ink-3 text-sm">
+                {text(asked.approversBecause)}
+              </span>
+            )}
+          </span>
         </Field>
         <Field
           name={text({ id: "ticket-approval-instructions" })}
@@ -318,6 +444,16 @@ export function TicketApprovalQuestion(props: {
               text({ id: "ticket-approval-no-instructions" })}
           </span>
         </Field>
+        {asked.changes === undefined ? null : (
+          <Field name={text({ id: "ticket-approval-changes" })}>
+            <ApprovalChanges changes={asked.changes} />
+          </Field>
+        )}
+        {asked.shown === undefined ? null : (
+          <Field name={text(asked.shownName)}>
+            <ApprovalShown partition={props.partition} shown={asked.shown} />
+          </Field>
+        )}
         <Field name={text({ id: "ticket-steps-phase-work" })}>
           <ApprovalWork
             partition={props.partition}
@@ -327,13 +463,11 @@ export function TicketApprovalQuestion(props: {
           />
         </Field>
       </Fields>
-      {asked.answers.length === 0 ? null : (
-        <ApprovalAnswers
-          answers={asked.answers}
-          busy={props.busy}
-          onAnswer={props.onAnswer}
-        />
-      )}
+      <ApprovalQuestionAnswers
+        asked={asked}
+        busy={props.busy}
+        onAnswer={props.onAnswer}
+      />
     </div>
   );
 }

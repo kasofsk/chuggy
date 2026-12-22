@@ -93,6 +93,8 @@ export const runTranscriptBatchesMax = 4_096;
 
 export const runTranscriptPageBatchesMax = 8;
 
+export const outputPreviewBytesMax = 1_048_576;
+
 export const runConfigurationBytesMax = 1_048_576;
 
 export const sessionStoreBatchBytesMax = nativeHttpBodyBytesMax;
