@@ -15,6 +15,7 @@
     "@chuggy/worker-contract-1.16.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.16.0/chuggy-worker-contract-1.16.0.tgz",
     "@chuggy/worker-contract-1.160.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.160.0/chuggy-worker-contract-1.160.0.tgz",
     "@chuggy/worker-contract-1.17.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.17.0/chuggy-worker-contract-1.17.0.tgz",
+    "@chuggy/worker-contract-1.170.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.170.0/chuggy-worker-contract-1.170.0.tgz",
     "@chuggy/worker-contract-1.19.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.19.0/chuggy-worker-contract-1.19.0.tgz",
     "@chuggy/worker-contract-1.2.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.2.0/chuggy-worker-contract-1.2.0.tgz",
     "@chuggy/worker-contract-1.20.0": "https://github.com/kasofsk/chuggy/releases/download/worker-contract-v1.20.0/chuggy-worker-contract-1.20.0.tgz",
@@ -96,7 +97,7 @@
   },
   "dependencies": {
     "@authzed/authzed-node": "^1.6.1",
-    "@chuggy/worker-core": "https://github.com/kasofsk/chuggy-common/archive/8df7b9a41a94541342bec5e81089ff323c55e856.tar.gz",
+    "@chuggy/worker-core": "https://github.com/kasofsk/chuggy-common/archive/ee579d47cca9482243ec96c219208204c48eb03d.tar.gz",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@protobuf-ts/runtime": "^2.11.1",
     "@ts-safeql/sql-tag": "^0.2.2",

@@ -69,6 +69,7 @@ export const workerContractFieldReleases: readonly string[] = [
   "1.140.0",
   "1.143.0",
   "1.160.0",
+  "1.170.0",
 ];
 
 function workerContractReleaseAgainst(
