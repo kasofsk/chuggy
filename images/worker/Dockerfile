@@ -198,7 +198,7 @@ RUN --mount=type=bind,source=images/worker/core.json,target=/tmp/core.json \
 ARG RUNTIME_LIBRARIES_AMD64="ld-linux-x86-64.so.2 libc.so.6 libdl.so.2 libgcc_s.so.1 libm.so.6 libpthread.so.0 librt.so.1 libstdc++.so.6"
 ARG RUNTIME_LIBRARIES_ARM64="ld-linux-aarch64.so.1 libc.so.6 libdl.so.2 libgcc_s.so.1 libm.so.6 libpthread.so.0 librt.so.1 libstdc++.so.6"
 ARG RUNTIME_VERSION_FLOOR_AMD64="CXXABI_1.3.11 GCC_3.4 GLIBCXX_3.4.21 GLIBC_2.28"
-ARG RUNTIME_VERSION_FLOOR_ARM64="CXXABI_1.3.11 GCC_4.2.0 GLIBCXX_3.4.21 GLIBC_2.28"
+ARG RUNTIME_VERSION_FLOOR_ARM64="CXXABI_1.3.11 GCC_3.0 GLIBCXX_3.4.21 GLIBC_2.28"
 RUN case "$TARGETARCH" in \
        amd64) stated_libraries="$RUNTIME_LIBRARIES_AMD64" stated_floor="$RUNTIME_VERSION_FLOOR_AMD64" elf_format=elf64-x86-64 ;; \
        arm64) stated_libraries="$RUNTIME_LIBRARIES_ARM64" stated_floor="$RUNTIME_VERSION_FLOOR_ARM64" elf_format=elf64-littleaarch64 ;; \
