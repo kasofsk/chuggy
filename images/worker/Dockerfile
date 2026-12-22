@@ -316,22 +316,6 @@ FROM worker-base AS worker
 
 USER 0:0
 ARG TARGETARCH
-ARG KETO_VERSION=26.2.0
-ARG KETO_SHA256_AMD64=37aaa6248eccb337503d618978520b18df4cad979e175134a1b017c291457ad0
-ARG KETO_SHA256_ARM64=407b5397838f0e5321015d34befdd554d3f32a98c1376afa8a0d76e615be8bfb
-RUN case "$TARGETARCH" in \
-       amd64) build=64bit sha256="$KETO_SHA256_AMD64" ;; \
-       arm64) build=arm64 sha256="$KETO_SHA256_ARM64" ;; \
-       *) echo "Keto has no build here for '$TARGETARCH'"; exit 1 ;; \
-     esac \
-  && curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
-    "https://github.com/ory/keto/releases/download/v${KETO_VERSION}/keto_${KETO_VERSION}-linux_sqlite_${build}.tar.gz" \
-    --output /tmp/keto.tgz \
-  && echo "${sha256}  /tmp/keto.tgz" | sha256sum --check --quiet - \
-  && tar --extract --gzip --file /tmp/keto.tgz --directory /usr/local/bin keto \
-  && rm /tmp/keto.tgz \
-  && keto version
-
 ARG SPICEDB_VERSION=1.57.2
 ARG SPICEDB_SHA256_AMD64=d35c25523ba724dc0bf5ba3e7a091210e59327f603446d54364d60f9787ae29d
 ARG SPICEDB_SHA256_ARM64=ed0cc58e06446803d47d252eaa4547eb92f6999ea318343a4b8a7049dab65d6a

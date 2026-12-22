@@ -9,7 +9,6 @@ import {
 } from "../../src/interpreter/principal.ts";
 import {
   allProjectAccessKinds,
-  checkedProjectAccessSettings,
   memberAuthorities,
   memberAuthority,
   memberAuthorityKind,
@@ -17,7 +16,6 @@ import {
   projectAccessObjectPartition,
   projectAccessPermits,
   projectAccessTenantObject,
-  projectAccessTimeoutMsDefault,
   type ProjectAccess,
 } from "../../src/interpreter/projectAccess.ts";
 import { executionSchedulerAuthorityKind } from "../../src/interpreter/executionScheduler.ts";
@@ -136,24 +134,6 @@ test("a principal too wide to be audited is refused where it is composed", () =>
       subject: "p".repeat(authorityCharsMax),
     },
   );
-});
-
-test("settings take the default bound and refuse a URL nothing could be read from", () => {
-  assert.deepEqual(
-    checkedProjectAccessSettings({ readUrl: "http://keto.test:4466" }),
-    {
-      readUrl: "http://keto.test:4466/",
-      requestTimeoutMs: projectAccessTimeoutMsDefault,
-    },
-  );
-  for (const refused of [
-    { readUrl: "ftp://keto.test" },
-    { readUrl: "https://user:secret@keto.test" },
-    { readUrl: "https://keto.test", requestTimeoutMs: 0 },
-    { readUrl: "https://keto.test", requestTimeoutMs: 1.5 },
-  ])
-    assert.throws(() => checkedProjectAccessSettings(refused), RangeError);
-  assert.throws(() => checkedProjectAccessSettings({ readUrl: "keto" }));
 });
 
 function accessAdmitting(admitted: readonly string[]): {

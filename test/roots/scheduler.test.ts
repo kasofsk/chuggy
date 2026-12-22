@@ -45,6 +45,9 @@ after(() => {
 const tokenFile = join(root, "token");
 writeFileSync(tokenFile, "cluster-token-value\n");
 
+const spicedbKeyFile = join(root, "spicedb-key");
+writeFileSync(spicedbKeyFile, "spicedb-key-value\n");
+
 const workerImage = "registry.invalid/worker:1";
 
 const offeredWorker = {
@@ -122,7 +125,8 @@ const environment: Readonly<Record<string, string>> = {
   CHUG_SCHEDULER_SESSION_POLICY: JSON.stringify(sessionPolicy),
   CHUG_SCHEDULER_SESSION_MODEL: "claude-opus-4-5",
   CHUG_SCHEDULER_SESSION_API_URL: "http://chuggy-api.invalid:3000",
-  CHUG_SCHEDULER_KETO_READ_URL: "http://keto-read.invalid:4466/",
+  CHUG_SCHEDULER_SPICEDB_ENDPOINT: "spicedb.invalid:50051",
+  CHUG_SCHEDULER_SPICEDB_KEY_FILE: spicedbKeyFile,
 };
 
 const required: readonly string[] = Object.keys(environment);
@@ -252,9 +256,10 @@ const parsed = {
     projectRoutes: {},
   },
   access: {
-    authority: "Keto",
     read: {
-      readUrl: "http://keto-read.invalid:4466/",
+      endpoint: "spicedb.invalid:50051",
+      keyFile: spicedbKeyFile,
+      keyFileVariable: "CHUG_SCHEDULER_SPICEDB_KEY_FILE",
       requestTimeoutMs: projectAccessTimeoutMsDefault,
     },
   },
@@ -974,12 +979,19 @@ test("a stated bound is taken and the rest stay the published defaults", async (
 test("a stated project authority timeout is taken", async () => {
   const found = JSON.parse(
     await schedulerProgram(
-      parseProgram({ ...environment, CHUG_SCHEDULER_KETO_TIMEOUT_MS: "250" }),
+      parseProgram({
+        ...environment,
+        CHUG_SCHEDULER_SPICEDB_TIMEOUT_MS: "250",
+      }),
     ),
   ) as { readonly parsed: { readonly access: unknown } };
   assert.deepEqual(found.parsed.access, {
-    authority: "Keto",
-    read: { readUrl: "http://keto-read.invalid:4466/", requestTimeoutMs: 250 },
+    read: {
+      endpoint: "spicedb.invalid:50051",
+      keyFile: spicedbKeyFile,
+      keyFileVariable: "CHUG_SCHEDULER_SPICEDB_KEY_FILE",
+      requestTimeoutMs: 250,
+    },
   });
 });
 

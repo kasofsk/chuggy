@@ -466,8 +466,7 @@ for case in \
 	".claude/settings.json|check-roster" "src/adapters/spicedb/schema.zed|check-spicedb" \
 	"src/adapters/spicedb/refused/x.yaml|check-spicedb" ".chug/tasks/check-spicedb.sh|check-spicedb" \
 	".chug/tasks/check-spicedb.test.sh|check-spicedb" "images/worker/Dockerfile|check-spicedb" \
-	".chug/tasks/_spicedb.sh|check-spicedb" ".chug/tasks/_keto.sh|check-spicedb" \
-	".chug/tasks/keto/x.ts|check-spicedb" "test/spicedb/x.test.ts|check-spicedb"; do
+	".chug/tasks/_spicedb.sh|check-spicedb" "test/spicedb/x.test.ts|check-spicedb"; do
 	path="${case%%|*}"
 	mkdir -p "$R/$(dirname "$path")"
 	printf '# changed\n' >> "$R/$path"
@@ -1250,7 +1249,7 @@ for gate in \
 	"source-unit|${common}--env|CHUG_SETUP_PROGRAM|--|./.chug/tasks/check-source.sh|--unit|" \
 	"check-postgres|${common}--env|CHUG_PG_URL|--env|CHUG_PG_IMAGE|--|./.chug/tasks/check-postgres.sh|" \
 	"check-queries|${common}--env|CHUG_PG_URL|--env|CHUG_PG_IMAGE|--|./.chug/tasks/check-queries.sh|" \
-	"check-spicedb|${common}--env|CHUG_KETO_READ_URL|--env|CHUG_KETO_WRITE_URL|--env|CHUG_KETO_IMAGE|--env|CHUG_PG_URL|--env|CHUG_PG_IMAGE|--|./.chug/tasks/check-spicedb.sh|"; do
+	"check-spicedb|${common}--env|CHUG_PG_URL|--env|CHUG_PG_IMAGE|--|./.chug/tasks/check-spicedb.sh|"; do
 	id="${gate%%|*}"
 	shape="${gate#*|}"
 	case "$shape" in --\|*) shape="$common$shape" ;; esac
@@ -1457,8 +1456,8 @@ pin_scope .chug/tasks/emit-goldens.test.sh "$record_tool_installed 'prettier' '@
 	.chug/tasks/emit-goldens.test.sh .chug/tasks/emit-goldens.sh .chug/tasks/_suite.sh .gitignore \
 	.prettierignore ':(glob)model/**/*.qnt' .chug/tasks/check-model.sh
 pin_scope .chug/tasks/check-spicedb.test.sh "" .chug/tasks/check-spicedb.test.sh .chug/tasks/check-spicedb.sh \
-	.chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh \
-	.chug/tasks/_suite.sh .chug/tasks/keto .chug/tasks/_test-timeout.sh
+	.chug/tasks/_spicedb.sh .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh .chug/tasks/_suite.sh \
+	.chug/tasks/_test-timeout.sh
 pin_scope .chug/tasks/check-postgres.test.sh "" .chug/tasks/check-postgres.test.sh \
 	.chug/tasks/check-postgres.sh .chug/tasks/_postgres.sh .chug/tasks/_gate-fixture.sh \
 	.chug/tasks/_suite.sh .chug/tasks/_test-timeout.sh
@@ -2160,12 +2159,10 @@ STUB
 	printf '{"name": "fixture"}\n' > "$R/package.json"
 	printf 'export default [];\n' > "$R/eslint.config.js"
 	printf '#!/bin/sh\nexit 0\n' > "$R/.chug/tasks/check-random.test.sh"
-	for helper in _postgres.sh _keto.sh _test-timeout.sh; do
+	for helper in _postgres.sh _test-timeout.sh; do
 		printf '# helper\n' > "$R/.chug/tasks/$helper"
 	done
-	mkdir -p "$R/.chug/tasks/keto" "$R/deploy/rig/postgres" "$R/test/fixtures/fluxDeliveries" \
-		"$R/ui/chuggy-ui/app"
-	printf 'version: v0\n' > "$R/.chug/tasks/keto/keto.yml"
+	mkdir -p "$R/deploy/rig/postgres" "$R/test/fixtures/fluxDeliveries" "$R/ui/chuggy-ui/app"
 	printf -- '-- wipe\n' > "$R/deploy/rig/wipe-tickets.sql"
 	printf -- '-- roles\n' > "$R/deploy/rig/postgres/postgres-roles.sql"
 	printf 'HTTP/1.1 200 OK\n' > "$R/test/fixtures/fluxDeliveries/push.http"
@@ -2181,7 +2178,7 @@ STUB
 	graph_module src/adapters/postgres/pool.ts \
 		'import { document } from "../../contract/configurationDocument.ts";' 'export const pool = document;'
 	for root in migrate provisionAgentSession provisionProjectAccess nativeHttp controlPlane \
-		provisionAccessDefaults accessPlane provisionSpicedbCopy provisionSpicedbSchema; do
+		provisionAccessDefaults accessPlane provisionSpicedbSchema; do
 		graph_module "src/roots/$root.ts" \
 			'import { document } from "../contract/configurationDocument.ts";' "export const $root = document;"
 	done
@@ -2300,8 +2297,8 @@ graph_repo
 for case in \
 	"deploy/rig/wipe-tickets.sql|check-postgres" "deploy/rig/postgres/postgres-roles.sql|check-postgres" \
 	"test/fixtures/fluxDeliveries/push.http|check-postgres" \
-	"src/roots/runnerReleases.json|check-postgres" ".chug/tasks/keto/keto.yml|check-spicedb" \
-	".chug/tasks/_postgres.sh|check-postgres|check-queries|check-spicedb" ".chug/tasks/_keto.sh|check-spicedb" \
+	"src/roots/runnerReleases.json|check-postgres" \
+	".chug/tasks/_postgres.sh|check-postgres|check-queries|check-spicedb" \
 	".chug/tasks/_test-timeout.sh|check-postgres|check-spicedb" \
 	".chug/tasks/postgres-databases.ts|check-postgres|check-queries|check-spicedb" \
 	"package.json|check-postgres|check-queries|check-spicedb" "tsconfig.json|check-postgres|check-queries" \
@@ -2310,7 +2307,7 @@ for case in \
 	"src/roots/controlPlane.ts|check-postgres" "src/roots/provisionAgentSession.ts|check-postgres|check-spicedb" \
 	"src/roots/provisionProjectAccess.ts|check-postgres|check-spicedb" \
 	"src/roots/provisionAccessDefaults.ts|check-spicedb" "src/roots/accessPlane.ts|check-spicedb" \
-	"src/roots/provisionSpicedbCopy.ts|check-spicedb" "src/roots/provisionSpicedbSchema.ts|check-spicedb" \
+	"src/roots/provisionSpicedbSchema.ts|check-spicedb" \
 	"test/postgres/schedulerRootPorts.ts|check-postgres" \
 	".chug/tasks/check-postgres.sh|check-postgres" ".chug/tasks/check-queries.sh|check-queries" \
 	".chug/tasks/check-conformance.sh|check-random.test.sh"; do
@@ -2448,12 +2445,11 @@ graph_pin check-queries "$record_tool_install" "$graph_own .chug/tasks/postgres-
 graph_pin check-spicedb "$record_tool_install" "$graph_own .chug/tasks/postgres-databases.ts \
 	src/adapters/postgres/pool.ts src/contract/configurationDocument.ts src/roots/accessPlane.ts \
 	src/roots/provisionAccessDefaults.ts src/roots/provisionAgentSession.ts \
-	src/roots/provisionProjectAccess.ts src/roots/provisionSpicedbCopy.ts \
-	src/roots/provisionSpicedbSchema.ts src/roots/runnerReleases.json src/shape.ts src/shapes.ts \
+	src/roots/provisionProjectAccess.ts src/roots/provisionSpicedbSchema.ts src/roots/runnerReleases.json src/shape.ts src/shapes.ts \
 	test/fixtures/fluxDeliveries/push.http test/interpreter.json test/spicedb/access.test.ts \
 	src/adapters/spicedb test/spicedb .chug/tasks/check-spicedb.sh .chug/tasks/check-spicedb.test.sh \
-	images/worker/Dockerfile .chug/tasks/_spicedb.sh .chug/tasks/_keto.sh .chug/tasks/keto \
-	.chug/tasks/_postgres.sh .chug/tasks/postgres-databases.ts .chug/tasks/_test-timeout.sh package.json" \
+	images/worker/Dockerfile .chug/tasks/_spicedb.sh .chug/tasks/_postgres.sh \
+	.chug/tasks/postgres-databases.ts .chug/tasks/_test-timeout.sh package.json" \
 	"src test" "$graph_server_looks"
 graph_pin .chug/tasks/check-random.test.sh \
 	"$record_tool_installed 'dependency-cruiser' 'zod' '@kasofsk/chug-ticket-domain'" \

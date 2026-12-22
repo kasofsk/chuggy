@@ -5,7 +5,6 @@ import { oidcPrincipal } from "../../src/interpreter/nativeWeb.ts";
 import {
   allProjectGrantRelations,
   allTenantGrantRelations,
-  checkedProjectGrantSettings,
   projectAuthorityDefaults,
   projectPrincipalGrant,
   projectTenantGrant,
@@ -23,7 +22,6 @@ import {
   projectAccessSiteObject,
   projectAccessTenantNamespace,
   projectAccessTenantObject,
-  projectAccessTimeoutMsDefault,
 } from "../../src/interpreter/projectAccess.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
 
@@ -122,20 +120,6 @@ test("every identity a grant names is refused empty", () => {
       RangeError,
       `${Object.keys(empty)[0] ?? "a field"} was accepted empty`,
     );
-});
-
-test("the writer's settings take the default bound and refuse an unusable URL", () => {
-  assert.deepEqual(
-    checkedProjectGrantSettings({ writeUrl: "http://keto.test:4467" }),
-    {
-      writeUrl: "http://keto.test:4467/",
-      requestTimeoutMs: projectAccessTimeoutMsDefault,
-    },
-  );
-  assert.throws(
-    () => checkedProjectGrantSettings({ writeUrl: "https://u:p@keto.test" }),
-    RangeError,
-  );
 });
 
 function grantText(grant: ProjectGrant): string {

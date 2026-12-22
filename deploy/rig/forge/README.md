@@ -1,7 +1,7 @@
 # The rig's forge apps
 
 The API mints a GitHub installation token for every repository act it serves,
-from the portal App's own private key. `deploy/rig/keto/README.md` is the
+from the portal App's own private key. `deploy/rig/spicedb/README.md` is the
 procedure for who may ask; this is the procedure for what the API asks with.
 
 Two Apps are installed on each account. The **portal** App is the API's, and it

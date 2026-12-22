@@ -85,7 +85,7 @@ function creationAuthority(
       write: () => Promise.reject(new Error("creation writes one list")),
       writeAll: (named) => {
         if (writer.failing)
-          return Promise.reject(new ProjectAccessUnavailable("keto down"));
+          return Promise.reject(new ProjectAccessUnavailable("spicedb down"));
         lists.push(named);
         grants.push(...named);
         steps.push("Written");
@@ -96,7 +96,7 @@ function creationAuthority(
     erasure: {
       projectErased: (named) => {
         if (erasureFails)
-          return Promise.reject(new ProjectAccessUnavailable("keto down"));
+          return Promise.reject(new ProjectAccessUnavailable("spicedb down"));
         erased.push(named);
         steps.push("Erased");
         return Promise.resolve();
@@ -134,7 +134,7 @@ function creationWith(
     claimed: (tenant: TenantId) => {
       asked.push(tenant);
       if (claims.broken)
-        return Promise.reject(new ProjectAccessUnavailable("keto down"));
+        return Promise.reject(new ProjectAccessUnavailable("spicedb down"));
       return Promise.resolve(options.claimed?.includes(tenant) === true);
     },
   };

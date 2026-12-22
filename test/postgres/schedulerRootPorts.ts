@@ -5,7 +5,6 @@ import {
 } from "../../src/interpreter/executionScheduler.ts";
 import type { ExecutionSchedulerService } from "../../src/interpreter/executionSchedulerRun.ts";
 import { finalizerDefaults } from "../../src/interpreter/finalizer.ts";
-import type { ProjectAccessSettings } from "../../src/interpreter/projectAccess.ts";
 import { sessionSchedulerDefaults } from "../../src/interpreter/sessionScheduler.ts";
 import type { SessionSchedulerService } from "../../src/interpreter/sessionSchedulerRun.ts";
 import { blessedPracticeCatalog } from "../../src/interpreter/taskBriefing.ts";
@@ -101,13 +100,17 @@ export const schedulerRootSessionLaunch: Pick<
   deadlineSecs: 600,
 };
 
-export const schedulerRootAccess = {
-  authority: "Keto",
-  read: {
-    readUrl: "http://127.0.0.1:1/",
-    requestTimeoutMs: 1_000,
-  } satisfies ProjectAccessSettings,
-} as const;
+export function schedulerRootAccess(keyFile: string) {
+  return {
+    read: {
+      endpoint: "127.0.0.1:1",
+      keyFile,
+      keyFileVariable: "CHUG_SCHEDULER_SPICEDB_KEY_FILE",
+      requestTimeoutMs: 1_000,
+    },
+    write: undefined,
+  };
+}
 
 export const schedulerRootWakes: { readonly wakesPerPassMax: number } = {
   wakesPerPassMax: 1,

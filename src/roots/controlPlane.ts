@@ -1,4 +1,3 @@
-import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import type {
   ClusterId,
   SchedulerOwnerId,
@@ -543,12 +542,7 @@ export function schedulerProcessRootSessions(
 export function schedulerProcessRoot(
   config: SchedulerProcessRootConfig,
 ): ServiceRuntime {
-  const authority = accessAuthorityComposed(
-    config.access,
-    accessShadowProcessLog((line) => {
-      process.stderr.write(line);
-    }),
-  );
+  const authority = accessAuthorityComposed(config.access);
   const pool = processPool(config.database);
   const service = schedulerProcessRootService(
     pool,

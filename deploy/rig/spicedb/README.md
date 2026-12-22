@@ -1,28 +1,10 @@
-# The rig's authority
+# The rig's SpiceDB
 
-Who may address a project is a relation tuple in Ory Keto, not a row in the
-rig's PostgreSQL. `deploy/rig/postgres/README.md` is the procedure for the
-database; this is the procedure for the authority beside it.
-
-The namespaces the API asks about — `Project`, `Tenant` and `Site` — are the
-model the fabric deploys with the server, and nothing in this checkout applies
-it. The API's readiness answers false until all three namespaces exist and
-every permit the code asks for is declared, which is how a server carrying some
-other model, or one that renamed a permit, is caught at a pod's door rather than by the first member it refuses. A permit
-still declared under a changed meaning — a `develop` that no longer implies
-`read` — passes readiness, so a change to the deployed model is still read
-against `.chug/tasks/keto/namespaces.ts` by hand.
-
-The `Tenant` namespace's `personal_runners` and `personal_runners_granters`
-relations, and the `register_personal_runner` and `grant_personal_runners`
-permits over them, are applied to the deployed model before the images that
-ask for them roll out, since until then no new pod is ready. So are its
-`unscoped_chat_revoked` and `unscoped_chat_granters` relations, its
-`open_unscoped_chat` and `grant_unscoped_chat` permits, and the `Project`
-namespace's `chat_metadata` permit.
-
-No image asks for the `Project` namespace's `propose` permit, so the deployed
-model can drop it once these images run.
+Who may address a project is a relationship in SpiceDB, not a row in the rig's
+PostgreSQL. `deploy/rig/postgres/README.md` is the procedure for the database;
+this is the procedure for the authority beside it. The schema every image asks
+about is `src/adapters/spicedb/schema.zed`, written as under
+[Write the SpiceDB schema](#write-the-spicedb-schema).
 
 ## Before migration 26
 
@@ -33,22 +15,18 @@ and roll out the images that declare it, which go out in one window
 API serves `POST /api/v1/projects`, and a project with neither a link nor a
 row holds nothing: the first principal the site permits `CreateTenant` to ask
 for its tenant is given the tenant, then creates that project and administers
-it. Keto's read API lists every project object
-that carries a tuple (`GET /relation-tuples?namespace=Project`, following
-`next_page_token`); each one with no `tenant` tuple is linked once, with the
-command below and its write URL exported. An object is the tenant's length, a
-colon, then the tenant and the project run together: `5:vtengchuggy` is tenant
-`vteng`, project `chuggy`. The command writes whatever it is named, so a wrong
-split links some other project, holding its tenant, and leaves this one
-unlinked; that link is revoked as under [Reversing it](#reversing-it).
+it. Each project with no `tenant` relationship is linked once, with the
+command below and SpiceDB's endpoint and key file exported as under
+[Grant a project access](#grant-a-project-access). The command writes whatever
+it is named, so a wrong tenant links some other project, holding its tenant,
+and leaves this one unlinked; that link is revoked as under
+[Reversing it](#reversing-it).
 
 ```sh
 CHUG_PROVISION_TENANT="tenant" CHUG_PROVISION_PROJECT="project" \
   CHUG_PROVISION_RELATION=tenant CHUG_PROVISION_ACTION=grant \
   npm run provision:project-access
 ```
-
-Then list again: every project object carries a `tenant` tuple.
 
 ## Default authority holders
 
@@ -86,7 +64,8 @@ defaults again by the next run of the command below.
 refused beside a tenant, a project or any other relation:
 
 ```sh
-export CHUG_PROVISION_KETO_WRITE_URL="$keto_write_url"
+export CHUG_PROVISION_SPICEDB_ENDPOINT="$spicedb_write_endpoint"
+export CHUG_PROVISION_SPICEDB_KEY_FILE="$spicedb_key_file"
 CHUG_API_OIDC_ISSUER="https://accounts.example.test" \
   CHUG_PROVISION_SUBJECT="the sub claim the provider issues" \
   CHUG_PROVISION_LEVEL=site CHUG_PROVISION_RELATION=admins \
@@ -96,15 +75,15 @@ CHUG_API_OIDC_ISSUER="https://accounts.example.test" \
 `CHUG_PROVISION_ACTION=revoke` takes it back.
 
 **Give defaults to what exists.** `src/roots/provisionAccessDefaults.ts`
-reads and writes Keto and nothing else. It considers the site, and with
+reads and writes SpiceDB and nothing else. It considers the site, and with
 `CHUG_PROVISION_TENANT` that tenant and the projects linked to it, or without it
 every tenant and project holding a tuple. Run it first without
 `CHUG_PROVISION_APPLY`, which writes nothing, and read what it reports; then
 with `CHUG_PROVISION_APPLY=1`, which writes and reports the same lines:
 
 ```sh
-export CHUG_PROVISION_KETO_READ_URL="$keto_read_url"
-export CHUG_PROVISION_KETO_WRITE_URL="$keto_write_url"
+export CHUG_PROVISION_SPICEDB_ENDPOINT="$spicedb_write_endpoint"
+export CHUG_PROVISION_SPICEDB_KEY_FILE="$spicedb_key_file"
 npm run provision:access-defaults
 CHUG_PROVISION_APPLY=1 npm run provision:access-defaults
 ```
@@ -136,8 +115,7 @@ pages fails the run before anything is written, and
 ## Write the SpiceDB schema
 
 `src/roots/provisionSpicedbSchema.ts` writes `src/adapters/spicedb/schema.zed`
-into SpiceDB. Run it against the writing endpoint only, before the copy tool,
-and one run at a time: its comparison and its write are not one transaction.
+into SpiceDB. Run it against the writing endpoint only, and one run at a time: its comparison and its write are not one transaction.
 
 ```sh
 export CHUG_PROVISION_SPICEDB_ENDPOINT="$spicedb_write_endpoint"
@@ -166,49 +144,11 @@ definition and member, then the outcome. It exits 0 when the schema was
 written and is ready or was unchanged, 1 when a difference was refused, the
 write failed, or readiness fails after it, and 2 when it could not run.
 
-## Copy Keto's tuples into SpiceDB
-
-`src/roots/provisionSpicedbCopy.ts` reads every `Project`, `Tenant` and `Site`
-tuple Keto holds and writes what SpiceDB lacks, removing what SpiceDB holds
-beyond them. It reads no `ACCESS_` selector and no Keto write variable, so it
-never writes Keto. Before it lists anything, SpiceDB's readiness must hold
-against `src/adapters/spicedb/schema.zed`. Run it only against the writing
-SpiceDB endpoint, and never after F3: SpiceDB is written first from then, so a
-copy would remove a grant Keto has not received yet.
-
-```sh
-export CHUG_PROVISION_KETO_READ_URL="$keto_read_url"
-export CHUG_PROVISION_SPICEDB_ENDPOINT="$spicedb_write_endpoint"
-export CHUG_PROVISION_SPICEDB_KEY_FILE="$spicedb_key_file"
-npm run provision:spicedb-copy
-CHUG_PROVISION_APPLY=1 npm run provision:spicedb-copy
-```
-
-In this order:
-
-1. Shadow mode on wherever chuggy writes, `<prefix>ACCESS_SHADOW=spicedb`
-   (`deploy/rig/images/README.md`), so every grant from then reaches both.
-2. A dry run, without `CHUG_PROVISION_APPLY`: one pass, writing nothing.
-3. An apply, with `CHUG_PROVISION_APPLY=1`: passes repeat until one finds no
-   difference, at most `accessCopyPassesMax`
-   (`src/interpreter/accessCopy.ts`).
-4. Before F3, dry runs until one exits 0.
-
-A pass reports one line for each tuple SpiceDB's schema refuses, naming its
-object, relation and subject's shape and never a person, then counts for each
-namespace: listed in each store, refused, missing and extra, and with
-`CHUG_PROVISION_APPLY=1`, written and removed. A refused tuple is never
-written; it is removed from Keto or kept there by the operator. The command
-exits 0 when the last pass found no difference and nothing was refused, 1 when
-a refusal or a difference remains, and 2 when it could not run. A listing
-longer than `CHUG_PROVISION_LISTING_PAGES_MAX` pages ends the run before
-anything is written.
-
 ## Grant a project access
 
 The API writes the tuples its own routes create — a new tenant's `admins` and
-defaults and a created project's `tenant` and defaults — when
-`CHUG_API_KETO_WRITE_URL` names Keto's **write** port. The access plane,
+defaults and a created project's `tenant` and defaults — through the
+endpoint `CHUG_API_SPICEDB_ENDPOINT` names. The access plane,
 `src/roots/accessPlane.ts`, grants and removes a person's `admins` and
 `members` on a tenant and `admins`, `developers`, `dispatchers` and `viewers`
 on a project, gives and takes a person's `hosted_execution` and
@@ -222,7 +162,7 @@ the kinds when they made it. Its invitation of a person into a tenant of their
 own writes that tenant's first `admins` and its defaults, and, where asked, its
 administrators among the site's `account_creators`, for a caller the site
 permits `CreateTenant`. Every other grant is the operator's, through
-`src/roots/provisionProjectAccess.ts`, which reaches that port and nothing else
+`src/roots/provisionProjectAccess.ts`, which reaches SpiceDB and nothing else
 and needs no database at all.
 
 Supply the issuer and the subject the token carries; the command derives the
@@ -230,7 +170,8 @@ principal with the same function the API derives it from, so neither side has
 an encoding to get wrong.
 
 ```sh
-export CHUG_PROVISION_KETO_WRITE_URL="$keto_write_url"
+export CHUG_PROVISION_SPICEDB_ENDPOINT="$spicedb_write_endpoint"
+export CHUG_PROVISION_SPICEDB_KEY_FILE="$spicedb_key_file"
 export CHUG_API_OIDC_ISSUER="https://accounts.example.test"
 export CHUG_PROVISION_SUBJECT="the sub claim the provider issues"
 export CHUG_PROVISION_TENANT="tenant" CHUG_PROVISION_PROJECT="project"
@@ -249,7 +190,7 @@ issuer or subject. A person's project grant writes that `tenant` link beside
 it, so the tenant's administrators administer the project, as they do every
 project the API creates.
 
-A grant is a PUT, so re-running it changes no answer and granting a second
+A grant is a touch, so re-running it changes no answer and granting a second
 relation adds to what the principal holds rather than replacing it. Narrowing
 access is a revocation of the relation to be taken back.
 
@@ -267,8 +208,8 @@ command wrote the link holds nothing, and is linked under
 **The `chuggy-selector` subject holds grants nothing uses.** The API no
 longer knows a selector principal, but what was written for one stays until it
 is revoked: `developers` on each project created while the API named it, and
-`hosted_execution` on each tenant an operator granted it. With the write URL
-exported as above, each is revoked under [Reversing it](#reversing-it), naming
+`hosted_execution` on each tenant an operator granted it. With the endpoint and
+key file exported as above, each is revoked under [Reversing it](#reversing-it), naming
 issuer `https://auth.chug.gy` and subject `chuggy-selector`; for tenant
 `vteng` and one of its projects:
 

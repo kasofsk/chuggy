@@ -25,21 +25,13 @@ import {
   spicedbTenantClaims,
 } from "../../src/adapters/spicedb/projectAccess.ts";
 import { spicedbProjectGrants } from "../../src/adapters/spicedb/projectGrants.ts";
-import { accessGroupHolders } from "../../src/interpreter/accessAuthorities.ts";
-import type {
-  AccessTuple,
-  AccessTupleReader,
-} from "../../src/interpreter/accessPlane.ts";
+import type { AccessTupleReader } from "../../src/interpreter/accessPlane.ts";
 import {
   allProjectAccessKinds,
   allSiteAccessKinds,
   allTenantAccessKinds,
-  projectAccessNamespace,
-  projectAccessObject,
   projectAccessSiteNamespace,
   projectAccessSiteObject,
-  projectAccessTenantNamespace,
-  projectAccessTenantObject,
   type ProjectAccess,
   type ProjectAccessKind,
   type SiteAccessKind,
@@ -47,13 +39,7 @@ import {
 } from "../../src/interpreter/projectAccess.ts";
 import type { TenantClaims } from "../../src/interpreter/projectCreation.ts";
 import {
-  allProjectGrantRelations,
-  allSiteGrantRelations,
-  allTenantGrantRelations,
-  projectAuthorityDefaults,
-  projectTenantGrant,
   siteAuthorityDefaults,
-  tenantMakerGrants,
   type ProjectGrant,
   type ProjectGrantWriter,
 } from "../../src/interpreter/projectGrant.ts";
@@ -130,7 +116,7 @@ export async function spicedbHarnessSchemaWritten(
   }
 }
 
-export interface SpicedbHarnessAdapters {
+interface SpicedbHarnessAdapters {
   readonly client: SpicedbClient;
   readonly access: ProjectAccess;
   readonly claims: TenantClaims;
@@ -185,266 +171,6 @@ export async function spicedbHarnessWith(
   } finally {
     opened.client.close();
   }
-}
-
-export function spicedbHarnessObjects(
-  partition: Partition,
-): Readonly<Record<string, string>> {
-  return {
-    [projectAccessNamespace]: projectAccessObject(partition),
-    [projectAccessTenantNamespace]: projectAccessTenantObject(partition.tenant),
-    [projectAccessSiteNamespace]: projectAccessSiteObject,
-  };
-}
-
-const spicedbHarnessNamespaces: Readonly<Record<string, string>> = {
-  project: projectAccessNamespace,
-  tenant: projectAccessTenantNamespace,
-  site: projectAccessSiteNamespace,
-};
-
-async function spicedbHarnessGroupGrants(
-  partition: Partition,
-): Promise<readonly ProjectGrant[]> {
-  const objects = spicedbHarnessObjects(partition);
-  const grants: ProjectGrant[] = [];
-  let definition: string | undefined;
-  for (const line of (await spicedbHarnessSchema()).split("\n")) {
-    definition = /^definition (\w+) \{/u.exec(line)?.[1] ?? definition;
-    const declared = /^\s*relation (\w+): (.*)$/u.exec(line);
-    const namespace =
-      definition === undefined
-        ? undefined
-        : spicedbHarnessNamespaces[definition];
-    if (declared === null || namespace === undefined) continue;
-    const [, relation = "", types = ""] = declared;
-    const subjects = types.split("|").map((type) => type.trim());
-    for (const holders of Object.values(accessGroupHolders)) {
-      const type = Object.entries(spicedbHarnessNamespaces).find(
-        ([, known]) => known === holders.namespace,
-      )?.[0];
-      const object = objects[holders.namespace];
-      if (!subjects.includes(`${type ?? ""}#${holders.relation}`)) continue;
-      assert.ok(object !== undefined);
-      grants.push({
-        namespace,
-        object: objects[namespace] ?? "",
-        relation,
-        holder: {
-          subject: "Holders",
-          namespace: holders.namespace,
-          object,
-          relation: holders.relation,
-        },
-      });
-    }
-  }
-  assert.ok(grants.length > 0, "schema.zed declares no group anywhere");
-  return grants;
-}
-
-export interface SpicedbHarnessCase {
-  readonly partition: Partition;
-  readonly sibling: Partition;
-  readonly maker: Principal;
-  readonly member: Principal;
-  readonly holders: ReadonlyMap<string, Principal>;
-  readonly stranger: Principal;
-  readonly grants: readonly ProjectGrant[];
-}
-
-const spicedbHarnessHolderGrant = (
-  namespace: string,
-  object: string,
-  relation: string,
-  principal: Principal,
-): ProjectGrant => ({
-  namespace,
-  object,
-  relation,
-  holder: { subject: "Principal", principal },
-});
-
-export async function spicedbHarnessCase(
-  label: string,
-): Promise<SpicedbHarnessCase> {
-  const partition = spicedbHarnessPartition(label);
-  const sibling = {
-    ...partition,
-    project: spicedbHarnessPartition(`${label}-sibling`).project,
-  };
-  const objects = spicedbHarnessObjects(partition);
-  const maker = spicedbHarnessSomeone(`${label}-maker`);
-  const member = spicedbHarnessSomeone(`${label}-member`);
-  const holders = new Map<string, Principal>();
-  const grants: ProjectGrant[] = [
-    ...siteAuthorityDefaults(),
-    ...tenantMakerGrants(maker, partition.tenant),
-    ...projectAuthorityDefaults(partition),
-    projectTenantGrant(partition),
-    ...projectAuthorityDefaults(sibling),
-    projectTenantGrant(sibling),
-  ];
-  for (const [namespace, relations] of [
-    [projectAccessNamespace, allProjectGrantRelations],
-    [projectAccessTenantNamespace, allTenantGrantRelations],
-    [projectAccessSiteNamespace, allSiteGrantRelations],
-  ] as const)
-    for (const relation of relations) {
-      const holder =
-        namespace === projectAccessTenantNamespace && relation === "members"
-          ? member
-          : spicedbHarnessSomeone(`${label}-${namespace}-${relation}`);
-      holders.set(`${namespace}#${relation}`, holder);
-      grants.push(
-        spicedbHarnessHolderGrant(
-          namespace,
-          objects[namespace] ?? "",
-          relation,
-          holder,
-        ),
-      );
-    }
-  for (const revoked of [maker, member])
-    grants.push(
-      spicedbHarnessHolderGrant(
-        projectAccessTenantNamespace,
-        objects[projectAccessTenantNamespace] ?? "",
-        "unscoped_chat_revoked",
-        revoked,
-      ),
-    );
-  grants.push(...(await spicedbHarnessGroupGrants(partition)));
-  return {
-    partition,
-    sibling,
-    maker,
-    member,
-    holders,
-    stranger: spicedbHarnessSomeone(`${label}-stranger`),
-    grants,
-  };
-}
-
-export const spicedbHarnessPrincipals = (
-  named: SpicedbHarnessCase,
-): readonly Principal[] => [
-  named.maker,
-  named.member,
-  ...named.holders.values(),
-  named.stranger,
-];
-
-export function spicedbHarnessNamesCase(
-  named: SpicedbHarnessCase,
-  tuple: AccessTuple,
-): boolean {
-  const objects = spicedbHarnessObjects(named.partition);
-  const own = new Set<string>([
-    objects[projectAccessNamespace] ?? "",
-    objects[projectAccessTenantNamespace] ?? "",
-    projectAccessObject(named.sibling),
-  ]);
-  const principals = new Set<string>(spicedbHarnessPrincipals(named));
-  return (
-    own.has(tuple.object) ||
-    (tuple.subject.subject === "Id"
-      ? principals.has(tuple.subject.id)
-      : own.has(tuple.subject.object))
-  );
-}
-
-export const spicedbHarnessListingPagesMax = 4_096;
-
-export function spicedbHarnessRefusedGrant(
-  named: SpicedbHarnessCase,
-): ProjectGrant {
-  return {
-    namespace: projectAccessTenantNamespace,
-    object: projectAccessTenantObject(named.partition.tenant),
-    relation: "admins",
-    holder: {
-      subject: "Object",
-      namespace: projectAccessNamespace,
-      object: projectAccessObject(named.partition),
-    },
-  };
-}
-
-export function spicedbHarnessCaseReader(
-  reader: AccessTupleReader,
-  named: SpicedbHarnessCase,
-): AccessTupleReader {
-  return {
-    page: async (query, token) => {
-      const page = await reader.page(query, token);
-      return {
-        ...page,
-        tuples: page.tuples.filter((tuple) =>
-          spicedbHarnessNamesCase(named, tuple),
-        ),
-      };
-    },
-  };
-}
-
-export async function spicedbHarnessCaseListed(
-  reader: AccessTupleReader,
-  named: SpicedbHarnessCase,
-): Promise<readonly string[]> {
-  const listed = new Set<string>();
-  const filtered = spicedbHarnessCaseReader(reader, named);
-  for (const namespace of [
-    projectAccessNamespace,
-    projectAccessTenantNamespace,
-    projectAccessSiteNamespace,
-  ]) {
-    let token: string | undefined;
-    let pages = 0;
-    do {
-      pages += 1;
-      assert.ok(
-        pages <= spicedbHarnessListingPagesMax,
-        `${namespace} never ended`,
-      );
-      const page = await filtered.page(
-        { query: "Namespace", namespace },
-        token,
-      );
-      for (const tuple of page.tuples)
-        listed.add(JSON.stringify([namespace, tuple]));
-      token = page.next === "" ? undefined : page.next;
-    } while (token !== undefined);
-  }
-  return [...listed].sort();
-}
-
-export function spicedbHarnessListedAs(grant: ProjectGrant): string {
-  const { holder } = grant;
-  const tuple: AccessTuple = {
-    object: grant.object,
-    relation: grant.relation,
-    subject:
-      holder.subject === "Principal"
-        ? { subject: "Id", id: holder.principal }
-        : {
-            subject: "Set",
-            namespace: holder.namespace,
-            object: holder.object,
-            relation: holder.subject === "Holders" ? holder.relation : "",
-          },
-  };
-  return JSON.stringify([grant.namespace, tuple]);
-}
-
-export function spicedbHarnessSiteGrants(
-  named: SpicedbHarnessCase,
-): readonly ProjectGrant[] {
-  return named.grants.filter(
-    (grant) =>
-      grant.namespace === projectAccessSiteNamespace &&
-      grant.holder.subject === "Principal",
-  );
 }
 
 export function spicedbHarnessPartition(label: string): Partition {
@@ -730,7 +456,6 @@ export function spicedbHarnessCommand(
           cwd: process.cwd(),
           env: {
             ...process.env,
-            CHUG_PROVISION_ACCESS_AUTHORITY: "spicedb",
             CHUG_PROVISION_SPICEDB_ENDPOINT: spicedbHarnessEndpoint(),
             CHUG_PROVISION_SPICEDB_KEY_FILE: keyFile,
             CHUG_API_OIDC_ISSUER: spicedbHarnessIssuer,

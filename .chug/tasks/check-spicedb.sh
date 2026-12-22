@@ -74,7 +74,6 @@ EOF
 findings=0
 out="$(mktemp)"
 . "$here/_spicedb.sh"
-. "$here/_keto.sh"
 . "$here/_postgres.sh"
 made=0
 cleanup() {
@@ -85,7 +84,6 @@ cleanup() {
 	fi
 	postgres_drop_scratch
 	spicedb_release
-	keto_release
 }
 interrupted() {
 	trap - EXIT INT TERM HUP
@@ -145,7 +143,6 @@ $relationships
 EOF
 
 spicedb_acquire "check-spicedb"
-keto_acquire "check-spicedb"
 postgres_acquire "check-spicedb"
 
 database="chuggy_spicedb_${run_id}"
@@ -171,14 +168,12 @@ suites_red=0
 CHUG_PG_URL="$suite_url" \
 	CHUG_SPICEDB_ENDPOINT="$spicedb_endpoint" \
 	CHUG_SPICEDB_READONLY_ENDPOINT="$spicedb_readonly_endpoint" \
-	CHUG_KETO_READ_URL="$keto_read_url" \
-	CHUG_KETO_WRITE_URL="$keto_write_url" \
 	node --test --test-concurrency=1 --test-reporter=dot \
 	--test-timeout="$test_timeout_ms" --test-force-exit "$@" || suites_red=1
 cleanup
 trap - EXIT INT TERM HUP
 if [ "$suites_red" -ne 0 ]; then
-	echo "check-spicedb: FAILED — a suite went red against $spicedb_subject, $keto_subject and $subject"
+	echo "check-spicedb: FAILED — a suite went red against $spicedb_subject and $subject"
 	findings=$((findings + 1))
 fi
 
@@ -187,4 +182,4 @@ if [ "$findings" -gt 0 ]; then
 	exit 1
 fi
 echo "check-spicedb: clean — $validation validated, the schema refused each of $refused fixture(s) under $dir/refused," \
-	"and $suite_count suite(s) ran clean against $spicedb_subject, $keto_subject and $subject"
+	"and $suite_count suite(s) ran clean against $spicedb_subject and $subject"

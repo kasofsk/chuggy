@@ -257,11 +257,7 @@ record_gate() {
 		set -- --env CHUG_WALK_SAMPLES --env CHUG_WALK_SEED_BASE \
 			--env CHUG_WALK_SEED --env CHUG_WALK_INSTANCE -- "$@"
 		;;
-	check-postgres | check-queries) set -- --env CHUG_PG_URL --env CHUG_PG_IMAGE -- "$@" ;;
-	check-spicedb)
-		set -- --env CHUG_KETO_READ_URL --env CHUG_KETO_WRITE_URL --env CHUG_KETO_IMAGE \
-			--env CHUG_PG_URL --env CHUG_PG_IMAGE -- "$@"
-		;;
+	check-postgres | check-queries | check-spicedb) set -- --env CHUG_PG_URL --env CHUG_PG_IMAGE -- "$@" ;;
 	*) set -- -- "$@" ;;
 	esac
 	record_scoped="$(record_scope "$record_name")"

@@ -14,7 +14,6 @@ import {
 import { postgresChatHostPlaneRegistry } from "../adapters/postgres/chatHost.ts";
 import { postgresPersonalRunnerPlaneRegistry } from "../adapters/postgres/personalRunner.ts";
 import { postgresPool } from "../adapters/postgres/pool.ts";
-import { accessShadowProcessLog } from "../interpreter/accessShadow.ts";
 import {
   workerPoolMemoryMibDefault,
   type WorkerPoolPollSettings,
@@ -172,19 +171,12 @@ function poolPlaneSettings(
 }
 
 function poolPlaneAccessAuthority(): AccessAuthority<"Required", "Unread"> {
-  return accessAuthority(
-    "CHUG_POOL_PLANE_",
-    process.env,
-    {
-      read: "Required",
-      write: "Unread",
-      timeout: "Read",
-      bound: planeEnvironmentPositive,
-    },
-    accessShadowProcessLog((line) => {
-      process.stderr.write(line);
-    }),
-  );
+  return accessAuthority("CHUG_POOL_PLANE_", process.env, {
+    read: "Required",
+    write: "Unread",
+    timeout: "Read",
+    bound: planeEnvironmentPositive,
+  });
 }
 
 async function main(): Promise<void> {

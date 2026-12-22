@@ -83,8 +83,6 @@ import { test } from "node:test";
 test("each endpoint is handed under its own name", () => {
   assert.equal(process.env.CHUG_SPICEDB_ENDPOINT, process.env.EXPECT_ENDPOINT);
   assert.equal(process.env.CHUG_SPICEDB_READONLY_ENDPOINT, process.env.EXPECT_READONLY_ENDPOINT);
-  assert.equal(process.env.CHUG_KETO_READ_URL, process.env.EXPECT_KETO_READ_URL);
-  assert.equal(process.env.CHUG_KETO_WRITE_URL, process.env.EXPECT_KETO_WRITE_URL);
   assert.match(process.env.CHUG_PG_URL ?? "", /\/chuggy_spicedb_[0-9]+_[0-9a-f]{12}$/);
 });
 TS
@@ -106,9 +104,6 @@ fixture_repo() {
 	SPICEDB_READONLY_PORT="$(free_port)"
 }
 
-keto_double Project Tenant Site
-KETO_WRITE="http://localhost:$KETO_PORT/"
-
 run_on() {
 	OUT="$WORK/.out"
 	: >"$LOG"
@@ -118,10 +113,8 @@ run_on() {
 	(cd "$R" && env PATH="$run_on_path" STANDIN_LOG="$LOG" \
 		"CHUG_SPICEDB_PORT=$SPICEDB_PORT" "CHUG_SPICEDB_READONLY_PORT=$SPICEDB_READONLY_PORT" \
 		CHUG_SPICEDB_READY_SECS=5 \
-		"CHUG_KETO_READ_URL=$KETO_ANSWERS" "CHUG_KETO_WRITE_URL=$KETO_WRITE" \
 		"CHUG_PG_URL=$ANSWERS" "CHUG_PG_HELPER_LOG=$CHUG_PG_HELPER_LOG" \
 		"EXPECT_ENDPOINT=127.0.0.1:$SPICEDB_PORT" "EXPECT_READONLY_ENDPOINT=127.0.0.1:$SPICEDB_READONLY_PORT" \
-		"EXPECT_KETO_READ_URL=$KETO_ANSWERS" "EXPECT_KETO_WRITE_URL=$KETO_WRITE" \
 		"$@" "$SUT") >"$OUT" 2>&1
 	RC=$?
 	set -e
@@ -148,7 +141,7 @@ run
 check "a schema that validates and refuses every fixture is clean" 0 "$RC" \
 	"check-spicedb: clean — src/adapters/spicedb/schema.test.yaml validated, the schema refused each of 2 fixture(s)"
 check "the clean line names the suites it ran and every server" 0 "$RC" \
-	"and 1 suite(s) ran clean against spicedb v0.0.0-fixture from PATH, the server CHUG_KETO_READ_URL names and the server CHUG_PG_URL names"
+	"and 1 suite(s) ran clean against spicedb v0.0.0-fixture from PATH and the server CHUG_PG_URL names"
 OUT="$LOG"
 check "the validation file is validated with warnings as errors" 0 "$RC" \
 	"validate --fail-on-warn src/adapters/spicedb/schema.test.yaml"
@@ -235,7 +228,7 @@ fixture_repo
 failing_suite "$R/test/spicedb/red.test.ts"
 run
 check "a red suite is a finding" 1 "$RC" \
-	"check-spicedb: FAILED — a suite went red against spicedb v0.0.0-fixture from PATH, the server CHUG_KETO_READ_URL names and the server CHUG_PG_URL names"
+	"check-spicedb: FAILED — a suite went red against spicedb v0.0.0-fixture from PATH and the server CHUG_PG_URL names"
 spicedb_left
 check "a red run stops its spicedb" 0 0 "the spicedb was stopped"
 OUT="$CHUG_PG_HELPER_LOG"
@@ -324,12 +317,6 @@ check "a port something already answers on could not run" 2 "$RC" \
 	"something is already listening on port $SPICEDB_READONLY_PORT"
 OUT="$SPICEDB_STARTED"
 refute "no spicedb is started beside a port something holds" 0 0 "pid "
-
-fixture_repo
-run CHUG_KETO_WRITE_URL=
-check "a Keto that cannot be had could not run" 2 "$RC" "no CHUG_KETO_WRITE_URL beside it"
-spicedb_left
-check "a spicedb started before a Keto that cannot be had is stopped" 0 0 "the spicedb was stopped"
 
 fixture_repo
 run CHUG_TEST_TIMEOUT_MS=0

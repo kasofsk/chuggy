@@ -111,7 +111,7 @@ member's executions, in the projects they allowlist
 and may still read; their threads run on their chat host. A member may hold several in a
 tenant, each with its own room, and none until the tenant gives them personal
 runners, which a new tenant's administrators may (an older tenant:
-`deploy/rig/keto/README.md`, Default authority holders), save the person a
+`deploy/rig/spicedb/README.md`, Default authority holders), save the person a
 tenant is made for, who holds them from its making. The member mints a
 single-use token for the tenant, under My runner in the console's workspace
 settings or with
