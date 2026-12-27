@@ -747,6 +747,35 @@ export const accessRegistrationGateRefusal = {
   ],
 } as const;
 
+export const accessCodeGatePath = "/hooks/v1/code";
+
+export const accessCodeGateMessageId = 4_190_002;
+
+export const accessCodeGateText = "Too many codes. Try again later.";
+
+export const accessCodeGateSchema = z.strictObject({
+  address: z
+    .string()
+    .trim()
+    .pipe(accessEmailSchema)
+    .transform((address) => address.toLowerCase()),
+});
+
+export const accessCodeGateRefusal = {
+  messages: [
+    {
+      instance_ptr: "#/",
+      messages: [
+        {
+          id: accessCodeGateMessageId,
+          text: accessCodeGateText,
+          type: "error",
+        },
+      ],
+    },
+  ],
+} as const;
+
 export const accessInviteLinkRedeemedSchema = z.strictObject({
   tenant: identitySchema,
   role: accessTenantRoleSchema,
