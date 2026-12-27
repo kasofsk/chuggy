@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  kratosAccessDirectory,
-  kratosResponseBytesMax,
-} from "../../src/adapters/kratos/identities.ts";
+import { kratosResponseBytesMax } from "../../src/adapters/kratos/adminRequest.ts";
+import { kratosAccessDirectory } from "../../src/adapters/kratos/identities.ts";
 import {
   AccessDirectoryUnavailable,
   accessDirectorySubjectsMax,

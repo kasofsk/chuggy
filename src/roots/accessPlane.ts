@@ -10,6 +10,7 @@ import {
 } from "../adapters/http/oidc.ts";
 import type { PrincipalAuthentication } from "../adapters/http/server.ts";
 import { githubUserLookup } from "../adapters/forge/githubUserLookup.ts";
+import { kratosAccessCourier } from "../adapters/kratos/courier.ts";
 import { kratosAccessDirectory } from "../adapters/kratos/identities.ts";
 import { postgresInviteLinks } from "../adapters/postgres/inviteLinks.ts";
 import { postgresPool } from "../adapters/postgres/pool.ts";
@@ -24,6 +25,7 @@ import { accessAuthorities } from "../interpreter/accessAuthorities.ts";
 import { accessAuthorityHolders } from "../interpreter/accessAuthorityHolders.ts";
 import { accessCallerAccount } from "../interpreter/accessCallerAccount.ts";
 import { accessCallerTenants } from "../interpreter/accessCallerTenants.ts";
+import { accessCodeLimit } from "../interpreter/accessCodeLimit.ts";
 import { accessInvitations } from "../interpreter/accessInvitation.ts";
 import { accessInviteLinks } from "../interpreter/accessInviteLink.ts";
 import { accessOwnerInvitations } from "../interpreter/accessOwnerInvitation.ts";
@@ -181,6 +183,13 @@ export function accessPlaneComposed(
     tenantNames: accessTenantNames({ ...ports, names }),
     callerAccount: accessCallerAccount(ports, { issuer }),
     inviteLinks: accessInviteLinks({ ...ports, claims, links }, { issuer }),
+    codeLimit: accessCodeLimit({
+      courier:
+        environment.directory === undefined
+          ? undefined
+          : kratosAccessCourier(environment.directory),
+      nowMs: () => Date.now(),
+    }),
     ready: async () =>
       (await readiness.ready()) &&
       (links === undefined || (await links.ready())),
