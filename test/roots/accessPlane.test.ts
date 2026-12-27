@@ -152,3 +152,43 @@ test("a directory address that is not HTTP is refused naming it", async () => {
     "access plane: directory admin URL must be HTTP or HTTPS\n",
   );
 });
+
+const codeAsked = `
+  const { accessPlaneEnvironment, accessPlaneComposed } = await import('./src/roots/accessPlane.ts');
+  const fetched = [];
+  globalThis.fetch = async (url) => {
+    fetched.push(String(url));
+    return Response.json([]);
+  };
+  const app = accessPlaneComposed(accessPlaneEnvironment(), {
+    authenticateBearer: () => Promise.resolve({ authenticated: 'InvalidToken' }),
+  });
+  const answered = await app.inject({
+    method: 'POST',
+    url: '/hooks/v1/code',
+    headers: { 'content-type': 'application/json' },
+    payload: JSON.stringify({ address: 'victim@x.com' }),
+  });
+  process.stdout.write(JSON.stringify([answered.statusCode, fetched]));
+  await app.close();
+`;
+
+test("the root asks the directory it is named about an emailed code, and with none named answers unavailable", async () => {
+  const argv = ["--input-type=module", "--eval", codeAsked];
+  const [named, unnamed] = await Promise.all([
+    ran(argv, {
+      ...required,
+      CHUG_ACCESS_PLANE_KRATOS_ADMIN_URL: "http://kratos.invalid:4434/",
+    }),
+    ran(argv, required),
+  ]);
+  assert.equal(named.code, 0, named.stderr);
+  assert.deepEqual(JSON.parse(named.stdout), [
+    204,
+    [
+      "http://kratos.invalid:4434/admin/courier/messages?recipient=victim%40x.com&page_size=21",
+    ],
+  ]);
+  assert.equal(unnamed.code, 0, unnamed.stderr);
+  assert.deepEqual(JSON.parse(unnamed.stdout), [503, []]);
+});
