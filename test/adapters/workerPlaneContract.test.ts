@@ -156,6 +156,7 @@ import {
   runContextWindowBare,
   runTotalsBody,
 } from "./workerPlaneFixtures.ts";
+import { projectAccessListingUnasked } from "../interpreter/projectAccessFixture.ts";
 
 const liveAuthorityImage = "image/png:abc";
 
@@ -1384,6 +1385,7 @@ function jobWakes(
       authorizeTenant: (principal) =>
         Promise.resolve(memberAuthority(principal)),
       authorizeSite: () => Promise.resolve(undefined),
+      readableProjects: projectAccessListingUnasked,
     },
     clock: { nowIso: () => "2026-11-14T12:00:00.000Z" },
   };

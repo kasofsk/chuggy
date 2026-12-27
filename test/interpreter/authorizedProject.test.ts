@@ -12,7 +12,10 @@ import {
   type ProjectAccess,
 } from "../../src/interpreter/projectAccess.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const principal = asPrincipal("caller");
 const partition = {
@@ -33,6 +36,7 @@ function authorizedProjectFixture() {
     },
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
   return {
     access,

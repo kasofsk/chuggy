@@ -1,6 +1,5 @@
 import type {
   InventoryPartition,
-  Principal,
   ProjectAccess,
   ProjectInventory,
 } from "./nativeWeb.ts";
@@ -8,40 +7,27 @@ import type { Partition } from "./projectStore.ts";
 
 export interface ProjectInventoryStore {
   projects(
+    readable: readonly Partition[],
     after: Partition | undefined,
     limit: number,
   ): Promise<readonly InventoryPartition[]>;
 }
-
-const inventoryScanPagesMax = 4;
 
 export function authorizedProjectInventory(
   access: ProjectAccess,
   store: ProjectInventoryStore,
 ): ProjectInventory {
   return {
-    projects: async (principal: Principal, after, limit) => {
-      const visible: InventoryPartition[] = [];
-      let cursor: Partition | undefined = after;
-      let exhausted = false;
-      for (let page = 0; page < inventoryScanPagesMax; page += 1) {
-        const batch = await store.projects(cursor, limit);
-        if (batch.length === 0) {
-          exhausted = true;
-          break;
-        }
-        for (const named of batch) {
-          cursor = { tenant: named.tenant, project: named.project };
-          if ((await access.authorize(principal, cursor, "Read")) !== undefined)
-            visible.push(named);
-          if (visible.length === limit) break;
-        }
-        exhausted = batch.length < limit;
-        if (visible.length === limit || exhausted) break;
-      }
+    projects: async (principal, after, limit) => {
+      const readable = await access.readableProjects(principal);
+      const found = await store.projects(readable, after, limit + 1);
+      const projects = found.slice(0, limit);
+      const last = projects.at(-1);
       return {
-        projects: visible,
-        ...(!exhausted && cursor !== undefined ? { nextAfter: cursor } : {}),
+        projects,
+        ...(found.length > limit && last !== undefined
+          ? { nextAfter: { tenant: last.tenant, project: last.project } }
+          : {}),
       };
     },
   };

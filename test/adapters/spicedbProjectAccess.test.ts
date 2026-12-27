@@ -17,6 +17,7 @@ import {
 } from "../../src/adapters/spicedb/client.ts";
 import {
   spicedbProjectAccess,
+  spicedbReadablePageProjectsMax,
   spicedbReadiness,
   spicedbSchemaPath,
   spicedbTenantClaims,
@@ -40,6 +41,7 @@ import {
 } from "../../src/interpreter/projectGrant.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
 import {
+  spicedbFound,
   spicedbListed,
   spicedbRecordingClient,
   spicedbTextOfBytes,
@@ -220,6 +222,41 @@ test("a check asks each level's definition fully consistent, and answers the der
   );
 });
 
+test("the readable projects are one lookup of the permission Read checks, fully consistent, resumed from each full page's last cursor", async () => {
+  const project = (at: number) => ({
+    tenant: partition.tenant,
+    project: asProjectId(`p-${String(at)}`),
+  });
+  const full = Array.from({ length: spicedbReadablePageProjectsMax }, (_, at) =>
+    spicedbFound(project(at), `cursor-${String(at)}`),
+  );
+  const { client, recorded } = spicedbRecordingClient({
+    lookup: (request) =>
+      request.optionalCursor === undefined
+        ? full
+        : [spicedbFound(project(0)), spicedbFound(partition)],
+  });
+  const access = spicedbProjectAccess(client);
+  const readable = await access.readableProjects(principal);
+  assert.deepEqual(readable, [
+    ...Array.from({ length: full.length }, (_, at) => project(at)),
+    partition,
+  ]);
+  await access.authorize(principal, partition, "Read");
+  assert.equal(recorded.lookups.length, 2);
+  for (const lookup of recorded.lookups) {
+    assert.equal(lookup.resourceObjectType, "project");
+    assert.equal(lookup.permission, recorded.checks[0]?.permission);
+    assert.deepEqual(lookup.subject, recorded.checks[0]?.subject);
+    assert.deepEqual(lookup.consistency, fullyConsistent);
+    assert.equal(lookup.optionalLimit, full.length);
+  }
+  assert.deepEqual(
+    recorded.lookups.map((lookup) => lookup.optionalCursor?.token),
+    [undefined, `cursor-${String(full.length - 1)}`],
+  );
+});
+
 test("NO_PERMISSION is a refusal, not a fault", async () => {
   const { client } = spicedbRecordingClient({
     permissionship: v1.CheckPermissionResponse_Permissionship.NO_PERMISSION,
@@ -251,6 +288,7 @@ test("a gRPC error is a fault whose message carries neither the key nor what the
   const { client } = spicedbRecordingClient({ failure });
   const calls: (() => Promise<unknown>)[] = [
     () => spicedbProjectAccess(client).authorize(principal, partition, "Read"),
+    () => spicedbProjectAccess(client).readableProjects(principal),
     () => spicedbTenantClaims(client).claimed(partition.tenant),
     () =>
       spicedbProjectGrants(client).writeAll([projectTenantGrant(partition)]),

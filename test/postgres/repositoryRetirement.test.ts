@@ -38,7 +38,10 @@ import {
   fixtureBindRepository,
   fixtureBoundRepository,
 } from "./repositoryBindingFixture.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import {
   postgresHarnessConfiguration,
   postgresHarnessEpoch,
@@ -416,6 +419,7 @@ const fixtureMember: ProjectAccess = {
   authorize: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeTenant: () => Promise.resolve(undefined),
   authorizeSite: projectAccessSiteRefused,
+  readableProjects: projectAccessListingUnasked,
 };
 
 test("the member mint refuses a repository its project retired, and after another binds it", async () => {

@@ -21,7 +21,10 @@ import {
   asAuthoritySubject,
 } from "../../src/interpreter/operationInbox.ts";
 import type { ThreadStore } from "../../src/interpreter/threadRead.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import { unaskedNativeWebPorts } from "../interpreter/nativeWebFixtures.ts";
 import { servedNativeHttpApp } from "./threadFixtures.ts";
 
@@ -122,6 +125,7 @@ function appOf(draws: readonly SessionStoreRead[] = []) {
       }),
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
   return servedNativeHttpApp(
     nativeWeb(

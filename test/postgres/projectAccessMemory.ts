@@ -50,7 +50,10 @@ export interface MemoryProjectAccess extends ProjectAccess {
 }
 
 export function memoryProjectAccess(): MemoryProjectAccess {
-  const held = new Map<string, ReadonlySet<ProjectAccessKind>>();
+  const held = new Map<
+    string,
+    MemoryProjectGrant & { readonly access: ReadonlySet<ProjectAccessKind> }
+  >();
   const heldTenant = new Map<string, ReadonlySet<TenantAccessKind>>();
   const heldSite = new Map<Principal, ReadonlySet<SiteAccessKind>>();
   let broken: string | undefined;
@@ -64,7 +67,9 @@ export function memoryProjectAccess(): MemoryProjectAccess {
         return Promise.reject(new ProjectAccessUnavailable(broken));
       const granted = held.get(at({ partition, principal }));
       return Promise.resolve(
-        granted?.has(access) === true ? memberAuthority(principal) : undefined,
+        granted?.access.has(access) === true
+          ? memberAuthority(principal)
+          : undefined,
       );
     },
     authorizeTenant: (principal, tenant, access) => {
@@ -84,8 +89,19 @@ export function memoryProjectAccess(): MemoryProjectAccess {
           : undefined,
       );
     },
+    readableProjects: (principal) =>
+      broken !== undefined
+        ? Promise.reject(new ProjectAccessUnavailable(broken))
+        : Promise.resolve(
+            [...held.values()]
+              .filter(
+                (each) =>
+                  each.principal === principal && each.access.has("Read"),
+              )
+              .map((each) => each.partition),
+          ),
     grant: (input) => {
-      held.set(at(input), new Set(input.access));
+      held.set(at(input), { ...input, access: new Set(input.access) });
     },
     grantTenant: (input) => {
       heldTenant.set(atTenant(input), new Set(input.access));

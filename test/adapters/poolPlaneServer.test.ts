@@ -94,7 +94,10 @@ import {
   planeTextHeaviest,
   planeUnendingAnswered,
 } from "./planeBodies.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import {
   workerRunnerReportHeaviest,
   workerRunnerReportLeast,
@@ -319,6 +322,7 @@ function authority(answer: "Allow" | "Refuse" | "Outage"): ProjectAccess {
     authorize: answered,
     authorizeTenant: answered,
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

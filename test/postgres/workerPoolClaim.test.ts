@@ -80,7 +80,10 @@ import {
   runnerCases,
   type RunnerCase,
 } from "../interpreter/runnerCases.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import {
   agentAccountHarnessCommitted,
   agentAccountHarnessPressed,
@@ -127,6 +130,7 @@ function polling(mint: () => string): WorkerPoolPorts {
       authorize: () => Promise.resolve(undefined),
       authorizeTenant: () => Promise.resolve(undefined),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
     sessions: {
       store: postgresWorkerPoolSessions(planePool),

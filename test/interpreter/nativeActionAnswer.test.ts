@@ -29,6 +29,7 @@ import {
   asTenantId,
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
+import { projectAccessListingUnasked } from "./projectAccessFixture.ts";
 
 const partition: Partition = {
   tenant: asTenantId("tenant"),
@@ -66,6 +67,7 @@ function access(asked: string[] = []): ProjectAccess {
     },
     authorizeTenant: () => Promise.reject(new Error("no tenant read")),
     authorizeSite: () => Promise.reject(new Error("no site read")),
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

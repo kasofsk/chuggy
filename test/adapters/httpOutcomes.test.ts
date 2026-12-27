@@ -109,7 +109,10 @@ import {
   type TicketLandingRecord,
   type TicketLandingStack,
 } from "../../src/interpreter/ticketLandings.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import { landingQueuesOf } from "../../src/interpreter/landingQueues.ts";
 import {
   briefBranchCharsMax,
@@ -1111,6 +1114,7 @@ async function landingsReadHeaviest(
       authorize: (who) => Promise.resolve(memberAuthority(who)),
       authorizeTenant: () => Promise.resolve(undefined),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
     store: {
       landings: (_partition, _ticket, count) =>

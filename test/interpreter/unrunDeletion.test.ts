@@ -25,6 +25,7 @@ import {
   type TenantDeletionStore,
   type UnrunDeletionStored,
 } from "../../src/interpreter/unrunDeletion.ts";
+import { projectAccessListingUnasked } from "./projectAccessFixture.ts";
 
 const partition: Partition = {
   tenant: asTenantId("tenant"),
@@ -53,6 +54,7 @@ const access: ProjectAccess = {
         ? memberAuthority(principal)
         : undefined,
     ),
+  readableProjects: projectAccessListingUnasked,
 };
 
 function erasureRecorded(): {

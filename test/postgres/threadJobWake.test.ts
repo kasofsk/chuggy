@@ -36,7 +36,10 @@ import {
   threadJobWake,
   threadJobWakeTurn,
 } from "../../src/interpreter/threadWake.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import {
   workerPoolPoll,
   workerPoolSettled,
@@ -226,6 +229,7 @@ const tenantGranting: ProjectAccess = {
   authorize: () => Promise.resolve(undefined),
   authorizeTenant: (caller) => Promise.resolve(memberAuthority(caller)),
   authorizeSite: projectAccessSiteRefused,
+  readableProjects: projectAccessListingUnasked,
 };
 
 async function ownChatHostThread(label: string): Promise<{

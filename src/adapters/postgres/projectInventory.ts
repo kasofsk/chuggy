@@ -9,7 +9,7 @@ import { projectRowLifecycle } from "./rows.ts";
 
 export function postgresProjectInventory(pool: pg.Pool): ProjectInventoryStore {
   return {
-    projects: async (after, limit) => {
+    projects: async (readable, after, limit) => {
       const found = await pool.query<{
         tenant: string;
         project: string;
@@ -22,6 +22,11 @@ export function postgresProjectInventory(pool: pg.Pool): ProjectInventoryStore {
               LEFT JOIN project_image i
                 ON i.tenant=p.tenant AND i.project=p.project AND i.role='icon'
           WHERE p.lifecycle <> 'Retention'
+            AND (p.tenant,p.project) IN (
+              SELECT r.tenant,r.project
+                FROM unnest(${readable.map((each) => each.tenant)}::text[],
+                            ${readable.map((each) => each.project)}::text[])
+                  AS r(tenant,project))
             AND (p.tenant,p.project)>(${after?.tenant ?? ""},${after?.project ?? ""})
           ORDER BY p.tenant,p.project LIMIT ${limit}`,
       );

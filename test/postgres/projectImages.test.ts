@@ -98,8 +98,11 @@ test("the inventory lists each project with the icon it names, and none with its
   await images.writeImage(plain, "banner", banner, setter);
   await images.writeImage(cleared, "icon", icon, setter);
   await images.writeImage(cleared, "icon", undefined, setter);
-  const page = await postgresProjectInventory(apiPool).projects(undefined, 100);
-  assert.ok(page.length < 100, "the suite's projects fit one page");
+  const page = await postgresProjectInventory(apiPool).projects(
+    [named, plain, cleared],
+    undefined,
+    100,
+  );
   const listed = new Map(
     page.map((each) => [`${each.tenant}/${each.project}`, each.icon]),
   );

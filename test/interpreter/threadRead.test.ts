@@ -66,7 +66,10 @@ import {
   threadRefusalsHeading,
   threadStandingRulesDefault,
 } from "../../src/contract/threadSeeding.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const partition = {
   tenant: asTenantId("acme"),
@@ -338,6 +341,7 @@ function boundary(
       );
     },
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
   const web = nativeWeb(
     access,

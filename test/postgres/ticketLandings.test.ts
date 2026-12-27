@@ -72,7 +72,10 @@ import {
   type FinalizerRig,
 } from "./finalizerHarness.ts";
 import { postgresHarnessDenial, postgresHarnessRolePool } from "./harness.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 
 let rig: FinalizerRig;
 let apiPool: pg.Pool;
@@ -98,6 +101,7 @@ function landingsOf(
       authorize: (who) => Promise.resolve(memberAuthority(who)),
       authorizeTenant: () => Promise.resolve(undefined),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
     store: postgresTicketLandings(apiPool),
     stacks: postgresTicketLandingStacks(apiPool),

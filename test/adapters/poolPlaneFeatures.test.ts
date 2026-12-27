@@ -65,7 +65,10 @@ import type {
   WorkerPoolSessions,
 } from "../../src/interpreter/workerPoolSessions.ts";
 import { workerRunnerReleasesRead } from "../../src/interpreter/workerRunnerRelease.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import { workerPoolAssignmentsIdle } from "../interpreter/workerPoolFixture.ts";
 
 type PoolPlaneFeatureHeaders = Readonly<Record<string, string | string[]>>;
@@ -148,6 +151,7 @@ const allowing: ProjectAccess = {
   authorize: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeTenant: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeSite: projectAccessSiteRefused,
+  readableProjects: projectAccessListingUnasked,
 };
 
 const sessionsInert: WorkerPoolSessions = {

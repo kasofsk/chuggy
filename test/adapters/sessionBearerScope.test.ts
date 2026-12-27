@@ -51,7 +51,10 @@ import { threadCapabilitiesDefault } from "../../src/interpreter/thread.ts";
 import { routerServed } from "./routerFixtures.ts";
 import { recordedPort, recordedPorts } from "./recordedPortsFixture.ts";
 import { unservedNativeWeb } from "./threadFixtures.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 
 type ServedNativeWeb = Parameters<typeof createNativeHttpApp>[0];
 
@@ -930,6 +933,7 @@ function revokingWeb(authorized: string[], accepted: Submission[]) {
       },
       authorizeTenant: () => Promise.resolve(undefined),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
     recordedPort([], "reads"),
     {

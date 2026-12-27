@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import {
+  createServer as createHttp2Server,
+  type ServerHttp2Stream,
+} from "node:http2";
 import { createServer, type Server, type Socket } from "node:net";
 import { after, before, test } from "node:test";
+
+import { v1 } from "@authzed/authzed-node";
 
 import { spicedbAccessErasure } from "../../src/adapters/spicedb/accessErasure.ts";
 import { spicedbAccessTuples } from "../../src/adapters/spicedb/accessTuples.ts";
@@ -18,6 +24,7 @@ import { ProjectAccessUnavailable } from "../../src/interpreter/projectAccess.ts
 import { asPrincipal } from "../../src/interpreter/principal.ts";
 import { projectTenantGrant } from "../../src/interpreter/projectGrant.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
+import { spicedbFound } from "./spicedbFixtures.ts";
 
 const requestTimeoutMs = 250;
 
@@ -77,6 +84,8 @@ const spicedbClientCalls: Readonly<
 > = {
   "a check": (client) =>
     spicedbProjectAccess(client).authorize(principal, partition, "Read"),
+  "a project lookup": (client) =>
+    spicedbProjectAccess(client).readableProjects(principal),
   "a claim": (client) => spicedbTenantClaims(client).claimed(partition.tenant),
   "a listing": (client) =>
     spicedbAccessTuples(client).page(
@@ -139,4 +148,46 @@ test("a call after close fails, naming the closed client rather than reaching an
       return true;
     });
   assert.equal(held.length, connections);
+});
+
+test("a project lookup that answers a project and then ends in an error is a fault, never the part it answered", async () => {
+  const message = v1.LookupResourcesResponse.toBinary(spicedbFound(partition));
+  const prefix = Buffer.alloc(5);
+  prefix.writeUInt32BE(message.byteLength, 1);
+  let status = "0";
+  const server = createHttp2Server();
+  server.on("stream", (stream: ServerHttp2Stream) => {
+    stream.respond(
+      { ":status": 200, "content-type": "application/grpc+proto" },
+      { waitForTrailers: true },
+    );
+    stream.on("wantTrailers", () => {
+      stream.sendTrailers({ "grpc-status": status });
+    });
+    stream.end(Buffer.concat([prefix, message]));
+  });
+  await new Promise<void>((listening) => {
+    server.listen(0, "127.0.0.1", listening);
+  });
+  const address = server.address();
+  assert.ok(address !== null && typeof address === "object");
+  const client = spicedbClient({
+    endpoint: `127.0.0.1:${String(address.port)}`,
+    key: "key",
+    requestTimeoutMs: deadlineSlackMs,
+  });
+  try {
+    const access = spicedbProjectAccess(client);
+    assert.deepEqual(await access.readableProjects(principal), [partition]);
+    status = "13";
+    await assert.rejects(
+      access.readableProjects(principal),
+      (failure: unknown) =>
+        failure instanceof ProjectAccessUnavailable &&
+        /gRPC status 13$/u.test(failure.message),
+    );
+  } finally {
+    client.close();
+    await new Promise((closed) => server.close(closed));
+  }
 });
