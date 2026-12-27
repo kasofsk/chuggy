@@ -219,8 +219,12 @@ function fakeNativeActionHistory(
 
 function fakeProjectArtifacts(
   calls: string[],
-): Pick<NativeWeb, "uploadProjectArtifact" | "projectArtifact"> {
+): Pick<
+  NativeWeb,
+  "mayUploadProjectArtifact" | "uploadProjectArtifact" | "projectArtifact"
+> {
   return {
+    mayUploadProjectArtifact: () => Promise.resolve(true),
     uploadProjectArtifact: (_principal, _partition, mediaType, content) => {
       calls.push(
         `uploadProjectArtifact:${mediaType}:${String(content.byteLength)}`,
@@ -261,6 +265,7 @@ function fakeOperations(
   | "latestExecutions"
   | "execution"
   | "outputContent"
+  | "mayUploadProjectArtifact"
   | "uploadProjectArtifact"
   | "projectArtifact"
   | "runTurns"
@@ -2125,11 +2130,10 @@ function capacityAbandonedRequest(port: number): Promise<net.Socket> {
   return new Promise((resolve) => {
     const socket = net.connect(port, "127.0.0.1", () => {
       socket.write(
-        "POST /api/v1/tenants/tenant/projects/project/operations HTTP/1.1\r\n" +
+        `POST ${projectArtifactsRoot} HTTP/1.1\r\n` +
           "host: localhost\r\n" +
           "authorization: Bearer valid\r\n" +
-          "idempotency-key: key\r\n" +
-          "content-type: application/vnd.chuggy.v1+json\r\n" +
+          "content-type: image/png\r\n" +
           "content-length: 4096\r\n\r\n{",
       );
       resolve(socket);
@@ -2137,7 +2141,7 @@ function capacityAbandonedRequest(port: number): Promise<net.Socket> {
   });
 }
 
-test("an aborted request returns the capacity slot it took", async () => {
+test("an aborted image upload returns the capacity slot it took", async () => {
   const calls: string[] = [];
   await using app = appOf(calls, true, {
     ...nativeHttpLimitsDefault,
@@ -2150,12 +2154,12 @@ test("an aborted request returns the capacity slot it took", async () => {
   const abandoned = await capacityAbandonedRequest(address.port);
   assert.ok(
     await capacityAnswerReaches(address.port, 503),
-    "the abandoned request should hold the only slot",
+    "the abandoned upload should hold the only slot",
   );
   abandoned.destroy();
   assert.ok(
     await capacityAnswerReaches(address.port, 200),
-    "the aborted request should have returned its slot",
+    "the aborted upload should have returned its slot",
   );
   assert.deepEqual(calls, []);
 });

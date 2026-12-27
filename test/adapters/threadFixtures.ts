@@ -84,6 +84,7 @@ export const unservedNativeWeb: Parameters<typeof createNativeHttpApp>[0] = {
   hostedRuns: unserved("hosted runs"),
   abilities: unserved("abilities"),
   outputContent: unserved("output content"),
+  mayUploadProjectArtifact: unserved("may upload project artifact"),
   uploadProjectArtifact: unserved("upload project artifact"),
   projectArtifact: unserved("project artifact"),
   runTurns: unserved("run turns"),

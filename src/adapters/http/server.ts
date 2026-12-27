@@ -399,6 +399,7 @@ type InitialNativeWeb = Pick<
   | "hostedRuns"
   | "abilities"
   | "outputContent"
+  | "mayUploadProjectArtifact"
   | "uploadProjectArtifact"
   | "projectArtifact"
   | "runTurns"
@@ -482,6 +483,7 @@ declare module "fastify" {
     public?: boolean;
     streaming?: boolean;
     uncapped?: boolean;
+    slotBeforeBody?: boolean;
   }
 
   interface FastifyRequest {
@@ -683,13 +685,17 @@ function registerCapacity(app: FastifyInstance, requestsMax: number): void {
     return undefined;
   };
   app.addHook("onRequest", async (request, reply) => {
-    const config = request.routeOptions.config;
-    if (config.public === true || config.streaming === true) return undefined;
+    if (request.routeOptions.config.slotBeforeBody !== true) return undefined;
     return capacityAdmission(request, reply);
   });
   app.addHook("preValidation", async (request, reply) => {
     const config = request.routeOptions.config;
-    if (config.public !== true || config.uncapped === true) return undefined;
+    if (
+      config.streaming === true ||
+      config.uncapped === true ||
+      config.slotBeforeBody === true
+    )
+      return undefined;
     return capacityAdmission(request, reply);
   });
 }
@@ -1240,6 +1246,44 @@ function registerOperationalRoutes(
   );
 }
 
+function registerProjectArtifactUpload(
+  scope: FastifyInstance,
+  web: InitialNativeWeb,
+): void {
+  scope.post(
+    nativeHttpRoutes.projectArtifacts,
+    {
+      config: { slotBeforeBody: true },
+      onRequest: async (request, reply) => {
+        const allowed = await web.mayUploadProjectArtifact(
+          principalOf(request),
+          partitionOf(request),
+        );
+        if (allowed) return undefined;
+        nativeHttpSend(
+          reply,
+          projectArtifactUploadResponse({ result: "NotFound" }),
+        );
+        return reply;
+      },
+    },
+    async (request, reply) => {
+      const mediaType = request.headers["content-type"]?.split(";", 1)[0];
+      nativeHttpSend(
+        reply,
+        projectArtifactUploadResponse(
+          await web.uploadProjectArtifact(
+            principalOf(request),
+            partitionOf(request),
+            mediaType ?? "",
+            Buffer.isBuffer(request.body) ? request.body : new Uint8Array(),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 function registerProjectArtifacts(
   app: FastifyInstance,
   web: InitialNativeWeb,
@@ -1275,20 +1319,7 @@ function registerProjectArtifacts(
       }
       nativeHttpSend(reply, failureResponse(failure));
     });
-    scope.post(nativeHttpRoutes.projectArtifacts, async (request, reply) => {
-      const mediaType = request.headers["content-type"]?.split(";", 1)[0];
-      nativeHttpSend(
-        reply,
-        projectArtifactUploadResponse(
-          await web.uploadProjectArtifact(
-            principalOf(request),
-            partitionOf(request),
-            mediaType ?? "",
-            Buffer.isBuffer(request.body) ? request.body : new Uint8Array(),
-          ),
-        ),
-      );
-    });
+    registerProjectArtifactUpload(scope, web);
     registered();
   });
 }
