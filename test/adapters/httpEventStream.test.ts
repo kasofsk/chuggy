@@ -136,6 +136,7 @@ function servedWeb(
     hostedRuns: notFound,
     abilities: notFound,
     outputContent: () => Promise.resolve({ read: "NotFound" }),
+    mayUploadProjectArtifact: () => Promise.resolve(false),
     uploadProjectArtifact: notFound,
     projectArtifact: () => Promise.resolve({ fetched: "NotFound" }),
     ...unreadRunEvidence,

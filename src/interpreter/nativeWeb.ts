@@ -800,6 +800,10 @@ export interface NativeWeb extends NativeEpics {
     execution: ExecutionId,
     ordinal: number,
   ): Promise<OutputContentRead>;
+  mayUploadProjectArtifact(
+    principal: Principal,
+    partition: Partition,
+  ): Promise<boolean>;
   uploadProjectArtifact(
     principal: Principal,
     partition: Partition,
@@ -1585,7 +1589,7 @@ function nativeOperationalMethods(
 
 type NativeProjectArtifactMethods = Pick<
   NativeWeb,
-  "uploadProjectArtifact" | "projectArtifact"
+  "mayUploadProjectArtifact" | "uploadProjectArtifact" | "projectArtifact"
 >;
 
 function nativeProjectArtifactMethods(
@@ -1600,6 +1604,8 @@ function nativeProjectArtifactMethods(
     return { store, minting };
   };
   return {
+    mayUploadProjectArtifact: async (principal, partition) =>
+      (await access.authorize(principal, partition, "Mutate")) !== undefined,
     uploadProjectArtifact: (principal, partition, mediaType, content) =>
       authorizedProjectMutation(access, principal, partition, () => {
         const { store: artifacts, minting: mint } = composed();

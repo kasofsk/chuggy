@@ -1094,6 +1094,17 @@ test("giving a project an image authorizes Mutate before anything is minted or w
   assert.deepEqual(writes, []);
 });
 
+test("asking whether a caller may upload answers the project's Mutate and writes nothing", async () => {
+  for (const allowed of [true, false]) {
+    const { web, calls } = boundary(allowed);
+    assert.equal(
+      await web.mayUploadProjectArtifact(principal, partition),
+      allowed,
+    );
+    assert.deepEqual(calls, ["authorize:Mutate"]);
+  }
+});
+
 test("an admitted image mints an identity carrying its media type and writes the bytes behind it", async () => {
   const writes: ProjectArtifactWrite[] = [];
   const allowed = boundary(

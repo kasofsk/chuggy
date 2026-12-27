@@ -16,6 +16,8 @@ import {
   type HttpErrorEnvelope,
 } from "../../src/contract/http.ts";
 import { asPrincipal } from "../../src/interpreter/principal.ts";
+import { ProjectAccessUnavailable } from "../../src/interpreter/projectAccess.ts";
+import type { Partition } from "../../src/interpreter/projectStore.ts";
 import { recordedPort, recordedPorts } from "./recordedPortsFixture.ts";
 
 const slots = 2;
@@ -27,6 +29,10 @@ const cappedPublicPath = "/api/v1/contract";
 const projectPath = "/api/v1/tenants/tenant/projects/project";
 const operationsPath = `${projectPath}/operations`;
 const artifactsPath = `${projectPath}/artifacts`;
+const forbiddenArtifactsPath =
+  "/api/v1/tenants/tenant/projects/forbidden/artifacts";
+const uncheckableArtifactsPath =
+  "/api/v1/tenants/tenant/projects/uncheckable/artifacts";
 const publicBodyPaths = [
   "/api/v1/personal-runner-registrations",
   `${projectPath}/actions/build/reports`,
@@ -63,7 +69,12 @@ async function until(reached: () => boolean, failing: string): Promise<void> {
   assert.fail(failing);
 }
 
-function gatedWeb(work: Gate): never {
+interface Uploads {
+  asked: number;
+  readonly stored: { mediaType: string; content: string }[];
+}
+
+function gatedWeb(work: Gate, uploads: Uploads): never {
   return {
     ...(recordedPort([], "web") as object),
     projectInventory: async () => {
@@ -77,15 +88,37 @@ function gatedWeb(work: Gate): never {
         acceptance: { accepted: "InvalidCommand" },
       };
     },
+    mayUploadProjectArtifact: (_principal: unknown, partition: Partition) => {
+      uploads.asked += 1;
+      return String(partition.project) === "uncheckable"
+        ? Promise.reject(new ProjectAccessUnavailable("unanswered"))
+        : Promise.resolve(String(partition.project) === "project");
+    },
+    uploadProjectArtifact: (
+      _principal: unknown,
+      _partition: unknown,
+      mediaType: string,
+      content: Uint8Array,
+    ) => {
+      uploads.stored.push({
+        mediaType,
+        content: Buffer.from(content).toString(),
+      });
+      return Promise.resolve({
+        result: "Authorized",
+        value: { uploaded: "Artifact", artifact: "artifact", digest: "digest" },
+      });
+    },
   } as never;
 }
 
 async function served(t: TestContext) {
   const work = new Gate();
   const verification = new Gate();
+  const uploads: Uploads = { asked: 0, stored: [] };
   const [, installation, , ...ports] = recordedPorts([]);
   const app = createNativeHttpApp(
-    gatedWeb(work),
+    gatedWeb(work, uploads),
     {
       authenticateBearer: async (token) => {
         if (token === "unverifiable")
@@ -118,7 +151,7 @@ async function served(t: TestContext) {
   const { port } = app.server.address() as net.AddressInfo;
   const get = (path: string, headers: Record<string, string> = {}) =>
     fetch(`http://127.0.0.1:${String(port)}${path}`, { headers });
-  return { app, get, port, seen, verification, work };
+  return { app, get, port, seen, uploads, verification, work };
 }
 
 type Served = Awaited<ReturnType<typeof served>>;
@@ -148,6 +181,20 @@ function connected(t: TestContext, rig: Served, text: string) {
       await until(() => received.includes("\r\n\r\n"), `no ${String(status)}`);
       assert.match(received, new RegExp(`^HTTP/1.1 ${String(status)} `, "u"));
     },
+    body: async (): Promise<unknown> => {
+      let parsed: unknown;
+      await until(() => {
+        try {
+          parsed = JSON.parse(received.split("\r\n\r\n", 2)[1] ?? "");
+          return true;
+        } catch {
+          return false;
+        }
+      }, "no whole body");
+      return parsed;
+    },
+    received: () => received,
+    sends: (more: string) => socket.write(more),
     leaves: async () => {
       const closed = rig.seen.closed;
       socket.destroy();
@@ -180,7 +227,29 @@ async function assertEverySlotFree(rig: Served): Promise<void> {
   }
 }
 
+const image = "a png, more or less";
 const unfinishedBody = { "content-length": "4096" };
+
+function uploadText(path: string, bytes: number, body = ""): string {
+  return requestText(
+    "POST",
+    path,
+    { ...bearer, "content-type": "image/png", "content-length": String(bytes) },
+    body,
+  );
+}
+
+async function uploadsHeld(t: TestContext, rig: Served, count: number) {
+  const asked = rig.uploads.asked;
+  const held = Array.from({ length: count }, () =>
+    connected(t, rig, uploadText(artifactsPath, image.length, image[0])),
+  );
+  await until(
+    () => rig.uploads.asked === asked + count,
+    "an upload was never asked about",
+  );
+  return held;
+}
 
 test("with every slot held a caller with no token is still unauthenticated and health still answers", async (t) => {
   const rig = await served(t);
@@ -221,6 +290,62 @@ test("a caller with no token holds no slot with a body it never finishes, on a p
   }
 });
 
+test("a caller with a valid token holds no slot with a body it never finishes", async (t) => {
+  const rig = await served(t);
+  const requests = rig.seen.requests;
+  const stalled = Array.from({ length: slots }, () =>
+    connected(
+      t,
+      rig,
+      requestText(
+        "POST",
+        operationsPath,
+        { ...bearer, ...versionedJson, ...unfinishedBody },
+        "{",
+      ),
+    ),
+  );
+  await until(
+    () => rig.seen.requests === requests + slots,
+    "a request never arrived",
+  );
+  await assertEverySlotFree(rig);
+  for (const request of stalled) assert.equal(request.received(), "");
+});
+
+test("with every slot held a signed-in request is refused once its body has arrived, and holds no slot", async (t) => {
+  const rig = await served(t);
+  const held = await everySlotHeld(rig);
+  const requests = rig.seen.requests;
+  const client = connected(
+    t,
+    rig,
+    requestText(
+      "POST",
+      operationsPath,
+      {
+        ...bearer,
+        ...versionedJson,
+        "idempotency-key": "key",
+        "content-length": String(submission.length),
+      },
+      submission.slice(0, 1),
+    ),
+  );
+  await until(() => rig.seen.requests > requests, "the request never arrived");
+  assert.equal((await rig.get(inventoryPath, bearer)).status, 503);
+  assert.equal(client.received(), "", "answered before its body arrived");
+  client.sends(submission.slice(1));
+  await client.answered(503);
+  assert.equal(
+    ((await client.body()) as HttpErrorEnvelope).error.code,
+    "ServerBusy",
+  );
+  rig.work.open();
+  await Promise.all(held);
+  await assertEverySlotFree(rig);
+});
+
 test("a public route takes a slot once its body has arrived", async (t) => {
   const rig = await served(t);
   const held = await everySlotHeld(rig);
@@ -257,6 +382,77 @@ test("an image upload that fails authentication is answered before its body is s
         ),
       }),
     ).answered(status);
+});
+
+test("an image upload its caller may not make is answered before its body is sent, whatever its type or size", async (t) => {
+  const rig = await served(t);
+  const bytesMax = nativeHttpLimitsDefault.projectArtifactUploadBytesMax;
+  for (const [type, bytes] of [
+    ["image/png", bytesMax],
+    ["image/png", bytesMax + 1],
+    ["application/xml", bytesMax],
+  ] as const) {
+    const client = connected(
+      t,
+      rig,
+      requestText("POST", forbiddenArtifactsPath, {
+        ...bearer,
+        "content-type": type,
+        "content-length": String(bytes),
+      }),
+    );
+    await client.answered(404);
+    assert.deepEqual(await client.body(), {
+      error: { code: "NotFound", message: "Resource not found." },
+    });
+    await assertEverySlotFree(rig);
+  }
+  const unchecked = connected(
+    t,
+    rig,
+    uploadText(uncheckableArtifactsPath, bytesMax),
+  );
+  await unchecked.answered(503);
+  assert.equal(
+    ((await unchecked.body()) as HttpErrorEnvelope).error.code,
+    "AuthorityUnavailable",
+  );
+  await assertEverySlotFree(rig);
+  assert.deepEqual(rig.uploads.stored, []);
+});
+
+test("an image upload its caller may make is stored whole, though its body follows the permission", async (t) => {
+  const rig = await served(t);
+  const [client] = await uploadsHeld(t, rig, 1);
+  assert.ok(client !== undefined);
+  client.sends(image.slice(1));
+  await client.answered(201);
+  assert.deepEqual(await client.body(), {
+    artifact: "artifact",
+    digest: "digest",
+  });
+  assert.deepEqual(rig.uploads.stored, [
+    { mediaType: "image/png", content: image },
+  ]);
+  await assertEverySlotFree(rig);
+});
+
+test("unfinished image uploads hold their slots, and one more is refused before its body or its permission", async (t) => {
+  const rig = await served(t);
+  const held = await uploadsHeld(t, rig, slots);
+  const asked = rig.uploads.asked;
+  const refused = connected(t, rig, uploadText(artifactsPath, image.length));
+  await refused.answered(503);
+  assert.equal(
+    ((await refused.body()) as HttpErrorEnvelope).error.code,
+    "ServerBusy",
+  );
+  assert.equal(rig.uploads.asked, asked);
+  for (const upload of held) {
+    upload.sends(image.slice(1));
+    await upload.answered(201);
+  }
+  await assertEverySlotFree(rig);
 });
 
 test("a caller with no token is unauthenticated whatever is wrong with its body", async (t) => {
@@ -354,4 +550,8 @@ test("every slot is free again after answers and after aborts, each released onc
   await until(() => rig.seen.requests > requests, "the request never arrived");
   await aborted.leaves();
   await assertEverySlotFree(rig);
+  const [upload] = await uploadsHeld(t, rig, 1);
+  await upload?.leaves();
+  await assertEverySlotFree(rig);
+  assert.deepEqual(rig.uploads.stored, []);
 });
