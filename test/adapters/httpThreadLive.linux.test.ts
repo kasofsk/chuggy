@@ -429,9 +429,11 @@ test("a thread live stream takes none of the slots an ordinary request queues fo
   const second = await stream(rig);
   assert.ok(await carried(second, 1));
   assert.equal(first.status, 200);
-  const live = await fetch(`http://127.0.0.1:${String(rig.port)}/health/live`);
-  await live.arrayBuffer();
-  assert.equal(live.status, 200);
+  const capped = await fetch(
+    `http://127.0.0.1:${String(rig.port)}/api/v1/contract`,
+  );
+  await capped.arrayBuffer();
+  assert.equal(capped.status, 200);
   assert.ok(await reaches(() => first.body().includes(":\n\n")));
 });
 

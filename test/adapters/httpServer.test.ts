@@ -2106,12 +2106,14 @@ test("a corrupt stored document is a server fault, not a malformed request", asy
 const capacityPollAttemptsMax = 200;
 const capacityPollIntervalMs = 10;
 
-async function capacityLivenessReaches(
+async function capacityAnswerReaches(
   port: number,
   status: number,
 ): Promise<boolean> {
   for (let attempt = 0; attempt < capacityPollAttemptsMax; attempt += 1) {
-    const found = await fetch(`http://127.0.0.1:${String(port)}/health/live`);
+    const found = await fetch(
+      `http://127.0.0.1:${String(port)}/api/v1/contract`,
+    );
     await found.arrayBuffer();
     if (found.status === status) return true;
     await delay(capacityPollIntervalMs);
@@ -2125,6 +2127,7 @@ function capacityAbandonedRequest(port: number): Promise<net.Socket> {
       socket.write(
         "POST /api/v1/tenants/tenant/projects/project/operations HTTP/1.1\r\n" +
           "host: localhost\r\n" +
+          "authorization: Bearer valid\r\n" +
           "idempotency-key: key\r\n" +
           "content-type: application/vnd.chuggy.v1+json\r\n" +
           "content-length: 4096\r\n\r\n{",
@@ -2146,12 +2149,12 @@ test("an aborted request returns the capacity slot it took", async () => {
   assert.ok(address !== null && typeof address !== "string");
   const abandoned = await capacityAbandonedRequest(address.port);
   assert.ok(
-    await capacityLivenessReaches(address.port, 503),
+    await capacityAnswerReaches(address.port, 503),
     "the abandoned request should hold the only slot",
   );
   abandoned.destroy();
   assert.ok(
-    await capacityLivenessReaches(address.port, 200),
+    await capacityAnswerReaches(address.port, 200),
     "the aborted request should have returned its slot",
   );
   assert.deepEqual(calls, []);
