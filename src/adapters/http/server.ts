@@ -481,6 +481,7 @@ declare module "fastify" {
   interface FastifyContextConfig {
     public?: boolean;
     streaming?: boolean;
+    uncapped?: boolean;
   }
 
   interface FastifyRequest {
@@ -552,7 +553,7 @@ function registerAuthentication(
   app.decorateRequest("bearerExpiresAtMs");
   app.decorateRequest("viaSession");
   app.decorateRequest("viaToken");
-  app.addHook("preHandler", async (request, reply) => {
+  app.addHook("onRequest", async (request, reply) => {
     if (request.routeOptions.config.public === true) return;
     const authenticated = await nativeHttpBearerAuthenticated(
       authentication,
@@ -666,41 +667,47 @@ async function registerAuthenticationSession(
 
 function registerCapacity(app: FastifyInstance, requestsMax: number): void {
   let active = 0;
-  const admitted = new WeakSet<FastifyRequest>();
-  const capacityRelease = (request: FastifyRequest): Promise<void> => {
-    if (admitted.delete(request)) active -= 1;
-    return Promise.resolve();
-  };
-  app.addHook("onRequest", async (request, reply) => {
-    if (request.routeOptions.config.streaming === true) return;
+  const capacityAdmission = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<FastifyReply | undefined> => {
+    if (request.socket.destroyed) return reply.hijack();
     if (active >= requestsMax) {
       await serverBusy(reply);
       return reply;
     }
     active += 1;
-    admitted.add(request);
+    reply.raw.once("close", () => {
+      active -= 1;
+    });
+    return undefined;
+  };
+  app.addHook("onRequest", async (request, reply) => {
+    const config = request.routeOptions.config;
+    if (config.public === true || config.streaming === true) return undefined;
+    return capacityAdmission(request, reply);
   });
-  app.addHook("onResponse", capacityRelease);
-  app.addHook("onRequestAbort", capacityRelease);
+  app.addHook("preValidation", async (request, reply) => {
+    const config = request.routeOptions.config;
+    if (config.public !== true || config.uncapped === true) return undefined;
+    return capacityAdmission(request, reply);
+  });
 }
 
 function registerHealth(
   app: FastifyInstance,
   readiness: NativeHttpReadiness,
 ): void {
-  app.get("/health/live", { config: { public: true } }, (_request, reply) => {
+  const config = { public: true, uncapped: true };
+  app.get("/health/live", { config }, (_request, reply) => {
     void reply.code(200).send({ status: "live" });
   });
-  app.get(
-    "/health/ready",
-    { config: { public: true } },
-    async (_request, reply) => {
-      const ready = await readiness.ready().catch(() => false);
-      void reply
-        .code(ready ? 200 : 503)
-        .send({ status: ready ? "ready" : "unready" });
-    },
-  );
+  app.get("/health/ready", { config }, async (_request, reply) => {
+    const ready = await readiness.ready().catch(() => false);
+    void reply
+      .code(ready ? 200 : 503)
+      .send({ status: ready ? "ready" : "unready" });
+  });
 }
 
 function registerContract(app: FastifyInstance): void {
@@ -3578,8 +3585,8 @@ export function createNativeHttpApp(
   actionApprovals?: ActionApprovals,
 ): FastifyInstance {
   const app = nativeHttpServer(limits);
-  registerCapacity(app, limits.concurrentRequestsMax);
   registerAuthentication(app, authentication, chat, agreements);
+  registerCapacity(app, limits.concurrentRequestsMax);
   registerPublic(app, readiness, authority, runnerReleases);
   registerInventory(app, web);
   registerProjectLifecycle(app, creation, deletions);
