@@ -105,7 +105,10 @@ import {
 } from "../../src/interpreter/ticketBrief.ts";
 import type { BriefFinalizationMode } from "../../src/contract/rosters.ts";
 import { asTicketId } from "../../src/domain/ids.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 import { repositoryConfigurationWorkFile } from "./repositoryConfigurationFixture.ts";
 
 const partition = {
@@ -309,6 +312,7 @@ function boundary(
     },
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
   const reads = readStore(calls);
   const inbox: OperationInbox = {
@@ -1184,6 +1188,7 @@ test("a principal holding Read alone may read a project artifact and may not upl
     },
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
   const web = nativeWeb(
     access,
@@ -1410,6 +1415,7 @@ function releasing(
     },
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
   const inbox: OperationInbox = {
     accept: () => {
@@ -2414,6 +2420,7 @@ function submittingBoundary(): {
         authorize: () => Promise.resolve(authority),
         authorizeTenant: () => Promise.resolve(undefined),
         authorizeSite: projectAccessSiteRefused,
+        readableProjects: projectAccessListingUnasked,
       },
       readStore([]),
       inbox,
@@ -2476,6 +2483,7 @@ function projectLatestWeb(
       authorize: () => Promise.resolve(authority),
       authorizeTenant: () => Promise.resolve(undefined),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
     reads,
     {

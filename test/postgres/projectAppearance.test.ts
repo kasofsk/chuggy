@@ -24,7 +24,10 @@ import {
   asTenantId,
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import {
   postgresHarnessDenial,
   postgresHarnessOpen,
@@ -48,6 +51,7 @@ const service = projectAppearanceService(
     authorize: (principal) => Promise.resolve(memberAuthority(principal)),
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   },
   themes,
   appearance,

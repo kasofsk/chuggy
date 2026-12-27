@@ -33,7 +33,10 @@ import {
   type TicketLandingRecord,
   type TicketLandingStack,
 } from "../../src/interpreter/ticketLandings.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const partition = {
   tenant: asTenantId("tenant"),
@@ -223,6 +226,7 @@ function readsOver(
         Promise.resolve(allowed ? memberAuthority(who) : undefined),
       authorizeTenant: () => Promise.resolve(undefined),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
     store: {
       landings: (_partition, named, count) => {

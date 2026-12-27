@@ -22,7 +22,10 @@ import {
   threadLimitAdministration,
   type ThreadLimitStore,
 } from "../../src/interpreter/threadLimit.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const partition: Partition = {
   tenant: asTenantId("tenant"),
@@ -39,6 +42,7 @@ function granting(kinds: readonly ProjectAccessKind[]): ProjectAccess {
       ),
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

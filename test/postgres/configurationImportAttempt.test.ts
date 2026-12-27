@@ -62,7 +62,10 @@ import {
   type RepositoryDefaultBranchRead,
 } from "../../src/interpreter/repositoryConfiguration.ts";
 import type { ProjectRepositoryListed } from "../../src/interpreter/repositoryOnboarding.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import {
   postgresHarnessConfiguration,
   postgresHarnessKeying,
@@ -103,6 +106,7 @@ const fixtureMember: ProjectAccess = {
   authorize: (asked) => Promise.resolve(memberAuthority(asked)),
   authorizeTenant: () => Promise.resolve(undefined),
   authorizeSite: projectAccessSiteRefused,
+  readableProjects: projectAccessListingUnasked,
 };
 
 function declarationFiles(

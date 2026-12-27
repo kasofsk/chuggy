@@ -58,6 +58,7 @@ import {
   type Partition,
   type TenantId,
 } from "../../src/interpreter/projectStore.ts";
+import { projectAccessListingUnasked } from "./projectAccessFixture.ts";
 
 export const accessFixtureIssuer = "https://issuer.invalid";
 
@@ -247,6 +248,7 @@ function accessMemoryAccess(memory: AccessMemoryState): ProjectAccess {
       ),
     authorizeSite: (principal, kind) =>
       accessAnswered(memory, principal, { on: "Site", kind }, () => false),
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

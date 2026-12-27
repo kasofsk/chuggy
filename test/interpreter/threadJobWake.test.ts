@@ -35,7 +35,10 @@ import {
   type ThreadJobWakeView,
   type ThreadWakeOffered,
 } from "../../src/interpreter/threadWake.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const partition = { tenant: "acme", project: "atlas" } as unknown as Partition;
 const principal = asPrincipal("oidc:ada");
@@ -115,6 +118,7 @@ function access(
       answered(kind !== "Read" && options.reader === true),
     authorizeTenant: () => answered(options.unhosted === true),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 
@@ -292,6 +296,7 @@ function memberAccess(options: { readonly unscoped?: boolean } = {}) {
       );
     },
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
   return { authority, asked };
 }

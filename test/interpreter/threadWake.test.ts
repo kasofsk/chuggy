@@ -45,7 +45,10 @@ import {
   type ThreadWakeStore,
 } from "../../src/interpreter/threadWake.ts";
 import { randomOf, type Random } from "../random/random.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const partition = { tenant: "acme", project: "atlas" } as unknown as Partition;
 const instant = "2026-09-02T12:00:00.000Z";
@@ -227,6 +230,7 @@ function referenceAccess(
         options.unhosted?.has(principal) === true,
       ),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

@@ -38,7 +38,10 @@ import {
   type WorkerRunnerReleases,
 } from "../../src/interpreter/workerRunnerRelease.ts";
 import type { WorkerRunner } from "../../src/contract/workerPool.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const issuer = "https://issuer.invalid";
 const site = {
@@ -84,6 +87,7 @@ function authority(holdings: Holdings, asked: unknown[] = []): ProjectAccess {
       );
     },
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

@@ -103,7 +103,10 @@ import type {
 } from "../../src/interpreter/repositoryConfiguration.ts";
 import { repositoryDeclarationRoot } from "../../src/contract/repositoryDeclaration.ts";
 import type { RepositoryDeclarationSnapshotRequest } from "../../src/interpreter/repositoryDeclarationSnapshot.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const tenant = asTenantId("vteng");
 const partition = { tenant, project: asProjectId("chuggy") };
@@ -174,6 +177,7 @@ function fixtureAccess(
         return answer(kind);
       },
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
   };
 }

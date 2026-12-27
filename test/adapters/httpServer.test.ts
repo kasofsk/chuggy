@@ -95,7 +95,10 @@ import { unservedEpics, unservedThreads } from "./threadFixtures.ts";
 import type { ExecutionPlacementAdministration } from "../../src/interpreter/executionPlacement.ts";
 import { executionPlacementResponseSchema } from "../../src/contract/responses.ts";
 import { hostedRunsNotGrantedCode } from "../../src/contract/rosters.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 
 const authority = {
   installationAuthority: () =>
@@ -773,6 +776,7 @@ function realForgeCredentials(claimedBy: string): ForgeCredentialMinting {
       authorize: () => Promise.resolve(memberAuthority(asPrincipal("m"))),
       authorizeTenant: () => Promise.resolve(undefined),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
     realForgeCredentialsBindings,
     mintedRepositoryTokens({

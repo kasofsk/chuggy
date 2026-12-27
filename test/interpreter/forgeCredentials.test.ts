@@ -43,7 +43,10 @@ import {
   asTenantId,
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const fixturePartition = {
   tenant: asTenantId("vteng"),
@@ -87,6 +90,7 @@ function fixtureAccess(
     },
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

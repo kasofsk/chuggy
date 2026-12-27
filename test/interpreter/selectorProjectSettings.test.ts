@@ -25,7 +25,10 @@ import {
   type SelectorProjectSettingsWriteOutcome,
   type SelectorSettingsMovement,
 } from "../../src/interpreter/selectorProjectSettings.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const partition = {
   tenant: asTenantId("tenant"),
@@ -45,6 +48,7 @@ function access(kinds: readonly string[]): ProjectAccess {
       Promise.resolve(kinds.includes(kind) ? administrator : undefined),
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

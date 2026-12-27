@@ -208,6 +208,8 @@ export interface ProjectAccess {
     principal: Principal,
     access: SiteAccessKind,
   ): Promise<Authority | undefined>;
+
+  readableProjects(principal: Principal): Promise<readonly Partition[]>;
 }
 
 export async function hostedRunsGranted(

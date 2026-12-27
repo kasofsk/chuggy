@@ -10,7 +10,10 @@ import {
 } from "../../src/interpreter/projectAccess.ts";
 import { asProjectId, asTenantId } from "../../src/interpreter/projectStore.ts";
 import { sessionSpendRoute } from "../../src/interpreter/sessionPlacement.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 import { sessionRoutesAt } from "./sessionRoutesFixture.ts";
 
 const member = asPrincipal("principal-spend");
@@ -27,6 +30,7 @@ function refusingEverything(asked: string[]): ProjectAccess {
       return Promise.resolve(undefined);
     },
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 
@@ -67,6 +71,7 @@ function grantingNoHostedRuns(asked: string[]): ProjectAccess {
       return Promise.resolve(undefined);
     },
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 

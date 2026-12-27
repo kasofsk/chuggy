@@ -100,7 +100,10 @@ import {
   workerPoolIncompatibility,
   type WorkerPoolAnswered,
 } from "../../src/interpreter/workerPoolAssignment.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const partition = {
   tenant: asTenantId("tenant"),
@@ -112,6 +115,7 @@ const anyAccess: ProjectAccess = {
   authorizeTenant: () =>
     Promise.reject(new Error("the scheduler asks no tenant question here")),
   authorizeSite: projectAccessSiteRefused,
+  readableProjects: projectAccessListingUnasked,
 };
 const epoch = asRecoveryEpoch("epoch");
 const cluster = asClusterId("cluster");
@@ -2309,6 +2313,7 @@ function ownerAccess(permit: boolean, read: boolean): ProjectAccess {
           : undefined,
       ),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   };
 }
 
@@ -2399,6 +2404,7 @@ test("an authority that cannot answer of the owner decides nothing, so the execu
       authorize: () => Promise.reject(failure),
       authorizeTenant: () => Promise.reject(failure),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     });
     assert.deepEqual(calls, ["personal:member-one"], failure.message);
   }
@@ -2508,6 +2514,7 @@ test("a waiting attempt whose authority cannot answer is neither prepared again 
       authorize: () => Promise.reject(failure),
       authorizeTenant: () => Promise.reject(failure),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
   });
   assert.deepEqual(calls, ["personal:member-one"]);
@@ -2837,6 +2844,7 @@ test("an attempt routed to pools is offered to none while the authority cannot a
       authorize: () => Promise.reject(failure),
       authorizeTenant: () => Promise.reject(failure),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     }),
     0,
   );

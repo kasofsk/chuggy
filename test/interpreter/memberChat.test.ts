@@ -93,6 +93,12 @@ function accessOf(answers: Answers, asked: string[]): ProjectAccess {
       );
     },
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: () =>
+      Promise.resolve(
+        Object.entries(answers.projects ?? {})
+          .filter(([, kinds]) => kinds.includes("Read"))
+          .map(([project]) => ({ tenant, project: asProjectId(project) })),
+      ),
   };
 }
 
@@ -275,6 +281,11 @@ test("a member's own partition admits its owner alone, on the tenant's grant, an
     undefined,
   );
   assert.deepEqual(asked, []);
+  assert.deepEqual(
+    await access.readableProjects(geoff),
+    [],
+    "a project its own `authorize` refuses was listed",
+  );
 });
 
 test("another member reaches nothing of a member's own thread, reading or writing", async () => {

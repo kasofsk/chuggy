@@ -45,7 +45,10 @@ import {
   asExecutionId,
 } from "../../src/interpreter/schedulerIdentity.ts";
 import { workerPlaneCredentialMinting } from "../../src/interpreter/workerPlaneCredentials.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 
 const partition = {
   tenant: asTenantId("vteng"),
@@ -328,6 +331,7 @@ test("a member's write or proposal carries the pipeline definitions only where t
             authorize: () => Promise.resolve(memberAuthority(principal)),
             authorizeTenant: () => Promise.resolve(undefined),
             authorizeSite: projectAccessSiteRefused,
+            readableProjects: projectAccessListingUnasked,
           },
           {
             landing: (_read, named) =>

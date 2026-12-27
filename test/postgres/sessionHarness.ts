@@ -69,7 +69,10 @@ import type {
   WorkerPoolPollSettings,
   WorkerPoolPorts,
 } from "../../src/interpreter/workerPool.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import {
   postgresHarnessOpen,
   postgresHarnessProject,
@@ -116,6 +119,7 @@ export const sessionRigReadingEverything: ProjectAccess = {
   authorize: (caller) => Promise.resolve(memberAuthority(caller)),
   authorizeTenant: (caller) => Promise.resolve(memberAuthority(caller)),
   authorizeSite: projectAccessSiteRefused,
+  readableProjects: projectAccessListingUnasked,
 };
 
 export function sessionRigPoolPorts(pool: pg.Pool): WorkerPoolPorts {

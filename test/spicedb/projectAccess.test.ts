@@ -9,6 +9,7 @@ import {
   spicedbObject,
   spicedbPrincipal,
 } from "../../src/adapters/spicedb/client.ts";
+import { spicedbReadablePageProjectsMax } from "../../src/adapters/spicedb/projectAccess.ts";
 import {
   allProjectAccessKinds,
   memberAuthority,
@@ -19,6 +20,7 @@ import {
 } from "../../src/interpreter/projectAccess.ts";
 import {
   projectPrincipalGrant,
+  projectRelationGrant,
   projectTenantGrant,
   tenantPrincipalGrant,
 } from "../../src/interpreter/projectGrant.ts";
@@ -37,6 +39,7 @@ import {
   spicedbHarnessPartition,
   spicedbHarnessReadinessAt,
   spicedbHarnessRoleKinds,
+  spicedbHarnessSomeone,
   spicedbHarnessSuite,
   spicedbHarnessUnreachable,
   spicedbHarnessVendorAsked,
@@ -185,6 +188,97 @@ test("a viewer reads its own project alone, and removed from `viewers` reads not
     }),
   );
   assert.deepEqual(await held(viewer, partition), []);
+});
+
+test("the readable projects are exactly those each role reads, and none for a person with no relationship", async () => {
+  const partition = spicedbHarnessPartition("listed");
+  const sibling = {
+    tenant: partition.tenant,
+    project: asProjectId(`sibling-${randomUUID()}`),
+  };
+  const elsewhere = spicedbHarnessPartition("listed-elsewhere");
+  for (const each of [partition, sibling, elsewhere])
+    await grants.write(projectTenantGrant(each));
+  await granted(elsewhere, `other-${randomUUID()}`, "admins");
+  for (const relation of ["viewers", "developers", "agents", "admins"])
+    assert.deepEqual(
+      await access.readableProjects(
+        await granted(partition, `${relation}-${randomUUID()}`, relation),
+      ),
+      [partition],
+      relation,
+    );
+  assert.deepEqual(
+    await access.readableProjects(
+      await granted(partition, `dispatching-${randomUUID()}`, "dispatchers"),
+    ),
+    [],
+    "a dispatcher, who does not read",
+  );
+  const subject = `tenant-admin-${randomUUID()}`;
+  await grants.write(
+    tenantPrincipalGrant({
+      issuer: spicedbHarnessIssuer,
+      subject,
+      tenant: partition.tenant,
+      relation: "admins",
+    }),
+  );
+  assert.deepEqual(
+    new Set(
+      (
+        await access.readableProjects(
+          oidcPrincipal(spicedbHarnessIssuer, subject),
+        )
+      ).map(projectAccessObject),
+    ),
+    new Set([partition, sibling].map(projectAccessObject)),
+  );
+  assert.deepEqual(
+    await access.readableProjects(spicedbHarnessSomeone("nobody")),
+    [],
+  );
+});
+
+test("a grant taken away is gone from the next lookup", async () => {
+  const partition = spicedbHarnessPartition("listed-revoked");
+  const kept = spicedbHarnessPartition("listed-kept");
+  const subject = `leaving-${randomUUID()}`;
+  const principal = await granted(partition, subject, "viewers");
+  await granted(kept, subject, "viewers");
+  assert.equal((await access.readableProjects(principal)).length, 2);
+  await grants.remove(
+    projectPrincipalGrant({
+      issuer: spicedbHarnessIssuer,
+      subject,
+      tenant: partition.tenant,
+      project: partition.project,
+      relation: "viewers",
+    }),
+  );
+  assert.deepEqual(await access.readableProjects(principal), [kept]);
+});
+
+test("a readable set past one page of the lookup is answered whole, each project once however many ways it is read", async () => {
+  const { tenant } = spicedbHarnessPartition("listed-pages");
+  const principal = spicedbHarnessSomeone("listed-pages");
+  const readable = Array.from(
+    { length: spicedbReadablePageProjectsMax + 1 },
+    (_, at) => ({ tenant, project: asProjectId(`p-${String(at)}`) }),
+  );
+  for (const relation of ["viewers", "developers"] as const) {
+    const written = readable.map((each) =>
+      projectRelationGrant(principal, each, relation),
+    );
+    await grants.writeAll(written.slice(1));
+    await grants.writeAll(written.slice(0, 1));
+  }
+  const listed = await access.readableProjects(principal);
+  assert.equal(listed.length, readable.length);
+  assert.deepEqual(
+    new Set(listed.map(projectAccessObject)),
+    new Set(readable.map(projectAccessObject)),
+  );
 });
 
 test("a tenant administrator reaches every project the tenant relation names", async () => {

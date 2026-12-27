@@ -47,7 +47,10 @@ import {
   type TicketActionReachStore,
   type TicketLanded,
 } from "../../src/interpreter/ticketActionReach.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 const principal = asPrincipal("caller");
 const partition = {
@@ -174,6 +177,7 @@ function fixture(
       },
       authorizeTenant: () => Promise.resolve(undefined),
       authorizeSite: projectAccessSiteRefused,
+      readableProjects: projectAccessListingUnasked,
     },
     store: fixtureStore({ stored, earlierAsked }, landed, declares, earlier),
     ancestry: actionReachAncestry({

@@ -27,7 +27,10 @@ import {
   type WorkerPoolPollSettings,
   type WorkerPoolPorts,
 } from "../../src/interpreter/workerPool.ts";
-import { projectAccessSiteRefused } from "../interpreter/projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "../interpreter/projectAccessFixture.ts";
 import { workerContractPeerNaming } from "../interpreter/workerContractPeerFixture.ts";
 import { postgresHarnessDrain, postgresHarnessRolePool } from "./harness.ts";
 import {
@@ -76,6 +79,7 @@ const ports: WorkerPoolPorts = {
     authorize: (principal) => Promise.resolve(memberAuthority(principal)),
     authorizeTenant: () => Promise.resolve(undefined),
     authorizeSite: projectAccessSiteRefused,
+    readableProjects: projectAccessListingUnasked,
   },
   sessions: {
     store: postgresWorkerPoolSessions(planePool),

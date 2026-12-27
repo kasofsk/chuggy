@@ -18,6 +18,7 @@ import {
   ProjectAccessUnavailable,
   projectAccessNamespace,
   projectAccessObject,
+  projectAccessObjectPartition,
   projectAccessPermits,
   projectAccessSiteNamespace,
   projectAccessSiteObject,
@@ -28,10 +29,12 @@ import {
   type ProjectAccess,
 } from "../../interpreter/projectAccess.ts";
 import type { Principal } from "../../interpreter/principal.ts";
+import type { Partition } from "../../interpreter/projectStore.ts";
 import type { TenantClaims } from "../../interpreter/projectCreation.ts";
 import {
   spicedbAsked,
   spicedbFullyConsistent,
+  spicedbIdText,
   spicedbObject,
   spicedbObjectType,
   spicedbPrincipal,
@@ -40,6 +43,58 @@ import {
 } from "./client.ts";
 
 export const spicedbSchemaPath = new URL("./schema.zed", import.meta.url);
+
+export const spicedbReadablePageProjectsMax = 1_000;
+
+export const spicedbReadablePagesMax = 100;
+
+function spicedbReadableProject(found: v1.LookupResourcesResponse): Partition {
+  if (found.permissionship !== v1.LookupPermissionship.HAS_PERMISSION)
+    throw new ProjectAccessUnavailable(
+      `the project lookup answered permissionship ${String(found.permissionship)}`,
+    );
+  const partition = projectAccessObjectPartition(
+    spicedbIdText(found.resourceObjectId),
+  );
+  if (partition === undefined)
+    throw new ProjectAccessUnavailable(
+      "the project lookup answered an object that is no project",
+    );
+  return partition;
+}
+
+async function spicedbReadableProjects(
+  client: SpicedbClient,
+  principal: Principal,
+): Promise<readonly Partition[]> {
+  const readable = new Map<string, Partition>();
+  let token: string | undefined;
+  for (let page = 0; page < spicedbReadablePagesMax; page += 1) {
+    const request = v1.LookupResourcesRequest.create({
+      resourceObjectType: spicedbObjectType(projectAccessNamespace),
+      permission: projectAccessPermits.Read,
+      subject: spicedbPrincipal(principal),
+      consistency: spicedbFullyConsistent,
+      optionalLimit: spicedbReadablePageProjectsMax,
+      ...(token === undefined ? {} : { optionalCursor: { token } }),
+    });
+    const answered = await spicedbAsked("the project lookup", () =>
+      client.lookupResources(request),
+    );
+    for (const found of answered)
+      readable.set(found.resourceObjectId, spicedbReadableProject(found));
+    if (answered.length < spicedbReadablePageProjectsMax)
+      return [...readable.values()];
+    token = answered.at(-1)?.afterResultCursor?.token;
+    if (token === undefined || token === "")
+      throw new ProjectAccessUnavailable(
+        "a full page of the project lookup answered no cursor",
+      );
+  }
+  throw new ProjectAccessUnavailable(
+    `the project lookup did not end within ${String(spicedbReadablePagesMax)} pages`,
+  );
+}
 
 export function spicedbProjectAccess(client: SpicedbClient): ProjectAccess {
   const checked = async (
@@ -90,6 +145,7 @@ export function spicedbProjectAccess(client: SpicedbClient): ProjectAccess {
         siteAccessPermits[access],
         spicedbObject(projectAccessSiteNamespace, projectAccessSiteObject),
       ),
+    readableProjects: (principal) => spicedbReadableProjects(client, principal),
   };
 }
 

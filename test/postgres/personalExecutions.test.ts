@@ -65,6 +65,7 @@ import {
   type SchedulerProject,
 } from "./schedulerHarness.ts";
 import { workerContractPeerNaming } from "../interpreter/workerContractPeerFixture.ts";
+import { projectAccessListingUnasked } from "../interpreter/projectAccessFixture.ts";
 
 const rig = await schedulerRigOpen();
 const planePool = postgresHarnessRolePool(poolPlaneRole);
@@ -1025,6 +1026,7 @@ function benchPorts(): {
         authorize: (member) => Promise.resolve(memberAuthority(member)),
         authorizeTenant: () => Promise.resolve(undefined),
         authorizeSite: () => Promise.resolve(undefined),
+        readableProjects: projectAccessListingUnasked,
       },
       sessions: {
         store: postgresWorkerPoolSessions(planePool),

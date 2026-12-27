@@ -28,7 +28,10 @@ import {
   asTenantId,
   type Partition,
 } from "../../src/interpreter/projectStore.ts";
-import { projectAccessSiteRefused } from "./projectAccessFixture.ts";
+import {
+  projectAccessListingUnasked,
+  projectAccessSiteRefused,
+} from "./projectAccessFixture.ts";
 
 export const atlas: Partition = {
   tenant: asTenantId("acme"),
@@ -62,6 +65,7 @@ export const projectImagesAccess: ProjectAccess = {
     ),
   authorizeTenant: () => Promise.resolve(undefined),
   authorizeSite: projectAccessSiteRefused,
+  readableProjects: projectAccessListingUnasked,
 };
 
 export function projectImagesArtifact(

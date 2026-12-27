@@ -54,6 +54,7 @@ import {
 } from "../../src/interpreter/workerPoolSessions.ts";
 import { workerContractPeerNaming } from "./workerContractPeerFixture.ts";
 import { workerPoolAssignmentsIdle as idle } from "./workerPoolFixture.ts";
+import { projectAccessListingUnasked } from "./projectAccessFixture.ts";
 
 const runner: PoolPlaneIdentity = {
   kind: "Personal",
@@ -73,6 +74,7 @@ const reading: ProjectAccess = {
   authorize: (principal) => Promise.resolve(memberAuthority(principal)),
   authorizeTenant: () => Promise.resolve(undefined),
   authorizeSite: () => Promise.resolve(undefined),
+  readableProjects: projectAccessListingUnasked,
 };
 
 const container: ExecutionRequirement = {
@@ -2156,6 +2158,7 @@ test("a principal neither registry knows is admitted as nothing, though the auth
         (asked.push(`${principal}:${kind}`), memberAuthority(principal)),
       ),
     authorizeSite: () => Promise.resolve(undefined),
+    readableProjects: projectAccessListingUnasked,
   };
   const personal = {
     tenant: asTenantId("tenant"),

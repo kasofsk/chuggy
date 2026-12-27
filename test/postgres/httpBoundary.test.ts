@@ -188,6 +188,48 @@ test("real HTTP ingress accepts once and observes the separate writer", async ()
   }
 });
 
+test("a person with no grant is answered no project and no cursor, on an installation holding other people's projects", async () => {
+  const harness = await postgresHarnessOpen();
+  const first = await postgresHarnessProject(harness.store, "http-listed");
+  const second = await postgresHarnessProject(harness.store, "http-listed");
+  const { pool, app } = composedIngress(harness.access);
+  const listed = async () => {
+    const answered = await app.inject({
+      url: "/api/v1/projects?limit=1",
+      headers: { authorization: "Bearer token" },
+    });
+    assert.equal(answered.statusCode, 200, answered.body);
+    return answered.json<{
+      projects: { tenant: string; project: string }[];
+      nextCursor?: string;
+    }>();
+  };
+  try {
+    for (const partition of [first, second])
+      harness.access.grant({
+        partition,
+        principal: asPrincipal("somebody-else"),
+        access: new Set(["Read"]),
+      });
+    assert.deepEqual(await listed(), { projects: [] });
+    harness.access.grant({
+      partition: second,
+      principal,
+      access: new Set(["Read"]),
+    });
+    const own = await listed();
+    assert.deepEqual(
+      own.projects.map(({ tenant, project }) => ({ tenant, project })),
+      [second],
+    );
+    assert.equal(own.nextCursor, undefined);
+  } finally {
+    await app.close();
+    await pool.end();
+    await harness.close();
+  }
+});
+
 const ingressHeaders = {
   authorization: "Bearer token",
   "content-type": nativeHttpMediaType,

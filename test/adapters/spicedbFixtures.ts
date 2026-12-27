@@ -1,7 +1,10 @@
 import { v1 } from "@authzed/authzed-node";
 
 import type { SpicedbClient } from "../../src/adapters/spicedb/client.ts";
-import { spicedbIdInputBytesMax } from "../../src/adapters/spicedb/client.ts";
+import {
+  spicedbId,
+  spicedbIdInputBytesMax,
+} from "../../src/adapters/spicedb/client.ts";
 import {
   projectAccessObject,
   projectAccessTenantObject,
@@ -23,6 +26,7 @@ export interface SpicedbRecorded {
   readonly writes: v1.WriteRelationshipsRequest[];
   readonly deletes: v1.DeleteRelationshipsRequest[];
   readonly reads: v1.ReadRelationshipsRequest[];
+  readonly lookups: v1.LookupResourcesRequest[];
   readonly diffs: v1.DiffSchemaRequest[];
   readonly reflections: v1.ReflectSchemaRequest[];
   readonly schemaWrites: v1.WriteSchemaRequest[];
@@ -36,6 +40,9 @@ export interface SpicedbAnswers {
   readonly read?: (
     request: v1.ReadRelationshipsRequest,
   ) => readonly v1.ReadRelationshipsResponse[];
+  readonly lookup?: (
+    request: v1.LookupResourcesRequest,
+  ) => readonly v1.LookupResourcesResponse[];
   readonly diffs?: readonly v1.ReflectionSchemaDiff[];
   readonly diffsInTurn?: readonly (readonly v1.ReflectionSchemaDiff[])[];
   readonly reflection?: v1.ReflectSchemaResponse;
@@ -94,6 +101,7 @@ export function spicedbRecordingClient(answers: SpicedbAnswers = {}): {
     writes: [],
     deletes: [],
     reads: [],
+    lookups: [],
     diffs: [],
     reflections: [],
     schemaWrites: [],
@@ -137,6 +145,10 @@ export function spicedbRecordingClient(answers: SpicedbAnswers = {}): {
         recorded.reads.push(request);
         return answered("readRelationships", answers.read?.(request) ?? []);
       },
+      lookupResources: (request) => {
+        recorded.lookups.push(request);
+        return answered("lookupResources", answers.lookup?.(request) ?? []);
+      },
       ...spicedbRecordingSchema(answers, recorded, answered),
       close: () => undefined,
     },
@@ -149,6 +161,20 @@ export function spicedbListed(
 ): v1.ReadRelationshipsResponse {
   return v1.ReadRelationshipsResponse.create({
     relationship,
+    afterResultCursor: { token: cursor },
+  });
+}
+
+export function spicedbFound(
+  partition: Partition,
+  cursor = "cursor",
+): v1.LookupResourcesResponse {
+  return v1.LookupResourcesResponse.create({
+    resourceObjectId: spicedbId(
+      "Project object",
+      projectAccessObject(partition),
+    ),
+    permissionship: v1.LookupPermissionship.HAS_PERMISSION,
     afterResultCursor: { token: cursor },
   });
 }

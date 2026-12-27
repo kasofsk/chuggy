@@ -199,6 +199,7 @@ export function memberChatAccess(access: ProjectAccess): ProjectAccess {
     authorizeTenant: (principal, tenant, kind) =>
       access.authorizeTenant(principal, tenant, kind),
     authorizeSite: (principal, kind) => access.authorizeSite(principal, kind),
+    readableProjects: () => Promise.resolve([]),
   };
 }
 
