@@ -1,5 +1,6 @@
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { ErrorCode } from "@modelcontextprotocol/sdk/types.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { decodeJwt } from "jose";
 import { z } from "zod";
@@ -186,6 +187,17 @@ function toolServerUndecided(reply: FastifyReply): FastifyReply {
     .send({ error: "temporarily_unavailable" });
 }
 
+function toolServerBatchRefused(reply: FastifyReply): FastifyReply {
+  return reply.code(400).send({
+    jsonrpc: "2.0",
+    error: {
+      code: ErrorCode.InvalidRequest,
+      message: "Invalid Request: a batch of messages is not served",
+    },
+    id: null,
+  });
+}
+
 function toolServerTokenClient(token: string): string | undefined {
   const client: unknown = decodeJwt(token)["client_id"];
   return typeof client === "string" ? client : undefined;
@@ -310,6 +322,7 @@ function toolServerMcpRoutes(
         ...(caller.client === undefined ? {} : { client: caller.client }),
         ...toolServerRpc(request.body),
       });
+      if (Array.isArray(request.body)) return toolServerBatchRefused(reply);
       await toolServerMcpServed(options, request, reply, caller.token);
       return reply;
     },

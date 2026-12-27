@@ -102,6 +102,14 @@ function rpc(
   token: string | undefined,
   body: object,
 ) {
+  return posted(app, token, { jsonrpc: "2.0", id: 1, ...body });
+}
+
+function posted(
+  app: ReturnType<typeof served>["app"],
+  token: string | undefined,
+  payload: object,
+) {
   return app.inject({
     method: "POST",
     url: "/mcp",
@@ -110,7 +118,7 @@ function rpc(
       "content-type": "application/json",
       ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
     },
-    payload: { jsonrpc: "2.0", id: 1, ...body },
+    payload,
   });
 }
 
@@ -173,6 +181,66 @@ test("a tool call is logged by its tool's name", async () => {
   });
   assert.equal(answered.statusCode, 200);
   assert.match(await line, / rpc="tools\/call" tool="echo"$/u);
+});
+
+function toolCalls(count: number) {
+  return Array.from({ length: count }, (_, id) => ({
+    jsonrpc: "2.0",
+    id,
+    method: "tools/call",
+    params: { name: "echo", arguments: {} },
+  }));
+}
+
+for (const [named, count] of [
+  ["two tool calls", 2],
+  ["one tool call", 1],
+  ["no message", 0],
+] as const)
+  test(`an array of ${named} is refused before any server is made, and is logged with its caller`, async () => {
+    const { app, bearers, nextLine } = served();
+    const line = nextLine();
+    const answered = await posted(
+      app,
+      await signed(resource),
+      toolCalls(count),
+    );
+    assert.equal(answered.statusCode, 400);
+    assert.deepEqual(answered.json(), {
+      jsonrpc: "2.0",
+      error: {
+        code: -32600,
+        message: "Invalid Request: a batch of messages is not served",
+      },
+      id: null,
+    });
+    assert.deepEqual(bearers, []);
+    assert.equal(
+      await line,
+      `tool server: POST "/mcp" 400 principal="${String(issuer.length)}:${issuer}alice" client="${client}"`,
+    );
+  });
+
+test("a single message is served, a call by its result and a lone notification by an acceptance", async () => {
+  const { app, bearers } = served();
+  const token = await signed(resource);
+  const called = await rpc(app, token, {
+    method: "tools/call",
+    params: { name: "echo", arguments: {} },
+  });
+  assert.equal(called.statusCode, 200);
+  assert.deepEqual(called.json(), {
+    jsonrpc: "2.0",
+    id: 1,
+    result: { content: [{ type: "text", text: "echoed" }] },
+  });
+  const notified = await posted(app, token, {
+    jsonrpc: "2.0",
+    method: "notifications/initialized",
+  });
+  assert.equal(notified.statusCode, 202);
+  assert.equal(notified.body, "");
+  assert.deepEqual(bearers, [token, token]);
 });
 
 test("a request past the body bound is refused before any server is made", async () => {
