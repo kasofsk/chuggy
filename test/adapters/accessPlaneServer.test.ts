@@ -4,8 +4,10 @@ import { test } from "node:test";
 import { createAccessPlaneApp } from "../../src/adapters/http/accessPlaneServer.ts";
 import type { BearerAuthentication } from "../../src/adapters/http/server.ts";
 import { githubUserLookup } from "../../src/adapters/forge/githubUserLookup.ts";
+import { kratosAccessCourier } from "../../src/adapters/kratos/courier.ts";
 import { kratosAccessDirectory } from "../../src/adapters/kratos/identities.ts";
 import {
+  accessCodeGatePath,
   accessEmailCharsMax,
   accessGithubLoginCharsMax,
   accessHolderNotAdmittedCode,
@@ -80,6 +82,10 @@ import {
   tenantPrincipalGrant,
   tenantSiteRelation,
 } from "../../src/interpreter/projectGrant.ts";
+import {
+  accessCodeLimit,
+  type AccessCourier,
+} from "../../src/interpreter/accessCodeLimit.ts";
 import { accessCallerAccount } from "../../src/interpreter/accessCallerAccount.ts";
 import {
   checkedAccessDirectorySettings,
@@ -138,6 +144,8 @@ const tokens: Readonly<Record<string, string>> = {
   "sita-token": "sita",
   "una-token": directorySubject(41),
 };
+
+const codeNowMs = Date.parse("2026-12-27T12:00:00Z");
 
 const as = (token: string) => ({ authorization: `Bearer ${token}` });
 const typed = { "content-type": nativeHttpMediaType };
@@ -200,6 +208,7 @@ async function served(
   },
   directory?: AccessDirectory,
   stored = true,
+  courier?: AccessCourier,
 ) {
   const memory = accessMemory();
   const links = stored ? inviteLinkMemory() : undefined;
@@ -252,6 +261,7 @@ async function served(
       directory,
       names,
     ),
+    codeLimit: accessCodeLimit({ courier, nowMs: () => codeNowMs }),
     ready: () => Promise.resolve(ready && !memory.unavailable),
   });
   return { memory, app, links, names };
@@ -2465,4 +2475,95 @@ test("the registration gate refuses on a plane with no store, and a store that r
   const faulted = await registrationAsked(app, { token: minted.token });
   assert.ok(faulted.statusCode >= 500, faulted.body);
   assert.ok(!faulted.body.includes("Invite needed"), faulted.body);
+});
+
+const codeRefusalBytes =
+  '{"messages":[{"instance_ptr":"#/","messages":[{"id":4190002,"text":"Too many codes. Try again later.","type":"error"}]}]}';
+
+async function codeAsked(answers: readonly Response[], payload: string) {
+  const forge = fixtureForge(answers);
+  const { app } = await served(
+    true,
+    undefined,
+    undefined,
+    true,
+    kratosAccessCourier(
+      checkedAccessDirectorySettings({
+        adminUrl: "http://kratos.invalid:4434/",
+        requestTimeoutMs: 1_000,
+      }),
+      forge.requestFetch,
+    ),
+  );
+  const answered = await app.inject({
+    method: "POST",
+    url: accessCodeGatePath,
+    headers: { "content-type": "application/json" },
+    payload,
+  });
+  return { answered, calls: forge.calls };
+}
+
+function codesMailed(count: number): Response {
+  return Response.json(
+    Array.from({ length: count }, () => ({
+      recipient: "victim@x.com",
+      created_at: new Date(codeNowMs - 1_000).toISOString(),
+      body: "123456",
+    })),
+  );
+}
+
+const codeAddressed = JSON.stringify({ address: "victim@x.com" });
+
+test("the code gate admits an address within its limits 204 with no body", async () => {
+  const { answered } = await codeAsked([codesMailed(5)], codeAddressed);
+  assert.equal(answered.statusCode, 204, answered.body);
+  assert.equal(answered.body, "");
+});
+
+test("the code gate refuses an address past a limit 403 with exactly the directory's message body", async () => {
+  const { answered } = await codeAsked([codesMailed(6)], codeAddressed);
+  assert.equal(answered.statusCode, 403);
+  assert.equal(
+    answered.headers["content-type"],
+    "application/json; charset=utf-8",
+  );
+  assert.equal(answered.body, codeRefusalBytes);
+});
+
+test("the code gate answers unavailable when the directory fails", async () => {
+  const { answered } = await codeAsked(
+    [new Response("down", { status: 500 })],
+    codeAddressed,
+  );
+  assert.equal(answered.statusCode, 503, answered.body);
+  enveloped(answered, "Retryable", "DirectoryUnavailable");
+});
+
+test("the code gate refuses a malformed body before the directory is asked", async () => {
+  for (const [payload, status] of [
+    ["{", 400],
+    ["{}", 400],
+    ['{"address":7}', 400],
+    ['{"address":"vİctim@x.com"}', 400],
+    ['{"address":"victim@x.com","kind":"code"}', 400],
+    [JSON.stringify({ address: "a".repeat(8_192) }), 413],
+  ] as const) {
+    const { answered, calls } = await codeAsked([codesMailed(0)], payload);
+    assert.equal(answered.statusCode, status, payload.slice(0, 64));
+    assert.deepEqual(calls, []);
+  }
+});
+
+test("the code gate counts an address spelled in capitals against its one spelling", async () => {
+  const { answered, calls } = await codeAsked(
+    [codesMailed(6)],
+    JSON.stringify({ address: "Victim@X.com" }),
+  );
+  assert.equal(answered.statusCode, 403, answered.body);
+  assert.equal(
+    new URL(calls[0]?.url ?? "").searchParams.get("recipient"),
+    "victim@x.com",
+  );
 });

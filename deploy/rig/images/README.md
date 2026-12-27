@@ -195,7 +195,7 @@ credential.
 | `CHUG_ACCESS_PLANE_SPICEDB_ENDPOINT` | required | the SpiceDB every permit is asked of and every role written to, as a host and port reached in plaintext, answering reads and writes alike |
 | `CHUG_ACCESS_PLANE_SPICEDB_KEY_FILE` | required | a file holding its preshared key, read once at start less its final newline; an empty or unreadable one refuses to start naming the variable |
 | `CHUG_ACCESS_PLANE_SPICEDB_TIMEOUT_MS` | `projectAccessTimeoutMsDefault` in `src/interpreter/projectAccess.ts` | how long one question of it may take before it is undecided |
-| `CHUG_ACCESS_PLANE_KRATOS_ADMIN_URL` | | the admin API of the directory, where an invited person's account is found or created and every listed subject is named; unset, every invitation answers `InvitationNotConfigured` and a list names subjects alone |
+| `CHUG_ACCESS_PLANE_KRATOS_ADMIN_URL` | | the admin API of the directory, where an invited person's account is found or created, every listed subject is named, and the messages mailed to an address are counted; unset, every invitation answers `InvitationNotConfigured`, a list names subjects alone, and the hook asked after an emailed code answers unavailable |
 | `CHUG_ACCESS_PLANE_KRATOS_TIMEOUT_MS` | | how long one question of the directory may take before it is undecided |
 | `CHUG_ACCESS_PLANE_DATABASE_URL` | | the PostgreSQL where invite links are kept, connecting as a login of `chuggy_access_plane`; the plane is ready only when it is that role. Unset, every invite link route answers `InviteLinksNotConfigured` and everything else is served as before |
 | `CHUG_ACCESS_PLANE_OIDC_DISCOVERY_TIMEOUT_MS` | | |

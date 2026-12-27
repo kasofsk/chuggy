@@ -2,6 +2,9 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import {
+  accessCodeGatePath,
+  accessCodeGateRefusal,
+  accessCodeGateSchema,
   accessEmailCharsMax,
   accessGithubLoginCharsMax,
   accessGroupSchema,
@@ -51,6 +54,7 @@ import {
 } from "../../contract/http.ts";
 import type { AccessAbilities } from "../../interpreter/accessAbilities.ts";
 import type { AccessAuthorities } from "../../interpreter/accessAuthorities.ts";
+import type { AccessCodeLimit } from "../../interpreter/accessCodeLimit.ts";
 import type { AccessCallerAccountRead } from "../../interpreter/accessCallerAccount.ts";
 import type { AccessCallerTenantsList } from "../../interpreter/accessCallerTenants.ts";
 import type {
@@ -115,6 +119,7 @@ export interface AccessPlaneService {
   readonly callerTenants: AccessCallerTenantsList;
   readonly tenantNames: AccessTenantNames;
   readonly callerAccount: AccessCallerAccountRead;
+  readonly codeLimit: AccessCodeLimit;
   readonly ready: () => Promise<boolean>;
 }
 
@@ -150,6 +155,9 @@ export const accessInviteLinkSummaryBodyBytesMax = planeJsonObjectBytesMax(
 export const accessRegistrationGateBodyBytesMax = planeJsonObjectBytesMax(
   accessInviteLinkTokenCharsMax,
 );
+
+export const accessCodeGateBodyBytesMax =
+  planeJsonObjectBytesMax(accessEmailCharsMax);
 
 function accessPlaneRoute(
   app: FastifyInstance,
@@ -973,6 +981,22 @@ function accessRegistrationGateRoute(
   );
 }
 
+function accessCodeGateRoute(
+  app: FastifyInstance,
+  service: AccessPlaneService,
+): void {
+  app.post(
+    accessCodeGatePath,
+    { bodyLimit: accessCodeGateBodyBytesMax },
+    async (request, reply) => {
+      const { address } = accessCodeGateSchema.parse(request.body);
+      return (await service.codeLimit.admitted(address))
+        ? reply.code(204).send()
+        : reply.code(403).type("application/json").send(accessCodeGateRefusal);
+    },
+  );
+}
+
 function accessProjectRoutes(
   app: FastifyInstance,
   service: AccessPlaneService,
@@ -1045,6 +1069,7 @@ export function createAccessPlaneApp(
   accessInviteLinkEndingRoutes(app, service);
   accessInviteLinkSummaryRoute(app, service);
   accessRegistrationGateRoute(app, service);
+  accessCodeGateRoute(app, service);
   accessAnsweredRoutes(app, service);
   accessHolderRoutes(app, service);
   return app;
